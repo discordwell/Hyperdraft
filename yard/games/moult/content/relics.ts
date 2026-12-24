@@ -35,7 +35,7 @@ export const relics: readonly RelicDef[] = [
 
   // ---- common ----------------------------------------------------------------------------------------------------------
   relic("stone", "Spare Shell", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease", "bed"] }),
-  relic("token", "Shell Buyer's Token", "common", "Each fight you win pays a pearl for every 5 Shell in its biggest moult.", [thing("token", 5)], { emptiedBy: ["grease"] }),
+  relic("token", "Shell Buyer's Token", "common", "Each fight you win pays a pearl for every 4 Shell in its first moult.", [thing("token", 4)], { emptiedBy: ["grease"] }),
   relic("bud", "Extra Limb", "common", "You have a fifth limb, and draw a card more each turn for it. You walk into each fight wearing 5 less Shell.", [thing("bud"), thing("lighter", 5)]),
   relic("peg", "Wooden Arm", "common", "The first hit each fight that would take health takes a limb instead. When you lose a limb, gain 6 Shell.", [thing("peg"), on("limb", [shell(6)])]),
   relic("jack", "Shell Puller", "common", "Moulting costs no energy while you wear 10 Shell or less.", [thing("jack", 10)], { emptiedBy: ["horn", "key", "grease"] }),
@@ -53,7 +53,7 @@ export const relics: readonly RelicDef[] = [
   relic("blanket", "Drover's Blanket", "uncommon", "The first hit of each fight misses you. A hit that misses you lands on the foe that threw it.", [thing("lure"), on("missed", [strike(came)])]),
   relic("shoehorn", "Shoehorn", "uncommon", "You can moult more than once a turn, for 2 health each time after the first. While you are Soft, you moult as if you wore 10 Shell.", [rule("again", 2), thing("shoehorn", 10), thing("shoehornAgain", 2)]),
   relic("apron", "Bloody Apron", "uncommon", "Health you lose to hits counts as Shell shed in your next moult.", [on("hurt", [thingDoes("apron", came)]), on("moulted", [thingDoes("apronPays")])], { emptiedBy: ["grease"] }),
-  relic("cover", "Oilcloth Cover", "uncommon", `You walk into each fight with the Shell you had left from the last, on top of the usual ${TUNING.wears}.`, [thing("cover")], { emptiedBy: ["grease", "cuirass"] }),
+  relic("cover", "Oilcloth Cover", "uncommon", "You walk into each fight wearing 5 more Shell, and all you walk in with counts double on turn 1.", [thing("cover", 5)], { emptiedBy: ["grease", "cuirass", "key"] }),
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Grindstone", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
   relic("cord", "Trophy Cord", "uncommon", "Your first moult in a fight gives 2 more Might for each hard fight won with this. It needs Shell from last turn in it.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),

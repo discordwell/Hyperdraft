@@ -250,6 +250,19 @@ describe("a finger that has gone up points at nothing", () => {
     expect(marks(on), "gone off and come back").not.toEqual(last);
   });
 
+  // Regression (2026-12-24): at a desk a click beside a card that is up put it back, and on a phone no tap did.
+  it.each([["phone", PHONE], ["desk", DESK]] as const)("a tap on the page beside a card that is up, off the stage, puts it back (%s)", async (_, form) => {
+    const { store } = await page(state, PhoneFight as ComponentType<ViewProps<Shape>>), aim = () => store.getSnapshot().model.aim;
+    const card = store.getSnapshot().model.legal.flatMap(({ action: a }) => (a.t === "play" ? [a.card as number] : []))[0]!;
+    expect(card).toBeGreaterThan(0);
+    store.send({ kind: "local", msg: { t: "aim", card } });
+    const on = await fight(store, form);
+    expect(aim()).toBe(card);
+    await on.point("data-region", "fight", TOUCH);
+    await on.click({ detail: 1 });
+    expect(aim()).toBeNull();
+  });
+
   it("a foe tapped leaves nobody pointed at", async () => {
     const { store } = await page(state, PhoneFight as ComponentType<ViewProps<Shape>>), on = await fight(store), rest = marks(on);
     const foe = on.of("button").find((x) => x["data-land"] !== undefined)!["data-land"]!;

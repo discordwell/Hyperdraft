@@ -163,7 +163,7 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   // What a fish did is marked beside the word where the name has its line to itself: "Squat Lobster" and its mark were
   // wider than the button (the lead, 2026-12-23).
   const did = face?.did == null ? null : <Glyph name={face.did} size={phone ? 12 : 16} style={{ flex: "none" }} />;
-  const small: CSSProperties = { fontSize: phone ? 11 : 16, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
+  const small: CSSProperties = { fontSize: phone ? 11 : 16, maxWidth: props.rect.w - (phone ? 4 : 8), textTransform: "none", letterSpacing: 0, ...(phone ? { lineHeight: 1.05, textAlign: "center", textWrap: "balance" } : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) };
   return (
     <button {...button} className="display" data-kept={kept ?? undefined} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} style={style}>
       {kept === null ? (

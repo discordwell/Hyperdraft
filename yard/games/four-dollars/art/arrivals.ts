@@ -23,12 +23,12 @@ import { fileURLToPath } from "node:url";
 import { removeDir, tempDir } from "../../../packages/tmp/src/index.ts";
 import type { FinalsRow, FinalsTable, Manifest, Room } from "../../../tools/art/finals.ts";
 import { finishOfKind, makeFinals, SPRITE_PX_PER_UNIT, STAGE } from "../../../tools/art/finals.ts";
+import type { AskList } from "./asks.ts";
+import { FIGHTERS, asksOf } from "./asks.ts";
 import { ROOM_CUTS } from "./room-cuts.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 import { ENEMY_NAMES } from "./skins.ts";
 
-type Kind = "char" | "person" | "bust" | "bgCase" | "card" | "relic";
-type Ask = { readonly key: string; /** Absent in a list that leaves it to the key. */ readonly kind?: Kind; readonly style?: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
 /** What arrivals.py says of a raw painting. Shares are of the raw picture's own sides. */
 type Seen = {
   readonly key: string;
@@ -135,13 +135,11 @@ const SAME = 0.06;
 const RAINS: Readonly<Record<string, { readonly raining: boolean }>> = { "bg/case/the_man_in_the_rain": { raining: true } };
 
 /** Painted to its frame's edge, with nothing to cut out; and who has a body: a face, a light to read, a way he looks. */
-const WHOLE = /^(?:bg|card|dayoff)\./;
+const WHOLE = /^(?:bg|card|dayoff|close)\./;
 /** Of those, what fills the screen: a fight's room, and a page between fights. */
-const SCENE = /^(?:bg|dayoff)\./;
+const SCENE = /^(?:bg|dayoff|close)\./;
 const SOMEBODY = /^(?:char|person)\./;
 
-/** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
-const FIGHTERS: Readonly<Record<string, string>> = { "person.jimmy_zelenko": "char.jimmy_zelenko.idle", "person.the_tollman": "char.the_tollman.idle", "person.judge_birdsall": "char.judge_birdsall.idle" };
 /** Painted looking away from whom he fights, though asked for looking at him: turned round. */
 const TURNED: ReadonlySet<string> = new Set(["char.man_with_a_bag.idle", "char.hale_1889.idle", "char.hale_1889.attack1", "char.hale_1889.defeat"]);
 
@@ -167,9 +165,7 @@ const save = (file: string, text: string): void => {
   renameSync(`${file}.part`, file);
 };
 
-/** What a picture is, by its key: a list may leave it out. */
-const kindOf = (key: string): Kind => (key.startsWith("bg.") ? "bgCase" : (key.split(".")[0] as Kind));
-const asks = new Map<string, Ask>(readdirSync(ASKS).filter((f) => f.endsWith(".json")).sort().flatMap((f) => (JSON.parse(readFileSync(join(ASKS, f), "utf8")) as { subjects: Ask[] }).subjects.map((a) => ({ ...a, kind: a.kind ?? kindOf(a.key) })).map((s): [string, Ask] => (FIGHTERS[s.key] === undefined ? [s.key, s] : [FIGHTERS[s.key]!, { ...s, key: FIGHTERS[s.key]!, kind: "char" }]))));
+const asks = asksOf(readdirSync(ASKS).filter((f) => f.endsWith(".json")).sort().map((f) => JSON.parse(readFileSync(join(ASKS, f), "utf8")) as AskList));
 const pool = join(repo, (JSON.parse(readFileSync(join(client, "art/paintings.json"), "utf8")) as { folder: string }).folder);
 const ledgerFile = join(pool, "arrived.json");
 const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(readFileSync(ledgerFile, "utf8")) as Record<string, string>) : {};
@@ -177,7 +173,7 @@ const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(read
 /** The raw paintings on hand by key, each with the start of its hash. */
 const raw = new Map<string, { readonly file: string; readonly sha: string; readonly turned: boolean }>();
 for (const f of readdirSync(from).sort()) {
-  const m = /^((?:char|person|bust|bg|card|relic|dayoff)\..+)\.(webp|png)$/.exec(f);
+  const m = /^((?:char|person|bust|bg|card|relic|dayoff|close)\..+)\.(webp|png)$/.exec(f);
   const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
   if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key || TURNED.has(key) });
 }
@@ -223,7 +219,7 @@ try {
 
   const rows = todo.map((key): FinalsRow => {
     const [kind, id, pose] = key.split(".") as [string, string, string?];
-    const k = asks.get(key)!.kind!;
+    const k = asks.get(key)!.kind;
     return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? (ALONE[key] === undefined ? pose! : "idle") : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
   });
   const shareOf = (key: string): number => (TALL[personOf(key)] ?? asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;

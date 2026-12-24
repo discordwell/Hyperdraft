@@ -98,6 +98,14 @@ describe("the same trick again in one line", () => {
     expect([1 / 2, 1 / 4, 0].map((x) => icons("mixtape", x))).toEqual([[1, 1], [0, 0], [0, 0]]);
     expect([1 / 2, 1 / 4, 0].map((x) => icons("drop_in", x))).toEqual([[2, 0], [1, 0], [0, 0]]);
   });
+  it("and one with no symbol of it left still says that its points go to the line, and how many, on the board that counts a trick double too", () => {
+    for (const [g, points] of [[game, 1], [withTestFoes(gameForRun(pack, { tuning: "deal-no" })), 2]] as const) {
+      const first = at(["boneless"], ["boneless"]), uid = uidOf(first, "boneless"), up = (s: GameState): GameState => edit(g, s, (es) => void (es.enc.piles.discard.splice(0), es.enc.piles.hand.splice(0), es.enc.piles.hand.push({ uid, paired: false })));
+      const s = [0, 1].reduce((was) => up(play(g, was, uid).state), first);
+      expect((observe(g, s).screen as unknown as { readonly hand: readonly { readonly text: string }[] }).hand[0]!.text).toMatch(new RegExp(`^\\+${points} to the line\\.`));
+      expect(line(play(g, s, uid).state).cards.at(-1)).toMatchObject({ points, plain: false });
+    }
+  });
   // Regression, 2026-12-23: a Powerslide with nothing left in it still emptied the bar, and Primo beside it cost nothing for ever.
   it("takes symbols off the bar until it counts for nothing", () => {
     const flips = Array.from({ length: 4 }).reduce<GameState[]>((all) => [...all, again(edit(game, all.at(-1)!, (es) => void (lineIn(game, es.state).bar.flip = 2)), "powerslide")], [at(["powerslide"])]);
