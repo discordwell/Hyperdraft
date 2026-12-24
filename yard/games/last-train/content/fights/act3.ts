@@ -23,7 +23,7 @@ export const ACT3_FIGHTS = {
   a3_mail: { kind: "plain", trouble: "alongside", scene: "a3-post", room: ["mail_engine", "gun_car", "mail_van"] },
   // Drag every third turn, and in the smoke you have to count, or hit them, to see it coming. When do you Highball?
   a3_drovers: { kind: "hard", trouble: "alongside", scene: "a3-smoke", room: ["drover"] },
-  // The saws have your back carriage every other turn unless you Highball. Have you kept one for it?
+  // While both saws stand, a Highball costs your back carriage. What stands there, and is it worth it this turn?
   a3_saws: { kind: "hard", trouble: "ahead", scene: "a3-saws", room: ["trestle_foreman", "sawyer", "sawyer"] },
   // Her hooks take the back carriage turn about, and she hits harder for each they hold. What do you feed them?
   a3_veil: { kind: "hard", trouble: "alongside", scene: "a3-veil", room: ["hangmans_widow", "her_hook", "her_hook"] },

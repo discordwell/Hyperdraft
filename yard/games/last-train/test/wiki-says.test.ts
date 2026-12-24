@@ -147,7 +147,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   gun_car: () => expect(signs("gun_car", "hit").map((s) => s.times)).toEqual([3, 2, 3, 2, 3, 2, 3, 2]),
   mail_van: () => expect([on("mail_van", "freeze", "third"), on("mail_van", "grit", "every foe"), numbers("mail_van", "grit"), on("mail_van", "hit")]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8], ["2"], []]),
   trestle_foreman: () => expect([on("trestle_foreman", "hit"), rowsIn("sawyer").length]).toEqual([EIGHT, 2]),
-  sawyer: () => expect([on("sawyer", "cut", undefined, 0), on("sawyer", "cut", undefined, 1)]).toEqual([[1, 3, 5, 7], [1, 3, 5, 7]]),
+  sawyer: () => expect([on("sawyer", "cut", undefined, 0), on("sawyer", "cut", undefined, 1)]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8]]),
   hangmans_widow: () => expect([on("her_hook", "hook", undefined, 0), on("her_hook", "hook", undefined, 1)]).toEqual([[1, 3, 5, 7], [2, 4, 6, 8]]),
   devil: () => expect([on("devil", "hit"), on("devil", "drag"), on("devil", "pull"), on("devil", "guard")]).toEqual([EIGHT, [1, 3, 5, 7], [2, 4, 6, 8], [2, 4, 6, 8]]),
   devil_table: () => expect([on("devil_table", "hit"), on("devil_table", "car-hit")]).toEqual([[1, 3, 4, 6, 7], [2, 5, 8]]),

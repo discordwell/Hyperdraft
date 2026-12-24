@@ -49,7 +49,7 @@ describe("Act 3's foes", () => {
     devil_moon: { at: "alongside", hard: ["1600", "car:rear 14, +3", "hit 24, +3", "hit 36, +3"], regular: ["1200", "car:rear 10, +3", "hit 17, +3", "hit 25, +3"] },
   });
 
-  it("starts foes of a kind a move apart, but the Coyotes, the Hounds, the Night Riders and the Sawyers move together", () => {
+  it("starts foes of a kind a move apart, but the Coyotes, the Hounds and the Night Riders move together", () => {
     expect((["a3_outriders", "a3_coyotes", "a3_hounds", "a3_herd", "a3_birds", "a3_mail", "a3_saws", "a3_veil"] as const).map(opens)).toEqual([
       ["Ride Down", "Whitewash", "Ride Down"],
       ["Leap Aboard", "Leap Aboard"],
@@ -57,7 +57,7 @@ describe("Act 3's foes", () => {
       ["Warming Pan", "Warming Pan", "Stand in the Road"],
       ["Circle", "Knife and Fork", "Starter"],
       ["First Class", "Express Post", "Dead Letter"],
-      ["Charge the Sawhorse", "Timber", "Timber"],
+      ["Charge the Sawhorse", "Timber", "Tail Slap"],
       ["In Full Mourning", "Chain One", "Slip Stitch"],
     ]);
   });
@@ -124,7 +124,6 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_mail", 0, 2, same("31")],
       ["a3_mail", 1, 3, same("6, 6, 6")],
       ["a3_mail", 2, 1, { whole: "freezes 3", short: "freezes 2", burning: "freezes 4", none: "" }],
-      ["a3_saws", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_veil", 1, 1, { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" }],
       ["a3_devil", 0, 1, same("42; 1 Drag")],
       ["a3_devil", 0, 2, { whole: "takes 1, 47", short: "takes 2, 47", burning: "takes 2, 47", none: "47" }],
@@ -135,6 +134,14 @@ describe("what Act 3's foes say, they do", () => {
       ["a3_devil_moon", 0, 2, same("27")],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
+  });
+
+  it("the Sawyers take turns at the trestle, and a train that Highballs over it loses its back carriage; one that doesn't loses none", () => {
+    const back = { whole: "takes 5", short: "takes 2", burning: "takes 4", none: "" };
+    // By the Sawyer and the turn; on the turns between, each hits.
+    const saws = (lever: string) => [[1, 1], [2, 2], [1, 3], [2, 4]].map(([n, turn]) => does(braces("a3_saws", "hard"), n!, turn!, lever));
+    expect([saws(":hb"), saws("")]).toEqual([[back, back, back, back], [same(""), same(""), same(""), same("")]]);
+    expect([does(braces("a3_saws", "hard"), 2, 1, ":hb"), does(braces("a3_saws", "hard"), 1, 2, ":hb")]).toEqual([same("10"), same("10")]);
   });
 
   // Regression (a look at him on Hard, 2026-12-23): his first move aboard took a carriage too, and a train of one was
@@ -247,9 +254,9 @@ const ASKS: readonly Asks[] = [
     not: { ...PAIRS, lever: pulls((t) => t % 3 === 1) },
   },
   {
-    fight: "a3_saws", asks: "The saws have your back carriage every other turn, unless you Highball: have you kept one for it?", deck: GUNS,
-    answers: { ...SLOW, lever: pulls((t) => t > 1 && t % 2 === 1) },
-    not: { ...SLOW, lever: pulls((t) => t % 2 === 0) },
+    fight: "a3_saws", asks: "While both saws stand, a Highball costs your back carriage: what stands there?", deck: GUNS,
+    answers: { ...SLOW, at: first("trestle_foreman"), sight: first("trestle_foreman"), lever: pulls(() => true) },
+    not: { ...SLOW, lays: ["coal_shovel@4", "steam_hammer@5", "headbutt@1", "coal_shovel@2", "steam_hammer@3"], at: first("trestle_foreman"), sight: first("trestle_foreman"), lever: pulls(() => true) },
   },
   {
     fight: "a3_veil", asks: "Her hooks take the back carriage turn about, and she is stronger for each one held: what do you feed them?", deck: GUNS,
