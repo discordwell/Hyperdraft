@@ -81,6 +81,27 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
   return near.some((q) => shared(at, q) > MUCH * q.w * q.h) ? null : { ...at, px, lines };
 }
 
+/** The least a name's press is, on a desk: a line of it and a hair. */
+const NAME_LEAST = 26;
+/**
+ * The press on a stop's own name: its slip (`slipOf`), grown to a finger's size on a phone, to whichever side the stops'
+ * pictures (`stops`) leave it, so that each keeps its own.
+ */
+export function namePress(laid: Laid, slip: Rect, stops: readonly string[]): Rect {
+  const least = laid.phone ? PHONE.tap : NAME_LEAST;
+  const [w, h] = [Math.max(slip.w, least), Math.max(slip.h, least)];
+  const near = stops.map((x) => pictureOf(laid, x)).filter((q) => shared(q, { x: slip.x - w, y: slip.y - h, w: 3 * w, h: 3 * h }) > 0);
+  let best: { readonly at: Rect; readonly cost: number } | null = null;
+  for (let i = 0; i <= 8; i++)
+    for (let j = 0; j <= 8; j++) {
+      const at = { x: slip.x - ((w - slip.w) * i) / 8, y: slip.y - ((h - slip.h) * j) / 8, w, h };
+      const off = w * h - shared(at, { x: 0, y: 0, w: laid.w, h: laid.h });
+      const cost = (near.reduce((n, q) => n + shared(at, q), 0) + off) * 10 + Math.abs(i - 4) + Math.abs(j - 4);
+      if (best === null || cost < best.cost) best = { at, cost };
+    }
+  return best!.at;
+}
+
 /** The press on a stop: a round one over its picture, larger where she can go now; the last stop's, over who waits there and his `name`. */
 export function pressBox(laid: Laid, id: string, open: boolean, name: string): Rect {
   const { u, phone, bossW } = laid;

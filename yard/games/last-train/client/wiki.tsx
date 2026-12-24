@@ -23,6 +23,7 @@ import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { findHits, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { game } from "../content/index.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
+import { eventPage } from "../wiki/pages.ts";
 import { terms } from "../wiki/terms.ts";
 import type { SignName } from "./foe-signs.ts";
 import { SIGN_SAYS, moveSigns } from "./foe-signs.ts";
@@ -85,8 +86,10 @@ export function foeSigns(kind: string, hard = false): ReturnType<typeof moveSign
 /** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
 export const trophyPage = (fitting: string): string | null => (fitting in game.content.relics ? `r:${fitting}` : null);
 
-/** Where a stop of the road is explained, by its kind on the chart: the wiki names no happening. */
+/** Where a stop of the road is explained, by its kind on the chart; what stands there has a page of its own (`standingPage`). */
 export const roadPage = (kind: string | undefined): string => (kind === "pickup" ? "t:pick-up" : kind === "find" || kind === "wreck" ? "t:wreck" : "t:unknown");
+/** The page of what stands at an Unknown stop, by its scene in the story, or the Devil's ("deal"); null for a stop where nothing does. */
+export const standingPage = (key: string | null | undefined): string | null => (key == null ? null : eventPage(key));
 
 /** Where each kind of stop on the chart is explained, by the word the chart says for it. */
 function stopPages(): Readonly<Record<string, string>> {

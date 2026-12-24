@@ -83,15 +83,18 @@ export type GameTerms = {
    * she waits in Act 3.
    */
   readonly unsaid?: readonly string[];
-  /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page `u:<id>`. */
+  /** What the game says of itself that is no term, thing or rule (a stop of its map, how a run ends), each a page (`ownPage`). */
   readonly pages?: readonly OwnPage[];
 };
 
 /**
  * A page of a game's own words, found by its title and by the words a player brings for it (`asks`). Its first line is its
  * answer. `act`: the act it tells of, where the wiki holds that act back (`LaterPage`); absent, it is open from the start.
+ * `event`: it tells of what can stand at a stop of the road, and is `v:<id>` where every other is `u:<id>`.
  */
-export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number };
+export type OwnPage = { readonly id: string; readonly title: string; readonly text: string; readonly asks: readonly string[]; readonly act?: number; readonly event?: true };
+/** The page of a game's own words, by the name the wiki opens it by. */
+export const ownPage = (p: Pick<OwnPage, "id" | "event">): string => `${p.event === true ? "v" : "u"}:${p.id}`;
 
 export type CompiledTerm = GameTerm & { readonly matchers: readonly RegExp[] };
 export type CompiledTerms = { readonly game: string; readonly terms: readonly CompiledTerm[]; readonly byId: ReadonlyMap<string, CompiledTerm>; readonly names: readonly NameItem[] };
