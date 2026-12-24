@@ -112,7 +112,7 @@
 /* from the first page into the run (table.js `goes`): its last picture goes out over the first ones of the run, and the page comes when the eye has come */
 .tb-last{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.tb-last.leaves{animation:leave .45s linear forwards}.flies>:not(canvas){opacity:0!important;transition:none!important}.leads>:not(canvas,.tb-top){opacity:0!important}.tb-panel:has(.ends){transition:opacity .35s}
 /* the last page of a run (table.js `ends`, road.css): nothing of the table is seen on it */
-.tb.last>:not(canvas,.tb-panel){visibility:hidden!important}/* Menu lies where it lay in the match */.tb.last:has(.box.ends)>.tb-top{z-index:9}.tb.last:has(.box.ends) .tb-top>[data-do=menu]{visibility:visible!important;opacity:1}.tb-panel:has(.ends){background:none;place-items:stretch}
+.tb.last>:not(canvas,.tb-panel){visibility:hidden!important}/* the corner lies where it lay in the match, and there is no map any more */.tb.last:has(.box.ends)>.tb-top{z-index:9}.tb.last:has(.box.ends) .tb-top>.corner{visibility:visible!important;opacity:1}.tb.last .corner>.cn-map{visibility:hidden}.tb-panel:has(.ends){background:none;place-items:stretch}
 @keyframes leave{to{opacity:0}}@keyframes arrive{from{opacity:0}}
 .tag.takes{padding:3px 7px;border-radius:5px;background:#5a0713;color:#ffd9de;font-size:max(14px,var(--least));box-shadow:0 0 0 1px #ff2d62}.tag.takes.would{background:#101c30;border:1px dashed #ff8b95;box-shadow:none}.phone .tag.takes{font-size:12px;padding:1px 4px}
 .deck em{font-style:normal;font-weight:700;margin-right:7px;padding:0 6px;border-radius:4px;background:#ffe39a;color:#231603}

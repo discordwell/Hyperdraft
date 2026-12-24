@@ -41,7 +41,7 @@ function cutaway(shape, n, { w, h, tall, skin, is = () => 'on', lines = [], over
 
 /** What of her length are engines, and what is the wedge of her bow: no room lies there. */
 const AFT = 0.05, FORE = 0.19
-const SIZES = { '': { each: 25, least: 300, most: 400, h: 46, tall: 0.37, skin: 3 }, narrow: { each: 18, least: 210, most: 280, h: 46, tall: 0.37, skin: 3 }, column: { each: 18, least: 210, most: 240, h: 46, tall: 0.37, skin: 3 }, phone: { each: 10.5, least: 124, most: 168, h: 27, tall: 0.225, skin: 2 }, wide: { each: 27, least: 324, most: 400, h: 46, tall: 0.37, skin: 3 }, broad: { each: 44, least: 528, most: 600, h: 48, tall: 0.37, skin: 3 } }
+const SIZES = { '': { each: 25, least: 300, most: 400, h: 46, tall: 0.37, skin: 3 }, narrow: { each: 18, least: 210, most: 280, h: 46, tall: 0.37, skin: 3 }, column: { each: 18, least: 210, most: 240, h: 46, tall: 0.37, skin: 3 }, phone: { each: 9, least: 108, most: 144, h: 27, tall: 0.225, skin: 2 }, small: { each: 6.5, least: 78, most: 104, h: 27, tall: 0.17, skin: 1.5 } /* a phone that is narrower than 760 */, wide: { each: 27, least: 324, most: 400, h: 46, tall: 0.37, skin: 3 }, broad: { each: 44, least: 528, most: 600, h: 48, tall: 0.37, skin: 3 } }
 /** A great ship in the upper edge. geo: its hull; n: how many marks it has; size: one of SIZES. The more marks, the longer it is, so that each can be counted. */
 export function ship(geo, n, { size = '', is, lines, over } = {}) {
   const { each, least, most, ...q } = SIZES[size]; return cutaway(outline(geo), n, { ...q, w: Math.round(Math.max(least, Math.min(most, n * each))), is, lines, over })

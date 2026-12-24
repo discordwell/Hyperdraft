@@ -24,18 +24,19 @@ function marked(id: string): string | null {
   if (better === undefined) return null;
   return fresh(WORDS.cards[id]!.text, WORDS.cards[better]!.text).flatMap(([word, how]) => (how < 0 ? [] : [how > 0 ? `<ins>${esc(word)}</ins>` : esc(word)])).join(" ").replaceAll("</ins> <ins>", " ");
 }
-/** A captain's ship and deck: each part and card by its name leads to its own tile. */
+const way = (p: Page): boolean => p.id.startsWith("u:way-");
+/** A captain's ship and deck, and what a way to win is built on: each part and card by its name leads to its own tile, and so does a captain it names. */
 function linked(p: Page, line: string): string {
-  const to = new Map(p.links.flatMap((id) => { const q = PAGES.find((x) => x.id === id && (x.shelf === "cards" || x.shelf === "parts")); return q === undefined ? [] : [[q.title, id] as const]; }));
+  const to = new Map(p.links.flatMap((id) => { const q = PAGES.find((x) => x.id === id && (x.shelf === "cards" || x.shelf === "parts" || (way(p) && x.shelf === "captains"))); return q === undefined ? [] : [[q.title, id] as const]; }));
   const names = [...to.keys()].sort((a, b) => b.length - a.length);
-  return p.shelf !== "captains" || names.length === 0 ? esc(line) : esc(line).replace(new RegExp(`\\b(${names.join("|")})\\b`, "g"), (name) => `<a href="#${esc(to.get(name)!)}">${name}</a>`);
+  return (p.shelf !== "captains" && !way(p)) || names.length === 0 ? esc(line) : esc(line).replace(new RegExp(`\\b(${names.join("|")})\\b`, "g"), (name) => `<a href="#${esc(to.get(name)!)}">${name}</a>`);
 }
 const lineOf = (p: Page) => (line: string): string => {
   const better = p.kind === "card" && line.startsWith("Refitted: ") ? marked(p.id.slice(2)) : null;
   const more = better === null ? "" : line.slice(`Refitted: ${WORDS.cards[run.REFITTED[p.id.slice(2)]!]!.text}`.length);
   return `<p>${better === null ? linked(p, line) : `<b>Refitted</b> ${better}${esc(more)}`}</p>`;
 };
-const tile = (p: Page): string => `<article id="${esc(p.id)}">${p.shelf === "turn" ? "" : `<h3>${esc(p.title)}</h3>`}${p.lines.map(lineOf(p)).join("")}</article>`;
+const tile = (p: Page): string => `<article id="${esc(p.id)}">${p.shelf === "turn" && !way(p) ? "" : `<h3>${esc(p.title)}</h3>`}${p.lines.map(lineOf(p)).join("")}</article>`;
 function shelf(id: Shelf): string {
   const pages = PAGES.filter((p) => p.shelf === id);
   return [...new Set(pages.map((p) => p.under))].map((under) => `${under === undefined ? "" : `<h4>${esc(under)}</h4>`}<div class="tiles">${pages.filter((p) => p.under === under).map(tile).join("")}</div>`).join("");
