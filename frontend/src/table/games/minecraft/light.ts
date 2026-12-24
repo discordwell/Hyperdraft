@@ -6,8 +6,8 @@ export const LIGHTS = ['day', 'dusk', 'night'] as const;
 export type Light = (typeof LIGHTS)[number];
 /** Ms until the next one comes; its coming (`door.css`) is part of its own time. */
 const LASTS: Record<Light, number> = { day: 26_000, dusk: 17_000, night: 24_000 };
-/** What the later lights show is fetched when the door stands. */
-const AFTER_MS = 1200;
+/** What the later lights show is fetched when the door stands and a match could begin. */
+const AFTER_MS = 6000;
 
 let now: Light = 'day', all = false;
 const lookers = new Set<() => void>();

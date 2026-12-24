@@ -6,7 +6,7 @@ the other: ``Robot.parts`` is in weld order, so the last one is the outermost.
 Before the first turn each side may put cards of its hand back under its deck, once, and draws as many.
 
 A turn. Your robots are ready again, your compute is filled (one more each turn of the match, up to ten) and your
-hand is filled to six. Then, in any order: build a chassis, weld a part from your hand or from the yard onto a robot
+hand is filled to six; who holds six already, or more, draws one card. Then, in any order: build a chassis, weld a part from your hand or from the yard onto a robot
 of yours with a free mount, run a program, set up a machine, use what your robots can do, and once a turn attack.
 
 - **A robot rests the turn it is built.** It cannot attack that turn. A part works at once.
@@ -947,7 +947,7 @@ def start_turn(s: State) -> None:
         settle(s)
     if s.phase == "over":
         return
-    draw(s, i, HAND - len(seat.hand))
+    draw(s, i, max(1, HAND - len(seat.hand)))  # six parts and no robot drew nothing, and could do nothing any more (a critic, 2026-12-24)
     fire(s, i, "start")
     settle(s)
 

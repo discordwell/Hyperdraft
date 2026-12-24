@@ -26,7 +26,7 @@ function painted(art: number): Promise<HTMLImageElement> {
 }
 
 function Leader({ deck }: { deck: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null), wall = useRef<Wall | null>(null), seen = useRef(''), key = useCanvasKey(canvas), [plain, setPlain] = useState(false), [[, art, attribute] = []] = fiveOf(deck);
+  const canvas = useRef<HTMLCanvasElement>(null), wall = useRef<Wall | null>(null), seen = useRef(''), { key } = useCanvasKey(canvas), [plain, setPlain] = useState(false), [[, art, attribute] = []] = fiveOf(deck);
   useEffect(() => {
     const own = canvas.current, its = own && paintWall(own);
     wall.current = its;

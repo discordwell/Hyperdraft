@@ -1,8 +1,9 @@
 /**
  * Paints what the game's door shows into frontend/public/minecraft/door: the empty land by day, at dusk and at night, in a wide window and on a
  * phone, and whoever leads a deck as they stand in that light, large and small. The land by day also stands on the table until the browser has
- * built and lit its own; ../land.webp is that one for a wide window in a smaller picture, which is there at once.
- *   node scripts/minecraft-art/door.mjs [land|leaders]      (NODE_PATH: where `playwright` is found)
+ * built and lit its own; ../land.webp is that one for a wide window in a smaller picture, which is there at once. The wide one
+ * has more land beyond both bases. land-far*.webp, beside the game's code and part of it, are the land in large blocks, for the moment before.
+ *   node scripts/minecraft-art/door.mjs [land|leaders] [desk|wide|phone]      (NODE_PATH: where `playwright` is found)
  */
 import { createServer } from 'node:http';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,8 +15,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const scene = join(root, 'frontend/src/table/games/minecraft/scene'), out = join(root, 'frontend/public/minecraft/door');
 const { chromium } = createRequire(join(process.cwd(), 'x.js'))('playwright');
 const { build } = createRequire(createRequire(join(root, 'frontend/package.json')).resolve('vite'))('esbuild');
-const HOURS = ['day', 'dusk', 'night'], DECKS = ['builder', 'miner', 'raider', 'compleated', 'horrors'], only = process.argv[2];
-const LAND = { desk: 2, phone: 2 }, SIZES = { '': 400, '-large': 1100 }; // how fine, and how high
+const HOURS = ['day', 'dusk', 'night'], DECKS = ['builder', 'miner', 'raider', 'compleated', 'horrors'], only = process.argv[2], which1 = process.argv[3];
+const LAND = { desk: 2, wide: 1.5, phone: 2 }, SIZES = { '': 400, '-large': 1100 }; // how fine, and how high
 
 const bundle = async (o) => (await build({ bundle: true, format: 'esm', write: false, define: { 'import.meta.url': 'location.href' }, ...o })).outputFiles[0].text;
 const page = await bundle({ stdin: { resolveDir: scene, loader: 'ts', contents: `
@@ -64,13 +65,14 @@ const open = async (deviceScaleFactor) => {
   await tab.waitForFunction(() => window.leader);
   return tab;
 };
-const keep = (name, url) => {
+const keep = (name, url, to = out) => {
   const bytes = Buffer.from(url.split(',')[1], 'base64');
-  writeFileSync(join(out, `${name}.webp`), bytes);
+  writeFileSync(join(to, `${name}.webp`), bytes);
   console.log(name, `${Math.round(bytes.length / 1000)} kB`);
 };
 
 if (only !== 'leaders') for (const [which, fine] of Object.entries(LAND)) for (const hour of HOURS) {
+  if (which1 && which1 !== which) continue;
   const tab = await open(fine), { w, h } = await tab.evaluate((a) => window.land(...a), [which, hour, fine]);
   await tab.setViewportSize({ width: w, height: h });
   await tab.waitForTimeout(500);
@@ -82,8 +84,9 @@ if (only !== 'leaders') for (const [which, fine] of Object.entries(LAND)) for (c
     pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL('image/webp', quality);
   }, [png, wide, quality]);
-  keep(`land${which === 'phone' ? '-phone' : ''}-${hour}`, await taken(w * fine, 0.35));
+  keep(`land${which === 'desk' ? '' : `-${which}`}-${hour}`, await taken(w * fine, 0.35));
   if (which === 'desk' && hour === 'day') keep('../land', await taken(1575, 0.62));
+  if (hour === 'day') keep(`land-far${which === 'desk' ? '' : `-${which}`}`, await taken({ desk: 105, wide: 150, phone: 64 }[which], 0.4), join(scene, '..')); // about 1 kB, it goes into the code
   await tab.close();
 }
 if (only !== 'land') {

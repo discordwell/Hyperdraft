@@ -131,13 +131,13 @@ MANUAL = (
     ), "test_a_robot_blocks_one_attacker_and_only_when_it_is_ready"),
     ("turn", "The start, and a turn", (
         "Each side holds {HAND} cards. Before the first turn you may put any of them back under your deck, once, and draw as many.",
-        "On your turn you draw until you hold {HAND}, and get your compute: {FIRST} on your first turn, one more each turn, up to {CAP}. "
+        "On your turn you draw until you hold {HAND}, and at least one card. You get your compute: {FIRST} on your first turn, one more each turn, up to {CAP}. "
         "Whoever goes second gets one more on each of the first two turns.",
         "Everything costs compute. What you do not spend is gone.",
         "A deck is {DECK} cards, up to {COPIES} of each.",
     ), (
         ("What if my deck is empty?", "You stop drawing. It costs nothing else.",
-         "what happens when a deck runs out", "no cards left", "i have no more cards to draw", "deck ran out", "no cards left to draw do i lose", "my deck is empty", "what if i run out of cards to draw", "do i lose if my library is empty", "deck is at 0"),
+         "what happens when a deck runs out", "why didnt i get a new card this turn", "no new card this turn", "i did not draw", "no cards left", "i have no more cards to draw", "deck ran out", "no cards left to draw do i lose", "my deck is empty", "what if i run out of cards to draw", "do i lose if my library is empty", "deck is at 0"),
         ("In what order do I build, weld and attack?", "In any order.",
          "can i build after the attack", "should i build or attack first", "weld before or after the attack", "order of a turn"),
         ("What is the large dial?", "The compute you have for this turn. It is full again when your next turn begins, with one more each time, up to {CAP}. What you do not spend is gone.",
@@ -252,7 +252,7 @@ def _card(c: C.Card) -> schema.WikiCard:
 # What a store of a side says, to you of yours; of theirs it says the same of them.
 SIDES = {
     "compute": "It pays for everything, and what you do not spend is gone.",
-    "deck": "As your turn begins you draw until you hold {HAND}. When the deck is empty you draw no more.",
+    "deck": "As your turn begins you draw until you hold {HAND}, and at least one card. When the deck is empty you draw no more.",
 }
 
 
@@ -273,7 +273,7 @@ def said() -> dict[str, dict]:
         **{key: {"you": render.render(key, says, numbers), "foe": render.render(key, says.replace("your", "their").replace("You", "They").replace("you", "they"), numbers)}
            for key, says in SIDES.items()},
         "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),
-        "hand": render.render("hand", "As their turn begins they draw until they hold {HAND}.", numbers),
+        "hand": render.render("hand", "As their turn begins they draw until they hold {HAND}, and at least one card.", numbers),
         "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE},
         "shown": {n: {"kind": C.card(n).kind, "power": C.card(n).power, "body": C.card(n).body, "art": picture(n)} for n in SHOWN},
     }
