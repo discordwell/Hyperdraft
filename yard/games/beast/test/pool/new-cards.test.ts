@@ -43,7 +43,7 @@ describe("the three new cards", () => {
     expect(said).toEqual([
       ["Frighten a thing 5. If it runs in calm, this comes back to your hand.", "Frighten a thing 5. If it runs in calm, draw a card, and this comes back to your hand."],
       ["This turn, the push of every loose thing counts as bars at your door.", "This turn, twice the push of every loose thing counts as bars at your door."],
-      ["Swap a loose thing with whatever ran in last, now halfway to breaking. Nobody in? You hide: bars are Block.", "Swap a loose thing with whatever ran in last, now 1 short of breaking. Nobody in? You hide: bars are Block."],
+      ["Swap a loose thing with whatever ran in last, halfway to breaking. Nobody in? You hide: bars are Block.", "Swap a loose thing with whatever ran in last, 1 short of breaking. Nobody in? You hide: bars are Block."],
     ]);
     for (const s of said.flat()) expect(s.length).toBeLessThanOrEqual(108);
   });

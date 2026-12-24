@@ -390,10 +390,10 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `${lead}all its Fright also lands to its right, and on past what breaks`;
     case "passBoth":
       return `${lead}all its Fright also lands on both sides, and on past what breaks`;
-    // As asked, 2026-12-24: what it does with nobody in the cage is on its face.
+    // In these words as asked, 2026-12-24: what it does with nobody in the cage is on its face, and no "now", which took its picture's room in the hand.
     case "swap":
     case "swapNear":
-      return `swap ${who === "a thing" ? "a loose thing" : who} with whatever ran in last, now ${ev === "swap" ? "halfway to" : `${num} short of`} breaking. Nobody in? You hide: bars are ${said.block}`;
+      return `swap ${who === "a thing" ? "a loose thing" : who} with whatever ran in last, ${ev === "swap" ? "halfway to" : `${num} short of`} breaking. Nobody in? You hide: bars are ${said.block}`;
     // As asked, 2026-12-24, in fewer words: a face holds 108 letters. That it stops 1 short is in its numbers and their hovers.
     case "stampede":
       return `this turn, a burst frightens everything by ${k === 100 ? "its push" : share(k, "its push", "")}, and what got out loses its move`;
