@@ -48,6 +48,8 @@ export const wallAt = ({ w, bar, k }: Page, x: number, y: number): Spot => ({ x:
 export const footOf = (page: Page): number => wallAt(page, 0, WALL.h).y;
 /** How large the board takes the wall itself for, and one of its shutters. */
 export const gateSize = (f: Foe, k: number): number => (f.kind === GATE ? BLOCK.r : HULL.r) * k;
+/** How far a place of the page is from what is seen of it, its middle at `mid`; not above nought: on it. The wall goes on beyond the page on both sides (asked for so, 2026-12-24). */
+export const offStone = (f: Foe, at: Spot, mid: Spot, page: Page): number => (f.kind === GATE ? Math.hypot(Math.max(0, Math.abs(at.x - mid.x) - (BLOCK.w / 2) * page.k), Math.max(0, Math.abs(at.y - mid.y) - (BLOCK.h / 2) * page.k)) : at.y - footOf(page));
 /** Where it has its place; null: it is no part of the wall. */
 export const seatIn = (f: Foe, page: Page): Spot | null => (f.kind === HAS_GATES ? wallAt(page, HULL.x, HULL.y) : f.kind === GATE ? wallAt(page, BLOCK.first + BLOCK.next * (f.slot - 1), BLOCK.y) : null);
 /** Over the opening, on the course above it: there its hull stands, clear of the light and of the hands; the wall has its own in its middle. */

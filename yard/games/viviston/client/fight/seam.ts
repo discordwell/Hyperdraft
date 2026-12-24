@@ -32,7 +32,15 @@ export const goesIn = (e: Ev): boolean => e.t === "wound" || e.t === "batter";
 export type Told = { readonly title: string; readonly words: string; /** A foe: what it does at the end of this turn, and what is known of the next. */ readonly now?: string; readonly next?: string };
 
 /** `hands`: how many new ones come at least and at most: one that takes two places leaves room for fewer. `full`: every hand that is there then holds something. `free`: the ships that are caught now and are not then, with what still holds them. `grips`: what each hand that goes on holding has then. */
-export type Next = { readonly hands: readonly [number, number]; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** The ships that something which was put off is for: the grip on each as that turn begins, what catches it, and its hull as that turn ends. */ readonly late: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null; readonly hull: number | null }>; };
+export type Next = { readonly hands: readonly [number, number]; /** How many places are taken by hands that stay. */ readonly stay: number; readonly full: boolean; readonly free: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null }>; readonly grips: ReadonlyMap<string, number>; /** The ships that something which was put off is for: the grip on each as that turn begins, what catches it, and its hull as that turn ends. */ readonly late: ReadonlyMap<string, { readonly grip: number | null; readonly pull: number | null; readonly hull: number | null }>; };
+
+/** What a ship says when an icon at it is pointed at: what that icon says first, and then all of its own, nothing twice (asked for so, 2026-12-24). */
+export const withAll = (ship: Told, icon: string): Told => {
+  if (ship.words.startsWith(icon)) return ship;
+  const first = sentences(icon), rest = (text = ""): string => sentences(text).filter((q) => !first.includes(q)).join(" ");
+  return { ...ship, words: `${icon} ${rest(ship.words)}`.trim(), now: rest(ship.now) };
+};
+const sentences = (text: string): string[] => text.split(/(?<=[.!?])\s+/);
 
 /** A hand that can do nothing now, and looks it: one that was cut lay there as bright as the others and would not be taken up (2026-12-22). */
 export const benched = (a: Hand): boolean => a.limp || (a.out ?? 0) > 0;
@@ -168,6 +176,8 @@ export function moveOf(key: string): Move | null {
 
 export const holds = (a: Hand, id: string): boolean => a.on === id || a.also?.includes(id) === true;
 export const handsOn = (f: Fight, id: string): Hand[] => f.arms.filter((a) => holds(a, id));
+/** What this hand holds in the end, all down a chain of hands: ships, wounds, things. */
+export const endsOf = (f: Fight, id: string | null, past: readonly string[] = []): readonly string[] => { const a = id === null || past.includes(id) ? undefined : f.arms.find((x) => x.id === id); return a === undefined ? [] : [a.on, ...(a.also ?? [])].flatMap((x) => (x === null ? [] : f.arms.some((q) => q.id === x) ? endsOf(f, x, [...past, a.id]) : [x])); };
 export const foeOf = (f: Fight, id: string | null | undefined): Foe | undefined => f.foes.find((x) => x.id === id);
 /** Who is caught in this fight, by name. */
 export const caughtIn = (rules: Pick<Rules, "caught">, f: Fight) => (id: string): boolean => { const x = foeOf(f, id); return x !== undefined && rules.caught(f, x); };
@@ -175,7 +185,7 @@ export const thingOf = (f: Fight, id: string | null | undefined): Thing | undefi
 /** Her containers in this fight, on her back, in a hand or before a rib. */
 export const crates = (f: Fight): number => f.things.reduce((n, x) => n + (x.kind === "crate" ? 1 : 0), 0);
 export const handOf = (f: Fight, id: string | null | undefined): Hand | undefined => f.arms.find((x) => x.id === id);
-/** The cubicle that this hand has stowed something in: it stays over it, tired, through the next turn (asked for so, 2026-12-23). Null: it has stowed nothing, or has something else to do. */
-export const stowedIn = (a: Hand | undefined): number | null => { const n = (a as { readonly memo?: Readonly<Record<string, unknown>> } | undefined)?.memo?.["stowed"]; return a !== undefined && a.on === null && !a.limp && a.stuck == null && typeof n === "number" ? n : null; };
+/** The cubicle that this hand has stowed something in: it lies over it, tired, as long as it has had its act (asked for so, 2026-12-23). From the next turn on it can act again and hangs in its place like every free hand: it lay there flat with a small 1, and a stranger took it for done (asked for so, 2026-12-24). Null: it has stowed nothing this turn, or has something else to do. */
+export const stowedIn = (a: Hand | undefined): number | null => { const n = (a as { readonly memo?: Readonly<Record<string, unknown>> } | undefined)?.memo?.["stowed"]; return a !== undefined && a.on === null && a.acted && !a.limp && a.stuck == null && typeof n === "number" ? n : null; };
 export const isWound = (id: string): boolean => /^w\d$/.test(id);
 export const RIBS = 5;

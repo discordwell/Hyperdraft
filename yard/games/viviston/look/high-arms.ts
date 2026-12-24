@@ -3,9 +3,9 @@ import type { Arms, Cuff, Reach, Spot } from '../client/fight/arms-types.ts';
 import { inSlices } from '../ship/slices.ts';
 import { under } from '../client/her-layer.tsx';
 import { clamp, herBack, picture } from './art.ts';
-import { FLANK } from './flank.ts';
+import { TONES } from './flank.ts';
 import { gripIn, gripOf, grownOf, type Held, type Hung, type Own, ownIn, ownOf } from './grips.ts';
-import { type Colour, inSkin, type Tones } from './hide.ts';
+import { type Colour, inSkin } from './hide.ts';
 import { boom, coloursAt, DARK, type Drawn, jib, KNUCKLES, plumb, slender, THICK } from './jib.ts';
 
 /** The bare hands, their forearm coming from the left. `wrist` is where the picture begins, `whole` where it is wholly there: at both the column, the middle and half the width of the forearm. `palm`: the middle of the palm. `wide`: how wide it is over the knuckles as seen straight on them; all of them are drawn so that this is the same (asked for so, 2026-12-23). `hand`: from this column on it is a hand; before that its forearm is drawn in, to be as slender as the arm. */
@@ -54,7 +54,7 @@ function dotsOf(c: HTMLCanvasElement): readonly (readonly [number, number])[] { 
 /** So much brighter is one that is pointed at or picked up. */
 const bright = (lit: number): number => 1 + 0.16 * Math.min(1, 2 * lit);
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
-export const TONES: Tones = FLANK.tones ?? { dark: [0.37, 0.21, 0.33], pale: [0.93, 0.57, 0.62] };
+export { TONES };
 
 /** All that an arm of hers is painted with, asked for at once. */
 export const brings = (): Promise<unknown> => Promise.all([...Object.keys(HANDS), ...Object.values(THUMBS)].map(picture));
@@ -107,13 +107,13 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   /** A dot of the picture of a hand, on the screen. */
   const onHand = (p: Pick<Pose, 'hand' | 'aim' | 's' | 'palm' | 'flip'>, x: number, y: number): Spot => { const H = grips[p.hand]!, c = Math.cos(p.aim) * p.s, z = Math.sin(p.aim) * p.s, a = x - H.palm[0], b = (y - H.palm[1]) * p.flip; return { x: p.palm.x + c * a - z * b, y: p.palm.y + z * a + c * b }; };
   /** The line of her that hides a foot. */
-  const edge = (x: number, y: number, low: boolean): number => (low ? herBack.belly(x) : herBack.at(x)) ?? y;
+  const hers = (x: number, low: boolean): number | null => (low ? herBack.belly(x) : herBack.at(x)), edge = (x: number, y: number, low: boolean): number => hers(x, low) ?? y, /** Whether an arm can leave her there. */ stands = (x: number, low: boolean): boolean => hers(x, low) !== null && (low || x >= herBack.from());
   function lineTo(root: Spot, low: boolean, end: Spot, goes: Spot, unit: number, last: number | null = null): Pick<Pose, 'line' | 'bend' | 'from' | 'back'> {
     const way = low ? 1 : -1, y = edge(root.x, root.y, low), gap = away({ x: root.x, y }, end), dir = Math.sign(end.x - root.x) || 1, /* a hand that is before her has its arm before her, however it turns just then: for a moment it was a hand without an arm (asked for so, 2026-12-23) */ into = (end.y - edge(end.x, y, low)) * way < 0 && goes.y * way > -0.6 ? { x: 0.8 * (Math.sign(goes.x) || dir), y: -0.6 * way } : goes, returns = into.y * way;
     // Where it comes back before her its bend is over her line; else it is so far from the hand that both lengths are seen.
     const wants = last !== null ? /* its bend is always over her line */ Math.min(last * unit, Math.max(8 * unit, 0.45 * (end.y - edge(end.x, y, low)) * way)) : Math.max(LAST.least * unit, Math.min(LAST.most * unit, 0.36 * gap)), long = returns < -0.25 ? Math.max(wants, ((edge(end.x, root.y, low) + way * OVER * unit - end.y) * way) / -returns) : wants;
     // A hand close over her line that points away from her stands on one straight length right behind it: there is no room for an elbow (asked for so, 2026-12-23).
-    const high = (end.y - edge(end.x, y, low)) * way, post = !low && herBack.post(root.x), straight = /* a post stays where it is */ !post && returns > 0.3 && high > 0 ? high / returns : Infinity, close = 1 - smooth((straight - 44 * unit) / (60 * unit)), at = close > 0 ? mix(root.x, end.x - into.x * straight, close) : root.x, upto = Math.min(long, 0.62 * straight), foot = at === root.x ? y : edge(at, root.y, low);
+    const high = (end.y - edge(end.x, y, low)) * way, post = !low && herBack.post(root.x), behind = high / returns, straight = /* a post stays where it is, and beside her and over her engines there is nothing it could stand on (2026-12-24) */ !post && returns > 0.3 && high > 0 && stands(end.x - into.x * behind, low) ? behind : Infinity, close = 1 - smooth((straight - 44 * unit) / (60 * unit)), at = close > 0 ? mix(root.x, end.x - into.x * straight, close) : root.x, upto = Math.min(long, 0.62 * straight), foot = at === root.x ? y : edge(at, root.y, low);
     const slants = (post ? STANDS : 0.32) * dir * Math.min(1, Math.abs(end.x - into.x * upto - at) / (30 * unit)), lean = mix(slants, clamp((into.x + 0.7) / 1.4) * 1.4 - 0.7, close), it = boom({ x: at - lean * HIDDEN * unit, y: foot - way * HIDDEN * unit }, { x: lean, y: way * Math.sqrt(1 - lean * lean) }, end, into, upto, unit), { line } = it, n = line.length - 1, bend = mix(it.bend, Math.min(0.9 * n, Math.max(it.bend, ((DARK + HIDDEN) * unit) / (away(line[0]!, line[1]!) || 1))), close);
     const outside = (q: Spot): boolean => (q.y - edge(q.x, root.y, low)) * way > 0, from = Math.max(0, line.findIndex(outside)), back = /* one that holds something up never comes back before her */ returns > 0 ? -1 : line.findIndex((q, i) => i > bend && !outside(q)); return { line, bend, from, back: back < 0 ? line.length : back };
   }

@@ -1,5 +1,6 @@
 // The signals that have a page of their own in this look; the others stand on the page they had.
 import type { Call } from './call.ts';
+import { afloat } from './afloat.ts';
 import { armBack } from './arm-back.ts';
 import { asleep } from './asleep.ts';
 import { bait, baitAll, baitBlast, baitOne, baitTwo } from './bait.ts';
@@ -8,12 +9,16 @@ import { bet } from './bet.ts';
 import { blanketBack } from './blanket-back.ts';
 import { dinner } from './dinner.ts';
 import { directions } from './directions.ts';
+import { eastSide } from './east-side.ts';
+import { fairExchange } from './fair-exchange.ts';
 import { gangs } from './gangs.ts';
 import { hisPiece } from './his-piece.ts';
 import { knocking } from './knocking.ts';
 import { maudBack } from './maud-back.ts';
+import { pilot } from './pilot.ts';
 import { register } from './register.ts';
 import { rentedArm } from './rented-arm.ts';
+import { school } from './school.ts';
 import { shadow } from './shadow.ts';
 import { sister } from './sister.ts';
 import { sprout } from './sprout.ts';
@@ -23,11 +28,12 @@ import { supperPaid } from './supper-paid.ts';
 import { tableLaid } from './table-laid.ts';
 import { ticking } from './ticking.ts';
 import { trial, trialLost, trialWon } from './trial.ts';
-import { usher } from './usher.ts';
 import { usherAgain } from './usher-again.ts';
 import { usherLast } from './usher-last.ts';
+import { usher } from './usher.ts';
 import { vote } from './vote.ts';
+import { wages } from './wages.ts';
 import { wilfBack } from './wilf-back.ts';
 import { wilfWrites } from './wilf-writes.ts';
 
-export const CALLS: Readonly<Record<string, Call>> = { asleep, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid };
+export const CALLS: Readonly<Record<string, Call>> = { asleep, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid, afloat, fairExchange, school, pilot, wages, eastSide };

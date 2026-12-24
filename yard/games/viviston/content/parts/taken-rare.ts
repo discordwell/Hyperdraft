@@ -141,16 +141,17 @@ export const stillTicking = part({
 const fires = (c: C, f: SeenFoe): void => {
   if (f.memo["fired"] === c.s.turn) return;
   c.memo(f, "fired", c.s.turn);
-  c.firesAt(f);
+  // It can break itself, and is done then.
+  for (const _ of c.holders(f.id)) if (c.foe(f.id)) c.firesAt(f);
 };
 export const captainsChair = part({
   id: "captainsChair", name: "Override", family: "taken", rarity: "rare", looks: "heart", grip: 6, places: 2, n: {},
-  text: "A caught ship it holds still strikes: the ship with the least hull, which can be itself.",
+  text: "A caught ship it holds still strikes, once for each hand on it: the ship with the least hull, which can be itself.",
   job: "the worse they are the better to hold",
   on: { idles: (c, a, _n, f) => { if (c.held(a).includes(f.id)) fires(c, f); } },
   own: { name: "General Override", grip: 7, text: "So does every other caught ship.", on: { idles: (c, a, _n, f) => { if (c.held(a).some((id) => { const g = c.foe(id); return g && c.caught(g); })) fires(c, f); } } },
   metal: {
-    name: "Last Command", grip: 7, text: "Each turn, a wreck it holds strikes the ship with the least hull, with the blows it last had as a ship.",
+    name: "Last Command", grip: 7, text: "Each turn, a wreck it holds strikes the ship with the least hull, with its last blows.",
     on: {
       foesDone: (c, a) => {
         for (const id of c.held(a)) {

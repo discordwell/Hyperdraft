@@ -2,8 +2,10 @@
 // and the light of the place go as those of the next come. She stays, and the bar over her. Nothing waits for it: the new
 // page is there at once and can be pressed, and whatever still goes lies over it unseen by the pointer.
 
+import { useLayoutEffect } from "react";
+import { comes } from "../../../../packages/shell/src/app/finished.ts";
 import { under } from "../her-layer.tsx";
-import { TURN, pace } from "./pace.ts";
+import { TURN, opening, pace, settles } from "./pace.ts";
 import { pressed } from "./press.ts";
 
 /** How long a page's chart takes to go with its light, and its sky; ms as drawn. */
@@ -27,17 +29,17 @@ function layer(): HTMLElement {
 const lies = (page: HTMLElement): DOMRect => { const p = pressed(); return p?.page?.el === page ? p.page.at : page.getBoundingClientRect(); };
 
 /** The style sheet goes by the same count. */
-function paced(): number {
+function paced(): void {
   const k = pace();
   document.body.style.setProperty("--pace", String(k));
   document.body.toggleAttribute("data-still", k === 0);
-  return k;
 }
 /** The `ref` of a page's root: as the page goes, it is kept for as long as it takes to fade. */
 export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
   if (page === null) return undefined;
   return () => {
-    const k = paced(), from = page.dataset["page"] ?? "";
+    const from = page.dataset["page"] ?? "", k = opening();
+    paced();
     document.body.dataset["came"] = from;
     // What stood on the board of a fight goes with the board.
     if (k === 0 || from === "fight" || document.hidden) return;
@@ -65,7 +67,7 @@ export function softly(): void {
   const { water, sheet } = under();
   paced();
   const watch = (host: HTMLElement, ms: number): void => new MutationObserver((all) => {
-    const k = pace(), gone = all.flatMap((m) => [...m.removedNodes]), come = all.flatMap((m) => [...m.addedNodes]);
+    const k = opening(), gone = all.flatMap((m) => [...m.removedNodes]), come = all.flatMap((m) => [...m.addedNodes]);
     for (const el of come) if (el instanceof HTMLElement && el.dataset["leaves"] === undefined) {
       drift(el);
       if (host === sheet && k > 0) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms * k, easing: "ease-in-out" });
@@ -74,4 +76,17 @@ export function softly(): void {
   }).observe(host, { childList: true });
   watch(water, GOES.water);
   watch(sheet, GOES.sheet);
+}
+/** The shell ends the sheet's animations on such a page in its first two pictures (`app/finished.ts`). Here its transitions end too, and both of what is put in after that. */
+export function useFinished(jump: number | undefined): void {
+  useLayoutEffect(() => {
+    const since = performance.now(); let frame = 0;
+    const ends = (): void => {
+      if (!settles(since)) return;
+      frame = requestAnimationFrame(ends);
+      for (const a of document.getAnimations()) if (comes(a) || a instanceof CSSTransition) a.finish();
+    };
+    ends();
+    return () => cancelAnimationFrame(frame);
+  }, [jump]);
 }

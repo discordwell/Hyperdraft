@@ -3,9 +3,11 @@ import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { bear, her, placeOf, under } from '../client/her-layer.tsx';
+import { opening } from '../client/move/pace.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { type About, bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
+import { burns } from './city/burns.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 import { footAt } from './stand.ts';
 
@@ -68,10 +70,12 @@ export class Calling {
   dispose(): void {
     cancelAnimationFrame(this.frame); this.quiet(); if (this.call.wound !== undefined) bear({ wounds: { [this.call.wound[0]]: 0 } });
     // What is seen of it goes with its page, as one picture.
-    const goes = this.from >= 0 && !this.how.calm && this.how.pace() > 0, fades = (c: HTMLCanvasElement): void => { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.leaves * this.how.pace(), fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove()); };
+    const goes = this.from >= 0 && !this.how.calm && opening() > 0, fades = (c: HTMLCanvasElement): void => { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.leaves * this.how.pace(), fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove()); };
     if (goes) {
       const all = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height }), g = all.getContext('2d') as CanvasRenderingContext2D; for (const c of this.host.querySelectorAll('canvas')) if (c.width > 0) g.drawImage(c, 0, 0, all.width, all.height);
       all.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; under().front.append(all); fades(all); fades(this.back);
+      // Her arms stand behind her, outside the host: without this her hands hung there alone while the page went.
+      const deep = this.arms.feet?.() ?? null; if (deep !== null && deep.width > 0) { const arms = deep.cloneNode() as HTMLCanvasElement; arms.getContext('2d')!.drawImage(deep, 0, 0); deep.before(arms); fades(arms); }
     } else this.back.remove();
     this.arms.dispose(); this.canvas.remove();
   }
@@ -143,6 +147,7 @@ export class Calling {
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
     if (call.wound !== undefined && this.from >= 0 && (moment.wound ?? call.wound[1]) !== this.open) { this.open = moment.wound ?? call.wound[1]; bear({ wounds: { [call.wound[0]]: this.open } }); }
+    if (moment.lit !== undefined && moment.lit !== burns.goal()) burns.set(moment.lit);
     /* what is only pressed is seen too as it is pointed at */ for (const id of new Set([...Object.keys(moment.deeds), ...this.near.keys(), ...(this.pointed === null ? [] : [this.pointed])])) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
     moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);

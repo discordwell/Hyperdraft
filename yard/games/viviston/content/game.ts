@@ -19,9 +19,10 @@ import { SALVAGE } from "./salvage.ts";
 import { SIGNALS } from "./signals.ts";
 import { TRADERS } from "./traders.ts";
 import { VERBS } from "./verbs.ts";
+import { told } from "./words.ts";
 import { cardWorth, personWorth } from "./worths.ts";
 
-export const lexicon: Lexicon = { verbs: VERBS, cards: CARDS, people: PEOPLE, arms: ARMS, names: NAMES, worth: { card: cardWorth, person: personWorth } };
+export const lexicon: Lexicon = { verbs: VERBS, cards: CARDS, people: PEOPLE, arms: ARMS, names: NAMES, told, worth: { card: cardWorth, person: personWorth } };
 export const tongue = makeTongue<Hands>(lexicon);
 
 /** What each of them does in a fight. Whoever's rule is the run's alone is not there. */

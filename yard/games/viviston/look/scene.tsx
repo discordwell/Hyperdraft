@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
 import { calm, under } from '../client/her-layer.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening } from '../client/move/pace.ts';
 import type { Sized } from './row.ts';
 
 /** `stands`: in its place; `quiet`: there too, while another is meant; `dark`: there, and about to be left; `up`: lifted; or it goes `into` her at that spot of the screen. */
@@ -29,7 +29,7 @@ export function Scene({ thing, box, goes, at, small, stays, children }: { readon
     };
     draw(performance.now());
     return () => {
-      cancelAnimationFrame(frame); const k = pace(); host.remove(); if (k === 0 || document.hidden || told.current.stays()) return;
+      cancelAnimationFrame(frame); const k = opening(); host.remove(); if (k === 0 || document.hidden || told.current.stays()) return;
       const gone = host.cloneNode(true) as HTMLElement; gone.style.animation = 'none'; under().hold.append(gone); gone.animate([{ opacity: getComputedStyle(gone).opacity }, { opacity: 0 }], { duration: 320 * k, fill: 'forwards' }).finished.then(() => gone.remove(), () => gone.remove());
     };
   }, [host]);
