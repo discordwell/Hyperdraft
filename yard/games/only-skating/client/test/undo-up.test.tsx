@@ -38,6 +38,7 @@ async function page(state: GameState) {
     store,
     press,
     controls: () => on.of("button").map((x) => x["data-control"]),
+    undos: () => ({ buttons: on.of("button").filter((x) => x["data-control"] === "undo").length, onKerb: on.styles("data-undo").length }),
     up: () => on.of("div").map((x) => x["data-region"]).filter((r) => r === "closer" || r === "take-out"),
     does: (key: string) => on.after(() => (store.press(key), store.settleNow())),
     undo: () => on.after(() => void store.send({ kind: "undo" })),
@@ -68,4 +69,15 @@ it("the first of two cards fixed and taken back is not up again", async () => {
   await p.undo();
   expect(p.controls()).toContain(name);
   expect(p.up()).toEqual([]);
+});
+
+// Regression (2026-12-24): with everything at a stop taken back, Regular's UNDO went from the kerb to a second place, up
+// beside the deck, where the shell puts one on a page that has none.
+it("UNDO has one place, on the kerb, whatever there is to take back", async () => {
+  const at = atShop(), p = await page({ ...at, run: { ...at.run, gold: 900 } });
+  await p.does(legal(p.store, "buyCard").key);
+  expect(p.undos()).toEqual({ buttons: 1, onKerb: 1 });
+  await p.undo();
+  expect(p.store.getSnapshot().shell.undoDepth).toBe(0);
+  expect(p.undos()).toEqual({ buttons: 1, onKerb: 1 });
 });

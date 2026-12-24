@@ -1,12 +1,12 @@
 // UNDO on every page between fights and on the map (undo.ts `goesBack`): in the one place it has in a fight, left of the
-// way on. It is there only while there is a choice to take back; its place on the kerb is kept, so nothing moves as it
-// comes and goes.
+// way on. It is there only while there is a choice to take back, or one taken back to go on to again on Regular; its place
+// on the kerb is kept, so nothing moves as it comes and goes.
 
 import type { CSSProperties } from "react";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands, useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { UndoPaper } from "./cost.tsx";
 import { unit, unitOf } from "./unit.ts";
 import { tailW } from "./way-on.tsx";
@@ -21,7 +21,10 @@ export const undoRoom = (box: Page): number => { const z = UNDO[box.form ?? "des
 
 export function TakeBack() {
   const box = useDesignBox(), z = UNDO[useForm()], k = box === null ? 1 : unitHere(box);
-  if (useSnap().shell.undoDepth === 0) return null;
+  const stands = undoStands(useSnap());
+  // Without it here the shell would put one of its own up beside the deck: UNDO has one place.
+  useOwnUndo();
+  if (!stands) return null;
   const at: CSSProperties = { position: "absolute", right: (box === null ? 0 : tailW(box)) + z.gap * k, bottom: z.foot * k, width: z.w * k, height: z.h * k, ...unit(k) };
   return (
     <UndoPaper sign={z.sign} style={at}>
