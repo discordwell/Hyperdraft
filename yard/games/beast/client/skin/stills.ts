@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { callHelper, composed } from "./compose-away.ts";
 import { wantBodies } from "./body/files.ts";
+import { foeHere } from "./body/foe-files.ts";
 import { HIGH, WIDE } from "./paint.ts";
 import { pictureQueue, type Pictures } from "./queue.ts";
 import { castHim, castThing, makeSet, pose, type Set as OfPicture } from "./set.ts";
@@ -28,8 +29,9 @@ function timed<T>(what: string, work: () => T): T {
 
 async function open(idle: () => Promise<void>): Promise<Studio> {
   callHelper();
-  // He is on nearly every one of them: until his bodies are here a card wears its sign.
+  // He is on nearly every one of them, and a D-class on half of them: until their bodies are here a card wears its sign.
   await wantBodies();
+  await foeHere("moth");
   await idle();
   const renderer = timed("canvas", () => {
     const made = new THREE.WebGLRenderer({ alpha: true });

@@ -41,20 +41,20 @@ const churns: FoeAct = { ms: 700, aim: "none", at: (t) => ({ attack: 0.7 * trip(
 /** A thing's own act, by the sign the fight gives as its rule works. */
 export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // ---- Act 1
-  // The Fox Breacher wheels back, charges him across the whole room, and rolls home turning.
+  // The Fox Breacher takes a step back for it, runs at him across the whole room behind his ram, and backs off to his place.
   rams: {
     ms: 860, aim: "him",
-    at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.22 * swell(t, 0, 130, 230) + 0.3 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620), spin: 2 * PI * ease(t, L + 60, 840) }),
+    at: (t, to) => ({ across: 0.3 * swell(t, 0, 130, 220) + short(to, 0.75, -2) * trip(t, 120, L, L + 60, 860), tip: -0.05 * swell(t, 0, 130, 230) + 0.1 * swell(t, 170, L, 460), attack: trip(t, 130, L, L + 80, 620) }),
   },
   // SCP-1471 takes no step for it, as asked (2026-12-24): where it stands its jaw drops and both arms come up out of its hair, and stay so till it is far away again.
   strikes: { ms: 1000, aim: "none", at: (t) => ({ attack: trip(t, 60, L - 60, 980, 1000) }) },
   // SCP-3199 squats, shakes, and is up again beside its egg; and an egg jumps as what is in it comes out.
   lays: { ms: 620, aim: "none", at: (t) => ({ tall: 1 - 0.26 * trip(t, 0, 200, L + 40, 560) + 0.1 * swell(t, L + 60, 480, 620), wide: 1 + 0.16 * trip(t, 0, 200, L + 40, 560), across: 0.02 * sin(t / 11) * trip(t, 80, 160, L, 420), tip: -0.08 * trip(t, 0, 200, L + 40, 560) }) },
   hatches: { ms: 560, aim: "none", at: (t) => ({ up: leap(t, 0, 220, 0.1) + leap(t, 230, 420, 0.07), tall: 1 + 0.2 * swell(t, 160, L, 520), wide: 1 - 0.08 * swell(t, 160, L, 520), tip: 0.09 * sin(t / 20) * trip(t, 0, 80, 200, 340) }) },
-  // The Researcher gives a full turn and rolls against the next one in the row.
+  // The Researcher backs into the next one in the row with his eyes on the Beast, and his pages fly on to that one (staff.ts).
   rolls: {
     ms: 760, aim: "on",
-    at: (t, to) => ({ across: short(to, 0.8, 0.7) * trip(t, 0, L, L + 60, 760), spin: 2 * PI * ease(t, 0, L) - 2 * PI * ease(t, L + 60, 760), tip: -0.24 * swell(t, 200, L, 470) }),
+    at: (t, to) => ({ across: short(to, 0.8, 0.7) * trip(t, 0, L, L + 60, 760), tip: -0.09 * swell(t, 200, L, 470), eyes: 1 + 0.6 * trip(t, 0, 80, 520, 760) }),
   },
   // SCP-738 sweeps over and lays his card back in his hand; played again, it swells with it.
   handsBack: { ms: 820, aim: "him", at: (t, to) => ({ across: short(to, 0.75, -2) * trip(t, 0, L, 420, 820), up: leap(t, 0, L, 0.18) + leap(t, 440, 800, 0.1), tip: 0.24 * trip(t, 120, L, 420, 640) }) },
@@ -65,8 +65,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   stepsOut: { ms: 640, aim: "none", at: (t) => ({ spin: 2 * PI * ease(t, 0, 520), up: leap(t, 60, 420, 0.1), wide: 1 - 0.55 * swell(t, 0, 240, 520) }) },
   // SCP-1048 is pulled up off its feet by the thread, and out.
   letOut: { ms: 640, aim: "none", at: (t) => ({ up: 0.3 * trip(t, 0, 180, 420, 640), tip: -0.34 * trip(t, 0, 180, 400, 640), tall: 1 + 0.14 * swell(t, 0, 180, 420) }) },
-  // A D-Class lifts off, wings going, and is in behind the other.
-  follows: { ms: 640, aim: "none", at: (t) => ({ up: 0.34 * trip(t, 0, 200, 400, 640), tip: 0.2 * sin(t / 24) * trip(t, 0, 160, 440, 640), attack: 0.7 * trip(t, 60, 220, 380, 640) }) },
+  // A D-Class starts as another runs, and is off after him with a hand out for his back.
+  follows: { ms: 640, aim: "none", at: (t) => ({ up: leap(t, 0, 170, 0.05), across: 0.05 * swell(t, 0, 110, 230) - 0.3 * trip(t, 200, 420, 500, 640), tip: 0.05 * trip(t, 200, 380, 500, 640), attack: 0.45 * trip(t, 120, L, 460, 640), eyes: 1 + 0.5 * trip(t, 0, 60, 480, 640) }) },
   // The Site Security goes up to the cage and throws its door to, all his weight on it.
   shutsDoor: { ms: 820, aim: "on", at: (t, to) => ({ across: short(to, 0.7, -0.7) * trip(t, 0, L, 520, 820), tip: -0.18 * swell(t, 60, 180, L - 20) + 0.34 * trip(t, 190, L, 500, 720), attack: trip(t, 160, L, 480, 700), wide: 1 + 0.1 * swell(t, L - 30, L + 20, 480) }) },
   // With too few bars up it swings straight back at him: he is thrown off it, and whoever is in there walks out.

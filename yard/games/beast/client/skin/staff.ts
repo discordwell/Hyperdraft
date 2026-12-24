@@ -6,6 +6,7 @@ import { claws, foot } from './bare.ts';
 import { crop, face, glasses, SKINS, type Looks } from './face.ts';
 import { block, cloth, folds, hanging, hard, letters, lit, loft, man, plate, rod, shown, strap, type Hold, type Man, type Pose, type Ring } from './man.ts';
 import { EASY, legs, open, shirt, type Look } from './mtf.ts';
+import { seenBeside } from './body/foes.ts';
 
 // Whoever else is at the Site when the Mobile Task Forces come in (2026-12-24): prisoners in orange, a young doctor with
 // his files, and Dr. Gears. They stand on the same bones as the soldiers (man.ts), in what they wear to work.
@@ -43,11 +44,12 @@ function slipOn(foot: Piece, color: number): void {
 
 const ORANGE: Look = { cloth: cloth(0xe06a1c, .1), dark: cloth(0xb0500f, .06), gear: hard(0x30343c), web: cloth(0xb0500f), glove: SKINS.pale, boot: cloth(0xa9a596), hood: cloth(0x30343c) };
 const SMALL: Partial<Pose> = { free: [1, 1] };
+/** As he was painted: his feet wide apart, a hand out before him, and all of his number to be seen. His file rests so (body/foes.ts). */
 const LOOSE: Pose = like(EASY, {
-  ...SMALL, hips: [0, 50.4, 0], pelvis: [.03, -.25, .03], chest: [.14, .1, .03], head: [.02, .55, 0],
-  feet: [[-7.6, -6, 0, -.3, 0], [6.6, 7, 0, .25, 0]],
-  hands: [[-13, 1, 9, .5, -.35, .7, .8, 0, .2], [15, -9, 4, .05, -1, .2, -1, .1, 0]],
-  elbows: [[-1, -.4, -.8], [1, -.3, -.7]],
+  ...SMALL, hips: [.58, 54.1, 1.1], pelvis: [0, .26, 0], chest: [.35, -.08, -.01], head: [.02, .55, 0],
+  feet: [[-14.7, 4.1, 0, -.34, 0], [14.7, -4.1, 0, .33, 0]],
+  hands: [[-19.1, 6.1, 18.5, -.4, .22, .89, .46, -.61, .64], [28.9, -8.5, 5.5, .51, -.8, .32, -.84, -.49, -.24]],
+  elbows: [[-.22, -.71, -.67], [.83, .53, .16]],
 });
 /** Three of them, one after another: what each is like, and his number. */
 const PRISONERS: readonly { readonly number: string; readonly looks: Looks; readonly hair?: number }[] = [
@@ -85,14 +87,15 @@ const prisoner: Build = kit => {
   hangs.shape(steel, new THREE.TorusGeometry(2.6, .45, 7, 18, PI * 1.35), 0, -6, 0);
   drill(kit, him, {
     easy: LOOSE,
-    ready: like(LOOSE, { hips: [2, 48.6, -3], pelvis: [.02, -.55, 0], chest: [.02, -.5, -.05], head: [.02, .95, 0], hands: [[-13, 22, -6, .3, .9, .2, .4, -.2, 1], [12, 13, 12, -.3, .7, .6, -.7, 0, -.6]], elbows: [[-1, .1, -.6], [1, -.4, 0]] }),
-    blow: like(LOOSE, { hips: [0, 47, 7], pelvis: [.1, .25, 0], chest: [.34, .3, .05], head: [-.1, -.4, 0], feet: [[-7.6, -9, 0, -.2, .5], [6.6, 12, 0, .1, 0]], hands: [[-14, 20, 23, -.4, .1, 1, .3, -1, 0], [13, 8, 2, -.2, .2, 1, -1, 0, 0]], elbows: [[-1, -.1, -.4], [1, -.3, -.6]] }),
+    // A fist back by his ear and the other out before him, his number still to be seen.
+    ready: like(LOOSE, { hips: [2, 50.6, -3], pelvis: [.02, .06, 0], chest: [.2, -.16, -.06], head: [.02, .62, 0], hands: [[-22, 27, -1, .25, .95, .1, .3, -.2, 1], [8, 22, 21, -.25, .85, .5, -.6, .2, -.6]], elbows: [[-1, -.35, -.5], [.9, -.7, 0]] }),
+    blow: like(LOOSE, { hips: [0, 47, 7], pelvis: [.1, .25, 0], chest: [.34, .3, .05], head: [-.1, -.4, 0], feet: [[-7.6, -9, 0, -.2, .5], [6.6, 12, 0, .1, 0]], hands: [[-12, 22, 27, -.3, .1, 1, .3, -1, 0], [13, 8, 2, -.2, .2, 1, -1, 0, 0]], elbows: [[-1, -.1, -.4], [1, -.3, -.6]] }),
     hit: like(LOOSE, { hips: [-1, 46, -6], pelvis: [-.08, -.2, 0], chest: [.35, 0, 0], head: [.35, 0, 0], feet: [[-8, -13, 0, -.4, 0], [6.6, 5, 0, .2, 0]], hands: [[-3, 38, 8, .85, .45, -.1, .1, -.6, -1], [4, 39, 7, -.85, .45, -.1, -.1, -.6, -1]], elbows: [[-1, .2, 1], [1, .2, 1]] }),
     runs: like(LOOSE, { chest: [.6, 0, 0], head: [-.35, .2, 0], hands: [[-7, 9, 20, .2, .1, 1, .2, -1, 0], [13, 6, 0, -.2, .3, .9, -1, 0, 0]], elbows: [[-1, -.3, -.5], [1, -.2, -1]] }),
     // Down on the floor with his hands on his head, as he was taught.
     caged: t => like(SIT, { head: [.3 + .02 * sin(t * 1.3), .35 * sin(t * .5), 0] }),
     before: 'braced',
-  }, ({ fright, time }) => { speaks(max(fright, .001), time); hangs.rotation.z = .25 * sin(time * 2.1) + fright; });
+  }, ({ fright, time, ready, attack, hit, down }) => { him.fists.fill((1 - max(hit, down)) * max(.15, 1.15 * ready, 1.2 * max(0, attack))); speaks(max(fright, .001), time); hangs.rotation.z = .25 * sin(time * 2.1) + fright; });
 };
 
 // ---- the staff ---------------------------------------------------------------------------------------------------------
@@ -152,7 +155,7 @@ const researcher: Build = kit => {
   const top = kit.joint(tool, 0, .4, 4.4);
   sheet(top, 11.4, 15.4);
   // The pages that fly from him as he is struck, and as he breaks.
-  const loose = [0, 1, 2, 3, 4].map(k => { const p = kit.joint(him.stage); sheet(p, 7.4, 9.6); p.visible = false; return { p, k }; });
+  const loose = [0, 1, 2, 3, 4].map(k => { const p = seenBeside(kit.joint(him.stage)); sheet(p, 7.4, 9.6); p.visible = false; return { p, k }; });
   sides.forEach((side, k) => open(him.hands[k]!, side, SKINS.pale, .5));
   const over: readonly [Hold, Hold] = [[-6, 41, 5, .5, .5, .5, .2, .9, -.2], [7, 41, 5, -.5, .5, .5, -.2, .9, -.2]];
   drill(kit, him, {
@@ -162,18 +165,19 @@ const researcher: Build = kit => {
     hit: like(HUGS, { hips: [-1, 48, -6], chest: [-.2, -.15, -.05], head: [.1, .1, .1], feet: [[-7, -11, 0, -.4, 0], [6, 4, 0, .2, 0]], tool: [1, 13, 14, -.7, .1, .35] }),
     runs: like(HUGS, { chest: [.24, 0, 0], head: [.1, .1, 0], tool: [0, 40, 3.5, -1.5, 0, 0], hands: over, elbows: [[-1, .2, .2], [1, .2, .2]] }),
     // On his knees at the lock with a straightened paper clip.
-    caged: t => like(HUGS, { ...KNEELS, chest: [.34, .1, 0], head: [.12, 0, .1 * sin(t * .7)], tool: [9, -12, 8, 1.4, .3, .4], hands: [[-3 + .5 * sin(t * 6), 17 + .4 * sin(t * 9), 21, .3, .2, 1, .6, -.6, 0], [4, 14, 19, -.4, .3, .9, -.7, 0, .3]], elbows: [[-1, -.8, -.2], [1, -.8, -.2]] }),
+    caged: t => like(HUGS, { ...KNEELS, chest: [.34, .1, 0], head: [.12, 0, .1 * sin(t * .7)], tool: [17, -31, 9, 1.24, .2, .5], hands: [[-3 + .5 * sin(t * 6), 17 + .4 * sin(t * 9), 21, .3, .2, 1, .6, -.6, 0], [4, 14, 19, -.4, .3, .9, -.7, 0, .3]], elbows: [[-1, -.8, -.2], [1, -.8, -.2]] }),
     before: 'braced',
   }, ({ time, hit, fright, runs, attack, down }) => {
     speaks(max(.001, fright), time);
     swings();
     top.rotation.set(-.25 * max(0, sin(time * .6)) ** 8, 0, 0);
-    const flung = max(hit, attack > 0 ? attack : 0, runs) * (1 - down);
+    // Off to the one behind him where he backs into that one.
+    const flung = max(hit, attack > 0 ? attack : 0, runs) * (1 - down), aside = 46 * min(1, max(0, kit.mood.across) / .3);
     for (const { p, k } of loose) {
       if (!shown(p, flung > .04)) continue;
       p.scale.setScalar(1);
       const far = flung * (1 + .2 * k), t = time * 9 + k * 2;
-      p.position.set(-6 + k * 4 + (attack > 0 ? 0 : 14 * far * (k % 2 ? 1 : .4)), 62 + 20 * far + 5 * sin(t * .5) - k * 3, 15 + (attack > 0 ? 26 : 6) * far);
+      p.position.set(-6 + k * 4 + aside * (.6 + .1 * k) + (attack > 0 ? 0 : 14 * far * (k % 2 ? 1 : .4)), 62 + 20 * far + 5 * sin(t * .5) - k * 3, 15 + (attack > 0 ? 26 : 6) * far);
       p.rotation.set(t * .7, t * .5 + k, k);
     }
   });

@@ -98,12 +98,12 @@ export function overBudget(has: FigureCosts): readonly string[] {
   ];
 }
 
-/** What a game whose own code moves a body by its joints says it cannot do without: `needs.json` beside its files (`for`: which of them; `beside`: what else has to lie there). */
+/** What a game whose own code moves a body by its joints says it cannot do without: `needs.json` beside its files, one row or several (`for`: which of them; `beside`: what else has to lie there). */
 type Needs = { readonly for: readonly string[]; readonly joints: readonly string[]; readonly beside?: readonly string[] };
 /** What of a figure is not as the game needs it, each in words: told as the game is built, for on the page the whole stage would be gone. */
 export function wanting(file: string, glb: Buffer): readonly string[] {
-  const at = join(dirname(file), "needs.json"), needs = existsSync(at) ? (JSON.parse(readFileSync(at, "utf8")) as Needs) : null;
-  if (needs === null || !needs.for.includes(basename(file))) return [];
+  const at = join(dirname(file), "needs.json"), needs = existsSync(at) ? [JSON.parse(readFileSync(at, "utf8")) as Needs | readonly Needs[]].flat().find((row) => row.for.includes(basename(file))) : undefined;
+  if (needs === undefined) return [];
   const { gltf } = open(glb), has = new Set((gltf.nodes ?? []).flatMap((n) => n.extras?.joint ?? [])), without = needs.joints.filter((j) => !has.has(j)), lost = (needs.beside ?? []).filter((name) => !existsSync(join(dirname(file), name)));
   return [
     ...(without.length > 0 ? [`it has no joint ${without.join(", ")}`] : []),

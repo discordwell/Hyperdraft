@@ -18,13 +18,14 @@ const both = (from: Urls): readonly [string, string] | null => {
   const [host, beast] = ["host", "beast"].map((name) => from[`../figures/${name}.glb`]);
   return host === undefined || beast === undefined ? null : [host, beast];
 };
-const onHand = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+/** Whether the page is on a hand's screen. */
+export const onHand = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
 /** How long a line that failed is left before it is asked again, longer every time, and at the most, ms. */
 const AGAIN = { first: 1000, most: 15_000 } as const;
 const pause = (ms: number): Promise<void> => new Promise((then) => setTimeout(then, ms));
 /** Asks until it has it. */
-async function until<T>(ask: () => Promise<T>): Promise<T> {
+export async function until<T>(ask: () => Promise<T>): Promise<T> {
   for (let again: number = AGAIN.first; ; again = Math.min(AGAIN.most, again * 2)) {
     try { return await ask(); } catch { await pause(again); }
   }

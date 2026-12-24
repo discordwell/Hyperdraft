@@ -16,7 +16,7 @@ import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/sr
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { TROPHIES } from "../content/relics.ts";
-import { runRow } from "../mechanics/cage/data.ts";
+import { roomOf, runRow } from "../mechanics/cage/data.ts";
 import { oneHandOf } from "../mechanics/cage/one-hand.ts";
 import { famsFilled } from "../mechanics/cage/ops/index.ts";
 import { stepOf } from "../mechanics/cage/steps.ts";
@@ -248,6 +248,16 @@ export function shopsNext(o: BeastObs): readonly (() => BeastObs | null)[] {
     const r = step(g, state, l.action);
     return r.ok ? engine.observe(r.state) : null;
   });
+}
+
+/** Whoever stands in the room he is in, those who run in later among them, then whoever stands in the rooms he can go to next, by their ids: whose bodies are fetched before he meets them (skin/body/foe-files.ts). Before a run, whoever a first day may open on. */
+export function foesNext(o: BeastObs | null): readonly string[] {
+  const state = o === null ? undefined : seen.get(o);
+  if (state === undefined) return [...new Set((game.content.acts[0]?.coldOpens ?? []).flatMap((id) => roomOf(game, game.content.cases[id]!)))];
+  const g = played(state), { screen, run: { map } } = state, stops = map?.stops ?? [], at = stops.find((s) => s.id === map?.at);
+  const ahead = at === undefined ? stops.filter((s) => s.row === 0) : stops.filter((s) => at.to.includes(s.id));
+  const rooms = [screen.screen === "encounter" ? screen.enc.caseId : null, ...ahead.map((s) => map?.dealt?.[s.id] ?? s.case)];
+  return [...new Set(rooms.flatMap((id) => (id === null || g.content.cases[id] === undefined ? [] : roomOf(g, g.content.cases[id]!))))];
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------

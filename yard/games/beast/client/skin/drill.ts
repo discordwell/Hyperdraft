@@ -85,4 +85,4 @@ export function drill(kit: Kit, him: Man, d: Drill, then?: (now: Now) => void): 
 }
 
 /** Down on his right knee, his left foot ahead: how low his hips are then. */
-export const KNEELS: Pick<Pose, 'hips' | 'pelvis' | 'feet' | 'knees'> = { hips: [0, 27.5, -2], pelvis: [.06, -.12, 0], feet: [[-7.5, -17, 0, -.2, 1.25], [7.5, 13, 0, .15, 0]], knees: [[-.3, -.2, 1], [.35, .5, 1]] };
+export const KNEELS: Pick<Pose, 'hips' | 'pelvis' | 'feet' | 'knees'> = { hips: [0, 26.4, -2], pelvis: [.06, -.12, 0], feet: [[-7.5, -27, .6, -.2, 1.15], [7.5, 13, 0, .15, 0]], knees: [[-.3, -.2, 1], [.35, .5, 1]] };

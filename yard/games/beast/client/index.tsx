@@ -46,6 +46,8 @@ import { wearBreath } from "./title-breath.tsx";
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 // The makers' page of his two bodies (skin/body/try.ts): in a page server or a build made with `--mode makers`, and in no player's.
 if ((import.meta.env.DEV || import.meta.env.MODE === "makers") && typeof location !== "undefined" && new URLSearchParams(location.search).has("him")) void import("./skin/body/try.ts").then((m) => m.tryHim());
+// And the page of whoever comes for him in a body out of a painting (skin/body/try-foes.ts).
+if ((import.meta.env.DEV || import.meta.env.MODE === "makers") && typeof location !== "undefined" && new URLSearchParams(location.search).has("foe")) void import("./skin/body/try-foes.ts").then((m) => m.tryFoes());
 /** The game the build is of. A test outside a build has no env, and reads beast's id for both the id and the title. */
 const id = env["VITE_YARD_GAME"] ?? "beast";
 

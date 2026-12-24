@@ -36,6 +36,9 @@ import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight
 import { FIRST_NAMES } from './names.ts';
 import { bodiesNow, hasBodies, onBodies, type Man, type Runs } from './body/man.ts';
 import { makeStill } from './body/still.ts';
+import { FOES, foeNow, foeOf, hasFoe, unseen, waitsFor, type Fits, type Worn } from './body/foes.ts';
+import { foeStill, stillName } from './body/foe-still.ts';
+import type { Man as Trained } from './man.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
 // (beast cast-3d, 2026-12-20: act1.ts, act2.ts, act3.ts) from its own builder, each figure of its own: a key the cast has
@@ -138,8 +141,11 @@ const stays = (so: Won | typeof SITS): string => (so === SITS ? FALLS : WON[so])
 /** Whether the last of him that was built was his picture: whoever comes after it begins as it stands. */
 let stoodStill = false;
 
-/** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
-export function makeCast(key: string, close = false): Figure {
+/**
+ * `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is.
+ * `small`: for a small picture of it: one whose body is not here is taken as his own picture has him, and no body is fetched for that.
+ */
+export function makeCast(key: string, close = false, small = false): Figure {
   const kind = castKind(key) ?? 'stand_in';
   if (kind === HUGE) return makeGiant(key, null);
   const root = new THREE.Group(), rig = new THREE.Group();
@@ -182,6 +188,8 @@ export function makeCast(key: string, close = false): Figure {
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
   let hero: Hero | null = null, man: Man | null = null;
+  /** The trained man one of the others is built on, and what stands in his place out of a painting. */
+  let trained: Trained | null = null, wearing: Worn | null = null;
   let ended: Act | null = null, won: Won | typeof SITS | null = null;
   let goes: Goes | null = null;
   // Shut while it sleeps (asked for 2026-12-22; `STANCES.sleeps`). The card that wakes it snaps them open on the frame it
@@ -269,7 +277,7 @@ export function makeCast(key: string, close = false): Figure {
   const build = FIGURES[kind];
   if (build !== undefined) {
     const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
-    const kit: Kit = { who: whoOf(key), body, joint, eyes, face, gone: share => { gone.value = share; root.userData['gone'] = share; }, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
+    const kit: Kit = { who: whoOf(key), body, joint, eyes, face, gone: share => { gone.value = share; root.userData['gone'] = share; }, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, man: him => { trained = him; }, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -443,6 +451,8 @@ export function makeCast(key: string, close = false): Figure {
       own.copy(head.quaternion);
       if (lens > 0) head.quaternion.slerp(head.parent!.getWorldQuaternion(TURN).invert().multiply(to), lens).multiply(TURN.setFromAxisAngle(ACROSS, -STARTS.head * starts));
     }
+    wearing?.stands(time, leant);
+    wearing?.pales(mood.pale);
     if (hero !== null) {
       // The act a won fight ends in goes on for as long as its picture stands.
       if (act !== null) ended = act;
@@ -458,9 +468,12 @@ export function makeCast(key: string, close = false): Figure {
       root.position.y += up;
       root.rotation.y += pose.spin ?? 0;
       root.rotation.z += pose.tip ?? 0;
-      root.scale.x *= pose.wide ?? 1;
-      root.scale.z *= pose.wide ?? 1;
-      root.scale.y *= pose.tall ?? 1;
+      // Out of a painting he is a man of flesh and bone, whom nothing flattens or blows up.
+      if (wearing === null) {
+        root.scale.x *= pose.wide ?? 1;
+        root.scale.z *= pose.wide ?? 1;
+        root.scale.y *= pose.tall ?? 1;
+      }
     }
     if (goes === null) return;
     const [across, up] = goes(time);
@@ -493,6 +506,16 @@ export function makeCast(key: string, close = false): Figure {
     waits = { stale: () => bodiesNow() !== here };
     if (here === null) waits = { ...waits, comes: new Promise(done => { const stop = onBodies(() => { stop(); done(null); }); }) };
   }
+  // Whoever comes for him out of a painting (body/foes.ts): his body goes where the trained man's bones go, who is unseen from here on. Sized by that one, so the page's places for his health and his next move hold for both.
+  const foe = foeOf(kind);
+  if (trained !== null && foe !== null && hasFoe(foe)) {
+    const him: Trained = trained, now = foeNow(foe), fits: Fits = FOES[foe], who = whoOf(key);
+    unseen(him.stage);
+    if (now !== null) wearing = now.wears(him, now.figure, fits, who);
+    const still = now === null ? foeStill(him, root, stillName(foe, who, fits.men)) : null;
+    wearing ??= still;
+    waits = !small ? waitsFor(foe) : still === null ? {} : { comes: still.came };
+  }
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
     if (figure !== unstanced(key)[0] || whoOf(next) !== whoOf(key)) return false;
@@ -506,7 +529,7 @@ export function makeCast(key: string, close = false): Figure {
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
   if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { runs: man.runs, face: man.face, shades: man.shades }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
-  return { root, animate, becomes, lens: looks, plays: foePlays, fears };
+  return { root, animate, becomes, lens: looks, plays: foePlays, fears, ...waits };
 }
 
 // ---- the fallen (the T7 unit "look", round 10, 2026-12-15) --------------------------------------------------------------
