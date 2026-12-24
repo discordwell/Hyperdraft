@@ -90,7 +90,7 @@ const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 // there, at the stage's detail, on each ground of the proof in turn (sizes.ts CHANGES_AT_FIGHT).
 function changesAtFightSize(s: ReturnType<typeof stage>) {
   const { pitch, grounds, sets } = CHANGES_AT_FIGHT;
-  const H = overlayHeight(s.aspect), k = 5 / H, size = (H - 240) * .329 * heights['player']! * k;
+  const H = overlayHeight(1024 / 768), k = 5 / H, size = (H - 240) * .329 * heights['player']! * k;
   grounds.forEach((colour, row) => {
     const middle = 1.25 - row * 2.5;
     box(s.actors, new T.MeshBasicMaterial({ color: colour }), 0, middle, -3, 10, 2.5, .01);

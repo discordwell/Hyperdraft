@@ -22,7 +22,8 @@ describe("wiki build", () => {
 
   it("has a page for every card, relic and enemy in the content, and the fixed pages", () => {
     const c = noir.content;
-    for (const [id, def] of Object.entries(c.cards)) if (!isFavorCard(def)) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
+    // A card no run is offered any more has no page (plan/core.ts).
+    for (const [id, def] of Object.entries(c.cards)) if (!isFavorCard(def) && c.notOffered?.includes(id) !== true) expect(result.files.has(`cards/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.relics)) expect(result.files.has(`relics/${slugOf(id)}.html`), id).toBe(true);
     for (const id of Object.keys(c.enemies)) expect(result.files.has(`enemies/${slugOf(id)}.html`), id).toBe(true);
     for (const p of ["index.html", "differ.html", "order.html", "glossary.html", "people.html", "cards/index.html", "relics/index.html", "enemies/index.html", "rules/index.html", "assets/search-index.js", "assets/tips.js"]) {

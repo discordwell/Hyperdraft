@@ -40,6 +40,7 @@ function notFunctions(m: Mod, path: string): Fault[] {
   if (m.enemyOp !== undefined) for (const k of ["apply", "text"] as const) fn(m.enemyOp[k], `enemyOp.${k}`);
   if (m.cleared !== undefined) fn(m.cleared.say, "cleared.say");
   if (m.handChoice !== undefined) for (const k of ["take", "words", "pick"] as const) fn(m.handChoice[k], `handChoice.${k}`);
+  if (m.picks !== undefined) for (const k of ["first", "lays", "list", "take", "words", "pick"] as const) fn(m.picks[k], `picks.${k}`);
   if (m.endTurn !== undefined) {
     for (const k of ["none", "menu", "problem", "name", "cards", "read", "forecast"] as const) fn(m.endTurn[k], `endTurn.${k}`);
     fn(m.endTurn.search?.seeds, "endTurn.search.seeds");

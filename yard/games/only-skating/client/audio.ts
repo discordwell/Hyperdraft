@@ -13,7 +13,7 @@ import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { goesAt, rodeThere } from "./heard.ts";
-import { mapSeen, onSmall, thingAt } from "./life.ts";
+import { onSmall, thingAt } from "./life.ts";
 import type { Seen, SmallThing } from "./life.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
@@ -93,9 +93,9 @@ const UNDER = 16;
 const sounds = { ...drawn, ...Object.fromEntries(HAND.map((id): [string, AudioSound] => [id, { ...drawn[id], bus: "ui", level: drawn[id].level + UNDER }])), ...OWN_SOUNDS };
 
 /** Each small thing of the city as it is heard (life.ts). */
-const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.light" }, window: { sound: "city.shutter" }, tail: { sound: "board.down", gain: -13, rate: 1.12 }, lamp: { sound: "city.lamp" } };
+const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.light" }, tail: { sound: "board.down", gain: -13, rate: 1.12 }, lamp: { sound: "city.lamp" } };
 /** What of it goes on over a page; undefined for none. */
-const seenOn = (page: PageKind, act: number | null): Seen | undefined => (page === "run" ? mapSeen(act) : page === "fight" || page === "rest" || page === "reward" ? page : undefined);
+const seenOn = (page: PageKind): Seen | undefined => (page === "fight" || page === "rest" || page === "reward" ? page : undefined);
 
 /** Out on the road, at a Shop, a Stash or a Rest the song comes out of a small radio somebody has standing there. */
 const RADIO: HeardAs = { from: 300, to: 2500, gain: -2 };
@@ -121,7 +121,7 @@ export const audio: GameAudio<Shape> = {
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,
   byItself: (play, now) => void onSmall((n) => {
-    const { page, at, busy } = now(), seen = seenOn(page, at.act);
+    const { page, busy } = now(), seen = seenOn(page);
     if (!busy && seen !== undefined) play(SMALL[thingAt(n, seen)]);
   }),
   page: turned,

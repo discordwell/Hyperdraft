@@ -37,7 +37,7 @@ export function caseNamed(content: Content, name: string): CaseId | null {
 /** Who waits on the last day: his face where the act has dealt him one, else the case itself. */
 function BossDay(props: { readonly boss: AheadPerson | undefined; readonly act: number; readonly today: boolean }) {
   const { boss } = props;
-  const words = { page: "t:boss", title: boss?.title ?? "The boss", line: "" };
+  const words = { page: boss === undefined || boss.who === null ? "t:boss" : `e:${boss.who.enemy}`, title: boss?.title ?? "The boss", line: "" };
   const tip = useTip(words);
   if (boss === undefined || boss.who === null) return <Fact sym="folder" tone={props.today ? "ink" : "paper"} size={24} tip={words} data={{ what: "boss" }} />;
   return (

@@ -95,4 +95,24 @@ describe("what would have kept her up", () => {
     read(game, s).enc.piles.hand.length = 0;
     expect(chanceOf(game, s, "endTurn:ride")).toEqual({ card: null, block: 1 });
   });
+  // Regression (2026-12-24): "Three more Block and you're still up", said to one who could get none.
+  it("is no Block while No Pads makes points of it", () => {
+    const s = plantHand(game, fightOf(game, fight("a1-first-boots"), ["no_pads", "handrail", "kickflip", "ollie"]), ["no_pads"]);
+    const on = play(game, s, legalActions(game, s).find((x) => x.key.startsWith("play:"))!.action);
+    if (!on.ok) throw new Error("No Pads was not played");
+    const t = structuredClone(on.state);
+    read(game, t).enc.piles.hand.length = 0;
+    const ride = legalActions(game, t).find((x) => x.key === "endTurn:ride")!;
+    const lost = (hp: number, block: number) => {
+      const u = structuredClone(t);
+      u.run.hp = hp;
+      read(game, u).enc.player.block += block;
+      const r = play(game, u, ride.action);
+      return r.ok && r.state.screen.screen === "over";
+    };
+    t.run.hp = [...Array(60).keys()].map((n) => 60 - n).find((hp) => lost(hp, 0))!;
+    // One Block would do it, and she can get none.
+    expect(lost(t.run.hp, 1)).toBe(false);
+    expect(chanceOf(game, t, "endTurn:ride")).toEqual({ card: null, block: null });
+  });
 });

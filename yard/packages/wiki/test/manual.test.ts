@@ -96,7 +96,7 @@ describe("the manual", () => {
     for (const c of acting) expect(rows.some((r) => r.startsWith(`| ${c.scene.name} | `) && r.split(" | ")[1]!.split(", ").includes(c.def.name)), c.def.name).toBe(true);
     // By the words table's names (2026-12-09): the Roofs' room is named for itself, and so is the vault's (the words
     // build's cold look: the vault's forecast named the loft), so the loft's row names its own case.
-    expect(rows.filter((r) => r.startsWith("| The Ragman's Loft | "))).toEqual(["| The Ragman's Loft | The Ragman's Loft | From turn 6 on: Interest: the Ragman gains 2 Grit. On other turns it does nothing. |"]);
+    expect(rows.filter((r) => r.startsWith("| The Ragman's Loft | "))).toEqual(["| The Ragman's Loft | The Ragman's Loft | From turn 4 on: Interest: the Ragman gains 1 Grit for each turn after turn 2. On other turns it does nothing. |"]);
     expect(rows.filter((r) => r.startsWith("| The Ragman's Vault | "))).toHaveLength(1);
   });
 

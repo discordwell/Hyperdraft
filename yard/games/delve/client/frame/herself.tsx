@@ -12,7 +12,7 @@ import { plateInks } from "../fight.tsx";
 import { usePace } from "../lively.ts";
 import { Cells, cellOf } from "../painted.tsx";
 import { feltAt, swungNow } from "../dig-times.ts";
-import { COSTS, type Dug, STAYS, staysAt } from "../place-times.ts";
+import { COSTS, type Dug, STAYS, atCups, staysAt } from "../place-times.ts";
 import { moving } from "../plate-moves.tsx";
 import { HERO } from "../shape.tsx";
 import type { Model } from "../shape.tsx";
@@ -86,7 +86,7 @@ function useOut(dug: Dug | null, past: boolean): boolean {
     const id = setTimeout(() => setBack(past), past && dug !== null ? staysAt(dug) * pace : 0);
     return () => clearTimeout(id);
   }, [past]);
-  return dug !== null && pace > 0 && !back;
+  return dug !== null && !atCups(dug) && pace > 0 && !back;
 }
 
 /** Her health as she feels it, `after` ms of the page that says so: what the digging costs her goes with the wound over her out there (place-times.ts `COSTS`), and a swing's stones as they strike her (dig-times.ts `feltAt`). */

@@ -212,6 +212,8 @@ export type PlayPreview = {
   readonly swaps?: { readonly in: number; readonly out: number };
   /** The card is in his hand again once it is done (Got Your Nose!, the Thing in Gold). */
   readonly back?: true;
+  /** It opens a page to pick cards from before anything of it is done (pick-page.tsx). The rest is what stands once it is done with one card taken, but for his Hype: what he spends is his to choose there. */
+  readonly opens?: true;
   /** The cards of this turn that come back to his hand with it (Just a Rehearsal), in the order played. Absent where none does. */
   readonly comesBack?: readonly TakenBack[];
   /** What the things' own rules do as the card plays, and what they would then do as he ends the turn (`CageTurn.signs`). */
@@ -340,8 +342,8 @@ export type BeastObs = Observation & {
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
 
-/** The Fright on the thing the card was played on, or the Hype, by its glyph. */
-export type WithNone = { readonly glyph: "scare" | "hype"; readonly n: number };
+/** The Fright on the thing the card was played on, by its glyph. */
+export type WithNone = { readonly glyph: "scare"; readonly n: number };
 
 /**
  * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each
