@@ -166,11 +166,15 @@ const sound = {
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
   angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)], ["Hang still", block(12), hit(5)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)]),
+  // Thicken came on 2026-12-24: it struck for 20 or 32 every turn, and Two Lights and Black Kelp ended 5 of the 16 runs that came to them, all by
+  // turn 2 (the players' lead). Its soft turn is also the one to fell it on, since it still makes its move.
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)], ["Thicken", block(14), hit(6)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
   weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(24)]),
-  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends", n: 8 }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)]),
+  // It struck for 20 or more every turn, and beside another foe that was 96 on Hard in two turns, in an ordinary room: of the 21 that
+  // ended a run on equal decks 18 did so by turn 2 (2026-12-24). Now it holds on every third turn, and begins with that where it has company.
+  lamprey: foe(3, "lamprey", "Lamprey", "regular", 130, [{ is: "mends", n: 8 }], ["Latch", hit(16)], ["Gnaw", hit(6, 3)], ["Hold on", block(12), hit(6)]),
   ray: foe(3, "ray", "Noon Eater", "elite", 262, [{ is: "eats", n: 3 }], ["Undertow", hit(28), on("shaken")], ["Breach", hit(15, 2)], ["Swallow the sun", flame(3), hit(21)]),
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "last" }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),

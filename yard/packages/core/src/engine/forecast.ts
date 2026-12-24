@@ -59,15 +59,14 @@ import type { PayloadFire } from "../mechanic.ts";
 import { mechHidesIntent, mechTurnAhead, payloadsOf, uncompared } from "../mechanic.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
-import { endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
-import { SCREEN_SEED, isFoundOut, redrawPiles } from "./public-sample.ts";
+import { beginPlayerTurn, endTurnThroughEnemyTurn, openPlayerTurn, runTurnEnd } from "./turn.ts";
+import { SCREEN_SEED, isFoundOut, redrawOtherwise, redrawPiles, waysUnseen } from "./public-sample.ts";
 import { UNHURT } from "./unhurt.ts";
 import { toldWave } from "./waves.ts";
 import { hereOf } from "./down.ts";
 import { isAbout, nobodyComes } from "../run/worn.ts";
 import { caseHere } from "../run/jobs.ts";
 import { betteredByClose } from "../run/off-duty.ts";
-import { comesAlong } from "../query.ts";
 import { decayStatuses, overTimeStacks } from "./statuses.ts";
 import { statusTableOf } from "../statuses.ts";
 
@@ -204,12 +203,10 @@ export type TurnForecast = {
   readonly early: { readonly hits: number; readonly pastBlock: number };
   /** Rule 39 (or a pass, rule 181): the encounter is won at the end of your turn, before anyone acts but those who land a last blow (content CaseDef `lastBlows`), whose hits are in `hits`. */
   readonly closes: boolean;
-  /** Not so, and yet it is won before you play again, by what others do: somebody else's blow, or what a foe has on him, takes the last of them. Never with anything in `unknown`. */
+  /** Not so, and yet it is won before you play again: somebody else's blow, or what a foe has on him, takes the last of them, or what you have in play does it as your next turn starts. Never with anything in `unknown`. */
   readonly closesThen: boolean;
   /** The card that closing it so, either way, makes better for good (run/off-duty.ts `betteredByClose`), or null. */
   readonly betters: CardUid | null;
-  /** The card that comes along to the next case where it closes so, either way (query.ts `comesAlong`), or null. */
-  readonly along: CardUid | null;
   /** The hand cards still in your hand when the enemy turn starts (rule 19's exceptions: Pocket, endOfTurnKeep). */
   readonly kept: readonly CardUid[];
   /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn (0 when the encounter ends first). */
@@ -302,7 +299,6 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let closes = false;
   let closesThen = false;
   let betters: CardUid | null = null;
-  let along: CardUid | null = null;
   let bleedNext = 0;
   let lost = 0;
   let meter = es.enc.progress.meter?.filled ?? null;
@@ -463,9 +459,8 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
       openPlayerTurn(next);
       if (next.enc.outcome === "loss") fell = "opening";
     }
-    closesThen = !closes && next.enc.outcome === "victory" && next.enc.unpaid !== true;
+    closesThen = !closes && (next.enc.outcome === null ? closesAsItStarts(next) : next.enc.outcome === "victory" && next.enc.unpaid !== true);
     betters = closes || closesThen ? betteredByClose(next) : null;
-    along = closes || closesThen ? comesAlong(next.run, next.enc) : null;
     // Each just in that still stands shows that move as your next turn opens, where a room's own rule may stop it.
     for (const e of later?.enc.enemies ?? []) {
       const shows = (enemyByUid(sim, e.uid) ?? e).intent;
@@ -554,12 +549,27 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     closes,
     closesThen: closesThen && unknown.length === 0,
     betters,
-    along,
     kept,
     bleedNext,
     meter,
   };
   return { told, fell };
+}
+
+/**
+ * Whether the case closes as your next turn starts, by what you have in play (Airtight Case) or have put off till then:
+ * tried with each kind of the cards nobody has seen on top once, and told only where it closes in every one, for the draw
+ * comes first. Regression (a player on Hard, 2026-12-24): the Habit was about to end the case, and the page said END TURN.
+ */
+function closesAsItStarts(next: EncSim): boolean {
+  if (next.enc.delayed.length === 0 && !activeTriggers(next).some((t) => t.trigger.on === "turnStart")) return false;
+  return Array.from({ length: waysUnseen(next.state) }, (_, way) => way).every((way) => {
+    const state = cloneState(next.state, next.game);
+    redrawOtherwise(state, way);
+    const es = encSim({ game: next.game, state, log: quiet });
+    beginPlayerTurn(es);
+    return es.enc.outcome === "victory" && es.enc.unpaid !== true;
+  });
 }
 
 /**

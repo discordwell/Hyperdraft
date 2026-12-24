@@ -116,11 +116,11 @@ function forecastWords(p: Planned): TipWords {
 
 /**
  * Over END TURN while a choice is pending: it cannot be pressed, and why is its tooltip (a disabled button takes no
- * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06. A mouse's press on it is a
- * press on a button that waits, and opens no page: the wiki came out over the scry's own DONE.
+ * pointer, so the tooltip stands on this cover over it). The owner's first game, 2026-12-06. A press on it holds the
+ * words there and opens no page: the wiki came out over the scry's own DONE.
  */
 function EndTurnWaits() {
-  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." }, { holderClicks: true });
+  const tip = useTip({ page: "t:turn", title: "End turn", line: "Finish the choice first. Your turn goes on after it." });
   return <span {...tip} data-end-turn-waits="true" role="note" aria-label="End turn: finish the choice first. Your turn goes on after it." style={{ position: "absolute", inset: 0, zIndex: 3, cursor: "not-allowed" }} />;
 }
 
@@ -429,8 +429,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const foot = slips ?? last;
   const rowsTop = foot === undefined ? layout.clip.y + 8 : foot.y + foot.h + 6 * u;
   // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up. A
-  // clip as tall as the hand has them beside it, over UNDO and END TURN.
-  const rowsFrom = slips !== undefined ? right(layout.clip) + 8 : layout.clip.x;
+  // clip as tall as the hand has them beside it, over UNDO and END TURN; so has what cards with Both still give, whose
+  // lines would reach a foe's plate over the slots.
+  const rowsFrom = slips !== undefined || enc.bothSpends.length > 0 ? right(layout.clip) + 8 : layout.clip.x;
   const rowsAt: CSSProperties =
     layout.phone === true
       ? { left: rowsFrom, width: right(layout.endTurn) - rowsFrom, bottom: layout.backdrop.h - layout.endTurn.y + 8, maxHeight: layout.endTurn.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }

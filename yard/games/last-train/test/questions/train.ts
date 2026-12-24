@@ -10,13 +10,14 @@
 
 import { expect } from "vitest";
 import type { DeckEntry, ExampleSetup, GameState, Json } from "../../../../packages/core/src/index.ts";
-import { buildExampleState, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { buildExampleState, legalAction, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { FOES } from "../../content/foes.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FoeKey } from "../../content/keys.ts";
 import { CINDER, fitting } from "../../content/keys.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
+import { turnAhead } from "../../mechanics/train/forecast.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import type { Act, TrainRun } from "../../mechanics/types.ts";
 import { TRAIN, flatActs } from "../../mechanics/types.ts";
@@ -24,7 +25,11 @@ import { QUESTIONS } from "../../wiki/questions.ts";
 import { fightTrain, runTrain, take } from "../helpers/chart-walk.ts";
 import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, flatcars, forecast, healthOf, heat, layNow, many, now, play, seen, swaps } from "../helpers/proof.ts";
+import type { Scene } from "../helpers/scene.ts";
+import { bites, foe, hits, idle, scene } from "../helpers/scene.ts";
+import { drag, hit } from "../../content/foes/rows.ts";
 import { clientEngine, signsOf } from "../helpers/signs.ts";
+import { edit } from "../helpers/train-fixture.ts";
 import { BLAST, STRIKE, aim, ashEvents, blast, blow, climbs, loose, playedIn, sits, strikes, withRoom } from "./moves.ts";
 
 const t = trainTuning(game);
@@ -50,6 +55,11 @@ const steamHits = (heat: number): number => STEAM.plus! + STEAM.n * steamTakes(h
 const HEAD = actOf("headbutt", "coupled", "hit").n;
 const BRACE = actOf("brace", "played", "block").n;
 const HEAD_PLAYED = actOf("headbutt", "played", "hit").n;
+const SLAG = actOf("slag_shot", "played", "hit").n;
+const TRIP = actOf("trip_hammer", "coupled", "hit").n;
+/** Daisy's health as a scene is set, and what it has dealt the first foe of one. */
+const WHOLE = scene({}).health;
+const dealt = (s: Scene): number => 200 - s.foes[0]!;
 const HANDFUL_PLAYED = actOf("handful_of_coal", "played", "heat").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
 const TRIPLE = actOf("runaway_boiler", "played", "multiply", 1).by;
@@ -152,7 +162,7 @@ export const PROOFS: Proofs = {
   // ---- the train --------------------------------------------------------------------------------------------------------
   "train-keeps": {
     says: "no",
-    shows: "A Headbutt coupled in a won fight is still in the deck, and the next fight starts with every flatcar free and no card out of the draw.",
+    shows: "A Headbutt coupled in a won fight is still in the deck, and the next fight starts with every flatcar free and no card out of the draw. With a Carry On coupled behind it, both start the next fight coupled.",
     plays: [
       {
         setup: bull([c("Head", "headbutt"), ...spares(4), ...BLAST, ...many("Back", "brace", 4)]),
@@ -165,12 +175,17 @@ export const PROOFS: Proofs = {
           now(seen("free", t.startFlatcars), car(1, null), outOfDraw()),
         ],
       },
+      {
+        setup: bull([c("Head", "headbutt"), c("Carry", "carry_on"), ...spares(3), ...BLAST, ...many("Back", "brace", 4)]),
+        script: [end("{Head}@1,{Carry}@2"), ...blast("Bull"), now({ check: "ended", result: "victory" }), nextFight, now(car(1, "headbutt"), car(2, "carry_on"), outOfDraw("Head", "Carry"))],
+      },
     ],
   },
   "locomotive-flame": {
     says: "fact",
-    shows: `The flame's number is the Heat the train holds: 0, then ${SHOVEL_BETTER} with a Coal Shovel+ played, less once a Steam Hammer has spent some, and what is left is still there next turn.`,
+    shows: `The flame's number is the Heat the train holds: 0, then ${SHOVEL_BETTER} with a Coal Shovel+ played, less once a Steam Hammer has spent some, and what is left is still there next turn. With neither in the deck there is no flame.`,
     run: async () => {
+      expect((await signsOf(buildExampleState(game, drovers(spares(10))))).flame).toBe(null);
       let s = buildExampleState(game, drovers([c("Shovel", "coal_shovel", true), c("Hammer", "steam_hammer"), ...spares(8)]));
       const flame = async (is: number): Promise<void> => expect([(await signsOf(s)).flame, fightTrain(s).heat]).toEqual([is, is]);
       await flame(0);
@@ -316,7 +331,7 @@ export const PROOFS: Proofs = {
   },
   "carriage-move": {
     says: "yes",
-    shows: "Coupling Rod swaps the carriages on flatcars 1 and 2. Cut Loose then takes the rear one off, and its card is laid again on flatcar 3. Every other card of the pack, played or laid, leaves each carriage that still rides where it was.",
+    shows: "Coupling Rod swaps the carriages on flatcars 1 and 2. Cut Loose then takes the rear one off, and its card is laid again on flatcar 3. Moove Over, played or laid, lists moves to make (play-lines.test.ts makes them). Every other card the game offers leaves each carriage that still rides where it was, and lists none.",
     plays: [
       {
         setup: drovers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Rod", "coupling_rod"), c("Cut", "cut_loose"), ...many("Next", "brace", 8)]),
@@ -333,16 +348,17 @@ export const PROOFS: Proofs = {
     ],
     run: () => {
       const moves: CardKey[] = [];
-      for (const key of Object.keys(KINDS) as CardKey[]) {
+      for (const key of (Object.keys(KINDS) as CardKey[]).filter((k) => KINDS[k].rarity !== "special")) {
         // The Yard Bull's Drag keeps the pass still, and his second move hits Daisy alone.
         const dealt = take(buildExampleState(game, bull([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(3), c("Card", key), ...many("Next", "brace", 9)])), "endTurn:1@1,2@2").state;
         const before = fightTrain(dealt).cars;
         const after = [playKey(dealt, 6), "endTurn:6@3"].flatMap((k) => (k === null ? [] : [fightTrain(take(dealt, k).state).cars]));
         expect(after.length, `${key} was played or laid`).toBeGreaterThan(0);
         const at = (cars: typeof before, uid: number): string | undefined => Object.keys(cars).find((f) => cars[f] === uid);
-        if (after.some((cars) => [1, 2].some((uid) => at(cars, uid) !== undefined && at(cars, uid) !== at(before, uid)))) moves.push(key);
+        const lets = [playKey(dealt, 6), "endTurn:6@3"].some((k) => k !== null && legalActions(game, take(dealt, k).state).some((l) => l.key.startsWith("mech:train:move:")));
+        if (lets || after.some((cars) => [1, 2].some((uid) => at(cars, uid) !== undefined && at(cars, uid) !== at(before, uid)))) moves.push(key);
       }
-      expect(moves.sort()).toEqual(["coupling_rod", "switchback"]);
+      expect(moves.sort()).toEqual(["coupling_rod", "moove_over"]);
     },
   },
   "carriage-draw": {
@@ -378,6 +394,21 @@ export const PROOFS: Proofs = {
         ],
       },
     ],
+  },
+
+  "play-lost": {
+    says: "fact",
+    shows: "With Go Down Swinging coupled, Cut Loose takes a Headbutt off and it deals its Play line's damage. Laid again and taken off again in that turn it deals nothing, and destroyed by a foe as the turn ends it deals the damage once more. A Cinder destroyed deals nothing.",
+    run: () => {
+      const twice = scene({ hand: ["cut_loose", "cut_loose"], cars: ["go_down_swinging", "headbutt"], energy: 9, foes: [bites(3)] }).play("cut_loose");
+      expect(dealt(twice)).toBe(HEAD_PLAYED);
+      const again = scene({ hand: ["cut_loose", "cut_loose"], cars: ["go_down_swinging", "brace", "headbutt"], energy: 9, fittings: ["swing_coupling"], foes: [bites(BRACE + 3)] }).play("cut_loose").lay("headbutt", 2).play("cut_loose");
+      const before = dealt(again);
+      expect(before).toBe(HEAD_PLAYED);
+      // It couples again as the turn ends, for its own hit and the 1 of Swing Coupling, and the bite destroys it.
+      expect(dealt(again.lay("headbutt", 2).end()) - before).toBeGreaterThanOrEqual(HEAD + HEAD_PLAYED);
+      expect(dealt(scene({ cars: ["go_down_swinging", "cinder"], foes: [bites(3)] }).end())).toBe(0);
+    },
   },
 
   // ---- laying and coupling ----------------------------------------------------------------------------------------------
@@ -648,6 +679,24 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "activate-number": {
+    says: "fact",
+    shows: "A Cowhand behind which an Overtime rides hits for 2 as the turn ends and, with the cow it then has, for 3 as the next starts: 2 stands over it and 3 behind, in outline. A foe with 1 Block loses 1 less, and the numbers are the same.",
+    run: () => {
+      const COWHAND = actOf("cowhand", "coupled", "hit").n;
+      const s = scene({ cars: ["cowhand", "overtime"] });
+      const guarded = edit(s.s, (es) => void (es.enc.enemies[0]!.block = 1), s.game);
+      for (const [state, blocked] of [[s.s, 0], [guarded, 1]] as const) {
+        const said = turnAhead(s.game, state, "")!;
+        const uid = said.cars.find((x) => x.flatcar === 1)!.card;
+        expect(said.works[String(uid)]).toEqual({ now: { hit: [COWHAND] }, then: { hit: [COWHAND + 1] } });
+        const foe = (x: GameState): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.hp : 0);
+        const r = step(s.game, state, legalAction(s.game, state, "endTurn:")!.action);
+        if (!r.ok) throw new Error("the turn does not end");
+        expect(foe(state) - foe(r.state)).toBe(COWHAND + COWHAND + 1 - blocked);
+      }
+    },
+  },
   "activate-listens": {
     says: "fact",
     shows: "A played Double Shift activates each of the three at the rear, and nothing follows: no energy, no card, no Heat and no other carriage.",
@@ -802,6 +851,99 @@ export const PROOFS: Proofs = {
       },
       { setup: drovers([c("Shift", "double_shift"), c("Head", "headbutt"), ...spares(8)]), script: [end("{Head}@1,{Shift}@2"), now(foeHp("Drovers", DROVERS - 4 * HEAD))] },
     ],
+  },
+  "moo-which": {
+    says: "fact",
+    shows: "Headbutt played, then Slag Shot, with Déjà Moo coupled: it deals Slag Shot's damage in the pass, and again in the next, with another Déjà Moo played after them too. A Highball doesn't have it do so.",
+    run: () => {
+      const s = scene({ hand: ["headbutt", "slag_shot", "deja_moo"], cars: ["deja_moo"] }).play("headbutt").play("slag_shot").play("deja_moo").end();
+      expect([dealt(s), dealt(s.end())]).toEqual([HEAD_PLAYED + 2 * SLAG, HEAD_PLAYED + 3 * SLAG]);
+      expect(dealt(scene({ hand: ["headbutt"], cars: ["deja_moo"] }).play("headbutt").end({ lever: "highball" }))).toBe(2 * HEAD_PLAYED);
+    },
+  },
+  "moo-played": {
+    says: "no",
+    shows: "The pass has Déjà Moo do Headbutt's Play line, and a coupled Trip Hammer, which activates on the first card played each turn, activates once in it and not twice. Holy Cow stops one hit, and its line done again stops none.",
+    run: () => {
+      const s = scene({ hand: ["headbutt"], cars: ["deja_moo", "trip_hammer"] }).play("headbutt");
+      expect(dealt(s.end()) - dealt(s)).toBe(HEAD_PLAYED + TRIP);
+      expect([true, false].map((had) => scene({ hand: ["holy_cow"], cars: ["deja_moo"], foes: [hits(9)] }).play("holy_cow").end().change({ block: 0 }).end().health - (had ? 9 : 0))).toEqual([WHOLE - 9 - 9, WHOLE - 9]);
+    },
+  },
+  "moo-hooves": {
+    says: "fact",
+    shows: "Look, No Hooves played with Déjà Moo coupled: no hand on any turn after it, and four passes in each. After a Highball in one of them the next has a hand, and with a Headbutt played from it the turn after next has a hand and one pass.",
+    run: () => {
+      const s = scene({ hand: ["look_no_hooves"], draw: ["headbutt", "headbutt", "headbutt", "headbutt"], cars: ["deja_moo", "headbutt"] }).play("look_no_hooves");
+      let on = s;
+      for (let turn = 1; turn <= 4; turn++) {
+        on = on.end();
+        expect([on.hand.length, dealt(on)]).toEqual([0, HEAD * 4 * turn]);
+      }
+      const back = on.end({ lever: "highball" });
+      expect([back.hand.length, dealt(back) - dealt(on)]).toEqual([5, HEAD * 5]);
+      const played = back.play("headbutt");
+      const [one, two] = [played.end(), played.end().end()];
+      expect([one.hand.length, dealt(one) - dealt(played)]).toEqual([0, HEAD * 4 + HEAD_PLAYED]);
+      expect([two.hand.length, dealt(two) - dealt(one)]).toEqual([5, HEAD + HEAD_PLAYED]);
+    },
+  },
+  "moo-foe": {
+    says: "fact",
+    shows: "A foe that hits for 5, then 9, held by Déjà Moo on its 5: it hits for 5 twice, and then for 9.",
+    run: () => {
+      const s = scene({ hand: ["deja_moo"], foes: [foe([[hit(5)], [hit(9)]])] }).play("deja_moo").change({ block: 0 });
+      const [one, two, three] = [s.end(), s.end().end(), s.end().end().end()];
+      expect([one.health, two.health, three.health]).toEqual([WHOLE - 5, WHOLE - 10, WHOLE - 19]);
+    },
+  },
+  "hired-who": {
+    says: "fact",
+    shows: "You're Hired fells a foe about to hit for 9, and he is on the train. One about to give Drag falls and is not, nor is one that falls after its hit.",
+    run: () => {
+      const hired = (s: Scene): boolean => s.train.includes("hired_hand");
+      expect([hits(9, 10), idle(10)].map((f) => hired(scene({ hand: ["youre_hired"], foes: [f, idle()] }).play("youre_hired")))).toEqual([true, false]);
+      expect(hired(scene({ cars: ["youre_hired", "headbutt"], foes: [foe([[hit(9)], [drag(0)]], HEAD), idle()] }).end())).toBe(false);
+    },
+  },
+  "hired-number": {
+    says: "fact",
+    shows: "A foe about to hit for 4 and 7 joins, and deals 11 to the other as he couples and 11 in the next pass. The fight won, his card is in the deck no more.",
+    run: () => {
+      const s = scene({ hand: ["youre_hired"], foes: [foe([[hit(4), hit(7)]], 10), idle(22)] }).play("youre_hired");
+      const won = s.end();
+      expect([s.foes[1], won.foes[1]]).toEqual([11, 0]);
+      expect([s, won].map((x) => Object.values(x.s.run.deck).some((d) => String(d.card).endsWith("hired_hand")))).toEqual([true, false]);
+    },
+  },
+  "hired-full": {
+    says: "fact",
+    shows: "Two carriages, both full: the foe felled is a card in the hand, played for its damage.",
+    run: () => {
+      const s = scene({ hand: ["youre_hired"], cars: ["brace", "headbutt"], flatcars: 2, energy: 3, foes: [hits(9, 10), idle(50)] }).play("youre_hired");
+      expect(s.hand).toEqual(["hired_hand"]);
+      expect(s.play("hired_hand", 1)).toMatchObject({ foes: [0, 41], energy: 0 });
+    },
+  },
+  "hooves-cards": {
+    says: "fact",
+    shows: "With Look, No Hooves coupled the hand is empty as the turn starts; a Mail Car behind it draws in each of the passes. After a Highball there are five.",
+    run: () => {
+      expect([scene({ cars: ["look_no_hooves", "headbutt"] }).end(), scene({ cars: ["look_no_hooves", "headbutt"] }).end({ lever: "highball" })].map((s) => s.hand.length)).toEqual([0, 5]);
+      expect(scene({ cars: ["look_no_hooves", "mail_car"] }).end().hand).toHaveLength(3);
+    },
+  },
+  "hooves-stop": {
+    says: "fact",
+    shows: "A Highball or Wide open, and the next turn has a hand. Its carriage destroyed by a foe, the next turn has a hand and one pass, and so it has with the carriage taken off by Cut Loose; once it has burned up, each turn has one.",
+    run: () => {
+      const s = scene({ cars: ["look_no_hooves"] });
+      const wide = s.end({ lever: "wide" });
+      expect([s.end({ lever: "highball" }).hand.length, wide.hand.length, wide.end().train, wide.end().hand.length, wide.end().end().hand.length]).toEqual([5, 5, [], 5 + 1, 5]);
+      const bitten = scene({ cars: ["headbutt", "look_no_hooves"], foes: [bites(9)] }).end();
+      const cut = scene({ hand: ["cut_loose"], cars: ["headbutt", "look_no_hooves"] }).play("cut_loose").end();
+      for (const x of [bitten, cut]) expect([x.train, dealt(x), x.hand.length]).toEqual([["headbutt"], HEAD, 5]);
+    },
   },
   "shift-two": {
     says: "fact",
@@ -1169,8 +1311,9 @@ export const PROOFS: Proofs = {
   },
   "highball-cinders": {
     says: "fact",
-    shows: "Three carriages activate in a Highball and it drops three Cinders. With a dead carriage for one of them it drops two, and with a foe on one of two it drops one.",
+    shows: "Three carriages activate in a Highball and it drops three Cinders. With a dead carriage for one of them it drops two, and with a foe on one of two it drops one. With Dead Ringers on the train the dead carriage counts too, and so does Dead Ringers.",
     plays: [
+      { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Ring", "dead_ringers"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Ring}@3"), end(":hb"), now(ashEvents("dropped:3"))] },
       { setup: gang([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2,{Spare1}@3"), end(":hb"), now(ashEvents("dropped:3"))] },
       { setup: gang([c("Head", "headbutt"), cinder("Ash"), c("Shovel", "coal_shovel"), ...spares(12)]), script: [end("{Head}@1,{Ash}@2,{Shovel}@3"), end(":hb"), now(ashEvents("dropped:2"))] },
       { setup: rustlers([c("Head", "headbutt"), c("Shovel", "coal_shovel"), ...spares(13)]), script: [end("{Head}@1,{Shovel}@2"), now(sits(2, "boarder")), end(":hb"), now(ashEvents("dropped:1"))] },

@@ -13,10 +13,11 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { GOES_DOWN, READ_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { melee } from "../../../../packages/shell/src/stage/beats.ts";
 import { ACT_LEAD, blowPause } from "../../../../packages/shell/src/stage/weight.ts";
+import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey } from "../../content/keys.ts";
-import { STARTER, fight, foe, part } from "../../content/keys.ts";
+import { STARTER, card, fight, foe, part } from "../../content/keys.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { FOE_EV } from "../../mechanics/line/foes.ts";
 import { UP_SAYS } from "../../mechanics/line/habits.ts";
@@ -435,6 +436,17 @@ describe("the golden hand", () => {
       const pays = land.laid.find((c) => c.seq > cue.seq && c.beats.length > 0)!;
       expect(pays.beats).toMatchObject([{ beat: "pose", pose: "five_over" }, { beat: "status", who: FIG.hero, glyph: "gold", delta: 20 }]);
     }
+  });
+
+  it("stamps on her what High Five has it make better, once the coin's stamp is off that place", () => {
+    const { laid } = take(edit(game, lineOfThree("light").state, (es) => {
+      const l = es.enc.mech![LINE] as unknown as { cards: { uid: number; plain: boolean }[] }, first = { ...l.cards[0]!, plain: false }, last = { ...l.cards[2]!, plain: false };
+      Object.assign(es.run.deck[last.uid as never]!, { card: card("high_five") });
+      l.cards = [first, first, first, first, last];
+    }), "endTurn:land:1");
+    const at = (glyph: string): number => only(laid.flatMap((c) => c.beats.flatMap((b, i) => (b.beat === "status" && b.who === FIG.hero && b.glyph === glyph ? [c.at + c.beats.slice(0, i).reduce((n, x) => n + (x.beat === "hold" ? x.ms : 0), 0)] : []))), glyph);
+    expect(at("upgrade") - at("gold")).toBeGreaterThanOrEqual(STAMP_MS);
+    expect(at("upgrade") - at("gold")).toBeLessThan(2 * STAMP_MS);
   });
 
   it("with motion off, holds the two hands together long enough to be seen", () => {
@@ -1058,6 +1070,18 @@ describe("the Last Park", () => {
     const receiver = read(game, land.state).enc.enemies.find((e) => e.enemy === foe("receiver"));
     expect(receiver).toBeDefined();
     expect(beatsOf(land.laid, "arrive").map((b) => b.who)).toContain(FIG.foe(receiver!.uid as number));
+  });
+
+  // Regression (filmed, 2026-12-24): the rules log no hit on her at 1, and Scuff went up and back down where she stood, the
+  // landing's number beside her, and never came near Velvet.
+  it("has the landing that finds Velvet at 1 strike her, with all it brought, before the Receiver comes", () => {
+    const s = park(1), v = FIG.foe(foeUid(s, "velvet")), { laid } = take(s, `endTurn:land:${foeUid(s, "velvet")}`);
+    expect(beatsOf(laid, "attack").filter((b) => b.who === FIG.hero)).toMatchObject([{ at: [v], hits: 1 }]);
+    const met = beatsOf(laid, "hit").filter((b) => b.who === v);
+    expect(met).toMatchObject([{ blocked: false }]);
+    expect(met[0]!.amount).toBeGreaterThan(1);
+    const first = (has: (c: (typeof laid)[number]) => boolean): number => laid.findIndex(has);
+    expect(first((c) => c.beats.some((b) => b.beat === "hit" && b.who === v))).toBeLessThan(first((c) => c.beats.some((b) => b.beat === "arrive")));
   });
 
   // Regression (filmed, 2026-12-24): after "Skate with her" Velvet hung there for three and a half seconds in which nothing

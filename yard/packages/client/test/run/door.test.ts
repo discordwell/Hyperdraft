@@ -40,5 +40,7 @@ describe("the title before the game", () => {
     read(fileURLToPath(new URL("../../src/main.tsx", import.meta.url)));
     expect(seen.size).toBeGreaterThan(20);
     expect(game).toEqual([]);
+    // Regression (2026-12-24): core's deals.ts, read by its own file, brought the engine behind it: 134 KB before the title in place of 22.
+    expect([...seen].filter((f) => /\/core\/src\/(?:engine|run)\//.test(f))).toEqual([]);
   });
 });

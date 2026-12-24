@@ -312,9 +312,10 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
 }
 
 /**
- * What whoever brought it says, as many whole lines as the card has room for and one at least; the rest under the pointer
- * or a finger. Regression (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and nothing
- * showed that it did.
+ * What whoever brought it says, as many whole lines as the card has room for: one at least on a desk, and none on a phone
+ * whose card is full (2026-12-24: at 750 by 340 the one line was printed over how the job pays). The rest is under the
+ * pointer or a finger. Regression (2026-12-23): on a phone the words and the case's name lay in a box that scrolled, and
+ * nothing showed that it did.
  */
 function Speech(props: { readonly says: string; readonly by: string | undefined; readonly onCut: (cut: boolean) => void }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -328,6 +329,8 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
       const line = Number.parseFloat(getComputedStyle(text).lineHeight);
       const cut = text.scrollHeight > el.clientHeight + 2;
       if (cut) text.style.webkitLineClamp = `${Math.max(1, Math.floor((el.clientHeight + 2) / line))}`;
+      // Letters stand in the middle three quarters of their line.
+      text.style.opacity = el.clientHeight < line * 0.75 ? "0" : "";
       onCut(cut);
     };
     fit();

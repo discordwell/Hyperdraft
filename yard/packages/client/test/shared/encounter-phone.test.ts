@@ -3,7 +3,7 @@
 // (or two) of tabs whose names have room, END TURN at the bottom right, and the figures with room to be seen.
 
 import { placeRow } from "../../src/encounter/IntentChips.tsx";
-import { tabLines } from "../../src/encounter/PhoneHand.tsx";
+import { tabFoot, tabLines } from "../../src/encounter/PhoneHand.tsx";
 import { describe, expect, it } from "vitest";
 import type { EncounterCounts, EncounterLayout } from "../../src/shared/layout/encounter.ts";
 import { CHIP_H, STAGE, encounterLayout, slipRects } from "../../src/shared/layout/encounter.ts";
@@ -301,4 +301,11 @@ describe("a tab's lines", () => {
         expect(n * l.size + (n - 1), `${n} symbols in ${w}`).toBeLessThanOrEqual(w - (l.symbols === "beside" ? 20 : 11));
       }
   });
+});
+
+describe("the foot of a phone's tabs", () => {
+  const five = (name: string, w = 62) => ["GUMSHOE", "JAB", "SHOT OF RYE", "SNOOP", name].map((n) => ({ w, symbols: 1, name: n }));
+  it("is low where every name of the hand has one line, so the picture is seen", () => expect(tabFoot(five("CASE FILE"))).toBeLessThan(PHONE_ENC.row));
+  it("holds two lines for the whole hand as soon as one name needs them", () => expect(tabFoot(five("MAKE THE CONNECTION"))).toBe(PHONE_ENC.row));
+  it("stays as it is where the symbols stand under the name", () => expect(tabFoot(five("CASE FILE", 92))).toBe(PHONE_ENC.row));
 });

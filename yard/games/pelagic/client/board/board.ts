@@ -180,6 +180,12 @@ export type Board = {
   /** END TURN is playing out what was promised. */
   readonly playing: boolean;
   readonly fish: readonly Fish[];
+  /**
+   * With a card held over a foe, the fight without it, by which the foes stand (stand.ts): the numbers say what it would do,
+   * and nobody leaves from under it. Regression (the lead's play, 2026-12-24): a Nip over the gannet that held a strike showed
+   * it gone home, so the card was over nothing, and over it again: let go, it did nothing as often as not, and nothing said why.
+   */
+  readonly stood: Board | null;
   /** Those of hers that can do nothing now but wait. */
   readonly idle: ReadonlySet<number>;
   /** The strikes that come and have no guard yet, and those of hers at home that may still stand before one of them, new ones too. One that strikes and may still guard has a shield of its own in the water (shield.ts). */
@@ -194,7 +200,7 @@ export type Board = {
   readonly next: readonly Lane[];
   /** What all the hunt's strikes of a turn come to, by the turn, from this one to the first of its frenzy; nothing where it strikes in the dark. */
   readonly hard: ReadonlyMap<number, number>;
-  /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
+  /** `simmers`: of the food there now, what her stove burns as her turn ends. */
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** What each pays of a cost, and what is left of the last that did (Paid in Fish). */ readonly pays: FallView["foodPays"]; /** How many the key in the hand pays, or null where there is none to ask. */ readonly paid: number | null; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number; /** Those a sign of hers closes, from 0 (stand.ts `SIX`), and how many of them, the first, have hung since the fight before. */ readonly signs: readonly number[]; readonly old: number };
@@ -207,6 +213,8 @@ export type Board = {
   readonly verdict: "wins" | "dies" | null;
   /** Whether each of the fight's deeds is done as this turn leaves it, with what is held let go; null while nothing is known of it. */
   readonly deeds: readonly boolean[] | null;
+  /** What each keepsake heals her by, as this turn would end now. */
+  readonly heals: ReadonlyMap<string, number>;
   readonly outcome: Outcome | null;
   readonly ghosts: readonly Ghost[];
   readonly swift: readonly Swift[];
@@ -274,6 +282,16 @@ const arts = new Map<string, string>();
 function artOfKin(name: string): string {
   if (arts.size === 0) for (const [id, d] of Object.entries(game.content.enemies)) arts.set(d.name, figureOf("foe", id));
   return arts.get(name) ?? figureOf("foe", name);
+}
+
+/** How the fight would stand as this turn ends, for what hangs on her line. */
+export type AsItEnds = Pick<Board, "deeds" | "heals">;
+const NO_HEALS: AsItEnds["heals"] = new Map();
+/** What each keepsake heals her by, of all a turn tells. */
+function healsBy(told: readonly Told[]): AsItEnds["heals"] {
+  const by = new Map<string, number>();
+  for (const { ev, n, cause } of told) if (ev === FALL_EV.heals && cause?.by === "keepsake") by.set(cause.key, (by.get(cause.key) ?? 0) + n);
+  return by;
 }
 
 /**
@@ -515,6 +533,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     planning: t !== null && t.spend?.open !== true,
     playing,
     fish,
+    stood: held?.t === "key" && /^play:\d+:e\d/.test(held.key) ? boardOf(m) : null,
     idle: new Set(fish.flatMap((f) => (mayDo(f).length === 0 ? [f.id] : []))),
     open,
     shields: new Set(fish.flatMap((f) => (shields(f) ? [f.id] : []))),
@@ -531,6 +550,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes, given: fall.armsOff, gives: (key?.fall.armsOff ?? 0) > fall.armsOff },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,
+    heals: playing || begun || over ? NO_HEALS : healsBy(out?.told ?? []),
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,
     outcome: out,
     ghosts,

@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { drawFaint } from "../../src/cinema/faint.ts";
+import { VEILS, drawFaint } from "../../src/cinema/faint.ts";
 
 type Drawn = { readonly name: string; readonly colours: boolean; readonly mixed: number | null; readonly opacity: number };
 
@@ -67,6 +67,23 @@ describe("a figure part way to nothing", () => {
       // The stage's own glow is dimmed by the stage.
       ["the foe's glow", true, null, 0.8],
     ]);
+  });
+
+  // Regression (seen on film, 2026-12-24): the lord felled by a landing with the golden hand in it stood white in its dark as he went.
+  it("lies under a dark that is laid over all behind the hero, as he did before he began to go", () => {
+    const { scene, camera, foe } = stage(), dark = part("the dark", new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false }));
+    dark.userData[VEILS] = true;
+    scene.add(dark);
+    const before = state(scene, camera), order = (): readonly (readonly string[])[] => {
+      const w = watched();
+      drawFaint(w, scene, camera, [{ ...foe, alpha: 0.5 }]);
+      return w.passes.map((p) => p.drawn.map((d) => d.name));
+    };
+    expect(order()).toEqual([["the hero's chest"], ["the foe's chest"], ["the foe's chest", "the foe's glass", "the foe's glow"], ["the hero's glass", "the hero's glow", "the dark"]]);
+    expect(state(scene, camera)).toEqual(before);
+    // With no dark up it costs no pass of its own.
+    (dark.material as THREE.Material).opacity = 0;
+    expect(order()).toHaveLength(3);
   });
 
   it("is lit by the same lights on every pass, so no program is built for it", () => {
