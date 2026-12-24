@@ -25,7 +25,7 @@ import { useState } from "react";
 import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
-import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
+import { StartButton, useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { useViewport } from "../../../packages/shell/src/app/viewport.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
@@ -34,7 +34,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
-import { SETTINGS_TIP, STORY_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SETTINGS_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { GATE_WORDS, GateCard } from "./gate-page.tsx";
@@ -47,7 +47,7 @@ import { CHALK } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
 import { Breathes } from "./title-breath.tsx";
-import { Ways, litWay } from "./title-ways.tsx";
+import { Ways } from "./title-ways.tsx";
 import { TITLE_LINES, TITLE_TOP, phoneTitleLayout, titleKeyW } from "./phone/pages.tsx";
 import { FOOT, SIDE, TAP } from "./phone/rect.tsx";
 
@@ -157,6 +157,9 @@ export function UprightCover() {
   );
 }
 
+/** A key at the page's head, quieter than the ways to begin. */
+const keyStyle = (word: string, desk: boolean): CSSProperties => (desk ? { minHeight: 40, padding: "0 12px", fontSize: "var(--fs-md)" } : { width: titleKeyW(word), minHeight: TAP, padding: 0, fontSize: 16, whiteSpace: "nowrap" });
+
 /** The title: his ways to begin, or the first page of a run on Hard with his sponsors' contracts; one component for both, so the hall and him in it go on from the one to the other. */
 export function Cover(props: ViewProps<Shape>) {
   const store = useStore();
@@ -169,13 +172,11 @@ export function Cover(props: ViewProps<Shape>) {
   const history = props.model.history ?? NO_HISTORY;
   const { w: W, h: H } = props.box.size;
   const desk = props.box.form !== "phone";
-  const going = goingOn(save);
+  const starts = useStarts();
   // A page of contracts for who is offered none is the title.
   const signs = snap.shell.screen === "newRun" && (store.dealsNow()?.offered.length ?? 0) > 0;
   const finished = store.past.last.length > 0;
   const keys = [
-    // Over a run that is won nothing goes on: what is left of it is its ending (going-on.ts).
-    ...(going?.first === false ? [{ control: "continue", word: going.label, words: going.words, go: () => props.send({ kind: "continue" }) }] : []),
     { control: "settings", word: "SETTINGS", words: COVER_TIPS.settings, go: () => props.send({ kind: "drawer", open: SETTINGS_DRAWER }) },
     // Regression (T7 r10, dress): the shell's title has reached the credits since round 1 (B5.26-licence;
     // page.credits-shown reads the shell's title), and round 1's cover, drawn in its place, did not, so a player on the
@@ -184,12 +185,12 @@ export function Cover(props: ViewProps<Shape>) {
     ...(history.videos.length > 0 ? [{ control: CONTROL.videos, word: "PAST VIDEOS", words: COVER_TIPS.videos, go: () => props.send({ kind: "drawer", open: DRAWER.videos }) }] : []),
     ...(history.book.length > 0 ? [{ control: CONTROL.book, word: "THE BOOK", words: COVER_TIPS.book, go: () => props.send({ kind: "drawer", open: DRAWER.book }) }] : []),
     // It stood on the page between the title and a run, which has gone (as asked for that page, 2026-12-23).
-    ...(store.story ? [{ control: "story", word: "THE STORY", words: STORY_TIP, go: () => store.openIntro() }] : []),
+    ...(store.story ? [{ control: "story", word: "THE STORY", words: storyTip(store), go: () => store.readStory() }] : []),
   ] as const;
   // The line about recorded runs keeps its room for everybody who may be told it: the page before the script cannot say it,
   // and nothing moves as it comes.
   const fresh = !finished && save.kind === "none";
-  const phone = desk ? null : phoneTitleLayout(props.box.size, { keys: keys.map((k) => k.word), ran: finished, title: words.title, hook: words.hook ?? "", saved: going?.first === true, refused: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null });
+  const phone = desk ? null : phoneTitleLayout(props.box.size, { keys: [...(starts.ending === null ? [] : [starts.ending.word]), ...keys.map((k) => k.word)], ran: finished, title: words.title, hook: words.hook ?? "", saved: starts.onward !== null, refused: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null });
   const edge = desk ? Math.round(Math.max(16, W * 0.03)) : SIDE;
   const foot = Math.round(H * 0.06);
   // What stops growing at some width is said in CSS: the page before the script (the shell's app/early.ts) stands between
@@ -200,13 +201,12 @@ export function Cover(props: ViewProps<Shape>) {
   const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
   // A low window's gives some of its size to what stands under it.
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.2 - 76, aroundHim / longest));
+  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.24 - 76, aroundHim / longest));
   // The gate's heading on its one line keeps left of his raised hand as the name does.
   const gateSize = desk ? `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)` : 22;
   const gatePaper: CSSProperties = desk ? { position: "absolute", left: edge, bottom: foot, gap: 14, color: LETTERS } : { position: "absolute", left: SIDE, bottom: FOOT, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
-  const lit = litWay(store, going);
   return (
-    <div data-region={signs ? undefined : "title"} data-lit={signs ? undefined : lit} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+    <div data-region={signs ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         {/* What the 3D title draws, as a picture, until it does, where it can't, and in the page before the script. As one
             saw it (2026-12-23): a drawing of him, another of him in another hall, and then the one that moves. */}
@@ -228,7 +228,7 @@ export function Cover(props: ViewProps<Shape>) {
         <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS }}>
           <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, ...(desk ? { bottom: WAYS_FOOT } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
             <div className="col" data-region="cover-words" style={{ width: columnW, gap: desk ? 12 : 4, ...(desk ? { marginBottom: OVER_WAYS } : { paddingTop: TITLE_TOP }) }}>
-              <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? {} : { whiteSpace: "nowrap" }) }}>
+              <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? { textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>
                 {words.title}
               </h1>
               <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(desk ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: TITLE_LINES.line, lineHeight: 1.1 }) }}>
@@ -250,13 +250,19 @@ export function Cover(props: ViewProps<Shape>) {
               {save.kind === "stale" && <SaveRefused save={save} />}
             </div>
             <div style={desk ? undefined : { width: `min(${phone!.most}px, ${phone!.rowW}px)` }}>
-              <Ways lit={lit} going={going} send={props.send} />
+              <Ways starts={starts} />
             </div>
           </div>
           <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, fontSize: desk ? "var(--fs-sm)" : TITLE_LINES.small, lineHeight: 1.25, textWrap: "wrap" }} />
           <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
+            {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
+            {starts.ending !== null && (
+              <StartButton way={starts.ending} style={keyStyle(starts.ending.word, desk)}>
+                {starts.ending.word}
+              </StartButton>
+            )}
             {keys.map((k) => (
-              <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={desk ? { minHeight: 40, padding: "0 12px", fontSize: "var(--fs-md)" } : { width: titleKeyW(k.word), minHeight: TAP, padding: 0, fontSize: 16, whiteSpace: "nowrap" }}>
+              <TipButton key={k.control} words={k.words} data-control={k.control} onClick={k.go} style={keyStyle(k.word, desk)}>
                 {k.word}
               </TipButton>
             ))}

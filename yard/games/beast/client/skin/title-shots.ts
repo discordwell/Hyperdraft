@@ -34,10 +34,11 @@ const OWN = {
     for (const k of [-1, 1]) { p.box(wood, 0, k * (high / 2 + 2), 2, wide + 12, 8, 9); p.box(wood, k * (wide / 2 + 2), 0, 2, 8, high + 4, 9); }
     const line = (...at: (readonly [number, number])[]): void => p.cord(chalk, 1.9, ...at.map(([x, y]) => [x, y, 4] as [number, number, number]));
     const ring = (x: number, y: number, r: number): void => line(...Array.from({ length: 13 }, (_, k) => [x + Math.cos(k * Math.PI / 6) * r, y + Math.sin(k * Math.PI / 6) * r] as const));
-    // It: a round face, two eyes, two feelers, two wings.
-    ring(-34, 2, 13); for (const k of [-1, 1]) { p.ball(chalk, -34 + k * 5, 3, 4, 2.6); line([-34 + k * 5, 12], [-34 + k * 9, 20], [-34 + k * 15, 25]); line([-34 + k * 13, 4], [-34 + k * 24, 14], [-34 + k * 28, 4], [-34 + k * 20, -6], [-34 + k * 13, -4]); line([-34 + k * 11, -8], [-34 + k * 20, -14], [-34 + k * 18, -22], [-34 + k * 8, -12]); }
-    line([4, 0], [25, 0]); line([15, 10], [26, 0]); line([26, 0], [15, -10]);
-    for (const y of [-30, 30]) line([35, y], [83, y]); for (const x of [37, 48, 59, 70, 81]) line([x, -30], [x, 30]);
+    // It: a round face, two eyes, two feelers, two wings. The arrow is in the picture's middle, where the play disc lies while the still is lit.
+    const X = -48;
+    ring(X, 2, 13); for (const k of [-1, 1]) { p.ball(chalk, X + k * 5, 3, 4, 2.6); line([X + k * 5, 12], [X + k * 9, 20], [X + k * 15, 25]); line([X + k * 13, 4], [X + k * 24, 14], [X + k * 28, 4], [X + k * 20, -6], [X + k * 13, -4]); line([X + k * 11, -8], [X + k * 20, -14], [X + k * 18, -22], [X + k * 8, -12]); }
+    line([-13, 0], [11, 0]); line([1, 10], [12, 0]); line([12, 0], [1, -10]);
+    for (const y of [-30, 30]) line([19, y], [59, y]); for (const x of [21, 30, 39, 48, 57]) line([x, -30], [x, 30]);
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 /** One of them where a row asks for a thing by its name: the set has them built before it is asked (`titleStill`). */
@@ -58,11 +59,11 @@ const ROWS = {
     things: [{ name: own("bent_cage"), at: [0.4, 0, 0], size: 0.95, turn: [-0.2] }],
     moths: [{ at: [0.24, 0.16, 0.05], tall: 0.55, turn: [-0.5, 0, 0.3], gasps: true, thrown: 0.4 }, { at: [0.6, 0.18, 0.05], tall: 0.55, turn: [0.3, 0, -0.3], gasps: true, thrown: 0.4 }, { at: [0.44, -0.22, 0.2], tall: 0.6, turn: [0], gasps: true }],
   },
-  /** He before a school's board: what is loose, an arrow, the cage. */
+  /** He beside a school's board: what is loose, an arrow, the cage. */
   tutorial: {
-    kind: "block", eye: { from: [0, 0.08, 3], to: [0, 0.08, 0], sees: 21 }, middle: [0.6, 0.45], floor: null,
-    him: { at: [-0.68, -0.05, 0.2], stance: { yaw: 0.25, turn: -0.25, jaw: 0.75, eyes: 1.12, near: [45, 9, 20], far: [-34, -12, 16], curl: 1.4, wide: 0.2, lean: 0.04, held: [0, 0, 0.5] }, holds: { name: "chalk", size: 1.1 } },
-    things: [{ name: own("school_board"), at: [0.22, 0.1, 0], size: 1 }],
+    kind: "block", eye: { from: [0, 0.08, 3], to: [0, 0.08, 0], sees: 26 }, middle: [0.4, 0.45], floor: null,
+    him: { at: [1, -0.08, 0.15], stance: { yaw: -0.45, turn: 0.15, jaw: 0.75, eyes: 1.12, near: [40, -12, 16], far: [-46, -8, 24], curl: 1.4, wide: 0.2, lean: -0.04, held: [0, 0, 0.5] }, holds: { name: "chalk", size: 1.1, grip: "far" } },
+    things: [{ name: own("school_board"), at: [-0.03, 0.09, 0], size: 1.36 }],
   },
   /** With his camera, on his way through the lamps: the run that waits. */
   going: {

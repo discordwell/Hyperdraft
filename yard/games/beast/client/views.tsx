@@ -35,7 +35,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { AgainButton, ChooseButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { DealOffer, RUN_DEAL_H, RunDeal, useFreshDeal } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -1577,7 +1577,6 @@ function Ending(props: Dressed) {
     </>
   );
   const ends = phone ? PHONE_ENDS : undefined;
-  const deals = store.dealsNow(), others = !offer && deals?.offered.some((d) => d.id !== deals.fresh?.id) === true;
   // The foot's left end stands clear of his money and his deck.
   const { deck } = corners(props.box.size), clear = phone ? 0 : deck.x + deck.w + 20 - rect.x - 16;
   // Under the deals and under the tape the ways on have the window's whole width, and stand in one row.
@@ -1601,8 +1600,7 @@ function Ending(props: Dressed) {
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={aside} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() !== null ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
-      {/* Regular and Hard stand on the title itself (2026-12-24): only contracts that do not lie here have a page of their own to go to. */}
-      {from === null && others && <ChooseButton send={props.send} style={aside} />}
+      {from === null && o !== null && <OtherButton difficulty={o.run.difficulty} style={aside} />}
       {again}
     </span>
   );
@@ -1960,9 +1958,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   // One for the title and the page of contracts, so his picture goes on from the one to the other.
   const cover = at(Cover);
   return {
-    // The title as his video's cover, and his sponsors' contracts on it before a run on Hard (cover.tsx).
+    // The title as his video's cover (cover.tsx), and on the same page his sponsors' contracts, the first of a run on Hard.
     title: cover,
-    newRun: cover,
     run: byForm(Run, PhoneRun),
     layer: layerOf,
     // The fight draws its own replay: it is told from the page after it by its cards and its ends (fight.tsx `endsNow`).
@@ -1975,7 +1972,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     rest: inPlace(RestPage, PhoneRest),
     services: { fence: inPlace(Shop, PhoneShop), study: inPlace(byWork(Study), byWork(PhoneStudy)) },
     ending: at(Ending),
-    deals: DEALS_DRESS,
+    deals: { ...DEALS_DRESS, Page: cover },
     // G2: past videos and the Site's book, opened from the cover (history.tsx).
     drawers: { [DRAWER.deck]: Deck, [DRAWER.map]: MapDrawer, [DRAWER.videos]: Videos, [DRAWER.book]: Book, [DRAWER.draw]: DrawDrawer, [DRAWER.discard]: DiscardDrawer },
     wide: [DRAWER.deck, DRAWER.videos, DRAWER.draw, DRAWER.discard],

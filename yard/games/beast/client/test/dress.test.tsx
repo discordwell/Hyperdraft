@@ -25,7 +25,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { ONE_HAND, PIECES, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { ONE_HAND_SAYS } from "../../content/said.ts";
 import { game } from "../../content/index.ts";
-import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
+import { COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
 import { story } from "../../bible/story.ts";
 import { CARRIED, CHAPTER_NARROW, DRESS, DRESS_TIPS, DiscFace, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, SubscribeJoke, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName, givenBack, countsWait } from "../dress.tsx";
@@ -51,7 +51,7 @@ const inRoom = (o: BeastObs, key: string): BeastObs => {
 /** A model on that page with the presented view at a turn (0: the fight's start not folded in yet). */
 const at = (o: BeastObs, turn: number) => ({ obs: o, shown: o, view: { encounter: { turn } } as unknown as View });
 
-const play = <DiscFace size={COVER_DISC} mark="play" />;
+const play = <DiscFace size={100} mark="play" />;
 const next = <DiscFace size={88} mark="next" />;
 const markup = (n: ReactNode): string => renderToStaticMarkup(<>{n}</>);
 const textOf = (html: string): string => html.replace(/<style[^>]*>[\s\S]*?<\/style>/g, "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");

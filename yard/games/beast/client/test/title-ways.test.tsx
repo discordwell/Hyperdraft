@@ -1,5 +1,5 @@
 // The title's ways to begin (title-ways.tsx; as asked, 2026-12-24): REGULAR, HARD and TUTORIAL, one press each, and
-// CONTINUE before them over a run that waits; which one is lit; what a new run gives up, said before the press that does it;
+// CONTINUE before them over a run that waits; which one is lit; the question before a run is given up;
 // and for a player who is offered his sponsors' contracts, those as the first page of a run on Hard (cover.tsx).
 // From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/title-ways.test.tsx
@@ -9,10 +9,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DEALS_OFFERED, stateUnder } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { useStarts } from "../../../../packages/shell/src/app/Starts.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { Difficulty, GameShape, KeyValueStore } from "../../../../packages/shell/src/game.ts";
+import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
+import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { memoryStore, writeLast } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
@@ -23,8 +25,7 @@ import { lostAtGate } from "../facts.tsx";
 import { ON_HARD } from "../hard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { Ways, givesUpWords, litWay } from "../title-ways.tsx";
-import { WAYS_CSS } from "../title-ways-css.ts";
+import { Ways } from "../title-ways.tsx";
 
 const DESK = boxFor({ w: 1440, h: 900 });
 const PHONE = boxOf({ w: 750, h: 340 }, ["phone"], undefined, true);
@@ -47,67 +48,62 @@ const drawn = (store: Store<Shape>, on: typeof DESK): string => {
 const controls = (html: string): string[] => [...html.matchAll(/data-control="([^"]*)"/g)].map((m) => m[1]!);
 const words = (html: string): string => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]*>/g, "\n").replace(/&#x27;/g, "'");
 
+/** The ways as the title has them, mounted, and what each press sends. */
+async function mountedOn(store: Store<Shape>) {
+  const send = vi.spyOn(store, "send").mockImplementation(() => undefined as never);
+  for (const what of ["addEventListener", "removeEventListener"]) vi.stubGlobal(what, () => undefined);
+  const On = () => createElement(Ways, { starts: useStarts() });
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(On)));
+  return { page, send, press: async (control: string) => (await page.point("data-control", control), page.click()) };
+}
+const litOn = (html: string): string[] => [...html.matchAll(/<button[^>]*data-lit[^>]*>/g)].map((m) => /data-control="([^"]*)"/.exec(m[0])![1]!);
+
 describe("the title's ways to begin", () => {
   it.each([["the desk", DESK], ["a phone", PHONE]] as const)("are three on %s, with what Hard does under its own button and nowhere else", (_, box) => {
     const store = storeOn(memoryStore());
     store.toTitle();
     const html = drawn(store, box);
-    expect(controls(html).slice(0, 3)).toEqual(["new-regular", "new-hard", "tutorial"]);
+    expect(controls(html).slice(0, 3)).toEqual(["new-regular", "new-hard", "lesson"]);
     expect(words(html).split(ON_HARD)).toHaveLength(2);
-    expect(html.slice(html.indexOf('data-of="hard"'), html.indexOf('data-of="tutorial"'))).toContain("data-on-hard");
+    expect(html.slice(html.indexOf('data-of="hard"'), html.indexOf('data-of="tutorial"'))).toContain("beast-way-says");
     expect(words(html)).not.toMatch(/new run|start$/im);
   });
 
   it("light the tutorial for who never played, the run that waits, and else what was played last", () => {
     const storage = memoryStore(), store = storeOn(storage);
-    expect(litWay(store, null)).toBe("tutorial");
     store.toTitle();
-    store.openCoached();
-    store.endCoached();
-    expect([store.getSnapshot().shell.screen, litWay(store, null)]).toEqual(["title", "regular"]);
+    expect(litOn(drawn(store, DESK))).toEqual(["lesson"]);
+    store.openTutorial();
+    store.leaveTutorial();
+    expect([store.getSnapshot().shell.screen, litOn(drawn(store, DESK))]).toEqual(["title", ["new-regular"]]);
     writeLast(storage, client.ns, "hard");
-    expect(litWay(storeOn(storage), null)).toBe("hard");
-    expect(drawn(withRun(), DESK)).toContain('data-lit="continue"');
-    // The sheet lights whichever the title names, so the page before the script can say it.
-    for (const way of ["continue", "regular", "hard", "tutorial"]) expect(WAYS_CSS).toContain(`[data-lit="${way}"] .beast-way[data-way="${way}"]`);
+    const again = storeOn(storage);
+    again.toTitle();
+    expect(litOn(drawn(again, DESK))).toEqual(["new-hard"]);
+    const waits = drawn(withRun(), DESK);
+    expect([litOn(waits), controls(waits).slice(0, 4)]).toEqual([["continue"], ["continue", "new-regular", "new-hard", "lesson"]]);
   });
 
   it("begin a run by one press, on the one that is pressed", async () => {
     for (const [control, difficulty] of [["new-regular", "regular"], ["new-hard", "hard"]] as const) {
-      const send = vi.fn(), store = storeOn(memoryStore());
-      const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Ways, { lit: "tutorial", going: null, send })));
-      await page.point("data-control", control);
-      await page.click();
+      const { send, press } = await mountedOn(storeOn(memoryStore()));
+      await press(control);
       expect(send.mock.calls).toEqual([[expect.objectContaining({ kind: "newRun", difficulty })]]);
     }
   });
 
-  it("over a run that waits, say on the button what is given up, and begin by the second press", async () => {
-    const send = vi.fn(), store = withRun();
-    const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Ways, { lit: "continue", going: null, send })));
-    const armed = () => page.of("button").filter((b) => "data-armed" in b).map((b) => [b["data-control"], b["aria-label"]]);
-    expect(armed()).toEqual([]);
-    await page.point("data-control", "new-hard");
-    await page.click();
-    expect(send).not.toHaveBeenCalled();
-    expect(armed()).toEqual([["new-hard", expect.stringMatching(/^Hard\. Gives up your run: \d+ rooms? into act one, \d+ health\. Press again to start\.$/)]]);
-    // Escape puts it back, and so does a press anywhere else.
-    const e = { key: "Escape", preventDefault() {}, stopImmediatePropagation() {} };
-    await page.tells("keydown", e);
-    expect(armed()).toEqual([]);
-    await page.click();
-    expect(armed()).toHaveLength(1);
-    await page.tells("pointerdown", { target: null });
-    expect(armed()).toEqual([]);
-    await page.click();
-    await page.click();
-    expect(send.mock.calls).toEqual([[expect.objectContaining({ kind: "newRun", difficulty: "hard" })]]);
-  });
-
-  it("name what is given up in the save's own words, and his wins in a row where giving it up ends them", () => {
-    expect(givesUpWords("4 rooms into act one, 58 health", { difficulty: "regular", ends: 0 })).toBe("Gives up your run: 4 rooms into act one, 58 health.");
-    expect(givesUpWords(null, { difficulty: "hard", ends: 3 })).toBe("Gives up your run. It ends your 3 in a row on Hard.");
-    expect(givesUpWords(null, { difficulty: "regular", ends: 1 })).toBe("Gives up your run. It counts as a loss on Regular.");
+  it("over a run that waits, ask in the pressed one's own place before anything is given up", async () => {
+    const store = withRun(), { page, send, press } = await mountedOn(store);
+    const asks = () => page.of("button").filter((b) => "data-asking" in b).map((b) => b["data-control"]);
+    expect(asks()).toEqual([]);
+    await press("new-hard");
+    expect([asks(), send.mock.calls]).toEqual([["new-hard"], []]);
+    const Asked = () => {
+      const starts = useStarts();
+      return createElement(Ways, { starts: { ...starts, hard: { ...starts.hard, asking: true } } });
+    };
+    const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Asked)));
+    expect(words(html).split("Press again to give it up")).toHaveLength(2);
   });
 });
 
@@ -122,16 +118,15 @@ describe("the contracts before a run on Hard", () => {
   };
 
   it("are where HARD leads who is offered some, and nobody else", async () => {
-    const send = vi.fn(), store = storeOn(memoryStore());
+    const store = storeOn(memoryStore());
     store.openDeals(true);
-    const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Ways, { lit: "regular", going: null, send })));
-    await page.point("data-control", "new-hard");
-    await page.click();
-    expect(send.mock.calls).toEqual([[{ kind: "newRunPage" }]]);
+    const { send, press } = await mountedOn(store);
+    await press("new-hard");
+    expect(send.mock.calls).toEqual([[{ kind: "newRunPage", difficulty: "hard" }]]);
     // The page itself, asked for by one who is offered none, is the title.
     const none = storeOn(memoryStore());
     none.openNewRun();
-    expect(controls(drawn(none, DESK)).slice(0, 3)).toEqual(["new-regular", "new-hard", "tutorial"]);
+    expect(controls(drawn(none, DESK)).slice(0, 3)).toEqual(["new-regular", "new-hard", "lesson"]);
   });
 
   it.each([["the desk", DESK], ["a phone", PHONE]] as const)("lie on %s each as a way to begin, and one with none beside them, with the way back and nothing to pick", (_, box) => {

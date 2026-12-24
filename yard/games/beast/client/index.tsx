@@ -22,7 +22,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { hardLine } from "./hard.ts";
+import { ON_HARD, hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { nextPictures } from "./next.ts";
 import { storySince } from "./seam.ts";
@@ -111,6 +111,8 @@ export const words: GameWords = {
   // What Hard does, from the pack's economy (hard.ts; LN230), and what Regular is, for the title.
   regular: "Easier fights. Good for a first run.",
   hard: hardLine(game.content.economy),
+  // The one line under a way to begin, HARD's (as asked, 2026-12-24).
+  starts: { hard: ON_HARD },
 };
 
 /**
