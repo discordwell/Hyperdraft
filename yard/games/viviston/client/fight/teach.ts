@@ -65,7 +65,7 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (rules.ends(f).events.some((e) => e.t === "block" && e.id?.[0] === "c")) learnt("cover");
   if (dragging !== null || hushed) return null;
   // Said as a hand that has acted is pressed for the first time (asked for so, 2026-12-24).
-  say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. You can also pull it straight to something else.");
+  say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. Next time you can pull it straight to something else.");
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
   say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped your ${it?.kind === "crate" ? "container" : it?.kind}.`);
