@@ -6,11 +6,13 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
@@ -252,29 +254,38 @@ export function signMeans(figure: SpotFigure, pays: readonly SpotPay[], either: 
 export const SAYS_PLACE = "data-says-place";
 const placeAsked = (): boolean => tips.get()?.el.closest(`[${SAYS_PLACE}]`) != null;
 
-/** A press that is not one of the fight's: it closes what lies over it. */
-const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="lesson"], [data-region^="drawer-"], [role="dialog"]`;
+/** What else lies over a fight than a drawer or the wiki. */
+const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="lesson"], [role="dialog"]`;
+/** A press that is none of the fight's: on what lies over it, or on a sign or a pile that only opens such. */
+const besideIt = (at: Element | null): boolean => LIES_OVER.contains(at) || at?.closest?.(`${OVER_THE_FIGHT}, [data-opens-over]`) != null;
 const ALONE: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
 /**
- * Whether the sentence stands: from the start of a fight in which nothing has been done yet to the first press, which is
- * heard and not caught. No clock takes it away, and nothing but the pointer brings it back.
+ * Whether the sentence stands: from the start of a fight in which nothing has been done yet to the first press in it, which
+ * is heard and not caught. The map, the deck, the menu or the wiki opened and shut, by a sign or a key, is no such press
+ * (the owner's rule: said large at the start, folded after the first press of play). No clock takes it away, and nothing
+ * but the pointer brings it back.
  */
 function useFirstPress(fresh: boolean): boolean {
-  const [stands, setStands] = useState(fresh);
+  const store = useStore(), [stands, setStands] = useState(fresh);
   useEffect(() => {
     if (!stands) return;
-    const pressed = (e: Event): void => {
-      const over = e.type === "keydown" ? document.querySelector(OVER_THE_FIGHT) : (e.target as Element | null)?.closest?.(OVER_THE_FIGHT);
-      if (over == null && !(e instanceof KeyboardEvent && ALONE.has(e.key))) setStands(false);
+    const lies = (): boolean => store.getSnapshot().shell.drawer !== null || wiki.isOpen() || document.querySelector(OVER_THE_FIGHT) !== null;
+    const pressed = (e: PointerEvent): void => {
+      if (!besideIt(e.target as Element | null)) setStands(false);
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (ALONE.has(e.key) || lies() || (e.key === " " && besideIt(e.target as Element | null))) return;
+      // What the key does is known once the page has heard it: one that opened something was no press of the fight.
+      setTimeout(() => !lies() && setStands(false));
     };
     window.addEventListener("pointerdown", pressed, true);
-    window.addEventListener("keydown", pressed, true);
+    window.addEventListener("keydown", key, true);
     return () => {
       window.removeEventListener("pointerdown", pressed, true);
-      window.removeEventListener("keydown", pressed, true);
+      window.removeEventListener("keydown", key, true);
     };
-  }, [stands]);
+  }, [stands, store]);
   return stands && fresh;
 }
 
