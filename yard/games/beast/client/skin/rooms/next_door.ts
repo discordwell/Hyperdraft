@@ -66,8 +66,10 @@ function open(b: Brush, pen: Pen, x: number, in_: 1 | -1): void {
   });
 }
 
-/** A tin, its open end down, hung by its bottom. */
+/** String, with its shadow under it. */
 const line = (pen: Pen, draw: (dy: number) => void): void => { for (const [color, width, dy] of [["#2c0d18a0", 7, 7], ["#f2d8c4", 5, 0]] as const) { pen.strokeStyle = color; pen.lineWidth = width; pen.lineCap = "round"; pen.beginPath(); draw(dy); pen.stroke(); } };
+
+/** A tin, its open end down, hung by its bottom. */
 function tin(b: Brush): void {
   b.rect(-23, 0, 46, 56, b.across(-23, 23, "#8f3a2e", "#ff8a6a", "#ffd9b8", "#c2553f", "#7a2c28"));
   b.rect(-23, 17, 46, 22, b.across(-23, 23, "#c9b48c", "#fffbe6", "#fffbe6", "#b89a70"));

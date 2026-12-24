@@ -92,7 +92,7 @@ export const last_van: Room = {
   }`,
   moves: [
     // Its engine is going: puffs out of its pipe, and all of its light with it.
-    ...[0, 1, 2, 3].map((k): Part => ({ w: 40, h: 36, at: [VAN.x - 140, VAN.foot + 2], color: "#ffd0b8", does: steam({ up: 60, right: -190, sways: 0, every: 3.8, late: k / 4, seen: 0.3, grows: 3.1 }) })),
+    ...[0, 1, 2, 3].map((k): Part => ({ w: 40, h: 36, at: [VAN.x - 140, VAN.foot + 2], color: "#ffd0b8", does: steam({ up: 60, right: -190, sways: 0, every: 3.8, late: k / 4, seen: 0.42, grows: 3.1 }) })),
     ...[-1, 1].map((s): Part => ({ w: 180, h: 160, at: [VAN.x + s * (VAN.half - 24), VAN.sill + 60], color: signal, lit: true, does: shines({ seen: 0.34, by: 0.03, every: 1.3 }) })),
     { w: 720, h: 560, at: [VAN.x, 390], color: light, lit: true, does: shines({ seen: 0.09, by: 0.008, every: 1.3 }) },
   ],

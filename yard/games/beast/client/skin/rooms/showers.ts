@@ -1,5 +1,5 @@
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
-import { steam, type Part } from "../moves.ts";
+import { light as shines, steam, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { ball, disc, dusk, placed } from "./strokes.ts";
 
@@ -81,7 +81,7 @@ function wall(pen: Pen): void {
 function water(pen: Pen): void {
   const random = randomSource(31), { w, h } = WATER;
   for (let k = 0; k < 90; k++) {
-    const lane = (random() * 2 - 1) * 0.97, y0 = random() * h * 0.9, y1 = Math.min(h, y0 + 70 + random() * 170), at = (y: number): number => w / 2 + lane * w * (0.34 + 0.13 * (y / h));
+    const lane = (random() * 2 - 1) * 0.97, y0 = k < 24 ? 0 : random() * h * 0.9, y1 = Math.min(h, y0 + 70 + random() * 170), at = (y: number): number => w / 2 + lane * w * (0.34 + 0.13 * (y / h));
     pen.strokeStyle = `rgb(238 245 255 / ${(0.3 + 0.5 * random()).toFixed(2)})`;
     pen.lineWidth = 3 + random() * 4;
     pen.lineCap = "round";
@@ -109,7 +109,9 @@ export const showers: Room = {
   }`,
   moves: [
     // The water, falling: the same streaks three times, one coming as another goes.
+    { w: WATER.w, h: WATER.h, at: [ON, WATER.y], hold: [WATER.w / 2, 0], paint(pen) { pen.globalAlpha = 0.45; water(pen); } },
     ...[0, 1, 2].map((k): Part => ({ w: WATER.w, h: WATER.h, at: [ON, WATER.y], hold: [WATER.w / 2, 0], does: steam({ up: -230, sways: 0, every: 1.5, late: k / 3, seen: 0.75, grows: 0 }), paint: water })),
+    { w: 520, h: 170, at: [ON, FLOOR - 20], color: light, does: shines({ seen: 0.42, by: 0.06, every: 3.1 }) },
     ...[[-820, 0], [-430, 0.45], [120, 0.75]].map(([x, late]): Part => ({ w: 300, h: 180, at: [x!, 380], color: light, does: steam({ up: 300, sways: 60, every: 14, late: late!, seen: 0.17, grows: 1 }) })),
   ],
 };
