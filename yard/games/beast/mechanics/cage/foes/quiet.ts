@@ -8,7 +8,7 @@ export const quiet: Foe = {
   more: [
     "Noise is the Fright a card's Loud gives. The Quiet Thing eats all of it on its own side of the cage's bars, its own share too.",
     "What the card itself does still lands: Fright on one thing, or on every loose thing.",
-    "A big noise still counts as one, and other things that need you to be loud still know you were.",
+    "Cards that count this turn's Loud still count it, and other things that need you to be loud still know you were.",
     "The card that runs it in is still eaten outside. The next one is heard outside, and eaten in the cage.",
   ],
   at: {

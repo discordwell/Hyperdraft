@@ -4,6 +4,8 @@ import type { Amount, CardDef, CardId, CardInstance, CardUid, DeckCard, Effect, 
 import { opsIn } from "../../../packages/core/src/index.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { healthToCome } from "./foes.ts";
+import type { CardData } from "./kinds.ts";
+import { WICK } from "./kinds.ts";
 import { CARDS, RELICS } from "./measured.ts";
 
 /** What another copy of a card is worth beside the one before it; of a Power, whose rule is often in play already. */
@@ -134,12 +136,16 @@ function deals(def: CardDef): boolean {
   return ops.some((op) => op.op === "damage" || (op.op === "mech" && op.ev === "firefly"));
 }
 
+/** Burned, it is back in the hand with the next turn: nothing is lost. */
+const comesBack = (def: CardDef): boolean =>
+  def.type !== "junk" && opsIn((def.mech?.[WICK] as unknown as CardData | undefined)?.sides[0].whenBurns ?? []).some((op) => op.op === "mech" && op.ev === "unburn");
+
 /** A card that burns by its own word is worth what it is with that; Soot and the starting cards are little missed. */
 function burnedLoss(es: EncSim, { card, tier }: CardInstance): number {
   const def = es.game.content.cards[card]!;
   const upgraded = tier > 0;
   const row = CARDS[short(card)];
-  if (row === undefined || def.type === "junk" || (upgraded ? def.upgraded : def.base).keywords.includes("exhaust")) return 0;
+  if (row === undefined || def.type === "junk" || (upgraded ? def.upgraded : def.base).keywords.includes("exhaust") || comesBack(def)) return 0;
   const up = upgraded && row.length > 1 ? 1 : 0;
   return GONE * Math.max(-2, Math.min(6, Math.max(row[up]!, row[up + 2] ?? row[up]!)));
 }
@@ -156,6 +162,7 @@ function ahead(es: EncSim, effect: Effect, times = 1): number {
       hp += FOE * 0.9 * (op.target.sel === "allEnemies" ? dealt.reduce((sum, x) => sum + x, 0) : Math.max(0, ...dealt));
     } else if (op.op === "block") hp += 0.6 * times * n(op.amount);
     else if (op.op === "draw") hp += 2.2 * times * n(op.n);
+    else if (op.op === "mech" && op.ev === "unburn") hp += 2.2;
     else if (op.op === "gainEnergy") hp += 4 * times * n(op.n);
     else if (op.op === "gainGrit") hp += 2 * times * n(op.n);
     else if (op.op === "repeat") hp += ahead(es, op.effect, times * n(op.times));

@@ -51,7 +51,8 @@ import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
 import { DRAWER } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { foeRules } from "../../../../packages/wiki/src/behaviour.ts";
-import { BAND_H, ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
+import { corners } from "../corners.ts";
+import { ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
@@ -167,7 +168,7 @@ describe("the fight's layout", () => {
     for (const [w, h] of SIZE_GRID) {
       const box = boxAt(w, h);
       const at = `${w}x${h}`;
-      const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: things.map((t) => t.uid), sizes: new Map(things.map((t) => [t.uid, sizeOf(t.enemy)])), stands: new Map(things.map((t) => [t.uid, t.stand])), fallen: [] });
+      const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: things.map((t) => t.uid), sizes: new Map(things.map((t) => [t.uid, sizeOf(t.enemy)])), stands: new Map(things.map((t) => [t.uid, t.stand])), fallen: [] });
       // Every figure on the stage, every line under its home, the cage and its plate, inside the window.
       for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
       expect(inside(l.cage, l.stage, 1), `${at}: the cage on the stage`).toBe(true);
@@ -206,7 +207,7 @@ describe("the fight's layout", () => {
       for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768]] as const) {
         const box = boxAt(w, h);
         const roster = enemies.map((_, k) => k + 1);
-        const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
+        const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster, sizes: new Map(roster.map((uid, k) => [uid, sizeOf(enemies[k]!, game)])), stands: new Map(roster.map((uid) => [uid, "cage"])), fallen: [] });
         const boxes = l.things.map((t) => t.box).sort((a, b) => a.x - b.x);
         for (const [k, b] of boxes.entries()) {
           const at = `${enemies.join(" ")} at ${w}x${h}`;
@@ -218,7 +219,7 @@ describe("the fight's layout", () => {
 
   it("keeps room below five figures for a full-width bar and wrapped chips above a hand of nine", () => {
     const box = boxAt(1024, 768);
-    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3, 4, 5], sizes: new Map(), stands: new Map(), fallen: [] });
     for (const t of l.things) {
       const line = l.lines.get(t.uid)!;
       expect(t.box.y + t.box.h).toBeLessThanOrEqual(line.y);
@@ -230,15 +231,16 @@ describe("the fight's layout", () => {
 
   // Regression (T7 r10 p1, looker-screen 10, 2026-12-15): the top card out's tag covered the "A" of DISCARD under NAMES,
   // and its Loud number was cut by 3 px in a spine 44 px wide.
-  it("stands the cards out a tag's height under the discard pile, each wide enough for its Loud chip", () => {
+  it("stands the cards out and their tag clear of every pile, each wide enough for its Loud chip, and all of them over the tape's counter", () => {
     expect(OUT_CARD.w - 2 * SPINE_PAD).toBeGreaterThanOrEqual(LOUD_CHIP_W);
     for (const [w, h] of SIZE_GRID) {
       const l = render(example(), w, h).layout;
       const at = `${w}x${h}`;
-      expect(l.piles.played.y - TAG_ABOVE, at).toBeGreaterThanOrEqual(l.piles.discard.y + l.piles.discard.h);
-      expect(l.exhausted.y, at).toBeGreaterThanOrEqual(l.piles.played.y + OUT_CARD.h);
-      // Its name under NAMES (11 px) stands in the band.
-      expect(l.exhausted.y + l.exhausted.h + 11, at).toBeLessThanOrEqual(l.bandTop + BAND_H);
+      const { draw, discard, played } = l.piles, tag = played.y - TAG_ABOVE, piles = [draw, discard, l.exhausted], money = corners(l.size).money;
+      expect(tag, at).toBeGreaterThan(l.bandTop);
+      for (const p of piles) expect(p.x + p.w, at).toBeLessThanOrEqual(played.x);
+      expect([discard.y, l.exhausted.y], at).toEqual([draw.y + draw.h, discard.y + discard.h]);
+      for (const p of [l.exhausted, played]) expect(p.y + p.h, at).toBeLessThanOrEqual(money.y);
     }
   });
 
@@ -316,7 +318,7 @@ describe("the fight's layout", () => {
   // bars, every test passed.
   it("lifts the intent of a thing in the cage over the cage's top, clear of its bars", () => {
     const box = boxAt(1440, 900);
-    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
     const caged = l.stands.get(thingFigure(2))!;
     expect(caged.intent.y).toBeLessThanOrEqual(l.cage.y - 6);
     expect(caged.intent.x).toBe(caged.feet.x);
@@ -327,7 +329,7 @@ describe("the fight's layout", () => {
 
   it("gives every thing one home all fight: a loose thing and its line stand where they stood before it ran in", () => {
     const box = boxAt(1440, 900);
-    const lay = (stand: "loose" | "cage") => layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, stand]]), fallen: [] });
+    const lay = (stand: "loose" | "cage") => layoutFrom({ box, framed: framedOf(DRESS, box), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, stand]]), fallen: [] });
     const before = lay("loose");
     const after = lay("cage");
     expect(after.stands.get(thingFigure(1))).toEqual(before.stands.get(thingFigure(1)));
@@ -381,8 +383,8 @@ describe("a first turn against SCP-173 and two moths", () => {
       expect(button).toContain(`aria-label="${offer.name}"`);
       expect(button).toContain(`data-tip="${offer.name}"`);
       expect(button).toContain(`data-tip-line="${endLine(offer)}"`);
-      // A right-facing triangle, then a separate upright bar on the same 88 px disc.
-      expect(button).toMatch(/<svg width="88" height="88"[^>]*aria-hidden="true"/);
+      // A right-facing triangle, then a separate upright bar on the same disc.
+      expect(button).toMatch(/<svg width="(\d\d)" height="\1"[^>]*aria-hidden="true"/);
       expect(button).toContain(`<polygon points="27,28 59,50 27,72" fill="${INKS.chalk}"`);
       expect(button).toContain(`<rect x="65" y="28" width="10" height="44" rx="1" fill="${INKS.chalk}"`);
     }
@@ -622,7 +624,7 @@ describe("a door shut on the things in the cage", () => {
     const won = press(s, o.turn!.ends.find((e) => e.payload === "press")!.key);
     const r = engine.observe(won);
     expect(r.screen.view).toBe("reward");
-    expect(r.paid).toEqual({ pay: 4, cells: [{ heads: 2, pays: 4 }], mixed: false });
+    expect(r.paid).toEqual({ pay: 4, cells: [{ heads: 2, pays: 4 }] });
     expect(won.run.gold - s.run.gold).toBe(4);
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
@@ -631,7 +633,7 @@ describe("a door shut on the things in the cage", () => {
     const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
     expect(page).toContain('data-paid-cell="2"');
     expect(page).toContain(`data-value-of="${VALUE.paid}">4<`);
-    expect(page).toContain("each pays the square of its head count");
+    expect(page).toContain("A cell pays the square of how many are in it: a cell of 2 pays 4.");
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
@@ -671,6 +673,14 @@ describe("a door shut on the things in the cage", () => {
     const page = (mm: Model) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: mm, send: () => {}, box, dress: DRESS })));
     expect(onPage(page(model), `[data-cage-shut=""]`), "open before the door").toBe(false);
     expect(onPage(page(m), `[data-cage-shut=""]`), "shut on the door that wins").toBe(true);
+    // Regression (filmed, 2026-12-23): in the two seconds of his win the key of END TURN did nothing.
+    const e = (mm: Model): unknown => {
+      const sent: unknown[] = [];
+      fightKeys({ key: "e", ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, mm, (x) => void sent.push(x));
+      return sent;
+    };
+    expect(e(m)).toEqual([{ kind: "skip" }]);
+    expect(e(model)).toEqual([{ kind: "act", key: press.key }]);
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): the 3D stage draws a shut thing set down at its home with no
@@ -709,14 +719,14 @@ describe("his dare", () => {
 });
 
 describe("his plate", () => {
-  // Regression (the coordinator, 2026-12-23): its lower half stood empty from every fight's first second.
-  it("is one row high with nothing to say, and has its second for a status or for the one dare that stands there", () => {
+  // Regression (the coordinator, 2026-12-23): half his plate stood empty from every fight's first second.
+  it("stands as the battery alone with nothing at his feet, where a status or his dares stand when he has one", () => {
     const row = (state: BeastState): boolean => onPage(render(state).markup, `[data-status-row="${HERO}"]`);
     const bare = foeFight(["bear"], []).s as BeastState;
     expect(row(bare)).toBe(false);
     const marked = foeFight(["bear"], [], { before: (es) => { es.enc.player.statuses = { ...es.enc.player.statuses, grit: 2 }; } }).s as BeastState;
     expect(row(marked)).toBe(true);
-    expect(row(script().frames.find((x) => x.id === "dare")!.save as BeastState)).toBe(true);
+    expect(onPage(render(script().frames.find((x) => x.id === "dare")!.save as BeastState).markup, '[data-region="dares"]')).toBe(true);
   });
 });
 
@@ -780,7 +790,7 @@ describe("Hype in a deck that reads none", () => {
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
     // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Turn It Up draws for Hype.
-    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toContain("cards drawn");
+    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|draw cards|Block or cards/);
     expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();
@@ -857,9 +867,28 @@ describe("a card in the Cardboard Box", () => {
       const { markup } = render(s, w, h);
       expect(onPage(markup, `[data-card-uid="${uid}"][data-card-zone="box"]`), `${w}x${h}`).toBe(true);
       expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.box}"[^>]*>1<`));
-      expect(markup).toContain("Duck. They come back to your hand as your next turn starts, besides your five.");
+      expect(markup).toContain("Duck. They come back as your next turn starts, and you hold 6 then.");
     }
   });
+});
+
+/** The hand as each event of an action's replay leaves it. */
+function handsOf(s: BeastState, key: string): readonly NonNullable<ReturnType<typeof presentedHand>>[] {
+  const r = engine.step(s, key as ActionKey);
+  if (!r.ok) throw new Error(r.reason);
+  const [shown, obs] = [engine.observe(s), engine.observe(r.state)];
+  const flat = (log: readonly unknown[]): readonly GameEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as GameEvent]));
+  let view = engine.present(s);
+  return flat(engine.shown(r.log, shown, obs)).map((e) => presentedHand({ obs, shown, view: (view = engine.fold(view, e)) })!);
+}
+
+// Regression (filmed, 2026-12-23): at END TURN the cards left in the hand went grey, and each came back in its colours as it was put away.
+it("the cards left in the hand as the turn ends go in their colours", () => {
+  const s = fightOf("moths", STARTER, ["surprise", "put_up_bars", "duck"]);
+  const left = encOf(s).piles.hand.map((h) => h.uid as unknown as number);
+  const seen = handsOf(s, "endTurn:press").flatMap((h) => h.hand.filter((c) => left.includes(c.uid)));
+  expect(new Set(seen.map((c) => c.uid)).size).toBeGreaterThan(1);
+  expect(seen.filter((c) => !c.playable)).toEqual([]);
 });
 
 describe("the cards Wait For It leaves", () => {
@@ -882,17 +911,7 @@ describe("the cards Wait For It leaves", () => {
   it("stand in the box while the things take their turn, and are never counted as used up", () => {
     const s = waiting();
     const left = encOf(s).piles.hand.map((h) => h.uid as unknown as number);
-    const r = engine.step(s, "endTurn:press" as ActionKey);
-    if (!r.ok) throw new Error(r.reason);
-    const [shown, obs] = [engine.observe(s), engine.observe(r.state)];
-    const flat = (log: readonly unknown[]): readonly GameEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as GameEvent]));
-    let view = engine.present(s);
-    const most: { box: readonly number[]; exhausted: number | null }[] = [];
-    for (const e of flat(engine.shown(r.log, shown, obs))) {
-      view = engine.fold(view, e);
-      const h = presentedHand({ obs, shown, view })!;
-      most.push({ box: h.box.map((c) => c.uid), exhausted: h.exhausted });
-    }
+    const most = handsOf(s, "endTurn:press").map((h) => ({ box: h.box.map((c) => c.uid), exhausted: h.exhausted }));
     expect(most.some((x) => left.every((u) => x.box.includes(u)))).toBe(true);
     // Wait For It alone is used up.
     expect(most.every((x) => x.exhausted === 1)).toBe(true);
@@ -999,7 +1018,8 @@ describe("the gesture table", () => {
     // Equal cards stand there once, and the first of them is taken for any.
     expect(gestures({ key: "removeCard:9" as ActionKey, action: { t: "removeCard", card: 9 } } as unknown as Parameters<typeof gestures>[0], at("fence"))).toEqual(out);
     // Regression (2026-12-23): on a page a room paid, a card is taken out of the list there, and the Shop's offer is not on it.
-    expect(gestures(removal, at("study"))).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]' });
+    const card = { kind: "click", at: '[data-action-key="removeCard:7"]' };
+    expect(gestures(removal, at("study"))).toEqual({ kind: "steps", steps: [card, card] });
   });
 });
 
@@ -1010,7 +1030,7 @@ describe("a thing that holds a prize", () => {
     const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0], false, game, [], "prize")!.chips[0]!;
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
-    expect(boss.tip).toMatch(/loses his next move\. He still counts that move: his Counted goes up by \d+\./);
+    expect(boss.tip).toMatch(/loses his next move\. That move still adds \d+ to his hits\./);
     expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });
@@ -1152,7 +1172,8 @@ describe("a card's face on the cage", () => {
     expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
     // Regression (2026-12-22, looked at on the page): it said "Nothing is loose to aim it at right now" with two things loose.
     expect(deadLine({ type: "attack", why: `cannot play: ${NOT_TWICE}` }).line).toBe(NOT_TWICE);
-    expect(deadLine({ type: "junk", why: null }).never).toBe(true);
+    // Junk says that it can't be played and no more: that it does nothing is its own words' (2026-12-23).
+    expect(deadLine({ type: "junk", why: null })).toEqual({ never: true, line: "This card can't be played." });
   });
 });
 

@@ -8,6 +8,7 @@ import { andList } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { Taken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
@@ -17,10 +18,11 @@ import type { Lamp } from "./machine.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
 import type { Shape } from "./shape.tsx";
+import { liesIn } from "./skin/pictures.ts";
 import { PALETTE, useRead } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
-import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
+import { NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
@@ -73,7 +75,7 @@ export function trayThing(hatch: { readonly w: number; readonly h: number }): { 
 }
 
 /** A tray in each of the machine's `hatches` (machine.tsx `machineInside`), from its window's corner. */
-export function TraysIn(props: { readonly trays: readonly Tray[]; readonly o: Observation; readonly window: Rect; readonly hatches: readonly Rect[]; readonly onOver: (tray: string | null) => void }) {
+export function TraysIn(props: { readonly trays: readonly Tray[]; readonly o: Observation; readonly window: Rect; readonly hatches: readonly Rect[]; readonly onOver: (tray: string | null) => void; readonly taken: Taken }) {
   return (
     <div data-zone="shop" style={{ position: "absolute", inset: 0 }}>
       {props.trays.map((t, i) => {
@@ -81,7 +83,7 @@ export function TraysIn(props: { readonly trays: readonly Tray[]; readonly o: Ob
         const thing = trayThing(r);
         return (
           <div key={t.id} data-in-hatch="" style={{ position: "absolute", left: r.x - props.window.x, top: r.y - props.window.y, width: r.w, height: r.h + TAG_IN, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-            <TrayForSale t={t} o={props.o} w={thing.w} h={thing.h} onOver={props.onOver} />
+            <TrayForSale t={t} o={props.o} w={thing.w} h={thing.h} onOver={props.onOver} taken={props.taken} />
           </div>
         );
       })}
@@ -91,11 +93,12 @@ export function TraysIn(props: { readonly trays: readonly Tray[]; readonly o: Ob
 
 /**
  * A tray in its hatch, the whole of it the button that buys it: its two things side by side as they are, its tag over the
- * hatch's rim under them. One he cannot pay for has lost its colours, its tag dashed; one bought is gone, and its hatch is dark.
+ * hatch's rim under them. The first press takes it up, its tag then its BUY; the next buys it. One he cannot pay for has lost its colours, its tag dashed; one bought is gone, and its hatch is dark.
  */
-function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonly w: number; readonly h: number; readonly onOver: (tray: string | null) => void }) {
+function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonly w: number; readonly h: number; readonly onOver: (tray: string | null) => void; readonly taken: Taken }) {
   const { t, w, h } = props;
-  const [over, setOver] = useState(false);
+  const [pointed, setOver] = useState(false);
+  const up = props.taken.up === t.id, over = pointed || up;
   const n = t.things.length;
   const size = { width: n * w + (n - 1) * GAP, height: h + TAG };
   const short = notNow(t.sold, t.price, props.o.run.gold);
@@ -113,13 +116,12 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
         {t.things.some((x) => x.on === "card" && x.own) && <OwnCaption />}
-        <Tag t={t} off={off} />
+        {up ? <Buy t={t} /> : <Tag t={t} off={off} />}
       </span>
-      {t.full !== undefined && <HalfMark />}
     </ActionButton>
   );
   return (
-    <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : {})} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
+    <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : props.taken.on(t.id))} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
       {off ? <NotNow title={trayName(t)} why={short}>{button}</NotNow> : button}
     </span>
   );
@@ -127,6 +129,15 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
 
 /** A tray he cannot pay for: its colours gone and its light down, never seen through. */
 export const SHORT: CSSProperties = { filter: "grayscale(0.85) brightness(0.55)" };
+
+/** What the tag of a tray taken up becomes: the button that buys it. The whole tray is that button, so this is its look. */
+function Buy(props: { readonly t: Tray }) {
+  return (
+    <span data-buy="" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TAG + 8, marginBottom: -4, padding: "0 16px", boxSizing: "border-box", borderRadius: "var(--radius)", background: "var(--btn)", color: "var(--on-btn)", border: `3px solid ${PALETTE.pink}`, whiteSpace: "nowrap", fontSize: "var(--fs-md)", textTransform: "uppercase" }}>
+      BUY <Price n={props.t.price} full={props.t.full} />
+    </span>
+  );
+}
 
 /** The tray's one tag. */
 function Tag(props: { readonly t: Tray; readonly off: boolean }) {
@@ -160,18 +171,29 @@ function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; re
 }
 
 const TROPHY_PX = [15, 14, 13, 12, 11] as const;
+/** A trophy's name where its face is too small for it at its size, largest first; and the least height of its picture. */
+const TROPHY_NAME = [13, 12, 11] as const;
+const TROPHY_PIC = 28;
 
 /**
  * How a trophy's face is laid at `w` by `h`: its name's size, its words' largest that leave its picture two fifths of the
- * face, and the picture's height. Neither its name nor its words go under `least`: its picture gives them the room.
+ * face, and the picture's height. Neither its name nor its words go under `least`, for which its picture gives them the
+ * room, but on a face that cannot hold them so. There the name goes a step down and the words to the largest that hold;
+ * where none do, `text` is null, and the face is its name over its picture, its words under the pointer. Regression (seen
+ * 2026-12-23): in a window of 1024 by 768 the names of the Shop's trophies lay over their own words.
  */
-export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0): { readonly name: number; readonly text: number; readonly pic: number } {
+export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0): { readonly name: number; readonly text: number | null; readonly pic: number } {
   const inner = w - 20;
+  const under = (name: number): number => h - 22 - wrap(t.name, name, inner, "display").lines * lineH(name);
+  const tall = (text: number | null): number => (text === null ? 0 : wrap(t.text, text, inner).lines * lineH(text));
+  // As it is drawn: its lines at 1.15 and 1.3, its margins and the gaps between its three parts.
+  const holds = (name: number, text: number): boolean => wrap(t.name, name, inner, "display").lines * name * 1.15 + TROPHY_PIC + wrap(t.text, text, inner).lines * text * 1.3 <= h - 24;
+  const laid = (name: number, text: number | null) => ({ name, text, pic: Math.max(TROPHY_PIC, Math.min(Math.round(w * 0.62), Math.floor(under(name) - tall(text)))) });
   const name = wrap(t.name, 17, inner, "display").lines === 1 ? 17 : Math.max(15, least);
-  const room = h - 22 - wrap(t.name, name, inner, "display").lines * lineH(name);
-  const tall = (px: number): number => wrap(t.text, px, inner).lines * lineH(px);
-  const text = Math.max(least, TROPHY_PX.find((px) => tall(px) <= room * 0.6) ?? 11);
-  return { name, text, pic: Math.max(28, Math.min(Math.round(w * 0.62), Math.floor(room - tall(text)))) };
+  const text = Math.max(least, TROPHY_PX.find((px) => tall(px) <= under(name) * 0.6) ?? 11);
+  if (holds(name, text)) return laid(name, text);
+  const small = TROPHY_NAME.find((px) => wrap(t.name, px, inner, "display").fits) ?? 11;
+  return laid(small, TROPHY_PX.find((px) => holds(small, px)) ?? null);
 }
 
 /** A trophy drawn as large as the card beside it: its name, its picture, what it does. `short`: why he cannot buy it now. */
@@ -187,11 +209,13 @@ export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on
       <span className="card-window" style={{ position: "relative", height: s.pic, flex: "none", borderRadius: 2, overflow: "hidden", display: "grid", placeItems: "center" }}>
         <TrophyPicture relic={t.relic} side={s.pic} />
       </span>
-      <span data-words="rules" style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "center", fontSize: s.text, lineHeight: 1.3, textAlign: "center" }}>
-        <span>
-          <RulesText text={t.text} size={s.text} tips />
+      {s.text !== null && (
+        <span data-words="rules" style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "center", fontSize: s.text, lineHeight: 1.3, textAlign: "center" }}>
+          <span>
+            <RulesText text={t.text} size={s.text} tips />
+          </span>
         </span>
-      </span>
+      )}
     </span>
   );
 }
@@ -227,7 +251,7 @@ export function MiniThing(props: { readonly t: TrayThing; readonly o: Observatio
     <span data-mini={t.on} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", padding: 2, borderRadius: 5, background: "var(--card)", color: "var(--on-card)", border: `2px solid ${PALETTE.ink}`, overflow: "hidden" }}>
       {pic >= 16 && (
         <span style={{ height: pic, flex: "none", display: "grid", placeItems: "center", overflow: "hidden", borderRadius: 2, background: face === null ? "transparent" : PALETTE.deep, color: PALETTE.paper }}>
-          {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: "50% 38%" }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
+          {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: liesIn(picture, w - 8, pic) }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
         </span>
       )}
       <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: name.px, lineHeight: MINI_LINE / MINI_NAME, textAlign: "center" }}>

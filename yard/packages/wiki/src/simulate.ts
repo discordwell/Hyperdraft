@@ -210,6 +210,7 @@ function kitFor(game: Game, id: CaseId): PieceKind[] | null {
  * Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. `readings`: the
  * game's own of its foes' sentences (own.ts). `strongDeck`: every fourth fight holds these cards, each upgraded, in place
  * of the starter deck, so that what only a strong turn brings out of a foe is seen too (own.ts `WikiOwn.strongDeck`).
+ * The fights are Regular's, and every third is on Hard where a slot has opening moves of its own there (core `hardOpensWith`).
  */
 export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[], readings: Readings = {}, strongDeck: readonly CardId[] = []): Tracks {
   // Thousands of fights of a pack the gates have read: half of their time went to that comparison (2026-12-22).
@@ -229,6 +230,8 @@ function simulated(game: Game, seeds: number, only: readonly CaseId[] | undefine
   const out = new Map<EnemyId, Track[]>();
   const sceneOut = new Map<CaseId, Track[]>();
   for (const id of only ?? sim.cases) {
+    const def = sim.game.content.cases[id]!;
+    const ownOnHard = [def.enemies, ...[...def.waves, ...(def.hardWaves ?? [])].map((w) => w.enemies)].some((all) => all.some((e) => e.hardOpensWith !== undefined));
     for (let s = 1; s <= seeds; s++) {
       const r = rand(s * 2654435761 + id.length);
       // Half the fights run with flags set, so flag swaps and flag-gated enemies show up: every flag on every fourth
@@ -243,7 +246,7 @@ function simulated(game: Game, seeds: number, only: readonly CaseId[] | undefine
       const pieces = new Set<PieceKind>(kitFor(game, id) ?? (s % 4 === 0 ? KIT_KINDS : s % 2 === 0 ? KIT_KINDS.filter(() => odds.chance(0.5)) : []));
       const kit = [...pieces].map((kind) => ({ kind, name: kind }));
       const deck = strong.length > 0 && s % 4 === 1 ? strong : starter;
-      let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP, byFists: s % 9, ...(kit.length === 0 ? {} : { kit }) }, s);
+      let state = encounterState(sim.game, { caseId: id, difficulty: ownOnHard && s % 3 === 0 ? "hard" : "regular", soured: false, deck, relics: [], flags, hp: SIM_HP, byFists: s % 9, ...(kit.length === 0 ? {} : { kit }) }, s);
       const started = new Set(flags);
       const fight: Fight = { game: sim.game, content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started, pieces }, flags: started, pieces, readings };
       record(fight, state);

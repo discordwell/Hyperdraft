@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Brush, type Pen } from "../brush.ts";
+import { light as shines, spell, twitch, type Part } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { dusk } from "./strokes.ts";
 
@@ -62,21 +62,6 @@ function wall(pen: Pen): void {
   b.rect(-1920, 610, 3840, 110, b.shade(610, FLOOR, `${deep}00`, `${deep}90`));
 }
 
-const slats = `
-  varying vec2 tex;
-  uniform sampler2D holes;
-  uniform float clock;
-  void main(){
-    float t = clock*1.7, x = tex.x + .34*sin(t)*cos(t*.37), y = fract(tex.y*2. - .1*sin(t*2.3));
-    float wing = abs(sin(clock*13.))*.7 + .3;
-    vec2 at = vec2((x-.5)/(.34*wing+.06), (y-.5)/.3);
-    float dark = 1. - smoothstep(.7,1.,length(at));
-    vec3 color = mix(vec3(1.,.9,.5), vec3(.24,.1,.02), dark*.85);
-    gl_FragColor = vec4(color, texture2D(holes, tex).a);
-    #include <colorspace_fragment>
-  }`;
-const plain = "varying vec2 tex; void main(){ tex = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }";
-
 export const lockers: Room = {
   wall,
   tints: { lino: "#5c5682", fleck: "#c9b26a", lamp: "#ffd35c" },
@@ -93,20 +78,20 @@ export const lockers: Room = {
     color += lamp * bar * (1. - smoothstep(.6,1.2,abs(across))) * exp(-.55*down) * .3;
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const clock = { value: 0 }, box = { x: HIS, y: TOP, w: WIDE, h: FOOT - TOP };
-    const over = (paint: (pen: Pen) => void) => picture(box.w, box.h, (pen) => { pen.translate(-box.x, -box.y); paint(pen); });
-    const door = patch(box, 1, new THREE.MeshBasicMaterial({ map: over((pen) => { locker(brush(pen, ROOM_INKS.lockers), pen, HIS, 0, true, 41); }) }));
-    const holes = over((pen) => { for (const top of SLATS) for (let k = 0; k < 6; k++) brush(pen, ROOM_INKS.lockers).round(HIS + 38, top + k * 17, WIDE - 76, 9, 4, "#fff"); });
-    const inside = patch(box, 2, new THREE.ShaderMaterial({ uniforms: { clock, holes: { value: holes } }, vertexShader: plain, fragmentShader: slats, transparent: true, depthWrite: false }));
-    const glow = patch({ x: HIS + WIDE / 2 - 420, y: -90, w: 840, h: 620 }, 3, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    const at = door.position.x;
-    return (time) => {
-      clock.value = time;
-      // Three knocks, a wait, and one.
-      const t = time % 6.2, knock = [0.9, 1.16, 1.42, 4].reduce((most, k) => Math.max(most, t > k ? Math.exp(-(t - k) * 11) : 0), 0), shakes = knock * Math.sin(time * 74);
-      for (const mesh of [door, inside]) { mesh.position.x = at + 0.05 * shakes; mesh.rotation.z = 0.007 * shakes; }
-      glow.material.opacity = 0.19 + 0.04 * Math.sin(time * 5.3) * Math.sin(time * 1.9);
-    };
-  },
+  moves: [
+    // Behind its slats the light is on, and something goes to and fro before it; then it knocks.
+    { w: WIDE - 60, h: 480, at: [HIS + WIDE / 2, 390], fine: 0.1, paint(pen) { pen.fillStyle = "#fff0b0"; pen.fillRect(0, 0, WIDE, 480); } },
+    ...SLATS.map((top): Part => ({ w: 92, h: 150, at: [HIS + WIDE / 2, top + 50], color: "#50260a", does: spell({ every: 12, from: 3, to: 12 }, shines({ seen: 1, by: 0, every: 4.5, sways: 46 })) })),
+    {
+      w: WIDE, h: FOOT - TOP, at: [HIS, TOP], hold: [0, 0], does: twitch({ turn: 0.012, every: 12, times: 3 }),
+      paint(pen) {
+        pen.translate(-HIS, -TOP);
+        const b = brush(pen, ROOM_INKS.lockers);
+        locker(b, pen, HIS, 0, true, 41);
+        pen.globalCompositeOperation = "destination-out";
+        for (const top of SLATS) for (let k = 0; k < 6; k++) b.round(HIS + 38, top + k * 17, WIDE - 76, 9, 4, "#000");
+      },
+    },
+    { w: 840, h: 620, at: [HIS + WIDE / 2, 220], color: light, lit: true, does: shines({ seen: 0.19, by: 0.025, every: 4.5 }) },
+  ],
 };

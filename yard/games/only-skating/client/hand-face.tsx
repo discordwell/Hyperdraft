@@ -26,7 +26,7 @@ const LEANS = 0.4;
 
 /**
  * How high a card of that cost stands in a place `h` high. `up`: it is looked at, and grows from its foot, so a dear one is
- * no taller there than the rest: grown, it would stand behind the landing signs (line.tsx `landRect`).
+ * no taller there than the rest: grown, it would stand behind the landing signs (land.tsx).
  */
 export const standsAt = (h: number, cost: CardProps["face"]["cost"], up = false): number => Math.min(up ? h : HAND_TALLEST, Math.round(h * tallBy(cost)));
 

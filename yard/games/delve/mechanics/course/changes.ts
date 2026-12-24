@@ -9,7 +9,7 @@ import { oreOf, withFree } from "./forge.ts";
 import { PRICED, keepsakeId } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
-import { numberWord, tierName } from "./words.ts";
+import { levelName, numberWord, tierName } from "./words.ts";
 
 /** The metal of the act's own seams: the ore an event pays or takes is of it. */
 export const actMetal = (game: Game, run: RunState): number => {
@@ -53,7 +53,7 @@ function madeTier(game: Game, run: RunState, c: Extract<Change, { readonly k: "c
 /** The card it takes, where no run says which. */
 const PICKED = "your second best card, never one you started with";
 
-/** One change as a choice's price says it: "6 health", "45 gold", "your bluesilver Cairn". */
+/** One change as a choice's price says it: "6 health", "45 gold", "your level 2 Cairn". */
 export function priceWord(game: Game, run: RunState, c: Change): string {
   switch (c.k) {
     case "hp":
@@ -64,7 +64,7 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
       return `${Math.abs(c.n)} ${tierName(actMetal(game, run))} ore`;
     case "picked": {
       const mine = pickedOut(game, run);
-      return mine === undefined ? PICKED : `your ${tierName(mine.tier)} ${game.content.cards[mine.card]?.name ?? mine.card}`;
+      return mine === undefined ? PICKED : `your ${levelName(mine.tier)} ${game.content.cards[mine.card]?.name ?? mine.card}`;
     }
     default:
       return getWord(game, run, c);
@@ -72,8 +72,8 @@ export function priceWord(game: Game, run: RunState, c: Change): string {
 }
 
 /**
- * One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a raise at the forge for nothing". A
- * card made at a stop has its metal's name, where that is not the starter's: "a lake-iron Cairn" (the card shown is the
+ * One change as what a choice gives says it: "35 gold", "lose 6 health", "a Cairn", "a free raise at the forge". A
+ * card made at a stop has its level said, where that is not the starter's: "a level 3 Cairn" (the card shown is the
  * card one gets; LN446).
  */
 export function getWord(game: Game, run: RunState, c: Change, made?: Made): string {
@@ -85,10 +85,10 @@ export function getWord(game: Game, run: RunState, c: Change, made?: Made): stri
     case "ore":
       return `${c.n} ${tierName(actMetal(game, run))} ore`;
     case "raise":
-      return c.n === 1 ? "a raise at the forge for nothing" : `${numberWord(c.n)} raises at the forge for nothing`;
+      return c.n === 1 ? "a free raise at the forge" : `${numberWord(c.n)} free raises at the forge`;
     case "card": {
       const tier = made === undefined ? foundTier(game) : madeTier(game, run, c, made);
-      return article(tier === foundTier(game) ? cardName(game, c) : `${tierName(tier)} ${cardName(game, c)}`);
+      return article(tier === foundTier(game) ? cardName(game, c) : `${levelName(tier)} ${cardName(game, c)}`);
     }
     case "picked":
       return `lose ${priceWord(game, run, c)}`;

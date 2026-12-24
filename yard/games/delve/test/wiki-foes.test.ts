@@ -6,7 +6,7 @@ import type { RngKey } from "../../../packages/core/src/index.ts";
 import { enemyMaxHp, newRun, rewardCards, rollCardOffer, seed } from "../../../packages/core/src/index.ts";
 import { corePlan } from "../../../packages/wiki/src/plan/core.ts";
 import { foesSaid } from "../../../packages/wiki/src/plan/words.ts";
-import { act3FoeId } from "../content/act3/foes.ts";
+import { HOUSE, KINGS, act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
 import { caseData } from "../mechanics/course/data.ts";
@@ -89,7 +89,7 @@ describe("the page of a foe that asks something of its own in one room", () => {
     for (const { c, id, as } of rooms) {
       const parts = wikiData.own!.enemyParts!(id);
       expect(parts.find((p) => p.title === `In ${c.name}`)?.lines).toEqual(ruleOf(as));
-      expect(parts.find((p) => p.title === "On the course")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
+      expect(parts.find((p) => p.title === "On the blocks")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
     }
   });
 });
@@ -102,13 +102,33 @@ describe("The King's page", () => {
     const met = [...pattern.opener, ...pattern.then.order];
     expect(text.split(KIT_FLAGS.find((f) => f.id === KIT.dew)!.meaning.replace(/^You/, "you"))).toHaveLength(2);
     expect(turns!.lines).toHaveLength(met.length + 4);
-    expect(turns!.lines[1]).toContain("block his staff has cracked");
+    expect(turns!.lines[1]).toContain("block his staff has broken open");
     expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
     for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);
     // His rule says it in the fight, so the page would have it a second time.
     expect(wikiData.own!.enemyParts!(act3FoeId("stowe")).flatMap((p) => p.lines).filter((line) => /bucket/.test(line))).toHaveLength(1);
   });
-  it("is the only one told so", () => {
-    for (const e of ENEMIES) if (e.id !== act3FoeId("stowe")) expect(turnsOf(e.id)).toEqual([]);
+  it("says of him in gold that each blow is as hard as the number he wears, and has each move with the number he comes in with", () => {
+    const [gold] = turnsOf(act3FoeId("kinggold"));
+    expect(gold!.lines).toEqual([
+      "Each blow is as hard as the number he wears. Below it is the number he comes in with, 6, or 8 on Hard.",
+      "Turn 1, Put On the Gold: does nothing.",
+      "Turn 2, First Blow: 6 damage, unless you have the shield that takes the King's first blow.",
+      "From turn 3 on, these 2 in order, round and round:",
+      "The Great Blow: 6 damage (reaches past your walls).",
+      "Two Blows: 6 damage twice.",
+    ]);
+  });
+
+  it("says of his house what its steps strike for the first time, how they grow, and when it gets up", () => {
+    const [house] = turnsOf(act3FoeId("kinghouse")), [regular, hard] = HOUSE.step;
+    expect(house!.lines).toEqual([
+      "Turn 1, Come Nearer: it comes up to your blocks and strikes nobody.",
+      `From turn 2 on, Step: ${regular} damage twice, once with each foot, or ${hard} on Hard. Each turn of steps after that strikes twice as hard as the last.`,
+      `Get Up: heals ${HOUSE.patch[0]}, or ${HOUSE.patch[1]} on Hard, and strikes nobody. It does this only in the turn after a wall has held its foot.`,
+    ]);
+  });
+  it("is told so of nobody else", () => {
+    for (const e of ENEMIES) if (!KINGS.includes(e.id)) expect(turnsOf(e.id)).toEqual([]);
   });
 });

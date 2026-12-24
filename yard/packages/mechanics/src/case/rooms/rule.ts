@@ -9,7 +9,7 @@ import type { Pool } from "../place.ts";
  * A fight's odd rule: `line`, said large as the fight begins, `short`, the same in a few words, or "" where the table shows
  * it all along, and the `sign` it folds into with his first press. The numbers in them are the data's own, written in from it.
  */
-export type Says = { readonly line: string; readonly short: string; readonly sign: RuleSign };
+export type Says = { readonly line: string; readonly short: string; readonly sign: RuleSign; /** What the number on the sign counts, said with it, where it is how many are left (`Left`). */ readonly count?: string; /** `short` is what there is to say just now, and no longer the rule's own few words. */ readonly news?: true };
 
 /**
  * The small sign an odd rule folds into: `pic`, a thing of the place by the name of its drawing (the client's symbols,
@@ -18,6 +18,19 @@ export type Says = { readonly line: string; readonly short: string; readonly sig
  * what it asks. The case gives the picture and what never changes (`Says`); the rule says the rest as it goes (`now.sign`).
  */
 export type RuleSign = { readonly pic: string; readonly n?: number | string; readonly who?: EnemyUid | "you"; readonly then?: EnemyUid | "you"; readonly word?: string; readonly off?: true; readonly done?: true };
+
+/**
+ * How many are left of what the sign counts, and that number said out: nobody pointing at it should have to guess what it
+ * counts. Regression (2026-12-24): the Night Exchange's sign showed the turns left, and its words spoke only of 8 for each
+ * line left ringing, so the 5 read as five lines.
+ */
+export type Left = { readonly n: number; readonly of: number; readonly says: string };
+
+/** The same for the text game, where a rule has no more to tell. */
+export const saysLeft = (now: Json): readonly string[] => {
+  const left = (now as { readonly left?: Left } | null)?.left;
+  return left === undefined ? [] : [`${left.says}.`];
+};
 
 /** Money is a symbol here (../buy.ts): this much gold is 1 on a step, on these steps, or with none named on every step that asks for symbols. */
 export type GoldForSymbols = { readonly price: number; readonly steps?: readonly StepKey[]; /** One a turn, and no more. */ readonly onceATurn?: true; /** One for every enemy you've met this fight, and no more. */ readonly onceEach?: true };
@@ -40,9 +53,9 @@ export type CaseRules = { readonly says?: Says; readonly gold?: GoldForSymbols; 
  * A rule one fight has. `id` is the name its case gives it. What it hears and what it may say are the module contract's
  * own (core mechanic.ts, where each is described), handed on by ../module.ts for the fight that names it: one more of the
  * contract's is one more line there. What it has to remember through the fight it keeps with `keep` and reads as `s`, null
- * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left: { n, of }`
+ * until then. `observe` is what the screens need to show of it (the observation's `mech.case.now`; a `left` (`Left`)
  * in it is the number on the rule's sign, a `dead` list of symbols stands there struck out, a `short` stands in place of
- * the short rule, and what a `sign` in it says (RuleSign) in place of the sign's own; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
+ * the short rule and a `line` in place of the whole one, and what a `sign` in it says (RuleSign) in place of the sign's own; with `wild` a step that takes any symbol shows a wild, as every card does; with `near`, 0 to 1, their
  * whole row stands that much closer to you), and `narrate` says that in the text game.
  */
 export type RoomRule<S extends Json = Json> = {
@@ -60,8 +73,8 @@ export type RoomRule<S extends Json = Json> = {
   readonly bought?: (es: EncSim, s: S, step: StepKey) => void;
   /** This many of the turn's symbols and wilds were lost: no step could take them, and nothing holds them. */
   readonly wasted?: (es: EncSim, s: S, n: number) => void;
-  /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, and its words, a clause. */
-  readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string }>>;
+  /** What a move of theirs or a step tells the rule, by the `ev` of its `{ op: "mech", id: "case", ev, n }`: what comes of it, its words, a clause, and `now`, the n it comes to as things stand (absent: as written). */
+  readonly hears?: Readonly<Record<string, { readonly apply: (es: EncSim, s: S, n: number, by: EnemyUid | null) => void; readonly text: (n: number) => string; readonly now?: (es: EncSim, s: S, n: number) => number }>>;
   /** What `value` counts goes out of the case with a win: gold, a card gone for good, somebody who owes you. Absent: it is this fight's alone, and a case won is worth the same whatever the room was like. */
   readonly carries?: true;
   /** Every step has filled, and the case is not over yet: somebody has a last word. The rule closes it with `closeNow` (../steps.ts). */

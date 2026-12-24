@@ -1,5 +1,5 @@
 // The shop on a phone, where its goods scroll and what a thing does may lie below the edge (a player, 2026-12-23): a hold on
-// a jar said "Buy Burning Powder, for 50 gold" and no more, and one press bought a relic of 140 gold unread, twice.
+// a jar said "Buy Quicklime, for 50 gold" and no more, and one press bought a relic of 140 gold unread, twice.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -21,7 +21,7 @@ import { COUNTER } from "../pages/stall.tsx";
 
 it("a thing's tip on a phone says what the thing does", () => {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
-  const tile = createElement(ThingEntry, { of: { id: "sinkers", name: "Lead Weights", says: "Deal 12 damage to every foe.", k: null }, gone: false, wide: 200, lines: 3 });
+  const tile = createElement(ThingEntry, { of: { id: "sinkers", name: "Lead Sinkers", says: "Deal 12 damage to every foe.", k: null }, gone: false, wide: 200, lines: 3 });
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: { form: "phone", scale: 1 } as never }, tile)));
   expect(page).toContain('data-tip-line="Deal 12 damage to every foe."');
 });

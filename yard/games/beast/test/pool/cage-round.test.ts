@@ -86,25 +86,24 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
   });
 
   describe("Cage Match", () => {
-    it("the two that push hardest fight: the weaker one's push off both this turn, and that much Block", () => {
+    it("the two that push hardest fight: the weaker one's push comes off both this turn", () => {
       // The Eyes push 11, the guard 5, the moth 4: 20 in all. The guard's 5 comes off the Eyes and off itself.
       const { s, uids: [u] } = table("mixed", [["cage_match", 0]], inside(0, 0, 0));
       expect(view(s).push).toBe(20);
       const r = play(s, u!);
-      expect([view(r.state).push, block(r.state), cageIn(r.state).bars]).toEqual([10, 5, 6]);
+      expect([view(r.state).push, block(r.state), cageIn(r.state).bars]).toEqual([10, 0, 6]);
       expect(cageEvents(r.events).filter((e) => e.startsWith("build:"))).toEqual(["build:brawl:5", "build:brawl:5"]);
       expect(usedUp(r.state, u!)).toBe(false);
     });
-    it("the better one goes on until only one still pushes", () => {
-      // The Eyes 11 and the guard 5 fight (6 and 0), then the Eyes 6 and the moth 4 (2 and 0).
+    it("the better one puts up 3 more bars and sets the same two on each other", () => {
       const { s, uids: [u] } = table("mixed", [["cage_match", 1]], inside(0, 0, 0));
       const after = play(s, u!).state;
-      expect([view(after).push, block(after)]).toEqual([2, 9]);
+      expect([view(after).push, cageIn(after).bars]).toEqual([10, 9]);
     });
     it("two that push alike leave nobody pushing, and a tie goes to the ones that ran in first", () => {
       const { s, uids: [u] } = table("moths", [["cage_match", 1]], inside(0, 0));
       const after = play(s, u!).state;
-      expect([view(after).push, block(after)]).toEqual([0, 4]);
+      expect(view(after).push).toBe(0);
       const three = table("three", [["cage_match", 0]], inside(0, 0, 0));
       const r = play(three.s, three.uids[0]!);
       expect(Object.keys(cageIn(r.state).fam!.build!.off).map(Number)).toEqual(uids(three.s).slice(0, 2));
@@ -206,12 +205,12 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       expect(left([["measure", 0]], 0)).toMatchObject({ before: 5, after: 1 });
       expect(left([["measure", 1]], 0)).toMatchObject({ before: 5, after: 1 + 2 });
     });
-    it("Scaffolding: the better one puts up 4 more at every door", () => {
+    it("Scaffolding: every bar the door did not need stays, of 4 more or, with the better one, of 10", () => {
       expect(left([["scaffolding", 0]], 3)).toMatchObject({ before: 7, after: 3 });
-      expect(left([["scaffolding", 1]], 3)).toMatchObject({ before: 7, after: 3 + 4 });
+      expect(left([["scaffolding", 1]], 3)).toMatchObject({ before: 13, after: 9 });
     });
-    it("both better ones down together: every bar not needed, half of those needed, and 4 more", () => {
-      expect(left([["measure", 1], ["scaffolding", 1]], 0)).toMatchObject({ before: 9, after: 5 + 2 + 4 });
+    it("both better ones down together: every bar not needed and half of those needed", () => {
+      expect(left([["measure", 1], ["scaffolding", 1]], 0)).toMatchObject({ before: 15, after: 11 + 2 });
     });
   });
 
@@ -251,12 +250,12 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
         expect(frightOf(after, thingAt(s, 0))).toBe(5 + 4 * (1 + others) + 1);
       }
     });
-    it("Under Observation's gives Creeped Out for every guest", () => {
-      const got = [0, 1, 2].map((others) => {
+    it("Under Observation's gives 6 Chills, however many things count as 2", () => {
+      const got = [0, 2].map((others) => {
         const { s, after } = on("knitted", 1, others);
         return creepOf(cageIn(after), thingAt(s, 0));
       });
-      expect(got).toEqual([3 + 2, 3 + 4, 3 + 6]);
+      expect(got).toEqual([6, 6]);
     });
   });
 
@@ -285,8 +284,8 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
   });
 
   it("Fire Drill: half their nerve, or a third with the better one", () => {
-    // The room takes 3 first, then all at half of 29, 14 and 8 (15, 7, 4) or a third of them (10, 5, 3) run in; Loud 4 after.
-    const fright = [8, 3, 0];
+    // All at half of 29, 14 and 8 (15, 7, 4) or a third of them (10, 5, 3) run in, and its Loud 4 lands after.
+    const fright = [11, 6, 3];
     for (const [tier, at] of [[0, []], [1, [0, 1, 2]]] as const) {
       const { s, uids: [u] } = table("mixed", [["dinner_gong", tier]], (es) => fright.forEach((f, i) => void (es.enc.enemies[i]!.hp -= f)));
       const after = play(s, u!).state;
@@ -308,16 +307,17 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
   });
 
   describe("Final Round", () => {
+    // 11 of push on 3 bars: 8 short.
     const short = (tier: Tier, health: number) => table("eyes", [["final_round", tier]], both(inside(0), (_es, c) => void (c.bars = 3)), health);
-    it("holds the door now: 2 health a bar short, or 1 with the better one, and two cards", () => {
-      for (const [tier, price] of [[0, 16], [1, 8]] as const) {
+    it("holds the door now: 1 health a bar short, or for every 2 with the better one", () => {
+      for (const [tier, price] of [[0, 8], [1, 4]] as const) {
         const { s, uids: [u] } = short(tier, 70);
         const after = play(s, u!).state;
-        expect([hp(after), cageIn(after).cells.length, read(after).enc.piles.hand.length]).toEqual([70 - price, 1, 2]);
+        expect([hp(after), cageIn(after).cells.length, read(after).enc.piles.hand.length]).toEqual([70 - price, 1, 0]);
       }
     });
     it("cannot be played where holding would end the run", () => {
-      for (const [tier, dies] of [[0, 16], [1, 8]] as const) {
+      for (const [tier, dies] of [[0, 8], [1, 4]] as const) {
         const at = (health: number) => {
           const { s, uids: [u] } = short(tier, health);
           return legalAction(fixture, s, `play:${u!}`) !== null;
@@ -353,10 +353,9 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
 
     it("counts the room, the cells, the push and the guests", () => {
       expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing (5 now). Loud 2.");
-      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, +1 for each cell this fight (3 now). Put up 5 bars for each past your five (15 now). Quiet.");
+      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, +1 for each cell this fight (3 now). Put up 5 bars for each extra card drawn (15 now). Quiet.");
       expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the cage pushes, +3 (14 now). Used up. Quiet.");
-      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("off both as Block (5 now). Quiet.");
-      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("off both as Block (9 now). Quiet.");
+      for (const tier of [0, 1] as const) expect(says("mixed", "cage_match", tier, inside(0, 0, 0))).toContain("each loses the smaller push (5 now). Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
       expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
     });
@@ -366,8 +365,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     });
     it("counts the guest its own card makes, and leaves the number out where the target decides it", () => {
       const guests = (...at: readonly number[]): Change => (es, c) => at.forEach((i) => guest(c, es.enc.enemies[i]!.uid));
-      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each Special Guest (9 now).");
-      expect(says("mixed", "knitted", 1, guests(0, 1, 2))).toContain("(9 now)");
+      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each such thing (9 now).");
       expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
     });
     // Regression (2026-12-22): a thing let back out of its cell (a Masked Man, SCP-106) was shut in this run, as the play

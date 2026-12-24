@@ -236,11 +236,10 @@ describe("the plates of the Block that is left as a turn starts", () => {
       plates.dress(layer, t, true);
       return (layer.children[0] as Graphics).context.instructions.length;
     };
-    plates.place(3, 0, true, sees);
-    const one = hang(0);
-    plates.place(12, 0, true, sees);
+    // What is drawn with none of them on her, with the first, and so on to all four: those under the cab are of another cut.
+    const drawn = [0, 3, 6, 9, 12].map((block) => (plates.place(block, 0, true, sees), hang(0)));
     plates.struck(1000, 1, 1);
-    return { plates, fell, hangs: (t: number) => hang(t) / one };
+    return { plates, fell, hangs: (t: number) => drawn.indexOf(hang(t)) };
   };
 
   it("hang till the number of the blow they held is gone, and each until it falls", () => {

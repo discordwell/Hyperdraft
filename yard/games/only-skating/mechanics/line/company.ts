@@ -54,7 +54,7 @@ export const mealGoes = (es: EncSim, s: LineState): boolean => s.company.meals.l
 export function eats(es: EncSim, s: LineState, card: CardUid): void {
   const d = cardLineOf(es.game, defOf(es.game, es.run, card));
   const put = d === null ? emptyBar() : symbolsAt(d, (es.run.deck[card]?.tier ?? 0) > 0 ? 1 : 0);
-  const meal: Meal = { card: es.run.deck[card]?.card ?? null, bar: put };
+  const meal: Meal = { card: es.run.deck[card]?.card ?? null, ...((es.run.deck[card]?.tier ?? 0) > 0 ? { fixed: true as const } : {}), bar: put };
   s.company = { ...s.company, meals: [...s.company.meals, meal].slice(-lineTuning(es.game).parts.wormMeals) };
 }
 

@@ -13,6 +13,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
+import { begin } from "../packages/shell/gfx/drive.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import type { Difficulty } from "../packages/shell/src/game.ts";
@@ -123,12 +124,10 @@ async function main(argv: readonly string[]): Promise<number> {
       await page.evaluate(() => (window as unknown as Win).__yard.ready());
       console.log(`  the title stands after ${Date.now() - t0} ms`);
       console.log(`  the title: ${frameSaid(await watch(page))}`);
-      const own = page.locator(`[data-control="new-${difficulty}"]`);
-      if ((await own.count()) === 0) {
-        await page.locator('[data-control="new-run"]').click();
-        await page.locator(`[data-setting="difficulty-${difficulty}"]`).click();
-      }
-      console.log(`  the press on ${difficulty}: ${await pressed(page, (await own.count()) > 0 ? `[data-control="new-${difficulty}"]` : '[data-control="start"]')}`);
+      // The one that begins the run is the last of them, and on most titles the only one.
+      let last = "";
+      await begin(page, { difficulty, press: async (at) => void (last = await pressed(page, at)) });
+      console.log(`  the press on ${difficulty}: ${last}`);
       console.log(`  where the run begins: ${frameSaid(await watch(page))}`);
       if (full !== null) {
         await later(page, act!, full);

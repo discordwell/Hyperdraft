@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { ActionId, CaseDef, Difficulty, EnemyDef, GameState, Op } from "../../../packages/core/src/index.ts";
 import { actionDef, cloneState, enemyMaxHp, initialRun, seed } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
-import { MINERS_PICK, THIEF } from "../content/act3/foes.ts";
+import { GOLD, MINERS_PICK, THIEF } from "../content/act3/foes.ts";
 import { ENEMIES } from "../content/foes.ts";
 import type { Num } from "../content/hard.ts";
 import { onEither } from "../content/hard.ts";
@@ -40,6 +40,8 @@ const foesOf = (c: CaseDef): EnemyDef[] => [...c.enemies, ...c.waves.flatMap((w)
 
 const lit = (on: Difficulty): number => LIT_MOST * onEither(LIT, on);
 const rings = (on: Difficulty, turn: number): number => Math.min(6, 2 * (turn - 1)) * onEither(RING, on);
+/** The number on the King's breastplate by a turn. The notches of his health, which put more on it, come when she brings them on. */
+const worn = (on: Difficulty, turn: number): number => onEither(GOLD.starts, on) + ((onEither(GOLD.grows, on) ** (turn - 1) - 1) / (onEither(GOLD.grows, on) - 1)) * onEither(GOLD.each, on);
 /**
  * What a foe's counted move takes at its worst, by the number its move says and its Rise by then (the foes' round,
  * 2026-12-22): the row, the sack or the lifts it counts at the most they can be. A foe whose head counts and whose number
@@ -64,6 +66,10 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   maren: {},
   // His first hit is through her course or, with nothing marked there, over it (`COMES_UP`).
   stowe: {},
+  // Its first steps, which are what its move says: each turn of them strikes twice as hard as the last.
+  kinghouse: { Step: (n, rise) => 2 * (n + rise) },
+  // His number, whatever his move says: what he hangs on after each of his moves in it, and nothing she knocked off.
+  kinggold: { "First Blow": (_n, _rise, on, turn) => worn(on, turn), "Two Blows": (_n, _rise, on, turn) => 2 * worn(on, turn), "The Great Blow": (_n, _rise, on, turn) => worn(on, turn) },
   // The lights in it add to its blow, two at most. Two of them together strike half as hard.
   hungry: { Reach: (n, rise, on) => n + rise + lit(on), Grasp: (n, rise, on) => 2 * (n + rise) + lit(on), Feed: (n, rise, on) => n + rise + lit(on) },
   // Two rings grow on it a turn, six at most, and each adds to its blow where her row broke none.
@@ -77,6 +83,19 @@ const IN_WORK: Readonly<Record<string, { readonly name: string; readonly amount:
 
 /** Whose first hit of a move comes up through her course from their second turn on, past her walls and her Guard, unless something stands there (2026-12-23). */
 const COMES_UP: ReadonlySet<string> = new Set(["stowe"]);
+
+/**
+ * Whose blows come down on two blocks of hers that lie in shadow through her whole turn before, each on its own (2026-12-24):
+ * the ordinary answer to them is a wall under one, which leaves her the other.
+ */
+const ON_ITS_BLOCK: ReadonlySet<string> = new Set(["kinghouse"]);
+
+/**
+ * Whose moves no dark hides, and whose blow is a number on him that she reads from the fight's first turn and brings down
+ * with her cards (2026-12-24): she is told of each, in plain sight, a full turn before and longer, and whatever hits him
+ * makes it smaller. So one who answers nothing falls to his Two Blows on turn four.
+ */
+const IN_SIGHT: ReadonlySet<string> = new Set(["kinggold"]);
 
 type Blow = { readonly name: string; readonly turn: number; readonly past: number; readonly at: number };
 
@@ -176,6 +195,7 @@ it("a move whose number is its foe's rule's says that number on Hard, whatever t
 
 it("every foe whose blow is counted has it here at its worst", () => {
   expect(Object.keys(FOES).filter((k) => FOES[k]!.blow !== undefined && COUNTED[k] === undefined)).toEqual([]);
+  expect([...IN_SIGHT].filter((k) => FOES[k]?.seen !== true)).toEqual([]);
 });
 
 // 2026-12-22, the rule as asked, for Hard and then for Regular too: "no single blow on Hard takes more than about half of
@@ -187,14 +207,14 @@ describe.each(["regular", "hard"] as const)("a foe's blows on %s", (difficulty) 
   const full = run(difficulty).maxHp;
 
   it("in the Old Country, whose dark hides every move, take about half of Wren's health past her walls at most", () => {
-    for (const e of ENEMIES.filter((x) => x.acts.includes(3))) for (const b of blows(e, difficulty)) expect(b.past, `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThanOrEqual(full / 2 + 1);
+    for (const e of ENEMIES.filter((x) => x.acts.includes(3) && !IN_SIGHT.has(keyOf(x)))) for (const b of blows(e, difficulty)) expect(b.past, `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThanOrEqual(full / 2 + 1);
   });
 
-  it("never take a full-health Wren who answers nothing at the first landing of a move", () => {
-    for (const e of ENEMIES) {
+  it("never take a full-health Wren who answers nothing at the first landing of a move, or a wall under one foot where the blocks are shown", () => {
+    for (const e of ENEMIES.filter((x) => !IN_SIGHT.has(keyOf(x)))) {
       const met = new Set<string>();
       for (const b of blows(e, difficulty)) {
-        if (!met.has(b.name)) expect(b.past + b.at, `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThan(full);
+        if (!met.has(b.name)) expect(b.past + (ON_ITS_BLOCK.has(keyOf(e)) ? b.at / 2 : b.at), `${e.name}: ${b.name}, turn ${b.turn}`).toBeLessThan(full);
         met.add(b.name);
       }
     }

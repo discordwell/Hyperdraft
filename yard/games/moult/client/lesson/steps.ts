@@ -76,11 +76,11 @@ export const STEPS: readonly Step[] = [
       : { ...END, open: ["cut"] },
   },
   {
-    name: "The empty shell",
+    name: "Your old shell",
     begins: () => climbedOut(onItsBack(fight("a1_watchman", ["topple"], 20))),
     now: (s) =>
       s.turn > 1 ? { ends: "wrong", says: "It did nothing by itself." }
-      : s.has("topple") ? { says: "The empty shell stays behind you and does nothing by itself. Use it.", does: ["topple"], open: ["end"] }
+      : s.has("topple") ? { says: "Your old shell stays behind you and does nothing by itself. Use it.", does: ["topple"], open: ["end"] }
       : { ends: "right", says: "It hit for the 20 Shell in it, and 4 more for your Might." },
   },
   {

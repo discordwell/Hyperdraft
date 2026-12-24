@@ -40,7 +40,7 @@ describe("the Quiet Thing", () => {
     expect(lineOf(playIn(ran, 1), 0).fright).toBe(28);
   });
 
-  it("a big noise still counts as made, and Fright on everything loose that is no noise lands", () => {
+  it("a card's Loud still counts in the turn's, and Fright on everything loose that is no noise lands", () => {
     const loud = playIn(foeFight(["quiet", "vents"], ["lights_out"]), 0);
     expect(cageIn(loud.s, loud.game).noise).toBeGreaterThan(0);
     const chalk = playIn(foeFight(["quiet", "vents"], ["duck"], { before: (_es, c) => void (c.chalk.ready = 3) }), 0);

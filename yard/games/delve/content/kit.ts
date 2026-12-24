@@ -41,16 +41,17 @@ export const KIT_FLAGS: readonly FlagDef[] = [
 
 /**
  * What each piece does in the King's fight, in a sentence: what the screen says as it is taken and wherever it is held
- * (the run bar, in every fight). 2026-12-19, LN470 (the owner: "if there are 4 items on the deep king's assistants, we
+ * (her belt, in every fight). 2026-12-19, LN470 (the owner: "if there are 4 items on the deep king's assistants, we
  * shouldn't have a counter; we should simply show the items when they're acquired as you can only practically get one or
  * two per run"), LN481: no count of the four anywhere; each thing shown as it is gained, by its name and what it does.
  * Each sentence is the King's moves' own rule (act3/foes.ts `mends`, his opener; mechanics/course/foes/stowe.ts, his call; act3/fights.ts `litWhen`).
  */
 // A4 r3 fixer (2026-12-19; LN443): the horn's said "no miners come to his fight", and the rank he opens with
 // (act3/foes.ts `KING.rankAtStart`) stands by him whatever the kit holds; the horn stops his call alone.
+// 2026-12-24: it then said "no more miners join his fight", and one steps in at each notch and noise wakes one, horn or no horn.
 export const KIT_DOES: Readonly<Record<Piece, string>> = {
   dew: "His menders can't patch the King up in his fight.",
-  song: "Nobody answers the King's call: no more miners join his fight.",
+  song: "The King calls no miners after his blows. They still step in at each notch of his health, and noise still wakes one.",
   colour: "Its stolen light shows every foe in the King's fight, and what each will do.",
   warmth: "It takes the King's first blow.",
 };

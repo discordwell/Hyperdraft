@@ -63,6 +63,7 @@
 :where(.road){overflow:clip}:where(.road):is(.at-captain,.at-gap) .here:is(section){grid-template-columns:minmax(240px,1fr) minmax(0,1200px) 230px;overflow:clip}
 :where(.road) .stop.captain{width:128px}
 .phone :where(.road) .stop.captain{width:70px}.tb.phone .road button.stop.captain{font-size:10px;line-height:1}.phone :where(.road) .stop.captain .mark{height:32px;margin-top:1px}.phone :where(.road) .stop:is(.captain,.wreck) .port{right:-2px;top:-10px}.phone :where(.road).wide4 .stop.captain>span:not(.port){display:block}
+/* a freighter of the row below lies under what stands beneath a name: it has a ground of its own */:where(.road) .stop>em,.phone :where(.road) .stop>span>i{background:var(--space);box-shadow:0 3px 4px 3px var(--space);border-radius:4px}.phone :where(.road) .stop>span>i{width:fit-content;margin-inline:auto}
 .phone :where(.road).wide4 .stop:not(.end) .mark{height:27px;margin-top:3px}.phone :where(.road) .stop span>i{font-style:normal}.phone :where(.road) .stop span>i:not([class]){color:var(--day)}
 /* she herself from above, in the column of the one button: every bay's press lies where the bay lies on her picture (road.js, herself), its name outside of her */
 :where(.road) .berths{position:relative}:where(.road) .hers{position:absolute;inset:24px 0 32px}/* a name of two lines stood on Go */:where(.road) .hers canvas{display:block;width:100%;height:100%}

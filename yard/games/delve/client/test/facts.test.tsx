@@ -13,12 +13,11 @@ import { KIT } from "../../content/kit.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { nightsAt } from "../bunk.tsx";
 import { engine } from "../engine.tsx";
-import { KEEPSAKES_SHOWN } from "../bar.tsx";
 import { CREDITS_TAG, PEEK_TAG, PIECE, PRESS_TAG, RUN_SEED, facts, frames, script } from "../facts.tsx";
 import type { DelveObs, DelveState, Msg } from "../shape.tsx";
 import { COMPOSED, COUNTS, FRAME, HERO, VALUE, composeTag, foeFigure, scaleNumber } from "../shape.tsx";
 import { runCounts } from "../stats.tsx";
-import { COURSE_SPAN, nextInDark, nextOf } from "../table.tsx";
+import { COURSE_SPAN, nextOf } from "../table.tsx";
 import { hintNow } from "../hints.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
@@ -288,9 +287,9 @@ describe("the screen list's frames", () => {
       return { obs: o, shown: o, view: engine.present(stateOf(id)), hintsDone: [] };
     };
     for (const id of [FRAME.hintFight, FRAME.hintDig]) expect(presses(id), id).toEqual([]);
-    // The first fight's first turn with the wall laid: the hint to press Work.
+    // The first fight's first turn with two cards laid: the hint to press Work.
     const fight = obsOf(FRAME.hintFight);
-    expect(stateOf(FRAME.hintFight).row).toHaveLength(1);
+    expect(stateOf(FRAME.hintFight).row).toHaveLength(2);
     expect(fight.inner.screen.view === "encounter" ? fight.inner.screen.turn : null).toBe(1);
     expect(hintNow(modelOf(FRAME.hintFight))?.id).toBe("work");
     // The turn after that Work, nothing dug: the seam holds ore and a card of the hand digs the face laid alone.
@@ -321,14 +320,13 @@ describe("the screen list's frames", () => {
     expect(raises(obsOf(FRAME.forgeRoots)).some((uid) => tiers.get(uid) === rootsMetal - 1)).toBe(true);
   });
 
-  it("draw the run bar of the last act with the kit the keepers gave, and the bar holding everything it can", () => {
+  it("draw her belt in the last act with the kit the keepers gave, and holding everything it can", () => {
     const top = Math.max(...game.content.acts.map((a) => a.act));
     const kit = stateOf(FRAME.barKit);
     expect([kit.inner.run.act, kit.inner.screen.screen]).toEqual([top, "board"]);
     expect(kit.inner.run.flags.filter((f) => (Object.values(KIT) as string[]).includes(f)).length).toBeGreaterThan(0);
     const full = stateOf(FRAME.barFull);
-    // More than the bar draws, so the chip that counts the rest is on it.
-    expect(new Set(full.inner.run.relics).size).toBeGreaterThan(KEEPSAKES_SHOWN);
+    expect(new Set(full.inner.run.relics).size).toBeGreaterThan(5);
     expect(full.inner.run.gold).toBeGreaterThan(0);
     for (const m of new Set(courseTuning(game).seamMetal)) expect(oreOf(full)[String(m)], `ore ${m}`).toBeGreaterThan(0);
     // Drawn with Wren's own health, not the walk's.
@@ -407,8 +405,9 @@ describe("synthesis 9.1, the first fight on the real module, as the frames show 
   it("turn 1: Drive Home fires once at bluesilver, counting one Cairn, and the front wolf falls in the Work", () => {
     const o = obsOf("example-1");
     const t = facts.truth(o);
-    expect([t[VALUE.fireTier(2)], t[VALUE.fireTimes(2)]]).toEqual([2, 1]);
+    expect(t[VALUE.fireTimes(2)]).toBe(1);
     const drive = o.row.find((l) => l.at === 2)!.uid;
+    expect(o.turn!.fires.filter((f) => f.uid === drive).map((f) => f.tier)).toEqual([2]);
     expect(o.turn!.scales[drive]).toMatchObject({ op: "hitStanding", count: 1 });
     expect(t[VALUE.scale(drive)]).toBe(1);
     const front = o.turn!.course.foes.find((f) => f.front)!;
@@ -424,7 +423,8 @@ describe("synthesis 9.1, the first fight on the real module, as the frames show 
   it("turn 2: Drive Home fires twice, and both wolves fall", () => {
     const o = obsOf("example-2");
     const t = facts.truth(o);
-    expect([t[VALUE.fireTier(3)], t[VALUE.fireTimes(3)]]).toEqual([2, 2]);
+    expect(t[VALUE.fireTimes(3)]).toBe(2);
+    expect(o.turn!.fires.filter((f) => f.at === 3).map((f) => f.tier)).toEqual([2, 2]);
     expect(o.turn!.after.won).toBe(true);
   });
 });
@@ -444,7 +444,7 @@ describe("the facts", () => {
         if (b.stands?.wall === true) want.push(VALUE.wall(b.at));
         if (b.stands?.spike === true) want.push(VALUE.spike(b.at));
       }
-      for (const x of turn!.fires) want.push(VALUE.fireTier(x.at), VALUE.fireTimes(x.at));
+      for (const x of turn!.fires) want.push(VALUE.fireTimes(x.at));
       want.push(VALUE.afterHp(HERO), VALUE.afterBlock(HERO));
       for (const x of turn!.after.foes) want.push(VALUE.afterHp(foeFigure(x.uid)), VALUE.afterBlock(foeFigure(x.uid)));
       for (const m of courseTuning(game).seamMetal) want.push(VALUE.ore(m));
@@ -470,7 +470,7 @@ describe("the facts", () => {
     expect(scales, "a card that reads a count").toBeGreaterThan(0);
   });
 
-  it("say what the run bar shows on every page: health, gold, ore by metal, the deck", () => {
+  it("say what the frame shows on every page: health, gold, ore by metal, the deck", () => {
     for (const id of ["reward", "run", FRAME.summary]) {
       const o = obsOf(id);
       const t = facts.truth(o);
@@ -507,12 +507,15 @@ describe("the facts", () => {
       expect(held.map((x) => x.figure), f.id).toEqual([HERO, ...e.enemies.map((x) => foeFigure(x.uid))]);
       for (const x of e.enemies) {
         const h = held.find((y) => y.figure === foeFigure(x.uid))!;
+        // What it snaps back for in the Work as laid stands beside its blow (table.tsx `withSnaps`), and beside a hidden move's sign.
+        const snaps = o.turn?.after.foes.find((y) => y.uid === (x.uid as unknown as number))?.snaps ?? [];
+        expect((h.intent?.chips ?? []).filter((c) => c.glyph === "snap").map(({ n, times }) => ({ n, times })), f.id).toEqual(snaps);
         for (const [k, n] of Object.entries(x.statuses as unknown as Record<string, number>)) expect(h.statuses[k] ?? 0, `${f.id} ${k}`).toBe(n);
         if (x.intentHidden === true) {
           hidden++;
           // Where the pack marks its next move all the same (LN94), the chip names that move (G2 r1 p1, looker-rules 6). One
           // just in does nothing in the coming foes' turn, seen or not, and its chip says that first (table.tsx `intentOf`).
-          expect(h.intent, f.id).toEqual(!x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: (x.justIn ? ["waits"] : nextInDark(x.enemy, x.moves)!.hits ? ["hit", "unread"] : ["act"]).map((glyph) => ({ glyph, n: null, times: 1 })) });
+          expect(h.intent === null ? null : { ...h.intent, chips: h.intent.chips.filter((c) => c.glyph !== "snap") }, f.id).toEqual(snaps.length === 0 && !x.justIn && nextOf(x.moves) === undefined ? { unread: true, chips: [] } : { unread: false, chips: [{ glyph: x.justIn ? "waits" : "unread", n: null, times: 1 }] });
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).

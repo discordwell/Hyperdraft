@@ -45,7 +45,7 @@ describe("the calendar's late case", () => {
     expect(tagsWith(before, { "data-what": "late-case" })).toHaveLength(1);
     // Its name is the content's, under the pointer and read out: no new string.
     expect(before).toContain(`aria-label="${late.name.replace(/'/g, "&#x27;")}: "`);
-    // Day 12 keeps the boss's burst.
+    // Day 12 keeps the boss.
     expect(tagsWith(before, { "data-what": "boss" })).toHaveLength(1);
     // Once past, what the day went on (none in this journal), not the late case. On the day itself it is fought, and no board comes.
     expect(tagsWith(calendar(withOne, 12).markup, { "data-what": "late-case" })).toHaveLength(0);

@@ -11,6 +11,9 @@
 // opens, and `pressAgain` a second press where each was pressed (page.ts `WAY_BACK` says what they are held to).
 
 import type { Page } from "@playwright/test";
+import type { StartId } from "../src/app/starts.ts";
+import { START_CONTROL, SURE_MS } from "../src/app/starts.ts";
+import type { Difficulty } from "../src/game.ts";
 import type { Gesture, ShellHooks } from "../src/page.ts";
 import { WAY_BACK, clicksOf, firstControl, sel } from "../src/page.ts";
 import type { ControlsRead, WaysBack } from "./controls.ts";
@@ -27,6 +30,39 @@ type Win = { __yard: ShellHooks };
  */
 export async function still(page: Page, timeout = 30_000): Promise<void> {
   await page.waitForFunction(() => ((y) => y.idle() && y.pressable?.() !== false)((window as unknown as Win).__yard), null, { timeout });
+}
+
+/** A control of the title the script draws, never of the one that stands before it (src/app/early.ts). */
+const onTitle = (control: string): string => `[data-control="${control}"]:not([data-early] *)`;
+/** The title's way to begin of this name (src/app/starts.ts), where it has one. */
+export const wayTo = (id: StartId): string => onTitle(START_CONTROL[id]);
+/** The first press on the way to a run: the title's own Regular, or NEW RUN on one that leads to a new-run page of the game's (game.ts `Views.newRun`). */
+export const FIRST_PRESS = `${wayTo("regular")}, ${onTitle("new-run")}`;
+
+/**
+ * Begins a run from the title as its player does, whichever title it is: the difficulty's own button, pressed again where
+ * it asks about a saved run, and the way on with no deal where some are laid out; or NEW RUN, the difficulty and START.
+ * `press`: how a control is pressed, by its selector. `saw` hears of each page met. The page may be a player's, with no hooks.
+ */
+export async function begin(page: Page, { difficulty = "regular", press = (at) => page.locator(at).first().click(), saw = async () => undefined }: { readonly difficulty?: Difficulty; readonly press?: (at: string) => Promise<void>; readonly saw?: () => Promise<unknown> } = {}): Promise<void> {
+  const [own, start] = [wayTo(difficulty), onTitle("start")];
+  await page.locator(FIRST_PRESS).first().waitFor({ timeout: 40_000 });
+  if ((await page.locator(own).count()) > 0) {
+    await press(own);
+    await page.waitForTimeout(SURE_MS + 100);
+    if ((await page.locator(`${own}[data-asking]`).count()) > 0) await press(own);
+  } else {
+    await press(onTitle("new-run"));
+    await page.locator(start).first().waitFor();
+    await saw();
+    await press(`[data-setting="difficulty-${difficulty}"]:not([data-early] *)`);
+  }
+  // One that has only just come up takes no press (`GameClient.settleMs`): it is pressed again.
+  for (let i = 0; i < 15 && (await page.locator(start).count()) > 0; i++) {
+    await page.waitForTimeout(500);
+    if ((await page.locator(start).count()) > 0) await press(start).catch(() => undefined);
+    await page.locator(start).first().waitFor({ state: "detached", timeout: 2000 }).catch(() => undefined);
+  }
 }
 
 /**

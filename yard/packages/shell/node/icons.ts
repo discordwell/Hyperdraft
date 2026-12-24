@@ -57,14 +57,28 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 /** An RGB picture (`rgb`: w * h * 3 bytes, rows top first) as PNG bytes: 8 bits a channel, no filter, deflated. */
 export function encodePng(w: number, h: number, rgb: Uint8Array): Uint8Array {
   if (rgb.length !== w * h * 3) throw new Error(`a ${w} by ${h} picture is ${w * h * 3} bytes, not ${rgb.length}`);
+  return pngOf(w, h, rgb, 3);
+}
+
+/** The same of a picture in cells, each its ink as "#rrggbb": a list of its inks and one byte a cell, a third of the size; as RGB past the 256 inks that list holds. */
+export function encodeCells(w: number, h: number, cells: readonly string[]): Uint8Array {
+  const inks = [...new Set(cells)], rgb = (all: readonly string[]) => Uint8Array.from(all.flatMap((ink) => rgbOf(ink, [0, 0, 0])));
+  if (inks.length > 256) return encodePng(w, h, rgb(cells));
+  const at = new Map(inks.map((ink, i) => [ink, i]));
+  return pngOf(w, h, Uint8Array.from(cells, (ink) => at.get(ink)!), 1, rgb(inks));
+}
+
+/** The bytes of a picture's cells, `each` a cell, as a PNG: RGB, or with the `inks` they number. */
+function pngOf(w: number, h: number, cells: Uint8Array, each: 1 | 3, inks?: Uint8Array): Uint8Array {
   const ihdr = new Uint8Array(13);
   const v = new DataView(ihdr.buffer);
   v.setUint32(0, w);
   v.setUint32(4, h);
-  ihdr.set([8, 2, 0, 0, 0], 8);
-  const raw = new Uint8Array(h * (w * 3 + 1));
-  for (let y = 0; y < h; y++) raw.set(rgb.subarray(y * w * 3, (y + 1) * w * 3), y * (w * 3 + 1) + 1);
-  const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", new Uint8Array(0))];
+  ihdr.set([8, inks === undefined ? 2 : 3, 0, 0, 0], 8);
+  const row = w * each;
+  const raw = new Uint8Array(h * (row + 1));
+  for (let y = 0; y < h; y++) raw.set(cells.subarray(y * row, (y + 1) * row), y * (row + 1) + 1);
+  const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), ...(inks === undefined ? [] : [chunk("PLTE", inks)]), chunk("IDAT", deflateSync(raw, { level: 9 })), chunk("IEND", new Uint8Array(0))];
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {

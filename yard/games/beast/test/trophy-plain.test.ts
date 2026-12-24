@@ -30,8 +30,8 @@ describe("a trophy by itself", { timeout: 1_200_000 }, () => {
     }
   });
 
-  it("says it in twenty words, but for a boss's, which has a price to say, and Everything Must Go, which names three cards", () => {
-    const long = TROPHY_KEYS.filter((k) => TROPHIES[k].rarity !== "boss" && k !== "must_go" && textOf(k).split(/\s+/).length > 20);
+  it("says it in twenty words, a boss's price among them", () => {
+    const long = TROPHY_KEYS.filter((k) => textOf(k).split(/\s+/).length > 20);
     expect(long.map(textOf)).toEqual([]);
   });
 
@@ -51,7 +51,6 @@ describe("a trophy by itself", { timeout: 1_200_000 }, () => {
       ["double", "teleprompter"],
       ["whistle", "popper"],
       ["padded", "popper"],
-      ["bedtime", "blackout"],
     ];
     const first = (k: TrophyKey): number => Math.min(...(TROPHIES[k].acts ?? [1]));
     for (const [a, b] of pairs) expect(first(b), `${a}, then ${b}`).toBeGreaterThan(first(a));

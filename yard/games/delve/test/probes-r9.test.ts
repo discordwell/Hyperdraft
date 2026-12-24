@@ -222,8 +222,8 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
     expect(courseLines(view({}) as never).join("\n")).toMatch(/2 dug this fight, yours when the fight is won/);
   });
 
-  // F8 (a): a raised Mattock left the forge's list with no word: ore raises a card only as high as its own metal.
+  // F8 (a): a raised Mattock left the forge's list with no word: ore raises a card only up to a level of its own.
   it("F8: the ore line says how high the forge raises a card with it", () => {
-    expect(oreText({ 2: 3 }, () => 3)).toMatch(/as high as the ore's own metal/);
+    expect(oreText({ 2: 3 }, () => 3)).toMatch(/ up to level 2$/);
   });
 });

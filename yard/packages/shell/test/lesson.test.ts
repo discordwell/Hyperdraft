@@ -3,13 +3,10 @@
 import { describe, expect, it } from "vitest";
 import type { Fought, Said, Step, Table } from "../src/lesson/lead.ts";
 import { END, lead } from "../src/lesson/lead.ts";
-import { hasPlayed, playLesson } from "../src/lesson/play.ts";
+import { playLesson } from "../src/lesson/play.ts";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
-import { NO_PAST, withRun } from "../src/session/past.ts";
-import { memoryStore, writePast } from "../src/session/save.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
-import { guideKey } from "../src/wiki/Tutorial.tsx";
 import type { TinyObs, TinyShape, TinyState } from "./fixture/engine.ts";
 import { newRun, observe } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -146,19 +143,5 @@ describe.each([["the stage's", createReplayer], ["the tests' own", fakeReplayer]
     expect([t.page(), t.store.getSnapshot().model.view?.hp]).toEqual(["fight", 1]);
     t.store.lesson()!.buttons.at(-1)!.go();
     expect([t.store.lesson(), t.store.sessionMode(), t.page()]).toEqual([null, "run", "fight"]);
-  });
-});
-
-describe("who is met by it unasked", () => {
-  const played = (storage: ReturnType<typeof memoryStore>): boolean => hasPlayed(testStore({ storage }).store as unknown as Store<GameShape>);
-
-  it("is somebody new, and nobody with a run behind him or the guide beside a fight", () => {
-    expect(played(memoryStore())).toBe(false);
-    const lost = memoryStore();
-    writePast(lost, tiny.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
-    expect(played(lost)).toBe(true);
-    const guided = memoryStore();
-    guided.setItem(guideKey(tiny.ns), "done");
-    expect(played(guided)).toBe(true);
   });
 });

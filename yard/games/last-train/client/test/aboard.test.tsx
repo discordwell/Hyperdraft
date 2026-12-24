@@ -14,10 +14,10 @@ import { aspectOf } from "../art.tsx";
 import client from "../index.tsx";
 import { sceneOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { FIG, pageObs } from "../shape.tsx";
 import { carsNumbered, enemyPlate } from "../table.tsx";
 import { CARRIAGE_SHORT } from "../wiki.tsx";
-import { redraw, tagsWith } from "./page-at.tsx";
+import { attr, boxOf, redraw, tagsWith } from "./page-at.tsx";
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
 
@@ -56,6 +56,23 @@ describe("the train as it fights", () => {
       const roof = riders.filter((f) => f.id !== "rider:cow_on_the_line").map((f) => f.feet.x - caboose.feet.x);
       for (const x of roof) expect(Math.abs(x), form).toBeLessThan(caboose.height);
       expect(Math.abs(roof[0]! - roof[1]!), form).toBeGreaterThan(10);
+    }
+  });
+
+  // Regression (a player's look, 2026-12-24): in a fight a rider said nothing under the pointer or a finger, while the
+  // bar between fights said her name and what she does.
+  it("says who each rider is and what she does where she stands, each at a place of her own", () => {
+    for (const [form, size] of SIZES) {
+      const { markup, model } = redraw(fought(["mabel", "ezra", "cow_on_the_line"], false), size, form);
+      const said = tagsWith(markup, { "data-figure-said": null }).filter((t) => attr(t, "data-figure-said")!.startsWith("rider:"));
+      const aboard = pageObs(model as Model)!.aboard!;
+      expect(said.map((t) => attr(t, "data-figure-said")).sort(), form).toEqual(["rider:cow_on_the_line", "rider:ezra", "rider:mabel"]);
+      for (const r of aboard) {
+        const t = said.find((x) => attr(x, "data-figure-said") === `rider:${r.key}`)!;
+        expect([attr(t, "data-tip"), attr(t, "data-tip-line")?.replaceAll("&#x27;", "'")], `${form} ${r.key}`).toEqual([r.name, r.text]);
+      }
+      const at = new Set(said.map((t) => JSON.stringify(boxOf(t))));
+      expect(at.size, form).toBe(3);
     }
   });
 

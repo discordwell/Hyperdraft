@@ -17,7 +17,7 @@ import { course } from "../../mechanics/course/index.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { lightPort, revealed } from "../../mechanics/course/ops/lights.ts";
-import { LIFT_NEXT, magnitudeAt } from "../../mechanics/course/tiers.ts";
+import { NEXT_LEVEL, magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { courseText } from "../../mechanics/course/words.ts";
 import type { Built, CourseState } from "../../mechanics/types.ts";
@@ -92,7 +92,7 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("Light the Room is B3 the referee's other way: a spike set beside the course, grows by nothing, rings, and reads the lights from the third (LN167 R2; 2026-12-22); promise 12", () => {
     const d = KINDS.lightroom.course;
     // A4 r2 (2026-12-18, LN442): it is a light, so its first op lights.
-    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }, LIFT_NEXT]]);
+    expect([d.kind, d.beside, d.spike, d.ops]).toEqual(["spike", true, { grows: 0, ring: "ring" }, [{ op: "light" }, NEXT_LEVEL, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }]]);
   });
 
   // Regression (A4 r2, 2026-12-18, LN442 fault 2: "it should, itself, count as a light source"). The A3 r1 fixer had
@@ -101,8 +101,8 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("Light the Room is a light (LN442): three beside the course with one Lampstone are four lights lit, and each lifts by all four", () => {
     const rooms = [standing(1, "lightroom", -1), standing(2, "lightroom", -1), standing(3, "lightroom", -1)];
     const pick = (lamps: number): number => hitsBy(workOnce([lay(9, "pick", 0)], { place: "hall", course: hall([...rooms, ...lampsBeside(lamps)]), foes: [{ hp: 99999 }] }).f.calls, 9)[0]!;
-    // One Lampstone: four lights, rise(4 - 2) = 3 tiers from each of the three, 9 in all; three: six lights, 10 each, 30.
-    expect([pick(1), pick(3)]).toEqual([at(1 + 9), at(1 + 30)]);
+    // One Lampstone: four lights, rise(4 - 2) = 3 tiers from each of the three, 9 in all; three: six lights, 10 each, 30. And the next card's tier from each.
+    expect([pick(1), pick(3)]).toEqual([at(1 + 9 + 3), at(1 + 30 + 3)]);
   });
 
   // The Work fires its `tierPer` (P-counts).
@@ -117,8 +117,8 @@ describe("P-lamplight: the lamplight road's cards", () => {
   it("Light the Room beside the course lifts every card laid, the first block's too, a count that needs no block (LN167 R2); promise 33", () => {
     const course = hall([standing(1, "lightroom", -1), ...lampsBeside(3)]);
     const { f } = workOnce([lay(2, "pick", 0), lay(3, "pick", 4)], { place: "hall", course, foes: [{ hp: 9999 }] });
-    // Three Lampstones and itself (A4 r2, 2026-12-18, LN442): four lights, rise(4 - 2) = 3 tiers on every card of the row.
-    expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[at(4)], [at(4)]]);
+    // Three Lampstones and itself (A4 r2, 2026-12-18, LN442): four lights, rise(4 - 2) = 3 tiers on every card of the row, and one more on the first.
+    expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[at(5)], [at(4)]]);
   });
 
   // Family `counts` (P-counts): `tierPer`, the `light` count.
@@ -129,14 +129,22 @@ describe("P-lamplight: the lamplight road's cards", () => {
     };
     // It is a light itself (A4 r2, 2026-12-18, LN442), so with no Lampstone it is one light: nothing; one more: nothing
     // (2026-12-22); two more: a tier; three: three; five: ten (synthesis 10.1's rise, counted over every light lit).
-    expect([pickAfter(0), pickAfter(1), pickAfter(2), pickAfter(3), pickAfter(5)]).toEqual([at(1), at(1), at(2), at(4), at(11)]);
+    // The next card has its own tier on top, whatever is lit.
+    expect([pickAfter(0), pickAfter(1), pickAfter(2), pickAfter(3), pickAfter(5)]).toEqual([at(2), at(2), at(3), at(5), at(12)]);
+  });
+
+  // Regression (a count of first fights on Hard, 2026-12-24): it gave nothing before the third light, so a run that began with it lost twice
+  // what the same deck lost with two plain cards in its place.
+  it("Light the Room gives the next card a level from its first Work on, with no other light, and only the next", () => {
+    const { f } = workOnce([lay(1, "lightroom", 0), lay(2, "pick", 2), lay(3, "pick", 3)], { place: "hall", course: hall(), foes: [{ hp: 9999 }] });
+    expect([hitsBy(f.calls, 2), hitsBy(f.calls, 3)]).toEqual([[at(2)], [at(1)]]);
   });
 
   it("Light the Room counts a light built to its left this Work, not one laid to its right, and lifts nothing to its left (P-counts)", () => {
     const row = [lay(1, "pick", 0), lay(2, "lamp", 1), lay(3, "lamp", 2), lay(4, "lightroom", 3), lay(5, "pick", 5), lay(6, "lamp", 6)];
     const { f } = workOnce(row, { place: "hall", course: { ...hall(), len: 7 }, foes: [{ hp: 9999 }] });
-    // Two Lampstones and itself (A4 r2, 2026-12-18, LN442): three lights, rise(3 - 2) = a tier.
-    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 5)]).toEqual([[at(1)], [at(2)]]);
+    // Two Lampstones and itself (A4 r2, 2026-12-18, LN442): three lights, rise(3 - 2) = a tier, and the next card's.
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 5)]).toEqual([[at(1)], [at(3)]]);
   });
 
   it("Mirror Stone doubles every light Light the Room counts, and a second Mirror Stone doubles them again (P-counts)", () => {
@@ -146,8 +154,8 @@ describe("P-lamplight: the lamplight road's cards", () => {
       return hitsBy(f.calls, 2)[0]!;
     };
     // Three Lampstones and itself (A4 r2, 2026-12-18, LN442), count four, then eight, then sixteen: rise(4 - 2),
-    // rise(8 - 2) and rise(16 - 2) tiers.
-    expect([pickAfter(0), pickAfter(1), pickAfter(2)]).toEqual([at(1 + 3), at(1 + 21), at(1 + 105)]);
+    // rise(8 - 2) and rise(16 - 2) tiers, and the next card's.
+    expect([pickAfter(0), pickAfter(1), pickAfter(2)]).toEqual([at(1 + 3 + 1), at(1 + 21 + 1), at(1 + 105 + 1)]);
   });
 
   it("Lamp in the Eyes hits the front foe once, M for each light; after Cast the Light it hits every foe (B5; P-counts)", () => {
@@ -161,8 +169,8 @@ describe("P-lamplight: the lamplight road's cards", () => {
   // morning, each card raised once, hit for 48 in his second fight, since two lights lifted every card a tier.
   it("the first morning's pair with the starter's one Lampstone hits by its own tiers alone; the third light lifts it", () => {
     const eyes = (lamps: number): number => hitsBy(workOnce([lay(1, "lightroom", 0, 2), lay(2, "ineyes", 2, 2)], { place: "hall", course: hall(lampsBeside(lamps)), foes: [{ hp: 999 }] }).f.calls, 2)[0]!;
-    // Two lights: the tier a raised Light the Room gives the next card, and no more; three: a tier more, and a light more.
-    expect([eyes(1), eyes(2)]).toEqual([2 * at(3), 3 * at(4)]);
+    // Two lights: the two tiers a raised Light the Room gives the next card, and no more; three: a tier more, and a light more.
+    expect([eyes(1), eyes(2)]).toEqual([2 * at(4), 3 * at(5)]);
   });
 
   it("Moonstone is a light that keeps its block and blinds the front foe at every Work (P-quarry's status)", () => {

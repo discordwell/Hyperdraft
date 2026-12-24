@@ -22,6 +22,7 @@
 
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import manifest from "../game.json" with { type: "json" };
@@ -36,9 +37,9 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { INTRO } from "./intro.ts";
-import { hadTheGuide } from "./lesson/had.ts";
-import { cues } from "./later.tsx";
+import { cues, meantBy } from "./later.tsx";
 import { lesson } from "./lesson/waters.ts";
 import { lore } from "./lore.tsx";
 import { goesOn, runSaid } from "./run-said.ts";
@@ -72,6 +73,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice,
   cues,
   stage,
@@ -86,7 +88,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   runSaid,
   goesOn,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0), ...lore },
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...lore },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).
   sort: "own",
@@ -101,7 +103,5 @@ export const clientWith = (dress: Dress | null): GameClient<Shape> => ({
   views: viewsOf(dress),
   ...(dress === null ? {} : { frame: dress.frame }),
 });
-
-hadTheGuide(client.ns, () => globalThis.localStorage);
 
 export default defineGame<Shape>(clientWith(DRESS));

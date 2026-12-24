@@ -73,6 +73,14 @@ describe("finding a game's terms", () => {
   );
   const said = (text: string) => findTerms(c, text).map((h) => `${text.slice(h.start, h.end)}=${h.term.id}`);
 
+  // Regression (measured 2026-12-23): the counts of a fight asked for their words' pages at every step of a play, and each
+  // time the text was looked through by every word of the game.
+  it("looks through a text once, whoever asks again", () => {
+    const text = "Put up 6 bars.", first = findTerms(c, text);
+    expect(first).toHaveLength(1);
+    expect(findTerms(c, text)).toBe(first);
+  });
+
   it("finds a capitalised name only as written: Put Up Bars is a card, put up bars is a sentence (the trunk's ask, 2026-12-19)", () => {
     expect(said("Put up bars equal to your Hype.")).toEqual(["bars=bar"]);
     expect(said("Play Put Up Bars twice.")).toEqual(["Put Up Bars=put-up-bars"]);

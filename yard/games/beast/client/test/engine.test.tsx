@@ -26,7 +26,7 @@ import { engine } from "../engine.tsx";
 import { atAct, packRun, gameOf } from "../acts.ts";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
 import { lostBy } from "../shape.tsx";
-import { slice } from "../slice.tsx";
+import { slice, wonAfter } from "../slice.tsx";
 
 // ---- helpers -------------------------------------------------------------------------------------------------------------
 
@@ -187,7 +187,10 @@ describe("each end's offer is what its press does", () => {
     const ends = expectEndsKept(s);
     expect(ends.find((e) => e.payload === "hold")).toMatchObject({ key: "endTurn:hold", does: "shut", takes: 4, caught: [moth], out: [], clears: true, hits: { total: 0, afterBlock: 0 } });
     // The moth shut with none out keeps the room's bonus, which pays as the fight is won.
-    expect(mechOf(act(s, "endTurn:hold" as ActionKey).log, CAGE, "step").length).toBe(1);
+    const won = act(s, "endTurn:hold" as ActionKey);
+    expect(mechOf(won.log, CAGE, "step").length).toBe(1);
+    // The page of the won fight knows it, to say so as he has won.
+    expect(wonAfter({ before: engine.observe(s), after: engine.observe(won.state), shown: won.log }, undefined)?.bonus).toBe(true);
   });
 
   it("on a short cage burst: the moth gets out, and its hit comes after", () => {
@@ -227,7 +230,9 @@ describe("each end's offer is what its press does", () => {
     };
     const plain = shut([]);
     expect(plain).toMatchObject({ said: 0, stood: 0 });
-    expect(plain.line).toContain("The cell takes every bar");
+    // What a door does to the bars is said where it leaves some; and those it shut in are not the ones that move next.
+    expect(plain.line).toMatch(/^The door shuts on two\. Then the rest /);
+    expect(plain.line).not.toContain("bar");
     const lock = shut(["padlock"]);
     expect(lock.half).toBeGreaterThan(1);
     expect(lock).toMatchObject({ said: lock.half, stood: lock.half });

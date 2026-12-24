@@ -38,6 +38,8 @@ export type SignsProps = {
   readonly ends: readonly FoeSign[];
   /** The same as the turn stands, so that what only the card held would bring is drawn as that. */
   readonly endsNow: readonly FoeSign[];
+  /** A card is in the air: what lies over a thing lets the pointer through to it. */
+  readonly held?: boolean;
   /** The Night Guard whose hand is on the cage's door, by uid (table.tsx `atTheDoor`). */
   readonly atDoor: number | null;
   /** What the door does as the turn stands (`CageView.door`). */
@@ -292,7 +294,7 @@ function WalksIn(props: { readonly t: Signed; readonly faint: boolean; readonly 
   const to = { x: cage.x + cage.w + 34 * u, y: cage.y + cage.h - 14 * u };
   const n = Math.max(2, Math.round((from.x - to.x) / (44 * u)));
   const feet = Array.from({ length: n + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / n, y: from.y + ((to.y - from.y) * i) / n + (i % 2 === 0 ? -7 : 7) * u }));
-  const tip = { title: "It walks in by itself", line: `Not one sound so far this turn. As your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
+  const tip = { title: "It walks in by itself", line: `Not one sound so far this turn, so as your turn ends it walks into the cage and pushes with ${t.x.push}. A Loud card stops it.` };
   const mid = (from.x + to.x) / 2;
   return (
     <>
@@ -385,6 +387,30 @@ export function Pulls(props: { readonly things: readonly Signed[]; readonly ends
   });
 }
 
+/** The Masked Man's flame: its blue, what is in it, and its heart (skin/act2.ts `burner`). */
+const FLAME = ["#2276f5", "#72ece0", "#e6ffff"] as const;
+const BURNS = "@keyframes beast-burns { from { transform: scale(1, .93) skewX(-2deg); } to { transform: scale(.95, 1.06) skewX(3deg); } }";
+
+/** On a shut cell he burns open with his next move (mechanics/cage/foes/masked.ts; 2026-12-23): his flame, stood at the foot of its bars. */
+export function CellFlame(props: { readonly cell: Rect; readonly faint: boolean; readonly still: boolean }) {
+  const { cell, faint, still } = props;
+  const h = cell.h * 0.52, w = h * 0.74;
+  const tongue = "M22 62C7 62 1 51 5 38C8 28 15 25 14 9C23 16 26 24 26 32C29 28 30 23 29 17C40 27 45 41 40 52C37 59 30 62 22 62Z";
+  const tip = { title: "He burns this one open", line: "It's the last cell you shut. With his next move the Masked Man lets out what is in it." };
+  return (
+    <Said tip={tip} attrs={{ "data-cell-burns": "", ...(faint ? { "data-preview": "" } : {}) }} at={{ x: cell.x + (cell.w - w) / 2, y: cell.y + cell.h - h + 2, w, h }}>
+      {!still && <style>{BURNS}</style>}
+      <svg width={w} height={h} viewBox="0 0 46 63" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible", opacity: faint ? 0.6 : 1 }}>
+        {FLAME.map((ink, k) => (
+          <g key={ink} transform={`translate(${22 * (1 - 0.68 ** k)} ${61 * (1 - 0.68 ** k)}) scale(${0.68 ** k})`}>
+            <path d={tongue} fill={ink} {...(k === 0 ? { stroke: faint ? PALETTE.pink : INK, strokeWidth: 3, strokeDasharray: faint ? "5 3" : undefined } : {})} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(still ? {} : { animation: `beast-burns ${190 + 60 * k}ms ease-in-out infinite alternate` }) }} />
+          </g>
+        ))}
+      </svg>
+    </Said>
+  );
+}
+
 /** What the Night Guard does with the cage's door once the card held is done, of the signs of its play: shuts it, or shuts it so many bars short; null where he leaves it be. */
 export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } | null => {
   const s = does.find((x) => x.kind === "shutsDoor" || x.kind === "walksOut");
@@ -396,7 +422,7 @@ export const doorHeOf = (does: readonly FoeSign[]): { readonly short: number } |
  * hooked pole is round the gate's edge for as long as he is loose. With a card held that runs something in, the way he
  * throws the gate to, and over it that it shuts, or how many bars short it is.
  */
-function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+function HisDoor(props: { readonly t: Signed; /** His pole says what it is under the pointer: on a desk, with no card held. */ readonly tips: boolean; readonly does: ReturnType<typeof doorHeOf>; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { t, does, cage, stage, u } = props;
   // The gate stands open in the last fifth of the cage's box (skin/cage.ts `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
@@ -415,9 +441,10 @@ function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof d
     : { title: `${does.short} ${does.short === 1 ? "bar" : "bars"} short`, line: `${t.x.name} shuts the door as soon as this card is done, and everything in the cage walks straight out.` };
   return (
     <>
-      <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2 }}>
+      <Said tip={tip} attrs={{ "data-his-door": String(t.x.uid) }} at={at} style={{ zIndex: 2, pointerEvents: "none" }}>
         <svg width={at.w} height={at.h} viewBox={`${at.x} ${at.y} ${at.w} ${at.h}`} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
           <g dangerouslySetInnerHTML={{ __html: rod(pole + hook, 8 * u) }} />
+          {props.tips && <path d={pole + hook} fill="none" stroke="transparent" strokeWidth={22 * u} style={{ pointerEvents: "stroke" }} />}
           <circle cx={fist.x} cy={fist.y} r={11 * u} fill="#8a5239" />
           <circle cx={fist.x} cy={fist.y - 0.8 * u} r={10 * u} fill="#d99a72" />
           <circle cx={fist.x - u} cy={fist.y - 3 * u} r={6.5 * u} fill="#FFC699" />
@@ -471,13 +498,13 @@ export function GetsOut(props: { readonly things: readonly Signed[]; readonly pr
 }
 
 /** The Night Guard at the cage's door, and over each thing that walks straight out of it with the card held, that it does. */
-export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The front loose Night Guard, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+export function AtTheDoor(props: { readonly things: readonly Signed[]; /** The front loose Night Guard, by uid (table.tsx `atTheDoor`). */ readonly him: number | null; /** His pole says what it is (`HisDoor`). */ readonly tips?: boolean; readonly does: readonly FoeSign[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { things, does, cage, stage, u } = props;
   const him = things.find((t) => t.x.uid === props.him);
   const out = walkOutOf(does);
   return (
     <>
-      {him !== undefined && <HisDoor t={him} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
+      {him !== undefined && <HisDoor t={him} tips={props.tips === true} does={doorHeOf(does)} cage={cage} stage={stage} u={u} />}
       {things.filter((t) => out.includes(t.x.uid)).map((t) => (
         <Said key={`walks-out-${t.x.uid}`} tip={{ title: "Walks straight out", line: `${t.x.name} runs in, and the door is short of bars, so it's loose again, halfway to breaking at most.` }} attrs={{ "data-walks-out": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>WALKS OUT</Tag>
@@ -814,7 +841,7 @@ export function ComesBack(props: { readonly cards: readonly number[]; readonly f
 export const missedBy = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "misses" && "thing" in s.on ? [s.on.thing] : []));
 
 /** The signs drawn in the room on a phone too, so that no thing's line says one of them again. */
-export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut"];
+export const IN_THE_ROOM: readonly FoeSign["kind"][] = ["pulled", "stepsOut", "sits"];
 /** The signs said over a thing on a desk, so that its plate says none of them again. A phone's line has the rest alone. */
 export const OVER_IT: readonly FoeSign["kind"][] = ["forgets", "caps", "misses", "rolls", "harder", "overflows", "caught", ...IN_THE_ROOM];
 
@@ -874,7 +901,7 @@ export function Signs(props: SignsProps) {
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       <OtherDoorway things={props.things} out={doorwayOf(ending("stepsOut"))} door={props.preview?.door ?? props.door} held={props.preview !== null} cage={props.cage} u={u} />
       <Pulls things={props.things} ends={ending("pulled")} cage={props.cage} stage={props.stage} u={u} />
-      <AtTheDoor things={props.things} him={props.atDoor} does={does} cage={props.cage} stage={props.stage} u={u} />
+      <AtTheDoor things={props.things} him={props.atDoor} tips={props.held !== true} does={does} cage={props.cage} stage={props.stage} u={u} />
       <Threads things={props.things} stage={props.stage} u={u} />
       {props.door !== null && <OutAtTheGate things={props.things} door={props.door} then={props.preview?.door ?? null} cage={props.cage} u={u} />}
       {counted !== undefined && <NewBars n={props.bars.bars - counted.bars} old={counted.bars} who={counted.by} faint={props.bars.then} cage={props.cage} u={u} />}

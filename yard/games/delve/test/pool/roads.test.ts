@@ -172,9 +172,9 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
   // A4 r2 (LN449, LN456): the edges it counts by the bar's own words, never "worked".
   it("Temper on its block says the edges to its right and its tiers for each edge it counts there, under every arm", () => {
     const own = { kind: "spike" as const, ops: [{ op: "edgeTier" as const, count: "edges" as const }], spike: { grows: 0, ring: "ring" as const } };
-    expect(courseText(own, STONE, t)).toBe("Tools to its right gain a level with one tool of bluesilver or better there, 3 with two. Noise 1 when it lifts.");
+    expect(courseText(own, STONE, t)).toBe("Tools to its right gain a level with one tool of level 2 or higher there, 3 with two. Noise 1 when it lifts.");
     expect(courseText(own, STONE, { ...t, temperBar: "every" })).toContain("gain a level with one tool there, 3 with two.");
-    expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gain 2 levels with one tool of bluesilver or better there, 6 with two.");
+    expect(courseText(own, STONE, { ...t, temperPer: 2 })).toContain("gain 2 levels with one tool of level 2 or higher there, 6 with two.");
     expect(courseText(own, STONE, { ...t, temperSet: "waits" })).toContain("It lifts nothing in the turn you lay it.");
     expect(courseText(own, STONE, { ...t, temperSet: "fewer" })).toContain("In the turn you lay it, it lifts one step less.");
   });
@@ -187,7 +187,7 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
     const heap = { kind: "stands" as const, ops: [], wall: { health: size(0), mend: size(0), healthPer: { count: "oreDug" as const, per: size(1) } } };
     expect(courseText(heap, STONE, t)).toBe("Wall 5 per ore dug this fight.");
     const hurdle = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(1, 2), mend: size(1), bites: { status: "blinded" as const, stacks: size(0, 1) } } };
-    expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each turn. Blinds a foe that hits it.");
+    expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each turn. Blinds attackers.");
     const rampart = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(3), mend: size(1), guards: true as const, fall: "flat" as const } };
     expect(courseText(rampart, STONE, t)).toBe("Wall 15, +5 each turn. You gain that Guard too. Broken, it stands up again.");
     expect(courseText(crowbar.data, STONE, t)).toBe("Hit 15. What is left over hits the next foe twice as hard, and so on.");

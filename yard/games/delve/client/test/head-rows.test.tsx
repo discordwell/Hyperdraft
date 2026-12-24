@@ -249,7 +249,7 @@ describe("a foe that mends itself", () => {
         expect(line).not.toMatch(/unless|heals 0/);
         expect(line.split(i!.name).length - 1, line).toBe(1);
       }
-      expect(intentLine(b, false)).toMatch(/It heals 20\.$/);
+      expect(intentLine(b, false)).toMatch(/heals 20\.$/);
     });
   });
 });

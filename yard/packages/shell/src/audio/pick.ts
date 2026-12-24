@@ -68,6 +68,11 @@ export function bedsSoon<G extends GameShape>(audio: GameAudio<G>, page: PageKin
   return obs === null || audio.at === undefined ? [] : (audio.soon?.(page, audio.at(obs)) ?? []);
 }
 
+/** The file beds whose files are fetched from here (`GameAudio.fetches`). */
+export function bedsFetched<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): readonly string[] {
+  return audio.fetches?.(page, placeOf(audio, obs)) ?? [];
+}
+
 /** The far sound of a page now (`GameAudio.far`); null for none. */
 export function farWanted<G extends GameShape>(audio: GameAudio<G>, page: PageKind, obs: ObsOf<G> | null): SoundAsk | null {
   return audio.far?.sound(page, obs === null || audio.at === undefined ? NO_RUN : audio.at(obs), obs) ?? null;

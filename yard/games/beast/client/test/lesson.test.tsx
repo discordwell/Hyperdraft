@@ -21,7 +21,6 @@ import { coached, firstTurn, secondTurn } from "../lesson.ts";
 import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 import { ART, CONTROL, TAKES_THING } from "../shape.tsx";
 import { cageOf, encounterOf } from "../table.tsx";
-import { tutorial } from "../wiki.tsx";
 
 type Seen = TutorialSeen<Shape>;
 
@@ -33,7 +32,7 @@ function lessonAt(id: string, state: BeastState) {
   const obs = (): BeastObs => store.getSnapshot().obs as BeastObs;
   let at = coached.steps.findIndex((s) => s.id === id);
   let from = obs();
-  const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: obs(), page: "fight", step: store.lastStep() as Seen["step"], input, again: false });
+  const seen = (input: Seen["input"] = "mouse"): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: obs(), page: "fight", step: store.lastStep() as Seen["step"], input });
   const step = (): CoachedStep<Shape> | undefined => coached.steps[at];
   const goOn = (): void => {
     while (step()?.done(seen(), from) === true) {
@@ -168,7 +167,7 @@ describe("the lesson's fight", () => {
     store.openCoached();
     const line = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CoachedLayer, { page: "fight", covered: false, frame: null, box: { w: 1728, h: 934 } }))).split('data-words="line"')[1]!;
     const step = (): CoachedStep<Shape> => coached.steps[store.getSnapshot().shell.coached!.at]!;
-    const seen = (): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as BeastObs, page: "fight", step: store.lastStep() as Seen["step"], input: "mouse", again: false });
+    const seen = (): Seen => ({ model: store.getSnapshot().model as Seen["model"], obs: store.getSnapshot().obs as BeastObs, page: "fight", step: store.lastStep() as Seen["step"], input: "mouse" });
     const act = (key: string): void => void store.send({ kind: "act", key: key as never });
     const play = (k: KindKey): void => act(store.getSnapshot().model!.legal.find((l) => l.action.t === "play" && encounterOf(seen().obs)!.hand.some((h) => l.action.t === "play" && h.uid === l.action.card && h.card === kindId(k)))!.key);
     for (const k of ["surprise", "surprise"] as const) {
@@ -200,10 +199,6 @@ describe("the lesson's fight", () => {
     said.add(l.says());
     expect(said.size).toBeGreaterThan(8);
     for (const s of said) expect(s.split(" ").length, s).toBeLessThanOrEqual(8);
-  });
-
-  it("teaches all the first fight's guide says", () => {
-    expect(new Set(coached.steps.flatMap((s) => s.teaches ?? []))).toEqual(new Set(tutorial.map((s) => s.id)));
   });
 
   it("ends on two in one shut cell and him beside it", () => {

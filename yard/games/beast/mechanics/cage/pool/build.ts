@@ -31,7 +31,7 @@ export const BUILD_KINDS = {
   // after your five." It drew 5 at two cells; it draws 3 for the same 15 bars, and pays for every other draw of the turn.
   check_locks: { name: "Check the Locks", ...route, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("drawByCells", 1), c("barsByDrew", 3)), upgraded: face(0, c("drawByCells", 1), c("barsByDrawn", 5)) },
   // Synthesis 5.8 (d2 384): rare to uncommon, the Build's keeper for the fight. Its copies stack (B5) in ops/build.ts.
-  scaffolding: { name: "Scaffolding", ...route, role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(0, c("scaffold"), c("bars", 4)), upgraded: face(0, c("scaffold"), c("scaffoldMore", 4), c("bars", 4)) },
+  scaffolding: { name: "Scaffolding", ...route, role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(0, c("scaffold"), c("bars", 4)), upgraded: face(0, c("scaffold"), c("bars", 10)) },
   // The keeper for a turn (d2 379; takes d1 Spare Parts 205); its better face keeps half of what the door did need too.
   measure: { name: "Measure Twice", ...route, role: "maker", aimed: false, rarity: "common", base: face(0, c("bars", 5), c("spareTurn")), upgraded: face(0, c("bars", 5), c("spareHalf", 50)) },
   // A held door this turn at a bar's price of 1 (d2 387; takes d1 Lean on It's re-face 197), or 1 for every two.
@@ -44,8 +44,9 @@ export const BUILD_KINDS = {
   carry_set: { name: "Carry the Set", ...route, role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("bars", 7), c("blockToBars", 50)), upgraded: face(1, c("bars", 7), c("blockToBars", 100)) },
   // 2026-12-22 (the cards round): two big things in one cage are easier than one. It took every bar down for one thing's
   // Fright, which nobody played: the bars were holding. Its own 6 bars are for the cage with one thing in it or none, where
-  // nobody fights: the strongest test player took it once in 87 offers without them.
-  cage_match: { name: "Cage Match", ...route, role: "converter", aimed: false, rarity: "rare", base: face(0, c("bars", 6), c("brawl")), upgraded: face(0, c("bars", 6), c("brawlOn")) },
+  // nobody fights: the strongest test player took it once in 87 offers without them. As asked, 2026-12-24: each loses the
+  // smaller push, and none of it is Block.
+  cage_match: { name: "Cage Match", ...route, role: "converter", aimed: false, rarity: "rare", base: face(0, c("bars", 6), c("brawl")), upgraded: face(0, c("bars", 9), c("brawl")) },
   // Every bars card puts up half again, twice as many at its better face (d1 208; takes Rebar d1 426 and Paper Walls cx 309); the fixer's F2 floor after it.
   deluxe_cage: { name: "Deluxe Cage", ...route, role: "multiplier", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("barsUp", 50), c("bars", 4)), upgraded: face(0, c("barsUp", 100), c("bars", 4)) },
 } as const satisfies Record<string, Kind>;

@@ -209,28 +209,28 @@ type Drawn = { readonly walls: readonly Rect[]; readonly blocks: readonly Rect[]
  * layout's. Measured, so a row of any kind added later is kept clear of too.
  */
 function measured(): Drawn {
-  const none: Drawn = { walls: [], blocks: [] };
-  if (typeof document === "undefined") return none;
-  const app = document.querySelector<HTMLElement>("[data-region=app]");
-  if (app === null) return none;
-  const a = app.getBoundingClientRect();
-  const k = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
-  const rect = (rs: readonly DOMRect[]): Rect => {
-    const x0 = Math.min(...rs.map((r) => r.left));
-    const y0 = Math.min(...rs.map((r) => r.top));
-    return { x: (x0 - a.left) / k, y: (y0 - a.top) / k, w: (Math.max(...rs.map((r) => r.right)) - x0) / k, h: (Math.max(...rs.map((r) => r.bottom)) - y0) / k };
-  };
   // The guided cellar's panel too: it stands in the left margin, where the first case's speaker does (screen fix 3: it
   // covered Bridget's opening line).
   // The cards in play too, which stand under the band at the left where a voice speaks (voicePlace),
   // and the odd rule's slip under the band and the sign it folds into (Says.tsx), with what it is read beside: the
   // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx).
-  const walls = [...document.querySelectorAll("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *")].map((e) => rect([e.getBoundingClientRect()]));
-  const rows = [...new Set(document.querySelectorAll(ROWS))].flatMap((e) => {
-    const rs = [e, ...e.querySelectorAll("*")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
-    return rs.length === 0 ? [] : [rect(rs)];
+  const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *");
+  return { walls, blocks: drawnAt(ROWS, true) };
+}
+
+/** Where the page draws everything the selector finds, in design pixels; `whole`: each with whatever stands out of it. */
+export function drawnAt(selector: string, whole = false): Rect[] {
+  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-region=app]");
+  if (app === null) return [];
+  const a = app.getBoundingClientRect();
+  const k = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
+  return [...new Set(document.querySelectorAll(selector))].flatMap((e) => {
+    const rs = [e, ...(whole ? e.querySelectorAll("*") : [])].map((x) => x.getBoundingClientRect()).filter((r) => !whole || (r.width > 0 && r.height > 0));
+    if (rs.length === 0) return [];
+    const x0 = Math.min(...rs.map((r) => r.left));
+    const y0 = Math.min(...rs.map((r) => r.top));
+    return [{ x: (x0 - a.left) / k, y: (y0 - a.top) / k, w: (Math.max(...rs.map((r) => r.right)) - x0) / k, h: (Math.max(...rs.map((r) => r.bottom)) - y0) / k }];
   });
-  return { walls, blocks: rows };
 }
 
 /** Every chip row the stage draws: an enemy's, an arrival's, the tell's and the room's. */

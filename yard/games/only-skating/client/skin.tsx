@@ -24,7 +24,7 @@ import gothic from "./fonts/league-gothic-400.woff2";
 import { SHEET } from "./sheet.ts";
 import { CardSigns } from "./signs.tsx";
 import { DISPLAY, PALETTE, RULE } from "./skin/inks.ts";
-import { SIGN_RED } from "./skin/palette.ts";
+import { THEIRS } from "./skin/palette.ts";
 
 export { PALETTE };
 
@@ -33,58 +33,26 @@ export type InkName = keyof typeof PALETTE;
 /** Each kind's one ink (LN617). */
 export const KIND_INK: Readonly<Record<Kind, string>> = { flip: PALETTE.flip, spin: PALETTE.spin, grind: PALETTE.grind, hands: PALETTE.hands };
 
-/**
- * The inks a stand-in figure, picture or page is drawn in (standins.tsx), by the role names its drawings use: a dark
- * silhouette in the look's inks (packet section 5: a figure's shadow side falls near black, its cloth keeps a dark dye)
- * with a thin rose rim along its back edge (`rim`) and a dim cold fill on its face. `paper` is a face's and a hand's
- * dim skin, `key` the near-black line round every shape, the parties' cloth their own dark dye; rose and violet keep
- * their roles (light, the gods). The packet's glance table gives each party's prop.
- */
+/** The inks a stand-in is drawn in (standins.tsx), by the names its drawings use: the places' dark stone, iron and sky, and `key`, the near-black line round every shape. */
 export const FIGURE_INKS = {
-  // the light side of skin and bone, dim and cold
   paper: "#9a9587",
   paper2: "#7c7a72",
-  paper3: "#5e5f60",
   // the line round every shape, and the deeper shade
   key: "#0e1016",
   keyDeep: "#080a0e",
   pencil: "#3e4250",
-  // the war's light, on a rim, a ring of light and a lamp alone
-  rose: "#ff8fbe",
-  roseDeep: "#8e3a62",
-  roseLight: "#ffbbd9",
-  // her pen line on a page (her verdigris, bright), and the cold white of a lit blade's core and a searchlight
-  pen: "#7cdcbc",
-  ice: "#f5ffff",
-  // bone-white chalk: the only lettering in a picture (720 on the pool's wall, DON'T over a blot)
+  // bone-white chalk: the only lettering in a picture (DON'T over a blot)
   chalk: "#dcd5b6",
   // the gods'
   uv: "#b476ff",
-  uvLight: "#ceacff",
-  // the zine's page: soot-dark, water-stained, burnt at its edges (packet section 7)
-  page: "#23252b",
-  page2: "#1b1c21",
-  stain: "#2f2b2c",
-  burn: "#0b0a0c",
-  // the places' dark stone, iron and sky
+  // stone, iron and sky
   cobalt: "#2b3448",
-  cobaltLight: "#434d61",
   haze: "#55607a",
   azure: "#384452",
-  azureLight: "#606379",
   verdigris: "#376760",
-  verdigrisDeep: "#2a4741",
   lemon: "#c4a564",
-  // the parties' dyes, dark
-  acid: "#556f3a",
-  acidDeep: "#36432f",
   cyan: "#2e5754",
   plum: "#3a3448",
-  plumDeep: "#2a2634",
-  olive: "#57594c",
-  oliveDeep: "#3f4239",
-  silver: "#77899c",
-  silverDeep: "#505862",
   slate: "#434d61",
   concrete: "#606379",
   concrete2: "#474c5a",
@@ -107,6 +75,8 @@ export const vigil: Skin = {
   sheet: SHEET,
   // The kinds of trick a card lays on the line, by their signs, and the points it adds.
   card: { pinned: (pinned, h) => <CardSigns pinned={pinned} h={h} /> },
+  // The owner's sheet, 2026-12-24: "It never lies on what it explains. No line about right-click."
+  tips: { sayHold: false, cardWord: "beside" },
   tokens: {
     ink: PALETTE.ink,
     // The words on the page are bone on its dark; a light thing's words are its dark.
@@ -130,7 +100,7 @@ export const vigil: Skin = {
       frame: PALETTE.line,
       trough: PALETTE.trough,
       back: PALETTE.ink,
-      health: { hero: PALETTE.verdigrisDeep, enemy: SIGN_RED, boss: SIGN_RED },
+      health: { hero: PALETTE.verdigrisDeep, enemy: THEIRS, boss: THEIRS },
     },
     // A card is slate in a worn frame; its rarity is a shape set in the frame and its ink (pearl, verdigris, brass).
     card: {

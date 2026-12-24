@@ -4,9 +4,11 @@
 
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
+import type { Entries } from "../../wiki/src/entries.ts";
+import { allEntries } from "../../wiki/src/entries.ts";
 import type { AskFile } from "../../wiki/src/registry.ts";
 import { writeShellAsk } from "../bin/build.ts";
 import { loadClientWith, shellGameIds } from "../node/load.ts";
@@ -49,7 +51,10 @@ describe("a mark on a game's pages", () => {
       return things[kind] === undefined || thing in things[kind];
     };
     const { marks, drawn } = other.marksOf(client, 40);
-    const held = new Set([...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id));
+    // A game with the frame every game's wiki has is filled from the entries, where an event and a stop have pages too, and a
+    // page that another entry tells now leads there.
+    const entries = client.wiki?.frame === undefined ? null : (JSON.parse(readFileSync(join(dirname(at), "entries.json"), "utf8")) as Entries);
+    const held = new Set<string>(entries === null ? [...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id) : [...allEntries(entries).map(({ to }) => to), ...Object.keys(entries.moved)]);
     expect(drawn).toBeGreaterThan(50);
     expect(marks.length).toBeGreaterThan(15);
     expect(lost(marks, held, inPack)).toEqual([]);

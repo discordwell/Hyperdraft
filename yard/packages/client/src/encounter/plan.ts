@@ -13,22 +13,24 @@ import type { CardSymbol, EncounterView, EndTurnPlan, IntentView, Json, PartView
 import { STATUSES, coming } from "@yard/core";
 import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
+import { cardName } from "../shared/ui/card/words.ts";
 import { stepsOf } from "./beats.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
 export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
 
 /**
- * The move an actor's chips draw. With a spend staged, only one that lands: none for an actor gone first or a case
- * that closes first (the task of 2026-12-04: "a closing spend clears every chip that will not land"). With nothing
- * staged, rule 155's view: an action that would do nothing shows its glyph dashed with 0 and why. One just in (rule 54)
+ * The move an actor's chips draw. One that comes to nothing, the actor gone first or the case closed first, is drawn as
+ * the pause (chips.ts `pause`), the same with a spend staged and without (2026-12-24; before, a staged spend cleared its
+ * chips, the task of 2026-12-04); of one who is not here yet nothing is drawn then. One just in (rule 54)
  * lands nothing in the coming enemy turn: while he stands to act in the turn after, staged or not, his move is that
  * turn's, drawn behind the just-in mark (ChipRow), so an arrival a spend brings in walks in with it.
  */
 export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
   if (a.intent === null) return null;
   if (a.justIn && a.intent.nothing === null) return a.intent;
-  return sp.staged && !a.acts ? null : a.intent;
+  if (!sp.staged || a.acts) return a.intent;
+  return a.arrival !== null ? null : a.intent.nothing !== null || a.intent.hesitate ? a.intent : { ...a.intent, nothing: sp.plan.closes ? "closes" : "falls" };
 }
 
 /** Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes him Hesitate. */
@@ -122,7 +124,7 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
       return `${actorName(a, enc, enemyName)}: ${sum === a.hits && hits.length > 0 ? and(hits) : a.hits}`;
     });
   // The cards still in your hand that go off as the turn ends.
-  for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.find((c) => c.uid === h.card)?.name ?? "A card in your hand"}: ${h.hits}`);
+  for (const h of plan.fromHand ?? []) sources.push(`${enc.hand.filter((c) => c.uid === h.card).map(cardName)[0] ?? "A card in your hand"}: ${h.hits}`);
   if (plan.early !== undefined) sources.unshift(`As your turn ends: ${plan.early.total}`);
   // Everybody swings, and then the two of you change places: the swings first, and what you get after them.
   const swap = plan.trade;
@@ -167,7 +169,7 @@ function onYou(plan: EndTurnPlan): { readonly statuses: readonly string[]; reado
 function hand(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[]): { readonly discards: readonly string[]; readonly keeps: readonly string[] } {
   if (plan.closes) return { discards: [], keeps: [] };
   const rest = enc.hand.filter((h) => !staged.includes(h.uid));
-  return { discards: rest.filter((h) => !plan.kept.includes(h.uid)).map((h) => h.name), keeps: rest.filter((h) => plan.kept.includes(h.uid)).map((h) => h.name) };
+  return { discards: rest.filter((h) => !plan.kept.includes(h.uid)).map(cardName), keeps: rest.filter((h) => plan.kept.includes(h.uid)).map(cardName) };
 }
 
 /** Symbols that go on no step, in words: "lens, lens and 1 wild". */

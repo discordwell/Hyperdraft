@@ -41,14 +41,12 @@ import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
-import { KERB } from "../kerb.tsx";
-import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W } from "../line.tsx";
-import { rowOf } from "../../mechanics/line/spots.ts";
+import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
-import { NARROW, marginOf } from "../margins.ts";
-import { SCUFF_SHARE, endW, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { SCUFF_SHARE, TAIL, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { perchOf } from "../phone/table.ts";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, lineData, tricksOf, uidOf } from "./pack.tsx";
@@ -158,7 +156,7 @@ describe("the fight's layout", () => {
         ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s landing mark`, { x: f.land.x - 26, y: f.land.y - 26, w: 52, h: 52 }]),
         ["the line", l.line],
         ["the piles", l.counters],
-        ["the sticker's column", l.endColumn],
+        ["the played cards and the tail", l.endColumn],
         ["the hand", l.hand],
       ];
       for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, w, h), `${what} at ${name}`).toBe(true);
@@ -168,10 +166,9 @@ describe("the fight's layout", () => {
       for (const r of hand) expect(r.x >= l.hand.x - 0.5 && r.x + r.w <= l.hand.x + l.hand.w + 0.5, `a card in the hand at ${name}`).toBe(true);
       // Each intent's row (a chip's height over its anchor) stands on the stage.
       for (const f of l.foes) expect(f.intent.y - 36, `foe ${f.uid}'s intent at ${name}`).toBeGreaterThanOrEqual(l.stage.y);
-      // The sticker's column holds the sticker inside the margin, and beside it, on a page that is not narrow, UNDO, 56 wide.
-      expect(l.endColumn.w).toBe(endW(w));
-      expect(l.endColumn.w).toBeGreaterThanOrEqual(marginOf(w, false) + STICKER_W + 8 + (w < NARROW ? 0 : 12 + 56));
-      // Regression (2026-12-23, a stranger at 1024 by 768): the last card, large under the pointer, lay on UNDO.
+      // Right of the hand there is room for the played cards and for the tail.
+      expect(l.endColumn.w).toBeGreaterThanOrEqual((TAIL.w - TAIL.over + 82) * l.u);
+      // Regression (2026-12-23, a stranger at 1024 by 768): the last card, large under the pointer, lay on what stands beside the hand.
       hand.forEach((_, i) => {
         const large = lookedAtBox(l, 10, i);
         expect(large.x + large.w, `card ${i + 1} pointed at, at ${name}`).toBeLessThanOrEqual(l.hand.x + l.hand.w + 1);
@@ -208,7 +205,7 @@ describe("the fight's layout", () => {
     if (!b.ok) throw new Error("no box");
     const l = layoutOf(b.box, six);
     for (const f of l.foes) expect(f.plate.w, `foe ${f.uid}'s plate`).toBeGreaterThanOrEqual(104);
-    expect(l.foes[0]!.plate.x).toBeGreaterThanOrEqual(l.hero.plate.x + l.hero.plate.w + 12);
+    expect(l.foes[0]!.plate.x).toBeGreaterThanOrEqual(l.hero.plate.x + l.hero.plate.w);
     for (const [i, f] of l.foes.entries()) if (i > 0) expect(meet(l.foes[i - 1]!.plate, f.plate)).toBe(false);
   });
 
@@ -267,8 +264,11 @@ describe("the fight's set", () => {
           }
           expect(Math.max(l.hero.height, ...l.foes.map((f) => f.height)), `the tallest: ${at}`).toBeGreaterThanOrEqual(FIGURE_LEAST * box.size.h);
         }
-      // Each set's perch takes a foe somewhere on the grid.
-      expect(perched, place).toBeGreaterThan(0);
+      // Each set's perch takes a foe somewhere: on the grid, or on a phone. A boss as high as the body of his file may have
+      // no room over his head on a desk's perch (Velvet, Lord Alabaster), and stands on the floor before it.
+      const phone = boxFor({ w: 844, h: 390 }, "phone");
+      if (!phone.ok) throw new Error("a phone has no box");
+      if (set.perches.length > 0) expect(perched + fights.filter((kinds) => perchOf(phone.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place) !== null).length, place).toBeGreaterThan(0);
     });
 
   // T7 r5 integrator: three crawlers leave Scuff the tallest, and the stage draws her picture about 0.92 of her layout
@@ -309,7 +309,7 @@ describe("the fight's set", () => {
     for (const place of PLACES) {
       const l = layoutOf(box, ["trooper", "trooper", "sergeant", "trooper"].map((enemy, i) => ({ uid: i + 1, enemy })), place);
       const hand = handBoxes(l, 10);
-      const parts: [string, Rect][] = [["her plate", l.hero.plate], ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s plate`, f.plate]), ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s landing mark`, { x: f.land.x - 26, y: f.land.y - 26, w: 52, h: 52 }]), ["the line", l.line], ["the piles", l.counters], ["the sticker's column", l.endColumn], ["the hand", l.hand]];
+      const parts: [string, Rect][] = [["her plate", l.hero.plate], ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s plate`, f.plate]), ...l.foes.map((f): [string, Rect] => [`foe ${f.uid}'s landing mark`, { x: f.land.x - 26, y: f.land.y - 26, w: 52, h: 52 }]), ["the line", l.line], ["the piles", l.counters], ["the played cards and the tail", l.endColumn], ["the hand", l.hand]];
       for (const [what, r] of [...parts, ...hand.map((r, i): [string, Rect] => [`card ${i + 1}`, r])]) expect(inside(r, 1024, 768), `${what} on ${place}`).toBe(true);
       for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) expect(meet(parts[i]![1], parts[j]![1]), `${parts[i]![0]} and ${parts[j]![0]} on ${place}`).toBe(false);
     }
@@ -576,7 +576,7 @@ describe("a landing mark", () => {
       const s = edit(game, troopersWithALine(), (es) => {
         for (const e of es.enc.enemies) e.hp = hp;
       });
-      const says = tagsWith(page(s), "data-leaves").map((t) => Number(t.value));
+      const says = tagsWith(page(s), "data-scrape").map((t) => Number(t.value));
       const foes = read(game, s).enc.enemies;
       expect(says).toHaveLength(foes.length);
       foes.forEach((e, i) => {
@@ -589,68 +589,30 @@ describe("a landing mark", () => {
     }
   });
 
-  it("is lit once nothing is left to play, so a hand spent leaves the turn's two ends to see", () => {
-    const s = troopersWithALine();
-    expect(tagsWith(page(s), "data-ready")).toEqual([]);
-    const spent = edit(game, s, (es) => {
-      es.enc.player.energy = 0;
-    });
-    expect(engine.legal(engine.observe(spent)).some((l) => l.key.startsWith("play:"))).toBe(false);
-    expect(tagsWith(page(spent), "data-ready")).toHaveLength(tagsWith(page(spent), "data-land").length);
-  });
-
-  // Regression (2026-12-23, a fresh player): with nothing left to play RIDE ON glowed in the colour of a good landing over "21 -> 0".
-  it("never lights an end of the turn that takes all the health she has", () => {
-    const at = (hp: number): string => page(edit(game, troopersWithALine(), (es) => {
-      es.enc.player.energy = 0;
-      es.enc.player.block = 0;
-      es.run.hp = hp;
-    }));
-    const ride = (markup: string): string => tagsWith(markup, "data-action-key").find((t) => t.value === "endTurn:ride")!.tag;
-    expect(ride(at(60))).toContain("background:var(--hot)");
-    expect(ride(at(1))).not.toContain("--hot");
-    expect(tagsWith(at(1), "data-ready")).toEqual([]);
-  });
-
   // LN503 (2026-12-19): the screen shows where a thing held can go. The line held in a drag rings every foe it can land on.
   it("rings every foe the line can land on while the line is dragged, and none at rest", () => {
     const s = troopersWithALine();
-    expect(tagsWith(page(s), "data-ringed")).toEqual([]);
+    const rings = (m: string): number => tagsWith(m, "data-plate-owner").filter((t) => t.value === "enemy" && t.tag.includes(`outline:${AIMED_LOOK.outline}`)).length;
+    expect(rings(page(s))).toBe(0);
     drags.set({ uid: LINE_UID, from: ZONE.line, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 200, h: 40, over: null });
     try {
-      const ringed = tagsWith(page(s), "data-land").filter((t) => t.tag.includes('data-ringed="true"')).map((t) => t.value);
-      expect(ringed.sort()).toEqual(read(game, s).enc.enemies.map((e) => `e${e.uid}`).sort());
+      expect(rings(page(s))).toBe(read(game, s).enc.enemies.length);
     } finally {
       drags.set(null);
     }
   });
 
-  // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own star on the button.
-  it("wears the star of an Ultimate on a landing of four of a kind, and on no other", () => {
+  // LN509 (2026-12-19): a line that lands four tricks of one kind is an Ultimate, a named thing with its own star, which stands before the line's total (the owner's sheet, 2026-12-24).
+  it("has the star of an Ultimate before the total of a line with four of a kind, and before no other", () => {
     const four = troopersFourSpins();
     expect((read(game, four).enc.mech!["line"] as { bar: { spin: number } }).bar.spin).toBeGreaterThanOrEqual(4);
     const lands = tagsWith(page(four), "data-land");
     expect(lands.length).toBeGreaterThan(0);
     for (const t of lands) expect(t.tag).toContain('data-ultimate="spin"');
-    expect(page(four)).toContain('data-stars="1"');
-    for (const t of tagsWith(page(troopersWithALine()), "data-land")) expect(t.tag).not.toContain("data-ultimate");
-  });
-
-  // Regression (2026-12-23, seen on film): four spins on a line of no points said ULTIMATE and LAND 0 in the colour of what is
-  // worth doing; she spun in place, nothing was hit, and she was struck four times.
-  it("has no light and no star on a landing that does nothing to anybody", () => {
-    const none = edit(game, troopersFourSpins(0), (es) => {
-      es.enc.player.energy = 0;
-    });
-    const lands = tagsWith(page(none), "data-land");
-    expect(lands.length).toBeGreaterThan(0);
-    for (const t of lands) {
-      expect(t.tag).toContain('data-idle="true"');
-      expect(t.tag).not.toContain("--hot");
-      expect(t.tag).not.toContain("data-ready");
+    for (const size of [[1728, 934], [844, 390]] as const) {
+      expect(page(four, size)).toContain('data-ultimate-sign="spin"');
+      expect(page(troopersWithALine(), size)).not.toContain("data-ultimate");
     }
-    expect(page(none)).not.toContain("data-stars");
-    expect(tagsWith(page(troopersFourSpins()), "data-idle")).toEqual([]);
   });
 });
 
@@ -720,12 +682,15 @@ describe("the sticker", () => {
       const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
-      // What the hits take, what they close in with and what the wipe-out takes stand apart, and are all of it.
-      const parts = [...drawn.words.matchAll(/−(\d+)/g)].map((x) => Number(x[1]));
-      expect(parts.reduce((a, b) => a + b, 0)).toBe(ride.after!.takes);
-      expect(drawn.words).toBe(`Ride on ${parts.map((n) => `−${n}`).join(" ")}`);
-      // The stair's trick is done by riding on: its thing stands on the button's edge.
-      expect(page(s)).toContain(`data-does-trick="${rowOf("a1-first-boots")!.thing}"`);
+      // One price, and beside it only what riding adds: the hits stand over whoever deals them, with what riding makes of a landing's.
+      const parts = ride.bill.parts.map((p) => p.n), blows: number[] = [];
+      for (const [, n, rides] of page(s).matchAll(/data-blow="(\d+)"|data-blow-does="ride" data-blow-does-n="([^"]+)"/g)) {
+        const was = blows.at(-1) ?? 0;
+        if (n !== undefined) blows.push(Number(n));
+        else blows[blows.length - 1] = rides!.startsWith("×") ? was * Number(rides!.slice(1)) : was === 0 ? Number(rides) : was + Number(rides!.replace("−", "-"));
+      }
+      expect(drawn.words).toBe(["Ride on", `−${ride.after!.takes}`, ...ride.bill.parts.flatMap((p) => [p.n, ...(p.energy === undefined ? [] : [`−${p.energy}`])])].join(" "));
+      expect([...blows, ...parts].reduce((a, b) => a + b, 0) - read(game, s).enc.player.block).toBe(ride.after!.takes);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);

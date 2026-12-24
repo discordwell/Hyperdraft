@@ -13,7 +13,7 @@ import type { Lives, Raster } from "../skin/voxels.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ROWS } from "../skin/digs.ts";
 import { stallLayout } from "../stall.tsx";
-import { BAR } from "../views.tsx";
+import { overBelt } from "../frame/room.ts";
 
 const seconds = (n: number) => Math.round((n * 1000) / STEP);
 
@@ -108,10 +108,13 @@ describe("what stirs at the stall", () => {
   it.each([[1728, 934], [1440, 900], [1280, 720], [1024, 768], [2560, 1080]] as const)("at %i by %i the dog and what hangs are clear of the crusher, of Leave and of each other's hooks", (w, h) => {
     const box = boxFor({ w, h }, "desk", true);
     if (!box.ok) throw new Error("no box");
-    const l = stallLayout(box.box.size, { first: 4, own: 2, keepsakes: 3 }), { hooks, lies } = underCart(l.cart), cell = (box.box.size.h - BAR) / ROWS;
-    expect(lies).not.toBeNull();
-    expect((lies!.x + MINDER.w) * cell).toBeLessThanOrEqual(l.crusher.x);
-    expect(lies!.x * cell).toBeGreaterThan(l.leave.x + 100);
+    const l = stallLayout(box.box.size, { first: 4, own: 2, keepsakes: 3 }), { hooks, lies } = underCart(l.cart), cell = overBelt(box.box.size, "desk").h / ROWS;
+    // In the narrowest window her plate and Leave have the ground he lay on.
+    expect(lies === null).toBe(w === 1024);
+    if (lies !== null) {
+      expect((lies.x + MINDER.w) * cell).toBeLessThanOrEqual(l.crusher.x);
+      expect(lies.x * cell).toBeGreaterThan(l.leave.x + 100);
+    }
     for (const [i, a] of hooks.entries()) {
       expect(a.y - HUNG.h).toBeGreaterThanOrEqual(l.cart.ground);
       for (const b of hooks.slice(i + 1)) expect(b.x - a.x).toBeGreaterThanOrEqual(HUNG.room);

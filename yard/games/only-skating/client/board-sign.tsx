@@ -5,9 +5,7 @@
 // Hold It does not take yet, or that no landing reaches him, where a foe's landing stands. Every word and number is the line's view.
 
 import type { CSSProperties, ReactNode } from "react";
-import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST } from "../mechanics/line/boards.ts";
 import { PLAY_FIRST } from "../mechanics/line/payload.ts";
@@ -64,39 +62,16 @@ export function BoardSign(props: { readonly line: LineView; readonly style: CSSP
 }
 
 /** Why nothing can be landed on this one of them now, or null where something can, or could with a card in the line. */
-type NoLand = { readonly signs: readonly { readonly glyph: GlyphName; readonly n?: number }[]; readonly title: string; readonly line: string };
+export type NoLand = { readonly signs: readonly { readonly glyph: GlyphName; readonly n?: number }[]; readonly title: string; readonly line: string };
 
 /**
- * What stands under his health in place of a landing (`LineView.unreached`, `LineView.notYet`): the rope for whoever no
- * landing reaches this turn, the sign that stands over him for it, with the kind of trick that would reach him or how
+ * What stands under his health in place of a landing (`LineView.unreached`, `LineView.notYet`): the man behind a wall for
+ * whoever no landing reaches this turn, the sign that stands over him for it, with the kind of trick that would reach him or how
  * many more tricks would; the ride the board wants first; and an empty landing where the line has yet to get a card.
  */
 export function noLanding(line: Pick<LineView, "unreached" | "notYet">, foe: number): NoLand | null {
   const why = line.unreached.find((x) => x.foe === foe);
-  if (why !== undefined) return { signs: [{ glyph: "roped" }, ...(why.kind === undefined ? [] : [{ glyph: kindGlyph(why.kind) }]), ...(why.n === undefined ? [] : [{ glyph: "trick" as const, n: why.n }])], title: why.name, line: why.says };
+  if (why !== undefined) return { signs: [{ glyph: "unreached" }, ...(why.kind === undefined ? [] : [{ glyph: kindGlyph(why.kind) }]), ...(why.n === undefined ? [] : [{ glyph: "trick" as const, n: why.n }])], title: why.name, line: why.says };
   if (line.notYet === null) return null;
   return line.notYet === RIDE_FIRST ? { signs: [{ glyph: "no-land" }, { glyph: "ride", n: 1 }], title: RIDE_FIRST, line: "This board takes no landing before that." } : { signs: [{ glyph: "land" }], title: line.notYet, line: line.notYet === PLAY_FIRST ? "What stayed in your line doesn't land by itself." : "" };
-}
-
-/** That, drawn. `hp`: it lies over his health on a phone, so it says that itself. */
-export function NoLanding(props: { readonly why: NoLand; readonly rect: Rect; readonly phone?: boolean; readonly hp?: number | undefined }) {
-  const p = props.phone === true, { signs, title, line } = props.why;
-  const size = p ? 17 : 26;
-  const tip = useTip({ title, line }, { focusable: false });
-  return (
-    <div {...tip} data-no-landing={signs[0]!.glyph} role="img" aria-label={`${title}. ${line}`.trim()} className="display" style={{ ...at(props.rect), ...LINE_LOOK, boxSizing: "border-box", display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", justifyContent: "center", gap: p ? "1px 5px" : "2px 10px", borderRadius: 10, borderStyle: "dashed", opacity: 0.85, fontSize: p ? 13 : 20, lineHeight: 1, zIndex: "var(--z-live)" }}>
-      {props.hp !== undefined && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          <Glyph name="health" size={11} />
-          {props.hp}
-        </span>
-      )}
-      {signs.map((s) => (
-        <span key={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...(s.glyph === "land" ? { opacity: 0.5 } : {}) }}>
-          <Glyph name={s.glyph} size={size} />
-          {s.n}
-        </span>
-      ))}
-    </div>
-  );
 }

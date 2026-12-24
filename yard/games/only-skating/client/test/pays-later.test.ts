@@ -27,11 +27,11 @@ function pages(s: GameState, keys: readonly string[]): { readonly state: GameSta
 }
 
 // Regression (2026-12-23, a fresh player): the trick a run was proudest of was never seen to pay at all.
-it("says what the Pressed Men pay at the Pay Wagon on the page the fight pays, and on the pages after it", () => {
+it("says what the Pressed Men pay at the gate on the page the fight pays, and on the pages after it", () => {
   const open = unhurt(fightOf(game, fight("a1-sacks"), STARTER, { act: 1, hp: 60 } as never));
   const him = read(game, open).enc.enemies.find((e) => String(e.enemy) === "sergeant")!;
   const won = pages(lineFor(open, him.hp), [`endTurn:land:${him.uid as number}`]);
-  expect(won.place).toMatchObject({ place: "Pressed Men", pays: [{ pays: "here", says: "2 plates off the Pay Wagon", later: true }], here: null });
+  expect(won.place).toMatchObject({ place: "Pressed Men", pays: [{ pays: "here", says: "160 health off whoever waits at the gate", later: true }], here: null });
   const on = { before: seen(won.state), after: seen(won.state), shown: [] as never };
   expect(placeOf(on, won)?.pays, "the next page it pays").toEqual(won.place!.pays);
   expect(placeOf({ ...on, after: seen(open) }, won), "the fight after").toBeNull();

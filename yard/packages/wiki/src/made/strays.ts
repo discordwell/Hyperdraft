@@ -21,15 +21,44 @@ export function straysOf({ own, draws }: Pick<EntriesFrom, "own" | "draws">, e: 
   const there = new Set<string>(allEntries(e).map((x) => x.to));
   const words = (ids: readonly string[]): Address[] => ids.map((id) => `t:${id}` as const);
   const said: Readonly<Record<string, readonly string[]>> = {
-    plain: words(Object.keys(own.plain ?? {})), first: words(own.first ?? []), wordSigns: words(Object.keys(own.wordSigns ?? {})), wordGroups: words((own.wordGroups ?? []).flatMap((g) => g.words)),
-    foes: Object.keys(own.foes ?? {}).map((id) => `e:${id}`), looks: Object.keys(own.looks ?? {}), asks: Object.keys(own.asks ?? {}), beside: Object.keys(own.beside ?? {}), everyday: own.everyday ?? [],
+    plain: words(Object.keys(own.plain ?? {})), called: words(Object.keys(own.called ?? {})), first: words(own.first ?? []), wordSigns: words(Object.keys(own.wordSigns ?? {})), wordGroups: words((own.wordGroups ?? []).flatMap((g) => g.words)),
+    foes: Object.keys(own.foes ?? {}).map((id) => `e:${id}`), looks: Object.keys(own.looks ?? {}), asks: Object.keys(own.asks ?? {}), beside: Object.keys(own.beside ?? {}), once: Object.keys(own.once ?? {}), everyday: own.everyday ?? [],
+    shows: [...words(Object.keys(own.shows ?? {})), ...Object.values(own.shows ?? {})],
     questionsOn: Object.values(own.questionsOn ?? {}).flatMap((to) => to ?? []),
   };
-  const pics = [...picsOf(e)].filter((p) => (/^[a-z]:/.test(p) ? !there.has(p) : draws?.(p) === false));
+  // A game's table of pictures may also refuse a key it does not know.
+  const drawn = (p: Pic): boolean => {
+    try {
+      return draws?.(p) !== false;
+    } catch {
+      return false;
+    }
+  };
+  const pics = [...picsOf(e)].filter((p) => !(/^[a-z]:/.test(p) ? there.has(p) : drawn(p)));
   const fights = new Set(e.fights.map((f) => f.id));
   return [
     ...pics.map((to) => `a picture is asked for that is not there: ${to}`),
     ...Object.entries(said).flatMap(([where, all]) => all.filter((to) => !there.has(to)).map((to) => `${where} speaks of ${to}, which is not there`)),
     ...Object.entries({ where: own.where, toldIn: own.toldIn }).flatMap(([where, of]) => Object.keys(of ?? {}).filter((id) => !fights.has(id)).map((id) => `${where} speaks of the fight ${id}, which is not there`)),
   ];
+}
+
+/**
+ * Every text that still says what something was called until lately (`OwnEntries.once`): a name written out by hand, where a
+ * link by its id would have followed. Apart from the strays, for an old name may be a word of every day.
+ */
+export function stillSaid({ once = {} }: Pick<EntriesFrom["own"], "once">, e: Entries): readonly string[] {
+  const now = new Map<string, string>(allEntries(e).map((x) => [x.to, x.it.name]));
+  const names = new Set(now.values());
+  const old = Object.entries(once).filter(([, name]) => !names.has(name!)).map(([to, name]) => ({
+    to, name, at: new RegExp(`(^|[^\\p{L}])${name!.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})`, "u"),
+  }));
+  const out: string[] = [];
+  const read = (x: unknown, where: string): void => {
+    if (typeof x === "string") for (const o of old) if (o.at.test(x)) out.push(`${where} still says ${o.name}, which is now called ${now.get(o.to)}`);
+    if (typeof x !== "object" || x === null) return;
+    for (const [k, v] of Object.entries(x)) if (k !== "looks") read(v, Array.isArray(x) ? `${where} ${(v as { readonly id?: string } | null)?.id ?? k}` : where === "" ? k : `${where}.${k}`);
+  };
+  read(e, "");
+  return out;
 }

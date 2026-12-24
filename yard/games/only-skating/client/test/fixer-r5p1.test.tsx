@@ -28,7 +28,7 @@ import { ENDING_TAG } from "../facts.tsx";
 import { Fight, figureRect, playsOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
-import { LandMark, chipsIn, moreChipW } from "../line.tsx";
+import { chipsIn, moreChipW } from "../line.tsx";
 import type { Shape } from "../shape.tsx";
 import { TERM, ZONE, mechOf, pageObs, stopTerm } from "../shape.tsx";
 import { bibleScene, endingOf, wonOf } from "../slice.tsx";
@@ -139,11 +139,10 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
     expect(termNamed(c, "Dues")?.id).toBe(TERM.dues);
   });
 
-  it("draws the bar's health and coin with those titles, the act and the map's stops anchoring their terms", () => {
+  it("draws the kerb's health and coin with those titles, the map's sign with the act's name, and the map's stops anchoring their terms", () => {
     const html = pageOf(frameOf("run").save as GameState, desk(1440, 900));
     expect(html).toMatch(/data-tip="Health \d+"/);
     expect(html).toMatch(/data-tip="Coin \d+"/);
-    expect(tagsWith(html, "data-region").find((t) => t.includes('data-region="act"'))).toContain(`data-term="${TERM.act}"`);
     // Each stop opens its kind's page.
     const stops = tagsWith(html, "data-stop").filter((t) => t.includes("data-stop-kind"));
     expect(stops.length).toBeGreaterThan(0);
@@ -266,7 +265,7 @@ describe("a card bought at the Shop (first-timer 5)", () => {
     stock.cards[0]!.sold = true;
     for (const box of [desk(), phoneBox(844, 390)]) {
       const html = pageOf(s, box);
-      expect(tagsWith(html, "data-sold").length, box.form).toBe(1);
+      expect(tagsWith(html, "data-sold"), box.form).toEqual([expect.stringContaining('data-tip="Sold"')]);
     }
   });
 });
@@ -287,9 +286,10 @@ describe("the line's points (first-timer 13)", () => {
 // ---- first-timer 12: the Fix page drew the upgraded faces with nothing to say what changes ------------------------------
 
 describe("a fix's words (first-timer 12)", () => {
+  const PLAIN = { word: null, plus: 0 }, FIXED = { word: null, plus: 1 };
   it("say what the upgrade changes: its cost and its words, now and before", () => {
-    expect(fixWords({ name: "Long Rail", cost: 2, text: "Gain 6 Block." }, { name: "Long Rail+", cost: 1, text: "Gain 6 Block." }).line).toBe("It costs 1 energy, not 2.");
-    expect(fixWords({ name: "Ollie", cost: 1, text: "4 points." }, { name: "Ollie+", cost: 1, text: "7 points." }).line).toBe("Now: 7 points. Before: 4 points.");
+    expect(fixWords({ name: "Long Rail", tierMark: PLAIN, cost: 2, text: "Gain 6 Block." }, { name: "Long Rail", tierMark: FIXED, cost: 1, text: "Gain 6 Block." }).line).toBe("It costs 1 energy, not 2.");
+    expect(fixWords({ name: "Ollie", tierMark: PLAIN, cost: 1, text: "4 points." }, { name: "Ollie", tierMark: FIXED, cost: 1, text: "7 points." }).line).toBe("Now: 7 points. Before: 4 points.");
   });
 
   it("are each fix's tooltip on the Fix page", () => {

@@ -9,7 +9,6 @@ import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Said } from "../../../../packages/shell/src/lesson/lead.ts";
 import { told } from "../../../../packages/shell/src/lesson/lead.ts";
-import { lessonLeft, playLesson } from "../../../../packages/shell/src/lesson/play.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
@@ -65,18 +64,6 @@ const TAKES = ({ take, to }: Move): string => (take === "card" ? `[data-hand-car
 const TO: Readonly<Record<Move["to"], string>> = { strike: '[data-drop="place:s"]', guard: '[data-drop^="place:g"]', food: '[data-drop="place:e"]', water: '[data-region="water"]', maren: '[data-region="ink"] > span' };
 const ENDS = '[data-control="end-turn"]';
 const COLOURS = `[data-control^="${DROP.pearl("glow").replace("glow", "")}"]`;
-
-/**
- * The lesson of one who has never had it, as its first hunt comes on the page. The shell begins it once that hunt has
- * come in whole (packages/shell/src/lesson/lesson.tsx): a hunter was met, and a hand dealt, that were gone the next moment.
- */
-export function useFirst(m: Model): void {
-  const store = useStore();
-  const due = m.shell.mode === "run" && m.obs !== null && (lesson.at(m.obs)?.turn ?? 2) <= 1 && store.lesson() === null && !("__yard" in globalThis) && !lessonLeft(store);
-  useLayoutEffect(() => {
-    if (due) playLesson(store);
-  }, [due, store]);
-}
 
 /** Asked for on the title with no run under way, the lesson leads to the page where one begins: a stranger stood at the title again "without a word" (2026-12-23). */
 export const leadsOn = (store: Store<GameShape>): (() => void) => store.subscribe(() => {

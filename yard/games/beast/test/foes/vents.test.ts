@@ -32,6 +32,12 @@ describe("the One from the Vents", () => {
     expect(lineOf(playIn(dealt, 0, 0), 0).fright).toBeGreaterThan(0);
   });
 
+  it("says how many more cards find it: two, one, none, and two again", () => {
+    const f = foeFight(["vents"], ["duck", "surprise", "duck"]);
+    const [one, two] = [playIn(f, 0), playIn(playIn(f, 0), 1, 0)];
+    expect([f, one, two, playIn(two, 2), asShown(two).after].map((g) => lineOf(g, 0).foe?.finds)).toEqual([2, 1, 0, 0, 2]);
+  });
+
   it("in the cage the third card's noise gives it no panic", () => {
     const f = foeFight([{ key: "vents", fright: 36 }, "masked"], ["surprise", "duck", "encore"]);
     const inside = playIn(playIn(f, 0, 0), 1);

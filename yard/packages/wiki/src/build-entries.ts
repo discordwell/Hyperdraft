@@ -5,15 +5,16 @@
 
 import type { Game } from "@yard/core";
 import { moduleRules } from "./ask.ts";
-import type { Address, AnyEntry, Ask, Entries, EventEntry, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
-import { ENTRIES_V, coursesIn, signsIn } from "./entries.ts";
+import type { Address, AnyEntry, Ask, Entries, EventEntry, Marked, PageEntry, Pic, Row, SignEntry, Step } from "./entries.ts";
+import { ENTRIES_V, coursesIn, linksOf, signsIn } from "./entries.ts";
 import type { OwnEntries } from "./entries-own.ts";
 import type { Hints } from "./hints.ts";
 import { cardsOf, groupsBy, relicsOf } from "./made/cards.ts";
 import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
 import { goesBy } from "./made/goes.ts";
-import type { Goal, Marker } from "./made/mark.ts";
+import type { Goal, Marker, Named } from "./made/mark.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
+import { movedPages, ruledPages } from "./made/moved.ts";
 import { seenBy } from "./made/odds.ts";
 import { wordGroupsOf, wordsOf } from "./made/words.ts";
 import type { Told } from "./made/told.ts";
@@ -49,8 +50,8 @@ const ROWS = 3, IN_ROW = 5;
 
 const NOTHING_TOLD: Told = { plans: [], mistakes: [], play: [], helps: {}, pairs: new Map(), asks: {} };
 
-/** Everything a text can lead to, words first; and the things by the name on their face, for a line written by hand. */
-function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string) => { readonly act: number; readonly unsaid: boolean }): { readonly goals: readonly Goal[]; readonly byName: ReadonlyMap<string, { readonly to: Address; readonly act: number }> } {
+/** Everything a text can lead to, words first; and the things by the name on their face and by their address, for a line written by hand. */
+function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string) => { readonly act: number; readonly unsaid: boolean }): { readonly goals: readonly Goal[]; readonly byName: ReadonlyMap<string, Named> } {
   const c = game.content;
   const stands = (to: Address): boolean => own.without?.[to] === undefined;
   const things = [
@@ -64,20 +65,30 @@ function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string)
   const isWord = new Set(terms.terms.map((t) => t.name));
   // A stop named as a word is that word; the words are read first.
   const stops = (own.stops ?? []).filter((s) => !isWord.has(s.name)).map((s) => nameGoal(`s:${s.id}`, s.name, title));
+  // Words and stops go by their address alone: by their name the text finds them itself.
+  const called: Named[] = [...terms.terms.map((t) => ({ to: `t:${t.id}` as Address, name: t.name, act: 1 })), ...(own.stops ?? []).map((x) => ({ to: `s:${x.id}` as Address, name: x.name, act: 1 }))];
   return {
     goals: [...words, ...things.map((x) => (x.to.startsWith("e:") ? foeGoal(x.to, x.name, title, foes, x.act) : nameGoal(x.to, x.name, title, x.act))), ...stops, ...moveNames(game).map((n) => nameGoal(null, n, title))],
-    byName: new Map([...things].reverse().map((x) => [x.name, x])),
+    byName: new Map([...[...things].reverse().flatMap((x) => [[x.name, x], [x.to, x]] as const), ...called.map((x) => [x.to, x] as const)]),
   };
 }
 
-/** The questions of the terms, each on the page it is about; a rule's stand on a page of that rule, unless the game puts them elsewhere. */
-function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker): { readonly asks: readonly Ask[]; readonly pages: readonly PageEntry[] } {
+/**
+ * The questions of the terms, each on the page it is about; a rule's stand on a page of that rule, unless the game puts
+ * them elsewhere. One whose answer its page gives already, over a row of what goes with it or in one, is left out.
+ */
+function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf: ReadonlyMap<Address, readonly Row[]>, called: (to: Address) => string, moved: ReadonlyMap<Address, Address>): { readonly asks: readonly Ask[]; readonly pages: readonly PageEntry[] } {
   const given = new Set((terms.pages ?? []).map((p) => `u:${p.id}`));
   const book: ReadonlyMap<string, AskRule> = new Map([...moduleRules(game), ...(rules ?? [])].map((r) => [`u:${r.id}`, r] as const));
-  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
+  const inRows = (page: Address, a: string): boolean => {
+    const rows = rowsOf.get(page) ?? [];
+    const names = rows.flatMap((r) => r.with).map(called).sort((x, y) => y.length - x.length);
+    return rows.some((r) => r.head === a) || (rows.length > 0 && /^(\s|,|and|or)*\.?$/.test(names.reduce((left, name) => left.replaceAll(name, ""), a)));
+  };
+  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.filter((q) => !inRows(page as Address, q.a)).map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? moved.get(page as Address) ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
   const pages = [
-    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };
@@ -102,9 +113,11 @@ function signsOf({ own, wiki }: EntriesFrom, e: Pick<Entries, "fights" | "foes" 
 }
 
 const stepsBy = (m: Marker, xs: readonly Step[]): Step[] => xs.map((s) => ({ ...s, text: m.mark(s.text, undefined, 1) }));
+/** The cards, foes and relics a text names, to stand beside it where nobody chose a picture. */
+const drawnIn = (text: Marked): Address[] => linksOf(text).filter((to) => /^[cer]:/.test(to));
 /** How to play as the game says it, or its hints' lines until it has steps. */
 function howOf({ own }: EntriesFrom, told: Told, m: Marker): Entries["how"] {
-  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play) };
+  if (own.how === undefined) return told.play.length === 0 ? null : { turn: stepsBy(m, told.play).map((s) => ((shows) => (shows.length === 0 ? s : { ...s, shows }))(drawnIn(s.text).slice(0, 3))) };
   const { line, turn, hard, run } = own.how;
   return { ...(line === undefined ? {} : { line }), turn: stepsBy(m, turn), ...(hard === undefined ? {} : { hard: stepsBy(m, hard) }), ...(run === undefined ? {} : { run: stepsBy(m, run) }) };
 }
@@ -134,15 +147,26 @@ export function buildEntries(from: EntriesFrom): Entries {
   const waits = new Map(Object.values(c.enemies).map((d) => [d.id as string, foeWaits(foeFrom, d)] as const));
   const { goals, byName } = goalsOf(from, (id) => ({ act: waits.get(id)?.act ?? 1, unsaid: waits.get(id)?.unsaid === true }));
   const m = markerOf(goals, byName, new Set(own.everyday ?? []));
-  const told = from.hints === undefined ? NOTHING_TOLD : toldBy(from.hints, (id) => Object.hasOwn(c.relics, id), own.groupOf);
+  const called = (to: Address): string => ({ ...c.relics, ...c.cards } as Readonly<Record<string, { readonly name: string }>>)[to.slice(2)]?.name ?? to;
+  const told = from.hints === undefined ? NOTHING_TOLD : toldBy(from.hints, (id) => Object.hasOwn(c.relics, id), (line, to) => line.includes(called(to)), own.groupOf);
   const seen = from.plan === undefined ? new Map<Address, readonly number[]>() : seenBy(from.plan);
 
   const fights = fightsOf(foeFrom, m);
   const cards = cardsOf(game, own, m, wiki.own.cardType);
   const wordGroups = wordGroupsOf(from);
-  const words = wordsOf(from, m, wordGroups, cards);
+  const behind = new Set<Address>([...[...waits].flatMap(([id, w]) => (w === undefined ? [] : [`e:${id}` as Address])), ...(own.events ?? []).flatMap((v) => (v.waits === undefined ? [] : [`v:${v.id}` as Address]))]);
+  const words = wordsOf(from, m, wordGroups, cards, (to) => behind.has(to));
   const foes = foesOf(foeFrom, fights, m).map((f) => (told.helps[f.id] === undefined ? f : { ...f, hint: told.helps[f.id]! }));
-  const { asks, pages } = questionsOf(from, m);
+  const moved = movedPages(terms.pages ?? [], [
+    ...(own.events ?? []).map((v) => ({ to: `v:${v.id}` as Address, name: v.name })),
+    ...(own.stops ?? []).map((s) => ({ to: `s:${s.id}` as Address, name: s.name })),
+    ...words.map((w) => ({ to: `t:${w.id}` as Address, name: w.name })),
+    ...Object.values(c.cards).map((d) => ({ to: `c:${d.id}` as Address, name: d.name })),
+    ...Object.values(c.relics).map((d) => ({ to: `r:${d.id}` as Address, name: d.name })),
+    ...foes.filter((f) => f.waits?.unsaid !== true).map((f) => ({ to: `e:${f.id}` as Address, name: f.name })),
+  ].filter((x) => own.without?.[x.to] === undefined));
+  const typedFor = (to: Address): readonly string[] => (terms.pages ?? []).filter((p) => moved.get(`u:${p.id}`) === to).flatMap((p) => p.asks);
+  const { asks, pages } = questionsOf(from, m, told.pairs, called, moved);
   const thing = <T extends { readonly id: string; readonly goes?: readonly Row[] }>(kind: "c" | "r", x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const [goes, odds] = [rowsBy(own.goesToo?.(to), told.pairs.get(to), x.goes, goesWith(to)), seen.get(to)];
@@ -151,9 +175,9 @@ export function buildEntries(from: EntriesFrom): Entries {
   /** What every entry may have beside its own: the words a player types for it, what it looks like, what tells it from its namesake. */
   const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string }>(kind: AnyEntry["kind"], x: T): T => {
     const to = `${kind}:${x.id}` as Address;
-    const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? [])])];
-    const [looks, beside] = [own.looks?.[to], own.beside?.[to]];
-    return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === undefined ? {} : { looks }) };
+    const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? []), ...typedFor(to)])];
+    const [looks, beside] = [[own.looks?.[to] ?? x.looks, own.once?.[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
+    return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === "" ? {} : { looks }) };
   };
 
   return {
@@ -176,8 +200,15 @@ export function buildEntries(from: EntriesFrom): Entries {
     wordGroups: wordGroups.map(({ id, name }) => ({ id, name })),
     signs: signsOf(from, { fights, foes, words }),
     pages: pages.map((x) => known("u", x)),
+    // A rule a game wrote a page of its own about has that page still.
+    moved: Object.fromEntries([...[...ruledPages(terms.terms.filter((t) => words.some((w) => w.id === t.id)))].filter(([was]) => !pages.some((p) => `u:${p.id}` === was)), ...moved, ...Object.entries(own.moved ?? {})]),
     asks,
     plans: (told.plans.length > 0 ? told.plans : (own.plans ?? [])).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, undefined, 1)) })),
-    mistakes: (told.mistakes.length > 0 ? told.mistakes : (own.mistakes ?? [])).map((x) => ({ ...x, text: m.mark(x.text, undefined, 1) })),
+    mistakes: (told.mistakes.length > 0 ? told.mistakes : (own.mistakes ?? [])).map((x) => {
+      const text = m.mark(x.text, undefined, 1);
+      const told = m.mark(`${x.head} ${x.text}`, undefined, 1);
+      const pic = x.pic ?? drawnIn(told)[0] ?? linksOf(told).flatMap((to) => words.find((w) => `t:${w.id}` === to)?.sign ?? []).map((sign) => `glyph:${sign}`)[0];
+      return { ...x, text, ...(pic === undefined ? {} : { pic }) };
+    }),
   };
 }

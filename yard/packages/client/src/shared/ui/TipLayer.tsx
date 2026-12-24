@@ -44,10 +44,10 @@ const IN_HAND = "[data-hand-uid], [data-raised]";
 
 /**
  * Where an explanation `tip` big stands for its anchor in a box `room` big, never past the box's edges: above it, centred,
- * when there is room, else below (`below` first where its words ask); where it fits neither, or where it is a hand card's
+ * when there is room, else below; where it fits neither, or where its words ask (`TipWords.side`) or it is a hand card's
  * (`beside`: above the hand stand the enemies), at its side where a side has the room.
  */
-export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly below?: boolean | undefined; readonly beside?: boolean | undefined } = {}): At {
+export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly beside?: boolean | undefined } = {}): At {
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
   const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
   const above = anchor.y - GAP - tip.h;
@@ -59,7 +59,7 @@ export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly be
     const x = right + tip.w <= room.w - GAP ? right : left >= GAP ? left : null;
     if (x !== null) return { x, y: inY(want.beside === true ? anchor.y : anchor.y + anchor.h / 2 - tip.h / 2) };
   }
-  return { x: inX(anchor.x + anchor.w / 2 - tip.w / 2), y: want.below === true && fitsBelow ? below : above >= GAP ? above : inY(below) };
+  return { x: inX(anchor.x + anchor.w / 2 - tip.w / 2), y: above >= GAP ? above : inY(below) };
 }
 
 /** From this many cards on the hand's ends have no room for words: they stand over the card. */
@@ -337,7 +337,7 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
   const brief = words.only !== undefined && !held;
   const said = brief ? "" : [words.line, held ? "" : (words.press ?? "")].filter((x) => x !== "").join(" ");
   const line = (said !== "" || words.key !== undefined) && (
-    <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+    <div style={words.large === true ? { fontSize: "calc(var(--fs-md) * 1.25)", lineHeight: 1.4, whiteSpace: "pre-line" } : { fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
       {words.story === true ? said : <Words text={said} not={termOf(anchor)} />}
       {words.key !== undefined && (
         <span className="keycap" data-tip-key={words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
@@ -516,7 +516,10 @@ export function TipLayer(props: { readonly height: number }) {
           out.push({ id: o.id, box: { ...placeInRoom(rel(beside.getBoundingClientRect()), rel(large.getBoundingClientRect()), size, room), ...size } });
           continue;
         }
-        out.push({ id: o.id, box: { ...placeTip(rel(over.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });
+        const own = rel(over.getBoundingClientRect());
+        const column = root.words.side === undefined ? [] : [...document.querySelectorAll(root.words.side)].map((el) => rel(el.getBoundingClientRect()));
+        const anchor = { ...own, w: Math.max(own.w, ...column.map((c) => c.x + c.w - own.x)) };
+        out.push({ id: o.id, box: { ...placeTip(anchor, size, room, { beside: root.words.side !== undefined || (root.words.card !== undefined && root.el.closest?.(IN_HAND) != null) }), ...size } });
         continue;
       }
       // The word, inside the one before, where that one stands now.

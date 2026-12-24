@@ -14,7 +14,7 @@ import type { Snapshot, Store } from "./store.ts";
 const NS = namespaceOf("noir");
 
 /** Where a run may be about to begin. */
-const BEFORE_A_RUN: ReadonlySet<string> = new Set(["title", "newRun", "room9", "over"]);
+const BEFORE_A_RUN: ReadonlySet<string> = new Set(["title", "tellers", "room9", "over"]);
 
 /** Whether the title may load itself anew: nothing is over it, and it has no run to go on with. A finished run's account is none. */
 export function idle(s: Pick<Snapshot, "screen" | "drawer" | "save">, reading: boolean): boolean {

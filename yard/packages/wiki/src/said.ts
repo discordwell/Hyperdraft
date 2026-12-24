@@ -1,10 +1,10 @@
 // Everything a player of a game reads, by the thing that says it, as the engine renders it: each card's words at every
-// tier (0 to the game's top, as the wiki prints them), each trophy's, each foe's moves, each status's note, each
+// tier (the game's first to its top, as the wiki prints them), each trophy's, each foe's moves, each status's note, each
 // module rule, and the lines the content tells (its acts', fights', leads' and people's words). The ask file's pages
 // (ask.ts) and the word checks (rule-words.ts) read the same sentences. Pure; core's text.
 
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
-import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
+import { cardLabel, cardTextAt, hasEnergyPool, mechCardHead, modulesOf, relicText, rulesOf, starterTier, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
 import { hardMove, moveText, sizesOf } from "./behaviour.ts";
 import { termsOf } from "./game-terms.ts";
@@ -30,11 +30,11 @@ export function cardHead(game: Game, def: CardDef, tier: number): string | null 
   return hasEnergyPool(game) && def.type !== "junk" ? `costs ${(tier > 0 ? def.upgraded : def.base).cost}` : null;
 }
 
-/** A card's words at each tier from 0 to the game's top, each with its name as the screens say it at that tier and its head (`cardHead`). */
+/** A card's words at each tier from the game's starting one, under which no card of a run is (core `starterTier`), to its top, each with its name as the screens say it at that tier and its head (`cardHead`). */
 export function cardTiers(game: Game, def: CardDef): { readonly tier: number; readonly name: string; readonly head: string | null; readonly text: string }[] {
   const tc = wikiVoice(game);
   if (def.type === "junk") return [{ tier: 0, name: def.name, head: cardHead(game, def, 0), text: cardTextAt(tc, def, 0) }];
-  return Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), head: cardHead(game, def, tier), text: cardTextAt(tc, def, tier) }));
+  return Array.from({ length: topTier(game) + 1 }, (_, tier) => tier).slice(starterTier(game)).map((tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), head: cardHead(game, def, tier), text: cardTextAt(tc, def, tier) }));
 }
 
 /** A tier of a card in one line: "Jab (costs 1): 5 damage." */

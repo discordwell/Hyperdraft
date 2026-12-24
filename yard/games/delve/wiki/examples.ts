@@ -7,7 +7,7 @@
 import type { Json, MechCheck } from "../../../packages/core/src/index.ts";
 import type { ExampleMoment, ExampleStyle, ExampleWords, ModuleAct } from "../../../packages/wiki/src/examples.ts";
 import { sizes } from "../mechanics/course/who.ts";
-import { tierName } from "../mechanics/course/words.ts";
+import { levelName, tierName } from "../mechanics/course/words.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 
 type Obj = { readonly [key: string]: Json };
@@ -82,10 +82,10 @@ function courseShown(path: string, is: Json, m: ExampleMoment): string | null {
     return foeAt[2] === "lit" ? `${who} is ${is === true ? "lit" : "in the dark"}.` : `${who} is ${is === true ? "the front foe" : "not the front foe"}.`;
   }
   const beside = /^beside\.(\d+)\.name$/.exec(path);
-  if (beside !== null) return is === null ? "Nothing stands beside the course." : `${String(is)} stands beside the course.`;
+  if (beside !== null) return is === null ? "Nothing stands beside the blocks." : `${String(is)} stands beside the blocks.`;
   switch (path) {
     case "len":
-      return `The course has ${String(is)} blocks.`;
+      return `There are ${String(is)} blocks.`;
     case "lit":
       return is === true ? "Every foe is lit." : "Not every foe is lit.";
     case "lights":
@@ -103,7 +103,7 @@ function courseShown(path: string, is: Json, m: ExampleMoment): string | null {
   }
 }
 
-/** An arrival as the noise's view shows it: "a Starving Wolf at level 2". */
+/** An arrival as the noise's view shows it: "a Starving Wolf of size 2, with 21 health". */
 function arrivalSaid(a: Json | null): string | null {
   if (!isObj(a)) return null;
   return `${oneOf(String(a["name"]))} of size ${String(a["level"])}, with ${String(a["hp"])} health`;
@@ -173,7 +173,7 @@ function carriedSaid(id: string, path: string, is: Json): string | null {
     if (path === "ore") return `The pack holds ${oreSaid(is)}.`;
     const metal = /^ore\.(\d+)$/.exec(path);
     if (metal !== null) return `The pack holds ${String(is)} ${tierName(Number(metal[1]))} ore.`;
-    if (path === "free") return is === 0 ? "The forge owes no raise for nothing." : `The forge owes ${String(is)} ${is === 1 ? "raise" : "raises"} for nothing.`;
+    if (path === "free") return is === 0 ? "The forge owes no free raise." : `The forge owes ${String(is)} free ${is === 1 ? "raise" : "raises"}.`;
     return null;
   }
   if (id === "noise") {
@@ -188,7 +188,7 @@ function fireSaid(fire: string, m: ExampleMoment): string {
   const f = /^(.+)@(\d+):(\d+)(?:x(\d+))?$/.exec(fire);
   if (f === null) return fire;
   const again = f[4] === undefined ? "" : ` (time ${f[4]})`;
-  return `${m.card(f[1]!)} on ${block(f[2]!)} at ${tierName(Number(f[3]))}${again}`;
+  return `${m.card(f[1]!)} on ${block(f[2]!)} at ${levelName(Number(f[3]))}${again}`;
 }
 
 /** Each module check of delve's examples in the game's words; a module's events are the narration's. */
@@ -201,7 +201,7 @@ export const exampleWords: ExampleWords = (c: MechCheck, m: ExampleMoment): stri
     case "events":
       return null;
     case "tier":
-      return `${m.card(c.card)} is ${tierName(c.is)}.`;
+      return `${m.card(c.card)} is ${levelName(c.is)}.`;
     case "forecast": {
       const row = listed(rowSaid(c.payload, m));
       if (c.fires.length === 1 && c.fires[0] === "refused") return `With ${row}, the forecast shows nothing: that row cannot be laid.`;

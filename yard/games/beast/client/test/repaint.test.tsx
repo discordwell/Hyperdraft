@@ -31,6 +31,9 @@ class Path {
 }
 const said = (x: unknown): string => (x instanceof Path ? x.d : typeof x === "object" && x !== null ? "[thing]" : String(x));
 
+/** The canvases another was painted with. */
+const laid = new Set<HTMLCanvasElement>();
+
 function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: string): string | undefined } }): HTMLCanvasElement {
   const done: string[] = [], events = new EventTarget();
   const state = new Map<string | symbol, unknown>();
@@ -38,7 +41,11 @@ function keepsCanvas(el: HTMLCanvasElement & { readonly attributes: { get(name: 
     done.push(`gradient ${of.join()}`);
     return { addColorStop: (at: number, color: string) => void done.push(`stop ${at} ${color}`) };
   };
-  const answers: Readonly<Record<string, unknown>> = { canvas: el, createLinearGradient: gradient, createRadialGradient: gradient, measureText: () => ({ width: 10 }) };
+  const drawImage = (of: HTMLCanvasElement, ...at: number[]): void => {
+    laid.add(of);
+    done.push(`drawImage ${at.join()}`);
+  };
+  const answers: Readonly<Record<string, unknown>> = { canvas: el, drawImage, createLinearGradient: gradient, createRadialGradient: gradient, measureText: () => ({ width: 10 }) };
   const pen = new Proxy({}, {
     get: (_, name) => answers[String(name)] ?? state.get(name) ?? ((...of: unknown[]) => void done.push(`${String(name)} ${of.map(said).join()}`)),
     set: (_, name, to) => {
@@ -100,6 +107,11 @@ describe("a canvas the browser took and gave back empty", () => {
         world.animate(1, {}, { sign: "LOW SECURITY" });
         expect(made.length, place).toBeGreaterThan(place === CONTAINMENT || roomNamed(place) !== null ? 0 : 4);
         for (const { canvas, done, lose } of made) {
+          if (laid.has(canvas)) {
+            // Painted small, laid into the wall and let go: no picture of its own, and made afresh when the wall is.
+            expect(done, place).not.toEqual([]);
+            continue;
+          }
           const first = [...done], textures = texturesOf(world.root, canvas), before = textures.map((x) => x.version);
           expect(first, place).not.toEqual([]);
           expect(textures, place).not.toEqual([]);
@@ -108,6 +120,24 @@ describe("a canvas the browser took and gave back empty", () => {
           textures.forEach((x, i) => expect(x.version, place).toBeGreaterThan(before[i]!));
         }
       }
+    }
+  });
+
+  it("hangs up the name a scene says, in an act's hall and in a room of its own, and takes it down with the scene's word", () => {
+    for (const place of ["bg/cells/deep_cells", "bg/cells/brass_lift"]) {
+      made = [];
+      const world = makeWorld(place, false), up = (): boolean => {
+        const sign = made.find((m) => m.done.some((x) => x.startsWith("fillText O-5")));
+        let seen = false;
+        if (sign !== undefined) world.root.traverse((o) => { if (o instanceof THREE.Mesh && o.visible && (o.material as THREE.MeshBasicMaterial).map?.image === sign.canvas) seen = true; });
+        return seen;
+      };
+      world.animate(1, {}, {});
+      const before = up();
+      world.animate(2, {}, { sign: "O-5" });
+      const named = up();
+      world.animate(3, {}, {});
+      expect([before, named, up()], place).toEqual([false, true, false]);
     }
   });
 
@@ -164,12 +194,22 @@ describe("a fight's own room", () => {
     return made.find(({ canvas }) => canvas.width > 2000)!.done.join("\n");
   };
   it("is a place of its own for every fight told in one, each with a wall like no other's", () => {
-    const hall = wallOf(look.backdrop("beast_moths" as CaseId));
+    const hall = wallOf(look.backdrop("beast_monitor" as CaseId));
     expect(hall).toContain("DEEP CELLS");
     const cases = Object.keys(ROOMS) as CaseId[];
     expect(cases.filter((c) => roomNamed(look.backdrop(c)) === null)).toEqual([]);
     const walls = new Map(cases.map((c) => [ROOMS[c]!, wallOf(look.backdrop(c))] as const));
     for (const [room, wall] of walls) expect(wall, room).not.toContain("DEEP CELLS");
     expect(new Set(walls.values()).size).toBe(walls.size);
+  });
+
+  // Regression (2026-12-23): the Old Wing's bricks were filled one by one and its roots as thousands of rounds, which kept its
+  // first picture back twice as long as the hall does: 3957 fills and 10643 rounds, where no other room had over 3200 and 500.
+  it("is painted in so few strokes that its first picture is not kept back by them", () => {
+    for (const place of new Set((Object.keys(ROOMS) as CaseId[]).map((c) => look.backdrop(c)))) {
+      const done = wallOf(place).split("\n"), says = (what: RegExp): number => done.filter((x) => what.test(x)).length;
+      expect(says(/^(fill|stroke|fillRect) /), `${place}: fills and strokes`).toBeLessThan(3500);
+      expect(says(/^(arc|ellipse) /), `${place}: rounds`).toBeLessThan(1000);
+    }
   });
 });

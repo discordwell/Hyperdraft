@@ -132,7 +132,13 @@ const upTab = (model: Model): string => `<button type="button" class="up-tab" ar
 
 /** A game's own parts on a page (own.ts `OwnPart`): each a heading and its sentences, its words linked. */
 function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string {
-  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
+  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}${paintedOf(p.painted ?? [])}`).join("");
+}
+
+/** A part's paintings, each whole and with its caption. */
+function paintedOf(painted: NonNullable<OwnPart["painted"]>): string {
+  if (painted.length === 0) return "";
+  return `<div class="paintings">${painted.map((p) => `<figure>${picture(p.art, p.says, "pic-painting")}<figcaption>${esc(p.says)}</figcaption></figure>`).join("")}</div>`;
 }
 
 /** The pictures of a part, each with its number and what it says. */
@@ -142,8 +148,8 @@ function signsOf(signs: readonly OwnSign[]): string {
 }
 
 /** A foe's traits as a part of its page; none for a foe with none. */
-function traitsPart(d: EnemyDef): readonly OwnPart[] {
-  const lines = traitLines(d);
+function traitsPart(model: Model, d: EnemyDef): readonly OwnPart[] {
+  const lines = traitLines(model.game, d);
   return lines.length === 0 ? [] : [{ title: "Traits", lines }];
 }
 
@@ -376,8 +382,8 @@ function cardsIndex(model: Model): string {
   const pool = hasEnergyPool(model.game);
   const rarities = RARITY_ORDER.filter((r) => sorted.some((c) => c.def.rarity === r));
   const kws = model.terms.filter((t) => model.cards.some((c) => c.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="cards" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="cards" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${manyDecks(model) ? `${select("deck", "Deck", decks.map((d) => [d, deckName(model, d)]))}\n` : ""}${headed(model) ? "" : select("type", "Type", typesOf(sorted).map((t) => [t, t]))}
 ${pool ? select("cost", "Cost", costs.map((c) => [String(c), String(c)])) : ""}
@@ -483,7 +489,7 @@ export function cardPage(model: Model, c: CardFacts, plan?: RunPlan): string {
   const body = `<div class="hero">
 <div class="card-pair${upgradeShows(c) ? "" : " card-one"}">${cardFace(model, from, c, false, false)}${upgradeShows(c) ? cardFace(model, from, c, true, false) : ""}</div>
 <div class="hero-side"><dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>${c.tiers === null || (ownUpgrade(model) && c.tiers.length < 3) || oneTier(c.tiers) ? "" : `
-<h2>Tiers</h2>${tiersList(model, from, c.tiers)}`}
+<h2>${esc(model.own.lines.tiers ?? "Tiers")}</h2>${tiersList(model, from, c.tiers)}`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
 </div>${askedOf(model, from, pageOf({ kind: "card", id: d.id }), `c:${c.slug}`, "Questions")}
 ${comesFrom(model, plan, from, `c:${d.id}`) ?? (kin.length === 0 ? "" : `<h2>${d.type === "junk" ? "Other Junk" : one ? `More ${esc(d.rarity)} cards` : `More ${esc(deckName(model, d.archetype))} cards`}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`)}
@@ -502,7 +508,7 @@ function tiersList(model: Model, from: string, tiers: NonNullable<CardFacts["tie
   const first = tiers[0];
   const last = tiers.at(-1);
   if (first !== undefined && last !== undefined && tiers.length > 1 && tiers.every((t) => t.text === first.text)) {
-    return `<p class="tiers-same">The same words at every tier, from ${esc(first.name)} to ${esc(last.name)}.</p>`;
+    return `<p class="tiers-same">The same words from ${esc(first.name)} to ${esc(last.name)}.</p>`;
   }
   return `<dl class="tiers">${tiers.map((t) => `<dt>${esc(t.name)}</dt><dd>${rich(t.text, roPlay(model, from))}</dd>`).join("")}</dl>`;
 }
@@ -521,8 +527,8 @@ function relicsIndex(model: Model): string {
   const sorted = [...model.relics].sort((x, y) => RARITY_ORDER.indexOf(x.def.rarity) - RARITY_ORDER.indexOf(y.def.rarity) || x.def.name.localeCompare(y.def.name));
   const rarities = RARITY_ORDER.filter((r) => sorted.some((x) => x.def.rarity === r));
   const kws = model.terms.filter((t) => model.relics.some((r) => r.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="relics" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="relics" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${select("rarity", "Rarity", rarities.map((r) => [r, cap(relicRarity(r))]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
@@ -627,7 +633,7 @@ ${intentRows(model, from, e)}
 <p class="muted small">${model.own.lines.intents(cite(model, from))}${a(from, "glossary.html#intents", "Intent icon key")}</p>
 `}${drawnAs(model, from, e)}
 </div></div>
-${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
+${partsOf(model, from, own.first)}${does}${partsOf(model, from, traitsPart(model, d))}${partsOf(model, from, own.after)}${askedOf(model, from, pageOf({ kind: "foe", id: d.id }), `e:${e.slug}`, "Questions")}
 ${metIn(model, from, e)}${basedOnLine(from, d.id)}`;
   return page({
     path: from,
@@ -648,8 +654,8 @@ function enemiesIndex(model: Model): string {
   // A box for each act folded away, so that opening one opens no later one.
   const away = [...new Set(list.filter((e) => e.spoiler).map((e) => firstMet(e.def)))].sort((x, y) => x - y);
   const acts = [...new Set(list.flatMap((e) => e.def.acts))].sort();
-  const controls = `<form class="filters" data-gallery-for="enemies" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="enemies" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="${model.own.foe === undefined ? "name or intent" : "name"}"></label>
 ${select("act", "Act", acts.map((n) => [String(n), `Act ${n}`]))}
 ${select("role", "Role", kinds)}
@@ -730,7 +736,7 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
   const steps = c.steps
     .map(
       (s) =>
-        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.hardOnFill === undefined ? "" : `<br><span>On Hard: ${richFlags(model, from, s.hardOnFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.hardOnFill === undefined ? "" : `<br><span>On Hard: ${richFlags(model, from, s.hardOnFill)}</span>`}${s.opens === undefined ? "" : `<br><span>${esc(s.opens)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
     )
     .join("");
   const enemyIds = [...new Set(caseSlots(d).map((s) => s.enemy))];
