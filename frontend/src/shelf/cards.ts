@@ -36,7 +36,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Lightning strikes across the table, and cracks', at: '2026-12-24T17:50:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'On a phone, a monster is turned up by the button on it', at: '2026-12-24T16:28:47Z' } },
+    news: { said: 'The door shows who leads your deck, wall-high', at: '2026-12-24T18:00:36Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
     news: { said: 'You two meet and nod before the first card', at: '2026-12-24T17:14:34Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
