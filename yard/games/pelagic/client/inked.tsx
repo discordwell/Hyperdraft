@@ -94,7 +94,7 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
         </svg>
       </span>
       {!gone && !clear && !phone && (
-        <span className="display" style={{ position: "absolute", left: 5, right: 5, bottom: 42, color: "var(--paper)", fontSize: 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>{face.title}{card.tier > 0 ? "+" : ""}</span>
+        <span className="display" style={{ position: "absolute", left: 5, right: 5, bottom: 42, color: "var(--paper)", fontSize: 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", pointerEvents: "none" }}>{card.name}</span>
       )}
       {live && !clear && (
         <span className="display" style={{ position: "absolute", left: "50%", bottom: phone ? 2 : 7, transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: phone ? 1 : 4, padding: "0 .35em", borderRadius: 99, background: "#0d0a1a", color: "var(--paper)", fontSize: phone ? 18 : 30, lineHeight: 1.1, pointerEvents: "none" }}>
