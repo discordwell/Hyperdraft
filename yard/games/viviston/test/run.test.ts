@@ -294,6 +294,8 @@ describe("what a fight pays", () => {
         for (const c of choices) {
           const less = c.price.reduce((n, u) => n - (u.v === "racks" ? (u as unknown as { n: number }).n : 0), 0);
           if (less <= 0) continue;
+          // What is paid for in containers alone cannot be chosen where none has room.
+          if (c.gain.every((u) => u.v === "containers")) { expect(quick.legal({ ...laden(s, less), place: { at: "signal", id: signal } }).map((a) => a.key)).not.toContain(`choose:${c.id}`); continue; }
           const { gone, state } = answer({ ...laden(s, 0), place: { at: "signal", id: signal } }, `choose:${c.id}`);
           expect(gone, `${signal}, ${c.id}`).toBe(less);
           expect(state.racks).toBe(s.racks - less);
@@ -480,7 +482,9 @@ describe("the stops", () => {
   test("no trader is met in two ports", () => {
     for (const seed of seeds(12)) {
       const who: string[] = [];
-      wander(seed, (s, events) => void (events.some((e) => e.e === "stop" && e.kind === "port") && who.push(...at(s, "port").deals.map((d) => d.who))));
+      let there = "";
+      // Whoever has come back is met at a dock before its trade.
+      wander(seed, (s) => { const now = s.place.at === "port" ? `${s.act} ${s.at}` : ""; if (now !== "" && now !== there) who.push(...at(s, "port").deals.map((d) => d.who)); there = now; });
       expect(new Set(who).size).toBe(who.length);
     }
   });
@@ -535,7 +539,8 @@ describe("what an offer says before the press is what comes of it", () => {
   const STANDS = [[0, 0, 0], [1, 5, 1], [2, 30, 8], [6, 60, 12]] as const;
   const sum = (text: string, what: RegExp): number => [...text.matchAll(what)].reduce((n, m) => n + Number(m[1]), 0);
   /** What the words promise, read as a player reads them. */
-  const promised = (text: string) => ({
+  // What a hand brings when it is back comes on that day, and not with this press.
+  const promised = (whole: string, text = whole.replace(/When it is back: .*$/, "").replace(/away for \d+ days?/, "away")) => ({
     containers: sum(text, /[Tt]ake on (\d+)(?: of \d+)? container/g) - sum(text, /Give (\d+) container/g),
     blood: sum(text, /Get (\d+) blood back/g) + sum(text, /and get (\d+) now/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
     lights: sum(text, /(\d+) lights? of the city (?:is|are) lit/g) - sum(text, /(\d+) lights? of the city goe?s? out/g) - sum(text, /(\d+) days?/g),
@@ -554,7 +559,8 @@ describe("what an offer says before the press is what comes of it", () => {
     let pressed = 0;
     for (const [free, missing, dark] of STANDS) {
       for (const signal of Object.keys(book.signals)) {
-        const s: RunState = { ...stand(at, free, missing, dark), place: { at: "signal", id: signal } };
+        // What a risk may cost is asked for before it is taken: the page it leads to is only met with that.
+        const there = stand(at, free, missing, dark), s: RunState = { ...there, blood: book.signals[signal]?.inside === undefined ? there.blood : Math.max(30, there.blood), place: { at: "signal", id: signal } };
         const page = pageOf(s);
         if (!("at" in page) || page.at !== "signal") return expect.fail("no signal");
         for (const c of page.choices.filter((x) => x.open)) {
@@ -576,7 +582,8 @@ describe("what an offer says before the press is what comes of it", () => {
           for (const x of home.cards) {
             const then = came(state, `home:${x.uid}`);
             expect(promised(x.gives), `${what} -> ${x.gives}`).toEqual({ ...then.got, over: 0 });
-            if (!/as far as/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
+            // What hangs on which one goes is only said at each of them.
+            if (!/as far as|of its grip/.test(c.gain)) expect(x.gives, what).toBe(c.gain);
           }
         }
       }
@@ -643,21 +650,23 @@ describe("what an offer says before the press is what comes of it", () => {
     expect(page.choices.find((c) => c.id === "open")?.gain).toBe("Nobody is left to come aboard: take on 2 containers for it.");
     expect(came(met, "choose:open").got.containers).toBe(1);
   });
-  // 2026-12-22: with one hand fewer to come, the same price was asked again, and nothing said that it costs nothing more.
-  test("a beginning of the next fight that is there already says so, for every choice that brings one", () => {
+  // 2026-12-22: with one hand fewer to come, the same price was asked again, and nothing said that it costs nothing more. Since 2026-12-24 it does: two of the same are two.
+  test("a beginning of the next fight that is there already is for the fight after it, and says so; and what is known of the boss is known once", () => {
     const at = stand(find(isAt("signal")), 1, 5, 0);
     let seen = 0;
     for (const [id, signal] of Object.entries(book.signals)) for (const choice of signal.choices) for (const use of [...(choice.price ?? []), ...choice.gain]) {
       if (use.v !== "next") continue;
+      const how = use["how"] as RunState["begins"][number];
       const words = (begins: RunState["begins"]) => {
         const page = pageOf({ ...at, begins, place: { at: "signal", id } });
         const c = "at" in page && page.at === "signal" ? page.choices.find((x) => x.id === choice.id) : undefined;
         return c?.open ? `${c.price} ${c.gain}` : null;
       };
-      const [fresh, again] = [words([]), words([use["how"] as RunState["begins"][number]])];
-      if (fresh === null || again === null) continue;
+      const [fresh, again, third] = [words([]), words([how]), words([how, how])];
+      if (fresh === null || again === null || third === null) continue;
       seen++;
-      expect([fresh, again].map((w) => w.includes("that was so already")), `${id}, ${choice.id}`).toEqual([false, true]);
+      const says = (w: string) => ["Second fight from now", "Third fight from now", "that was so already"].filter((x) => w.includes(x));
+      expect([fresh, again, third].map(says), `${id}, ${choice.id}`).toEqual(how === "weak" ? [[], ["that was so already"], ["that was so already"]] : [[], ["Second fight from now"], ["Third fight from now"]]);
     }
     expect(seen).toBeGreaterThan(5);
   });

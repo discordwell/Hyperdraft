@@ -16,6 +16,10 @@ const way = (turns: number, pose: (t: number) => Pose, more: Partial<Way> = {}):
 export const BITES = way(0.3, (t) => ({ near: comes(t), open: t < 0 ? up(-0.6, -0.2, t) * (1 - fall(-0.09, 0, t, 1)) : 0.45 * up(WORKS, WORKS + 0.12, t) * (1 - up(0.8, 1.2, t)) }));
 /** Blunt, it comes with its bow shut and knocks: along several bays it is dragged over her bow first, and shakes as it goes (asked for so, 2026-12-23). */
 export const RAMS = way(0.3, (t) => ({ near: comes(t), open: 0, bite: 0.5 * up(-0.01, 0.02, t) * (1 - up(0.12, 0.24, t)) }), { blunt: true });
+/** The same with a tool that runs out before it as it comes, and is drawn in again as it leaves (asked for so, 2026-12-24). */
+export const RUNS_OUT = way(0.3, (t) => ({ ...RAMS.pose(t), open: up(-0.3, -0.04, t) * (1 - up(WORKS, WORKS + 0.3, t)) }), { blunt: true });
+/** And with one that is driven in as it hits (asked for so, 2026-12-24). */
+export const DRIVEN_IN = way(0.3, (t) => ({ ...RAMS.pose(t), open: up(-0.01, 0.05, t) * (1 - up(WORKS, WORKS + HOME, t)) }), { blunt: true });
 /** It runs along her: bow first and level, and the row of teeth under it goes over the rib from the bow to past its middle. */
 export const SLIDES = way(0.1, (t) => ({ near: t < 0 ? up(-SETS, -0.02, t) : 1 - up(WORKS, WORKS + HOME, t), aside: t < 0 ? 78 + 150 * (1 - up(-0.6, 0, t)) : 78 - 236 * clamp(t / WORKS), bite: up(-0.03, 0.03, t) * (1 - up(0.5, 0.6, t)) }), { lies: 0.21 });
 /** The Flayer runs along her as well: all its spines lie back until it is on her, then turn over at once and go through her against the grain, and lie down again as it leaves. */

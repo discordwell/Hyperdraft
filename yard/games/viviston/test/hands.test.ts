@@ -10,7 +10,7 @@ describe('a painted hand is drawn in at its forearm', () => {
     const runs = forearmIn({ data, width: w, height: h }, [20, 23, 4]);
     expect(runs.map((at) => at?.[0])).toEqual(Array.from({ length: w }, (_, x) => 18 + Math.floor(x / 10))); expect(runs.every((at) => at?.[1] === 26)).toBe(true);
   });
-  it('and what the forearm stands before keeps its outer edges, and leaves no gap beside it (Clot, Overdrive)', () => {
+  it('and what the forearm stands before keeps its outer edges, and leaves no gap beside it (Clot, Squeeze Engine)', () => {
     const disc = new Uint8ClampedArray(w * h * 4); for (let x = 5; x < w; x++) for (let y = 1; y < 29; y++) disc[4 * (y * w + x) + 3] = 255; for (let x = 0; x < 5; x++) for (let y = 11; y < 19; y++) disc[4 * (y * w + x) + 3] = 255;
     const runs = forearmIn({ data: disc, width: w, height: h }, [2, 15, 4]);
     const all = drawnIn(runs[10]!, ownIn(runs[10]!, 15, 4, true), 15, 0.5), [above, below, own] = all; expect(all.length).toBe(3); expect(own!.to).toEqual([13, 17]);

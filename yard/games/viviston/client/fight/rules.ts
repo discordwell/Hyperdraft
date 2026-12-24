@@ -67,11 +67,11 @@ function reach(f: Fight, id: string): Reach | null {
   const s = state(f), no = barred(s, id);
   if (!no.grab || f.arms.some((a) => a.on === id)) return null;
   const the = (x: Foe): string => tongue.name(x.kind).replace(/^(The )?/, "the "), others = f.foes.filter((x) => x.id !== id), free = (foes: State["foes"]): boolean => !barred({ ...s, foes }, id).grab;
-  const chain = foeOf(f, id)?.kind === "capstan" ? others.find((x) => x.kind === "chain") : undefined; if (chain !== undefined) return { says: "out of reach", why: "No hand gets to the ship. Take hold of its chain.", by: chain.id };
+  const chain = foeOf(f, id)?.kind === "capstan" ? others.find((x) => x.kind === "chain") : undefined; if (chain !== undefined) return { says: "can't be grabbed", why: "No hand can grab it. Take hold of its chain.", by: chain.id };
   const held = others.find((x) => free(s.foes.map((q) => (q.id === x.id ? { ...q, kept: 99 } : q)))), gone = others.find((x) => free(s.foes.filter((q) => q.id !== x.id)));
   if (held !== undefined && held.kind !== "blockship") return { says: "out of reach", why: `Out of reach until ${the(held)} is caught.`, by: held.id };
   if (gone === undefined) return { says: "out of reach this turn", why: HAD[foeOf(f, id)?.kind ?? ""] ?? "Out of reach this turn.", by: null };
-  return no.hit ? { says: "out of reach", why: `Out of reach until ${the(gone)} is ${gone.kind === "cable" ? "hauled in" : "gone"}.`, by: gone.id } : { says: "only a throw gets there", why: `No hand gets past ${the(gone)}, but a throw does.`, by: gone.id };
+  return no.hit ? { says: "out of reach", why: `Out of reach until ${the(gone)} is ${gone.kind === "cable" ? "hauled in" : "gone"}.`, by: gone.id } : { says: "can't be grabbed", why: `No hand can grab it while ${the(gone)} is there, but a throw hits it.`, by: gone.id };
 }
 
 const possible = new WeakMap<Fight, readonly string[]>();
@@ -144,7 +144,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   }
   // Another hand can shut a wound that this one cannot: "There is nothing to hold here." sent a player away from it (2026-12-22; the words were asked for so by the lead).
   if (a !== undefined && a.on === null) { const d = e.def(a); if (d.on.canGrab?.(e, a, d.n, "w0") === false) return foe !== undefined && barred(s, foe.id).hit ? no(HAD[foe.kind] ?? said(foe.kind), others) : no("This hand holds nothing. It only hits.", others); }
-  // "Pull it to a ship, a wound or a container." sent Overdrive, brought to an empty hand, away to a ship, where it gives nothing (asked for so, 2026-12-23).
+  // "Pull it to a ship, a wound or a container." sent Squeeze Engine, brought to an empty hand, away to a ship, where it gives nothing (asked for so, 2026-12-23).
   if (a !== undefined && rules.forHand(a as unknown as Hand) && e.hand(to)?.on === null) return no("That hand is empty. Let it hold something first, then put this one on it.", s.arms.filter((q) => q.id !== who && q.on !== null).map((q) => q.id));
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);
@@ -311,12 +311,15 @@ export const rules: Rules = {
     // It is asked in every frame.
     let is = blunts.get(a); if (is === undefined) blunts.set(a, (is = new Engine(door.known, state(f)).blunt(foe as never, a))); return is;
   },
+  weakest: (f) => foeOf(f, ask(f).weakest()),
+  haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
   means(f, foe, icon, a) {
     const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
     switch (icon) {
       case "catch": { const grip = rules.gripOn(f, foe.id); return `Grip ${rules.pull(f, foe) ?? ""} catches it.${grip > 0 ? ` Your hands have ${grip} on it.` : ""}`; }
       case "caught": { const goes = foe.acts.filter((q) => q.always).map((q) => actOf(f, foe, q)).filter((q) => q !== ""); return goes.length === 0 ? "Caught. It does nothing while you hold it." : `Caught. It still does this: ${goes.join(" ")}`; }
-      case "never": { if (rules.guarded(f, foe)) return "Can't be caught until Appeal is."; const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
+      case "never": { if (rules.guarded(f, foe)) return "Can't be caught until Appeal is."; const away = rules.reach(f, foe); if (away !== null) return away.why; const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
+      case "hands": return fill("It takes {hands:word} hands at once to haul it away, whatever their grip.", { hands: rules.haulers(foe.kind) ?? 0 });
       case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
       case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns you for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
       case "blow": return a === undefined ? "" : /* all of Sentence comes down at once: its number is that of all bays */ foe.acts.some((q) => q.t === "falls") ? fallen(foe.acts.filter((q) => q.t === "shot"), rules.blunt(f, foe, a)) : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a))}` : ((many) => (many > 1 ? rained(a.n ?? 0, many, rules.blunt(f, foe, a), a.t === "lob" ? foe.kind : undefined) : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? new Set(foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : []))).size : 0);

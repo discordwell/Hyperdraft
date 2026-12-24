@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import type { CardInDeck, CardOffer } from '../rules/types.ts';
 import { Does, Grip } from '../client/card.tsx';
+import { partNamed } from '../client/engine.ts';
 import { faceOf, piles, waysOf } from '../client/face.ts';
 import { lettersIn } from '../client/fit.ts';
 import type { Spot } from '../client/fight/arms-types.ts';
@@ -11,12 +12,13 @@ import { racksOf } from '../client/her.ts';
 import { her } from '../client/her-layer.tsx';
 import { highOf } from '../client/hold-hand.ts';
 import type { AskOf, Props } from '../client/parts.tsx';
+import { Backs } from '../client/back.tsx';
 import { Choice, Page, barOf, bodyOf, isPhone } from '../client/parts.tsx';
 import type { Pointing, Will } from '../client/point.ts';
 import { point } from '../client/point.ts';
 import { Named } from '../client/picked.tsx';
 import { Signed } from '../client/signed.tsx';
-import { FURTHER, HOME, PAIR, PICKS, ROOM, SEAM } from '../client/words.ts';
+import { FURTHER, HOME, PAIR, PICKS, ROOM, SEAM, goesWords } from '../client/words.ts';
 import { Dust } from './drift.tsx';
 import { ASKS, Asking, IN, LIES, OUT, Over, SMALLER, laidBy, tipOf, useLater } from './grow.tsx';
 import type { InHand } from './hands.tsx';
@@ -46,8 +48,15 @@ export const waysIn = (one: Item): readonly Column[] => {
   return [{ tag: sides.length > 0 ? PAIR.now : null, way: 'now', one: { ...one, n: 1 } }, ...sides];
 };
 
+/** What it is now, and what it is once another is used up for it. */
+const bothIn = (one: Item): readonly Column[] => {
+  if (one.is !== 'part') return [];
+  const card: CardInDeck = { uid: one.id, from: 'start', id: one.card.id, level: 1, way: 'own', both: true };
+  return [{ tag: PAIR.now, way: 'now', one: { ...one, n: 1 } }, { tag: FURTHER.both, way: 'own', one: { is: 'part', id: `${one.id}/both`, n: 1, card } }];
+};
+
 /** All that can be chosen, to be read at once, and what is pointed at at the foot in one place, in the one hand that she raises. It is pulled to where it goes; to her heart it is only chosen, and nothing is paid by that. `waits`: what has no rack yet. */
-function Asks({ props, at, all, waits = null, goal, does, title, under, back, shows }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly waits?: Item | null; readonly goal: Goal; /** What a press does with one of them. */ readonly does: keyof Pick<typeof PICKS, 'better' | 'home' | 'loose'>; readonly title: string; readonly under: ReactNode; readonly back: boolean; /** What stands at the foot of the one that is pointed at. */ readonly shows: (one: Item) => readonly Column[] }) {
+function Asks({ props, at, all, waits = null, goal, does, title, under, back, shows }: { readonly props: Props; readonly at: string; readonly all: readonly Asked[]; readonly waits?: Item | null; readonly goal: Goal; /** What a press does with one of them. */ readonly does: keyof Pick<typeof PICKS, 'better' | 'home' | 'send' | 'use' | 'loose'>; readonly title: string; readonly under: ReactNode; readonly back: boolean; /** What stands at the foot of the one that is pointed at. */ readonly shows: (one: Item) => readonly Column[] }) {
   const { box, send } = props, root = useRef<HTMLDivElement>(null), phone = isPhone(box), items = all.map((a) => a.one), listed = useListed(box, [{ items }], barOf(box)), { stand, raised, place, title: top } = listed, goes = PULLS[phone ? 'phone' : 'desk'][goal];
   const pulled = usePull(props, root, Object.fromEntries(all.map(({ one, tells }) => [one.id, { open: true, way: () => ({ x: goes.x * box.scale, y: goes.y * box.scale }), tells }])), { takes: () => (goal === 'heart' ? 480 : 620) }), { held } = pulled, /* It stays until another is pointed at: its words can be read, and pointed at themselves. */ [last, sees] = useState<string | null>(null), near = pulled.near ?? (items.some((one) => one.id === last) ? last : null);
   useEffect(() => { if (pulled.near !== null) sees(pulled.near); }, [pulled.near]);
@@ -85,14 +94,14 @@ const askedOf = (props: Props, all: ReturnType<typeof piles>, k: string, tells: 
 export function AskFurther(props: Props) {
   const page = askOf(props, 'further'), { obs } = props.model; if (page === null || obs === null) return null;
   const can = new Set(page.cards), card = obs.deck.find((c) => c.uid === page.uid), pays = FURTHER.pays(page.days, page.price); if (card !== undefined) return <Fork key={card.uid} props={props} page={page} card={card} pays={pays} />;
-  return <Asks props={props} at="further" goal="heart" does="better" back={page.back} title={ASKS.further} under={pays} shows={waysIn} all={askedOf(props, piles(obs.deck.filter((c) => can.has(c.uid))), 'pick', () => ({ will: {} }))} />;
+  return <Asks props={props} at="further" goal="heart" does="better" back={page.back} title={ASKS.further} under={page.fuses === true ? FURTHER.fuses : pays} shows={page.fuses === true ? bothIn : waysIn} all={askedOf(props, piles(obs.deck.filter((c) => can.has(c.uid))), 'pick', () => ({ will: {} }))} />;
 }
 /** Which part goes home. What was promised for it is said once where it is the same for every one, else at each; and those that leave no rack free say so, for two Palms can be alike in all but that. */
 export function AskHome(props: Props) {
   const page = askOf(props, 'home'), { obs } = props.model; if (page === null || obs === null) return null;
-  const of = new Map(page.cards.map((c) => [c.uid, c])), gives = [...new Set(page.cards.map((c) => c.gives))], all = gives.length === 1 ? (gives[0] ?? '') : '', pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {};
-  return <Asks props={props} at="home" goal="black" does="home" back={page.back} title={ASKS.home} under={<>{HOME.pays(page.price)}{HOME.frees}{all !== '' && <> <b className="hf-good">{all}</b></>}</>} shows={(one) => [{ tag: HOME.bye, way: 'goes', one: { ...one, n: 1 } }]}
-    all={askedOf(props, piles(obs.deck.filter((c) => of.has(c.uid)), (c) => `${of.get(c.uid)?.frees}${of.get(c.uid)?.gives}`), 'home', (c) => ({ will: { ...(of.get(c.uid)?.frees === true ? { rack: 'free' } : {}), ...pays } }), (c) => { const { gives = '', frees = false } = of.get(c.uid) ?? {}; return all === '' && gives !== '' ? { note: gives, good: true } : frees ? {} : { note: HOME.none }; })} />;
+  const of = new Map(page.cards.map((c) => [c.uid, c])), gives = [...new Set(page.cards.map((c) => c.gives))], all = gives.length === 1 ? (gives[0] ?? '') : '', pays: Will = page.price > 0 ? { containers: obs.containers - page.price } : {}, words = goesWords(page.days, partNamed(obs, page.into));
+  return <Asks props={props} at="home" goal="black" does={words.does} back={page.back} title={words.asks} under={<>{HOME.pays(page.price)}{words.frees}{all !== '' && <> <b className="hf-good">{all}</b></>}<Backs of={page.brings} phone={isPhone(props.box)} /></>} shows={(one) => [{ tag: words.bye, way: 'goes', one: { ...one, n: 1 } }]}
+    all={askedOf(props, piles(obs.deck.filter((c) => of.has(c.uid)), (c) => `${of.get(c.uid)?.frees}${of.get(c.uid)?.gives}`), 'home', (c) => ({ will: { ...(of.get(c.uid)?.frees === true ? { rack: 'free' } : {}), ...pays } }), (c) => { const { gives = '', frees = false } = of.get(c.uid) ?? {}; return all === '' && gives !== '' ? { note: gives, good: true } : frees || words !== HOME ? {} : { note: HOME.none }; })} />;
 }
 /** No rack is free for what joins: what is in them stands there, and one goes. */
 export function AskRoom(props: Props) {

@@ -36,7 +36,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Thicker Plate:** the pad has grown round the rim, and a small blow sinks into it without moving the plate.
 - **Metal, Shared Load:** a slate bar runs to the strongest arm on the same thing, and that arm gives way by the step instead.
 
-### Hauling Hook (`coatHooks`), off a Snatcher
+### Ship Hook (`coatHooks`), off a Snatcher
 - **Was:** the hook with which a Snatcher takes what we carry, on a flat ribbon of alloy.
 - **Joined:** the collar is round the reel, a single thin muscle on its drive. The hook takes hold by itself.
 - **Moves:** the hook runs out, closes behind a frame of the ship, and the ship stops dead with its engines out. As the turn ends the thin muscle goes slack, the hook slides off, and the reel draws it home empty.
@@ -52,7 +52,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Takes the Load:** bone braces have grown from the clamp round the wrists of the other hands on that thing, and carry them.
 - **Metal, Bites Again:** the clamp stands on a slate rail, opens as the thing is gone, runs along to the next ship and shuts.
 
-### Trip Hammer (`sorryGun`), off a Raider
+### Parting Blow (`sorryGun`), off a Raider
 - **Was:** the hammer on the back of a Raider that strikes its split ram open. The first close picture of a part is of this one, and it is the measure for all the others.
 - **Joined:** a wide collar round the round base, six muscles on the drive rods. A bundle of filaments goes from its latch to every shoulder she has.
 - **Moves:** the block waits, drawn back. Another hand opens anywhere on her, the latch falls, and the block runs down its rail, strikes, and is drawn back by the muscles.
@@ -60,7 +60,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Running Hot:** with each blow of one turn the muscles stand thicker, and the block starts from further back.
 - **Metal, Left Loaded:** a slate spring drive has been built on behind, and the hammer still falls when its arm lies folded.
 
-### Breach Press (`wrongWayUp`), off a Lurker
+### Wound Plug (`wrongWayUp`), off a Lurker
 - **Was:** the press with which a Lurker, which has no armour, closes a hole in itself while it runs.
 - **Joined:** an open frame, the collar along its back, two muscles on each of its press plates.
 - **Moves:** a container is laid in the frame. The plates come together, and in one stroke it is flat, pressed over the cut vessel and fused there. The wound is shut as far as there was container to cover it.
@@ -68,7 +68,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Spare Plate:** two bone brackets lift what was left over and hold it up in front of that rib.
 - **Metal, Whole Hull:** the frame slides apart to three times its width and takes a whole caught ship.
 
-### Boarding Drill (`jackInTheBox`), off a Looter
+### Burst Hatch (`jackInTheBox`), off a Looter
 - **Was:** the ring of cutters with which a Looter goes through the wall of a hold.
 - **Joined:** right under a rack, folded, a coiled muscle behind it, smooth skin closed over it. A nerve goes from it to every container she carries.
 - **Moves:** a container breaks. The skin parts, the muscle lets go, the ring comes up through the empty rack, its cutters unfold, and it stands there ready to take hold.
@@ -84,7 +84,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Sorted:** clear membrane has grown across the inside, and each wreck lies in a chamber of its own.
 - **Metal, Scatter:** the edge is weighted with slate, and when it is thrown the mesh opens in flight and every ship is struck.
 
-### Overdrive (`goodBoots`), off a Slick
+### Squeeze Engine (`goodBoots`), off a Slick
 - **Was:** the drum that couples a Slick's engine to its spinning rim, much too strong for a hull that size.
 - **Joined:** at the foot of the arm beside it. The collar closes round one end, and the tendons of that arm are laid over the drum.
 - **Moves:** that arm squeezes. The drum makes one full turn, and the hand opens halfway and squeezes a second time. After that the arm hangs two steps lower.
@@ -116,7 +116,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Common Fuse:** vessels go to all other wrists, and the same number of red rings stands round each of them.
 - **Metal, Slow Crush:** every cell pushes a slate piston one step further into the ship that it holds.
 
-### Hull Iron (`paperweight`), off a Melk hull that nobody has named
+### Throwing Iron (`paperweight`), off a Melk hull that nobody has named
 - **Was:** a corner of armour, four plates thick, with a hole where something went through.
 - **Joined:** in a clamp of its own, two short bars of slate in the collar. One clear filament goes through the hole.
 - **Moves:** another hand takes it out of the clamp and throws it at once. The filament runs out behind it, and later draws it home into the clamp.
@@ -134,7 +134,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Lasting Pull:** a band of living tissue round the foot of the spar has taken on the pull, and holds their aim there when the hand has gone.
 - **Metal, Dragged In:** a slate core closes the gap as a ship strikes, and its weapon is drawn on too far and buckles its own bow.
 
-### Keel Line (`dogLead`), off The Winter Garden
+### Hostage Line (`dogLead`), off The Winter Garden
 - **Was:** the arm on the long keel at which a corvette was moored.
 - **Joined:** her bone has grown on into the foot of a jointed spar. A muscle runs in the hollow of each length. The fork at its end takes hold by itself.
 - **Moves:** the fork closes on a ship, the spar swings across, and the ship stands in front of a rib with its engines still burning. It is braced against the spar and cannot give, so a blow goes in twice as deep.
@@ -166,7 +166,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Takes Anything:** an acid gland under the skin feeds the drums, and a wreck softens in them as well.
 - **Metal, Pressed Dry:** slate faces bring the plates right together, and what is left bursts out as a green mist that freezes on every ship's weapons.
 
-### Stoop (`bigLoudOne`), off a Peregrine
+### Late Throw (`bigLoudOne`), off a Peregrine
 - **Was:** the spar that carries a Peregrine up before it drops.
 - **Joined:** her bone has grown into its foot. One long muscle runs up the inside of the curve.
 - **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight until the turn ends, comes down on the ship, and is larger when it lands.
@@ -182,7 +182,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Open Pair:** the line has put out a fringe of long clear filaments that reach every ship, and what hurts one of them comes back along the line to the ship in this hand.
 - **Metal, Caught Together:** a slate clamp at each end shuts whenever the other one does.
 
-### Swing Spar (`somebodysAnchor`), off an Albatross
+### Chain Flail (`somebodysAnchor`), off an Albatross
 - **Was:** the spar an Albatross swings out to turn on, round the pair's common middle.
 - **Joined:** in a wide ring in the collar. Two muscles lie round the ring and pull it about. It takes the first wrist by itself.
 - **Moves:** the spar swings through half a circle, arm holding arm stretched out behind its tip, and the whole line of them strikes the ship. Then it swings back, and every hand still has what it had.
@@ -190,7 +190,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Swings Again:** a second muscle runs round the ring the other way, and the spar strikes once more for each arm after the first.
 - **Metal, Holds Where It Hits:** a slate clamp at the tip closes on the ship, and all the hands of the row close on it as well.
 
-### Garden Heart (`bilgePump`), off a Halcyon
+### Spare Heart (`bilgePump`), off a Halcyon
 - **Was:** the pump that kept a Halcyon's garden wet.
 - **Joined:** a clear sphere in pale ribs, green inside, half sunk in the collar. Her great vessel goes in at the top, and a wide duct comes out below, open against a container.
 - **Moves:** her own heart stands still. The sphere closes once, the container folds in on itself and is gone, and her great vessel fills a little.
@@ -216,7 +216,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Recovered:** one long clear filament still joins the slice to her. When the container breaks, it draws the pieces in, and on her back they are one container again.
 - **Metal, Sealed Off:** the slice spreads out behind the container and closes on the rib, and the wound there runs dry.
 
-### Shutter Trap (`letterbox`), off a Conclave
+### Blow Catcher (`letterbox`), off a Conclave
 - **Was:** the door in a Conclave's hair line, which opens for one moment.
 - **Joined:** the collar is all round the frame. A muscle holds each leaf open, and one catch holds both.
 - **Moves:** the leaves slide apart, a blow comes in, and they shut on it. Its broken-off head lies inside as a missile. The catch has dropped, and the leaves stay shut for the rest of the fight.
@@ -232,7 +232,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Comes Round:** a long tendon goes with the load, and swings what is left of it in a wide curve back to the root.
 - **Metal, Gathers Wrecks:** a broad slate head goes ahead of the load, and takes the wreck of each ship along.
 
-### Guide Lance (`looseOne`), off a Rank
+### Follow-Up Lance (`looseOne`), off a Rank
 - **Was:** one of the guides that make a Rank's blades fall as one.
 - **Joined:** on two hinged bars that join it to the shoulder of the next arm, so that it always lies as that arm lies. The collar is round the hinges.
 - **Moves:** another arm closes on a ship. The lance leans over by the same angle in the same moment, and its point goes into that ship.
@@ -240,7 +240,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Half Release:** a membrane ties the load in the hand to the foot of the lance, and half its weight goes into the thrust.
 - **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the point goes into whoever struck.
 
-### Interdict (`kettleLid`), off an Edict
+### Strike Block (`kettleLid`), off an Edict
 - **Was:** the slab with which an Edict closes whatever it has forbidden.
 - **Joined:** the slab lies in two square guides, bone grown round both. A muscle on each side pushes it along.
 - **Moves:** the slab slides across a ship's largest weapon and stops. The weapon comes forward, meets it, and goes back. The smaller weapons beside it go on.
@@ -288,7 +288,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Second Reply:** the pin runs in a bed of cartilage, and the door turns once more for the next blow.
 - **Metal, Full Rebuttal:** slate rods go to a smaller door at each other shoulder, and all of them turn.
 
-### Full Rank (`churchOrgan`), off a Rank
+### Full Volley (`churchOrgan`), off a Rank
 - **Was:** the eight blades of a Rank, in the frame that lets them fall as one.
 - **Joined:** right under the racks. Eight muscles hold the blades up, one each. Under the blades run the clamps of all her racks.
 - **Moves:** she throws. All eight blades fall in the same moment, every clamp opens, and every container leaves the racks behind the throw.
@@ -300,22 +300,22 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 
 Nothing a player reads was changed.
 
-- **Four take two places** in a fight and are twice as wide as the others: Long Lance, Override, Full Rank, Breaker's Saw.
+- **Four take two places** in a fight and are twice as wide as the others: Long Lance, Override, Full Volley, Breaker's Saw.
 - **Not to be seen in any picture:** which ship has the least hull, "once a fight" before it has happened, and that a grip counts differently for catching.
 
 ## The first ten
 
-The Trip Hammer has a picture already. Of these, whatever rests waits until it comes back. These ten next: they show the three peoples, both sizes, and every kind of join, and seven of them are common parts, the ones a wreck shows most often.
+The Parting Blow has a picture already. Of these, whatever rests waits until it comes back. These ten next: they show the three peoples, both sizes, and every kind of join, and seven of them are common parts, the ones a wreck shows most often.
 
 | | Part | The moment to paint | Why this one |
 |---|---|---|---|
-| 1 | Hauling Hook | the hook closed behind a ship's frame, the ribbon tight, the engines out | common, act 1; the plainest act of all, and the ribbon has to look like nothing off a sailing ship |
+| 1 | Ship Hook | the hook closed behind a ship's frame, the ribbon tight, the engines out | common, act 1; the plainest act of all, and the ribbon has to look like nothing off a sailing ship |
 | 2 | Chain Stopper | shut on a wreck, two bars down, the third falling | common, act 1; the one machine without muscle, so the filaments must carry the picture |
 | 3 | Ram Plate | one step back on its slide, a saw stopped against it | common; her armour, and the first piece that stands off her |
 | 4 | Lure Magnet | the ring turned to one rib, three weapons pointing there | common; Bitaxi spar and her bone as one row |
-| 5 | Shutter Trap | the two leaves shut, the broken head inside | common; the first piece of the Court, and how dark and plain it may be |
-| 6 | Interdict | the slab over the weapon, the weapon against it | common; shows that a part works on a ship and not on her |
+| 5 | Blow Catcher | the two leaves shut, the broken head inside | common; the first piece of the Court, and how dark and plain it may be |
+| 6 | Strike Block | the slab over the weapon, the weapon against it | common; shows that a part works on a ship and not on her |
 | 7 | Perch | an arm latched and slack, a fresh one unfolding behind | the only one whose rule is about her other arms |
 | 8 | Sap Press | plates half closed on a red container, green in the vessels | glass and living green in a machine that works |
-| 9 | Keel Line | a corvette held across a rib, engines burning | common; a whole ship in the picture, for scale |
-| 10 | Full Rank | eight blades down, the racks open, all containers leaving | the largest; if this one holds together, all do |
+| 9 | Hostage Line | a corvette held across a rib, engines burning | common; a whole ship in the picture, for scale |
+| 10 | Full Volley | eight blades down, the racks open, all containers leaving | the largest; if this one holds together, all do |

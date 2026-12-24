@@ -3,7 +3,8 @@
 
 import type { Book, Range } from "./book.ts";
 import { type Die, die, pick, some, whole } from "./dice.ts";
-import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Thing, Wreck } from "./types.ts";
+import { comesTo } from "./reckon.ts";
+import type { Asker, CardOffer, Deal, DealKind, Family, Goods, Prisoner, Rank, RunState, Shown, Signal, Thing, Wreck } from "./types.ts";
 
 const SHOWN: readonly Shown[] = ["common", "uncommon", "rare"];
 export const isShown = (r: string | undefined): r is Shown => (SHOWN as readonly (string | undefined)[]).includes(r);
@@ -88,6 +89,8 @@ const meet = (s: RunState, d: Die, pool: readonly string[]): string | null => {
 };
 /** Everybody who may be the next stranger this run meets. */
 const next = (book: Book, s: RunState): string[] => mayCome(book, strangers(book, s), unlaid(book, s));
+/** So many this run has not met; fewer, or nobody, once it has met the others. */
+export const somebodies = (book: Book, s: RunState, n: number): string[] => Array.from({ length: n }, () => somebody(book, s)).filter((id) => id !== null);
 /** Somebody this run has not met, or null when there is nobody left who may come. */
 export const somebody = (book: Book, s: RunState): string | null => meet(s, die(s.dice, "people"), next(book, s));
 /**
@@ -112,10 +115,25 @@ export function layLifeboat(book: Book, s: RunState): string[] {
 }
 export const strangers = (book: Book, s: RunState): string[] => Object.keys(book.people).filter((id) => book.people[id]?.tier === "plain" && metIn(book, id, s.act) && !s.shown.people.includes(id));
 
-/** A signal this run has not shown, of those for the act she is in and those that `wait` their turn among them; null when none is left. */
-export function anySignal(book: Book, s: RunState, wait: readonly string[] = []): string | null {
-  const pool = Object.keys(book.signals).filter((id) => wait.includes(id) || (book.signals[id]?.after === undefined && !s.shown.signals.includes(id) && (book.signals[id]?.acts ?? [s.act]).includes(s.act)));
-  return pool.length > 0 ? pick(die(s.dice, "signals"), pool) : null;
+/** Whether a choice at it brings somebody back. */
+const bringsBack = (book: Book, id: string): boolean => book.signals[id]?.choices.some((c) => c.gain.some((u) => u.v === "promise")) ?? false;
+/**
+ * A signal this run has not shown, of those for the act she is in; null when none is left. As long as somebody is to come back for a
+ * choice of this act, none is drawn that brings another back: sooner one of another act that is whole in itself (asked for so, 2026-12-24).
+ */
+export function anySignal(book: Book, s: RunState): string | null {
+  const fresh = Object.entries(book.signals).filter(([, x]) => x.after === undefined && x.inside === undefined && comesTo(book, s, x)).map(([id]) => id).filter((id) => !s.shown.signals.includes(id));
+  const here = fresh.filter((id) => (book.signals[id]?.acts ?? [s.act]).includes(s.act));
+  const whole = (ids: readonly string[]): string[] => ids.filter((id) => !bringsBack(book, id));
+  const pools = s.promises.some((p) => p.act === s.act) ? [whole(here), whole(fresh), here] : [here];
+  const pool = pools.find((ids) => ids.length > 0);
+  return pool === undefined ? null : pick(die(s.dice, "signals"), pool);
+}
+
+/** A wreck that nothing was broken of: it shows every part that such a ship may carry. */
+export function layWhole(book: Book, s: RunState, foe: string): Wreck {
+  const d = die(s.dice, "wrecks");
+  return { foe, parts: (book.foes[foe]?.parts ?? []).map((id) => offer(book, s, d, id, book.numbers.furthered[s.act - 1] ?? 0)), fate: null };
 }
 
 const DEALS: readonly DealKind[] = ["part", "person", "surgery", "blood"];
