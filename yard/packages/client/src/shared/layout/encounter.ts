@@ -117,6 +117,8 @@ export type EncounterLayout = {
   /** Laid out for the phone form (encounter-phone.ts): the hand is a row of tabs, the strip holds the band and the bar. */
   readonly phone?: true;
   readonly runBar: Rect;
+  /** How what he keeps lies in it; none on a phone, where the first stands for all. */
+  readonly kept?: KeptAt;
   /** The strip under the run bar that the case band's panel and its on-fill tabs stand in: no head rises into it. */
   readonly caseBand: Rect;
   /**
@@ -491,10 +493,29 @@ const WIDER_ENDS = 1.2;
 export const STANDS = 14;
 /** What is kept free over the row for the card that stands up (`RAISED_K`). */
 const RISES = { low: 24, high: 42 } as const;
-/** What he keeps, beside the tabs: a thing's side and the gap after it, at u = 1. */
-export const KEPT = { side: 46, gap: 7, small: 30 } as const;
-/** How wide the row of `n` things is. */
-export const keptRow = (n: number, u: number): number => n * ((n > 6 ? KEPT.small : KEPT.side) * u + KEPT.gap);
+/** What he keeps, beside the tabs: a thing's side and the gap after it, at u = 1; `two`, its side where they lie in two rows. */
+export const KEPT = { side: 46, gap: 7, small: 30, two: 26 } as const;
+/** The photograph on what he keeps, and the gap after it (ui/his/style.ts `.fight-kept .leaf-photo`). */
+const PHOTO = 54;
+/** The room the file of six steps, the longest there is, needs at u = 1 to be read. */
+const FILE_W = 640;
+/** How what he keeps lies there: how large each thing is, in one row or in two, and how wide it is in all, with the kit of the last act. */
+export type KeptAt = { readonly rows: 1 | 2; readonly side: number; readonly w: number };
+/**
+ * `n` things in the `room` they share with the case's file: in one row, small where they are many. In the last act, whose last
+ * file is the longest and whose kit lies there too, they are small and then in two rows where it would be drawn too small to
+ * read (2026-12-24, the last case with thirteen things: its steps at two thirds of their size on a page of 1440, at two fifths
+ * on one of 1024). One of them is the photograph of whoever tells it, which keeps its size and stands by itself.
+ */
+export function keptAt(n: number, kit: boolean, u: number, room: number): KeptAt {
+  const row = (side: number): KeptAt => ({ rows: 1, side, w: n * (side + KEPT.gap) + (kit ? 4 * 32 * u + 26 : 0) });
+  const small = row(KEPT.small * u), large = n > 6 ? small : row(KEPT.side * u);
+  const leaves = (k: KeptAt): boolean => k.w + FILE_W * u <= room;
+  if (!kit || leaves(large)) return large;
+  if (n < 4 || leaves(small)) return small;
+  const side = KEPT.two * u;
+  return { rows: 2, side, w: Math.ceil((n - 1) / 2) * (side + KEPT.gap) + PHOTO + 2 * side + KEPT.gap + 12 };
+}
 /**
  * An enemy's plate is at most this wide at u = 1 (ui-v2's mocks: 176), and Augie's this wide, standing this share of
  * its width left of his feet (ui-v2 final/tools/screen.js: 262 and 0.42; wider here, for a status row that holds his
@@ -611,7 +632,8 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const more = spare(f);
   // Over the picture at its right end: the paper tabs, and what he keeps beside them.
   const his = hisPlaces(f.size);
-  const barW = Math.ceil(his.tabs + 12 + keptRow(c.kept ?? 0, u) + (c.kit === true ? 4 * 32 * u : 0));
+  const kept = keptAt(c.kept ?? 0, c.kit === true, u, W_ - 2 * BAND.inset * u - his.tabs - 12);
+  const barW = Math.ceil(his.tabs + 12 + kept.w);
   const runBar = rect(W_ - barW, 0, barW, Math.ceil(his.tab.h));
   // The case band: its panel at the top left, one tray tall, and the strip it stands in down to its tabs' feet.
   const bandTop = BAND.inset * u;
@@ -779,6 +801,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   return {
     u,
     runBar,
+    kept,
     caseBand,
     band,
     backdrop: rect(0, 0, W_, H_),

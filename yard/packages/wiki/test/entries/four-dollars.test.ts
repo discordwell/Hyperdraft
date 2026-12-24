@@ -16,8 +16,8 @@ const asked = {
   "t:off-duty": ["what is a day off"], "t:optional-step": ["what is the optional step"], "t:paired": ["what does paired mean"], "t:relic": ["what is a relic"], "t:rival": ["what is the red track"],
   "t:scry": ["what is scry"], "t:shaken": ["what does shaken do"], "t:undo": ["how do I undo"], "t:wild": ["what is a wild"], "undo-why": ["why can't I undo"],
   "upgrade-how": ["how do I upgrade a card"], "wave-when": ["more enemies are coming"], "win-how": ["how do I win"],
-  "any-on-him": ["he has 264 health do I have to kill him"], "s:boss": ["what do I get for beating the boss"], "s:hard": ["what is a hard case"], "s:rest": ["how do I rest"],
-  "t:card-reward": ["should I skip a card"], "t:energy": ["what do the numbers on the cards do", "how many cards can I play per turn", "how do I get more energy"],
+  "any-on-him": ["he has 264 health do I have to kill him"], "s:boss": ["what do I get for beating the boss"], "s:rest": ["how do I rest"], "s:shop": ["where is the shop"],
+  "t:card-reward": ["should I skip a card"], "t:elite": ["what is a hard case"], "t:energy": ["what do the numbers on the cards do", "how many cards can I play per turn", "how do I get more energy"],
   "t:enemy-turn": ["what happens when I end my turn"], "t:lead": ["what does the lips picture on a lead mean"], "t:rewrite": ["why did the last step suddenly want 6 instead of 4"],
   "t:step": ["what are the steps at the top"],
 } as const;
