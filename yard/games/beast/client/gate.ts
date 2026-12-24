@@ -22,15 +22,15 @@ export const GATE_HEALTH = 66;
 /** The last fight of an act he may set out at: the Front Gate in each of its ways, or another act's boss. */
 type ActOneBoss = keyof typeof ACT_ONE_DECKS;
 export type LastFight = GateWay | ActOneBoss;
-/** Its page's name in the address (`?variant=gate`) and at its head, whom a press stands him before, and with what. */
-type Stand = { readonly page: string; readonly title: string; readonly before: string; readonly act: ActNo; readonly boss: CaseId; readonly health: number; readonly decks: readonly GateDeck[] };
+/** Its page's name in the address (`?variant=gate`) and at its head, whom a press stands him before, and with what. `won`: its decks' runs won this very fight, with the health they have `left`. */
+type Stand = { readonly won: boolean; readonly page: string; readonly title: string; readonly before: string; readonly act: ActNo; readonly boss: CaseId; readonly health: number; readonly decks: readonly GateDeck[] };
 const gateBy = (way: GateWay, page: string): Stand => {
   const boss = BOSSES_LATER.cases.gates[way];
-  return { page, title: game.content.cases[boss]!.name, before: "the Front Gate", act: ACT_THREE.act.act, boss, health: GATE_HEALTH, decks: GATE_DECKS };
+  return { won: way === "queue", page, title: game.content.cases[boss]!.name, before: "the Front Gate", act: ACT_THREE.act.act, boss, health: GATE_HEALTH, decks: GATE_DECKS };
 };
 const actOneBy = (key: ActOneBoss): Stand => {
   const boss = pieceCaseId({ key }), name = game.content.enemies[game.content.cases[boss]!.enemies[0]!.enemy]!.name;
-  return { page: key.replaceAll("_", "-"), title: name, before: name, act: ACT_ONE.act.act, boss, health: 70, decks: ACT_ONE_DECKS[key] };
+  return { won: true, page: key.replaceAll("_", "-"), title: name, before: name, act: ACT_ONE.act.act, boss, health: 70, decks: ACT_ONE_DECKS[key] };
 };
 export const LAST_FIGHTS: Readonly<Record<LastFight, Stand>> = {
   queue: gateBy("queue", "gate"),

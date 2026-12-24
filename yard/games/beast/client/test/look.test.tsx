@@ -24,6 +24,7 @@ import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
 import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
+import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
@@ -321,7 +322,8 @@ describe("the room a figure of the cast is given", () => {
   });
 
   it("is its own for every figure that stands in no painted picture's place", () => {
-    const keys = [...new Set([...Object.keys(game.content.enemies).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
+    // One that stays in the cage is drawn by the cage (chained.tsx), and no figure of the cast stands for it.
+    const keys = [...new Set([...Object.keys(game.content.enemies).filter((id) => !staysIn(id)).map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)])];
     for (const key of keys) if (["terminal", "heap"].includes(standInFamily(key))) expect({ [key]: figureReach(key) }).toEqual({ [key]: castReach(key) });
   });
 });

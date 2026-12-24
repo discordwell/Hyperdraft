@@ -103,13 +103,14 @@ export type ThingData = {
  * choice: walk away or go in), SCP-3125's part (`part`), the terminal Ruth reaches (`terminal`), the portal (`portal`)
  * and the spider entity (`spider`); and the run flags the script sets: `won` as it is survived (the ending reads it) and
  * `kept` where a spider is shut in on its last turn. The gate's own rules are in cage/gate.ts. `comes`: which of the three
- * ways he fights his second form is (2026-12-24; content/act3/ways.ts).
+ * ways he fights his second form is (2026-12-24; content/act3/ways.ts). `with`: what comes in with his second form.
  */
 export type GateWay = "queue" | "chains" | "fire";
 export const GATE_WAYS: readonly GateWay[] = ["queue", "chains", "fire"];
 export type GateData = {
   readonly comes: GateWay;
   readonly risen: string;
+  readonly with?: string;
   readonly door: string;
   readonly part: string;
   readonly terminal: string;
@@ -853,6 +854,8 @@ export type CagePort = {
    * `gone` where his used-up cards go; false, with nothing done, for `better` on a card upgraded no further.
    */
   readonly remake: (card: number, to: Remade, n: number) => boolean;
+  /** The biggest number on a card of his hand, as its words read now (cage/words.ts `biggestOn`). */
+  readonly biggestOn: (card: number) => number;
   /** Cards things took go back to his hand, or past a full hand to his discard pile. */
   readonly give: (cards: readonly number[]) => void;
   /** The last cell's things, by kind, are on the board again, each as one that comes in now (cage/foes): who, and the turn it is. */
@@ -916,7 +919,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
  * Count, Reaction Shot and Mixed Company played where they do nothing said nothing, where A Hundred Days is refused with
  * its reason). Each is said in words.ts `IDLE_SAID`.
  */
-export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype"] as const;
+export const IDLE_WHY = ["emptyCage", "noPanic", "noPush", "noBars", "noHype", "noCard", "noStatus", "noFright", "shutEmpty", "shutShort", "fewHype", "shutStays"] as const;
 export type IdleWhy = (typeof IDLE_WHY)[number];
 
 // ---- the things that ask a question of their own (cage/foes; 2026-12-22) ----------------------------------------------
@@ -927,6 +930,11 @@ export type IdleWhy = (typeof IDLE_WHY)[number];
  */
 /** SCP-049's slip: the signs his cards are to fit, first to last, and how many of them are filled. */
 export type Slip = { readonly signs: readonly ("quiet" | "loud")[]; readonly filled: number };
+
+/** A card by its uid and its name, and the number the fire takes from it. */
+export type Burns = { readonly card: number; readonly name: string; readonly n: number };
+/** The fire in the Doorman's furnace: the numbers it has burned (`fed`), the last card he played that it can burn, null until he has played one, and each card of his hand it can burn, left to right. */
+export type Fire = { readonly fed: number; readonly last: Burns | null; readonly hand: readonly Burns[] };
 
 export type FoeState = {
   /** Its key: whose question it is. */
@@ -949,6 +957,10 @@ export type FoeState = {
   memory?: number;
   /** The slip he holds out (cage/foes/scp_049.ts). */
   slip?: Slip;
+  /** The chains it hangs on (cage/foes/scp_2317.ts): how many are off, of how many, and how much harder it pushes for each. */
+  chains?: { readonly off: number; readonly of: number; readonly each: number };
+  /** The fire he feeds with his cards (cage/foes/gate_fire.ts), from his first turn with it on. */
+  fire?: Fire;
   /** It slips a door in this room (`CaseData.slips`). */
   slips?: true;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
@@ -1004,10 +1016,14 @@ export const ACT_KINDS = [
   "refines",
   "doubles",
   "wrecks",
+  "feeds",
   "halves",
   "leaves",
   "winds",
   "windsLong",
+  "chainOff",
+  "leans",
+  "breaksIn",
 ] as const;
 export type SignKind = OutKind | (typeof ACT_KINDS)[number];
 

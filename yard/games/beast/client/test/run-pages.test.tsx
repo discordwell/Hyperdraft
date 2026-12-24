@@ -238,7 +238,7 @@ describe("the hard rooms walked past, in the bar", () => {
     expect(hard.length).toBeGreaterThan(0);
     // A4 (2026-12-19): every act's flag says it in one phrase, the Yard having no stairs.
     expect(CLIMBS).toBe("waits for you with the Doorman");
-    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toMatch(/, and it waits for you with the Doorman\.$/);
+    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toContain(`, and it ${CLIMBS}, if he comes with everything you walked past.`);
     expect(walksPastLine(2, "Hard fight")).toContain(`what is in them ${CLIMBS}.`);
     expect(behindTip(1, true).line).toContain(CLIMBS);
   });
@@ -633,7 +633,7 @@ describe("a way on that walks past a Hard room", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): choosing the shop at row 7 walked past two Hard rooms, whose
   // doors that choice shut, and only the bar said so, after it was made.
   it("says on the room it opens, before it is taken, how many Hard rooms it walks past and what that costs", () => {
-    expect([...leavingKinds(game)]).toEqual(["hard"]);
+    expect([...leavingKinds(game, { ...obsOf(PAGES.get("board")!).run.map! } as MapFacts)]).toEqual(["hard"]);
     const o = page("board");
     const real = o.run.map!;
     const stop = (id: string, kind: string, row: number, col: number) => ({ id, kind, row, col });
