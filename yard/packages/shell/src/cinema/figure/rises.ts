@@ -41,7 +41,7 @@ export const RISES = {
   /** As one who has done it too often: over a hand, on to a knee, and up along what he carries. */
   heaves: { ms: 1000, keys: [{ at: 0, lies: 1, pose: null, props: 0, lays: 1 }, { at: 0.32, lies: 0.68, pose: PROPPED, props: 1, lays: 1 }, { at: 0.6, lies: 0, pose: KNEELS, props: 0, lays: 0 }, { at: 0.8, lies: 0, pose: HEAVES, props: 0, lays: 0 }, { at: 1, lies: 0, pose: null, props: 0, lays: 0 }] },
   /** From his knees and his hands, what he bears still in the one: back over his knees, a foot under him, and up. */
-  climbs: { ms: 1000, keys: [{ at: 0, lies: 1, pose: null, props: 0, lays: 0 }, { at: 0.36, lies: 0, pose: KNEELED, props: 0, lays: 0 }, { at: 0.68, lies: 0, pose: ONE_FOOT, props: 0, lays: 0 }, { at: 1, lies: 0, pose: null, props: 0, lays: 0 }] },
+  climbs: { ms: 1200, keys: [{ at: 0, lies: 1, pose: null, props: 0, lays: 0 }, { at: 0.4, lies: 0, pose: KNEELED, props: 0, lays: 0 }, { at: 0.68, lies: 0, pose: ONE_FOOT, props: 0, lays: 0 }, { at: 1, lies: 0, pose: null, props: 0, lays: 0 }] },
 } as const satisfies Readonly<Record<string, Rise>>;
 
 const soft = (u: number): number => u * u * (3 - 2 * u);

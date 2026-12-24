@@ -83,6 +83,8 @@ const GIVES = 700, SITS = 1100, ROLLED = 1420;
 const HEAP = 480;
 /** One who comes down on his hands: on his knees, and on those. */
 const KNEELS = 250, HANDS = 560;
+/** The same for good, slower, for he looks after what he lets go of: on his knees; on his hands; and what he bears breaks, a moment before his fight is off the page. */
+const FAILS = 500, BOWS = 860, SNAPS = 950;
 
 /** They give under him, he sinks on them, and all that is over them comes down forward. */
 function onKnees(ms: number, own: number): Fallen {
@@ -182,12 +184,12 @@ export const FALLS = {
   },
   /** The same, and for good: he has let go of what he wore over his arm and looks after it as it goes, then his knees give, then his hands, and what he bears breaks under him, last of all. */
   lets: {
-    knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 0.8 }, { at: ROLLED, hard: 0.3 }],
-    keeps: /^weapon$/, minds: true, back: "hands",
+    knocks: [{ at: FAILS, hard: 0.5 }, { at: BOWS, hard: 0.8 }, { at: SNAPS, hard: 0.3 }],
+    apart: SNAPS / 0.84, keeps: /^weapon$/, minds: true, back: "hands",
     ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 3, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
     at(ms) {
-      const gives = soft(part(ms, 240, GIVES)), sits = 0.25 * soft(part(ms, 60, 380)) + 0.75 * gives ** 1.6, sinks = part(ms, GIVES - 120, SITS) ** 1.7, jars = jar(ms, SITS, 220);
-      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, GIVES, 160)), trunk: 0.2 * sits + 0.8 * sinks - 0.05 * jars, head: 0.75 * soft(part(ms, GIVES - 40, SITS + 60)) + 0.25 * soft(part(ms, ROLLED, ROLLED + 260)) - 0.15 * jars, hands: 0.25 * gives + 0.75 * soft(part(ms, GIVES - 100, SITS - 10)), holds: soft(part(ms, GIVES - 100, SITS - 10)) } };
+      const gives = soft(part(ms, 170, FAILS)), sits = 0.25 * soft(part(ms, 40, 280)) + 0.75 * gives ** 1.6, sinks = part(ms, FAILS - 90, BOWS) ** 1.7, hands = soft(part(ms, FAILS - 80, BOWS - 10)), jars = jar(ms, BOWS, 200);
+      return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, FAILS, 150)), trunk: 0.2 * sits + 0.8 * sinks - 0.05 * jars, head: 0.75 * soft(part(ms, FAILS - 40, BOWS + 50)) + 0.25 * soft(part(ms, SNAPS, SNAPS + 220)) - 0.15 * jars, hands: 0.25 * gives + 0.75 * hands, holds: hands } };
     },
   },
   /** One in a cloak to his shins: his legs give under it, it settles straight down and spreads on the floor, and what is in it goes on down, his head last, nodding over. What he held lies before him. */
