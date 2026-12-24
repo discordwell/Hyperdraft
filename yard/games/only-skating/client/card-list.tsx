@@ -20,8 +20,10 @@ import { BARE, Cards } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
 import { askew, lineFor, oneLine, tallIn } from "./stickers.ts";
 
-/** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone. */
-export const LISTED = { desk: { w: 156, h: 236, words: 15, gap: 12 }, phone: { w: 131, h: 224, words: 15, gap: 6 } } as const;
+/** A card of a list and the least its words are drawn at, px of the page's design: 15 (the owner, 2026-12-23), on a phone too, where a list may scroll and its words may not shrink. Five stand side by side on a phone; `low`: on one no higher than one row of those, they give of their pictures. */
+export const LISTED = { desk: { w: 156, h: 236, words: 15, gap: 12 }, phone: { w: 131, h: 224, words: 15, gap: 6 }, low: { w: 131, h: 190, words: 15, gap: 6 } } as const;
+/** The least room a list on a phone has for a whole row of `LISTED.phone`, a drawer's button for more of them included. */
+const PHONE_ROW = 248;
 /** What shows of the cards under the top one of a pile, all of them together. */
 const PILE = 14;
 
@@ -51,7 +53,7 @@ export function pilesOf(cards: readonly Listed[]): readonly (readonly Listed[])[
   return [...piles.values()];
 }
 
-type Shape = (typeof LISTED)["desk" | "phone"];
+type Shape = (typeof LISTED)[keyof typeof LISTED];
 
 /** A card with its words whole, in a list or on a phone's shelf. The dearer the taller, all of a row on one foot and with their names on one line (stickers.ts). */
 export function ListFace(props: { readonly face: CardFace; readonly zone: string; readonly at: Shape }) {
@@ -107,7 +109,7 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
       )}
       {/* Over its picture's corner: its words and its number are under that. */}
       {n > 1 && (
-        <span data-copies={n} aria-label={`${n} of them`} role="img" className="display" style={{ position: "absolute", right: 0, top: at.h - tallIn(at.h, c.face.cost) - 6, padding: "3px 8px 2px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--paper)", borderRadius: 6, fontSize: at === LISTED.phone ? "var(--fs-md)" : "var(--fs-lg)", lineHeight: 1, pointerEvents: "none" }}>
+        <span data-copies={n} aria-label={`${n} of them`} role="img" className="display" style={{ position: "absolute", right: 0, top: at.h - tallIn(at.h, c.face.cost) - 6, padding: "3px 8px 2px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--paper)", borderRadius: 6, fontSize: at === LISTED.desk ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1, pointerEvents: "none" }}>
           ×{n}
         </span>
       )}
@@ -143,7 +145,7 @@ const beside = (room: number, two: boolean): number => Math.round(two ? Math.min
 /** A page's list or a drawer's, `room` large. On a phone nothing is pointed at: a press brings a card up over the page, large. */
 export function CardList(props: { readonly cards: readonly Listed[]; readonly room: Size; readonly zone: string; readonly onLook?: (name: string) => void }) {
   const { cards, room } = props;
-  const phone = useForm() === "phone", at = phone ? LISTED.phone : LISTED.desk;
+  const phone = useForm() === "phone", at = !phone ? LISTED.desk : room.h < PHONE_ROW ? LISTED.low : LISTED.phone;
   const [uid, setUid] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const shown = cards.find((c) => c.uid === uid) ?? cards[0];
