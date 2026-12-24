@@ -345,7 +345,7 @@ describe("a map's stops", () => {
     const front = html("differ.html");
     const glossary = html("glossary.html");
     const tips = result.files.get("assets/tips.js")!;
-    for (const [id, word] of [["fight", "Fights"], ["hard-fight", "Hard fights"], ["unknown", "Unknown stops"], ["rest", "Rests"], ["shop", "Shops"], ["stores", "Lockers"]] as const) {
+    for (const [id, word] of [["fight", "Fights"], ["hard-fight", "Hard fights"], ["unknown", "Unknown stops"], ["rest", "Rests"], ["shop", "Shops"], ["lockers", "Lockers"]] as const) {
       expect(front, word).toContain(`<a href="glossary.html#stop-${id}" class="ent" data-tip="s:${id}">${word}</a>`);
       expect(glossary, id).toContain(`<div class="gl-entry" id="stop-${id}">`);
       expect(tips, id).toContain(`"s:${id}":{"n":`);

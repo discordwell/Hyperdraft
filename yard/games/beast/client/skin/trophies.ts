@@ -330,6 +330,8 @@ const TROPHIES: Readonly<Record<string, Trophy>> = {
   clearance: [(p) => { p.box(lemon, 5, 0, 0, 74, 46, 4); p.box(lemon, -32, 0, 0, 33, 33, 4.2, PI / 4); p.ring(gold, -39, 0, 2, 6, 2); disc(p, ink, -39, 0, 1.6, 4.4, 1.6); p.cord(white, 1.4, [-39, 0, 3], [-56, 14, 5], [-58, 32, 0], [-42, 40, -4]); p.box(ink, 6, 11, 3, 40, 8, 1.6); p.box(red, 6, 11, 4.4, 52, 3.4, 1.6, .2); p.box(red, 8, -9, 3, 48, 14, 1.6); p.box(white, 8, -9, 4, 36, 4, 1.6); }, -.36, .14, .22],
   feedback_loop: [(p) => { p.box(black, -20, -8, 0, 40, 62, 32); for (const [y, r] of [[-20, 15], [13, 8.4]] as const) { disc(p, foam, -20, y, 16, r, 3); p.ring(steel, -20, y, 17, r, 1.8); p.ball(ink, -20, y, 17, r * .42, r * .42, 4); } p.cord(chalk, 3.4, [0, 16, 0], [26, 40, 0], [50, 20, 0], [44, -16, 0], [22, -28, 0], [2, -18, 0]); p.shape(chalk, new THREE.CylinderGeometry(0, 9, 16, 20), 7, -20, 0, PI / 2 - .3); p.ball(steel, 49, 11, 0, 9.4, 11, 9.4); post(p, black, 49, -14, 0, 4, 6, 18); }, -.36, .14],
 };
+/** The held things that a trophy is drawn as. */
+export const TROPHY_PROPS: ReadonlySet<PropName> = new Set(Object.values(TROPHIES).flatMap(([build]) => (typeof build === 'string' ? [build] : [])));
 
 /** What stands in the Rest room's bays (rest-room.tsx), on its own floor: the bunk with his slippers by it, and the table where cards are made better. */
 export const ROOM_THINGS = {
