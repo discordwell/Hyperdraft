@@ -1,0 +1,161 @@
+// What a card is for, seen as it is picked up (2026-12-24): One Last Job over what stands, Both Hands between two of the
+// same card, and Elbow Grease, which is never laid, in the hand it works from.
+//
+//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/places-for.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it } from "vitest";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Row, Thing } from "../../test/helpers/foe-fight.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { rowFace } from "../course.tsx";
+import { engine } from "../engine.tsx";
+import { pressCard } from "../fight.tsx";
+import { heldPlaces } from "../held-places.tsx";
+import client from "../index.tsx";
+import { handChips, orderIn } from "../left.tsx";
+import { liftingOf } from "../lifts.tsx";
+import type { DelveState, Model, Shape } from "../shape.tsx";
+import { DROP, KEY, ZONE } from "../shape.tsx";
+
+afterEach(() => drags.set(null));
+
+const LEN = 6;
+/** What stands and lies block by block from the first, and `hand`, still in it. */
+function turn(row: Row, hand: readonly Thing[], opts: Parameters<typeof foeFight>[2] = {}) {
+  const f = foeFight([{ key: "tender2", hp: 400, full: 400 }], [...row, ...Array<null>(Math.max(0, LEN - row.length)).fill(null), ...hand], { len: LEN, meadow: true, ...opts });
+  const uids = f.uids.map((u) => (u === null ? 0 : Number(u)));
+  let s: DelveState = { inner: f.s, row: [] };
+  row.forEach((x, at) => {
+    if (x !== null && !(typeof x === "object" && "stands" in x)) s = go(s, KEY.lay(uids[at]!, at));
+  });
+  return { s, on: uids.slice(0, row.length), hand: uids.slice(Math.max(row.length, LEN)) };
+}
+function go(s: DelveState, key: Parameters<typeof engine.step>[1]): DelveState {
+  const r = engine.step(s, key);
+  if (!r.ok) throw new Error(r.reason);
+  return r.state;
+}
+const modelOf = (s: DelveState): Model => ((o) => ({ obs: o, shown: o, view: { ...engine.present(s), fired: 0 }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model)(engine.observe(s));
+const held = (s: DelveState, uid: number) => heldPlaces(modelOf(s), uid);
+
+/** The page with `uid` in the air, over a block or over none; or with nothing held. */
+function page(s: DelveState, form: "desk" | "phone", uid: number | null, over: number | null = null): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(s);
+  const b = form === "desk" ? boxFor({ w: 1728, h: 934 }) : boxFor({ w: 844, h: 390 }, "phone");
+  if (!b.ok) throw new Error("no box");
+  if (uid !== null) drags.set({ uid, from: ZONE.hand, x: 408, y: 207, grab: { x: 48, y: 67 }, w: 96, h: 134, over: over === null ? null : DROP.block(over), on: null });
+  try {
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
+  } finally {
+    drags.set(null);
+  }
+}
+const all = (html: string, attr: string): number[] => [...html.matchAll(new RegExp(`${attr}="(\\d+)"`, "g"))].map((m) => Number(m[1]));
+const takes = (html: string): number => [...html.matchAll(/data-aimed="takes"/g)].length;
+
+describe("One Last Job in the air", () => {
+  it("frames what stands and nothing else, and says over each what its goes come to", () => {
+    const { s, hand: [job] } = turn([{ stands: "lode" }, { stands: "standing" }, { stands: "wedgecairn" }, { stands: "cairn" }, { stands: "guide" }], ["lastjob"]);
+    const spots = engine.observe(s).turn!.spots[job!]!;
+    expect(spots.map((x) => "key" in x)).toEqual([true, true, true, true, true, false]);
+    const { gains, idle } = held(s, job!);
+    // A Struck Lode grows by each go: 3, 6 and 9.
+    expect([gains.map((g) => g.says), gains.map((g) => g.short ?? g.says), idle.size]).toEqual([["Hit 18", "Guard 15", "15 Cracks", "+3", "×3"], ["18", "15", "15", "+3", "×3"], 0]);
+    for (const form of ["desk", "phone"] as const) {
+      const html = page(s, form, job!);
+      expect([takes(html), all(html, "data-gains")], form).toEqual([5, [0, 1, 2, 3, 4]]);
+    }
+  });
+
+  it("says no other than the Work then does", () => {
+    const { s, on, hand: [job] } = turn([{ stands: "foot" }, "pick"], ["lastjob"]);
+    const [gain] = held(s, job!).gains, laid = engine.observe(go(s, KEY.lay(job!, 0))).turn!;
+    expect([gain!.says, laid.dealt[on[0]!]!.map((d) => d.amount)]).toEqual(["Hit 5×3", [5, 5, 5]]);
+  });
+
+  it("frames quietly what gains nothing by going again, with no number, and says why", () => {
+    const row: Row = [{ stands: "temper" }, { stands: "mirror" }, { stands: "waymark" }, { stands: "buttress" }, { stands: "cairn" }];
+    const { s, hand: [job] } = turn(row, ["lastjob"]);
+    const { gains, idle } = held(s, job!);
+    expect([gains.map((g) => g.at), [...idle.keys()]]).toEqual([[4], [0, 1, 2, 3]]);
+    for (const w of idle.values()) expect(w.line).toBe("Going again changes nothing. It only falls.");
+    expect([...page(s, "desk", job!).matchAll(/data-aimed-idle/g)].length).toBe(4);
+    // Laid there, the mark over the block says the same.
+    expect(engine.observe(go(s, KEY.lay(job!, 1))).turn!.idle).toContainEqual({ at: 1, uid: job, why: "falls", rings: false });
+    // A Temper that lifts makes its noise each time it goes.
+    const loud = turn([{ stands: "temper" }, "pick"], ["lastjob"]);
+    expect(held(loud.s, loud.hand[0]!).idle.get(0)?.line).toBe("Going again only makes noise. Then it falls.");
+  });
+
+  it("stays on its thing when a card is put beside it, and lies at the foot of the block, the thing over it", () => {
+    const { s, hand: [job, brace] } = turn([null, { stands: "cairn" }, null, "pick"], ["lastjob", "brace"]);
+    const laid = go(s, KEY.lay(job!, 1)), o = engine.observe(laid);
+    expect([o.turn!.spots[brace!]!.map((x) => "key" in x), o.turn!.moves[job!]!.map((x) => x === null || "key" in x)]).toEqual([[true, false, true, true, true, true], [false, true, false, false, false, false]]);
+    // Put on the Pick's block, Brace has the Pick step over, and not the job.
+    const next = go(laid, KEY.move(brace!, 3));
+    expect(next.row.find((l) => l.uid === job)!.at).toBe(1);
+    const cell = (html: string) => Number(/data-laid-tile="\d+"[^>]*?height:(\d+)/.exec(html)![1]);
+    expect(cell(page(laid, "phone", null))).toBeLessThan(cell(page(go(s, KEY.lay(brace!, 0)), "phone", null)));
+  });
+});
+
+describe("Both Hands in the air", () => {
+  it("has a free block between two of the same card marked strongest and the two thinner, those that stand too", () => {
+    for (const twin of ["pick", { stands: "cairn" }] as const) {
+      const { s, hand: [both] } = turn([twin, null, twin, null, "brace"], ["bothhands"]);
+      expect(held(s, both!).between).toEqual([{ at: 1, width: 1, twins: [{ at: 0, width: 1 }, { at: 2, width: 1 }] }]);
+      for (const form of ["desk", "phone"] as const) {
+        const html = page(s, form, both!);
+        expect([all(html, "data-between"), all(html, "data-twin")], form).toEqual([[1], [0, 2]]);
+      }
+    }
+    const apart = turn(["pick", null, "brace", null, "pick"], ["bothhands"]);
+    expect(held(apart.s, apart.hand[0]!).between).toEqual([]);
+  });
+
+  it("over one of them, only the two beside it; over any other block, all of them still", () => {
+    const { s, hand: [both] } = turn(["pick", null, "pick", null, "pick"], ["bothhands"]);
+    expect(all(page(s, "desk", both!), "data-twin")).toEqual([0, 2, 4]);
+    const marks = (over: number) => ((html) => [all(html, "data-between"), all(html, "data-twin")])(page(s, "desk", both!, over));
+    expect([marks(3), marks(5)]).toEqual([[[], [2, 4]], [[1, 3], [0, 2, 4]]]);
+  });
+});
+
+describe("Elbow Grease in the hand", () => {
+  it("is picked up by no press, which says why, and is lifted by none", () => {
+    const { s, hand: [grease] } = turn(["pick"], ["grease"]);
+    expect(pressCard(engine.observe(s).turn, null, grease!)).toEqual({ why: "You never lay it. It works from your hand." });
+  });
+
+  it("has the digger say its ore and its hit, raised as what lifts it, and is lit itself with that hit", () => {
+    for (const [kind, tier, dig, hit] of [["pick", 1, 2, 5], ["mattock", 1, 4, 12]] as const) {
+      const wide = kind === "mattock" ? 2 : 1;
+      const { s, on, hand: [grease] } = turn([...Array<null>(LEN - wide).fill(null), { kind, tier }], ["grease"]);
+      const o = engine.observe(s), digger = on.at(-1)!, face = rowFace(o, digger)!.face;
+      expect([face.first, face.text, face.was]).toEqual([`Dig ${dig}`, `Hit ${hit}.`, { first: `Dig ${dig}`, text: "", cost: null }]);
+      const { left } = o.turn!;
+      expect([liftingOf(o.turn).to.has(digger), orderIn(left, grease!), handChips(left, grease!).map((c) => [c.glyph, c.mark])]).toEqual([true, 0, [["hit", String(hit)]]]);
+      for (const form of ["desk", "phone"] as const) {
+        const html = page(s, form, null);
+        expect([all(html, "data-lifted"), all(html, "data-will-fire")], form).toEqual([[digger], [1]]);
+      }
+    }
+  });
+
+  it("is quiet in a turn in which nothing digs", () => {
+    const { s, hand: [grease] } = turn(["pick"], ["grease"]);
+    const { left } = engine.observe(s).turn!;
+    expect([handChips(left, grease!), orderIn(left, grease!)]).toEqual([[], null]);
+  });
+});

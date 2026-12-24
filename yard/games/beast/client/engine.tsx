@@ -28,7 +28,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf, runOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
 import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
-import { wordsNow } from "./table.tsx";
+import { wordsNow } from "./card-now.ts";
 import { turnFrom, withNone } from "./turn.tsx";
 
 /** The template's tests import these two from here. */

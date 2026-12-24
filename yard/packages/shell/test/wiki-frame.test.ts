@@ -17,7 +17,7 @@ import { reading } from "../src/wiki/frame/state.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
-import { WikiFrameView } from "../src/wiki/frame/Frame.tsx";
+import { WikiFrameView, stepAmong } from "../src/wiki/frame/Frame.tsx";
 import { BoxContext } from "../src/app/box.ts";
 import type { CardFace, WikiFrame } from "../src/game.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -25,6 +25,16 @@ import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
 
 const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
 const meets = (a: { x: number; y: number; w: number; h: number }, b: typeof a): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+describe("a card on the page", () => {
+  // Regression (2026-12-24): Delve! deals its cards at tier 1, and the wiki showed the hand as if each card were raised once.
+  it("is read with the face it has there, in a game that counts its tiers from 1 too", () => {
+    const from = (first: number) => [0, 1, 2, 3].map((n) => ({ tier: first + n }));
+    expect([1, 2, 4].map((tier) => stepAmong(from(1), { upgraded: false, tier }))).toEqual([0, 1, 3]);
+    expect([0, 1].map((tier) => stepAmong(from(0), { upgraded: tier > 0, tier }))).toEqual([0, 1]);
+    expect([false, true].map((upgraded) => stepAmong([{}, {}], { upgraded }))).toEqual([0, 1]);
+  });
+});
 
 describe("the names on the lit page", () => {
   const room = { w: 1400, h: 800 };

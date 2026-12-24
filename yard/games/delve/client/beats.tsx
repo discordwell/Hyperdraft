@@ -36,7 +36,7 @@ import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
 import { notchesBehind } from "../mechanics/course/foes/foe.ts";
 import { GEODE } from "../mechanics/course/foes/geode.ts";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
+import { JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, TUNNELS, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WREN_FALLS, LAST_BLOW, HEAVES_UP, TOR_RISES, CRACKS_OPEN, WOKEN_UP, gapesAfter, COMES, KING_COMES, KING_NOTCH, ROW_LANDS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
 import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { OF_HOUSE, houseBeats } from "./house-beats.ts";
@@ -91,6 +91,8 @@ const HOLD = {
   loosed: 240,
   /** A card puts ore in the pack beside what was dug (Ore Cart, Lucky Find; 2026-12-22): her belt's ore rises. */
   packed: 160,
+  /** What her One Last Job lies on leans at them and has broken (2026-12-24); its dust hangs on. */
+  downed: 420,
   /** A spike rings. */
   ring: 160,
   /** A foe moves, takes or lays down something on her course (2026-12-22). */
@@ -950,6 +952,8 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const met = next !== undefined && !isBlock(next) && (isFoeHit(next) || isMech(next, COURSE, "sign"));
       return [{ beat: "own", move: STONE_FROM, who: foeFigure(foe as unknown as number), n: block, ms: HOLD.wallHits }, ...(met ? [] : takesNothing(foe as unknown as number, at))];
     }
+    case "downed":
+      return e.about?.block === undefined || ("level" in at && at.level === "off") ? [] : [{ beat: "own", move: JOB_DONE, who: HERO, n: e.about.block, ms: HOLD.downed }];
     case "loosed":
       // Struck Lode's ore shaken loose: its block stays lit for it (the page's `view.fired` is still Struck Lode's).
       return oreHeld(HOLD.loosed, e, at);

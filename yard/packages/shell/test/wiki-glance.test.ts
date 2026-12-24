@@ -12,14 +12,14 @@ import { testStore } from "./helpers.ts";
 const framed: GameClient<TinyShape> = { ...tiny, wiki: { ...tiny.wiki, frame: later(async () => ({})) } };
 
 /** W down at 1000 ms and up `held` ms later, on a page that is busy for a second meanwhile. */
-function pressed(held: number): void {
+function pressed(held: number, store = testStore({ game: framed }).store): void {
   const heard = new Map<string, (e: unknown) => void>();
   vi.stubGlobal("document", { querySelectorAll: () => [], activeElement: null });
   vi.stubGlobal("addEventListener", (type: string, told: (e: unknown) => void) => heard.set(type, told));
   vi.stubGlobal("removeEventListener", (type: string) => heard.delete(type));
   const now = vi.spyOn(performance, "now").mockReturnValue(1000);
   const key = { key: "w", code: "KeyW", repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => {} };
-  expect(wikiTakes(testStore({ game: framed }).store, { ...key, timeStamp: 1000 })).toBe(true);
+  expect(wikiTakes(store, { ...key, timeStamp: 1000 })).toBe(true);
   now.mockReturnValue(2100);
   heard.get("keyup")!({ ...key, timeStamp: 1000 + held });
 }
@@ -36,6 +36,20 @@ describe("the wiki's key", () => {
   it("opens it by a short press, however long the page takes to draw it", () => {
     pressed(80);
     expect(wiki.isOpen()).toBe(true);
+  });
+
+  // Regression (Delve!, 2026-12-24): the wiki opened over the list of UNDO at how to play, for under the list nothing is lit.
+  it("shuts the list of UNDO before the page is read", () => {
+    const { store } = testStore({ game: framed });
+    store.newRun("regular", { seed: 2 });
+    store.press(store.getSnapshot().legal[0]!.key);
+    store.settleNow();
+    expect(store.openWay(null)).toBe(true);
+    let list: unknown = "unread";
+    wiki.asksFirst(() => ((list = store.wayList()), null));
+    pressed(80, store);
+    wiki.asksFirst(null);
+    expect([wiki.isOpen(), list]).toEqual([true, null]);
   });
 
   it("is a look while it is held", () => {

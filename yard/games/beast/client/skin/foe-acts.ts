@@ -217,6 +217,24 @@ const leapsAt: FoeAct = {
   },
 };
 
+/**
+ * SCP-2006 lets the sheet go (2026-12-24): its own face is there and grins at him for as long as `BARES_FOR`, and only then does it throw
+ * itself at him; on its way home it pulls the sheet on again (its body is scp_2006.ts's). Regression (filmed, 2026-12-24): the grin
+ * was there for a tenth of a second, in what the stage gives any blow to wind up.
+ */
+export const BARES = "bares";
+/** How long before it sets out, in ms at Normal; and how far in its body the grin is, and the jaw wide open (scp_2006.ts). */
+export const BARES_FOR = 520;
+const GRINS = 0.34;
+const baresAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to) => {
+    const there = to === null ? -2 : min(0, to.across + REACHES), u = max(0, t / 500 - 0.62) / 0.38, home = min(1, max(0, t - 500) / 380);
+    if (t < 500) return { across: 0.05 * swell(t, 0, 110, 330) + there * u * u, up: leap(u, 0, 1, ARC), tall: 1 + 0.07 * swell(t, 0, 80, 200), attack: GRINS * ease(t, 0, 70) + (1 - GRINS) * ease(u, 0, 0.5) };
+    return { across: there * (1 - home), up: leap(home, 0, 1, 0.5 * ARC), attack: 1 - ease(home, 0.35, 1) };
+  },
+};
+
 /** SCP-939 after a turn that was quiet (2026-12-24): it finds nobody. Its ears are up, its head goes from side to side, and it does nothing else. */
 export const SEARCHES = "searches";
 export const SEARCHES_MS = 1500;
@@ -533,7 +551,7 @@ export const heldAt = (key: string): number | null => {
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

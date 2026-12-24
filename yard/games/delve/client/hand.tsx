@@ -283,7 +283,8 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
     >
       {item.order !== null && <LitRing order={item.order} radius={9} />}
       {item.chips.length > 0 && (
-        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 4px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
+        // On its top edge, over its name: any higher a card laid on the course above it lies over them.
+        <span className="row" style={{ position: "absolute", left: 2, bottom: "calc(100% - 12px)", alignItems: "flex-end", gap: 3, zIndex: 1, pointerEvents: "none" }}>
           <LeftChips chips={item.chips} u={0.8} />
         </span>
       )}

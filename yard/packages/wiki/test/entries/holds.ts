@@ -60,6 +60,11 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     expect((from.terms.pages ?? []).map((p) => `u:${p.id}`).filter((to) => !stand.has(to))).toEqual([]);
   });
 
+  // Regression (Delve!, 2026-12-24): two events said "lose NaN health", for the run they were asked of had no health.
+  it("says a number wherever it counts one", () => {
+    expect(JSON.stringify(e).match(/.{0,60}\b(?:NaN|Infinity|undefined)\b.{0,20}/g) ?? []).toEqual([]);
+  });
+
   it("says of every foe what it is and what it does", () => {
     expect(e.foes.filter((f) => f.rule.trim() === "").map((f) => f.id), "no rule").toEqual([]);
     const course = (c: Course): boolean => c.turns.some((t) => t.signs.length > 0 || t.name !== undefined) || (c.then?.moves.length ?? 0) > 0;

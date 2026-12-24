@@ -23,7 +23,7 @@
 
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, MapView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
+import type { Counted, Fire, Lift, Pair, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
@@ -290,11 +290,14 @@ export type Outcome = {
  * (0 when none; the course's `alone` event's n, ask T5-alone-line), so the page says "nothing to its right" only when
  * nothing is. `unfired`: a laid card that never fires, the fight over before its turn. `empty`: laid where it can do
  * nothing at all. `short`: it spends ore, and the pack held too little when it fired (`held`, the course's `short` event's n).
+ * `falls`: laid on a thing that stands and gains nothing by going again (One Last Job on a Temper, 2026-12-24); `rings`, that
+ * thing makes its noise again each time.
  */
 export type Idle =
   | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
-  | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number };
+  | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
+  | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
 
 /**
  * A thing that stands beside the course and holds no block (the course view's `beside`; standing.ts `goesBeside`: a
@@ -338,12 +341,14 @@ export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers 
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
  * cards that stay there for next turn (Set Aside, Deep Pocket) with the tiers each gains for the fight, and the cards that
  * fire from the hand (Bright as Day), in the order they fire, each at its last fire's tier with how many times it fires;
- * and the Rubble that leaves the fight (Clear the Rubble).
+ * and the Rubble that leaves the fight (Clear the Rubble). `works`: each that has a laid card do more from where it is
+ * (Elbow Grease, 2026-12-24), that card and its name, and the hits it deals for it.
  */
 export type LeftInHand = {
   readonly stay: readonly { readonly uid: number; readonly up: number }[];
   readonly fires: readonly { readonly uid: number; readonly tier: number; readonly times: number }[];
   readonly gone: readonly number[];
+  readonly works: readonly { readonly uid: number; readonly to: number; readonly name: string; readonly hits: readonly Struck[] }[];
 };
 
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
@@ -388,6 +393,8 @@ export type CourseTurn = {
   readonly stopped: Readonly<Record<number, readonly Struck[]>>;
   /** The tiers each card or thing on the course gives another in the Work as laid (course/forecast.ts `Preview.lifts`). */
   readonly lifts: readonly Lift[];
+  /** The two cards that one between them has go again in it for being the same (Both Hands; course/forecast.ts `Preview.pairs`). */
+  readonly pairs: readonly Pair[];
   /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
   readonly guards: Readonly<Record<number, readonly number[]>>;
   /**
@@ -463,6 +470,8 @@ export type DelveView = {
   readonly wallHits?: { readonly turn: number; readonly n: { readonly [uid: number]: number }; readonly at: number | null };
   /** What the last turn that changed any has done to the health of her walls so far, by uid, so that the number on each goes with its blow (2026-12-22): `n` more than the turn found it with, or, where it lay flat and `stood`, `n` in all. Absent: nothing has. */
   readonly health?: { readonly turn: number; readonly by: { readonly [uid: number]: { readonly n: number; readonly stood: boolean } } };
+  /** What her One Last Job has thrown down in the last turn it threw any, by uid (2026-12-24): its block is free from then on. Absent: nothing. */
+  readonly downed?: { readonly turn: number; readonly uids: readonly number[] };
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
   /** The move each foe was left with as the last turn ended, by its uid, so that beats.tsx can name the one it makes. No page shows it: it may be one that cannot be read. Absent: no turn has ended since the save was opened. */

@@ -25,6 +25,8 @@ export const SOUNDS = [
   "course.built", "course.dug", "course.quiet", "course.loosed", "course.rang", "course.walled", "course.flat", "course.broke", "course.stood",
   "course.mended", "course.toppled", "course.cleared", "course.widened", "course.frost", "course.shied", "course.beside", "course.stoned", "course.nothing",
   "ore.pay",
+  // What a card of hers is heard as before its blow, or with none (2026-12-24): her hand on a stone (One Last Job), and grease rubbed in (Elbow Grease)
+  "pat.stone", "grease.rubs",
   // What a fight won gives, as it lands on the run bar
   "gold.lands", "ore.lands",
   // What stands in the rock after it (client/slabs.tsx)
@@ -162,6 +164,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   robbed: "course.walled",
   wallHits: null,
   toppled: "course.toppled",
+  downed: "course.toppled",
   cleared: "course.cleared",
   widened: "course.widened",
   shied: "course.shied",

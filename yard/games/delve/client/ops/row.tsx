@@ -29,7 +29,7 @@ function thenLine(op: CourseOp, tier: number, t: CourseTuning): string {
   }
 }
 
-export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk"> = {
+export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair"> = {
   // Everything standing fires once more once the Work is done.
   again: (op) => `${AFTER}${g("stands")}${g("work")}${(op.up ?? 0) === 0 ? "" : ` ${g("tier")}+${op.up}`}`,
   // It fires again for each empty block.
@@ -58,4 +58,8 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   // At most this much of what last turn took.
   mend: (op, tier, t) => `${g("health")}≤${sizeAt(t, op.size, tier)}`,
   exhaustJunk: () => `${g("exhausted")}${g("card")}`,
+  // What it lies on fires so many times, and falls.
+  lastJob: (op) => `${g("stands")}${g("twice")}×${op.n} ${AFTER}${g("exhausted")}`,
+  // The one card on both sides of it fires so many times more.
+  pair: (op) => `←${g("card")}→ ${g("twice")}+${op.n}`,
 };

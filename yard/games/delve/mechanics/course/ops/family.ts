@@ -137,6 +137,10 @@ export type WorkScratch = {
   readonly sandOn: Set<number>;
   /** The rounds more of everything standing, once this Work and what its cards do after it are done (`again`, Long Shift): the tiers higher of each. */
   readonly again: number[];
+  /** Blocks this fire sends once more, though the Work has passed them (`pair`): the Work fires each `n` times more as soon as the fire is done. */
+  readonly backs: { readonly at: number; readonly n: number }[];
+  /** What a card laid on it has had go its last times (`lastJob`), in the order they fired: the Work throws each down once what its cards do after it is done, before Long Shift's rounds. */
+  readonly downs: Built[];
   /** Things built this Work, in the order built. */
   readonly builtNow: Built[];
   /** The uids of the cards laid this Work. */
@@ -157,6 +161,8 @@ export type Slot = {
   readonly data: CourseCardData;
   readonly laid: boolean;
   built: Built | null;
+  /** 2026-12-24: the card laid on the thing that stands here (`CourseCardData.on`): it fires once, before the thing does, and what is given the block is the thing's. */
+  over?: Slot;
   /** 2026-12-22: it lies under a foe's shield, where it does nothing but dig (course/foes `shieldOver`). */
   under?: boolean;
 };
@@ -247,6 +253,8 @@ export type OpHandler<K extends PoolOpName> = {
   readonly fields: Fields<K>;
   /** The op fires (work.ts `fire`). */
   readonly fire: (op: OpOf<K>, x: FireCtx) => void;
+  /** Going again in the same Work changes nothing: it holds while its thing stands, or is done once a Work (2026-12-24). */
+  readonly holds?: true;
   /** Its words at a tier, one sentence or several joined by ". ", without the last full stop (words.ts `opText`). */
   readonly words: (op: OpOf<K>, s: Say) => string;
   /** HP it yields at one Work while its thing stands, `n` the thing's number then (value.ts `opYield`). */

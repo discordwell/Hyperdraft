@@ -77,7 +77,8 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
     border: "2px solid var(--card-frame)",
     background: props.aimed ? "var(--focus)" : "var(--card)",
     color: props.aimed ? "var(--on-focus, var(--on-card))" : "var(--on-card)",
-    opacity: props.can ? 1 : 0.62,
+    // One that works from the hand is lit, though no block takes it.
+    opacity: props.can || item.order !== null ? 1 : 0.62,
     transform: props.aimed ? "translateY(-6px)" : item.order === null ? undefined : "translateY(-3px)",
     transition: `transform var(--t-fast) ${litDelay(item.order ?? 0)}`,
     // A card a finger can drag takes no pan of the browser's, in a row that scrolls too: its drag slides the row (the

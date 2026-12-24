@@ -76,7 +76,7 @@ const blocksOf = (gas: readonly number[]): string => {
 export const toad: Foe = {
   // Its words as asked, 2026-12-24.
   says: () => "Each turn its gas spreads over one more block. The first card that hits there sets off all of it, and it takes twice what you take. Until then its breath hits you past your walls, harder with every block.",
-  brief: (hard) => `Each turn its gas spreads over one more block, and its breath hits you past your walls, ${BREATH[hard ? 1 : 0]} for each. The first card that hits there sets off all of it, and it takes twice what you take.`,
+  brief: (hard) => `Each turn its gas spreads one block, and its breath hits ${BREATH[hard ? 1 : 0]} for each. The first card that hits there sets it all off; it takes twice what you take.`,
   more: [
     `The blast strikes you for ${GAS.first[0]} with gas over one block, and for ${GAS.more[0]} more with each further one. On Hard for ${GAS.first[1]}, and ${GAS.more[1]} more.`,
     "A card that digs there sets it off as well. It goes off before the card that set it off does anything. The toad is struck first, and if that fells it you take nothing.",
