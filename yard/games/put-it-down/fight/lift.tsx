@@ -135,13 +135,18 @@ export function Hung({ l, f, under = 0, still = false, glides = false }: { reado
   );
 }
 
+/** Head and shoulders of one of them, to say who it is where there is no room for all of him; a crate is seen whole. */
+export const Head = ({ id, size }: { readonly id: string; readonly size: number }) => ((p, thing) => p !== null && (
+  <span style={{ position: "relative", display: "inline-block", width: size * 1.05, height: size, overflow: "hidden" }}><img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: "50%", top: thing ? size * 0.2 : 1, height: size * (thing ? 0.6 : 2.3), width: (p.w / p.h) * size * (thing ? 0.6 : 2.3), maxWidth: "none", transform: "translateX(-50%)" }} /></span>
+))(figureOf(id, KINDS[id]?.thing === true ? "sits" : "stands"), KINDS[id]?.thing === true);
+
 /** What the sign says of who gets out next, in so many turns. */
-const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number; readonly size: number }) => ((p) => (
+const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number; readonly size: number }) => (
   <span data-gets-out={`${id}-${turns}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-    {p !== null && <span style={{ position: "relative", width: size * 1.05, height: size, overflow: "hidden" }}><img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: "50%", top: 1, height: size * 2.3, width: (p.w / p.h) * size * 2.3, maxWidth: "none", transform: "translateX(-50%)" }} /></span>}
+    <Head id={id} size={size} />
     <Glyph name="next" size={18} /><span>{turns}</span>
   </span>
-))(figureOf(id, "stands"));
+);
 
 /** Its frame and the sign: how far down it stops now and next, who gets out, and the squares. Those that would light as the turn ends are pale. */
 export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly end: Fight; readonly fit: Fit }) {

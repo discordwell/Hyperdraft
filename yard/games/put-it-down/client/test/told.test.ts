@@ -19,3 +19,13 @@ test("what is written, less what the sum says, is what will be left", () => {
   expect(tried(f, "play:c2@w2").how["w2"]!.more).toBe(12);
 });
 test("three who sit close wear their numbers before them", () => expect([[6, 7, 8], [4, 6, 8], [0, 7, 8], [1, 4, 7], [3, 4]].map(squeezed)).toEqual([true, true, false, false, false]));
+test("before one lets go it says who runs into whom", () => {
+  // The boy jumps, the man with his lunch slides from the middle into the widow, who holds on.
+  const f = landing([7, 7], [["boy", 0, 200], ["sitter", 3, 200], ["widow", 8, 200]]), { how } = tried(f, "lift:1=4");
+  expect(how["w3"]).toMatchObject({ hit: 18, by: ["w2"] });
+  expect(how["w2"]!.by).toEqual(["w3"]);
+  expect(how["w1"]).toBeUndefined();
+  // Whom a key of ours hits has nobody's face beside it.
+  const g = landing([7, 7], [["widow", 3, 200]], ["shove"]);
+  for (const key of ["play:c1@w1"]) expect(tried(g, key).how["w1"]?.by ?? []).toEqual([]);
+});

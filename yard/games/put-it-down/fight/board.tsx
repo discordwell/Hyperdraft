@@ -26,7 +26,7 @@ import { FACES, scenes } from "./scenes.ts";
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
 import { Behind } from "./doors.tsx";
-import { Cabin, Doors, Hung, StepSign } from "./lift.tsx";
+import { Cabin, Doors, Head, Hung, StepSign } from "./lift.tsx";
 import { APART, OVER, type Says, type Talk, talks, squeezed } from "./talks.ts";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Pose, THICK, type Two, cabinIn, hangsAt, lain, layIn, spotOf, stand, tilt, yOf } from "./moves.ts";
 
@@ -58,7 +58,7 @@ export function playOf(key: string): { readonly uid: string; readonly at: string
  */
 export type Then = { readonly fight: Fight; readonly end: Fight; readonly still: boolean; readonly weigh: Extract<Ev, { t: "weigh" }> | null; readonly left: Readonly<Record<string, number>>; /** What takes it off each. */ readonly how: Readonly<Record<string, How>> };
 /** `way`: so many places, times what one takes at that slope, for each time he slides. `hit`: what he loses besides, by whoever runs into him or falls on him, by a crate or a key. `tune`: what music takes, also that which plays only as the turn ends: it stood under the sign of a hit, and somebody sent home by both was thought to go by the throw (a stranger, 12-24). `more`: so much more he wants it by then, since the widow plays: without it the sum said less than was written, and nobody trusted either (a stranger, 12-24). */
-export type How = { readonly way: string; readonly hit: number; readonly tune: number; readonly more: number };
+export type How = { readonly way: string; readonly hit: number; readonly tune: number; readonly more: number; /** Who runs into him or falls on him, and whom he does it to: that number stood there with nobody's name on it, and a stranger could not foretell who runs into whom (12-24). */ readonly by: readonly string[] };
 export function tried(f: Fight, key: string | null): Then {
   const act = key === null ? null : door.read(f, key);
   const done = act === null ? null : door.step(f, act);
@@ -73,8 +73,8 @@ export function tried(f: Fight, key: string | null): Then {
   const how: Record<string, How> = {}, took: Record<string, number> = {};
   for (const { ev } of [...((done?.events ?? []) as readonly Shown[]), ...log]) if (ev !== null && "lost" in ev)
     for (const [uid, n] of Object.entries(ev.lost)) {
-      const { way, hit, tune } = how[uid] ?? { way: "", hit: 0, tune: 0 }, plays = ev.t === "tell" && ev.music === true ? n : 0, his = ev.t === "slide" && uid === ev.uid ? ev.counts * ev.each : 0;
-      how[uid] = { way: his === 0 ? way : `${way === "" ? "" : `${way} + `}${(ev as Extract<Ev, { t: "slide" }>).counts} \u00d7 ${(ev as Extract<Ev, { t: "slide" }>).each}`, hit: hit + n - his - plays, tune: tune + plays, more: 0 };
+      const { way, hit, tune, by } = how[uid] ?? { way: "", hit: 0, tune: 0, by: [] }, met = ev.t !== "slide" ? [] : uid === ev.uid ? Object.keys(ev.lost).filter((x) => x !== uid) : [ev.uid], plays = ev.t === "tell" && ev.music === true ? n : 0, his = ev.t === "slide" && uid === ev.uid ? ev.counts * ev.each : 0;
+      how[uid] = { way: his === 0 ? way : `${way === "" ? "" : `${way} + `}${(ev as Extract<Ev, { t: "slide" }>).counts} \u00d7 ${(ev as Extract<Ev, { t: "slide" }>).each}`, hit: hit + n - his - plays, tune: tune + plays, more: 0, by: [...new Set([...by, ...met])] };
       took[uid] = (took[uid] ?? 0) + n;
     }
   for (const w of f.who) if (!isThing(w)) {
@@ -505,8 +505,13 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.down === e} owes={(then === null ? f : end).owe[e]} fit={fit} />)}
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 && <Pale key={w.uid} w={x} pose={to} />)(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
-      {/* Whom one of them runs into, or falls on: there where it happens. */}
-      {then !== null && now !== f && soon.who.filter((x) => (then.how[x.uid]?.hit ?? 0) > 0).map((x) => ((s) => <span key={x.uid} data-blow={x.uid} aria-hidden="true" style={{ position: "absolute", left: s.x, top: s.y - 0.7 * BODY, transform: `translate(-50%, -50%) scale(${q})`, width: 40, height: 40, borderRadius: "50%", background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, display: "grid", placeItems: "center", zIndex: 5, pointerEvents: "none" }}><Glyph name="hitBy" size={26} /></span>)(saidAt(poseOf(l, soon, x))))}
+      {/* Whom one of them runs into, or falls on, and who does: there where it happens. */}
+      {then !== null && now !== f && soon.who.filter((x) => (then.how[x.uid]?.hit ?? 0) > 0).map((x) => ((s, by) => (
+        <span key={x.uid} data-blow={x.uid} data-by={by.map((w) => w.uid).join(" ")} aria-hidden="true" style={{ position: "absolute", left: s.x, top: s.y - 0.7 * BODY, transform: `translate(-50%, -50%) scale(${q})`, display: "flex", alignItems: "center", height: 40, borderRadius: 20, background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 5, pointerEvents: "none" }}>
+          {by.slice(0, 2).map((w) => <span key={w.uid} style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={w.id} size={34} /></span>)}
+          <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="hitBy" size={26} /></span>
+        </span>
+      ))(saidAt(poseOf(l, soon, x)), then.how[x.uid]!.by.flatMap((uid) => f.who.find((w) => w.uid === uid) ?? [])))}
       {/* In the lift whoever is taller stands behind. */}
       {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} pose={airs(poseOf(l, drawnNow, w), then !== null && slope(now) !== 0 && hops(f, w) && now.who.some((x) => x.uid === w.uid && x.place === w.place))} left={leaves(w)} means={then === null || f.lesson === true ? null : meansOf(now, w.uid)} worn={before?.get(w.uid) ?? null} told={told(w)} ropes={kindOf(w).way === "rope" && w.place >= 0 && Math.abs(slope(now)) > CLINGS && now.who.some((x) => x.uid === w.uid && x.place === w.place) ? (slope(now) > 0 ? 1 : -1) : 0} slides={((s) => (then === null || s === null ? null : { ...s, now: Math.abs(slope(now)) }))(slidesAt(f, w))} two={two.has(w.uid)} how={fit.k === 1 ? (then?.how[w.uid] ?? null) : null} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} slid={then !== null && (now.just.again > 0 || inHand(f, "again")) ? (now.who.find((x) => x.uid === w.uid)?.slid ?? 0) : 0} />)}
       {f.lift !== null && <Doors under={phone?.bar ?? 0} l={l} f={f} now={now} end={end} was={was} ev={ev} fit={fit} />}
