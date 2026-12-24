@@ -16,10 +16,10 @@
 import type { CSSProperties } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, FlagId, LeadDef, LeadId, LeadPay, LeadView, Observation, OfferSlot, Sym } from "@yard/core";
-import { behindLine, joinedLine } from "@yard/core";
+import { behindLine, joinedLine, whoItIsAbout } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { WALK_IN, cardWords, leadPictures, nameOf, noirStory, sceneThatTold } from "@yard/content-noir";
-import { useSnap } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { catalogRow, isReal, plateKeyOf } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -350,18 +350,18 @@ function Speech(props: { readonly says: string; readonly by: string | undefined;
 }
 
 /** How ready a hard case is: who is in there today and how hard they start, and what the one it is about has tomorrow if he is left. */
-function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; readonly phone: boolean }) {
+function Ready(props: { readonly ready: NonNullable<LeadView["ready"]>; /** The page of the one it is about. */ readonly page: string; readonly phone: boolean }) {
   const { people, blow, who } = props.ready;
   const size = props.phone ? 15 : 20;
   return (
     <div className="lead-ready" data-region="lead-ready">
       <Fact size={size} sym="hat" n={people} tip={{ page: "t:elite", title: people === 1 ? "One of them" : `${people} of them`, line: "How many are in there if you go today." }} data={{ "ready-people": people }} />
       <Fact size={size} sym="fist" n={blow} tip={{ page: "t:elite", title: `First blows: ${blow}`, line: "What their first turn does to you if you go today and stand still for it." }} data={{ "ready-blow": blow }} />
-      <Fact size={size} sym="heart" n={who.health} tone="hot" tip={{ page: "t:elite", title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
+      <Fact size={size} sym="heart" n={who.health} tone="hot" tip={{ page: props.page, title: `${who.name}: ${who.health} health`, line: "What he has if you go today." }} data={{ "ready-health": who.health }} />
       {who.tomorrow !== who.health && (
         <>
           <span aria-hidden="true">→</span>
-          <Fact size={size} sym="heart" n={who.tomorrow} tone="hot" tip={{ page: "t:elite", title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
+          <Fact size={size} sym="heart" n={who.tomorrow} tone="hot" tip={{ page: props.page, title: `Tomorrow: ${who.tomorrow}`, line: "He gets readier every day you leave him." }} data={{ "ready-tomorrow": who.tomorrow }} />
         </>
       )}
     </div>
@@ -468,6 +468,8 @@ export function LeadCard(props: LeadCardProps) {
   const act = obs.run.act;
   const def = props.content.leads[l.lead];
   const cases = def === undefined ? [] : leadCases(def);
+  const { game } = useStore();
+  const about = l.ready === undefined || cases[0] === undefined ? null : whoItIsAbout(game, cases[0]);
   const words = useCardWords(l.lead);
   const split = l.routes.length > 0;
   const phone = useForm() === "phone";
@@ -522,7 +524,7 @@ export function LeadCard(props: LeadCardProps) {
           </span>
           {says !== "" && <Speech says={says} by={words.corner ?? undefined} onCut={setCut} />}
         </div>
-        {l.ready !== undefined && <Ready ready={l.ready} phone={phone} />}
+        {l.ready !== undefined && <Ready ready={l.ready} page={about === null ? "t:elite" : `e:${about.enemy}`} phone={phone} />}
         <Facts lead={l} day={obs.run.day} act={act} phone={phone} />
         <div className="lead-foot">
           {phone && (
