@@ -134,6 +134,8 @@ export async function mounted(node: ReactNode) {
     click: (how: object = {}) => fire("click", under, null, { down: true, ...how }),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** It moves, over that element. */
+    moves: (attr: string, value: string, how: object) => fire("pointermove", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** It goes up again, over that element. */
     release: (attr: string, value: string, how: object) => fire("pointerup", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */
