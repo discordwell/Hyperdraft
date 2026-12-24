@@ -76,6 +76,9 @@ export function Plaster(props: { readonly h: number; readonly style?: CSSPropert
 /** From this height on a price has its plaster: smaller, it stands beside one that has. */
 const WITH_PLASTER = 28;
 
+/** The splash of what is taken of her in a strip `h` px of which are for it, a price's and any other's beside one. */
+export const splashIn = (h: number, says: string): Size => ({ w: h * (says.length > 2 ? 1.3 : 1.12) * Math.max(1, says.length / 5), h, f: h * 0.68 });
+
 export type PriceProps = Star & { readonly comes: Comes; readonly h: number; /** How large it is written, where not by its height. */ readonly f?: number; /** It lies on paper. */ readonly paper?: boolean; /** Without its plaster, where there is no room for that. */ readonly bare?: boolean; readonly attrs?: object };
 /**
  * What an end of the turn, or a place, takes of her health: the splash on her plaster, `h` px high. Nothing: a pale 0.
@@ -83,7 +86,7 @@ export type PriceProps = Star & { readonly comes: Comes; readonly h: number; /**
  * where Bail Money pays she gets up again, and the number is the health she has then.
  */
 export function Price(props: PriceProps) {
-  const { comes, h, attrs, paper = false, bare: alone = false, ...star } = props, f = props.f ?? h * 0.68;
+  const { comes, h, attrs, paper = false, bare: alone = false, ...star } = props, f = props.f ?? splashIn(h, "").f;
   if (comes !== "hidden" && "gains" in comes)
     return (
       <span {...attrs} data-price={`+${comes.gains}`} style={{ display: "inline-flex", alignItems: "center", flex: "none", gap: u(h * 0.14), fontFamily: "var(--font-display)", fontSize: u(f * 1.1), lineHeight: 1, color: COSTS.hers, whiteSpace: "nowrap", height: u(h) }}>
@@ -98,12 +101,11 @@ export function Price(props: PriceProps) {
       </span>
     );
   const n = comes === "hidden" ? null : comes.n, says = n === 0 ? "0" : `−${figureOf(n)}`, none = n === 0, fatal = comes !== "hidden" && comes.fatal;
-  const long = says.length > 5 ? says.length / 5 : 1;
   const before: CSSProperties = { margin: `0 ${u(h * -0.16)} 0 ${u(h * 0.16)}`, position: "relative", zIndex: -1 };
   return (
     <span {...attrs} data-price={says} style={{ display: "inline-flex", alignItems: "center", flex: "none", isolation: "isolate" }}>
       {h >= WITH_PLASTER && !alone && (fatal ? <Glyph name="falls" style={{ width: u(h * 0.52), height: u(h * 0.52), color: paper ? COSTS.ink : COSTS.bone, ...before, marginRight: u(h * (paper ? 0.02 : -0.06)) }} /> : <Plaster h={h * 1.12} style={{ rotate: "34deg", width: u(h * 0.44), ...before }} />)}
-      <Splash {...star} pale={none || star.pale === true} w={h * (says.length > 2 ? 1.3 : 1.12) * long} h={h} f={f}>
+      <Splash {...star} pale={none || star.pale === true} {...splashIn(h, says)} f={f}>
         {says}
       </Splash>
     </span>
@@ -183,6 +185,9 @@ const partSaid = (p: SeenPart): string => `${p.part.name ?? PART_TITLE[p.part.wh
 /** A fall that takes no health. */
 const bare = (p: SeenPart): boolean => p.part.why === "falls" && p.n === 0;
 
+/** How much nearer its figure stands to a bolt that is alone, of how large it is: a bolt is narrow in its place. */
+export const BOLT = 0.14;
+
 /** One part of a price: what it comes of and how much. `h`: the splash's height; the sign beside it is a little lower. `thing`: the place's own. `all`: it is the whole price, which has its number (costs.ts `isAll`). `paper`: it lies on that and not on ink. `attrs`: its own words, where it has them. */
 export function PartSign(props: { readonly part: SeenPart; readonly h: number; readonly thing: string | null; readonly star?: number; readonly all?: boolean; readonly paper?: boolean; /** There is no room for the clock before the energy. */ readonly bolt?: boolean; readonly attrs?: object }) {
   const { part: p, h, thing } = props, { why, art } = p.part, says = figureOf(p.n), g = h * (28 / 34), look: CSSProperties = { width: u(g), height: u(g), flex: "none" };
@@ -193,7 +198,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   // Spent, as health is, and none of it: her mint is what she gets (2026-12-24: the fist with a mint number was read as a gain).
   if (why === "grip") return <span {...attrs} style={box}><Glyph name="grip" style={look} />−{says}</span>;
   // The clock is her next turn, as on a card: the bolt alone was read as what this end asks of her energy.
-  if (why === "energy") return <span {...attrs} style={box}>{props.bolt !== true && <Glyph name="turns" style={look} />}<Glyph name="energy" style={look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
+  if (why === "energy") return <span {...attrs} style={box}>{props.bolt !== true && <Glyph name="turns" style={look} />}<Glyph name="energy" style={props.bolt === true ? { ...look, marginRight: u(-h * BOLT) } : look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
   const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
