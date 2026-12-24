@@ -247,6 +247,16 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
 }
 
 /**
+ * Why a lead followed today loses him a day off, `keep` the leads that do not. Regression (a stranger, 2026-12-24): "Take
+ * one today, or you lose one: the days run out" was read twice and not believed, with four days still to come; that no two
+ * are taken running, he learned from the next day's padlock.
+ */
+function losesOne(board: BoardView, keep: readonly string[]): string {
+  const ways = [...(board.offDutyNot === null ? [board.offDutyUsable === 1 ? "take it today" : "take one today"] : []), ...(keep.length === 0 ? [] : [`follow ${keep.join(" or ")}`])];
+  return `You can't take two days running. Unless you ${ways.join(" or ")}, there won't be days enough for ${board.offDutyUsable === 1 ? "it" : `all ${board.offDutyUsable}`}.`;
+}
+
+/**
  * How many days off can still be taken in the act (rule 109: one the days left have no room for is not his to spend), where
  * the days are chosen: beside the map's row of days, and on the calendar in the office. In red on a day when going out on a
  * lead would lose him one, its words say which. Regression (a player's first half hour, 2026-12-23): how many were left was
@@ -255,7 +265,6 @@ export function DayOffLook(props: { readonly off: DayOffKind; readonly frame: Fr
 export function DaysOff(props: { readonly board: BoardView; readonly size: number; readonly ground: "paper" | "dark" }) {
   const { offDutyUsable: usable, offDutyLosers: losers, leads } = props.board;
   const loses = losers.length > 0;
-  const keep = leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`);
-  const line = !loses ? "Resting, studying and shopping take a whole day each." : keep.length === 0 ? "Take one today, or you lose one: the days run out." : `Take one today or follow ${keep.join(" or ")}. Any other lead loses you one: the days run out.`;
+  const line = loses ? losesOne(props.board, leads.filter((l) => !losers.includes(l.lead)).map((l) => `“${l.title}”`)) : "Resting, studying and shopping take a whole day each. You can't take two days running.";
   return <Fact sym="dayOff" n={usable} size={props.size} tone={loses ? "hot" : props.ground === "dark" ? "paper" : "ink"} tip={{ title: `${usable === 0 ? "No" : usable} ${usable === 1 ? "day" : "days"} off left`, line }} data={{ "off-duty-left": usable, ...(loses ? { "loses-one": "true" } : {}) }} />;
 }
