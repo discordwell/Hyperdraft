@@ -423,10 +423,10 @@ export const BLOWS = {
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 }, holds: 4 },
     ends: "foot", jaws: { drawn: 0, lands: 34 },
   },
-  /** The same by one who has a thing as long as himself before him: its end goes back past his legs, out of the way of the boot, and the top of it over that. */
+  /** The same by one who has a thing as long as himself before him: his arm goes back with it, and it trails behind him, so that nothing of it is between his boot and whom he kicks. */
   shoos: {
-    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 50 }, trunk: { bent: 2, turned: -8 }, head: { faces: 28, down: 4 }, front: foot(0.04, 8, 0.13), back: foot(-0.07), hand: hand(2, 0.76), holds: -120, other: HIP },
-    lands: { hips: { ahead: 0.1, down: 0.04, faces: 34 }, trunk: { bent: -14, turned: 4 }, head: { faces: 22, down: 8 }, front: foot(0.5, -54, 0.27), back: foot(0), hand: hand(13, 0.84), holds: -138, other: HIP },
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 50 }, trunk: { bent: 2, turned: -8 }, head: { faces: 28, down: 4 }, front: foot(0.04, 8, 0.13), back: foot(-0.07), hand: hand(-96, 0.82, 0.1), holds: -148, other: HIP },
+    lands: { hips: { ahead: 0.1, down: 0.04, faces: 34 }, trunk: { bent: -14, turned: 4 }, head: { faces: 22, down: 8 }, front: foot(0.5, -54, 0.27), back: foot(0), hand: hand(-146, 0.8, 0.12), holds: -160, other: HIP },
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 }, holds: -4 },
     ends: "foot", face: "sour",
   },
