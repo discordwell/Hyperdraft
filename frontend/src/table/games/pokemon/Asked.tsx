@@ -1,6 +1,7 @@
 /** The question before you: its words over the hand, its answers where they lie. Cards out of a deck or a discard pile are spread out to be read. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { MoveButton, Thing, usePlay } from '../../kit';
+import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
 import { Tray } from './lay';
 import { Bead } from './signs';
@@ -14,11 +15,12 @@ const GROUPS: [string, (c: Card) => boolean][] = [
 ];
 
 function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
-  const { board, card, marked: now, sent, make, el } = usePlay<PokemonBoard>();
+  const { board, table, card, marked: now, sent, make, el } = usePlay<PokemonBoard>();
   const own = useRef<HTMLDivElement>(null);
   const kept = useRef({ marked: now, stop: may });
   if (!sent) kept.current = { marked: now, stop: may };
   const { marked, stop } = kept.current; // your choice stands until it is answered
+  const yes = marked || sent ? undefined : yesOf(table.moves, table.ask, stop); // only one of them can be taken
   const chosen = (id: string) => sent && !!marked && (marked.source === id || marked.targets.includes(id));
   const [aside, setAside] = useState(false);
   const ids = useMemo(() => [...new Set([...ask.picked, ...ask.options, ...ask.looked_at])], [ask]);
@@ -43,6 +45,7 @@ function Spread({ ask, stop: may }: { ask: Question; stop?: Move }) {
         <span><small>{from}</small><strong>{ask.words}</strong></span>
         <button type="button" className="t-button" onClick={() => setAside(!aside)}>{aside ? 'Show the cards' : 'See the table'}</button>
         {stop && (sent ? <button type="button" className="t-button" disabled>{ask.may_stop}</button> : <MoveButton move={stop}>{ask.may_stop}</MoveButton>)}
+        {yes && <MoveButton move={yes} className="t-main pk-yes">{pickWord(yes, board)}</MoveButton>}
         {marked && marked !== stop && <button type="button" className="t-button t-main" disabled={sent} onClick={() => make(marked)}>{pickWord(marked, board)}</button>}
       </div>
       {!aside && (

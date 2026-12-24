@@ -76,6 +76,7 @@ class Card:
     aura: Optional[Callable[["Sea", "Boat", "Boat"], int]] = None
     worth: float = 0.0
     art: str = ""
+    n: int = 0  # the number in its words
     idle: Optional[Callable[["Sea", int], str]] = None  # why playing it now would do nothing at all, or ""
 
     def __post_init__(self) -> None:

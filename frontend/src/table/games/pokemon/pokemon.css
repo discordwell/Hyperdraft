@@ -292,6 +292,7 @@
 .pk-end .t-controls .t-end { flex: 1; font-size: calc(23 * var(--u)); font-weight: 800; }
 .pk-end .t-controls .pk-use { padding: 0 calc(6 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.05; white-space: normal; text-wrap: balance; } /* two lines, or it would grow and push the signs up */
 .pk-end .t-undo { flex: none; width: calc(108 * var(--u)); }
+.pk-end .t-controls .t-yes { flex: 0 1 auto; min-width: 0; line-height: 1.05; white-space: normal; text-wrap: balance; }
 .pk-once { display: flex; justify-content: flex-end; gap: calc(11 * var(--u)); min-height: calc(50 * var(--u)); }
 .pk-once > span { display: grid; place-items: center; width: calc(50 * var(--u)); height: calc(50 * var(--u)); border-radius: 50%; background: #fff; color: #d8652f; box-shadow: 0 3px 9px rgb(20 35 60 / .35); transition: opacity .2s, scale .2s; }
 .pk-once > span svg { width: 62%; }
@@ -357,7 +358,7 @@
   .pk-spread:is([data-n=few], [data-n=row]) .pk-spread-group { gap: calc(12 * var(--u)); }
   .pk-spread:is([data-n=many], [data-n=all]):not([data-aside]) { top: calc(404 * var(--u)); max-height: calc(792 * var(--u)); } /* from the strip to Undo */
   /* What is chosen is taken where a turn is ended, as everything else is. */
-  .pk-spread-head .t-main { display: none; }
+  .pk-spread-head .t-main:not(.pk-yes) { display: none; }
   .pk:has(.pk-spread[data-marked]) .pk-end { z-index: 26; }
   .pk:has(.pk-spread[data-marked]) .pk-end .t-end.t-end { visibility: visible; min-width: 0; font-size: calc(19 * var(--u)); line-height: 1.1; white-space: normal; }
 }

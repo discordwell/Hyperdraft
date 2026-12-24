@@ -7,6 +7,12 @@ const draw = (html: string) => {
 };
 afterEach(() => { document.body.innerHTML = ''; });
 
+/** 2026-12-24: a sign of three sentences was held under a finger, and its card told them twice. */
+it('a sign that has been told in several sentences is not told again among what its card wears', () => {
+  const says = 'It can block. Drag it in front of a robot that attacks. Or touch it, and then that robot.', card = draw(`<div id="card"><i data-say="${says}">x</i><i data-say="It repairs one each turn.">y</i></div>`)('#card');
+  expect(wornBy(card, ['Walker', says], {}).lines).toEqual(['It repairs one each turn.']);
+});
+
 describe('what is told of a sign', () => {
   it.each([
     ['of a number what its plate says, the number first', '<span data-say="Their money. It pays for cards."><b id="on" aria-label="Their money 1">1</b></span>', '1 money. It pays for cards.'],
