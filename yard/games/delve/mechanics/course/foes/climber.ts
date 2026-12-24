@@ -12,7 +12,7 @@ export const climber: Foe = {
     "Cracks are no hit.",
     `In some fights it makes ${CLIMBS} first, whether you hit it or not. Its arm reaches you from the next turn on.`,
   ],
-  puts: { move: "Scratch", says: "It Scratches in a turn when anything of yours has hit it." },
+  puts: { move: "Scratch", says: "It Scratches in a turn when anything of yours has hit it, and in each turn that starts with it on the Shell-Beast's back." },
   turns: true,
   // One hit as it climbed in owes it nothing: each of her turns starts with its arm out.
   readies: (x) => {
