@@ -1,7 +1,7 @@
 // A foe's sheet, read off its record: its plan is asked for one turn after another, as if nobody had laid a hand on it,
 // and what it answers is written down until it comes round again.
 
-import type { Act, C, FoeKind, SeenFoe } from "../fight/types.ts";
+import { type Act, type C, type FoeKind, onHard, type SeenFoe } from "../fight/types.ts";
 import { fill } from "../rules/fill.ts";
 import type { Difficulty } from "../rules/types.ts";
 import type { Move, Round, Sheet } from "./shape.ts";
@@ -102,6 +102,12 @@ function roundOf(turns: readonly Asked[], hangs: string | null): Round {
   return { if: hangs, moves: turns.slice(0, ROUND).map((t, i) => ({ words: t.words, when: FOE_SAYS.turn(i + 1) })), picks: `${FOE_SAYS.noRound}${aims}` };
 }
 
+/** Its own line, and in one sentence after it what is otherwise on Hard. */
+function ruleOf(k: FoeKind, hits: number): string {
+  const n = { ...onHard(k).n, hits }, hard = [k.hard?.pieces === undefined ? "" : FOE_SAYS.pieces, k.hard?.says ?? ""].filter((x) => x !== "");
+  return [fill(k.text, { ...k.n, hits }), ...(hard.length === 0 ? [] : [fill(`On Hard ${hard.join(", and ")}.`, n)])].join(" ");
+}
+
 export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Difficulty, number>>, name: (id: string) => string): Omit<Sheet, "last"> {
   const turnsOf = (slot: number, hull: number): Asked[] => {
     const out: Asked[] = [];
@@ -127,5 +133,5 @@ export function readSheet(kind: string, k: FoeKind, shares: Readonly<Record<Diff
   const fires = sizes.length === 0 ? null : { how: every.some((t) => t.once) ? "blast" as const : "shot" as const, least: Math.min(...sizes), most: Math.max(...sizes), atOnce: Math.max(...fired.map((x) => x.length)) };
   const out = [...rounds.values()].map(({ turns, slots }) => roundOf(turns, rounds.size === 1 ? null : FOE_SAYS.standing(slots)));
   if (!rounds.has(keyOf(low))) out.push(roundOf(low, FOE_SAYS.low));
-  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: fill(k.text, { ...k.n, hits: shares.hard }), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : [])] };
+  return { hull: k.hull, pull: k.pull, wreck: k.wreck, rule: ruleOf(k, shares.hard), rounds: out, fires, minds: every.some((t) => t.minds), always: [...(k.light === true ? [FOE_SAYS.light] : []), ...(k.meek === true ? [FOE_SAYS.meek] : [])] };
 }

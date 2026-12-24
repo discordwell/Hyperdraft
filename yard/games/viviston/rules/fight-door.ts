@@ -33,6 +33,8 @@ export type FightSetup = {
   readonly rules: Rules;
   /** On Hard some ships are otherwise (`FoeKind.hard`). Left out: Regular. */
   readonly difficulty?: Difficulty;
+  /** Another fight comes at once as this one is won. */
+  readonly follows?: true;
   /** What was done at the last stops changes how it begins. */
   readonly begins: readonly Begin[];
   /** What the last fight she won left for this one (`FightResult.carry`). */

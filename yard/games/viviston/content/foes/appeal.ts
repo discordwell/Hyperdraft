@@ -18,12 +18,15 @@ const out = (c: C): readonly SeenFoe[] => c.s.foes.filter(again);
 /** How many of them there still are, let out or not. */
 const left = (c: C): number => (c.s.comes ?? []).length + out(c).length;
 
-const AGAIN = "They hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.";
 /** What hurt you before, and can you hold one ship while you break another? */
 export const appeal = foe({
   act: 3, hull: 3, tally: true, counted: true, lets: true, pull: 16, wreck: 20, parts: [], n: { ships: 3, harder: 8, weighs: 20 }, meek: true,
-  text: `Caught or not, it lets out the {ships:word} ships that hurt you most in this run, a new one each turn. ${AGAIN}`,
-  hard: { text: `Caught or not, it lets out every ship with a name that you broke in this run, a new one each turn. If they are fewer than {ships:word}, the ones that hurt you most come too. ${AGAIN}` },
+  text: "Caught or not, it lets out the {ships:word} ships that hurt you most in this run, a new one each turn. They hit {harder} harder. Each one you break gives back half the blood it took. Unless Appeal is caught, none of them can be.",
+  hard: {
+    // The words are asked for so (2026-12-24), but for two that the rule does not bear out: it is no more than the last few of them (`BACK_MOST`), and Appeal has to be caught at that moment, not once before.
+    text: "Caught or not, it lets out one ship a turn: ships with a name that you broke in this run, and when those are fewer than {ships:word}, the ones that hurt you most. They hit {harder} harder. Each one you break gives back half the blood it took. None of them can be caught unless Appeal is.",
+    says: "it lets out ships with a name that you broke in this run before any other",
+  },
   // Held, it let nobody out: with a hand on it that never tires and the ships before the next one broken, the fight stood still for good (asked for so, 2026-12-24).
   plan: (_f, _turn, _roll, _n, c): readonly Act[] => ((c.s.comes ?? []).length > 0 ? [{ t: "sends", always: true }] : []),
   does: { sends: { text: "Lets the next one out.", run: (c) => { for (const x of c.s.comes ?? []) c.comesIn(x.slot, x.in - 1); } } },

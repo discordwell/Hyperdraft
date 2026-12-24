@@ -8,7 +8,7 @@ import { book, tongue } from "../../content/game.ts";
 import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door, Seating } from "../../fight/door.ts";
-import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
+import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, kindIn, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
 import { type Arm, type Card, type Did, GUARDED, NEVER, onHard, piecesOf, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn, inWords, softBy } from "../../fight/words.ts";
@@ -116,7 +116,7 @@ const HAD: Readonly<Record<string, string>> = { duellist: "One hand a turn, whet
 function refusal(f: Fight, who: string, to: string): Refusal | null {
   const s = state(f), e = new Engine(door.known, s), a = e.hand(who), foe = e.foe(to), can = may(f).map((key) => key.split(":"));
   // The first sentence of a ship's own words is the one that says how it is to be had.
-  const said = (kind: string): string => { const k = KINDS[kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
+  const said = (kind: string): string => { const k = kindIn(door.known, s, kind); return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
   const no = (text: string, light: readonly string[] = []): Refusal => ({ text, light }), called = (a: Card): string => { const name = partName(a); return /^The /.test(name) ? name : `The ${name}`; };
   const stuck = (id: string, hand: string): Refusal => { const name = tongue.name(e.foe(id)?.kind ?? ""); return no(`${name} has ${hand} fast. Catch ${name} with other hands.`, [id]); };
   /** The hands that can do what this one cannot: take hold of the thing, or do anything at all. */
@@ -375,7 +375,7 @@ export const rules: Rules = {
   pieces: (f, foe) => { const k = KINDS[foe.kind]; return k === undefined ? null : piecesOf(f.hard === true ? onHard(k) : k, { ...foe, lost: foe.lost ?? 0 }); },
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
   means(f, foe, icon, a) {
-    const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
+    const own = (): string => { const k = kindIn(door.known, state(f), foe.kind); return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };
     switch (icon) {
       case "catch": { const grip = rules.gripOn(f, foe.id); return `Grip ${rules.pull(f, foe) ?? ""} catches it.${grip > 0 ? ` Your hands have ${grip} on it.` : ""}`; }
       case "caught": { const goes = foe.acts.filter((q) => q.always).map((q) => actOf(f, foe, q)).filter((q) => q !== ""); return goes.length === 0 ? "Caught. It does nothing while you hold it." : `Caught. It still does this: ${goes.join(" ")}`; }
@@ -447,7 +447,7 @@ export const rules: Rules = {
     const end = f.over === null ? rules.ends(f).state.over : null;
     if (end === "lost") return "lost";
     if (end === null || f.foes.some((x) => KINDS[x.kind]?.meek !== true)) return null;
-    const { act, rank } = state(f);
-    return act === 3 && rank === "boss" ? "in" : "take";
+    const { act, rank, follows } = state(f);
+    return act === 3 && rank === "boss" ? (follows === true ? "next" : "in") : "take";
   },
 };

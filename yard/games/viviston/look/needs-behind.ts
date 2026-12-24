@@ -2,6 +2,7 @@
 import type { Fight } from '../client/fight/seam.ts';
 import type { Observation } from '../rules/observe.ts';
 import type { CardOffer } from '../rules/types.ts';
+import { GROUPS } from '../content/groups.ts';
 import { aboutOf } from './about.ts';
 import { NAMES, url } from './art.ts';
 import { CALLS } from './calls/index.ts';
@@ -72,7 +73,8 @@ export function comesNext(obs: Observation | null): readonly string[] {
   const hands = at(handNames()); let near = [...FIRST_CHART, ...hands], kin: readonly string[] = [];
   if (obs !== null) {
     const { page, chart: { stops } } = obs, foes = 'at' in page && page.at === 'fight' ? (page.fight as unknown as Fight).foes : [], on = stops.filter((s) => !s.been).sort((a, b) => a.way.length - b.way.length || a.days - b.days), open = on.filter((s) => s.open), later = on.filter((s) => !s.open);
-    near = [...needsAt(obs).filter((n) => typeof n === 'string'), ...at(foes.flatMap((f) => (isPainted(f.kind) ? brokenOf(f.kind) : []))), ...hands, ...open.flatMap((s) => waits(obs, s)), /* who ends the act is known as its chart opens, and is met by whoever goes on: all of it is here long before (asked for so, 2026-12-24) */ ...later.filter((s) => s.kind === 'boss').flatMap((s) => waits(obs, s)), ...FIRST_CHART, ...later.flatMap((s) => waits(obs, s))];
+    /* nothing is between the last ship and the one behind it: that has to be here before the first breaks (asked for so, 2026-12-24) */ const behind = 'at' in page && page.at === 'fight' && page.rank === 'boss' && obs.act === obs.acts && obs.second !== null && obs.second !== page.group ? (GROUPS[obs.second]?.foes ?? []) : [];
+    near = [...needsAt(obs).filter((n) => typeof n === 'string'), ...at(one(behind.flatMap(ofKind))), ...at(foes.flatMap((f) => (isPainted(f.kind) ? brokenOf(f.kind) : []))), ...hands, ...open.flatMap((s) => waits(obs, s)), /* who ends the act is known as its chart opens, and is met by whoever goes on: all of it is here long before (asked for so, 2026-12-24) */ ...later.filter((s) => s.kind === 'boss').flatMap((s) => waits(obs, s)), ...FIRST_CHART, ...later.flatMap((s) => waits(obs, s))];
     kin = stops.flatMap((s) => s.foes).map((f) => f.id).filter(isPainted).slice(0, 1).flatMap(kinOf);
   }
   last = { obs, near, all: one([...near, ...at(kin.flatMap(wholeOf)), ...REST]) }; return last.all;

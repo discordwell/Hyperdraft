@@ -112,6 +112,8 @@ describe("the wiki", () => {
   });
 
   it("gives no order in a ship's line", () => {
+    // What is otherwise on Hard is one sentence more, and nowhere else.
+    for (const [id, k] of Object.entries(KINDS)) expect(sheetOf(id).rule.match(/On Hard [^.]+\.$/g) ?? [], id).toHaveLength(k.hard === undefined ? 0 : 1);
     for (const id of Object.keys(book.foes)) for (const line of sheetOf(id).rule.split(/(?<=[.:])\s+/)) expect(line, id).not.toMatch(/^(Hit|Put|Throw|Take|Catch|Grab|Hold|Keep|Break|Let|Use|Kill)\b|\bfirst\.$/);
   });
 

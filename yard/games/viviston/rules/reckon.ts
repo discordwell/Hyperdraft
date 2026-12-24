@@ -69,12 +69,14 @@ export const backIn = (book: Book, s: RunState, g: Group | undefined): { readonl
 const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
 /** The parts she has with her by a day: those in her deck, and those that are back by then. */
 export const deckBy = (s: RunState, day: number): readonly CardInDeck[] => { const back = (s.out ?? []).filter((o) => o.back <= day).map((o) => o.card); return back.length === 0 ? s.deck : [...s.deck, ...back]; };
+/** Who comes at once as this one breaks: on Hard, behind the last ship (asked for so, 2026-12-24). */
+export const behindIt = (book: Book, s: Pick<RunState, "act" | "second">, rank: Rank, group: string): string | null => (rank !== "boss" || s.act !== book.numbers.acts || s.second === undefined || s.second === group ? null : s.second);
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood, the lights and the day by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number; readonly day: number } = s): Meeting {
   return {
     act: s.act, rank, group, foes: (book.groups[group] as Group).foes, ...arrivesIn(book.groups[group] as Group), ...backIn(book, s, book.groups[group] as Group),
     deck: deckBy(s, then.day), people: s.people, arms: s.arms, blood: then.blood, bloodMax: s.bloodMax, containers: s.containers, cubicles: cargoIn(s.racks, grafted(s), s.containers), lights: then.lights, city: rank === "boss" && s.act === book.numbers.acts ? then.lights : 0,
-    rules: rulesOf(book, s), difficulty: s.difficulty, begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
+    rules: rulesOf(book, s), difficulty: s.difficulty, ...(behindIt(book, s, rank, group) === null ? {} : { follows: true }), begins: [...new Set(s.begins)].filter((b) => b !== "weak" || rank === "boss"), carry: s.carry,
   };
 }
 
