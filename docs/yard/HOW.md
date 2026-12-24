@@ -14,7 +14,7 @@ line for the lead to read.
 | Step | What he gets | How long it took the best time |
 |---|---|---|
 | **1. The sentence.** His message goes whole into `BRIEF.md` under the next number. It gets a lead, whose first list is what he asks for in it besides the world | "Request 19 has a lead" | 13 min |
-| **2. The world.** If he has not named it: three to six, a line each, as a person would say them. Toys wear grey | Lines to answer | 3 min for six |
+| **2. The world.** If he has not named it: three to six, a line each, as a person would say them, and each says what one does in a turn. Toys wear grey | Lines to answer | 3 min for six |
 | **3. Toys.** Three or four designers, one idea each, one fight as one page: pieces that drag, foes that answer, the result shown before he commits. A rule nobody knows from elsewhere is taught first, in six small steps, as the battleship's is. No simulation first ([`yard/tools/lead/toy.md`](../../yard/tools/lead/toy.md)) | A link each, as soon as it plays. Done when a stranger has told its rules back | first 82 min, three by 2 h 23 |
 | **4. One becomes the heart.** Asked first: what is always or never done, what do all wins share, where is it safe to wait? | One message, with what is still wrong. He picks; if he is away, the lead does | 2 h 20 |
 | **Then what lies underneath** (section 5), five to ten minutes, **and the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. `pnpm yard picture --game X` asks him one thing at a time. First the hand: that scene in six manners, one his if he named one. Then, in the hand he takes, the thing itself in six designs that differ in shape, in what they do and from where one looks. The design he takes gives the fight, the map, one card and the people. Meanwhile the rules are built in grey | Two numbered pages, one after the other, yes or no. If he will answer only once, one (`--once`). If he is away the lead picks, and the page stays open for him | 15 min a page |
@@ -133,10 +133,11 @@ to 3 with what on the sheet says so, and names the moments no sheet shows. What 
 **A point is done when somebody who did not build it has filmed it again** and that film lies beside the first. Each time so far it showed
 the point mended, and three to six small faults beside it that nobody had seen.
 
-What no film shows: he starts it again on another day, unprompted. A stranger works the first fight with the words covered. An act comes
-to have three bosses, one drawn for each run and named on its map from the first step. Each is feared for a trick of its own and is hard for
-another way of playing; no picture, sound, lesson or reward needs it to be a certain one. A given rare shows in under half of runs. Its
-`own.md` is answered, and the rules are inside.
+What no film shows: he starts it again on another day, unprompted. A stranger works the first fight with the words covered. The game has one
+villain, who is there from the first minute and is the last fight of every run, in one of three ways to fight. An earlier act has three bosses
+and a run meets one; nobody names it outside its act. Which boss or which way it is stands on the map from the first step. Each has a trick of its
+own and is hard for another way of playing; no picture, sound, lesson or reward needs it to be a certain one. A given rare shows in under half of
+runs. Its `own.md` is answered, and the rules are inside.
 
 ## 7. What is shared
 

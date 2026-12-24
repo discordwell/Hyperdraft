@@ -1,4 +1,4 @@
-# Last Train: the build with the ash pan (58feb7cd6d, out since 23:27 UTC on 23 December 2026), read by midnight UTC
+# Last Train: the build with the ash pan (58feb7cd6d, out since 23:27 UTC on 23 December 2026; d34cd0002, out since 00:07 UTC, plays by the same rules), read by midnight UTC
 
 - **A strong human should win about six runs in ten on Hard.** Our strongest test player, going boldly over the map, won 12 of 20 runs, so 39 to 78 in 100. A player with a person's habits won 8 of 20. On the same starts before the pan they won 13 and 9, so the odds have not moved.
 - **The ash pan does what it is for.** Every carriage that fires at a Highball drops one Cinder into the pan, and whatever burns or throws Cinders takes them from there. They no longer fill your hand.
