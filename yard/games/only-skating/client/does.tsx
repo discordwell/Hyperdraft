@@ -115,7 +115,7 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   ];
   const does = i.chips.filter((c) => !HITS.has(c.glyph) && c.glyph !== SPARES && c.glyph !== PENANCE).slice(0, Math.max(0, MOST - about.length));
   // What riding makes of it is half of what the turn costs her: it takes no other sign's place.
-  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
+  const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : blow?.ifRides === true && blow.n !== 0 ? [{ glyph: "ride", says: "", tip: hit?.tip ?? "", pale: blow.pale }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
   // Whose turn comes later has it in the words of that number alone.
   const waits = spares !== undefined && turnsOff(spares) > 1 && hit?.later === true ? { ...spares, tip: `${spares.tip} ${hit.tip}` } : spares;
   return { hit, spares: waits, blow, about: [...rides, ...about], does };

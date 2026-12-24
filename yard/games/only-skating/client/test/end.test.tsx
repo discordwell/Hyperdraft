@@ -70,7 +70,7 @@ describe("what beat her", () => {
     }
     // Each in the order they come at her, as her Block takes the ones before.
     const order = beat.filter((x, i) => x !== beat[i - 1]);
-    expect(order[0]).toBe("Closing in");
+    expect(order[0]).toBe("The foes closing in");
     expect(order.at(-1)).toBe(names.at(-1));
     expect(order.length).toBeGreaterThan(2);
   });
