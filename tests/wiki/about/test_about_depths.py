@@ -460,7 +460,7 @@ def test_shots_that_do_more():
         assert (hull(s), len(s.sides[0].hand) - held) == ((25, 0) if guard else (20, 2))
 
 
-@plays("depths", "Why did Light Carrier not launch a Drone?", "What if there is no room for all three Drones?", "Drone Swarm now, or save for Hunter-Killer?", "How strong do my Drones get with Fleet Admiral?",
+@plays("depths", "Why did Light Carrier not launch a Drone?", "What if there is no room for all three Drones?", "Drone Swarm now, or save for Hunter-Killer?", "How strong do my Drones get with Fleet Admiral?", "Fleet Admiral or Hunter-Killer first?",
        "Do the Drones of Fleet Carrier fire at once?")
 def test_drones():
     assert C.ROOM == 6 and CARDS["Light Carrier"].floor == CARDS["Drone"].floor == SURFACE
@@ -480,6 +480,12 @@ def test_drones():
     play(s, Move("launch", "Fleet Carrier", depth=SURFACE))
     drones = [b for b in s.of(0) if b.card.name == "Drone"]
     assert len(drones) == 5 and all(fires(s, b.id) and s.power(b) == 2 for b in drones) and not fires(s, "Fleet Carrier")
+    s = ready({"Fleet Admiral": SURFACE, "Drone": SURFACE})
+    reaches = {}
+    for s.turn in range(1, 12):
+        s.relight()
+        reaches[s.round] = s.power(s.boats["Drone"])
+    assert reaches == {1: 1, 2: 1, 3: 1, 4: 2, 5: 2, 6: 2}, "three rounds of nothing"
     s = light_at(ready({"Fleet Admiral": SURFACE, "Drone": SURFACE, "Recon Drone": SURFACE, "Patrol Bomber": SURFACE}), CRUSH)
     power = lambda name: s.power(s.boats[name])
     assert (power("Drone"), power("Recon Drone"), power("Patrol Bomber")) == (5, 5, CARDS["Patrol Bomber"].power)
