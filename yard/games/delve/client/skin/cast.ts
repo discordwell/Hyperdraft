@@ -25,6 +25,7 @@ const cast: Record<string, Person | Creature> = {
   tor: animal("stone", I.granite, I.rootsMetal),
   noonman: person(I.furPale, I.mane, I.mask, "pick"),
   delver: person(I.tile, I.peat, I.furPale, "mattock"),
+  delver2: person(I.tile, I.peat, I.furPale, "mattock"),
   eel: animal("serpent", I.water, I.ice),
   serpent: animal("serpent", I.jade, I.crown),
   shell: animal("shell", I.shellDeep, I.ash),
@@ -196,8 +197,8 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
   const b = m.add.bind(m);
   const hero = id === "hero", king = id === "stowe", smith = id === "maren", elder = id === "tender2";
   const his = smith ? MASONS.exec(s.doing) : null, stones = Number(his?.[1] ?? 0), hauls = his !== null && his[2] === undefined;
-  const blind = id === "noonman" || id === "delver";
-  const toll = id === "toll", wide = king || smith || toll || id === "foreman" || id === "delver";
+  const kings = id === "delver2", digger = id === "delver" || kings, blind = id === "noonman" || digger;
+  const toll = id === "toll", wide = king || smith || toll || id === "foreman" || digger;
   const mask = !blind && p.face === I.mask;
   // LN7. Masks and work clothes specific to each of the Hall's trades.
   const hearth = id === "household", tender = id === "tender", pipes = id === "hornblower", guard = id === "bearer";
@@ -260,6 +261,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(I.lamp, size+2,neck+4,3, 6,7,5, "glass");
     b(I.brass, size+1,neck+3,3, 8,1,6, "steel");
   }
+  if (kings) cloth(m, size+1,leg-5,5);
   if (id === "hod") for (let i=0;i<3;i++) {
     b(I.stone,9,leg+12+3*i,6,7,3,6,"rock",i);
     b(I.oak,13,leg+10,5,2,12,8,"grain");
@@ -321,7 +323,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
       // A blow throws it forward over her shoulder, so her hit pose takes no more room behind her than her body does (table.tsx `HIT_REACH`).
       return s.hit ? braid(m, NAPE, 12, 18, 3) : braid(m, NAPE, ...HANGS);
     }
-    const head = king ? 14 : guard || id === "delver" ? 13 : tender ? 10 : 11;
+    const head = king ? 14 : guard || digger ? 13 : tender ? 10 : 11;
     b(king ? I.slateDeep : p.hood, -1,0,0, head,11,10, king ? "rock" : "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
     if (hearth) {
@@ -649,17 +651,9 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
   const b = m.add.bind(m);
   const royal = id === "serpent", shell = id === "shell", climber = id === "climber";
   if (p.family === "serpent") {
-    const swims = s.doing === "swims", neck = s.down || swims ? 2 : royal ? 23 : 14;
-    // In the water it is all length: its back goes up and down behind its head as its tail drives it (`stride`, how far on that is).
-    if (swims) for (let i = 0; i < 9; i++) {
-      const y = 2.6+3.4*Math.sin((s.stride-i*52)*Math.PI/180), high = 6.6-i*.42;
-      b(p.hide, 6+i*4.4,y,1+i*.2, 5,high,6.4-i*.4, "hide", i%2 ? -1 : 0);
-      if (i%2 === 0) b(p.accent, 7+i*4.4,y+high,3, 3,2.6-i*.18,1.6, "steel", 1);
-    }
-    else {
-      b(p.hide, 3,0,0, 19,5,8, "hide", -2);
-      b(p.accent, 18,2,0, 7,3,4, "steel");
-    }
+    const neck = s.down ? 2 : royal ? 23 : 14;
+    b(p.hide, 3,0,0, 19,5,8, "hide", -2);
+    b(p.accent, 18,2,0, 7,3,4, "steel");
     // The neck bends a little at every length of it, and the head goes where the last one points.
     const joints = Math.ceil(neck/4);
     const length = (i: number): void => {
@@ -759,8 +753,20 @@ export function headOf(m: Model, key: string, blow: Partial<Blow> = {}) {
   });
 }
 
-/** The earth a digger went down through, and the haft of its mattock out of it. */
-function heap(m: Model) {
+/**
+ * The King's cloth as it hangs in his hall (land.ts `hall`), on a pole: what tells his own digger from the meadow's
+ * (2026-12-23, as asked: "one thing about him that says so (what a digger of the King's would carry, not a crown)").
+ */
+function cloth(m: Model, x: number, y: number, z: number) {
+  const b = m.add.bind(m);
+  b(I.oak, x+3,y,z+1, 2,27,2, "grain");
+  b(I.oak, x-1,y+24,z, 11,2,2, "grain");
+  b(I.mantle, x,y+6,z-.5, 9,18,1.5, "weave");
+  b(I.gold, x+3.5,y+9,z-1.2, 2,12,1, "steel");
+}
+
+/** The earth a digger went down through, and the haft of its mattock out of it; the King's own has his cloth there too. */
+function heap(m: Model, kings: boolean) {
   const b = m.add.bind(m);
   b(I.peat, -8,0,-3, 30,4,12, "rock", 1);
   b(I.furDeep, -4,4,-1, 21,4,9, "rock");
@@ -771,6 +777,7 @@ function heap(m: Model) {
     b(I.oak, 7,6,3, 3,18,3, "grain");
     b(I.copper, 6.5,18,2.5, 4,5,4, "weave", 2);
   });
+  if (kings) cloth(m, 14,2,4);
 }
 
 /** A whole figure, as part of a model. */
@@ -779,7 +786,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   const s = stance(lies ? "hit" : pose, blow, key);
   // One who lies there for the Mender is flat on his back, his feet to her.
   if (lies) return m.joint(-19,1,0, () => about(m, 13,0, 86, () => miner(m, id, p as Person, { ...s, reach: 0, rise: 0, arm: -34 }, true)));
-  if (s.doing === "under") return heap(m);
+  if (s.doing === "under") return heap(m, id === "delver2");
   about(m, 7,9, s.spin, () => m.joint(0,s.up,0, () => {
   if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);

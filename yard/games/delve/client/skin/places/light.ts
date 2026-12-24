@@ -15,14 +15,14 @@ function mixed(ink: string, to: string, step: number): string {
   return "#"+(a.reduce((n, v, i) => n<<8|Math.round(v+(b[i]!-v)*step/STEPS), 1)).toString(16).slice(1).toUpperCase();
 }
 
-/** Brings each cell nearer to `ink` by as much as `much` says of it, 0 to 1, told from the stage's left and up from its foot: a light in its own colour, or with a dark ink the shade beside it. */
-export function shine(r: Raster, ink: string, much: (x: number, up: number) => number) {
+/** Brings each cell nearer to `ink` by as much as `much` says of it, 0 to 1, told from the stage's left and up from its foot: a light in its own colour, or with a dark ink the shade beside it. `long`: how long the flecks at its edges are, as a power of two. */
+export function shine(r: Raster, ink: string, much: (x: number, up: number) => number, long = 1) {
   const under = lit.get(ink) ?? new Map<string, string[]>();
   lit.set(ink, under);
   for (let y = 0, at = 0; y < r.h; y++) for (let x = 0; x < r.w; x++, at++) {
     const up = r.h-1-y, k = much(x, up)*Math.min(1, up/GONE);
     if (k <= 0) continue;
-    const was = r.pixels[at]!, step = Math.min(STEPS, Math.floor(k*STEPS+(noise(x>>1, y>>1, 7)%100)/100));
+    const was = r.pixels[at]!, step = Math.min(STEPS, Math.floor(k*STEPS+(noise((x+(long > 1 ? noise(y>>1, 9)%64 : 0))>>long, y>>1, 7)%100)/100));
     if (step === 0 || was === "") continue;
     let steps = under.get(was);
     if (steps === undefined) under.set(was, steps = []);

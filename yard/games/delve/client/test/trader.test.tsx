@@ -6,7 +6,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameShape, Touched } from "../../../../packages/shell/src/game.ts";
+import { TURN_MS, standing, turnOf } from "../../../../packages/shell/src/app/turn.ts";
+import type { ActionKey, GameClient, GameShape, Touched } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -34,6 +35,7 @@ import { faceOf } from "../table.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
+import { CRUSHER, IN_MOUTH, OVER_STONES } from "../skin/stall.ts";
 import { roadside } from "../skin/world.ts";
 import type { Place } from "../shape.tsx";
 import { faint, wordsOn } from "./legible.ts";
@@ -683,7 +685,7 @@ describe("taking a card out for gold (LN539)", () => {
     expect(pageOf(storeOf(withGold(base, 40)))).not.toContain(`data-control="${TAKE_OUT.open}"`);
   });
 
-  it("takes out the card let go on the crusher or picked in the opened deck, for its price, and shows that card going down in it", () => {
+  it("takes out the card let go on the crusher or picked in the opened deck, for its price, and has it go down in it till nothing of it stands out", () => {
     const one = removeKeys(base)[0]!;
     for (const opened of [false, true]) {
       const store = storeOf(base);
@@ -694,14 +696,28 @@ describe("taking a card out for gold (LN539)", () => {
       const now = store.obs()!.inner.run;
       expect(now.gold).toBe(was.gold - fenceOf(base).removalPrice);
       expect(now.deck.map((c) => c.uid)).toEqual(was.deck.map((c) => c.uid).filter((u) => (u as unknown as number) !== uidIn(one)));
-      // The card that left goes down between its stones, and it takes no other.
+      // The card that left is under its stones, and it takes no other.
       const after = pageOf(store);
       expect(after).not.toContain('data-region="take-out"');
-      expect(after).toContain(`data-removed="${uidIn(one)}"`);
+      const card = new RegExp(`<span data-removed="${uidIn(one)}"[^>]*>`).exec(after)![0], px = (name: string): number => Number(new RegExp(`[";]${name}:(-?[\\d.]+)px`).exec(card)![1]);
+      const crusher = /<span data-removal="used"[^>]*>/.exec(after)![0], high = Number(/[";]height:([\d.]+)px/.exec(crusher)![1]), leans = (IN_MOUTH.leans * Math.PI) / 180;
+      const down = (Number(/translate:0 ([\d.]+)%/.exec(card)![1]) / 100) * px("height"), top = px("top") + down + px("height") / 2 - (px("height") * Math.cos(leans) + px("width") * Math.sin(leans)) / 2;
+      expect(top, "its upper corner, under the foot of the gap").toBeGreaterThanOrEqual(high * (1 - Math.min(...OVER_STONES.map(([, y]) => y)) / CRUSHER.h));
       expect(after).toContain(html(goneWords(engine.observe(base).inner.run.deck.find((c) => (c.uid as unknown as number) === uidIn(one))!.name).line));
       expect(after).not.toContain(`data-drop="${DROP.takeOut}"`);
       expect(after).not.toContain(`data-control="${TAKE_OUT.open}"`);
     }
+  });
+
+  // Regression (a run filmed, 2026-12-23): the opened deck stood over two thirds of the page in one frame, and was gone in one,
+  // where every drawer over a page comes and goes in a short fade.
+  it("opens and shuts over the page in the fade a drawer has", () => {
+    const store = storeOf(base), shuts = [SHUT_REMOVAL, OPEN_REMOVAL, SHUT_REMOVAL].map((msg) => {
+      store.send({ kind: "local", msg });
+      return standing(client.views, store.getSnapshot());
+    });
+    const turns = shuts.slice(1).map((to, i) => turnOf(client as unknown as GameClient<GameShape>, shuts[i]!, to, "normal")?.ms);
+    expect(turns).toEqual([TURN_MS.over, TURN_MS.over]);
   });
 
   it("gives back a card that may not leave, the Rubble of Hard", () => {

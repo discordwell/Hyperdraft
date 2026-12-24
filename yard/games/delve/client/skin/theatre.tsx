@@ -199,7 +199,7 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
         ctx.globalAlpha = opacity;
         ctx.drawImage(image, x, y, width, height);
       };
-      behind(paint(null), p.won, p.room.unit, wide, !p.lively || scene.open(performance.now()));
+      behind(paint(null), p.won, p.room, !p.lively || scene.open(performance.now()));
       scene.draw(paint(null), paint, performance.now(), p, !p.lively);
     }
     if (latest.current.lively) scene.breaks(performance.now(), latest.current.won.breaks.first);
@@ -244,12 +244,12 @@ export function WonRoom(props: OpenRoom & { readonly strikes: Strikes | null; re
 }
 
 /** The won fight's room behind her: `cells` across. */
-function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, unit: number, cells: number, open: boolean) {
+function behind(stamp: Stamp, { place, hour, high, rock: r, lies }: WonPaint, { unit, home, floor, w: cells }: DigRoom, open: boolean) {
   const rw = Math.ceil(cells), rh = Math.ceil(high/unit), low = r.h-Math.round(high/unit);
   stamp(surface(fought(JSON.stringify([place, rw, rh, hour]))), 0, high/unit-rh, rw, rh);
   stamp(surface(edge(JSON.stringify([groundOf(place, hour), rw, low, hour]))), 0, high/unit, rw, low);
   stamp(surface(rock(r, open)), 0, 0, r.w, r.h);
-  if (lies !== null) drawLies(stamp, lies);
+  if (lies !== null) drawLies(stamp, lies, { x: home, y: floor });
 }
 const fought = cached(3, key => {
   const [place, w, h, hour] = JSON.parse(key) as [Place, number, number, Hour];
@@ -431,7 +431,7 @@ export function Theatre(props: StageProps) {
         return [parts];
       });
       // One that is felled takes its plate and marks with it (2026-12-22: "never stand over an empty place"): the page has
-      // them until its last act is told, and its body is up its thread or in the water by then.
+      // them until its last act is told, and its body is gone by then.
       for (const [who, gone] of stage.leaving()) {
         const parts = document.querySelector<HTMLElement>(`[data-parts-of="${CSS.escape(who)}"]`);
         if (parts === null) continue;

@@ -49,14 +49,14 @@ export function cut({ w, h, px }, across, down) {
 
 /** The square a thing is kept in, how much of it one may reach across, and how heavy each is: the side of a square of as much paint. */
 const SQUARE = 312, REACH = 300, WEIGHT = 208;
-/** One thing by itself: all of one weight in the eye, the round and the long, as far as the square lets a long one. */
-export function thing({ w, h, px }, to) {
+/** One thing by itself: all of one weight in the eye, the round and the long, as far as the square lets a long one. `times`: of one that is shown larger than its place in the margin. */
+export function thing({ w, h, px }, to, times = 1) {
   let paint = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (let p = 0; p < w * h; p++) {
     const a = px[4 * p + 3];
     paint += a / 255;
     if (a > PAINT) { const x = p % w, y = (p - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   }
-  const W = x1 - x0 + 1, H = y1 - y0 + 1, k = Math.min(REACH / Math.max(W, H), WEIGHT / Math.sqrt(paint));
-  convert(["-size", `${w}x${h}`, "-depth", "8", "RGBA:-", "-crop", `${W}x${H}+${x0}+${y0}`, "+repage", "-resize", `${Math.round(W * k)}x${Math.round(H * k)}!`, "-gravity", "center", "-background", "none", "-extent", `${SQUARE}x${SQUARE}`, "-quality", "86", to], px);
+  const W = x1 - x0 + 1, H = y1 - y0 + 1, k = times * Math.min(REACH / Math.max(W, H), WEIGHT / Math.sqrt(paint));
+  convert(["-size", `${w}x${h}`, "-depth", "8", "RGBA:-", "-crop", `${W}x${H}+${x0}+${y0}`, "+repage", "-resize", `${Math.round(W * k)}x${Math.round(H * k)}!`, "-gravity", "center", "-background", "none", "-extent", `${times * SQUARE}x${times * SQUARE}`, "-quality", "86", to], px);
 }

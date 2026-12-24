@@ -4,8 +4,10 @@
 // strongest decks lost nothing in half of those rooms, since what stood there struck twice at most, into walls. An ordinary
 // room whose own second wave is there by a set turn keeps only that (as asked). The bosses have none. The
 // middle fights name who comes (`hard` in each act's fights.ts); Watch on the Shelf names nobody, where one more of the kind
-// at once was too many, and in Crawlers, where it was too many on turn two, it comes on turn four. He is named the turn
-// before, comes in after the Work, and stands all of his first turn, turn two but there, with his move in sight. He is the fight's own: it ends once he has fallen too.
+// at once was too many, and in Crawlers, where it was too many on turn two, it comes on turn four. The Lamp-thief
+// has a Lamp-eater after his Hound, on turn three: it comes for the lights in his sack and creeps in before it strikes (as
+// asked, 2026-12-23). The page names each from the first turn on (course/joins.ts). He comes in after the Work and stands
+// all of his first turn, turn two but there, with his move in sight. He is the fight's own: it ends once he has fallen too.
 
 import type { EnemySlot, WaveDef } from "../../../packages/core/src/index.ts";
 

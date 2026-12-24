@@ -8,7 +8,7 @@ import type { Effect, EnemyId, IntentView, MovesView, Observation, PartView } fr
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { CourseView } from "./shape.tsx";
-import { bothSides, metByWalls, movesLine, partsOf, playedGame } from "./table.tsx";
+import { bothSides, encounterOf, metByWalls, movesLine, partsOf, playedGame } from "./table.tsx";
 
 type MoveSign = { readonly glyph: string; readonly n: number | null; readonly times: number };
 type Move = { readonly signs: readonly MoveSign[]; readonly next: boolean };
@@ -17,21 +17,21 @@ export type MovesRow = { readonly once: readonly Move[]; readonly round: readonl
 
 const num = (n: unknown): number => (typeof n === "number" ? n : 0);
 
-/** A move as its content writes it, part by part: of a foe who has not come in, or stands in the dark. */
-function written(o: Observation, effect: Effect): PartView[] {
-  const { content } = playedGame(o);
+/** A move as its content writes it, part by part: of a foe who has not come in, or stands in the dark (`stands`). What the one in the dark would give to a kind that no longer stands here is nothing, as over his head in the light. */
+function written(o: Observation, effect: Effect, stands: boolean): PartView[] {
+  const { content } = playedGame(o), gone = (enemy: EnemyId): boolean => stands && encounterOf(o)?.enemies.some((e) => e.enemy === enemy) !== true;
   return effect.flatMap((op): PartView[] => {
     switch (op.op) {
       case "attack":
         return [{ part: "hit", how: null, hits: num(op.times), perHit: num(op.amount), byThen: [], ...(op.flags === undefined ? {} : { flags: op.flags }) }];
       case "gainBlock":
-        return op.target.sel === "named" ? [{ part: "block", amount: op.amount, to: "named", enemy: op.target.enemy, name: content.enemies[op.target.enemy]?.name ?? "" }] : [{ part: "block", amount: op.amount, to: op.target.sel === "self" ? "self" : "left" }];
+        return op.target.sel === "named" ? [{ part: "block", amount: gone(op.target.enemy) ? 0 : op.amount, to: "named", enemy: op.target.enemy, name: content.enemies[op.target.enemy]?.name ?? "" }] : [{ part: "block", amount: op.amount, to: op.target.sel === "self" ? "self" : "left" }];
       case "applyStatus":
         return [{ part: "status", status: op.status, stacks: num(op.stacks), on: op.target.sel === "self" ? "self" : "enemies" }];
       case "summon":
         return [{ part: "arrives", arrivals: [{ enemy: op.enemy, name: "", count: 1, said: "" }] }];
       case "if":
-        return written(o, op.else);
+        return written(o, op.else, stands);
       case "mech":
         // What it heals is counted from the health it has lost, which this page does not say.
         return op.ev === "mends" ? [] : [{ part: "mech", by: op.id, ev: op.ev, n: num(op.n), text: "" }];
@@ -42,11 +42,11 @@ function written(o: Observation, effect: Effect): PartView[] {
 }
 
 /** What a kind of foe's move does by its content: the move at `at` of its order, as two may have one name (the King's Call the Rows), or by name one that is not in its order. */
-function writtenMove(o: Observation, enemy: EnemyId, at: number | null, name: string): PartView[] {
+function writtenMove(o: Observation, enemy: EnemyId, at: number | null, name: string, stands: boolean): PartView[] {
   const p = playedGame(o).content.enemies[enemy]?.pattern;
   const id = p === undefined || at === null ? undefined : [...p.opener, ...(p.then.kind === "cycle" ? p.then.order : p.then.options.map((x) => x.action))][at];
   const def = p?.actions.find((a) => (id === undefined ? a.name === name : a.id === id));
-  return def === undefined ? [] : written(o, o.run.difficulty === "hard" ? (def.hardEffect ?? def.effect) : def.effect);
+  return def === undefined ? [] : written(o, o.run.difficulty === "hard" ? (def.hardEffect ?? def.effect) : def.effect, stands);
 }
 
 const NOTHING: MoveSign = { glyph: "void", n: null, times: 1 };
@@ -74,7 +74,7 @@ export function movesRow(o: Observation, enemy: EnemyId, m: MovesView | undefine
       const it = bothSides({ action: "" as IntentView["action"], name, text: name, hesitate: false, nothing: null, parts }, here?.course);
       return (here?.held === true ? metByWalls(it) : it)!.parts;
     };
-    return { signs: signsOf(at === undefined ? writtenMove(o, enemy, i, name) : read(at), dark), next };
+    return { signs: signsOf(at === undefined ? writtenMove(o, enemy, i, name, here !== undefined) : read(at), dark), next };
   };
   const all = names.map(move), first = m.opener.length;
   return {

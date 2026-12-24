@@ -36,10 +36,9 @@ export type Plan = {
 export type ActBeat = Extract<Beat, { readonly beat: "pose" }> & { readonly plan: Plan };
 export const planOf = (b: Beat): Plan | null => (b.beat === "pose" && "plan" in b ? (b as ActBeat).plan : null);
 
-/** A foe's last act: the beat its fall is played on, till its blow lands, with the blocks it runs over, from the card that felled it back to Wren. */
-export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly run: readonly number[]; /** The foe it comes down on, where it is not Wren. */ readonly onto?: string };
-export const ontoOf = (b: Beat): string | null => (runOf(b) === null ? null : ((b as LastBeat).onto ?? null));
-export const runOf = (b: Beat): readonly number[] | null => (b.beat === "own" && "run" in b ? (b as LastBeat).run : null);
+/** A foe's last act: the beat its fall is played on, till its blow lands. */
+export type LastBeat = Extract<Beat, { readonly beat: "own" }> & { readonly last: true; /** The foe it comes down on, where it is not Wren. */ readonly onto?: string };
+export const lastOf = (b: Beat): LastBeat | null => (b.beat === "own" && "last" in b ? (b as LastBeat) : null);
 
 /** Whose fight it is where a boss stands, by his content id less the pack's own part. */
 export type BossKey = "tor" | "maren" | "stowe";
@@ -60,9 +59,10 @@ export type Hour = { readonly gone: number; readonly round: "meadow" | "ice" | "
 /**
  * A fight at a stop of the map under the grass (2026-12-23, as asked: "It must get fights that stand in a cave"): only the
  * first stands on the meadow. `deep`: how many stops under that one; the cave's mouth is smaller and higher at each
- * (skin/under.ts `mouthOf`), and its floor goes from grass to earth to rock.
+ * (skin/under.ts `mouthOf`), and its floor goes from grass to earth to rock. Under the last mouth `fight` says which cave it
+ * is (skin/places/caves.ts).
  */
-export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number };
+export type Cave = { readonly gone: number; readonly round: "cave"; readonly deep: number; readonly fight: string };
 /**
  * A fight of the King's Stair or of the Old Country (2026-12-23, as asked: "A fight stands in the place its name tells"): in
  * the place that skin/places/index.ts has for `fight`, or in the act's own room where it has none.

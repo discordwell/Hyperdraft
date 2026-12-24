@@ -10,6 +10,7 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
@@ -21,7 +22,7 @@ import client from "../index.tsx";
 import { rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
+import { DROP, KEY, ZONE } from "../shape.tsx";
 import { namesOn, signsAt, signsListed, signsOf, signsOn } from "../signs.tsx";
 import { intentOf } from "../table.tsx";
 
@@ -58,22 +59,6 @@ function head(s: DelveState): (readonly [string, number | null])[] {
   return intentOf(o.turn!.after.foes[0]!.counted ?? e.intent, e.intentHidden === true, e.justIn)!.chips.map((c) => [c.glyph, c.n] as const);
 }
 
-// As asked on 2026-12-22 of the Crawler's drop: "its number stands over it before Work".
-describe("a foe's last act on the page, on Hard", () => {
-  const signed = (s: DelveState, box: "desk" | "phone") => [...render(s, box).matchAll(/data-sign="(\w+)"[^>]*>.*?>([\d×+ ]+)</gs)].map((m) => [m[1], m[2]]);
-
-  it("stands over the Crawler with its number once a card under it fells it, and over none it only strikes", () => {
-    for (const box of ["desk", "phone"] as const) {
-      expect(signed(laid([{ key: "crawler", hp: 5 }, { key: "watch" }], [null, null, null, "pick"]), box), box).toContainEqual(["drops", "5"]);
-      expect(signed(laid([{ key: "crawler", hp: 6 }, { key: "watch" }], [null, null, null, "pick"]), box).map(([k]) => k), box).not.toContain("drops");
-    }
-  });
-
-  it("lies under the blocks an Eel's last shock runs, as its Shock does", () => {
-    for (const box of ["desk", "phone"] as const) expect(signed(laid([{ key: "eel", move: "Bite", hp: 5 }, { key: "watch", move: "Hold the Stair" }], ["lamp", "pick"]), box), box).toContainEqual(["runs", "6"]);
-  });
-});
-
 // Regression (a first player, 2026-12-22): the Crawlers over the blocks covered the figures there.
 describe("a Crawler over a wall", () => {
   it("hangs in the row of marks on a phone, whose block is all chips, and on the wall itself at a desk", () => {
@@ -97,7 +82,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, and once more, 3 a block, from the card that fells it.");
+        expect(page, box).toContain("Its shock runs your row's longest unbroken stretch.");
       }
     }
   });
@@ -148,8 +133,8 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
 
   it("is said on his plate the turn before", () => {
     for (const box of ["desk", "phone"] as const) {
-      expect(render(miner(1), box), box).toContain("Next turn he digs under");
-      expect(render(miner(3), box), box).not.toContain("Next turn he digs under");
+      for (const turn of [1, 3]) expect(render(miner(turn), box), `${box} ${turn}`).toContain("Next turn he digs under");
+      expect(render(miner(5), box), box).not.toContain("Next turn he digs under");
     }
   });
 });
@@ -352,6 +337,84 @@ describe("The King's staff on the page before Work", () => {
   it("is there with no number in a turn nothing comes up", () => {
     const s = cracked([], { before: (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }) });
     for (const box of ["desk", "phone"] as const) expect([slab(s, box), render(s, box).includes('data-slab="quiet"')], box).toEqual([[], true]);
+  });
+});
+
+// As asked on 2026-12-23: "What the player must see before the blow, without a word: which block he comes up through (the crack, and
+// the ground moving under what stands on it as a card is held over that block) ... The block's own number says what would be lost there."
+describe("the Great Digger on the page before Work", () => {
+  /** He is under block 2 of five and comes up through it this turn; `row` stands or is in her hand. */
+  const under = (key: string, row: Row, hod: Partial<FoePut> = {}): DelveState & { readonly uids: readonly number[] } => {
+    const f = foeFight([{ key, move: "Break Ground" }, { key: "hod", ...hod }], row, { hard: true, lit: true, len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+    return { inner: f.s, row: [], uids: f.uids.map(Number) };
+  };
+  const slabs = (page: string) => [...page.matchAll(/data-slab="(\w+)" data-over="(\d+)"[^>]*><span data-sign="(\w+)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2]), m[3], Number(m[4])]);
+  const ground = (page: string) => [...page.matchAll(/data-block="(\d+)"[^>]*data-cracked="(\w+)"/g)].map((m) => [Number(m[1]), m[2]]);
+  /** The page with a card dragged, over a block or none. */
+  const dragging = (s: DelveState, box: keyof typeof BOXES, uid: number, at: number | null): string => {
+    drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 96, h: 134, over: at === null ? null : DROP.block(at) });
+    try {
+      return render(s, box);
+    } finally {
+      drags.set(null);
+    }
+  };
+
+  it.each([["delver", 8, "bursts"], ["delver2", 28, "erupts"]] as const)("says on the block he comes up through (%s) what she would lose there, whatever lies on it", (key, n, kind) => {
+    for (const box of ["desk", "phone"] as const) {
+      expect(slabs(render(under(key, ["pick", { stands: { kind: "wall", health: 90 } }]), box)), box).toEqual([["dug", 1, kind, n]]);
+      const s = under(key, ["pick"]), r = engine.step(s, KEY.lay(s.uids[0]!, 1));
+      if (!r.ok) throw new Error(r.reason);
+      expect(slabs(render(r.state, box)), box).toEqual([["dug", 1, kind, n]]);
+    }
+  });
+
+  // As asked: "that hits do not reach him while he is under ... If a card is held whose blow would find nobody, that shows as it does anywhere else."
+  it("strikes out the hit of a card that would find nobody while he is under, and not where another foe stands or, of the King's own, right of the block he comes up through", () => {
+    const struck = (at: number, more: readonly FoePut[] = []) => {
+      const s = laid([{ key: "delver2", move: "Break Ground" }, ...more], [...Array<null>(at).fill(null), "pick"], { len: 5, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { under: true, at: 1 }) });
+      return stoppedOn(engine.observe(s), s.row[0]!.uid);
+    };
+    expect([struck(0), struck(1), struck(2), struck(0, [{ key: "hod" }])]).toEqual(["hit", "hit", null, null]);
+  });
+
+  // 2026-12-23, as asked, of the King's: "in the forecast what gets through, counted from the Guard she has by the time the row
+  // reaches that block. The words are behind the pointer: two sentences, about 30 words."
+  it("the King's own: the forecast takes off his 28 the Guard laid left of him and none laid right, a hit right of him finds him, and the block's hover says so", () => {
+    const s = under("delver2", ["brace", { stands: { kind: "wall", health: 90 } }, "pick"], { stilled: true }), [brace, , pick] = s.uids;
+    const lay = (...laid: readonly (readonly [number, number])[]) => laid.reduce<DelveState>((x, [uid, at]) => {
+      const r = engine.step(x, KEY.lay(uid, at));
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    }, { inner: s.inner, row: [] });
+    // The Hod-carrier strikes nobody here.
+    const loses = (...laid: readonly (readonly [number, number])[]): number => s.inner.run.hp - engine.observe(lay(...laid)).turn!.after.hero.next;
+    expect([loses(), loses([brace!, 0]) < 28, loses([brace!, 4])]).toEqual([28, true, 28]);
+    const left = (at: number) => engine.observe(lay([pick!, at])).turn!.after.foes[0]!.hp;
+    expect(left(0) - left(2)).toBeGreaterThan(0);
+    const m = { obs: engine.observe(lay()), shown: null, view: null } as never;
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 1, null), namesOn(m)).map((x) => [x.title, x.n, x.line])).toEqual([["Comes up here", 28, "Great Digger comes up through block 2 for 28. It does so in your Work, right after this block activates, and only the Guard you have by then meets it."], ["Stone", undefined, "Great Digger leaves a stone on block 2."]]);
+  });
+
+  // Regression (2026-12-23, seen in The Low Gallery): with a card picked up the 28 lay under the mark of the wall he throws down.
+  it("keeps the number of what comes up clear of the mark on the wall he throws down, on the desk with a card picked up", () => {
+    const s = under("delver2", ["pick", { stands: { kind: "wall", health: 90 } }]), page = dragging(s, "desk", s.uids[0]!, 3);
+    const px = (at: string, side: string): number => Number(at.match(new RegExp(`${side}:([\\d.]+)px`))![1]);
+    const slab = page.match(/data-slab="dug"[^>]*style="([^"]*)"/)![1]!;
+    const marks = [...page.matchAll(/<span style="([^"]*)"><span data-sign="(\w+)"/g)].map((m) => ({ kind: m[2]!, left: px(m[1]!, "left"), foot: px(m[1]!, "top") + px(m[1]!, "height") })).filter((m) => m.left === px(slab, "left"));
+    expect(marks).toHaveLength(1);
+    // The number stands within the block's foot, 38 px at .8 high.
+    expect(marks[0]!.foot).toBeLessThanOrEqual(px(slab, "top") + px(slab, "height") - 38 * 0.8);
+  });
+
+  it("shakes the ground of that block as a card is held over it, and of no other", () => {
+    const s = under("delver2", ["pick", null, null, { stands: "cairn" }]), pick = s.uids[0]!;
+    for (const box of ["desk", "phone"] as const) {
+      expect(ground(render(s, box)), box).toEqual([]);
+      expect(ground(dragging(s, box, pick, null)), box).toEqual([[1, "cracked"]]);
+      expect(ground(dragging(s, box, pick, 1)), box).toEqual([[1, "stirs"]]);
+      expect(ground(dragging(s, box, pick, 2)), box).toEqual([[1, "cracked"]]);
+    }
   });
 });
 

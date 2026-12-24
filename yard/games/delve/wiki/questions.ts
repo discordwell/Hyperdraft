@@ -22,7 +22,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "give-cracks",
       q: "How do I give a foe Cracks?",
-      a: "Lay a card whose words say a foe gains Cracks, such as Wedge. A card that adds them only to a foe that has some does nothing to a foe with none.",
+      a: "Lay a card that says it gives Cracks, such as Wedge. One that only adds to a foe's Cracks does nothing to a foe with none.",
       also: [
         "How do I put Cracks on an enemy?",
         "How do I get Cracks on a monster?",
@@ -98,7 +98,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-move",
       q: "How does a foe choose its next move?",
-      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. The King's Miner nearest you uses his pick instead, on every other turn where a fight opens with two of them, and a Lamp-eater feeds when it has a light of yours to eat. Their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
+      a: "Most foes make their moves in a set order and start again, and the rest pick each move at random. Some put in a move of their own at times: their pages say when, and their order runs on under it. Hover over a foe, or hold it, to read its moves, in the dark too. A foe that loses a move goes on to the one after it.",
       also: [
         "How does the enemy decide what to do?",
         "Do foes attack at random?",
@@ -214,7 +214,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "leaves-its-block",
       q: "When does a card that stays on its block leave it?",
-      a: "When the fight ends, and before that only if it is a wall that breaks, a card throws it down, or you lay a card over it. You can lay over it only when no block is free.",
+      a: "When the fight ends. Before that only if it is a wall that breaks, a card or a foe throws it down, or you lay a card over it. You can lay over it only when no block is free.",
       also: [
         "How do I get rid of a card that stays on its block?",
         "How do I free a block?",

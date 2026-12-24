@@ -13,11 +13,13 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EVENTS, betOf } from "../../content/events.ts";
 import { freeOf } from "../../mechanics/course/forge.ts";
 import { numberWord } from "../../mechanics/course/words.ts";
 import { COURSE } from "../../mechanics/types.ts";
+import { cues } from "../beats.tsx";
 import type { Gave } from "../event.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
@@ -109,6 +111,22 @@ describe("an event's page shows what the choice taken gave", () => {
       expect(fell.size, `${e.id}: ${c.label}, the ways it fell`).toBe(ways);
     }
     expect([...seen].sort()).toEqual(["card", "gold", "hp", "keepsake", "raise"]);
+  });
+
+  // Regression (a run filmed, 2026-12-23): the 6 health the cottage's anvil costs went off the run bar without a sound.
+  it("what a choice costs her in health is heard once, and a choice that costs none is not", () => {
+    let paid = 0;
+    for (const { e, c, i } of CHOICES) for (let seed = 1; seed <= 8; seed++) {
+      const s = eventAt(e.id, { act: e.acts[0]!, gold: 300, hp: 20, seed }), before = engine.observe(s), r = engine.step(s, choiceKey(before, i)!);
+      if (!r.ok) throw new Error(`${e.id}: ${c.label}`);
+      const after = engine.observe(r.state), costs = after.inner.run.hp < before.inner.run.hp;
+      if (costs) paid++;
+      for (const level of ["light", "off"] as const) {
+        const laid = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine: { fold: engine.fold }, cues, obs: after, before, timing: { level, reach: () => 0 } } as never, "normal").cues;
+        expect(laid.flatMap((x) => x.beats).filter((b) => b.beat === "sound" && b.sound === "hit.wren").length, `${e.id}: ${c.label}, seed ${seed}, motion ${level}`).toBe(costs ? 1 : 0);
+      }
+    }
+    expect(paid).toBeGreaterThan(8);
   });
 
   it("sets out as many of the tinker's cups as the odds of finding the stone", () => {

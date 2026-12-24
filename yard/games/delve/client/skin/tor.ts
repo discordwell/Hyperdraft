@@ -13,7 +13,7 @@ import { plain, standIn, tallOf } from "./cast.ts";
 import { STILL, type Blow } from "./foes.ts";
 import { solid } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
-import { Model, cached } from "./voxels.ts";
+import { Model, Raster, cached } from "./voxels.ts";
 
 /** How many boulders it has on it at so much Rise, and how many plates before it at so much Guard. */
 const bouldersAt = (rise: number) => Math.min(4, Math.ceil(rise/2));
@@ -62,25 +62,30 @@ const stone = cached(160, key => {
 });
 const small = cached(26, key => {
   const [lit, degrees, k] = key.split(":").map(Number) as [number, number, number];
-  return sprite(turned(degrees, m => {
-    cube(m, "slate", 7);
-    m.add(I.rime, -3.7,2.4,-3.7, 7.4,1.6,7.4, "rock");
-    m.add(I.coal, -4,-1.6,-3, 1,3.6,6);
-    m.add(I.coal, -3,-1.6,-4, 6,3.6,1);
-    if (lit) for (const x of [-2,.6]) m.add(I.litEye, x,-.8,-4.4, 2,2,1, "glass", 3);
-  }), k);
+  return sprite(head(lit === 1, degrees), k);
+});
+const head = (lit: boolean, degrees: number): Model => turned(degrees, m => {
+  cube(m, "slate", 7);
+  m.add(I.rime, -3.7,2.4,-3.7, 7.4,1.6,7.4, "rock");
+  m.add(I.coal, -4,-1.6,-3, 1,3.6,6);
+  m.add(I.coal, -3,-1.6,-4, 6,3.6,1);
+  if (lit) for (const x of [-2,.6]) m.add(I.litEye, x,-.8,-4.4, 2,2,1, "glass", 3);
 });
 /** The hole it stood in, `n` eighths open: dark, with the turf broken off round it. */
 const hole = cached(8, key => {
-  const [n, k] = key.split(":").map(Number) as [number, number], m = new Model(), w = 32*n/8, d = 17*n/8;
+  const [n, k] = key.split(":").map(Number) as [number, number];
+  return sprite(pit(n), k);
+});
+function pit(n: number): Model {
+  const m = new Model(), w = 32*n/8, d = 17*n/8;
   m.add(I.peat, -w/2-1.5,-1,-d/2-1.5, w+3,1,d+3, "rock", 1);
   m.add(I.soot, -w/2,-.4,-d/2, w,.8,d, "bed", -9);
   for (let i = 0; i < 14; i++) {
     const a = i/14*2*Math.PI, x = Math.cos(a)*(w/2+1), z = Math.sin(a)*(d/2+1);
     m.add(i%3 ? I.turf : i%2 ? I.turfLit : I.peat, x-1.6,0,z-1.6, 3.2,1.2+1.6*chance(9, i),3.2, "leaf");
   }
-  return sprite(m, k);
-});
+  return m;
+}
 const round = (degrees: number) => ((Math.round(degrees/15)*15)%360+360)%360;
 
 /** The blocks it comes apart into: where each was (cells out from its middle, and up), how large, of what, where it comes to rest, over how many of its sides it rolls there, how long (ms) after the first it goes, and how far (cells) before the line it stood on it lies. */
@@ -89,6 +94,31 @@ const BLOCKS: readonly (readonly [x: number, up: number, size: number, kind: Kin
   [-18,21,8,"slate",-60,4,30,4], [18,21,8,"slate",57,4,50,4], [-8,28,9,"rock",-24,2,60,1], [8,28,9,"rock",30,2,80,3],
   [-7,17,9,"slate",-35,2,110,7], [7,17,9,"rock",41,2,130,9], [-6,7,8,"rock",-20,1,150,9], [6,7,8,"slate",19,1,170,10],
 ];
+
+/** How it lies over so many of its sides. */
+const lain = (side: number, sides: number) => round(-side*90*sides);
+/** Before the rock there is less floor than on its meadow: how much of their way from the back to the front its blocks have there. */
+const CLOSER = .4;
+/**
+ * What is left of it, for the room it was won in (rock.ts) and the pictures of a run (cut.ts): the hole it stood in and every
+ * block where it came to rest, `k` cells to one of its own, the hole's middle over the picture's. Regression (a run filmed
+ * 2026-12-23): it had come apart into stones, and on the next page it lay there whole, on its side.
+ */
+export const remains = cached(6, key => {
+  const k = Number(key), front = Math.round(9*k), r = new Raster(Math.ceil(134*k), front+Math.ceil(16*k));
+  const lay = (m: Model, x: number, up: number) => {
+    const s = m.stand(false, k), left = Math.round(r.w/2+x*k)-s.x, foot = Math.round(front+up*k)-s.y;
+    s.raster.pixels.forEach((ink, i) => { if (ink) r.fill(left+i%s.raster.w, foot+s.raster.h-1-Math.floor(i/s.raster.w), 1, 1, ink); });
+  };
+  lay(pit(8), 0, 0);
+  for (const [x, , size, kind, to, sides, , near] of [...BLOCKS].sort((a, b) => a[7]-b[7])) lay(turned(lain(Math.sign(x), sides), m => cube(m, kind, size)), to, size/2-near*CLOSER);
+  return r;
+});
+/** Whose picture lies in pieces: the one that comes apart as it falls does not lie there as it stood. */
+export const APART = "enemy/delve_tor";
+/** The small one off its head as it lies by her, its eyes out, and how far from her in shares of how tall the whole of it stood. */
+export const lastOfIt = cached(4, key => head(false, 0).stand(false, Number(key)).raster);
+export const BY_HER = .42;
 
 type Count = { readonly from: number; readonly to: number; readonly t0: number };
 const none: Count = { from: 0, to: 0, t0: -Infinity };
@@ -340,7 +370,7 @@ export class Tor extends Boss {
   }
   /** The small one off its head comes down, hops, and rolls over the grass to her; there it looks at her, and its eyes go out. */
   private last(v: View, e: number, f: Body, from: number, k: number) {
-    const t0 = FALL.parts, drops = part(e, t0, t0+300), rolls = part(e, t0+240, FALL.small), to = f.her+f.height*.42, land = 3.5*k*v.unit, on = 1-(1-rolls)**1.8, ground = Math.min(f.y+f.height*.05, v.h-6*k*v.unit);
+    const t0 = FALL.parts, drops = part(e, t0, t0+300), rolls = part(e, t0+240, FALL.small), to = f.her+f.height*BY_HER, land = 3.5*k*v.unit, on = 1-(1-rolls)**1.8, ground = Math.min(f.y+f.height*.05, v.h-6*k*v.unit);
     const x = from+(to-from)*on, up = drops < 1 ? f.height*.72*(1-fall(drops)) : Math.abs(Math.sin(Math.PI*2.5*part(rolls, 0, .55)))*f.height*.16*(1-part(rolls, 0, .55)), sides = 8;
     const over = rolls >= 1 ? 6*Math.sin(3*Math.PI*part(e, FALL.small, FALL.small+240))*(1-part(e, FALL.small, FALL.small+240)) : 0;
     put(v, small(`${e < FALL.out ? 1 : 0}:${rolls < 1 ? round(90*sides*on) : ((Math.round(over/3)*3)%360+360)%360}:${k}`), x, ground-land-up);

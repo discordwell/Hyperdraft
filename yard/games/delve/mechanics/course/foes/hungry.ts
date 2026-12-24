@@ -15,6 +15,8 @@ export const LIT_MOST = 2;
 
 /** The move it makes while there is a light to eat, never one of its order (content/act3/foes.ts). */
 const FEED = "Feed";
+/** The move it opens on where it joins a fight late (content/act3/fights.ts `hardLater`): it eats nothing and strikes nobody. */
+const CREEPS = "Creep In";
 
 /** The light it will eat: the newest but for one each that the Lamp-eaters before it in the line will have eaten by then. */
 const its = (x: FoeCtx): Built | undefined => {
@@ -29,7 +31,7 @@ const paired = (x: FoeCtx): boolean => {
 };
 /** Shows the move the lights give it now. */
 const look = (x: FoeCtx): void => {
-  if (x.move !== null) x.show(its(x) === undefined ? x.order : FEED);
+  if (x.move !== null && x.move !== CREEPS) x.show(its(x) === undefined ? x.order : FEED);
 };
 const held = (x: FoeCtx): readonly HeldLight[] => (x.me.own?.["held"] as unknown as readonly HeldLight[] | undefined) ?? [];
 /** What the lights in it add to its blow: one it eats this turn from its next. */
@@ -44,11 +46,12 @@ export const hungry: Foe = {
     "The light of a wall or of a Waymark goes out, and the thing itself stays where it stands. It burns there again when the Lamp-eater falls.",
     "Two Lamp-eaters eat a light each. With one light between them, the second finds none and makes its whole move.",
     "Two together strike half as hard.",
+    "Beside the Lamp-thief, on Hard, it creeps in on turn 3 and strikes from turn 4.",
     "It cannot eat the light of a fight that is lit from the start. If it loses its move, it eats nothing that turn.",
   ],
   puts: { move: FEED, says: "It Feeds whenever a light of yours is left for it as your Work ends." },
   seen: true,
-  shows: (x, picked) => (its(x) === undefined ? picked : FEED),
+  shows: (x, picked) => (picked === CREEPS || its(x) === undefined ? picked : FEED),
   counted: look,
   blow: (x, as) => ({ amount: Math.round(paired(x) ? as.amount / 2 : as.amount) + burns(x) / as.times, times: as.times }),
   blows: burns,

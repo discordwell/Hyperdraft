@@ -20,7 +20,7 @@ import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
 import { crawler } from "./crawler.ts";
 import { dam } from "./dam.ts";
-import { delver } from "./delver.ts";
+import { delver, kingsDelver } from "./delver.ts";
 import { eel } from "./eel.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 import { foreman } from "./foreman.ts";
@@ -75,6 +75,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   stowe,
   tender,
   tender2: tender,
+  delver2: kingsDelver,
   thaw,
   thief,
   toll,
@@ -409,6 +410,10 @@ export function foesInWork(es: EncSim, state: () => CourseState | null): FoesInW
     },
     before: (at) => atBlock("before", at),
     fired: (at) => atBlock("fired", at),
+    passed: (block) => {
+      const c = state();
+      if (c !== null) each(es, c, "passed", (hook, x) => (x.move === null ? undefined : hook(x, block)));
+    },
     broke: (stones, card, spent) => {
       for (const s of stones) {
         const a = on(s.foe);

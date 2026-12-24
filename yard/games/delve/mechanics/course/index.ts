@@ -13,6 +13,7 @@ import { NOISE_TUNING } from "../noise/tuning.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
+import { joinsView } from "./joins.ts";
 import { BEHIND, behindRule, behindView, behindWords, fromBehind, partBehind } from "./behind.ts";
 import { fires } from "./forecast.ts";
 import { countWork, dayDug, fightDug, foeFelled } from "./dug.ts";
@@ -473,6 +474,7 @@ function observe(es: EncSim, s: Json): Json {
       ...(countsRow(questionOf(c, e)) ? { counts: true } : {}),
     })),
     ...((hole) => (hole === undefined ? {} : { behind: hole }))(behindView(es)),
+    ...((joins) => (joins.length === 0 ? {} : { joins }))(joinsView(es)),
     example: example(es, c),
   };
   return view as unknown as Json;
@@ -542,7 +544,7 @@ function temperRule(t: CourseTuning): string {
   const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${lifts(2, true)} for two, ${lifts(3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
   // 2026-12-23 (`temperShape` "same", `temperGrows`): one step by its own level in the Work it is laid, and what each Work after adds, by its level too.
   if (t.temperShape === "same") {
-    const metals = (at: (own: Tier) => number): string => [STARTER_TIER, 2, 3, 4].map((own, i) => `${at(own)} at ${levelName(own)}${i === 0 ? " or under" : ""}`).join(", ");
+    const metals = (at: (own: Tier) => number): string => [STARTER_TIER, 2, 3, 4].map((own) => `${at(own)} at ${levelName(own)}`).join(", ");
     const more = (own: Tier): number => temperMore(t, 1, own);
     const later = more(STARTER_TIER) === 0 ? "" : ` Each Work it has stood adds more: ${metals(more)}. So at ${levelName(2)} it gives ${[0, 1, 2].map((stood) => temperTiers(t, 1, false, stood, 2)).join(", then ")}.`;
     return `Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own level: ${metals((own) => temperStep(t, 1, own))}.${later} One laid on the last block to dig is lifted too.${set} ${end}`;
@@ -555,11 +557,14 @@ function temperRule(t: CourseTuning): string {
 /** The Fold's two-copies sentence (cap 5, `foldCopies`). */
 const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "With two Folds standing, what each gives adds up, and each rings." : "Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.");
 
+/** What a seam holds, act by act, in rule course.face; a fight's own seam (its `seam`) may hold another count, and its page says so. */
+const seamsRule = (t: CourseTuning): string => `Most seams hold ${t.seamOre[0]} ${tierName(t.seamMetal[0]!)} ore on the meadow, ${t.seamOre[1]} ${tierName(t.seamMetal[1]!)} in the caves and ${t.seamOre[2]} ${tierName(t.seamMetal[2]!)} in the Old Country.`;
+
 /** Rule course.count: what each road counts; Temper's edges by where it stands (B1), or its Works (2026-12-23). */
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
 // lights count beside the course too.
 const countRule = (): string =>
-  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the other walls standing from the second, and Temper ${COURSE_TUNING.temperShape === "same" ? "the Works it has stood" : `the tools ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}`}. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on it. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.`;
+  `A card that counts things says what it counts and by how much. Drive Home counts the Cairns standing, Raise the Fold your other walls, and Temper ${COURSE_TUNING.temperShape === "same" ? "the Works it has stood" : `the tools ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}`}. A tool counts as one, or as many as its card says; the card after Sharpen is one for that Work alone, from its start. A card that counts what stands reads the blocks as it activates: a thing built to its left this Work counts, one laid to its right does not yet, and a wall that is down or gone counts for nothing. Lights count beside the blocks too; Cairns and walls count only on a block. Drive Home's hits are separate: a hit that fells the front foe passes the next one on.`;
 
 /**
  * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the
@@ -573,7 +578,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.work-order", text: "Work activates the cards on the blocks once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
   { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
-  { id: "course.tier", text: "A card activates at its level, raised by every level it gained to its left this Work. A gained level lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The levels, the lights and the cards a card gives go by its own level, never by one it was given. What stands keeps the level it last activated at until it activates again, and a card that adds to every dig keeps the highest it has activated at. A card that gains a level each time it activates keeps it for the rest of the fight." },
+  { id: "course.tier", text: "A card activates at its level, raised by every level it gained to its left this Work. A gained level lasts this Work, stacks, and has no top. It raises the card's hits, its Guard, its walls, its Cracks and the ore it digs or counts. The levels, the lights and the cards a card gives go by its own level, never by one it was given. Past level 4 each level adds as much as the step from 3 to 4 did. What stands keeps the level it last activated at until it activates again, and a card that adds to every dig keeps the highest it has activated at. A card that gains a level each time it activates keeps it for the rest of the fight." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
   // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it
@@ -591,7 +596,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.count", text: countRule() },
   // Section 3, promise 28 (2026-12-23: a card mended the walls on both its sides and both hit for it, so its place asked
   // nothing). The Fold counts the other walls, no Fold (standing.ts `foldCounted`). An `exact` rule.
-  { id: "course.fold-strike", text: `While Raise the Fold stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and the Fold is a wall in this too. It gives its own size, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. A wall hits for none of the health it gains. ${foldCopiesWords(COURSE_TUNING)}` },
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not down, each card laid just left of a wall adds to its health each time it activates, and each card laid just right of a wall has that wall hit the front foe. A card between two walls does both, one for each, and the Fold is a wall in this too. It gives the number on its card, 3 times that with two other walls standing, 6 times with three, 10 times with four, and more after. It never counts itself or a second Fold. A wall hits for none of the health it gains. ${foldCopiesWords(COURSE_TUNING)}` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.
@@ -603,12 +608,12 @@ const RULES: readonly MechRule[] = [
   { id: "course.guard-first", text: `A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls ${timesWord(COURSE_TUNING.batter)} as hard; reach passes them. Two cards change that, and say how: Get Behind the Wall and Gatepost.` },
   // 2026-12-23 (behind.ts), read off the tuning (`behindFrom`, `behindPart`).
   { id: "course.behind", text: behindRule(COURSE_TUNING) },
-  { id: "course.face", text: `While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is high enough: ${digNeeds(COURSE_TUNING)}. Ore goes to the pack as the fight is won.` },
+  { id: "course.face", text: `${seamsRule(COURSE_TUNING)} While the seam holds ore, a card that digs, laid on the last block, digs in place of the rest if its level is high enough: ${digNeeds(COURSE_TUNING)}. Ore goes to the pack as the fight is won.` },
   { id: "course.face-covered", text: "While a thing stands on the last block, nothing digs the seam from there." },
   // 2026-12-23: what a plain fight chosen on the map pays, read off the tuning (`plainOre`).
   { id: "course.plain-pay", text: `A Fight chosen on the map, when it is won, pays ore beyond what was dug there, in its place's metal: ${COURSE_TUNING.plainOre[0]} on the meadow, ${COURSE_TUNING.plainOre[1]} in the caves, ${COURSE_TUNING.plainOre[2]} in the Old Country, about one raise at the forge.` },
   // 2026-12-22 (digon.ts), read off the tuning (`digOnOre`, `digOnMost`, `digOnHealth`).
-  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} there. Each dig gives ore of the place's metal: ${COURSE_TUNING.digOnOre[0]} on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: ${COURSE_TUNING.digOnHealth[0]} on the meadow, ${COURSE_TUNING.digOnHealth[1]} in the caves and ${COURSE_TUNING.digOnHealth[2]} in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health where it is more than his own. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.` },
+  { id: "course.dig-on", text: `After a fight won, but not the act's boss's, Wren may dig on, at most ${timesWord(COURSE_TUNING.digOnMost)} there. Each dig gives ore of the place's metal: ${COURSE_TUNING.digOnOre[0]} on the meadow, ${COURSE_TUNING.digOnOre[1]} in the caves, ${COURSE_TUNING.digOnOre[2]} in the Old Country. It gives who waits with the act's boss more health for each noise of that fight, the ore of her digs there counted: ${COURSE_TUNING.digOnHealth[0]} on the meadow, ${COURSE_TUNING.digOnHealth[1]} in the caves and ${COURSE_TUNING.digOnHealth[2]} in the Old Country. Where nobody waits yet, it wakes one of what that fight's noise sends to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.` },
   // 2026-12-22 (digsite.ts), read off content/digs.ts (`SWING_NOISE`).
   { id: "course.dig-event", text: `At some Events Wren digs. Each swing breaks one block that touches open space, gives her what the block holds, and makes ${SWING_NOISE} noise on the act's count. Something in the rock may wake, once it has heard the swings its page shows: then it stands in her next fight, or bites as she climbs out. A loose stone falls on her once the block under it is gone. She may stop after any swing, and climbing out of a hole makes noise too.` },
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
@@ -616,7 +621,7 @@ const RULES: readonly MechRule[] = [
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
   // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
   { id: "course.forge-more", text: "Keld's Heirloom rises two levels a raise, both for one raise's price, past the level that ore stops at. A raise the forge owes costs no ore, and raises a card no higher than the ore of the act's own seams does." },
-  { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than there are blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
+  { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `There are ${COURSE_TUNING.lengths[0]} blocks on the meadow, ${COURSE_TUNING.lengths[1]} in the caves and ${COURSE_TUNING.lengths[2]} in the Old Country. Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than there are blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
   // A3 r1 (B12): the distinct-reward draw.
   { id: "course.found-draw", text: foundDrawRule() },
   // Round 6 (2.12, promise 20). T5 r9 (looker-first-timer F3): no light that lights nothing. 2026-12-23: and no spike first.
@@ -630,18 +635,18 @@ const RULES: readonly MechRule[] = [
   { id: "course.stone", text: "A stone a foe leaves lies on its block until a card is laid there, or the Mason who left it treads it. A card that digs breaks it and activates. Any other card breaks it and does not activate. A wide card breaks every stone under it, and nothing that stands can be under one." },
   { id: "course.frozen", text: "A block a foe freezes takes no card in Wren's next turn, and thaws as that Work ends. A block where something stands does not freeze, and the last free block never does." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
-  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
+  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp, and stays in it for that turn if another steps in front of it. Every unlit foe behind it hides its intent, and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
   // A1 (text.rule-sentence): its first sentence split in two.
   { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the blocks, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and Rise adds nothing to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, nor does one struck by what stood before this Work. The Den Mother snaps past any wall, and only Guard meets it." },
-  { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once when a set-down light first falls on it, or as it comes in to a standing light: it loses its next move." },
+  { id: "light.fell-shy", text: "On the meadow a night thing in the dark shies once, when a light Wren set first falls on it or as it comes in while one stands: it loses its next move." },
   // A light settles a thing: it is not Ravenous, and nothing more (2.11; the text half of ask T7-sleep-words).
-  { id: "light.salt", text: "In the caves every unlit night thing is Ravenous: each of its hits deals more. A light settles it, and it is no longer Ravenous." },
+  { id: "light.salt", text: `In the caves every unlit night thing is Ravenous: each of its hits deals ${COURSE_TUNING.ravenous} more. A light settles it, and it is no longer Ravenous.` },
   { id: "light.hall", text: "In the Old Country the starlight is too dim to read a move by: no foe's intent shows until a light stands. What a foe does on the blocks, or to a light, shows all the same, and so does a move that is none of those it repeats." },
   // T3 round 3 (LN53; 2.11, promise 27): the dark's answer a player can see. The order is the foe's own pattern in the
   // content, which `observe` never hides; the content's `movesShown` has the text game list it (LN67), and the plate
   // that lists it on the fight screen is ask T3-moves-order.
-  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats: a foe that repeats its moves opens every fight on the first of them, and a foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped." },
+  { id: "light.order", text: "The dark hides the move a foe will make next, never the order of the moves it repeats. Such a foe begins with the first of them, unless its page says it can open on another. A foe that picks its moves at random says so. Of some foes who come in together, the second opens a move further on. A foe that opens on a move outside its order starts the order after it. A move it loses, or makes another in place of, is skipped." },
 ];
 
 /** The King's part of a move that mends him (content/act3/foes.ts `mends`). */

@@ -684,12 +684,8 @@ function noiseSaid(units: number): string {
 
 const NTH = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
 const listed = (are: readonly string[]): string => (are.length === 1 ? are[0]! : `${are.slice(0, -1).join(", ")} and ${are.at(-1)}`);
-/** Which mark of a fight wakes who sleeps there, the acts of one mark together: "the first in the first act and the third in the second and third acts". */
-export const wakingWords = (wakesAt: readonly number[]): string =>
-  listed([...new Set(wakesAt)].map((k) => {
-    const acts = wakesAt.flatMap((at, a) => (at === k ? [NTH[a + 1]!] : []));
-    return `the ${NTH[k]} in the ${listed(acts)} act${acts.length === 1 ? "" : "s"}`;
-  }));
+/** At what noise of a fight who sleeps there wakes, act by act: "at 3 noise in Act 1, 9 in Act 2 and 12 in Act 3". */
+export const wakingWords = ({ wakesAt, mark }: Pick<NoiseTuningAll, "wakesAt" | "mark">): string => `at ${listed(wakesAt.map((k, a) => `${k * mark}${a === 0 ? " noise" : ""} in Act ${a + 1}`))}`;
 
 const RULES: readonly MechRule[] = [
   // A1 r1 verifier finding 16: the noise of an ore and of a ring read off the tuning (`ore`, `ring` over `unit`).
@@ -699,7 +695,7 @@ const RULES: readonly MechRule[] = [
   { id: "noise.mark", text: `Each time the fight's noise reaches a multiple of ${T.mark}, the dark has heard you: a mark.` },
   {
     id: "noise.bill",
-    text: `One thing sleeps in the rock beside each fight's seam. One mark of the fight wakes it: ${wakingWords(T.wakesAt)}. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It first acts in the next turn's foes' turn.`,
+    text: `One thing sleeps in the rock beside each fight's seam. It wakes ${wakingWords(T)}. Each mark before that one stirs it, and it sleeps on. As the Work that wakes it ends, it steps in front of the other foes, or hangs over the last block if it is of a kind that hangs. It does not act on the turn it comes in.`,
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
   // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
@@ -707,9 +703,9 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (the players' reading: a fight that stood still for ever): `drawsIn`.
   {
     id: "noise.draws-in",
-    text: `There is no safe place to wait. When ${T.drawsInAfter} Works in a row bring no foe nearer to falling, the dark draws in: each turn starts with Rise for every foe standing, 1, then 2, then 4, twice as much each turn, until a foe is nearer. A foe is nearer once it has lost a quarter of its full health since that last happened, or it falls. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.`,
+    text: `There is no safe place to wait. When ${T.drawsInAfter} Works pass and no foe has fallen in that time, or lost a quarter of its full health, the dark draws in. Each turn then starts with Rise for every foe standing: 1, then 2, then 4, twice as much each turn, until one does. A foe the noise woke, or another foe called in, counts only once none of the fight's own stands.`,
   },
-  { id: "noise.level", text: `It comes at the first size, and one size bigger for each other mark the fight has had by then. The act's count can add more. Each size above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.` },
+  { id: "noise.level", text: `It wakes at ${listed(T.wakesAt.map((k, a) => `size ${k} in Act ${a + 1}`))}, and one size bigger for each further mark its Work passes. The act's count can add more. Each size above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit. On Hard, what the noise wakes in the second and third acts has less health than a foe of its kind who belongs to the fight.` },
   // 2026-12-22 (Brace the Door): `Told.held`.
   { id: "noise.held-back", text: "Brace the Door holds what its own Work wakes until the next turn starts, and what waits with the boss for one turn, if it activates before he has stepped in. Nothing is held back twice." },
   {
@@ -724,7 +720,7 @@ const RULES: readonly MechRule[] = [
   // 2026-12-22 (dig on; noise/waits.ts).
   {
     id: "noise.waits",
-    text: `One waits with an act's boss: the first to go ahead. Each after him that a fight's noise woke makes him come one size bigger instead. The boss's fight shows him from its first turn, and he steps in front of the boss ${stepsInWords(T)}. What is left of that Work then lands on him, and he first acts in the next turn's foes' turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. Where that is the boss's own fight, he who waits there comes bigger by all of his sizes, or he waits there himself. He does not wait past his act.`,
+    text: `Only one waits with an act's boss, the first to go ahead. Each after him that a fight's noise woke makes him one size bigger instead. The boss's fight shows him from its first turn, and he steps in front of the boss ${stepsInWords(T)}. What is left of that Work lands on him, and he does not act that turn. If one hit takes all the health the boss has left, the fight is won and he never comes. One that woke at an Event you dug stands in your next fight from its first turn. If that is the boss's own fight, he waits there, or makes the one who does bigger by as many sizes as he has. Nobody waits past the act.`,
   },
   {
     id: "noise.act-count",

@@ -208,9 +208,10 @@ describe("act three's foes and fights", () => {
     for (const c of ACT3_CASES) for (const w of c.waves) expect(w.turn, c.name).toBe(by[c.name] ?? null);
   });
 
-  it("the act has three cold opens, a middle fight, a late fight no higher than the row before the bunk, four plain fights and two elites", () => {
+  it("the act has three cold opens, two middle fights of which a run meets one, a late fight no higher than the row before the bunk, four plain fights and two elites", () => {
     expect(game.content.acts[2]!.coldOpens).toEqual(ACT3_PARTS.coldOpens);
     expect(ACT3_PARTS.coldOpens).toHaveLength(3);
+    expect(ACT3_PARTS.middles).toHaveLength(2);
     expect(ACT3_PARTS.pool).toHaveLength(4);
     expect(ACT3_PARTS.elites).toHaveLength(2);
     expect(game.content.map?.caseRows?.[ACT3_PARTS.late]).toBe(4);
