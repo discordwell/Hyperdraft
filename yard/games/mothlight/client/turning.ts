@@ -33,7 +33,7 @@ type Spot = { readonly x: number; readonly y: number };
  * The trading boat that lies `alongside` already is there sooner, and she falls `astern` as she is left. What `rises` is a
  * fight's hand, gone on with from the title.
  */
-export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, hands: 800, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
+export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
 
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), [data-over-sea] > [data-shade], [data-over-sea] > .road-page, :is([data-over-sea], [data-sea]) .road-picture";
 const CHOICES = ".deal-card, .thing";
@@ -138,16 +138,10 @@ export function middle(el: Element, inside: HTMLElement): Spot {
 const landing = (thing: Element): Element | null =>
   (thing.matches(".thing") ? lastRelic() : null) ?? document.querySelector('[data-value-of="deck"]');
 
-/** Where a page has what is chosen go, in its own px (`data-goes`, "x y"): the lantern in Pip's hand. */
-function handOf(page: HTMLElement): Spot | null {
-  const said = page.dataset["goes"]?.split(" ").map(Number);
-  return said === undefined ? null : { x: said[0]!, y: said[1]! };
-}
-
-/** That, or the deck's or the relic's own place. */
+/** Where what is chosen goes: the deck's place or the lamp's own. The first lantern went into Pip's hand, and another came on the line by itself (from film, 2026-12-24). */
 function chosenGoes(thing: Element, page: HTMLElement): Spot | null {
-  const at = handOf(page) === null ? landing(thing) : null;
-  return at === null ? handOf(page) : middle(at.querySelector(".lamp-picture") ?? at, page);
+  const at = landing(thing);
+  return at === null ? null : middle(at.querySelector(".lamp-picture") ?? at, page);
 }
 
 /** Puts a copy over `home` and thins it to nothing in `ms`. */
@@ -211,7 +205,7 @@ function waitOf({ copy, form }: Left): number {
   if (sleptIn(copy)) return TURNS.sleeps;
   // A phone's card goes from the sheet it was read on (phone/sheet.tsx).
   if (form !== "open" || (chosenOf(copy) === null && copy.dataset["sent"] === undefined)) return 0;
-  return handOf(copy) !== null ? TURNS.hands : sews(copy) ? TURNS.sews : TURNS.waits;
+  return sews(copy) ? TURNS.sews : TURNS.waits;
 }
 /** How long one with no way of its own takes to come. */
 const comesOf = (it: Left | null): number => (it !== null && sews(it.copy) && waitOf(it) > 0 ? TURNS.beside : TURNS.comes);
@@ -286,16 +280,6 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
     const goes = go(null);
     untilPressed(copy.matches(".harbour") && home.querySelector('[data-region="fight"]') !== null ? [...goes, ...risesIn(home, pace)] : goes);
   });
-}
-
-/** The lantern is in Pip's hand: its own fire flares up there once. */
-function flares(copy: HTMLElement, at: Spot, thing: Element, pace: number, after: number): Animation {
-  const fire = document.createElement("i");
-  fire.className = "hand-flare";
-  fire.setAttribute("data-fire", thing.closest<HTMLElement>("[data-fire]")?.dataset["fire"] ?? "");
-  Object.assign(fire.style, { left: `${at.x}px`, top: `${at.y}px` });
-  copy.append(fire);
-  return fire.animate([{ opacity: 0, scale: 0.2 }, { opacity: 1, scale: 1, offset: 0.3, easing: "ease-out" }, { opacity: 0, scale: 1.25 }], { duration: 420 * pace, delay: after, fill: "both" });
 }
 
 /** The title's name goes up, and its boards one by one into the water they stand in, the lowest first: the next page's come up out of it (skin/pages.ts). */
@@ -374,12 +358,11 @@ function go(over: HTMLElement | null, comes = 0): readonly Animation[] {
       const about = middle(shown, piece);
       piece.style.transformOrigin = `${about.x}px ${about.y}px`;
       const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, piece.querySelector<HTMLElement>(".deal-was > .deal-face"), pace, TURNS.sews) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
-      const lamp = thing!.matches(".thing") && handOf(copy) === null ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
+      const lamp = thing!.matches(".thing") ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
       const way = fly(piece, x, y, TURNS.flies * pace, lamp ?? 0.1, after, lamp !== null);
       ends.push(...sewn, way);
-      if (handOf(copy) !== null) ends.push(flares(copy, to, thing!, pace, TURNS.flies * 0.9 * pace));
       const relic = thing!.matches(".thing"), sum = relic ? "relics" : "deck", lands = sews(copy) ? () => {} : holds(sum, had[sum]);
-      void way.finished.then(() => { lands(); if (lamp !== null) piece.style.visibility = "hidden"; if (handOf(copy) === null) bump(landing(thing!), pace); }, () => lands());
+      void way.finished.then(() => { lands(); if (lamp !== null) piece.style.visibility = "hidden"; bump(landing(thing!), pace); }, () => lands());
     }
   }
   void Promise.allSettled(ends.map((a) => a.finished)).then(() => copy.remove());

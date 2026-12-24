@@ -25,7 +25,7 @@ import { useReading } from "../phone/sheet.tsx";
 import { HERO, faceOf, upgradesOf } from "../table.tsx";
 import type { Sum } from "../sums.ts";
 import { pour } from "../taken.ts";
-import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
+import { PHONE_SIDE, otherOf, sideOf } from "../water.ts";
 import type { PlaceFit, Pointed } from "./beside.tsx";
 import { Place, byPlace, placeFit, usePointed } from "./beside.tsx";
 import { Pile, pilesOf } from "./deck.tsx";
@@ -263,7 +263,6 @@ function Things(props: PageProps & { readonly choice: Choice }) {
       strip={phone && roomOf(props.box, true, false).h < THING_H}
       open
       stand="quay"
-      goes={lanterns && sea ? lampOn(props.box) : undefined}
       wide={lanterns && !sea}
       // Not "Choose your lantern": the lantern a win lights is another, and two strangers took them for one (2026-12-23).
       head={!lanterns && one ? "Something on the shore" : "Take one with you"}
