@@ -13,6 +13,41 @@ type Rgb = readonly [number, number, number];
 export const rgb = (hex: number): Rgb => [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255];
 export const mixed = (a: Rgb, b: Rgb, k: number): Rgb => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 export const smooth = (x: number, from: number, to: number): number => { const u = min(1, max(0, (x - from) / (to - from))); return u * u * (3 - 2 * u); };
+/**
+ * A figure's own clock. The stage slows its time while nothing goes on and catches up all at once, by seconds, in the middle of whatever comes next
+ * (packages/shell/src/cinema/stage.tsx `QUIET`): a flash of half a second was over before it was drawn. This one never leaps. 0 is a figure held still.
+ */
+export class Clock {
+  private was = 0;
+  private now = 0;
+  at(time: number): number {
+    if (time === 0) return (this.was = this.now = 0);
+    const gone = time - this.was;
+    this.now = this.was === 0 ? time : this.now + (gone < 0 || gone > .25 ? 1 / 60 : gone);
+    this.was = time;
+    return this.now;
+  }
+}
+/**
+ * When a blow sets out, for one that shoots or throws. The stage only says how far a figure has come toward him (packages/shell/src/cinema/stage.tsx),
+ * and one that strikes from its place comes nowhere: 0.27 of a blow is the most a throw is ever told, and 0.08 a shot, some 100 ms before it lands.
+ * So what counts is that it moves at all while it stands ready.
+ */
+export class Outset {
+  private from = -99;
+  private still = 1;
+  private was = 0;
+  /** Seconds since its last blow set out, once a frame: `blow` what the stage says, `ready` how far it stands so before a blow. */
+  since(time: number, blow: number, ready: number): number {
+    const dt = max(0, min(.1, time - this.was));
+    this.was = time;
+    // A throw goes through its own place on the way out: it is over once there is nothing for a moment.
+    if (blow > .02) { if (this.still > .2 && ready > .3 && time > 0) this.from = time; this.still = 0; } else this.still += dt;
+    return time - this.from;
+  }
+}
+/** How far out of its stance a blow from its place has it, 0 to 1, `t` seconds after it set out. */
+export const outBy = (t: number): number => (t < 0 || t > .62 ? 0 : smooth(t, .03, .09) * (1 - smooth(t, .3, .6)));
 /** A number from 0 to 1 for a place, the same each time. */
 export const chance = (a: number, b = 0): number => { const n = sin(a * 127.1 + b * 311.7) * 43758.5453; return n - floor(n); };
 /** The same with no jump from one place to the next. */
@@ -125,7 +160,7 @@ function coatOf({ map, long, matted = false, deep = .5, mottle = .3, glitter = 0
         if (bit < napGlitter && fwidth(vStrand.x) < 2.5 * fwidth(vStrand.y) + .01 && length(fract(grain) - .5) < .46) {
           vec3 hue = bit < napGlitter * .4 ? vec3(1., .3, .62) : bit < napGlitter * .7 ? vec3(1., .82, .3) : vec3(.35, .95, .9);
           float winks = pow(.5 + .5 * sin(napChance(floor(grain)) * 90. + dot(normal, vec3(31., 23., 0.)) + dot(vViewPosition.xy, vec2(9., 7.))), 6.);
-          outgoingLight = mix(outgoingLight, hue * (.55 + 2.2 * winks), .85);
+          outgoingLight = mix(outgoingLight, hue * (.6 + .8 * winks), .85);
         }` : ''}
         outgoingLight *= diffuse;`);
   };

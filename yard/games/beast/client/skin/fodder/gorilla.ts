@@ -5,7 +5,7 @@ import { ease, heave } from '../foe-pose.ts';
 import { plate, shown } from '../man.ts';
 import type { Bead } from '../soft.ts';
 import type { Pen } from './nap.ts';
-import { Pelt, bulb, chance, cloud, drawn, mixed, rgb, smooth } from './nap.ts';
+import { Clock, Outset, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
 
 // SCP-3092 (2026-12-24): a stuffed gorilla that is at war, knuckles on the floor, much mended. Grey-brown felt with black
 // thread through it, patches that match nothing, cotton coming out at a shoulder, glitter that will never come out of it
@@ -82,6 +82,13 @@ const POURS: Stand = {
 const STRINGS: Stand = { ...HIDES, arms: [[[-6, 11, 10], [-12, 10, 18], [-19, 10, 16.4], [-23.4, 11.4, 13]], HIDES.arms[1]!], head: [-17, 13.4, 1, -1.2, -.06, .1] };
 /** And it has pulled it. */
 const PULLS: Stand = { ...HIDES, back: [[-7, 20], [-1, 20.6], [7, 18], [15, 14.6], [22, 11.6], [27, 9.6]], arms: [[[-5, 20, 10], [2, 27, 17], [-3, 35, 15], [-6, 40, 12]], [[-5, 20, -10], [-11, 12.6, -17], [-13, 7, -17], [-17, 5, -16]]], head: [-16, 24, 1, -1.2, -.16, -.12] };
+/** Bent over the wire it strings, on its toes. */
+const STRINGING: Stand = {
+  back: [[-7, 36], [-4, 35], [2, 31], [7, 25], [10, 18.6], [10, 14.4]],
+  arms: [[[-7, 34, 10], [-15, 25, 14.6], [-22, 16, 14], [-27, 10, 12]], [[-6, 34, -10], [-13, 30, -15], [-21, 28, -13], [-26, 30, -9]]],
+  legs: [[[9, 17, 8], [2.4, 12, 12.4], [8, 6.6, 12.6], [2, 4.4, 13.4]], [[10, 17, -8], [7, 12, -12.4], [14, 6.6, -12.4], [8, 4.4, -13]]],
+  head: [-15, 41, 1, -1.1, .24, .1], rolls: 0, sling: GONE, drawn: 0, pail: GONE,
+};
 /** Struck as somebody in a film is, one arm over its eyes. */
 const REELS: Stand = {
   ...LIFTS, back: [[2, 41], [4, 38.4], [7, 31], [9, 23], [10, 16.6], [10, 12.6]],
@@ -264,9 +271,9 @@ function bucket(kit: Parameters<Build>[0], on: Piece) {
 }
 
 export const gorilla: Build = kit => {
-  const { joint, mood } = kit, who = kit.who % 2;
+  const { joint, mood } = kit, who = 1 - kit.who % 2;
   kit.turn(-.52);
-  const all = joint(kit.body), rig = joint(all), felt = { map: skinOf(who), long: .95, layers: 5, matted: true, deep: .5, glitter: .007 };
+  const all = joint(kit.body), rig = joint(all), felt = { map: skinOf(who), long: .95, layers: 5, matted: true, deep: .5, glitter: .006 };
   const hide = new Pelt(), back = hide.limb(34, 34, { ...TORSO, round: 76, along: 56 }), arms = ARMS.map((part, k) => hide.limb(22, 20, { ...part, round: 34, along: 40 - k }, .4)), legs = LEGS.map((part) => hide.limb(18, 20, { ...part, round: 38, along: 30 }, .4));
   hide.finish(rig, felt, -.85, .05);
 
@@ -297,7 +304,9 @@ export const gorilla: Build = kit => {
   });
   kit.lids(open, shut);
   const brow = joint(head, 0, 3.1, 8.1);
-  for (const side of sides) brow.shape(lid, new THREE.SphereGeometry(1, 16, 10).scale(3.7, 1.35, 1.7).rotateZ(side * .13).rotateY(side * .34), side * 2.8, 0, .5);
+const ridge = new Pelt();
+  for (const side of sides) ridge.shape(bulb(20, 12, (a, v) => { const t = PI * v, x = -3.7 * cos(t), r = sin(t), up = -cos(a) * r * 1.3, z = sin(a) * r * 1.65; return [side * 2.8 + x * .95, side * x * .13 + up, z + .5 - side * x * .32]; }), { from: ARMS[1].from, to: ARMS[1].from + .05, round: 12, along: 9 });
+  ridge.finish(brow, felt, -.85, .05);
   // Nostrils, and a mouth that has never laughed.
   for (const side of sides) head.ball(black, side * 1.3, -2.5, 10, .85, .6, .55, side * -.4);
   head.cord(black, .3, [0, -2.9, 10.3], [0, -5, 9.5]);
@@ -323,16 +332,19 @@ export const gorilla: Build = kit => {
   leaf.shape(heart, plate(Array.from({ length: 24 }, (_, k): Two => { const a = k / 24 * 2 * PI; return [.12 * 16 * sin(a) ** 3, .12 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))]; }), .3, .05), -3.1, .3, .26);
   // Its string, and what flies: a pebble, and the glitter.
   const string = joint(all), pebble = joint(all);
-  string.shape(coat(0xe9e4d4, -.3, .3), new THREE.CylinderGeometry(.22, .22, 1, 5).translate(0, .5, 0), 0, 0, 0);
+  string.shape(coat(0xe9e4d4, -.3, .3), new THREE.CylinderGeometry(.14, .14, 1, 5).translate(0, .5, 0), 0, 0, 0);
   pebble.ball(stone, 0, 0, 0, 1.6, 1.4, 1.5);
   const MANY = 90, flakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 1.1), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), MANY), tint = new THREE.Color(), one = new THREE.Object3D();
   for (let k = 0; k < MANY; k++) flakes.setColorAt(k, tint.setHex(SPECKS[k % 5]!));
   flakes.frustumCulled = false; flakes.visible = false;
   all.add(flakes);
 
+  const outset = new Outset();
   let flew: { readonly at: number; readonly what: 'pebble' | 'pail' | 'glitter' } | null = null, armed = true, sorry = 0, sorrow: number | null = null, was = 0, scared = -9, went = -9, fell: number | null = null;
   const beads: Bead[] = [], own = floor(kit.who / 2) * 2.7;
-  kit.move((time, attack, hit) => {
+  const clock = new Clock();
+  kit.move((stage, attack, hit) => {
+    const time = clock.at(stage);
     const dt = max(0, min(.1, time - was)), at = time === 0 ? 0 : time + own; was = time;
     const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
     // What has it sorry (foe-acts.ts `sorry`) runs its blow below nothing; it stays so until it has been in the cage a while.
@@ -344,9 +356,11 @@ export const gorilla: Build = kit => {
     const grieves = sorrow !== null && time - sorrow < (penned > .5 ? 1.2 : 6) ? 1 : 0;
     sorry = time === 0 ? (attack < 0 ? 1 : 0) : sorry + (grieves - sorry) * min(1, dt * 14);
     // Which blow it strikes is the one it stood ready for.
-    const [w1, w2, w3] = [kit.wears('braced', time), kit.wears('braced_2', time), kit.wears('braced_3', time)], which = w3 > max(w1, w2) ? 'glitter' : w2 > w1 ? 'pail' : 'pebble';
-    if (blow > .55 && armed) { flew = { at: time, what: which }; armed = false; }
-    if (blow < .1) armed = true;
+    const [w1, w2, w3] = [kit.wears('braced', time), kit.wears('braced_2', time), kit.wears('braced_3', time)], ready = max(w1, w2, w3), which = w3 > max(w1, w2) ? 'glitter' : w2 > w1 ? 'pail' : 'pebble';
+    // The bucket goes over him once it is there; a pebble and the glitter leave where it stands, as the blow sets out.
+    const setOut = outset.since(time, blow, ready);
+    if (armed && ready > .3 && (which === 'pail' ? blow > .8 : setOut > .04 && setOut < .5)) { flew = { at: time, what: which }; armed = false; }
+    if (setOut > .7 && blow < .1) armed = true;
 
     // Left to itself it stands, looks about, and every so often throws itself flat behind what it has.
     const lap = ((at + (who === 0 ? 0 : 8.55)) % 13.4) / 13.4, flat = ease(lap, .31, .335) * (1 - ease(lap, .56, .61)), looks = ease(lap, .38, .41) * (1 - ease(lap, .5, .52)), breath = sin(at * 1.7);
@@ -358,7 +372,10 @@ export const gorilla: Build = kit => {
     so = between(so, { ...AIMS, drawn: 1 + .03 * strains, head: [AIMS.head[0], AIMS.head[1] + .3 * breath, AIMS.head[2], AIMS.head[3], AIMS.head[4], AIMS.head[5]] }, first);
     so = between(so, { ...LIFTS, pail: [LIFTS.pail[0], LIFTS.pail[1] + .8 * strains, 0, .05 * strains, .3, .1 + .06 * sin(time * 2.6), 1] }, second);
     so = between(so, up(who === 0 ? STRINGS : { ...STRINGS, sling: GONE, pail: hides.pail }, 1.6 * max(0, sin(time * 1.3)), .2 * sin(time * 1.3)), third);
-    if (blow > 0) so = between(so, which === 'glitter' ? (who === 0 ? PULLS : { ...PULLS, sling: GONE, pail: hides.pail }) : which === 'pail' ? POURS : SHOOTS, blow);
+    // A move that hits nobody has no way to stand before it: it strings its wire, and tiptoes off backwards.
+    const tiptoes = sin(time * 9), strikes = which === 'pail' ? blow : max(outBy(setOut), blow > .4 ? blow : 0), strings = ready < .3 ? min(1, 2.2 * blow) : 0;
+    if (strings > 0) so = between(so, { ...STRINGING, legs: STRINGING.legs.map((leg, k) => leg.map(([x, y, z], i): Three => [x + 2.4 * i * (k === 0 ? tiptoes : -tiptoes) / 3, y + 1.6 * i * max(0, k === 0 ? tiptoes : -tiptoes) / 1.5, z])) }, strings);
+    else if (strikes > 0) so = between(so, which === 'glitter' ? (who === 0 ? PULLS : { ...PULLS, sling: GONE, pail: hides.pail }) : which === 'pail' ? POURS : SHOOTS, strikes);
     const peeks = ease((at * .19) % 1, .3, .36) * (1 - ease((at * .19) % 1, .74, .8));
     so = between(so, who === 0 ? { ...DEAD, head: [DEAD.head[0], DEAD.head[1], DEAD.head[2], DEAD.head[3] - .5 * peeks, DEAD.head[4], DEAD.head[5] - .3 * peeks] } : between(UNDER, PEEKS, peeks), penned * (1 - sorry));
     const heaves = heave(time * 1000), leans = 3.4 * heaves, pushed = (line: readonly Three[]): Three[] => line.map(([x, y, z], i): Three => [x - (i < 2 ? leans : .3 * leans), y - .4 * leans, z]);
@@ -395,7 +412,7 @@ export const gorilla: Build = kit => {
       so.legs[k]!.forEach(([x, y, z], i) => { const low = i / 3, [thick, across] = LEG[i]!; beads.push([x - 6 * swing * low, y + 4.4 * max(0, cos(step + k * PI)) * walks * low, z, thick, across]); });
       hide.lay(legs[k]!, beads);
     }
-    hide.wears(mood.pale, attack); skull.wears(mood.pale, attack); fluff.wears(mood.pale, attack);
+    hide.wears(mood.pale, attack); skull.wears(mood.pale, attack); ridge.wears(mood.pale, attack); fluff.wears(mood.pale, attack);
     const [hx, hy, hz, turned, nods, tilts] = so.head;
     head.position.set(hx, hy, hz);
     head.rotation.set(nods, turned + (1 - sleeps) * free * .1 * sin(at * .6), tilts, 'YXZ');
@@ -408,14 +425,14 @@ export const gorilla: Build = kit => {
     tuft.position.set(sx - 3.4, sy + sh * .62, sw * .78);
 
     // What it has in its paws.
-    const lies = (piece: Piece, [x, y, z, rx, ry, rz, there]: Held): void => { if (!shown(piece, there > .02)) return; piece.position.set(x, y, z); piece.rotation.set(rx, ry, rz, 'ZYX'); piece.scale.setScalar(there); };
+    const lies = (piece: Piece, [x, y, z, rx, ry, rz, there]: Held): void => { if (!shown(piece, there > .12)) return; piece.position.set(x, y, z); piece.rotation.set(rx, ry, rz, 'ZYX'); piece.scale.setScalar(there); };
     // Dropped, it falls where it was let go of, and lies there.
     fell = sorry > .5 && (stands === STANDS || w1 + w2 > .1) ? fell ?? time : sorry < .05 ? null : fell;
     const falls = fell === null ? null : min(1, (time - fell) / .26);
     lies(sling.it, falls !== null && who === 0 ? [-24 + 32 * falls, max(3, 12 - 11 * falls * falls), 20 + 4 * falls, 1.45 * falls, .3, 1.3 * falls, 1 - ease(time - fell!, 3, 3.6)] : so.sling);
     lies(pail.it, falls !== null && who === 1 ? [22, .4 + 6 * falls, 22, 0, .3, -1.5 * falls, 1 - ease(time - fell!, 3, 3.6)] : so.pail);
     pail.bail.rotation.z = who === 1 && second + blow < .1 && flat * free < .1 && penned < .1 ? .5 + .04 * sin(at * 2) : -1.15;
-    const draw = so.drawn * (1 - ease(blow, 0, .3)), z = 17 * draw + 1.4, y = 11 - 1 * draw;
+    const draw = so.drawn, z = 17 * draw + 1.4, y = 11 - 1 * draw;
     sling.pouch.position.set(0, y, z);
     sides.forEach((side, k) => reaches(sling.bands[k]!, P.set(side * 5.6, 11.8, 0), Q.set(side * 1.7, y, z)));
     sling.shot.visible = draw > .2;
@@ -426,8 +443,8 @@ export const gorilla: Build = kit => {
     // What flies.
     const t = flew === null ? 99 : time - flew.at, what = flew?.what;
     if (shown(pebble, what === 'pebble' && t < .3)) { pebble.scale.setScalar(1); pebble.position.set(-38 - 420 * t, 47 + 22 * t - 130 * t * t, 11); pebble.rotation.z = t * 40; }
-    const wire = max(third, blow * w3);
-    if (shown(string, wire > .05)) { const paw = so.arms[0]![3]!; reaches(string, P.set(paw[0], paw[1] + over, paw[2] + 2), Q.set(paw[0] - 40 * wire, .8 + 8 * blow, 14)); }
+    const wire = max(third, strikes * w3, strings);
+    if (shown(string, wire > .05)) { const paw = so.arms[0]![3]!; reaches(string, P.set(paw[0], paw[1] + over, paw[2] + 2), Q.set(paw[0] - 40 * wire, .8 + 8 * strikes * w3, 14)); }
     const life = what === 'glitter' ? 1.9 : 1.1;
     flakes.visible = (what === 'glitter' || what === 'pail') && t < life;
     if (flakes.visible) for (let k = 0; k < MANY; k++) {

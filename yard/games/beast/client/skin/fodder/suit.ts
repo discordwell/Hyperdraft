@@ -8,7 +8,7 @@ import { block, cloth, hard, lit, loft, man, plate, shown, toward, type Hold, ty
 import { EASY, fist, legs, open, shirt, type Look } from '../mtf.ts';
 import type { Bead } from '../soft.ts';
 import { skirt } from '../staff.ts';
-import { Pelt, bulb, drawn, mixed, rgb, smooth } from './nap.ts';
+import { Clock, Outset, Pelt, bulb, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
 
 // SCP-4723 (2026-12-24): a cat with a pistol in its mouth, whom everybody takes for a man in a suit. The man is only a
 // picture: his feet are mist, what is thrown at him goes through him and leaves rings, and his shadow is a cat's. He does what
@@ -269,7 +269,8 @@ export const suit: Build = kit => {
   pistol(tool); fist(him.hands[0], -1, skin, null, .9); open(him.hands[1], 1, skin, .62);
   const muzzle = shone.joint(tool, 0, 1.4, 9.4);
 
-  let washes = 0, seconds = 0, held = 0;
+  let washes = 0, seconds = 0, held = 0, cases = 0, kicks = 0;
+  const outset = new Outset();
   const lookout = (t: number): readonly [turned: number, nods: number] => { const u = (t * .34) % 1, door = 1 - ease(u, .4, .5), clock = ease(u, .5, .58) * (1 - ease(u, .92, 1)); return [.34 * (1 - door) - .62 * door + .5 * clock, -.34 * clock]; };
   drill(shone, him, {
     easy: FOLDED, ready: POINTS, blow: FIRES, hit: STARTS, runs: FOLDED, calm: .35, before: 'braced', grips: BARE, sleeps: ROLLED,
@@ -277,6 +278,9 @@ export const suit: Build = kit => {
     own: (p, now) => {
       const t = now.time;
       if (washes > .01) p = toward(p, like(WIPES, { head: [WIPES.head[0] + .1 * sin(t * 6.4), WIPES.head[1], WIPES.head[2]], hands: [[-3.4 + .5 * sin(t * 6.4), 28.4 + 1.6 * sin(t * 6.4), 13, .5, -.8, .2, -.1, -.2, -1], WIPES.hands[1]] }), washes);
+      // He looks the place over: the door, and the clock.
+      if (cases > .01) { const [turned, nods] = lookout(t); p = toward(p, like(FOLDED, { head: [nods, turned, 0] }), cases); }
+      if (kicks > .01) p = toward(p, FIRES, kicks);
       // While something goes through him he does nothing: he is not there.
       if (now.attack < 0) p = toward(p, FOLDED, min(1, -4 * now.attack));
       if (seconds > .01) p = toward(toward(p, LEANS, seconds), BOWS, seconds * max(0, now.attack) * (1 - held));
@@ -351,22 +355,28 @@ export const suit: Build = kit => {
 
   let was = 0, there = 1, through: number | null = null, puffs = 0;
   const beads: Bead[] = [], own = who * 2.9, turned = new THREE.Matrix4(), flatten = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion();
-  kit.move((time, attack, hit) => {
+  const clock = new Clock();
+  kit.move((stage, attack, hit) => {
+    const time = clock.at(stage);
     const dt = max(0, min(.1, time - was)), t = time === 0 ? 0 : time + own; was = time;
-    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), penned = max(kit.stands('penned', time), shoves, mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), runs = min(1, abs(mood.flees)), claws = kit.wears('braced_2', time) > kit.wears('braced', time);
+    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), penned = max(kit.stands('penned', time), shoves, mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), runs = min(1, abs(mood.flees)), w1 = kit.wears('braced', time), w2 = kit.wears('braced_2', time), claws = w2 > w1;
+    // A move that hits nobody has no way to stand before it: he cases the place.
+    cases = max(w1, w2) < .3 ? min(1, 2.2 * blow) : 0;
+    // A shot leaves as its blow sets out.
+    const setOut = outset.since(time, claws ? 0 : blow, w1);
+    kicks = claws ? 0 : outBy(setOut);
     // Something goes through him (foe-acts.ts `overIt` runs its blow below nothing): he is gone for that long, and there are rings where it went.
     const gone = attack < 0 ? min(1, -attack * 1.6) : 0;
     if (gone > .4) through ??= time; else if (through !== null && time - through > .9) through = null;
     const lap = (t % 10.4) / 10.4, free = (1 - max(first, second)) * (1 - penned) * (1 - sleeps) * (1 - blow) * (1 - hit) * (1 - runs) * (1 - gone);
     const sat = ease(lap, .34, .4) * (1 - ease(lap, .88, .94)) * free, licks = ease(lap, .42, .47) * (1 - ease(lap, .8, .85)) * free;
     washes = licks; seconds = max(second, claws ? blow : 0); held = penned * (1 - runs);
-    const aim = max(first, claws ? 0 : blow);
+    const aim = max(first, claws || cases > 0 ? 0 : max(kicks, blow));
 
     // The picture: gone in a fright and where a thing goes through it; it comes back by itself, not all at once.
     const wants = 1 - max(gone, ease(runs, .05, .4)), quick = wants < there ? 30 : 5;
     there = time === 0 ? wants : there + (wants - there) * min(1, dt * quick);
-    const unsteady = there > .97 ? 1 - .32 * max(0, sin(t * 1.9)) ** 60 : there * (.8 + .2 * sin(time * 70));
-    picture.there.value = unsteady;
+    picture.there.value = there > .96 ? 1 : there * (.85 + .15 * sin(time * 70));
     stood.visible = there > .02;
     picture.flinch.value = mood.pale; picture.charge.value = blow;
 
@@ -376,11 +386,11 @@ export const suit: Build = kit => {
     so = between(so, SITS, sat);
     const lick = sin(t * 6.4);
     so = between(so, { ...WASHES, head: [WASHES.head[0], WASHES.head[1] + .3 * lick, WASHES.head[2], .5, .5 + .16 * lick, -.2] }, licks);
-    const looks = second * (1 - blow);
+    const looks = max(second * (1 - blow), cases);
     so = between(so, { ...AIMS, head: [AIMS.head[0], AIMS.head[1] + .2 * breath, AIMS.head[2], .16, 0, 0] }, aim);
     so = between(so, { ...SITS, head: [SITS.head[0], SITS.head[1], SITS.head[2], .7 + turns, nods, 0], ears: .2 }, looks);
     if (claws && blow > 0) { const swipe = sin(time * 34); so = between(so, { ...CLAWS, legs: CLAWS.legs.map((leg, k) => (k > 1 ? leg : leg.map(([x, y, z], i): Three => [x, y + (k === 0 ? 1 : -1) * swipe * 3.4 * i / 1.6, z]))) }, blow); }
-    if (!claws && blow > 0) so = between(so, { ...AIMS, back: AIMS.back.map(([x, y], i): Two => [x + 2.4 * (1 - i / 5), y + 1.4 * (1 - i / 5)]), head: [AIMS.head[0] + 3, AIMS.head[1] + 2, AIMS.head[2], .16, -.3, 0], ears: .9 }, blow);
+    if (kicks > 0) so = between(so, { ...AIMS, back: AIMS.back.map(([x, y], i): Two => [x + 2.4 * (1 - i / 5), y + 1.4 * (1 - i / 5)]), head: [AIMS.head[0] + 3, AIMS.head[1] + 2, AIMS.head[2], .16, -.3, 0], ears: .9 }, kicks);
     const hisses = max(0, sin(t * 1.4)) ** 6;
     so = between(so, { ...between(SITS, ARCHES, .35 + .4 * hisses), head: [-13, 26, 1, .6 + .5 * sin(t * .5), 0, .1], jaw: .85 * hisses, ears: .35 + .6 * hisses }, penned * (1 - mood.down * .6));
     so = between(so, CURLS, sleeps);
@@ -439,7 +449,7 @@ export const suit: Build = kit => {
     shade.matrixWorldNeedsUpdate = true;
     for (const { m, of } of umbra) { m.matrix.identity(); for (let o: THREE.Object3D | null = of; o !== null && o !== kit.body; o = o.parent) { o.updateMatrix(); m.matrix.premultiply(o.matrix); } }
 
-    for (const [k, star] of flashes.entries()) { const on = !claws && blow > .7 && attack > 0 && (k === 1 || there > .5); star.visible = on; star.scale.setScalar(on ? .8 + .5 * sin(time * 90 + k) ** 2 : 1e-4); star.rotation.set(0, 0, floor(time * 30) * 1.3); }
+    for (const [k, star] of flashes.entries()) { const on = !claws && setOut > .03 && setOut < .16 && (k === 1 || there > .5); star.visible = on; star.scale.setScalar(on ? .8 + .5 * sin(time * 90 + k) ** 2 : 1e-4); star.rotation.set(0, 0, floor(time * 30) * 1.3); }
     scratches.forEach((slash, n) => { const u = claws ? ease(blow, .3 + n * .16, .62 + n * .16) : 0; if (!shown(slash, u > .02 && attack > 0)) return; slash.position.set(-20 - 4.4 * n, 30 + 1.4 * n, 26); slash.scale.setScalar(.6 + .4 * u); slash.rotation.z = -1 + u; });
     const since = through === null ? 9 : time - through;
     rings.forEach((ring, n) => { const u = (since - n * .09) / .5; ring.visible = u > 0 && u < 1; ring.scale.setScalar(ring.visible ? 2 + 15 * u : 1e-4); ring.position.set(0, 68, 6); ring.material.opacity = ring.visible ? .8 * (1 - u) : 0; });

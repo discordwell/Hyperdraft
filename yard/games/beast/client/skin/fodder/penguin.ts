@@ -5,7 +5,7 @@ import { ease, heave } from '../foe-pose.ts';
 import { shown } from '../man.ts';
 import type { Bead } from '../soft.ts';
 import { loft } from '../soft.ts';
-import { Pelt, bulb, chance, cloud, drawn, mixed, rgb, smooth } from './nap.ts';
+import { Clock, Outset, Pelt, bulb, chance, cloud, drawn, mixed, outBy, rgb, smooth } from './nap.ts';
 
 // SCP-7598 (2026-12-24): a Magellanic penguin, and nothing on it says that it explodes. It is as a real one is: a black back
 // with a little blue in it, a white front with one broad black band under its throat and a thin one that runs down both its
@@ -92,7 +92,7 @@ const between = <T,>(a: T, b: T, k: number): T => (k <= 0 ? a : k >= 1 ? b : typ
 /** Its body from its tail up: how high, how far ahead, how wide and how deep. */
 const SPINE: readonly (readonly [up: number, ahead: number, wide: number, deep: number])[] = [[6.6, -2.2, 5.2, 5.2], [9.4, -.6, 10, 9.6], [15.4, .8, 11.9, 11.6], [22.5, 1, 11.6, 11.4], [30, .3, 10.2, 9.8], [36, -.4, 8, 7.9], [41, -.5, 6.5, 6.6]];
 /** How wide its flash is at its widest, and how long it and the glow of the ring last, in seconds. */
-const FLASH = { wide: 56, opens: .07, long: .46, glows: 1.5, stays: 5 } as const;
+const FLASH = { wide: 56, opens: .07, long: .46, glows: 2.4, stays: 6 } as const;
 
 /** A round that is dark or bright in its middle and nothing at its edge, by how much of it there is at each share of the way out. */
 function round(color: number, much: (out: number) => number, { added = false, ragged = 0 } = {}): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> {
@@ -192,19 +192,22 @@ export const penguin: Build = kit => {
 
   // What is there when it goes off: the light, and the ring it leaves on the floor.
   const floor = joint(body), lights = joint(floor, 0, 22, 0), scorch = joint(floor, 0, 1, -16);
-  const flash = round(0xfffdf4, t => (t < .62 ? 1 : 1 - smooth(t, .62, 1))), burst = round(0xffc777, t => .9 * (1 - smooth(t, .1, 1)), { added: true }), ring = round(0x07060a, t => .94 * smooth(t, .0, .3) * (1 - smooth(t, .8, 1)) + .3 * (1 - smooth(t, 0, .4)), { ragged: 1 }), embers = round(0xff7a22, t => smooth(t, .74, .86) * (1 - smooth(t, .9, 1)), { added: true, ragged: 1 });
+  const flash = round(0xfffdf4, t => (t < .62 ? 1 : 1 - smooth(t, .62, 1))), burst = round(0xffc777, t => .9 * (1 - smooth(t, .1, 1)), { added: true }), ring = round(0x07060a, t => .94 * smooth(t, .0, .3) * (1 - smooth(t, .8, 1)) + .3 * (1 - smooth(t, 0, .4)), { ragged: 1 }), embers = round(0xff8a2e, t => smooth(t, .7, .84) * (1 - smooth(t, .92, 1)), { added: true, ragged: 1 });
   flash.position.z = 26; burst.position.z = 27; embers.position.z = .4;
   for (const [n, light] of [flash, burst, ring, embers].entries()) light.renderOrder = n < 2 ? 5 : 1;
   lights.add(flash, burst); scorch.add(ring, embers);
   const wisps = [0, 1, 2, 3, 4].map(n => { const puff = round(0x59606b, t => .5 * (1 - smooth(t, 0, 1))); puff.renderOrder = 4; scorch.add(puff); return { puff, n }; });
   const fades = (mesh: typeof flash, by: number, wide: number, high = wide): void => { mesh.visible = by > .004; mesh.material.opacity = min(1, by); mesh.scale.set(max(1e-4, wide), max(1e-4, high), 1); };
 
-  let boomed: number | null = null, armed = true, fled: number | null = null, slid: number | null = null;
+  const outset = new Outset();
+  let fled: number | null = null, slid: number | null = null;
   const beads: Bead[] = SPINE.map(() => [0, 0, 0, 0, 0]);
-  kit.move((time, attack, hit) => {
+  const clock = new Clock();
+  kit.move((stage, attack, hit) => {
+    const time = clock.at(stage);
     const ready = kit.stands('braced', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
-    if (blow > .72 && armed) { boomed = time; armed = false; }
-    if (blow < .1) armed = true;
+    // It goes off as its blow sets out, so the flash is at its widest as it lands.
+    const setOut = outset.since(time, blow, kit.wears('braced', time));
     // It runs its first steps on its feet, slips, and is there on its belly; and it takes a moment to get up.
     if (fright > .02) { fled ??= time; slid = time; } else if (fled !== null && time - (slid ?? time) > .5) fled = null;
     const since = fled === null ? 0 : time - fled, slips = fled === null ? 0 : ease(since, .2, .34) * (1 - (fright > .02 ? 0 : ease(time - slid!, .06, .46)));
@@ -224,7 +227,7 @@ export const penguin: Build = kit => {
     so = between(so, { ...COOS, at: [-3 - 1.5 * heaves, 0, 2, .16 + .16 * heaves, 0, -.3], head: [-.3 - .3 * heaves, -.3, 0, 1], wings: [[.7 + .4 * heaves, .8], [.7 + .4 * heaves, .8]], jaw: .4 * heaves, feet: [[-3, 0, .1], [2, 0, 0]] }, shoves);
     so = between(so, { ...COOS, head: [-.34, -.2, 0, 1], puffed: 0 }, mood.down);
     so = between(so, SLEEPS, sleeps);
-    so = between(so, GOES_OFF, blow);
+    so = between(so, GOES_OFF, max(outBy(setOut), blow > .4 ? blow : 0));
     so = between(so, STRUCK, hit);
     so = between(so, RUNS, fright);
     so = between(so, SLIDES, slips);
@@ -263,15 +266,15 @@ export const penguin: Build = kit => {
 
     // The flash, and what it leaves: they face the lens, however it is turned.
     floor.quaternion.copy(body.quaternion).invert();
-    const t = boomed === null ? 99 : time - boomed;
+    const t = setOut - .03 < 0 ? 99 : setOut - .03;
     if (shown(lights, t < FLASH.long)) { lights.scale.setScalar(1); lights.position.set(0, 22, 0); }
     if (shown(scorch, t < FLASH.stays)) { scorch.scale.setScalar(1); scorch.position.set(0, .6, -16); }
     const grows = 1 - exp(-t / FLASH.opens), clears = ease(t, .1, FLASH.long);
     fades(flash, 1 - clears, FLASH.wide * grows * (1 + .12 * clears));
     fades(burst, .8 * (1 - ease(t, 0, FLASH.long)), FLASH.wide * 1.5 * grows);
     const left = 1 - ease(t, FLASH.stays - 1.4, FLASH.stays);
-    fades(ring, left, FLASH.wide * min(1, grows * 1.1), 7.4 * grows);
-    fades(embers, (1 - ease(t, .2, FLASH.glows)) * (.75 + .25 * sin(t * 21)), FLASH.wide * grows, 7.4 * grows);
+    fades(ring, left, FLASH.wide * min(1, grows * 1.1), 9 * grows);
+    fades(embers, (1 - ease(t, .2, FLASH.glows)) * (.8 + .2 * sin(t * 21)), FLASH.wide * grows, 9 * grows);
     for (const { puff, n } of wisps) {
       const u = (t - .25 - n * .13) / 2.2, on = u > 0 && u < 1;
       fades(puff, on ? .75 * sin(u * PI) * left : 0, 5 + 13 * u, 5 + 17 * u);
