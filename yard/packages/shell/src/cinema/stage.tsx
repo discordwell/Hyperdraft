@@ -148,6 +148,8 @@ export function makeStage(style:Cinema) {
       const ms = stamp-t0, over = still ? 0 : shot.over ?? 0;
       return {on:over === 0 ? 1 : ease.inOut(Math.min(1,ms/over)),near:still || shot.over !== undefined ? 0 : Math.min(1,ms/NEARS.over)};
     };
+    /** What goes along with a picture as it is drawn (game.ts `StageApi.drawn`). */
+    const after = new Set<() => void>();
     function draw() {
       end.drew();
       const current = latest.current;
@@ -251,6 +253,7 @@ export function makeStage(style:Cinema) {
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       told.carry(director.away(stamp,who => { const f = figures.find(x => x.id === who); return f === undefined ? 0 : f.x-f.place; }),latest.current.onAway);
       told.tell(director.present(stamp));
+      for (const does of after) does();
     }
     update.current = () => {
       const current = latest.current;
@@ -285,7 +288,7 @@ export function makeStage(style:Cinema) {
       end.ask();
     });
     update.current();
-    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,endOf:(who)=>{ const at = scene.endOf(who), {w,h} = latest.current.scene.rect; return at && {x:w/2+at[0]*h/5,y:h/2-at[1]*h/5}; },drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); const comes = director.comes(who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who),...(comes === null ? {} : {comes})} : null; }});
+    latest.current.onApi({ready:async () => { await Promise.all(scene.coming()); draw(); },probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawn:(does)=>{ after.add(does); return () => { after.delete(does); }; },endOf:(who)=>{ const at = scene.endOf(who), {w,h} = latest.current.scene.rect; return at && {x:w/2+at[0]*h/5,y:h/2-at[1]*h/5}; },drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); const comes = director.comes(who); return f?.box ? {x:f.x,y:f.y,w:f.box.w,strays:director.strays(who,driver.time.now()),thrown:director.thrown(who),...(comes === null ? {} : {comes})} : null; }});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }

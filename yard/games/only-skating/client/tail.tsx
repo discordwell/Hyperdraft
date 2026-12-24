@@ -71,7 +71,8 @@ function TailFace(props: { readonly form: Form; readonly word: string; readonly 
       {!cannot && parts.length > 0 && (
         <span data-ride-parts="" style={{ ...centred(partsAt), flexDirection: "column", minHeight: u(z.parts.h), gap: u(1) }}>
           {laid.rows.map((row, r) => (
-            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h) }}>
+            // The lower of two a little to the left: the tail's round end lay under its last splash.
+            <span key={r} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: u((z.parts.gap * laid.h) / z.parts.h), marginRight: r === 0 ? undefined : u(z.parts.h * 0.4) }}>
               {row.map((p, i) => <PartTold key={p.key} part={p} h={laid.h} thing={props.thing ?? null} star={(r * 3 + i) * 3 + 2} all={isAll(p, comes, parts)} />)}
             </span>
           ))}
