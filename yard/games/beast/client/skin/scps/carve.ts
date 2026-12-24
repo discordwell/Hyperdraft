@@ -104,6 +104,13 @@ export function patch(far: Far, at: Point, from: Point, up: Point, wide: number,
   g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3)); g.computeVertexNormals(); g.setAttribute('at', new THREE.Float32BufferAttribute(uv, 2));
   return g;
 }
+/** Where a skin is, looked for from inside it: the place, and which way it faces there. */
+export function onSkin(far: Far, from: Point, dir: Point): readonly [Point, Point] {
+  const l = hypot(...dir) || 1, [dx, dy, dz] = [dir[0] / l, dir[1] / l, dir[2] / l], e = .05; let [x, y, z] = from;
+  for (let k = 0; k < 40; k++) { const d = -far(x, y, z); if (abs(d) < .01) break; x += dx * d * .9; y += dy * d * .9; z += dz * d * .9; }
+  const n = new THREE.Vector3(far(x + e, y, z) - far(x - e, y, z), far(x, y + e, z) - far(x, y - e, z), far(x, y, z + e) - far(x, y, z - e)).normalize();
+  return [[x, y, z], [n.x, n.y, n.z]];
+}
 /** Tints a shape by the place it has on its own patch, from -1 to 1 across and 0 to 1 up. */
 export function tinted(g: THREE.BufferGeometry, tint: (u: number, v: number) => readonly [number, number, number]): THREE.BufferGeometry {
   const at = g.getAttribute('at'), all: number[] = [];
@@ -113,6 +120,14 @@ export function tinted(g: THREE.BufferGeometry, tint: (u: number, v: number) => 
 }
 /** Darker where a shape is close to itself, as `deep` as it is asked. */
 export const hollows = (far: Far, wide: number, deep = .75): ((x: number, y: number, z: number, nx: number, ny: number, nz: number) => number) => (x, y, z, nx, ny, nz) => 1 - deep * (1 - min(1, max(0, .5 * far(x + nx * wide, y + ny * wide, z + nz * wide) / wide + .5 * far(x + nx * wide * .4, y + ny * wide * .4, z + nz * wide * .4) / (wide * .4))));
+
+/** A horn that bends in the plane of its length: at each place where its middle is, how thick it is in that plane and across it. */
+export function horn(at: readonly (readonly [x: number, y: number, high: number, wide: number])[], many = 5, round_ = 18): THREE.BufferGeometry {
+  const last = at.length - 1, rows = last * many, points_: number[] = [], index: number[] = [], line = at.map(([x, y]): Point => [x, y, 0]), size = at.map(([, , h, w]): Point => [h, w, 0]), p = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), r = new THREE.Vector3();
+  for (let i = 0; i <= rows; i++) { const u = i / rows; along(line, u, p); along(line, max(0, u - .01), a); along(line, min(1, u + .01), b).sub(a).normalize(); along(size, u, r); for (let k = 0; k < round_; k++) { const t = k / round_ * 2 * PI, h = cos(t) * max(.01, r.x), w = sin(t) * max(.01, r.y); points_.push(p.x - b.y * h, p.y + b.x * h, w); } }
+  for (let i = 0; i < rows; i++) for (let k = 0; k < round_; k++) { const q = i * round_ + k, s = i * round_ + (k + 1) % round_; index.push(q, s, q + round_, s, s + round_, q + round_); }
+  const g = new THREE.BufferGeometry(); g.setIndex(index); g.setAttribute('position', new THREE.Float32BufferAttribute(points_, 3)); g.computeVertexNormals(); return g;
+}
 
 // ---- what it is made of ------------------------------------------------------------------------------------------------
 
@@ -188,7 +203,7 @@ export function sheen(kit: Kit, { map = null, deep = 0, waves = [] }: { map?: TH
           if (make > 2.5) outgoingLight = outgoingLight * .24 + seen * mix(diffuseColor.rgb, vec3(1.0,.95,.85), .5 * pow(1.0 - facing, 5.0));
           else {
             outgoingLight += seen * (.045 + .5 * pow(1.0 - facing, 4.0)) * much;
-            if (make > 1.5) outgoingLight += diffuseColor.rgb * much * (.42 * cos(6.283 * (facing * 1.5 + .35 * normal.y + vec3(0.0, .33, .62))) + .1) * (.35 + .65 * (1.0 - facing));
+            if (make > 1.5) outgoingLight += diffuseColor.rgb * much * (.1 * cos(6.283 * (facing * 1.7 + .5 * normal.y + vec3(0.0, .33, .62))) + .05) * (.3 + .7 * (1.0 - facing));
           }
         }
         ${waves.length > 0 ? 'outgoingLight *= 1.0 + clamp(raised, -.5, 1.4) * .5;' : ''}

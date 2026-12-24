@@ -82,12 +82,13 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   // SCP-7416 has three of its feelers up and taps the cards left with them, one after another (scps/grub.ts; it was Law's Left Hand's until 2026-12-24,
   // who brought a stamp down on them).
   cuts: { ms: 760, aim: "none", at: (t) => ({ tall: 1 + 0.06 * swell(t, 40, 180, 280) - 0.07 * swell(t, L - 40, L + 20, 480), wide: 1 + 0.05 * swell(t, L - 30, L + 20, 480), attack: trip(t, 170, L, L + 90, 560), own: t / 760 }) },
-  // The Sound Man clatters at his card a hop a key and bangs its carriage home, and the noise that lands then cuts it short.
+  // SCP-4384 gives his noise back from where it sits (`own`: its beak, its breast and the rings are scps/hawk.ts's), and
+  // the Sound Man clatters at his card a hop a key and bangs its carriage home, and the noise that lands then cuts it short.
   types: {
     ms: 900, aim: "none",
     at: (t) => {
       const keys = Math.abs(sin((t / 65) * PI)) * (1 - ease(t, 175, 200) + trip(t, 420, 480, 780, 880));
-      return { across: -0.95 * ease(t, 0, 195) * (1 - ease(t, 380, 900)), up: 0.16 * keys + leap(t, 190, 460, 0.42), tip: 0.13 * sin((t / 65) * PI) * (1 - ease(t, 175, 200)) - 0.4 * swell(t, 180, 250, 470), attack: max(0.55 * keys, trip(t, 180, 250, 380, 520)) };
+      return { own: trip(t, 0, L, 560, 900), across: -0.95 * ease(t, 0, 195) * (1 - ease(t, 380, 900)), up: 0.16 * keys + leap(t, 190, 460, 0.42), tip: 0.13 * sin((t / 65) * PI) * (1 - ease(t, 175, 200)) - 0.4 * swell(t, 180, 250, 470), attack: max(0.55 * keys, trip(t, 180, 250, 380, 520)) };
     },
   },
   // Security throws the net over his cards, and shakes them out again.
@@ -159,7 +160,7 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   blanks: { ms: 760, aim: "none", at: (t) => ({ across: 0.34 * trip(t, 60, L, 460, 760), tall: 1 - 0.34 * trip(t, 40, L, 460, 740), wide: 1 + 0.22 * trip(t, 40, L, 460, 740) }) },
   // SCP-3097 is off after what he threw, over whoever it hit, and back; and SCP-7566 stands your cage's door beside its own, is the taller for a moment, and goes in yours.
   fetches: { ms: 940, aim: "on", at: (t, to) => ({ across: short(to, 0.5, -0.9) * trip(t, 0, L, 420, 900), up: leap(t, 20, L, 0.16) + leap(t, 440, 700, 0.12) + leap(t, 700, 900, 0.07), tip: 0.12 * swell(t, 40, L, 420) - 0.1 * swell(t, 440, 620, 880), attack: 0.6 * trip(t, 80, L, 380, 620) }) },
-  wearsDoor: { ms: 900, aim: "none", at: (t) => ({ across: 0.16 * trip(t, 0, 160, 300, 460), tip: 0.09 * swell(t, 0, 140, 300) - 0.09 * swell(t, 280, 420, 600), wide: 1 - 0.3 * swell(t, 240, 400, 620), up: leap(t, 560, 880, 0.1) }) },
+  wearsDoor: { ms: 900, aim: "none", at: (t) => ({ own: ease(t, 200, 480), across: 0.16 * trip(t, 0, 160, 300, 460), tip: 0.09 * swell(t, 0, 140, 300) - 0.09 * swell(t, 280, 420, 600), wide: 1 - 0.3 * swell(t, 240, 400, 620), up: leap(t, 560, 880, 0.1) }) },
   // SCP-2317 comes up as a chain goes; it lies on the bars and takes what it breaks; and with too few of them it is out over him to the shoulders.
   chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
   leans: { ms: 900, aim: "none", at: (t) => ({ tip: -0.12 * trip(t, 0, L, 560, 900), across: -0.12 * trip(t, 0, L, 560, 900), attack: 0.5 * trip(t, 60, L, 560, 860), wide: 1 + 0.05 * swell(t, L - 60, L + 40, 620) }) },
@@ -602,7 +603,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
-  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: { "Read You the Rules": "braced", "All Four Feelers": "braced_2" }, hawk: "cocks", hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: { "Slam, Slam": "braced", "Every Door at Once": "braced_2", "Come Unlocked": "braced" },
+  squonk: { "Sob at You": "braced", "Slip in the Puddle": "braced_2", "Burst into Tears": "braced_3" }, robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: { Stare: "braced", "Land on Your Foot": "braced_2" }, ink: { Drip: "braced", "Bleed Through": "braced_2" }, grub: { "Read You the Rules": "braced", "All Four Feelers": "braced_2" }, hawk: { Screech: "braced", Thunderclap: "braced_2" }, hider: { "One Claw Round the Corner": "braced", "Out from Behind": "braced_2" }, snake: { "Slam, Slam": "braced", "Every Door at Once": "braced_2", "Come Unlocked": "braced" },
   squid: { Tongue: "braced", "Knock, Knock": "braced_2" }, corgi: { "Jump Up": "braced", "Wag, Wag": "braced_2", "Sit on You": "braced_3" }, goat: { "Horns Down": "braced", "Sickle and Staff": "braced_2" }, gator: { "Up Out of the Puddle": "braced", "Roll Over": "braced_2" }, truck: { "Full Beam": "braced", "Death of All Barriers": "braced_2" }, crab: { "One Claw": "braced", "Both Claws": "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
