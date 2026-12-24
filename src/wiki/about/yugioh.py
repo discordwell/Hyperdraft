@@ -70,7 +70,7 @@ _WAITS: dict[str, tuple[str, tuple[str, ...]]] = {
     "Mystical Space Typhoon": ("It does not stop a trap they have just turned up, such as Mirror Force, but one that stays, such as Gravity Bind, stops at once.",
                                ("when to use typhoon", "typhoon now or keep it", "does typhoon stop the trap", "typhoon on a face up trap")),
     "Poison of the Old Man": ("You choose each time: 1200 life for you, or 800 less for them.", ("poison of the old man 1200 or 800",)),
-    "Chain Strike": ("They lose 400 for each card in the chain, itself too: 800 on one card, 1200 on two. Your own card counts as well, so play Poison of the Old Man and then this.",
+    "Chain Strike": ("They lose 400 for each card in the chain, itself too: 800 on one card, 1200 on two. In their turn your own card counts as well: play Poison of the Old Man and then this.",
                      ("why cant i play chain strike", "chain strike damage", "how do i get a longer chain")),
 }
 

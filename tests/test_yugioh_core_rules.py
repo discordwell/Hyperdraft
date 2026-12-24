@@ -512,3 +512,22 @@ def test_the_number_beside_a_life_is_what_the_attacks_then_do(mine, theirs, up, 
     s.do("end")
     s.d.plain = True
     assert played(s.d) == most
+
+
+def test_a_person_is_not_asked_about_a_card_of_their_own_on_their_own_turn():
+    """Critic, 2026-12-24: with Chain Strike lying there every card one played oneself was followed by "Let it happen"."""
+    def scene(**more) -> Scene:
+        s = Scene(**{"hand": ["Poison of the Old Man", "Pot of Greed"], "backs": ["Chain Strike"], "plain": False, **more})
+        s.d.silent = s.d.spared = frozenset((0,))
+        return s
+    s = scene().do("play", "Poison of the Old Man", "hurt")
+    assert s.asked == (0, "main") and s.life == (8000, 7200) and s.d.spell("Chain Strike").seen == (), "nor does it say that it let something pass"
+    s = scene(life=(8000, 1600)).do("play", "Poison of the Old Man", "hurt")
+    assert s.asked == (0, "respond") and s.do("answer", "Chain Strike").d.over[0] == 0, "but where that wins"
+    assert scene(hand=["Heavy Storm"]).do("play", "Heavy Storm").can("answer", "Chain Strike"), "and where it would be lost with the rest"
+    s = scene(their_backs=["Solemn Judgment"]).do("play", "Pot of Greed").do("answer", "their Solemn Judgment")
+    assert s.can("answer", "Chain Strike"), "what they do is asked about"
+    s = scene(hand=[], backs=["Poison of the Old Man", "Chain Strike"], theirs=["Luster Dragon"], first=1).do("attack", "their Luster Dragon").do("answer", "Poison of the Old Man", "hurt")
+    assert s.can("answer", "Chain Strike"), "and on their turn one's own card counts"
+    s = Scene(hand=["Pot of Greed"], backs=["Chain Strike"], plain=False).do("play", "Pot of Greed")
+    assert s.asked == (0, "respond"), "a bot is asked as ever"

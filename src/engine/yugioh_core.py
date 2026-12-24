@@ -16,7 +16,8 @@ played, so it can be answered too: the links lie on ``d.chain`` and work backwar
 
 Silence tells nothing: a side whose public deck could still hold a fitting card is asked even when it has none. The
 seats in ``d.silent`` (a person's) are not shown that empty question; their silence is noted all the same. ``d.plain``
-drops the empty questions altogether, for a bot that plays positions out.
+drops the empty questions altogether, for a bot that plays positions out. A seat in ``d.spared`` (a person's) is not asked
+on its own turn what it adds to its own card, unless that would win or something of its own is about to go.
 
 Phases follow from what is done: an attack opens the battle, and a move that belongs before or after a battle closes
 it for the turn. ``ends_battle`` says which.
@@ -165,7 +166,7 @@ class Back:
 class Duel:
     __slots__ = ("lp", "hand", "deck", "grave", "gone", "extra", "field", "back", "name", "owner", "lists", "turn",
                  "active", "phase", "summoned", "flags", "todo", "ask", "chain", "moment", "attack", "waiting", "spent",
-                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent")
+                 "standing", "over", "seed", "known", "log", "shown", "mover", "plain", "silent", "spared")
 
     lp: list[int]
     hand: list[list[str]]
@@ -199,6 +200,7 @@ class Duel:
     mover: int
     plain: bool
     silent: frozenset
+    spared: frozenset
 
     def copy(self) -> "Duel":
         n = Duel.__new__(Duel)
@@ -218,7 +220,7 @@ class Duel:
         n.moment, n.attack = self.moment, self.attack and self.attack[:]
         n.waiting, n.spent, n.standing = self.waiting[:], self.spent[:], self.standing[:]
         n.over, n.seed, n.known = self.over, self.seed, self.known
-        n.log, n.shown, n.mover, n.plain, n.silent = None, False, self.mover, self.plain, self.silent
+        n.log, n.shown, n.mover, n.plain, n.silent, n.spared = None, False, self.mover, self.plain, self.silent, self.spared
         return n
 
     # ---- reading
@@ -865,11 +867,38 @@ def link(d: Duel, seat: int, cid: str, verb: str, picks: tuple, hits: tuple = ()
 def chain(d: Duel, seat: int, passes: int) -> None:
     """``seat`` may answer what is on the chain; when both let it be, the chain works backwards."""
     found = answers(d, seat)
-    if found or _asked_for_show(d, seat, ("chain", 0)):
+    if seat in d.spared and seat == d.active and all(link[1] == seat for link in d.chain) and not _worth_asking(d, seat, passes, found):
+        _chain_on(d, seat, passes)  # and nobody notes that it let anything pass: it was not asked
+    elif found or _asked_for_show(d, seat, ("chain", 0)):
         later(d, "chain", seat, passes)
         d.ask = Ask(seat, "respond", found + [PASS], d.moment)
     else:
         _chain_on(d, seat, passes)
+
+
+def _worth_asking(d: Duel, seat: int, passes: int, found: list[Move]) -> bool:
+    """Whether one of these on top of ``seat``'s own cards wins, or something that ``seat`` has on the field goes when it adds nothing."""
+    if not found:
+        return False
+    played = [link[0] for link in d.chain]
+    had = [m.id for m in d.mons(seat)] + [b.id for b in d.backs(seat) if b.id not in played]
+    left = _come_of(d, seat, passes, found, PASS)
+    if left is not None and left.over is None and any(left.side(c) != seat for c in had):
+        return True
+    ends = [_come_of(d, seat, passes, found, move) for move in found]
+    return any(n is not None and n.over is not None and n.over[0] == seat for n in ends)
+
+
+def _come_of(d: Duel, seat: int, passes: int, found: list[Move], move: Move) -> Optional[Duel]:
+    """What the chain comes to when ``seat`` does this and nothing more follows; None where that turns up a hidden card, for being asked would tell of it."""
+    n = d.copy()
+    n.plain = True
+    later(n, "chain", seat, passes)
+    n.ask = Ask(seat, "respond", found + [PASS], n.moment)
+    take(n, move, seat)
+    while not n.shown and n.over is None and n.ask is not None and n.ask.kind == "respond":
+        take(n, PASS, seat)
+    return None if n.shown else n
 
 
 def _asked_for_show(d: Duel, seat: int, what: tuple) -> bool:
@@ -1542,7 +1571,7 @@ def new_duel(decks: tuple, seed: int, first: int = 0, silent: tuple = ()) -> Due
     d.todo, d.ask, d.chain, d.moment, d.attack = [], None, [], None, None
     d.waiting, d.spent, d.standing = [], [], []
     d.over, d.known, d.log, d.shown, d.plain = None, frozenset(), [], False, False
-    d.silent = frozenset(silent)
+    d.silent, d.spared = frozenset(silent), frozenset()
     d.mover = first
     for seat, (main, extra) in enumerate(decks):
         names = list(main)

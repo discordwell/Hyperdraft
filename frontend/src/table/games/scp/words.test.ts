@@ -169,11 +169,22 @@ it('knows the monster that has just gone back to the guards, until something els
 
 // What the Wrecking Crew does to a door looked like any other break: it slid aside (critic-14a, 2026-12-24).
 it('lets the halves of a door fall that is wrecked by the blow, and of no other', () => {
-  const at = { ...board(['a']), run: { door: 'k1', at: 0, path: ['k1'], place: 'cell/1' } } as unknown as Scp;
+  const at = { ...board(['a']), cells: [{ heat: 2, doors: ['k1', 'b'] }], run: { door: 'k1', at: 0, path: ['k1'], place: 'cell/1' } } as unknown as Scp;
   const goes = (...more: object[]) => {
     const beats = [{ what: 'break', card: 'k1', by: 'a', n: 1 }, ...more] as unknown as Beat[];
     const told = played({ n: 1, by: 'you', kind: 'break', label: '', source: 'a', targets: [], undoes: null, beats, board: at } as unknown as Step<Scp>, at, beat).map((b) => b.beat);
     return told.map((_, i) => fallsOf(told.slice(0, i + 1), beats, 'k1'));
   };
   expect([goes(), goes({ what: 'wreck', card: 'k1' }), goes({ what: 'wreck', card: 'b' })]).toEqual([[undefined], ['loose', 'down'], [undefined, undefined]]);
+});
+
+// The Burning Elevator on a door nobody had closed yet: the card that is turned up as it goes has another name than the "?" that stood there, and nothing was seen to fall (2026-12-24).
+it('wrecks the very door that goes, whether it was known or not', () => {
+  const at = (doors: string[]) => ({ ...board([]), cells: [{ heat: 0, card: null, doors }] }) as unknown as Scp;
+  const wrecks = (card: string, was: string[], is: string[]) => {
+    const step = { n: 1, by: 'you', kind: 'play', label: '', source: null, targets: [], undoes: null, beats: [{ what: 'wreck', card }], board: at(is) } as unknown as Step<Scp>;
+    return played(step, at(was), beat)[0].beat.targets;
+  };
+  expect(wrecks('k1', ['k1', 'x2'], ['x2'])).toEqual(['k1']);
+  expect(wrecks('k1', ['x1', 'x2'], ['x2'])).toEqual(['x1']);
 });

@@ -171,6 +171,14 @@
 .scp-door > .scp-sign { font-size: .92em; }
 .scp-door:not([data-shut]) { color: #4c4a42; opacity: .9; text-shadow: none; }
 .scp-door:not([data-shut]):has(.t-stat) { padding: 0 calc(4 * var(--u)); gap: .22em; border-radius: 4px; background: rgb(243 239 226 / .86); font-size: calc(23 * var(--u)); inset-inline: 12%; }
+/* one that is wrecked in the house (The Burning Elevator): its halves break out of the wall, one after the other, and are gone down the shaft */
+.scp-door.scp-door[data-falls] { padding: 0; opacity: 1; background: none; inset-inline: 0; }
+.scp-door[data-fate=leaves] > .t-fate[data-kind=moves] { display: none; } /* one that nobody has closed yet: it does not go home, it is gone (`DoorSlab`) */
+.scp-door[data-falls] > :not(.scp-falls) { visibility: hidden; }
+.scp-falls { position: absolute; inset: 0; z-index: 5; }
+.scp-falls.scp-falls > i { --side: 1; transform-origin: 0 50%; animation: scp-breaks-out .62s both; }
+.scp-falls.scp-falls > i + i { --side: -1; transform-origin: 100% 50%; animation-delay: .13s; }
+@keyframes scp-breaks-out { 0% { transform: none; } 14% { transform: rotate(calc(var(--side) * 5deg)); } 26% { transform: rotate(calc(var(--side) * 3deg)); animation-timing-function: cubic-bezier(.5, 0, .9, .6); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(96 * var(--u))) rotate(calc(var(--side) * 74deg)); } }
 .scp-door-blind { padding: .02em .5em; border-radius: 1em; background: rgb(243 239 226 / .8); font-size: .9em; }
 .scp-door-price { display: inline-flex; align-items: center; gap: .15em; margin-left: .3em; padding-left: .4em; border-left: 2px solid currentColor; font-size: .82em; color: #7a6512; }
 .scp-door-toll { position: absolute; left: calc(100% + 4 * var(--u)); z-index: 4; display: inline-flex; align-items: center; gap: .14em; padding: .2em .4em; border-radius: 3px; background: var(--tape); color: #26241c; font-size: .82em; text-shadow: none; }
@@ -920,11 +928,12 @@ body:has(.t-covered) .scp-wakes i, body:has(.scp-fore[data-shut]) .scp-wakes i {
 .t-seat-decks:has(.scp-deckface) { grid-template-columns: 4.6em repeat(4, minmax(0, 108px)); align-items: center; }
 .t-seat-decks:has(.scp-deckface)::before, .t-seat-decks:has(.scp-deckface)::after { content: 'Guards'; grid-area: 1 / 1; font: 700 16px/1 var(--t-display); color: var(--t-ink); }
 .t-seat-decks:has(.scp-deckface)::after { content: 'Thieves'; grid-area: 2 / 1; }
-@media (max-width: 700px) { /* they lie in one row there, and slide */
-  .t-seat-decks:has(.scp-deckface)::before, .t-seat-decks:has(.scp-deckface)::after { writing-mode: vertical-rl; rotate: 180deg; text-align: center; }
-  .t-seat-decks:has(.scp-deckface)::after { order: 1; }
+@media (max-width: 700px), (max-height: 500px) { /* they lie in one row there, and slide */
+  .t-table[data-game=scp] .t-door-seats .t-seat-decks::before, .t-table[data-game=scp] .t-door-seats .t-seat-decks::after { content: 'Guards'; writing-mode: vertical-rl; rotate: 180deg; text-align: center; }
+  .t-table[data-game=scp] .t-door-seats .t-seat-decks::after { content: 'Thieves'; order: 1; }
   .t-seat-deck:has([data-side=thieves]) { order: 2; }
 }
+@media (max-height: 500px) and (min-width: 701px) { .t-table[data-game=scp] .t-door-record { color: #fff6ea; text-shadow: 0 1px 3px rgb(60 0 14 / .8); } .t-table[data-game=scp] .t-door-seats .t-seat-decks::before, .t-table[data-game=scp] .t-door-seats .t-seat-decks::after { flex: none; font-size: 14px; } } /* the record hangs on the curtain there */
 
 /* ---- a phone */
 .scp[data-phone] .scp-stage { width: calc(390 * var(--u)); height: calc(800 * var(--u)); }

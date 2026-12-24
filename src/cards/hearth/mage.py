@@ -89,7 +89,7 @@ minion(M, "mirror_twin", "Mirror Twin", 4, 3, 4, "Your Embers happen twice.", "k
        across="Their Embers happen twice.")
 
 minion(M, "scroll_keeper", "Scroll Keeper", 5, 3, 5, "When played: Copy a spell in your hearth into your hand. It costs 3 less.",
-       "kamigawa/tamiyo_field_researcher", target="own:stone", target_if=lambda g, me, s: s.card.d.kind == "spell",
+       "ravnica/lavinia_of_the_tenth", target="own:stone", target_if=lambda g, me, s: s.card.d.kind == "spell",
        play=lambda g, me, m, t: t and g.give(me, g.make(next(s for s in g.sides[me].hearth if s.card.id == t).card.key)._replace(less=3)),
        across="When played: They copy a spell in their hearth into their hand. It costs 3 less.")
 

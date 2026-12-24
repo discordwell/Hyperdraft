@@ -57,27 +57,36 @@ it('says in words what a ticket shows, to who holds the cat', () => {
 });
 
 const answered = (you: [number, number], foe: [number, number]): Answered => ({ you: { points: you[0], better: you[1] }, foe: { points: foe[0], better: foe[1] } });
+/** A cat you lead: it wins as `won` says and loses as `lost` says, and `all` is what comes when they answer it well. */
+const lead = (all: Answered, won: Bet['won'], lost: Bet['lost'] = null) => ({ rivals: [], won, lost, asks: [], answered: all });
 
-it('tells of a cat you lead one number for each house, what comes when they answer it well, and nothing where nothing comes', () => {
-  const told = (all: Answered) => {
-    bet = { rivals: [], won: points([0, 9, 12], [0, 0, 0]), lost: points([0, 0, 0], [0, 6, 9]), asks: [], answered: all };
-    here = true;
+// critic-14c, 2026-12-24: Princess Mayhem was led in the last round over a "+2" and brought 24 points.
+it('tells of a cat you lead what you can count on and the best it may bring, and of their house their worst and their likely best', () => {
+  const told = (one: ReturnType<typeof lead>) => {
+    [bet, here] = [one, true];
     const { container, unmount } = render(<>{(['you', 'foe'] as const).map((who) => <PlaceSign key={who} who={who} house={{ sick: false, holds: 4, points: { bowl: 0 }, counts: { bowl: 0 } } as House} place="bowl" size={40} over="bowl" />)}</>);
-    const all_ = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => [t.closest('[data-who]')?.getAttribute('data-who'), t.querySelector('svg')?.getAttribute('aria-label'), t.dataset.way]);
+    const all = [...container.querySelectorAll<HTMLElement>('.cats-ticket')].map((t) => [t.closest('[data-who]')?.getAttribute('data-who'), t.getAttribute('aria-label'), t.dataset.way, t.dataset.kind]);
     unmount();
     here = false;
-    return all_;
+    return all;
   };
-  expect(told(answered([3, 0], [5, 0]))).toEqual([['you', '+3', 'good'], ['foe', '+5', 'bad']]);
-  expect(told(answered([0, 0], [6, 1]))).toEqual([['foe', '+6', 'bad']]);
-  expect(told(answered([0, 1], [0, 0]))).toEqual([['you', '+1', 'good']]);
+  const won = points([0, 9, 12], [-10, 0, 0]), lost = points([0, 0, 0], [0, 6, 9]);
+  expect(told(lead(answered([3, 0], [5, 0]), won, lost))).toEqual([['you', '+3 to 12', 'good', 'points'], ['foe', '−10 to +5', undefined, 'points']]);
+  expect(told(lead(answered([3, 0], [5, 0]), points([3, 3, 3], [5, 5, 5])))).toEqual([['you', '+3', 'good', 'points'], ['foe', '+5', 'bad', 'points']]);
+  expect(told(lead(answered([0, 0], [6, 1]), null, points([0, 0, 0], [0, 6, 9])))).toEqual([['foe', '0 to +6', 'bad', 'points']]);
+  const couch = (most: number): Bet['won'] => ({ you: { points: [0, 0, most], better: [2, 2, 2] }, foe: { points: [0, 0, 0], better: [0, 0, 0] } });
+  expect(told(lead(answered([0, 2], [0, 0]), couch(1)))).toEqual([['you', '+2', 'good', 'better']]);
+  expect(told(lead(answered([0, 2], [0, 0]), couch(14)))).toEqual([['you', '0 to +14', 'good', 'points']]);
 });
 
-it('says what kind of number that is', () => {
-  expect(answeredSays(answered([3, 0], [5, 0]))).toBe('You can count on 3 points. The best answer they are likely to have brings them 5 points.');
-  expect(answeredSays(answered([0, 0], [1, 2]))).toBe('You cannot count on anything. The best answer they are likely to have brings them 1 point.');
-  expect(answeredSays(answered([0, 1], [0, 0]))).toBe('You can count on your cats getting 1 better. The best answer they are likely to have brings them nothing.');
-  expect(answeredSays(answered([-4, 0], [0, 2]))).toBe('It may well cost you 4 points. The best answer they are likely to have makes their cats 2 better.');
+it('says what kind of numbers those are', () => {
+  const says = (all: Answered, won: Bet['won'] = null) => answeredSays(lead(all, won));
+  expect(says(answered([3, 0], [5, 0]))).toBe('You can count on 3 points. The best answer they are likely to have brings them 5 points.');
+  expect(says(answered([3, 0], [5, 0]), points([3, 7, 14], [-2, 0, 5]))).toBe('You can count on 3 points, at best you get 14. The best answer they are likely to have brings them 5 points, at worst they lose 2.');
+  expect(says(answered([0, 0], [1, 2]), points([0, 0, 6], [0, 0, 1]))).toBe('You cannot count on anything, at best you get 6 points. The best answer they are likely to have brings them 1 point, at worst nothing.');
+  expect(says(answered([0, 1], [0, 0]))).toBe('You can count on your cats getting 1 better. The best answer they are likely to have brings them nothing.');
+  expect(says(answered([0, 1], [0, 0]), { you: { points: [0, 0, 0], better: [0, 2, 3] }, foe: { points: [0, 0, 0], better: [0, 0, 0] } })).toBe('You can count on your cats getting 1 better, at best 3 better. The best answer they are likely to have brings them nothing.');
+  expect(says(answered([-4, 0], [0, 2]))).toBe('It may well cost you 4 points. The best answer they are likely to have makes their cats 2 better.');
 });
 
 it('says in words how many of theirs a cat beats', () => {

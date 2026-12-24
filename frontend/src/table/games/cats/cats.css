@@ -297,7 +297,8 @@
 .cats-story-rounds button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgb(58 45 69 / .16); }
 .cats-story-rounds [data-told] { background: rgb(58 45 69 / .11); }
 .cats-story-cat { transition: scale .14s cubic-bezier(.3, 1.7, .5, 1); }
-.cats-story-rounds [data-told] .cats-story-cat { scale: 1.28; z-index: 2; }
+.cats-story-cat > * { scale: var(--head, .84); } /* painted as large as a phone shows it */
+.cats-story-rounds [data-told] .cats-story-cat { scale: var(--told, 1.28); z-index: 2; }
 .cats-story-rounds [data-told][data-way=you] .cats-story-cat { transform-origin: 50% 100%; }
 .cats-story-rounds [data-told][data-way=foe] .cats-story-cat { transform-origin: 50% 0; }
 .cats-story-rounds .cats-token { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; filter: none; animation: none; }
@@ -403,10 +404,10 @@
 .cats-end-lap { left: 0; bottom: 0; display: grid; grid-template-columns: 1fr minmax(0, calc(690px * var(--s))) 1fr; align-items: center; gap: calc(36px * var(--s)); box-sizing: border-box; padding: calc(32px * var(--s)) calc(30px * var(--s)) calc(8px * var(--s)) calc(216px * var(--s)); }
 .cats-end-record { grid-column: 1; font-weight: 700; font-size: max(13px, calc(18px * var(--s))); text-shadow: 0 1px 3px rgb(20 22 70 / .9), 0 0 8px rgb(20 22 70 / .7); }
 .cats-end-patch { grid-column: 2; box-sizing: border-box; padding: calc(9px * var(--s)) calc(20px * var(--s)); border-radius: calc(14px * var(--s)); background: #fdf6e4; color: #3a2d45; text-align: center; outline: max(1.5px, calc(2px * var(--s))) dashed #c43f63; outline-offset: calc(-6px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(8px * var(--s)) rgb(15 10 50 / .45); }
-.cats-end-patch .cats-story-rounds { height: calc(107px * var(--s)); }
+.cats-end-patch .cats-story-rounds { height: max(76px, calc(107px * var(--s))); --head: max(.56, calc(.84 * var(--s))); }
 .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 11px * var(--s) + 2px); }
 /* a head smaller than on a sheet, so that ten of them and a line fit on a blanket */
-.cats-end-patch .cats-story-cat { width: calc(24px * var(--s)); height: calc(24px * var(--s)); margin-left: calc(-12px * var(--s)); }
+.cats-end-patch .cats-story-cat { --disc: max(17px, calc(24px * var(--s))); width: var(--disc); height: var(--disc); margin-left: calc(var(--disc) / -2); }
 .cats-end-patch .cats-story-line { margin: calc(3px * var(--s)) 0 0; font-size: max(12.5px, calc(16px * var(--s))); }
 .cats-end-ways { grid-column: 3; display: flex; flex-wrap: wrap; gap: calc(9px * var(--s)); }
 .cats-ending .cats-end-ways > button { flex: 1 1 40%; border-radius: calc(12px * var(--s)); background: #2d3a86; color: #fff6e2; font: 700 max(15px, calc(18px * var(--s)))/1.05 var(--t-font); outline: max(1.5px, calc(2px * var(--s))) dashed rgb(255 246 226 / .5); outline-offset: calc(-5px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(7px * var(--s)) rgb(15 10 50 / .45); transition: transform .12s ease-out, background .12s; }
@@ -420,10 +421,10 @@
 .cats-end[data-phone] .cats-end-lap { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 7px; padding: 12px 8px 7px; }
 .cats-end[data-phone] .cats-end-record { text-align: center; line-height: 1.1; }
 .cats-end[data-phone] .cats-end-patch { padding: 7px 9px 8px; border-radius: 10px; outline-offset: -4px; }
-.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 86px; }
+.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 108px; --head: 1; --told: 1.16; }
 .cats-end[data-phone] .cats-end-patch .cats-story-line { font-size: 15px; min-height: 36px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 6px + 1px); }
-.cats-end[data-phone] .cats-end-patch .cats-story-cat { width: 22px; height: 22px; margin-left: -11px; }
+.cats-end[data-phone] .cats-end-patch .cats-story-cat { --disc: 30px; } /* as wide as a round: whoever it is can be told at a glance */
 .cats-end[data-phone] .cats-end-ways { flex-wrap: nowrap; gap: 6px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > button { flex: 0 1 auto; min-height: 50px; padding: 0 11px; font-size: 15.5px; border-radius: 10px; outline-offset: -4px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > .t-end-again { flex: 1 1 auto; font-size: 19px; }
