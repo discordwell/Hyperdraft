@@ -100,7 +100,8 @@ describe("Harrow, as a run can have it at the end of Act 1", () => {
   ];
   const thinGoesRound = (game: Game): readonly string[] => {
     const finder = new LoopFinder(game);
-    finder.measure(1);
+    // Two measures: with the one, no hand it dealt had a Clean Slate that drew.
+    for (const seed of [1, 2]) finder.measure(seed);
     return THIN.filter((deck) => finder.endless(deck) !== null).map((deck) => deck.join(" & "));
   };
   // Jimmy brings back what was spent last turn, which a turn dealt fresh does not have: these two were.
