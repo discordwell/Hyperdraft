@@ -136,18 +136,18 @@ const THINGS = {
   // Runs on its toes with its hands before its mouth.
   // Comes out over the rest with both its arms before it.
   sheeted: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.16), go = loose(t, of); return { ...o, tall: 1, wide: 1, up: o.up + 0.03 * step(t, 170) * go, tip: -0.1 * go, attack: 0.3 * packed(t), flees: -go }; },
+    bursts: (t, of) => { const o = outOf(t, of, 0.16), go = loose(t, of); return { ...o, tall: 1, wide: 1, up: o.up + 0.03 * step(t, 170) * go, tip: 0.06 * packed(t) - 0.1 * go, attack: 0.3 * packed(t), flees: -go }; },
     runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.045 * step(t, 125) * go, tip: 0.12 * go + 0.035 * sin((t / 125) * PI) * go - 0.14 * b }; },
     flinch: (t, far) => ({ ...stung(t), across: 0.1 * far * trip(t, 0, 80, 150, FLINCH), tip: -0.12 * far * trip(t, 0, 70, 120, 280) }),
-    shut: (t, late) => ({ ...waits(0.05, 0.05, 0, 1, 1)(t, late), tall: 1, wide: 1, attack: 0 }),
+    shut: (t, late) => ({ ...waits(0.06, 0.05, 0, 1, 1)(t, late), tall: 1, wide: 1, attack: 0 }),
   },
   // SCP-1048, packed so hard with straw that nothing of it bends (2026-12-24; big/scp_1048.ts has its arms and legs).
   // A blow has it back on its heels like a board, and it comes up again.
   // Runs on two stiff legs, from side to side.
   // Comes out as it went in, on its feet.
   stitched: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.24), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.13 * sin((t / 110) * PI) * go, attack: 0.3 * packed(t), flees: -go }; },
-    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.05 * step(t, 110) * go, tip: 0.06 * go + 0.15 * sin((t / 110) * PI) * go - 0.16 * b }; },
+    bursts: (t, of) => { const o = outOf(t, of, 0.24), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.08 * packed(t) + 0.13 * sin((t / 110) * PI) * go, attack: 0.3 * packed(t), flees: -go }; },
+    runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.05 * step(t, 118) * go, tip: 0.06 * go + 0.15 * sin((t / 118) * PI) * go - 0.16 * b }; },
     flinch: (t, far) => ({ ...stung(t), across: 0.12 * far * trip(t, 0, 80, 150, FLINCH), tip: -0.3 * far * trip(t, 0, 80, 120, 290), up: leap(t, 0, 130, 0.03 * far) }),
     shut: (t, late) => ({ ...waits(0.08, 0.06, 0, 1, 1)(t, late), tall: 1, wide: 1, attack: 0 }),
   },
@@ -156,7 +156,7 @@ const THINGS = {
   // Runs falling forward from one stump to the other.
   // Is thrown out over the rest.
   sewn: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.5), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: -0.5 * go + 0.14 * sin(t / 40) * go, attack: 0.3 * packed(t), flees: -go }; },
+    bursts: (t, of) => { const o = outOf(t, of, 0.5), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.12 * packed(t) - 0.5 * go + 0.14 * sin(t / 40) * go, attack: 0.3 * packed(t), flees: -go }; },
     runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.1 * step(t, 95) * go, tip: 0.2 * go + 0.1 * sin((t / 95) * PI) * go - 0.3 * b }; },
     flinch: (t, far) => ({ ...stung(t), across: 0.2 * far * trip(t, 0, 80, 150, FLINCH), tip: -0.3 * far * trip(t, 0, 80, 120, 290), up: leap(t, 0, 170, 0.12 * far) }),
     shut: (t, late) => ({ ...waits(0.12, 0.08, 0.05, 1, 1)(t, late), tall: 1, wide: 1, attack: 0 }),
@@ -167,7 +167,7 @@ const THINGS = {
   // Runs low and long, its own weight pushing it on.
   // Breaks out over the bars and comes down on all four.
   hulk: {
-    bursts: (t, of) => { const o = outOf(t, of, 0.1), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.08 * go - 0.05 * bumps(t, of), attack: 0.3 * packed(t) + 0.5 * go * (1 - ease(t, GIVES + 160, of)), flees: -go }; },
+    bursts: (t, of) => { const o = outOf(t, of, 0.1), go = loose(t, of); return { ...o, tall: 1, wide: 1, tip: 0.045 * packed(t) + 0.08 * go - 0.05 * bumps(t, of), attack: 0.3 * packed(t) + 0.5 * go * (1 - ease(t, GIVES + 160, of)), flees: -go }; },
     runs: (t, of) => { const go = flight(t, of), b = bumps(t, of); return { ...scared(t, of), up: 0.02 * step(t, 210) * go, tip: 0.03 * sin((t / 210) * PI) * go - 0.05 * b }; },
     flinch: (t, far) => ({ ...stung(t), across: 0.11 * far * trip(t, 0, 80, 160, FLINCH), tip: -0.075 * far * trip(t, 0, 70, 130, 280) }),
     shut: (t, late) => ({ ...waits(0.06, 0.03, 0, 1, 1, 0.03)(t, late), wide: 1, attack: 0 }),
