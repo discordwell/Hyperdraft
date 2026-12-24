@@ -44,6 +44,9 @@ export const DEBT_TUNING: DebtTuning = {
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.
   park: { bailiffs: "rails", rails: 2, hp: 20, hit: 3 },
+  // The two of the pump room take what a night there gives back, about 20. The weighing puts most blessings at 4 to 6
+  // health in the last fight, so a run that is not made for one is better off without it.
+  atOnce: { hp: 10 },
   // The twelve blessings, each one's numbers.
   blessings: {
     frenzy: { energy: 1 },

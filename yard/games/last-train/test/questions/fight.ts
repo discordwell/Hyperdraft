@@ -124,8 +124,9 @@ function keepsItsOrder(room: FightKey): void {
   // One that makes two moves a turn (`twice`) has the first of them on show as the turn starts.
   const movesOf = (k: (typeof kinds)[number]): number => (FOES[k].data.twice === true ? 2 : 1);
   const es = encSim({ game, state: s, log: createLog(false) });
+  const coming = movesToCome(es, (uid) => ({ skip: movesOf(kinds[es.enc.enemies.findIndex((e) => e.uid === uid)]!) - 1 }));
   const shown = kinds.map((k, i): readonly string[] => {
-    const { once, round } = movesToCome(es, es.enc.enemies[i]!.uid, movesOf(k) - 1)!;
+    const { once, round } = coming.get(es.enc.enemies[i]!.uid)!;
     return [...once, ...Array.from({ length: 14 }, () => round).flat()].map((m) => m.name).filter((_, n) => n % movesOf(k) === 0).slice(0, 6);
   });
   for (let turn = 0; turn < 7; turn++) {
@@ -478,10 +479,28 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", PAN))] },
     ],
   },
+  "dead-work": {
+    says: "yes",
+    shows: "Headbutt, two Cinders and Dead Ringers: each Cinder hits as the Headbutt does. With a Cinder at the front, that one does nothing.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), c("Ring", "dead_ringers"), ...cinders(1), ...spare(2), ...cinders(1, 2), ...spare(9, 3)], bolted("old_flatcar")),
+        script: [end("{Head}@1,{Ash1}@2,{Ring}@4"), end("{Ash2}@3"), now(seen("flatcars.1.chip", `Does what carriage 1 does: Deal ${BUTT} damage.`), seen("flatcars.2.chip", `Does what carriage 1 does: Deal ${BUTT} damage.`))],
+      },
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), c("Ring", "dead_ringers"), ...cinders(1), ...spare(12)]),
+        script: [end("{Ash1}@1,{Head}@2,{Ring}@3"), end(), now(events(...fires("Head", 2, [], BUTT), ...fires("Ring", 3), "run:2"))],
+      },
+    ],
+  },
   "dead-shift": {
     says: "no",
-    shows: "Double Shift coupled right behind a Headbutt activates it again; with a Cinder between them it activates nothing. Played, it activates a Headbutt at the back, and nothing with a Cinder at the back.",
+    shows: "Double Shift coupled right behind a Headbutt activates it again; with a Cinder between them it activates nothing. Played, it activates a Headbutt at the back, and nothing with a Cinder at the back, but the Cinder with Dead Ringers coupled.",
     plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...cinders(1), c("Ring", "dead_ringers"), ...spare(2), c("Shift", "double_shift"), ...spare(4, 3)]),
+        script: [end("{Head}@2,{Ash1}@3,{Ring}@1"), play("Shift"), now(events(...fires("Ash1", 3, [], BUTT)))],
+      },
       {
         setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...cinders(1), c("Shift", "double_shift"), ...spare(7)]),
         script: [
@@ -1901,6 +1920,23 @@ export const PROOFS: Proofs = {
       { setup: underMoon(c("Head", "headbutt")), script: [end(), end("{Head}@1:hb"), now(foeHp("Devil", MOONS - (2 + 2) * BUTT))] },
       { setup: underMoon(c("Head", "headbutt")), script: [end("{Head}@1,{Spare1}@2:hb"), now(foeHp("Devil", MOONS - BUTT))] },
     ],
+  },
+  "moon-out": {
+    says: "fact",
+    shows: "Under the full moon a Headbutt takes him to half and no further, and the one after it takes nothing. His hit that turn is the full moon's. The next turn a Headbutt deals nothing, the one after its number, and the third twice that.",
+    run: () => {
+      const half = Math.floor(MOONS / 2);
+      const dark = buildExampleState(game, underMoon(...many("Head", "headbutt", 5)));
+      const full = edit(take(take(dark, "endTurn:").state, "endTurn:").state, (es) => void (es.enc.enemies[0]!.hp = half + HEADBUTT), game);
+      const him = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.hp : 0);
+      /** One Headbutt after another on him, as many as are said: what each takes. */
+      const butts = (from: GameState, n: number): { readonly state: GameState; readonly takes: readonly number[] } =>
+        Object.values(from.run.deck).slice(0, 5).filter((x) => from.screen.screen === "encounter" && from.screen.enc.piles.hand.some((h) => h.uid === x.uid)).slice(0, n).reduce<{ state: GameState; takes: readonly number[] }>((a, x) => { const next = take(a.state, `play:${x.uid}:e1`).state; return { state: next, takes: [...a.takes, him(a.state) - him(next)] }; }, { state: from, takes: [] });
+      const out = butts(full, 2);
+      const turns = [1, 2, 3].reduce<GameState[]>((xs) => [...xs, take(butts(xs.at(-1)!, xs.length === 1 ? 0 : 1).state, "endTurn:").state], [out.state]);
+      expect([out.takes, turns.slice(1).flatMap((s) => butts(s, 1).takes)]).toEqual([[HEADBUTT, 0], [0, HEADBUTT, 2 * HEADBUTT]]);
+      expect(out.state.run.hp - turns[1]!.run.hp).toBeGreaterThan(blow("devil_moon", 3));
+    },
   },
   "moon-marks": {
     says: "yes",

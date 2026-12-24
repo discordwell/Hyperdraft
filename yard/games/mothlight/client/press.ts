@@ -11,6 +11,7 @@ import { play } from "./audio/hand.ts";
 import { watchPointing } from "./pointing.ts";
 import { AIM_CSS } from "./skin/aim.ts";
 import { ANSWERS, PRESS_CSS } from "./skin/press.ts";
+import { grows } from "./skin/grows.ts";
 
 const SHUT = ":disabled, [aria-disabled=true], [data-why-not], [inert] *";
 
@@ -126,7 +127,7 @@ export function installPress(doc: Document | undefined = globalThis.document): v
   if (doc === undefined) return;
   const el = doc.createElement("style");
   el.id = "mothlight-press";
-  el.textContent = PRESS_CSS + AIM_CSS;
+  el.textContent = grows(PRESS_CSS + AIM_CSS);
   doc.head.appendChild(el);
   watchPress(doc);
   watchPointing(doc);

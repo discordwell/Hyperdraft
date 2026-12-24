@@ -13,6 +13,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -54,6 +56,7 @@ export function Offer(props: Props) {
   const o = pageObs(m)?.inner;
   const page = useRef<HTMLDivElement>(null);
   const { lever, leaves } = useWayOn(m, box);
+  const tx = useTextPx();
   useComes(page, m, offerOf(o));
   if (o === undefined || o.screen.view !== "reward") return <TrainBar model={m} />;
   const { choice } = o.screen;
@@ -61,7 +64,7 @@ export function Offer(props: Props) {
   const cards = choice.choice === "card" ? choice.options : [];
   const won = m.won ?? null;
   const { rail, up } = landLay(m, box, offerUnder(box));
-  const L = offerLay(box, rail, found === null ? { tickets: cards.length } : { fittings: found });
+  const L = offerLay(box, rail, found === null ? { tickets: cards.length } : { fittings: found }, tx);
   const keyOf = (card: string): ActionKey | null => m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "takeCard" && (l.action.action as { card?: string }).card === card)?.key ?? null;
   const his = brought(leaves, L.back);
   const needs = needsOf(m);
@@ -264,7 +267,7 @@ function Closing(props: { readonly won: Won; readonly L: OfferLay; readonly rail
   return (
     <div data-page-head="" style={{ position: "absolute", right: L.phone ? 8 : 40, ...(L.phone ? { top: props.rail + 10 } : { top: 46 }), display: "flex", flexDirection: "column", alignItems: "flex-end", gap: L.phone ? 4 : 8 }}>
       {lines.map((l) => (
-        <Say key={l.text} mouth={{ side: L.phone ? "above" : "below", at: 28, toward: "left" }} style={{ fontSize: px }}>
+        <Say key={l.text} mouth={{ side: L.phone ? "above" : "below", at: 28, toward: "left" }} style={{ fontSize: asText(px) }}>
           <p data-said="close" data-words="story" style={{ margin: 0 }}>
             <span className="display">{l.by}: </span>
             {l.text}

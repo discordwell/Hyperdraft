@@ -29,7 +29,7 @@ import { leftsOf } from "../costs.ts";
 import { Foretold, Num, Taking, UNSURE } from "../num.tsx";
 import type { Shape } from "../shape.tsx";
 import { FIG, VALUE, mechOf } from "../shape.tsx";
-import type { Promised } from "../would.ts";
+import type { Played, Promised } from "../would.ts";
 import { ahead, healthOfAll, numbersOf, playLooked, played, ridden, saysOf } from "../would.ts";
 
 const engine = client.engine;
@@ -63,6 +63,9 @@ function told(then: unknown, comes: unknown, at = ""): { readonly at: string; re
   return [...new Set([...Object.keys(then), ...Object.keys(c)])].flatMap((k) => told((then as Record<string, unknown>)[k], c[k], `${at}/${k}`));
 }
 
+/** Of a play that ends the fight nothing is told. */
+const NOTHING: Partial<Played> = { leaps: [] };
+
 describe("a card's numbers before it is played", () => {
   it("are the numbers after it is played, for every play of the hand in every kept fight", () => {
     expect(kept.length).toBeGreaterThanOrEqual(20);
@@ -70,7 +73,7 @@ describe("a card's numbers before it is played", () => {
     for (const { id, state } of kept) {
       const was = JSON.stringify(state);
       for (const p of plays(state)) {
-        const then = played(state, p.key);
+        const { leaps: _, ...then } = played(state, p.key) ?? NOTHING;
         const comes = numbersOf(engine.observe(after(state, p.key)));
         if (comes === null) {
           expect(then?.foes ?? {}, `${id}: ${p.key} ends the fight`).toEqual({});

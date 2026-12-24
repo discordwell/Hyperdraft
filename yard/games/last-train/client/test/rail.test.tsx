@@ -3,6 +3,7 @@
 
 import { Container, Graphics, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { hasLanded } from "../../../../packages/shell/src/art/coming.ts";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import { weightOf } from "../blow.ts";
@@ -12,7 +13,7 @@ import { Drives } from "../rail/drives.ts";
 import type { Marks } from "../rail/marks.ts";
 import { makeGear } from "../rail/gear.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
-import { landFiles } from "../rail/land.ts";
+import { landFiles, makeLand } from "../rail/land.ts";
 import type { Going, Standing } from "../rail/parts.ts";
 import { HARD, RUN, SHOVED } from "../rail/parts.ts";
 import { Plates } from "../rail/plates.ts";
@@ -463,5 +464,52 @@ describe("the land going by", () => {
     expect(landFiles(1, {})).toBeNull();
     expect(landFiles(1, all(1, "sheet"))).toBeNull();
     expect(landFiles(4 as never, all(4))).toBeNull();
+  });
+
+  describe("over the painting that stood in for it", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    /** The act's land, its pictures on their way; `lands` brings them, `frame` draws one of 50 ms and says how much of the land is there. */
+    async function onItsWay() {
+      let lands = (): void => {};
+      const here = new Promise<void>((yes) => (lands = yes));
+      vi.stubGlobal("Image", class { width = 2048; height = 256; src = ""; decode = () => here; });
+      vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
+      for (const url of Object.values(landFiles(1)!)) hasLanded(url);
+      const land = makeLand({} as never, new Container());
+      const going = { moving: true, dt: 50, clock: 0, way: 0, speed: 0.4, pace: 1, rush: 0, dark: 0, shore: 0, unlaid: 0, falls: false, standing: [], scale: 1, rail: 351, page: "fight", act: 1, view: { left: 0, right: 1700, top: 0, bottom: 500, width: 1700, height: 500 } } as unknown as Going;
+      const pending = land.place(1);
+      return {
+        land,
+        come: async () => (lands(), await Promise.all(pending)),
+        frame: (more: Partial<Going> = {}): number => {
+          land.draw({ ...going, ...more, ...(more.moving === false ? { dt: 0 } : {}) });
+          return land.back.alpha;
+        },
+      };
+    }
+
+    // Regression (a first visit filmed on the owner's line, 2026-12-24): the whole country changed in one picture, 25 s into the first fight.
+    it("comes in half a second, the painting under it until it is whole", async () => {
+      const { land, come, frame } = await onItsWay();
+      for (let i = 0; i < 20; i++) frame();
+      await come();
+      const seen: number[] = [];
+      while (!land.ready()) seen.push(frame());
+      expect(seen.length * 50).toBeGreaterThanOrEqual(400);
+      expect(seen.length * 50).toBeLessThanOrEqual(700);
+      expect(seen[0]).toBeLessThan(0.1);
+      for (const [i, a] of seen.slice(1).entries()) expect(a).toBeGreaterThan(seen[i]!);
+      expect([land.back.alpha, land.front.alpha]).toEqual([1, 1]);
+    });
+
+    it("is there at once where nobody has looked at the painting, on a page just come to, and where nothing moves", async () => {
+      for (const looked of [{ before: 2, then: {} }, { before: 20, then: { page: "run" } }, { before: 20, then: { moving: false } }] as { before: number; then: Partial<Going> }[]) {
+        const { land, come, frame } = await onItsWay();
+        for (let i = 0; i < looked.before; i++) frame();
+        await come();
+        expect(frame(looked.then), JSON.stringify(looked)).toBe(1);
+        expect(land.ready()).toBe(true);
+      }
+    });
   });
 });

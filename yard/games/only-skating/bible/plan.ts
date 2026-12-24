@@ -45,7 +45,7 @@ export const PROMISES = [
   "In Act 1 a feat that has let a debt go lets no other go this run. Feats of one landing are judged together.",
   "The line under the bar says what the settlement will do: one function makes both.",
   'When a debt goes by a feat the gods say "yeah, consequences are for other people."',
-  "The gods' offer stands at an act's stash (after Act 1's second fight, after the first of Acts 2 and 3), at a Rest and at the pump room, and never on a run's first map: two blessings she does not hold, of any god. She may take any of those shown, two an act and eight a run at most, and each one taken is a debt that costs her later (LN262). Walk on is always listed, and moving on refuses.",
+  "The gods' offer stands at an act's stash (after Act 1's second fight, after the first of Acts 2 and 3), at a Rest and at the pump room, and never on a run's first map: two blessings she does not hold, of any god. She may take any of those shown, two an act and eight a run at most, and each one taken is a debt that costs her later (LN262); at the pump room, with no later left, it takes health there and then, unless she can still hold all eight (2026-12-24). Walk on is always listed, and moving on refuses.",
   "A Bailiff never takes a blessing away.",
   "A Bailiff collects in his god's coin: the Carver's hits half again as hard; a hit of the Scab's first rots half her Block; a hit of the Kick's that gets through stops her flips saving that turn; a hit of the Catch's that gets through takes 1 Grip. No debt takes a symbol or a point off the line.",
   "`debt` writes none of `line`'s state.",
@@ -83,8 +83,8 @@ export const plan: Plan = {
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     archetypes: 6,
     routes: 6,
-    // Every card that counts something, read off the pool.
-    scalers: Object.values(POOL).filter((c) => c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined))).length,
+    // Every card a run can deal that counts something, read off the pool.
+    scalers: Object.values(POOL).filter((c) => c.rarity !== "special" && (c.reader !== undefined || (c.fx ?? []).flat().some((x) => x.do.some((d) => d.per !== undefined)))).length,
     growth: 5,
     promises: PROMISES.length,
     // 11.3: bargain (bible/forks.json); T5 r7 closed god-tricks on `lead` and spin-on on `tricks`, and the signature line is gone.

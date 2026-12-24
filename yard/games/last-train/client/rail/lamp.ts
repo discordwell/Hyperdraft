@@ -2,7 +2,8 @@
 // dark, half and full, a turn each, and the land takes the light it gives. In the moon he is a shadow (shade.ts), and in the
 // dark two lime eyes. What he strikes with is a shadow too: the dog's head his two hands make, that runs along her train
 // from the caboose and bites, twice as large at full moon; in the dark it only snaps, over the back carriage. Each time the
-// moon has come round one more of them runs behind it, to three. Struck for the last time he is off his feet, and hangs from the cord before her engine in his own colours; it gives, he drops beside the
+// moon has come round one more of them runs behind it, to three. At half his health he pulls the cord there and then, and the
+// dark goes out from him over the moon, and over the land after it. Struck for the last time he is off his feet, and hangs from the cord before her engine in his own colours; it gives, he drops beside the
 // line, the moon comes down on it, and her train goes over the moon, engine first, as the cow did. Behind her it goes up
 // again without him, two hoofprints in it where it had one.
 //
@@ -13,6 +14,7 @@ import type { ArtTable, FigureId } from "../../../../packages/shell/src/game.ts"
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import { ART, FIG } from "../shape.tsx";
+import { LAMP_OUT_MS } from "../blow.ts";
 import { DRAW, INK } from "../skin.tsx";
 import type { Track } from "./falls.ts";
 import { valueAt } from "./falls.ts";
@@ -31,6 +33,8 @@ export type LampUp = { readonly who: FigureId; readonly x: number; readonly y: n
 
 /** How long the light takes to go from one to the next, and his pull of the cord: how far down his fist goes, by his height. */
 const TURNS = { ms: 260, pull: 420, down: 0.035 } as const;
+/** He puts it out: how far up his fist goes and then down with the cord, by his height; and the share of the dark's way at which the land begins to go. */
+const OUT = { up: 0.05, down: 0.13, land: 0.35 } as const;
 /** How dark the land is by the light, and how much of her train's own colour that leaves. */
 const DUSK = [0.9, 0.4, 0] as const;
 const DIM = 0.26;
@@ -112,6 +116,8 @@ export class Lamp {
   private up: LampUp | null = null;
   /** The light there is, 0 to 2, and the one it goes to since when. */
   private light: { readonly from: number; readonly to: Light; readonly at: number } = { from: 0, to: 0, at: Number.NEGATIVE_INFINITY };
+  /** He puts it out: since when he reaches for the cord, and by how much the stage's time runs behind Normal's. */
+  private outs: { readonly at: number; readonly pace: number } | null = null;
   private rise: { readonly at: number; readonly ms: number } | null = null;
   private bites: Bite[] = [];
   private pose: Pose = "idle";
@@ -173,7 +179,20 @@ export class Lamp {
 
   /** He pulls the cord at `t`: the light goes to `to`. */
   private turns(to: Light, t: number): void {
-    if (this.light.to !== to) this.light = { from: this.light.to, to, at: t };
+    if (this.light.to === to) return;
+    this.light = { from: this.light.to, to, at: t };
+    this.outs = null;
+  }
+  /** He puts it out, from `t` on for `ms`: the scene has it dark from there on. */
+  goesOut(t: number, ms: number): void {
+    const from = this.light.to === 0 ? this.light.from : this.light.to;
+    const { pulls, goes, stands } = LAMP_OUT_MS;
+    this.light = { from, to: 0, at: t };
+    this.outs = { at: t, pace: ms / (pulls + goes + stands) };
+  }
+  /** How far the dark has gone out from him, 0 to 1; null where he has not put it out. */
+  private spread(t: number): number | null {
+    return this.outs === null ? null : over(t, this.outs.at + LAMP_OUT_MS.pulls * this.outs.pace, LAMP_OUT_MS.goes * this.outs.pace);
   }
 
   /** What he does, by its cue: the dog's head, and those behind it, on the way to a place on her train; hanging from the cord; and the cord gives. */
@@ -192,7 +211,7 @@ export class Lamp {
 
   clear(): void {
     this.bites = [];
-    this.hangs = this.falls = this.rise = null;
+    this.hangs = this.falls = this.rise = this.outs = null;
     this.downs.clear();
     this.taken = 0;
     this.pose = "idle";
@@ -202,7 +221,7 @@ export class Lamp {
   /** The replay is skipped to its end. */
   snap(): void {
     this.bites = [];
-    this.rise = null;
+    this.rise = this.outs = null;
     this.light = { from: this.light.to, to: this.light.to, at: Number.NEGATIVE_INFINITY };
     if (this.falls !== null) this.falls = Number.NEGATIVE_INFINITY;
   }
@@ -220,14 +239,15 @@ export class Lamp {
   }
 
   private shining(t: number): number {
-    const { from, to, at } = this.light;
-    return mix(from, to, smooth(over(t, at, TURNS.ms)));
+    const { from, to, at } = this.light, out = this.spread(t);
+    return mix(from, to, smooth(out ?? over(t, at, TURNS.ms)));
   }
 
   /** How dark the land is, 0 to 1. */
   dusk(t: number): number {
     if (this.up === null) return 0;
-    const l = this.rise !== null ? 2 * smooth(over(t, this.rise.at, RISES.up * this.rise.ms)) : this.shining(t);
+    const out = this.spread(t);
+    const l = this.rise !== null ? 2 * smooth(over(t, this.rise.at, RISES.up * this.rise.ms)) : out !== null ? this.light.from * (1 - smooth((out - OUT.land) / (1 - OUT.land))) : this.shining(t);
     return l < 1 ? mix(DUSK[0], DUSK[1], l) : mix(DUSK[1], DUSK[2], l - 1);
   }
 
@@ -344,8 +364,11 @@ export class Lamp {
     this.moon.rotation = roll;
     for (const s of [this.dark, this.bright]) s.width = s.height = 2 * r;
     this.dark.alpha = EARTHSHINE.side;
-    // The light goes over it from the left.
-    this.lit.clear().rect(-r, -r, Math.max(0.001, r * shining), 2 * r).fill({ color: 0xffffff });
+    // The light goes over it from the left, and the dark out from him.
+    const spread = g.moving && fell === null && this.rise === null ? this.spread(t) : null;
+    this.lit.clear();
+    if (spread === null || spread >= 1) this.lit.rect(-r, -r, Math.max(0.001, r * shining), 2 * r).fill({ color: 0xffffff });
+    else this.litRound(r, up.feet - 0.55 * up.h - y, 1.15 * r * spread);
     this.halo.clear();
     if (shining < 2) this.halo.circle(0, 0, 1.008 * r).stroke({ color: INK.lime, alpha: EARTHSHINE.rim * (1 - shining / 2), width: Math.max(1.5, 0.012 * r) });
     if (shining > 1.5) this.halo.circle(0, 0, 1.16 * r).fill({ color: INK.lime, alpha: 0.1 }).circle(0, 0, 1.07 * r).fill({ color: INK.lime, alpha: 0.14 });
@@ -361,6 +384,17 @@ export class Lamp {
     this.moon.mask = behind ? this.sky : null;
     this.sky.visible = behind;
     if (behind) this.sky.rect(g.view.left, -g.view.height, g.view.right - g.view.left, g.view.height + g.rail).fill({ color: 0xffffff });
+  }
+
+  /** What is still lit of a moon `r` in radius, `gone` px round a middle `cy` below its own: over that and under it, to the right side of what was lit. */
+  private litRound(r: number, cy: number, gone: number): void {
+    const far = 4 * r, full = this.light.from === 2;
+    const side = full ? far : 0;
+    const arc = Array.from({ length: 33 }, (_, i) => Math.PI * (full ? i / 32 : 0.5 + i / 64));
+    for (const way of [-1, 1]) {
+      const edge = arc.flatMap((a) => [gone * Math.cos(a), cy + way * gone * Math.sin(a)]);
+      this.lit.poly([side, ...(full ? [cy] : [cy + way * gone]), ...edge, -far, cy, -far, way * far, side, way * far]).fill({ color: 0xffffff });
+    }
   }
 
   /** He, in it: a shadow with the cord in his fist, and two eyes in the dark. */
@@ -383,17 +417,18 @@ export class Lamp {
       const u = over(t, this.hangs, HANGS.caught);
       [x, y, turn] = [x - 0.1 * up.h * u, y + 0.16 * up.h * u * u, turn - 0.5 * u];
     }
-    const pose: Pose = this.hangs !== null ? "hit" : this.pose;
+    const pulls = this.outs === null || !g.moving ? 1 : over(t, this.outs.at, (LAMP_OUT_MS.pulls + LAMP_OUT_MS.goes) * this.outs.pace);
+    const pose: Pose = this.hangs !== null ? "hit" : pulls < 1 ? "idle" : this.pose;
     const at = this.dressed(this.man, pose, x, y);
     this.man.rotation = turn;
     this.shade.there(there);
     if (at === null) return;
     const light = g.moving ? this.shining(t) : this.light.to;
     this.shade.dims(this.rise !== null ? 1 : mix(EARTHSHINE.his, 1, Math.min(1, light)));
-    const pulled = g.moving ? Math.sin(Math.PI * over(t, this.light.at, TURNS.pull)) : 0;
+    const pulled = this.outs !== null ? this.reaches(pulls) : g.moving ? TURNS.down * Math.sin(Math.PI * over(t, this.light.at, TURNS.pull)) : 0;
     if (pose === "idle" && this.rise === null) {
       const fist = at(FIST.idle);
-      const down = pulled * TURNS.down * up.h;
+      const down = pulled * up.h;
       this.man.y += down * 0.4;
       this.line(this.cord, fist.x, g.view.height * -0.02, fist.x, fist.y + down * 0.4, up.h);
     }
@@ -405,6 +440,13 @@ export class Lamp {
     // He blinks now and then.
     const shut = g.moving && g.clock % 3700 < 130 ? 0.15 : 1;
     for (const [p, k] of [[near, 1], [far, 0.8]] as const) this.eyes.ellipse(p.x, p.y + this.man.y - y, 1.25 * size * k, size * k * shut).fill({ color: INK.lime, alpha: seen });
+  }
+
+  /** Where his fist is with the cord as he puts the light out, by his height: up, down as it clicks, and back. */
+  private reaches(u: number): number {
+    const click = LAMP_OUT_MS.pulls / (LAMP_OUT_MS.pulls + LAMP_OUT_MS.goes);
+    const track: Track = [[0, 0], [0.55 * click, -OUT.up, "out"], [click, OUT.down, "in"], [1, 0, "out"]];
+    return u >= 1 ? 0 : valueAt(track, u);
   }
 
   /** The cord, pale over its own dark line. */

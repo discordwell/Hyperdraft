@@ -10,16 +10,19 @@ export const SOUNDS: unknown = null;
 
 const NAMED = /^(.*?)(?:-[0-9a-f]{8})?\.(\w+)$/;
 
+/** Where this script came from. A build's scripts lie among its files, and those need not lie at the page's own address, which so says nothing of where they are. */
+const HERE = import.meta.url;
+
 /** The address to ask for the file that public/ has at `path`. */
 export function fileAt(path: string): string {
   const hash = HASHES[path];
-  return hash === undefined ? path : hashed(path, hash);
+  return hash === undefined ? path : new URL(`../${hashed(path, hash)}`, HERE).href;
 }
 
 /** Whether there is a file to ask for at `path`: a build knows, a checkout has to ask. */
 export const carries = (path: string): boolean => HASHES[path] !== undefined || Object.keys(HASHES).length === 0;
 
-/** Where the build puts the file of `path`. */
+/** Where in the build's folder the file of `path` lies: beside the scripts. */
 export const hashed = (path: string, hash: string): string => `assets/${path.replace(/\.(\w+)$/, `-${hash}.$1`)}`;
 
 /** A file's name without its folder, its hash and its ending: "card.jab". */

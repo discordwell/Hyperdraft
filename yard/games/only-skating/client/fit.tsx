@@ -2,13 +2,19 @@
 // deck as a strip of small cards, those its words name lit in their kind's colour and counted, and for a part that goes by
 // something else of her run (her coin, her gods, how few cards she has, how big she lands), what it would do as she stands.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import type { CardFaceView, CardId } from "../../../packages/core/src/index.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import type { CardKey } from "../content/keys.ts";
+import type { PoolCard } from "../mechanics/line/cards.ts";
+import { POOL } from "../mechanics/line/cards.ts";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { fitOf } from "../mechanics/line/fit.ts";
+import { NEEDS } from "../mechanics/line/kinds-of.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
+import type { Owned } from "./her-board.tsx";
 import type { SkateObs } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
 
@@ -44,6 +50,14 @@ export function FitStrip(props: { readonly fit: Fit | null; readonly phone?: boo
       {fit.now !== null && <NowMark now={fit.now} phone={props.phone === true} />}
     </span>
   );
+}
+
+/** On a card offered that does something with some of hers alone (`NEEDS`): how many of her deck they are, on the wall under it; nothing for any other. */
+export function CardFit(props: { readonly face: CardFaceView; readonly deck: readonly Owned[]; readonly phone?: boolean; readonly style?: CSSProperties }): ReactNode {
+  const is = NEEDS[props.face.card as string as CardKey], row = (c: { readonly card: CardId }): PoolCard | undefined => (POOL as Readonly<Record<string, PoolCard>>)[c.card];
+  if (is === undefined) return null;
+  const lit = props.deck.filter((c) => ((p) => p !== undefined && is(p))(row(c))).length;
+  return <span data-card-fit={`${lit}/${props.deck.length}`} style={{ display: "inline-flex", padding: "2px 8px", borderRadius: 4, background: "var(--ink)", color: "var(--paper)", ...props.style }}><InDeck lit={lit} of={props.deck.length} phone={props.phone === true} /></span>;
 }
 
 /** How many cards of her deck it goes by. */

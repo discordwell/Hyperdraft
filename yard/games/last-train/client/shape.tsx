@@ -254,7 +254,7 @@ export type LtView = {
   readonly beside: number | null;
   /** He drops back along her whole train (`TrainEnemyEv` "comesBack") in the step being told now. */
   readonly drops?: true;
-  /** The foe with the moon behind it, and what a hit on it counts by the move it shows (moonlight.ts); null while it shows none. */
+  /** The foe with the moon behind it, and what a hit on it counts now (moonlight.ts); null while it shows no move. */
   readonly moon: { readonly foe: number; readonly kind: string; readonly light: number | null } | null;
 };
 

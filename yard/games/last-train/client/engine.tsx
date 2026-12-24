@@ -71,6 +71,7 @@ import { layPayload, layProblem, liftPayload, liftProblem, movePayload } from ".
 import { leverCost, parsePayload, payloadOf, whistleEnds, whistlePrice } from "../mechanics/train/payload.ts";
 import { BESIDE } from "../mechanics/train/foe-words/beside.ts";
 import { isCopied } from "../mechanics/train/foe-words/copies.ts";
+import { isOut } from "../mechanics/train/foe-words/moon.ts";
 import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedHolds, boltedOf } from "../mechanics/train/bolted.ts";
 import { fightFlatcars, trainCount } from "../mechanics/train/carriages.ts";
@@ -330,9 +331,11 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   // One that moves twice a turn makes the next of them this turn too, and that one stands over its head already.
   const later = showsOn(ctx).length === 0 ? es : quiet(g, cloneState(s.inner));
   if (later !== es) showsOver(ctxOf(later, trainIn(later)!));
-  const coming = o.screen.enemies.flatMap((e) => {
-    const moves = movesToCome(later, e.uid, asNow(ctx, String(e.enemy), e.uid as number)?.twice === true ? 1 : 0, ts.again?.[String(e.uid)] ?? 0);
-    return moves === null ? [] : [[String(e.uid), moves] as const];
+  const end = ahead("end");
+  const kinds = new Map(o.screen.enemies.map((e) => [e.uid, String(e.enemy)]));
+  const coming = movesToCome(later, (uid) => {
+    const falls = end?.foes[String(uid)]?.falls ?? null;
+    return { skip: asNow(ctx, kinds.get(uid)!, uid as number)?.twice === true ? 1 : 0, again: ts.again?.[String(uid)] ?? 0, ...(falls === null ? {} : { acts: falls === "before" ? 0 : 1 }) };
   });
   const fight: FightObs = {
     train,
@@ -340,7 +343,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     energy: o.screen.energy,
     highballCost: leverCost(ctx, "highball"),
     fewerCinders: holding(ctx, "fewerCinders", 0),
-    end: ahead("end"),
+    end,
     highball,
     wide,
     pulls: { highball: pullPrice(g, s.inner, ctx, "highball", highball), wide: pullPrice(g, s.inner, ctx, "wide", wide) },
@@ -349,7 +352,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), asNow(ctx, String(e.enemy), e.uid as number)])),
-    coming: Object.fromEntries(coming),
+    coming: Object.fromEntries([...coming].map(([uid, moves]) => [String(uid), moves])),
     ...(decoy === null ? {} : { decoy }),
     ...(third === null || third === 3 ? {} : { third }),
     ...(took.length === 0 ? {} : { took }),
@@ -687,7 +690,7 @@ function trainOn(s: GameState): Omit<LtView, "inner"> {
   if (ts === null || s.screen.screen !== "encounter") return { cars: {}, boarders: {}, lays: [], pan: 0, riding: NO_RIDING, thrown: null, burst: null, bets: [], beside: null, moon: null };
   const standing = new Set(s.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
   const boarders = Object.fromEntries(Object.entries(ts.boarders).filter(([, foe]) => standing.has(foe)));
-  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), pan: (s.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.pan ?? 0, riding: withCopies({ alight: ts.alight, cows: ts.cows, cab: ts.cab }, Object.fromEntries(Object.values(ts.cars).flatMap((card) => (isCopied(ts, card) ? [[String(card), 1]] : [])))), thrown: ts.thrown === undefined ? null : { foe: ts.thrown.foe, up: !ts.thrown.down }, burst: burstOn(s.screen.enc.enemies.map((e) => e.uid as number), ts.fight.notes), bets: betsOn(ctxOf(quiet(g, s), ts)).map(({ foe, nth, on, chips }) => ({ foe, nth, on, chips })), beside: ts.fight.notes[BESIDE] ?? null, moon: moonBy(s.screen.enc.enemies) };
+  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), pan: (s.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.pan ?? 0, riding: withCopies({ alight: ts.alight, cows: ts.cows, cab: ts.cab }, Object.fromEntries(Object.values(ts.cars).flatMap((card) => (isCopied(ts, card) ? [[String(card), 1]] : [])))), thrown: ts.thrown === undefined ? null : { foe: ts.thrown.foe, up: !ts.thrown.down }, burst: burstOn(s.screen.enc.enemies.map((e) => e.uid as number), ts.fight.notes), bets: betsOn(ctxOf(quiet(g, s), ts)).map(({ foe, nth, on, chips }) => ({ foe, nth, on, chips })), beside: ts.fight.notes[BESIDE] ?? null, moon: moonBy(s.screen.enc.enemies, (foe) => isOut(ts, foe)) };
 }
 
 function burstOn(foes: readonly number[], notes: Readonly<Record<string, number>>): LtView["burst"] {
@@ -811,10 +814,11 @@ function foldBets(v: LtView, e: GameEvent): LtView["bets"] {
   return v.bets.map((b) => (b.foe !== e.about?.foe ? b : { foe: b.foe, nth: b.nth + 1, on: e.ev === "newGame" ? "block" : b.on, chips: e.ev === "betMet" ? 2 * b.chips : 1 }));
 }
 
-/** The moon behind a foe: it comes with him, and goes on to its next light as he shows his next move. */
+/** The moon behind a foe: it comes with him, goes on to its next light as he shows his next move, and goes out as he puts it out. */
 function foldMoon(v: LtView, e: GameEvent): LtView["moon"] {
   if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
   if (e.e === "arrived") return v.moon ?? moonBy([{ uid: e.enemy, enemy: String(e.def) }]);
+  if (v.moon !== null && trainEvent(e) && e.ev === "lampOut") return { ...v.moon, light: 0 };
   return e.e === "intent" && v.moon !== null && (e.actor as number | null) === v.moon.foe ? { ...v.moon, light: moonOf(v.moon.kind, e.action as string) } : v.moon;
 }
 
