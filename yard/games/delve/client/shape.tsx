@@ -582,9 +582,9 @@ export type ForgePlace = { readonly uid: number; readonly tier: number };
 /**
  * The card the forge raised on this page: its uid, the tier it went to, and the places of the forge's row before it, which
  * every tile keeps while the page is open (views.tsx `forgeStands`); `opened`: how many the row opened with; `paid`: the ore
- * it took, null for a raise that takes none.
+ * it took, null for a raise that takes none; `on`: the kind of page it was raised on, the only one it is shown on.
  */
-export type Raised = { readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number; readonly paid: { readonly metal: number; readonly n: number } | null };
+export type Raised = { readonly on: string; readonly uid: number; readonly tier: number; readonly places: readonly ForgePlace[]; readonly opened: number; readonly paid: { readonly metal: number; readonly n: number } | null };
 /** The nights at the bunk that take a card: at the forge, or by the fire (content/map.ts `bunk`; mechanics/course/bunk.ts). */
 export type NightWork = "sit" | "burn";
 /** How a night at the bunk is spent. */

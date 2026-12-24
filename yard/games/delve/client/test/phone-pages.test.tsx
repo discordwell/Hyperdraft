@@ -56,7 +56,7 @@ import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, TOUCH_SAYS } from "../phone/words.tsx
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
-import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
+import { choiceLine, forgeOffers, forgeRaises, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
@@ -584,7 +584,7 @@ describe("the words for the hand that plays", () => {
 describe("the lane's new parts on a phone (delve-merge)", () => {
   // Regression (the page looked at by hand at 750 by 340, 2026-12-22): it said "Keld raised Mattock to bluesilver." and
   // drew no Mattock.
-  it("draws the card a night at the bunk went on, raised or burned, beside what became of it", () => {
+  it("draws the card a night at the bunk went on, raised or burned, and says what became of it where it is held", () => {
     for (const work of ["sit", "burn"] as const) {
       let pick: NightCard | undefined;
       const { markup, model } = onPhone(frame(FRAME.rest), { w: 750, h: 340 }, "touch", (store) => {
@@ -598,7 +598,8 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       expect(n, work).toBe(work === "burn" ? pick!.alike : undefined);
       expect(card.tier, work).toBe(pick!.card.tier + (work === "sit" ? 1 : 0));
       expect(tagsWith(done, { "data-card-zone": work === "sit" ? "sit" : "removed" }), work).toHaveLength(1);
-      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card, n));
+      expect(done, work).toContain(html(spentWords(work, card, n)));
+      expect(textOf(done), work).not.toContain(spentWords(work, card, n));
     }
   });
 
@@ -693,7 +694,7 @@ describe("what the second touch player left open (delve-merge)", () => {
   });
 
   // The forge offers every card (2026-12-22): a card that lifts the next one says in the same sheet how much more.
-  it("says what a raise gives a Cairn and a Swing Through in the sheet its hold opens", () => {
+  it("shows a Cairn and a Swing Through as a raise makes them in the sheet its hold opens, and says there what it costs", () => {
     const s = frame(FRAME.forgeAll);
     const deck = Object.fromEntries(Object.entries(s.inner.run.deck).map(([uid, c], i) => [uid, i < 2 ? { ...c, card: kindId(i === 0 ? "cairn" : "swing"), tier: 1 } : c]));
     const with2: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } };
@@ -702,7 +703,10 @@ describe("what the second touch player left open (delve-merge)", () => {
     for (const size of TWO)
       for (const r of raises) {
         const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
-        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "the next one 1 more" : "activates twice and gains a level");
+        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toBe(`${offerWords(r).title}${offerWords(r).line}`);
+        const made = markup.slice(markup.indexOf(`data-peek-of="${r.card.uid}"`)), said = textOf(made.slice(made.indexOf(">") + 1));
+        expect(/data-peek-tier="(\d+)"/.exec(made)![1], at(size)).toBe(String(r.to));
+        expect(said.slice(0, 200), at(size)).toMatch(r.card.name === "Cairn" ? /the next one 1 more/ : /gains a ?level/);
       }
   });
 
@@ -751,20 +755,20 @@ describe("what the second touch player left open (delve-merge)", () => {
 
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
   // what a raise takes here was missing. A save of before the pairs (2026-12-22) offers each card alone; the pairs'
-  // opening leaves out a forge that can raise nothing, as the desk's opening does.
-  it("draws the forge, its line of what a raise takes, under the opening's lines on every phone where the opening's cards come alone", () => {
+  // opening leaves out a forge that can raise nothing, as the desk's opening does; since 2026-12-23 both do.
+  it("draws the forge under the opening's lines on every phone where the opening's cards come alone and the ore pays for a raise, and none where it pays for none", () => {
     const paired = frame(FRAME.opening);
     const s = structuredClone(paired);
     const choice = s.inner.screen.screen === "reward" ? s.inner.screen.queue[0] : undefined;
     if (choice?.choice !== "card") throw new Error("the opening offers no cards");
     for (const offer of choice.options) delete (offer as { partner?: unknown }).partner;
-    const short = forgeShort(client.engine.observe(s));
-    expect(short).not.toBeNull();
+    const held: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 9 } } } } } };
+    const open = client.engine.observe(held);
+    expect(forgeOffers(open, open.legal).length).toBeGreaterThan(0);
     for (const size of PHONES) {
-      expect(tagsWith(onPhone(paired, size).markup, { "data-phone-forge": null }).length, `${at(size)}, pairs`).toBe(0);
-      const { markup } = onPhone(s, size);
+      for (const [what, none] of [["pairs", paired], ["cards alone", s]] as const) expect(tagsWith(onPhone(none, size).markup, { "data-phone-forge": null }).length, `${at(size)}, ${what}`).toBe(0);
+      const { markup } = onPhone(held, size);
       expect(tagsWith(markup, { "data-phone-forge": null }).length, at(size)).toBe(1);
-      expect(textOf(markup), at(size)).toContain(html(short!));
       const lines = boxOf(tagsWith(markup, { "data-opening-lines": null })[0]!);
       const forge = boxOf(tagsWith(markup, { "data-phone-forge": null })[0]!);
       expect(forge.y, at(size)).toBeGreaterThanOrEqual(lines.y + lines.h);

@@ -181,6 +181,9 @@ export const OVER_STONES: readonly (readonly [number, number])[] = ROLLERS.x.fla
   }),
 );
 
+/** How far down from there a card goes until the stones hide all of it, in shares of its height: its upper corner under the gap's foot. */
+export const UNDER_STONES = (IN_MOUTH.y+(IN_MOUTH.h*Math.cos(IN_MOUTH.leans*Math.PI/180)+IN_MOUTH.w*Math.sin(IN_MOUTH.leans*Math.PI/180))/2-ROLLERS.y)/IN_MOUTH.h;
+
 /** The card in the crusher's mouth, leaning, its foot down between the stones: its frame, its name, its picture and its words' lines. */
 function heldCard(r: Raster, z: number) {
   const { x, y, w, h, leans } = IN_MOUTH, a = leans*Math.PI/180, c = Math.cos(a), s = Math.sin(a);

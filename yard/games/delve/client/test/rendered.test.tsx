@@ -31,7 +31,7 @@ import { engine } from "../engine.tsx";
 import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf, fightLayout, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
 import { discardOf, drawPileOf } from "../deck.tsx";
-import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
+import { forgeOffers, forgeTiles, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
 import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
 import { PICK_KEYS } from "../hand.tsx";
@@ -47,6 +47,7 @@ import { glyphs } from "../glyphs.tsx";
 import { openingOf } from "../slice.tsx";
 import type { DelveState, Local, Model, Shape } from "../shape.tsx";
 import { CONTROL, FRAME, GUARD_LINE, HERO, KEY, VALUE, ZONE, composeTag, foeFigure, toldFigure } from "../shape.tsx";
+import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { firstFight as startFight } from "./first-fight.tsx";
 import type { FoePut } from "../../test/helpers/foe-fight.ts";
@@ -656,7 +657,7 @@ describe("words a newcomer has been shown", () => {
     // Once it is up, no next one is promised.
     expect(sleeperWords({ ...n, next: null })).toEqual({ title: "An empty hollow", line: "What slept here is up. No more noise wakes anything in this fight." });
     const forge = readFileSync(new URL("../views.tsx", import.meta.url), "utf8");
-    expect(forge).toContain("A raised card stays raised for the rest of the run.");
+    expect(forge).toContain("It stays raised for the rest of the run.");
     expect(forge).not.toContain("keeps its new words");
   });
 
@@ -761,10 +762,10 @@ describe("a fight's opening", () => {
     expect(store.obs()!.inner.run.act).toBe(2);
     const page = renderStore(store);
     expect(page).toContain('data-region="fight"');
-    const card = page.slice(page.indexOf("data-opening="), page.indexOf("data-opening=") + 600);
+    const card = page.slice(page.indexOf("data-opening="), page.indexOf("data-opening=") + 700);
     expect(page.indexOf("data-opening="), "the opening stands over the stage").toBeGreaterThanOrEqual(0);
     expect(card).toContain("Act two");
-    expect(card).toContain(html(PLACE_NAMES.salt));
+    expect(card.replaceAll("\n", " "), "in one line or two").toContain(html(PLACE_NAMES.salt));
     // The next step takes it away.
     expect(store.press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key)).toBeNull();
     store.settleNow();
@@ -1085,7 +1086,8 @@ describe("the forge", () => {
   // T7 r4 fixer, 2026-12-09 (looker-first-timer F8): once Drive Home was raised to bluesilver it was offered no more,
   // and nothing said that is as high as the Fell's forge goes.
   it("says how high it raises a card here", () => {
-    expect(forgeWords(engine.observe(frame("reward")).inner)).toContain("Here the forge raises a card as high as level 2.");
+    const o = engine.observe(frame("reward"));
+    expect(forgeWords(o, forgeTiles(o, o.legal))).toContain("as high as level 2 here");
     expect(render(frame("reward"))).toContain('data-region="forge"');
   });
 });
@@ -1185,6 +1187,21 @@ describe("a tooltip on every control and figure", () => {
     expect(at[0]).toContain(`or as soon as he is down to ${who!.low!.hp} health`);
     const alone = render(frame("tor"));
     expect([alone.includes("data-hp-cut="), alone.includes("data-at-notch=")]).toEqual([false, false]);
+  });
+  // Regression (a run filmed, 2026-12-23): his figure stood over the empty hill for a second while the boss rose, and the bar came after it.
+  it("keeps his figure from the page until the boss stands there, as the boss's plate", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }), s = frame(FRAME.fightWaits), kind = engine.observe(s).turn!.noise!.told[0]!.kind;
+    store.loadFixture(s);
+    const b = boxFor({ w: 1440, h: 900 });
+    if (!b.ok) throw new Error("no box");
+    const shown = (there: readonly string[]) => {
+      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PresenceContext.Provider, { value: new Set(there) as never }, createElement(Page, { box: b.box }))));
+      const [notch] = tagsWith(page, { "data-at-notch": kind }), of = /data-goes-with="([^"]+)"/.exec(notch!)![1]!, [plate] = tagsWith(page, { "data-plate-of": of });
+      return { of, unseen: [notch!, plate!].map((t) => /opacity:0/.test(t)) };
+    };
+    const { of, unseen } = shown([HERO]);
+    expect(unseen).toEqual([true, true]);
+    expect(shown([HERO, of]).unseen).toEqual([false, false]);
   });
 });
 
@@ -1682,7 +1699,7 @@ describe("the page after a fight won", () => {
     expect(tagsWith(page, { "data-slab": "" })).toHaveLength(3);
     expect(tagsWith(page, { "data-way-on": "" })).toHaveLength(1);
     expect(page).not.toMatch(/<h[1-6]|Take a card\.|You won the fight|Raise a card with/);
-    expect(page).not.toContain("data-forge-short");
+    expect(page).not.toContain("data-forge-head");
     const s = frame("reward");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
@@ -1690,7 +1707,7 @@ describe("the page after a fight won", () => {
     expect(p).not.toContain('data-region="forge"');
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
-    expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(tagsWith(p2, { "data-forge-price": "2:3" })).toHaveLength(1);
     // The ore held is her belt's (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
     expect(p2).not.toMatch(/You have (?!\d+ of \d+ health)/);
   });
@@ -1710,7 +1727,8 @@ describe("the page after a fight won", () => {
     expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
-    expect(textOf(page)).not.toContain(html(FORGE_LINE));
+    expect(page).not.toContain("data-forge-head");
+    expect(textOf(page)).not.toContain("Raise a card");
   });
 });
 

@@ -56,7 +56,7 @@ import { CardPane } from "./deck.tsx";
 import { STRIP, Strip, eachOnce, useListed } from "./listed.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
-import { CRUSHER, IN_MOUTH, OVER_STONES, type CartAt } from "./skin/stall.ts";
+import { CRUSHER, IN_MOUTH, OVER_STONES, UNDER_STONES, type CartAt } from "./skin/stall.ts";
 import { RoadsideStall } from "./skin/theatre.tsx";
 import { UnderCart } from "./stall-life.tsx";
 import { faceOf, playedGame } from "./table.tsx";
@@ -532,7 +532,11 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   );
 }
 
-/** The card the crusher just took, leaning down between its stones as the picture's own does. */
+/**
+ * The card the crusher just took: it goes in leaning, as the picture's own does (stall-moves.tsx `Crushing`), and rests under
+ * its stones, unseen. Regression (a run filmed, 2026-12-23): it stood whole between the turned stones over its own scraps
+ * until she left.
+ */
 function Crushed(props: { readonly card: CardView; readonly o: Observation; readonly in: Size }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
@@ -541,7 +545,7 @@ function Crushed(props: { readonly card: CardView; readonly o: Observation; read
   const at = { x: (props.in.w * IN_MOUTH.x) / CRUSHER.w, y: props.in.h * (1 - IN_MOUTH.y / CRUSHER.h) };
   return (
     <span aria-hidden="true" style={{ position: "absolute", inset: 0, clipPath: OVER }}>
-      <span data-removed={String(c.uid)} style={{ position: "absolute", left: at.x - size.w / 2, top: at.y - size.h / 2, width: size.w, height: size.h, transform: `rotate(${IN_MOUTH.leans}deg)` }}>
+      <span data-removed={String(c.uid)} style={{ position: "absolute", left: at.x - size.w / 2, top: at.y - size.h / 2, width: size.w, height: size.h, translate: `0 ${100 * UNDER_STONES}%`, transform: `rotate(${IN_MOUTH.leans}deg)` }}>
         <SmallCard layout={SMALL_LAYOUT} size={size}>
           <Card face={f.face} w={SMALL_LAYOUT.w} h={SMALL_LAYOUT.h} zone="removed" kindWord={false} short="sentences" />
         </SmallCard>

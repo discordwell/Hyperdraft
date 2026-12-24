@@ -45,7 +45,7 @@ import { brokenAt } from "./skin/tor.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
-import { dugBeats, dugBy } from "./place-times.ts";
+import { COSTS, choseAt, dugBeats, dugBy } from "./place-times.ts";
 import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { oreBeats } from "./ore-flies.tsx";
@@ -624,6 +624,15 @@ function hitBeat(e: Of<"hit">, rear: number): Beat {
   return lands(whoOf(e.target), e.amount, e.amount - (e.taken ?? 0) - e.absorbed, e.absorbed);
 }
 
+/**
+ * What a choice at an event takes of her health is heard, as it is seen (numbers.tsx `Wound`, bar.tsx `Health`). Regression (a
+ * run filmed, 2026-12-23): the anvil's 6 health went off the bar with no sound and nothing on her.
+ */
+function paysHealth(e: Of<"hp">, at: At): readonly Beat[] {
+  if (!losesHealth(e) || !choseAt(at.before?.event, at.obs?.event)) return [];
+  const dug = at.level === "off" ? null : dugBy(at.before?.event, at.obs?.event);
+  return [{ beat: "sound", sound: "hit.wren", ...(dug === null ? {} : { after: COSTS[dug] }) }];
+}
 const losesHealth = (e: DelveEvent): e is Of<"hp"> => e.e === "hp" && e.unit.unit === "player" && e.delta < 0;
 /** Whether the step of a cue loses the run. */
 const isLost = (at: At): boolean => {
@@ -952,7 +961,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
-      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : [...(e.cause === "damage" ? pastNotch(e, -e.delta, at) : []), ...wrenFalls(cue, at)];
+      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : isBite(e) ? bitten(cue, at) : [...(e.cause === "damage" ? pastNotch(e, -e.delta, at) : []), ...wrenFalls(cue, at), ...paysHealth(e, at)];
     case "triggered":
       return e.by.src === "relic" && !("level" in at && at.level === "off") ? giftBeats(e.by.relic, placeOf(cue)) : [];
     case "shuffled": {

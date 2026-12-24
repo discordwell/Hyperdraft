@@ -6,6 +6,7 @@ import type { Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { eventThings, knownEvent } from "./cards.ts";
 import { onGrid, tallOf } from "./cast.ts";
+import { APART, remains } from "./tor.ts";
 import { Raster, noise } from "./voxels.ts";
 
 /** Each act's place, and its ground's three beds of rock from the top down. */
@@ -119,9 +120,9 @@ export function foes(r: Raster, s: Seat, o: { readonly stop: Stop; readonly fell
   const last = lie.length - 1, spot = (i: number): number => (last === 0 ? (o.stood.length > 0 ? 0.05 : seated ? 1 : 0.5) : seated && i < last ? (0.2 * i) / last : i / last);
   const room = seated ? wide * 0.31 : lie.length === 1 ? wide * 0.9 : (wide / lie.length) * 1.3;
   lie.forEach((key, i) => {
-    const cells = cellsOf(key, s, boss), lies = `${key}+${LIES}`;
-    let pic = onGrid(lies, "defeat", cells);
-    if (pic.w > room) pic = onGrid(lies, "defeat", Math.max(8, Math.floor((cells * room) / pic.w)));
+    const cells = cellsOf(key, s, boss), lying = (tall: number) => (key === APART ? remains(String(tall / tallOf(key))) : onGrid(`${key}+${LIES}`, "defeat", tall));
+    let pic = lying(cells);
+    if (pic.w > room) pic = lying(Math.max(8, Math.floor((cells * room) / pic.w)));
     stamp(r, pic, left + (wide - pic.w) * spot(i), s.y + 1 + (lie.length > 3 ? (1 - (i % 2)) * 4 : 0), darker(1));
   });
   // The one who felled her in front, in the middle; the others behind, at the sides.

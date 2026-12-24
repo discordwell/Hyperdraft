@@ -10,6 +10,7 @@ import { blowsOf, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BLOW, STILL, fallsBy } from "./foes.ts";
 import { poseAt } from "./motions.ts";
 import { shadow, surface } from "./paint.ts";
+import { APART, BY_HER, lastOfIt, remains } from "./tor.ts";
 import { Raster, cached, noise } from "./voxels.ts";
 
 /** A place in the room, in its cells from its left and its top. */
@@ -50,14 +51,14 @@ const rocks = cached(6, key => {
       fill(side ? b.x+b.w+1 : b.x-4, y, 3, 2+s%3, tone(stone, s%3 ? 3 : 5));
     }
   }
-  under(r, deep, g.strata[1]![0], pale);
+  under(r, deep, g.under, pale);
   root(fill, Math.round(w*.87), deep-47);
   arch(fill, way, pale);
   if (pit !== null) hollow(fill, pit, g.lip, stone, pale);
   return r;
 });
 
-/** The ground below her, course under course and darker as it goes down (2026-12-23, asked for: "so the page ends in the rock and not in a colour"). */
+/** The ground below her, course under course and darker as it goes down (2026-12-23, asked for: "so the page ends in the rock and not in a colour"). It is the rock the hand lay before in the fight (frame/draw.ts `under`), so the ground keeps its colour as the page turns. */
 function under(r: Raster, from: number, ink: string, pale: string) {
   const put = (x: number, y: number, w: number, h: number, of: string) => r.fill(x, r.h-y-h, w, h, of);
   for (let j = 0; from+j*B < r.h; j++) for (let i = -1; i*B < r.w; i++) {
@@ -123,6 +124,7 @@ const SUNK = 2;
 export type Lies = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number };
 const bodies = cached(8, key => {
   const [art, tall] = JSON.parse(key) as [string, number], k = Math.max(1, Math.round(tall))/tallOf(art);
+  if (plain(art) === APART) return remains(String(k));
   const s = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k);
   return s.raster;
 });
@@ -137,8 +139,12 @@ export function liesAcross(art: string, tall: number): { readonly w: number; rea
   });
   return { w: Math.ceil(2*half), h: h-top-SUNK };
 }
-export function drawLies(stamp: Stamp, { art, x, y, tall }: Lies) {
+/** `her`: where Wren stood as it fell, and the floor there. */
+export function drawLies(stamp: Stamp, { art, x, y, tall }: Lies, her: { readonly x: number; readonly y: number }) {
   const body = surface(bodies(JSON.stringify([art, tall])), -1), floor = shadow(String(Math.round(tall*figureAspect(art)*.8)));
-  stamp(floor, Math.round(x-floor.width/2), Math.round(y-floor.height*.7), floor.width, floor.height, .54);
+  if (plain(art) === APART) {
+    const small = surface(lastOfIt(String(Math.max(1, Math.round(tall))/tallOf(art))));
+    stamp(small, Math.round(her.x+tall*BY_HER-small.width/2), Math.round(her.y+tall*.05-small.height), small.width, small.height);
+  } else stamp(floor, Math.round(x-floor.width/2), Math.round(y-floor.height*.7), floor.width, floor.height, .54);
   stamp(body, Math.round(x-body.width/2), Math.round(y-body.height+SUNK), body.width, body.height);
 }
