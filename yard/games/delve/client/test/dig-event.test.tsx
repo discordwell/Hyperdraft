@@ -78,6 +78,14 @@ describe("the page of an event that is dug", () => {
     for (const [form, size] of FORMS) expect(page(atDigs("seam", 1, 1)[0]!, form, size)).toContain('aria-label="A Lampstone. It goes into your deck. Dig to the block beside it first."');
   });
 
+  // Regression (2026-12-24): both stood over her plate, lay under it, and pushed the way out off the page.
+  it("on a phone, who she woke and what she found stand in the row under her plate", () => {
+    const first = atDigs("table", 3, 1)[0]!, dish = digPage(first)!.blocks.find((b) => b.is === "dish")!;
+    const markup = page(digStep(first, dish.swing!.payload).state, ...FORMS[1]), row = markup.indexOf("data-dig-row");
+    expect(row).toBeGreaterThan(-1);
+    for (const it of ["data-next-wait", "data-dig-got"]) expect(markup.indexOf(it), it).toBeGreaterThan(row);
+  });
+
   it.each(FORMS)("on a %s, who she woke stands by each fight that may be next on the map", (form, size) => {
     let s = atDigs("table", 3, 1)[0]!;
     expect(page(s, form, size)).not.toContain("data-next-wait");

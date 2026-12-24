@@ -30,13 +30,13 @@ import { NARROW, WIDE, WIDEST, boxFor } from "../../../../packages/shell/src/lay
 import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { SIGNS, cardHigh, laidIn, onBlock, smallCard } from "../choice-signs.tsx";
 import { engine } from "../engine.tsx";
-import { besideHer, onMap } from "../frame/herself.tsx";
+import { besideHer, hersIn, onMap } from "../frame/herself.tsx";
 import { spotsOn } from "../places.tsx";
 import { cardFaceAt } from "../wiki.tsx";
 import { eventAt } from "./event-at.ts";
 import { EVENTS } from "../../content/events.ts";
 import { atDigs, digPage, digStep } from "../../test/helpers/dig-site.ts";
-import { digLayout, pressRect, signsRoom } from "../dig.tsx";
+import { digLayout, phoneSlab, pressRect, signsRoom } from "../dig.tsx";
 import { DRAWER_TAB, MAP_STOP, besideOffer, PAIRS_LINES_H, SHELF_CUT, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { PAST, STONE, phoneRoom } from "../frame/room.ts";
@@ -520,6 +520,20 @@ describe("the signs on a block of a site that is dug (dig.tsx)", () => {
         if (near.length === 0) break;
         s = digStep(s, v.blocks[near.at(-1)!]!.swing!.payload).state;
       }
+  });
+
+  // Regression (2026-12-24): with a Lampstone found and one gone on to the next fight, both lay under her plate at 667 by 331, and the way out was off the page.
+  it("leave her plate, what was found and the way out each its own place on the slab, at every size", () => {
+    for (const s of SIZES) {
+      const b = boxFor(s, "phone"), l = b.ok ? digLayout(b.box.size, true, { w: 5, h: 4 }, true) : null;
+      if (!b.ok || l === null) continue;
+      const { plate } = hersIn(b.box), { over, row, out, foot, noise } = phoneSlab(l, plate), down = [over, plate, row, out];
+      for (const [i, r] of down.entries()) {
+        expect(r.y, `${at(s)}: ${i}`).toBeGreaterThanOrEqual(i === 0 ? 0 : down[i - 1]!.y + down[i - 1]!.h);
+        expect(r.x + r.w, `${at(s)}: ${i}`).toBeLessThanOrEqual(l.slab.x + l.slab.w);
+      }
+      expect([out.y + out.h <= foot, foot <= l.room.h, out.h >= TAP, noise >= 48], at(s)).toEqual([true, true, true, true]);
+    }
   });
 });
 
