@@ -34,7 +34,7 @@ export type HitGlyph = (flags: readonly string[], foe?: EnemyId) => string | nul
 export type Chip = {
   readonly part: ChipPart;
   readonly family: ChipFamily;
-  /** The number, "×2" hits included ("7×2"), "X" for a number the fight works out, or "" for none. */
+  /** The number, "2×" before it for two hits as over a foe's head ("2×7"), "X" for a number the fight works out, or "" for none. */
   readonly n: string;
   /** Who arrives or what card, for the chip's label. */
   readonly note: string;
@@ -68,7 +68,7 @@ function chipsOf(content: Content, effect: Effect, how: HowDone | null, mech: Me
         if (op.op === "damage" && op.target.sel !== "player") break;
         const times = typeof op.times === "number" ? op.times : null;
         const own = op.op === "attack" ? (hitGlyph?.(op.flags ?? [], foe) ?? null) : null;
-        out.push({ part: own === null ? { part: "hit", how } : { part: "mech", glyph: own }, family: "harm", n: `${num(op.amount)}${times === null ? "×X" : times > 1 ? `×${times}` : ""}`, note: "" });
+        out.push({ part: own === null ? { part: "hit", how } : { part: "mech", glyph: own }, family: "harm", n: `${times === null ? "X×" : times > 1 ? `${times}×` : ""}${num(op.amount)}`, note: "" });
         break;
       }
       case "gainBlock":
