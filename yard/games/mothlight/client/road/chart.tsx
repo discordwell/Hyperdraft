@@ -286,8 +286,8 @@ function Names(props: { readonly act: number; readonly k: number }) {
 function Key({ map }: { readonly map: MapView }) {
   const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
   return (
-    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
-      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={26} /><span style={{ color: "var(--pale)" }}>{map.kinds[kind]}</span></span>)}
+    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 40, display: "flex", gap: 24, fontSize: 18, color: "var(--paper)", textShadow: shadowText }}>
+      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={28} /><span style={{ color: "var(--paper)" }}>{map.kinds[kind]}</span></span>)}
     </div>
   );
 }
