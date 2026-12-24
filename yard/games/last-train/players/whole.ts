@@ -45,11 +45,13 @@ type Offer = { readonly offered: readonly string[]; readonly taken: string | nul
 type Choice = { readonly act: number; readonly ways: readonly { readonly payload: string; readonly worth: number }[]; readonly took: string };
 /** An act's money: what came in and went out, what was left as the act ended or the run did, and what she paid for at its shops. */
 type Purse = { readonly act: number; readonly earned: number; readonly spent: number; readonly left: number; readonly cards: number; readonly fittings: number; readonly removed: number; readonly sold: number };
+/** A shop as the train stops there: her money, and what each of its fittings costs. */
+type Shop = { readonly act: number; readonly money: number; readonly fittings: readonly number[] };
 /** What an act of hers at a shop is counted as. */
 const PAID_FOR: Readonly<Partial<Record<Action["t"], "cards" | "fittings" | "removed">>> = { buyCard: "cards", buyRelic: "fittings", removeCard: "removed" };
 type Row = {
   readonly n: number; readonly tuning: string; readonly won: boolean; readonly act: number; readonly day: number; readonly fights: readonly Fight[]; readonly offers: readonly Offer[];
-  readonly choices: readonly Choice[]; readonly earned: number; readonly spent: number; readonly left: number; readonly purse: readonly Purse[]; readonly fittings: readonly string[]; readonly riders: readonly string[]; readonly cars: number;
+  readonly choices: readonly Choice[]; readonly earned: number; readonly spent: number; readonly left: number; readonly purse: readonly Purse[]; readonly shops: readonly Shop[]; readonly fittings: readonly string[]; readonly riders: readonly string[]; readonly cars: number;
 };
 
 const { values: o } = parseArgs({
@@ -109,6 +111,7 @@ function playNth(game: Game, n: number): Row {
   const offers: Offer[] = [];
   const choices: Choice[] = [];
   const purse: { -readonly [K in keyof Purse]: number }[] = [];
+  const shops: Shop[] = [];
   for (let i = 0; i < 20_000 && s.screen.screen !== "over"; i++) {
     if (o.keep !== undefined && s.run.act !== act && (s.run.act > 1 || s.run.day >= MIDDLE) && s.screen.screen !== "encounter") {
       act = s.run.act;
@@ -136,6 +139,7 @@ function playNth(game: Game, n: number): Row {
       }
       const r = step(game, s, action);
       if (!r.ok) throw new Error(`${key} was refused`);
+      if (r.state.screen.screen === "fence" && s.screen.screen !== "fence") shops.push({ act: r.state.run.act, money: r.state.run.gold, fittings: r.state.screen.stock.relics.map((x) => x.price) });
       const what = PAID_FOR[action.t] ?? (action.t === "mech" && action.payload.startsWith("road:sell/") ? "sold" : undefined);
       if (what !== undefined) kept[what] += 1;
       if (o.keep !== undefined && r.state.screen.screen === "encounter" && caseDef(game.content, r.state.screen.enc.caseId).tier === "boss") writeFileSync(openingOf(o.keep, `${s.run.act}b`, n), JSON.stringify(s));
@@ -148,7 +152,7 @@ function playNth(game: Game, n: number): Row {
   }
   const train = trainRunOf(s.run);
   const all = (k: "earned" | "spent"): number => purse.reduce((n, p) => n + p[k], 0);
-  return { n, tuning: o.tuning, won: s.screen.screen === "over" && s.screen.result === "won", act: s.run.act, day: s.run.day, fights, offers, choices, earned: all("earned"), spent: all("spent"), left: s.run.gold, purse, fittings: s.run.relics as readonly string[], riders: train?.riders ?? [], cars: train?.flatcars ?? 0 };
+  return { n, tuning: o.tuning, won: s.screen.screen === "over" && s.screen.result === "won", act: s.run.act, day: s.run.day, fights, offers, choices, earned: all("earned"), spent: all("spent"), left: s.run.gold, purse, shops, fittings: s.run.relics as readonly string[], riders: train?.riders ?? [], cars: train?.flatcars ?? 0 };
 }
 
 const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -186,6 +190,8 @@ function print(rows: readonly Row[]): void {
     const ps = rows.flatMap((r) => (r.purse ?? []).filter((p) => p.act === act));
     const of = (k: Exclude<keyof Purse, "act">): string => mean(ps.map((p) => p[k])).toFixed(1);
     if (ps.length > 0) console.log(`  act ${act}, ${ps.length} runs: earned ${of("earned")}, spent ${of("spent")}, left ${of("left")}; bought ${of("cards")} cards and ${of("fittings")} fittings, removed ${of("removed")}, sold ${of("sold")}`);
+    const shops = rows.flatMap((r) => (r.shops ?? []).filter((x) => x.act === act));
+    if (shops.length > 0) console.log(`    ${shops.length} shops, ${mean(shops.map((x) => x.money)).toFixed(1)} money as she stops there; a fitting she can pay in ${shops.filter((x) => x.fittings.some((p) => p <= x.money)).length}`);
   }
   const early = rows.map((r) => ({ r, hard: r.fights.filter((f) => f.act === 1 && f.tier === "elite").length }));
   console.log(`hard fights met in act 1, and the runs won: ${[0, 1, 2, 3].map((k) => { const xs = early.filter((e) => (k === 3 ? e.hard >= 3 : e.hard === k)); return `${k}: ${xs.filter((e) => e.r.won).length}/${xs.length}`; }).join(", ")}`);

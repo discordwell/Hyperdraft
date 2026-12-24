@@ -155,7 +155,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // The engine shed: a gabled shed with its arched door.
   shed: { svg: line("M3 11l9-7 9 7M5 9.5V21h14V9.5M9 21v-5a3 3 0 0 1 6 0v5"), title: "Engine shed" },
   // The Cash Cow's shop: a cowbell, the till's own.
-  shop: { svg: `${fill("M8 6h8l2.5 12H5.5Z")}${line("M10 6V3.5h4V6", 1.8)}${dot(12, 20, 1.8)}`, title: "Cash Cow" },
+  shop: { svg: `${fill("M8 6h8l2.5 12H5.5Z")}${line("M10 6V3.5h4V6", 1.8)}${dot(12, 20, 1.8)}`, title: "Shop" },
   // Roll on: a semaphore arm raised, the way clear.
   on: { svg: `${line("M6 22V3M3 22h6")}${fill("M7 6.5l12-4v3.6l-12 4Z")}`, title: "Roll on" },
   // A Berth: a bunk in the sleeping car.
