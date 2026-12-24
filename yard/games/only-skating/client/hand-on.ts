@@ -13,6 +13,7 @@ import type { startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { readByFinger } from "../../../packages/shell/src/ui/hand/finger.ts";
 import type { HandRow, HandRules } from "./hand-row.ts";
+import { onlyLies } from "./pointed.ts";
 import { handRowOf, inPlace, madeWay, madeWayPast, onAt, rowAfter, rowLeft, seenAt, seenOn } from "./hand-row.ts";
 
 /** On the element a card stands in, its uid: what a press by a finger is on. */
@@ -153,7 +154,7 @@ export function useHandOn() {
 
   const moved = (e: PointerEvent): void => {
     const now = shown.current, row = laid.current, had = rests.current;
-    if (e.pointerType === "touch" || now === null || row === null || zone.current === null) return;
+    if (e.pointerType === "touch" || onlyLies(e) || now === null || row === null || zone.current === null) return;
     finger.current = { last: false, down: false };
     const x = along(zone.current, e.clientX), up = now.at < 0 ? undefined : row.uids[now.at];
     const place = row.uids[onAt(row, x)] ?? null, seen = now.row.uids[seenAt(now, x)] ?? null;

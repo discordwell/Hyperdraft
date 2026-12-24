@@ -210,7 +210,7 @@ async function waysOut(at: At, top: Open): Promise<{ readonly said: string; read
   const { page } = at, desk = at.by.kind === "desk";
   const key = (k: string) => ({ said: k, go: () => page.keyboard.press(k) });
   const on = async (sel: string, said: string) => (await seenAll(page, sel)).slice(0, 1).map((p) => ({ said, go: () => press(at, p) }));
-  if (top.wiki) return [...(desk ? [key("Escape"), key("w")] : []), ...(await on("[data-wk-shut], [data-wiki-close]", "its close mark")), ...(await on("[data-wiki-ground], [data-wiki-scrim]", "a press beside it")), ...(await on('[data-region="corner"] [data-control="rules"][aria-expanded="true"]', "its own sign"))];
+  if (top.wiki) return [...(desk ? [key("Escape")] : []), ...(await on("[data-wk-shut], [data-wiki-close]", "its close mark")), ...(await on("[data-wiki-ground], [data-wiki-scrim]", "a press beside it")), ...(await on('[data-region="corner"] [data-control="rules"][aria-expanded="true"]', "its own sign"))];
   if (top.way) return [...(desk ? [key("Escape")] : []), ...(await on("[data-way-beside]", "a press beside it"))];
   if (top.over?.startsWith("drawer:") === true) return [...(desk ? [key("Escape")] : []), ...(await on('[data-control="drawer-close"]', "its close mark")), ...(await on("[data-drawer-beside]", "a press beside it")), ...(await on('[data-region="corner"] [aria-expanded="true"]', "its own sign"))];
   return [];
@@ -671,6 +671,7 @@ export class Fidgets {
     let fault: string | null = null, looks: string[] = [];
     try {
       await f.go(at, o);
+      await away(at);
       await still(page);
       // A page loaded again counts from nothing; one taken back has moved, and the run is held to it.
       if (f.id !== "undo" && f.id !== "reload" && (await revision(page)) !== rev) fault = `the run moved ${(await revision(page)) - rev} steps, and no move was made`;
@@ -816,8 +817,8 @@ export function moreIn(a: readonly string[], b: readonly string[]): string[] {
 
 /**
  * A press ended a turn or led to another page, and the mouse stays where it pressed: whatever has come to lie there now was
- * pointed at by nobody. The page as it stands, and as it stands once the mouse is off it: whatever is otherwise in the two,
- * in words. Leaves the mouse off everything.
+ * pointed at by nobody. The page as it stands, and as it stands once the mouse is off it: whatever is otherwise in the two
+ * and comes of the mouse, in words. Leaves the mouse off everything.
  */
 export async function leftThere(at: Hands): Promise<Pick<Told, "looks" | "before">> {
   type Read = { readonly things: Thing[]; readonly words: string[]; readonly open: Open };
@@ -835,15 +836,22 @@ export async function leftThere(at: Hands): Promise<Pick<Told, "looks" | "before
     }
     return last;
   };
+  const lies = await at.page.evaluate(() => (window as unknown as Win).__pressedAt ?? null);
   const rests = await settled(), before = await at.page.screenshot({ type: "jpeg", quality: 60 }).catch(() => null);
   await away(at);
   const off = await settled();
+  if (alike(rests, off) && openWords(rests.open) === openWords(off.open)) return { looks: [], before };
+  // What only passed meanwhile (a part's own sign as the fight begins) is not there again once the mouse is back.
+  if (lies !== null) await at.page.mouse.move(lies.x, lies.y, { steps: 2 });
+  const back = lies === null ? rests : await settled();
+  await away(at);
   const said = (xs: readonly string[]): string => xs.slice(0, 5).map((x) => `"${x.slice(0, 40)}"`).join(", ");
-  const only = moreIn(rests.words, off.words), gone = moreIn(off.words, rests.words);
+  const both = (a: readonly string[], b: readonly string[]): string[] => a.filter((x) => b.includes(x));
+  const only = both(moreIn(rests.words, off.words), moreIn(back.words, off.words)), gone = both(moreIn(off.words, rests.words), moreIn(off.words, back.words));
   const looks = [
     ...(openWords(rests.open) === openWords(off.open) ? [] : [`${openWords(rests.open)} lay open, and with the mouse off it ${openWords(off.open)}`]),
     ...(only.length + gone.length === 0 ? [] : [`the page said ${said(only) || "less"}, and with the mouse off it ${said(gone) || "no such thing"}`]),
-    ...standsOtherwise(rests.things, off.things).slice(0, 6),
+    ...both(standsOtherwise(rests.things, off.things), standsOtherwise(back.things, off.things)).slice(0, 6),
   ];
   return { looks, before };
 }

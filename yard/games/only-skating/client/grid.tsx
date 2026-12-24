@@ -51,6 +51,7 @@ import type { GlyphName, Kind, Model, PartyId, Shape, SpotShape } from "./shape.
 import { pageObs, partyOfMark } from "./shape.tsx";
 import { cornerSizes, underCorner } from "./margins.ts";
 import { Ride } from "./ride.tsx";
+import { WENT_THERE } from "./pointed.ts";
 import { payMark, thingGlyph } from "./place-marks.ts";
 import { PayMark } from "./spot-board.tsx";
 import { PlaceFace, signMeans } from "./spot-sign.tsx";
@@ -547,7 +548,7 @@ export function ZineMap(props: ZineMapProps) {
 }
 
 /** A stop pointed at: a finger that has gone up again points at nothing (pointed.ts). */
-const UP = (how: string): string => `[data-region="map"] [data-far]${how} img { filter: none } [data-region="map"] :is(button, [data-stop-been="taken"])[data-stop]${how} { translate: 0 -6px }`;
+const UP = (how: string, where = ""): string => `${where}[data-region="map"] [data-far]${how} img { filter: none } ${where}[data-region="map"] :is(button, [data-stop-been="taken"])[data-stop]${how} { translate: 0 -6px }`;
 
 /**
  * Whoever stands at a stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of
@@ -556,7 +557,7 @@ const UP = (how: string): string => `[data-region="map"] [data-far]${how} img { 
  */
 const QUIET = `[data-region="map"] [data-far] img { filter: saturate(.5) brightness(.85) } [data-form="phone"] [data-region="map"] [data-far] img { filter: saturate(.7) brightness(.95) }
 [data-region="map"] [data-stop] { transition: translate .12s ease-out }
-${UP(":is(:active, :focus-visible)")} @media (hover: hover) { ${UP(":hover")} }
+${UP(":is(:active, :focus-visible)")} @media (hover: hover) { ${UP(":hover", `${WENT_THERE} `)} }
 [data-region="map"] [data-stop-been="passed"] img { filter: grayscale(1) contrast(1.1) !important; opacity: .3 !important } [data-region="map"] [data-below][data-stop-been="passed"] img { opacity: .45 !important }`;
 
 type Road = "walked" | "cased" | "open" | "ahead" | "down" | "behind";

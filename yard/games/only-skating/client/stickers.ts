@@ -13,6 +13,7 @@ import type { CSSProperties } from "react";
 import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { STICKER } from "./skin/inks.ts";
+import { WENT_THERE } from "./pointed.ts";
 
 /** A point of an outline's top: `x` along it from 0 to 1, `y` down from it in shares of the sticker's width. */
 type Point = readonly [x: number, y: number];
@@ -196,8 +197,8 @@ ${CARD} [data-card-marks] [data-glyph="health"] path { fill: var(--game-verdigri
 ${KINDS.map((k, i) => `${CARD} [data-card-marks] [data-glyph="otherkind"] path:nth-of-type(${i + 1}) { stroke: ${STICKER.ink[k]}; }`).join("\n")}
 /* No card is read at under 16 px (lead, 2026-12-23): one whose words had to go lower grows under the pointer. */
 @media (hover: hover) {
-  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover { z-index: 4; }
-  [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover > button { scale: 1.2; transform-origin: 50% 100%; transition: scale var(--grab) ease-out, translate var(--grab) ease-out; }
+  ${WENT_THERE} [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover { z-index: 4; }
+  ${WENT_THERE} [data-hand]:not([data-dragged]) [data-hand-card]:has([data-small-words]):not([data-up]):hover > button { scale: 1.2; transform-origin: 50% 100%; transition: scale var(--grab) ease-out, translate var(--grab) ease-out; }
 }
 /* Held, or looked at in a fan, it straightens. */
 [data-fan]:is(:hover, :focus-visible) .card, .card[data-selected="true"], [data-peek] .card { rotate: 0deg; }
