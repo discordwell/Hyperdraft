@@ -2,9 +2,9 @@ import * as THREE from "three";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import { light } from "../../../../packages/shell/src/cinema/scene.tsx";
 import { composed } from "./compose-away.ts";
-import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, pool, sides, slate, steel, teal, white } from "./kit.ts";
+import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, pool, shut, sides, slate, steel, teal, white } from "./kit.ts";
 import { buildProp, type PropName } from "./props.ts";
-import { pictureQueue, type Pictures } from "./queue.ts";
+import { idleMoment, pictureQueue, type Pictures } from "./queue.ts";
 import { CAGE_THINGS } from "./chain_things.ts";
 
 // Each trophy as the object it is named for, built from the shapes the cast and his props are (kit.ts), and its picture
@@ -439,6 +439,9 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
     image.src = url;
     await image.decode();
     return { url, image };
+  }, idleMoment, () => {
+    if (studio !== null) shut(studio.renderer);
+    studio = null;
   });
   const none = (relic: string): boolean => unavailable() || rowOf(relic) === undefined;
   return {
