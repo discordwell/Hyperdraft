@@ -366,7 +366,7 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
   // whose sand is on her as his blow lands: heavier the deeper she is.
   "a3-deep": {
     "": (n) => (n === 0 ? { sounds: [], ms: 0 } : { sounds: [{ sound: "case.floor", rate: Math.max(0.42, 0.95 - 0.13 * n), gain: Math.min(2, n - 3) }, { sound: "mark.sanded", rate: Math.max(0.45, 0.8 - 0.08 * n), gain: -6, after: 160 }], ms: 520 }),
-    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 240 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 420 } as const] : [])], ms: 420 }),
+    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 560 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 960 } as const] : [])], ms: 420 }),
   },
 };
 /** The fight whose place this is, by its key. */
