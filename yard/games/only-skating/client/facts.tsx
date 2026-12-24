@@ -146,7 +146,7 @@ export const facts: FactsTable<Shape> = {
     const holds = (uid: number, enemy: string): Record<string, number> => {
       const out: Record<string, number> = {};
       const seized = o.seized.filter((x) => x.by === uid).length;
-      if (seized > 0) out["seized"] = seized;
+      if (seized > 0) out["kept"] = seized;
       const lifted = mech?.line.marks.lifted.filter((by) => by === uid).length ?? 0;
       if (lifted > 0) out["shorthanded"] = lifted;
       const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;

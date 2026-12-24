@@ -3,7 +3,7 @@
 // run. While a run is saved that press asks first, in the button's own place (gives-up.ts). A run on Hard of somebody whom
 // Wheels lays boards out for has their page first (`Boards`), with the way on without one and the way back.
 
-import type { PointerEvent, ReactNode } from "react";
+import type { PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { GoesOn } from "../../../packages/shell/src/app/GoesOn.tsx";
 import { RecordNotice, difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
@@ -212,16 +212,17 @@ export function TitleWords(props: { readonly ride: RidesOut }) {
 /** The first page of a run on Hard where Wheels lays boards out: hers, the way on without one, the wall of them all, and the way back. */
 export function Boards(props: { readonly ride: RidesOut }) {
   const store = useStore(), phone = useForm() === "phone", high = useDesignBox()?.size.h ?? 0;
-  const deals: ReactNode = <DealOffer send={(input) => props.ride(() => store.send(input))} style={{ alignSelf: "stretch", ...(phone ? { flex: "0 1 196px", minHeight: 0 } : { minHeight: 280 }) }} />;
   return (
     <div data-region="new-run">
       <h2>{store.game.words.title}</h2>
-      {deals}
-      {/* On the lowest phones the boards lie over the wall's room. */}
-      {!(phone && high < 330) && <DealWall />}
-      <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
-        BACK
-      </TipButton>
+      <DealOffer send={(input) => props.ride(() => store.send(input))} />
+      <div data-row="foot">
+        <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => store.send({ kind: "title" })}>
+          BACK
+        </TipButton>
+        {/* On the lowest phones the boards lie over the wall's room. */}
+        {!(phone && high < 330) && <DealWall />}
+      </div>
     </div>
   );
 }

@@ -78,10 +78,17 @@ function offered(on: unknown, all = new Set<string>()): ReadonlySet<string> {
   return all;
 }
 
-/** Something is on offer now that was not: another page of a reward, a god with his blessings. What waits under the page of a deck's work was seen before it. */
-function offersMore({ before, shows }: AtStop, after: GameState): boolean {
-  const { screen } = before, under = screen.screen === "study" ? screen.then?.queue[0] : undefined;
-  const known = offered([shows(before).screen, under]);
+/** What waits under the page of a deck's work, seen before it: the rest of a reward, or a Rest with the gods at it. */
+function underWork({ before, shows }: AtStop): unknown {
+  const { screen } = before;
+  if (screen.screen !== "study") return undefined;
+  return screen.then !== undefined ? screen.then.queue[0] : screen.does === undefined ? shows({ ...before, screen: { screen: "board" } }).screen : undefined;
+}
+
+/** Something is on offer now that was not: another page of a reward, a god with his blessings. */
+function offersMore(step: AtStop, after: GameState): boolean {
+  const { before, shows } = step;
+  const known = offered([shows(before).screen, underWork(step)]);
   return [...offered(shows(after).screen)].some((x) => !known.has(x));
 }
 

@@ -208,6 +208,10 @@ had 430; nobody fell, and the one who came with 41 health went on with 4. Six of
 two turns with 30 Block and more, and land 450 on turn 3 before it can fire at them a third time. A gun that adds more is no
 answer to them, since it is the others who feel it; a longer fight would be.
 
+On Regular a newcomer from the same sixty doors as before pays 8.8 health in 4.2 turns and falls in 8 of them, where it was 9.2 and
+6: the three it fells now came to it with 3, 8 and 11 health, and one it felled then gets through. With the shot at half, 1 and not
+2, it is the same 8, so it stays 2. With the starting deck alone 1 of 20 falls, with the guns and without.
+
 Counted before the guns, the same doors: careful on Hard 3, 20, 60 in 2.9 turns for 3.9 health (30 fights, none lost); blind 3, 17,
 57, 3.0 turns, 4.0; careful on Regular 8, 67, 25, 2.2 turns, 0.8; a newcomer 4.2 turns, 10.2, and it ended 6 of 60 where the
 old one ended 46 of 220. It is the shortest of the bosses, and three turns is what a first act's last fight has here.
@@ -366,7 +370,7 @@ paid 38.
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers are (`LORD`).
 - **On the stage, before a card:** the Deep End, white from the coping to the drain without a line on it, two Attendants
-  with their cloths, and the lord at the far side with his lens. The number on the floor is 0. Two sand carts stand full.
+  with their cloths, and the lord at the far side with his long rod. The number on the floor is 0. Two sand carts stand full.
   A mark is the two thick tracks of her wheels, each trick's its own, up the far wall or over the flat; the first dozen lie
   where nobody stands (`client/skin/spots/pool.ts` `STROKES`), so they can be counted by eye.
 - **The rule:** each trick she does leaves a black mark on the plaster, and it stays. As her turn ends each Attendant
@@ -460,9 +464,10 @@ scene before it, the reward and the story are the ones of every way; his first l
   ridden, it falls on her for 20, less her Block, and goes on over the edge into the pool. From her next turn it stands
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none.
-- **He gets up once.** When he falls, he has all four hauled up again, the ones in the pool and the ones over her head, and
-  stands there with 2,000 health where he had 4,500. Nothing falls on her that turn but his own blow. It says so on him, under
-  the pointer, from the first turn, and LAND says it of the landing that would fell him. The second time it is over.
+- **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
+  is there with 2,000 health where he had 4,500. What she had brought loose by then still comes down on her as that turn ends,
+  with his own blow, and it is hers from then on. It says so on him, under the pointer, from the first turn, and LAND says it
+  and has the price of it. The second time it is over, and that landing costs her nothing.
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
   own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
   the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
@@ -474,8 +479,8 @@ scene before it, the reward and the story are the ones of every way; his first l
   the next.
 - **It asks a big deck** whether to take 40 or 60 at once on the first turn, when he does nothing himself, for a second turn
   that counts double throughout.
-- **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing with no kind
-  doubled. A deck whose turn goes on after it lands can do both in one.
+- **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
+  kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow. That is still more health than the Receiver's there, the
   run's largest foe, because here her landings count double (`test/park.test.ts` LN601 leaves out a boss whose place does that).
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
@@ -493,7 +498,9 @@ Counted before he got up again, when he had all his health at once:
 
 Fourteen other decks, another strong player, each at every last fight of an act: 11.1 for him in 2.6 turns, 18.6 for the Clean
 Floor, 5.4 for the Deep Pool as it was then, and he ended none of them. Such a deck deals 7,000 in one landing, so more health
-would only have put it off by a card or two. That is why he gets up: it is one more turn, and no blow is dearer.
+would only have put it off by a card or two. That is why he gets up: it is one more turn, and no blow is dearer. At first the
+pieces over her head went back up as well, so the landing that felled him was free, and thirteen of the same decks paid 8.9 in
+3.0 turns, nine of them 6 or less.
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by

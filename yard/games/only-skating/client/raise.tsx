@@ -18,10 +18,12 @@ export const RAISES = "data-raises";
 export const TAB = "data-take-tab";
 
 /** Which of the things on this page is raised, by the act that takes it; the next page has none. */
-export type Raised = { readonly up: string | null; readonly raise: (key: string) => void };
+export type Raised = { readonly up: string | null; /** As it was tapped. */ readonly room: Room; readonly raise: (key: string, room: Room) => void };
+/** How high a thing is, and how much of its page is seen under it, in px. */
+type Room = { readonly tall: number; readonly free: number };
 export function useRaised(): Raised {
   const { shown } = useSnap();
-  const [at, setAt] = useState<{ readonly key: string; readonly shown: typeof shown } | null>(null);
+  const [at, setAt] = useState<{ readonly key: string; readonly room: Room; readonly shown: typeof shown } | null>(null);
   const up = at !== null && at.shown === shown ? at.key : null;
   useEffect(() => {
     if (up === null) return;
@@ -31,41 +33,53 @@ export function useRaised(): Raised {
     window.addEventListener("click", beside);
     return () => window.removeEventListener("click", beside);
   }, [up]);
-  return { up, raise: (key) => setAt({ key, shown }) };
+  return { up, room: at?.room ?? { tall: 0, free: 0 }, raise: (key, room) => setAt({ key, room, shown }) };
+}
+function roomOf(el: HTMLElement): Room {
+  let list = el.parentElement;
+  while (list !== null && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentElement;
+  const r = el.getBoundingClientRect(), tall = el.offsetHeight;
+  // Two px less, for what hangs a little askew.
+  return { tall, free: r.height === 0 || list === null ? 0 : ((list.getBoundingClientRect().bottom - r.bottom) * tall) / r.height - 2 };
 }
 
 /** How far TAKE hangs out under what is raised, in px. */
 const TAB_OUT = 13;
 /**
- * How much a thing `tall` px high grows when it is raised, `most` where the page has the room under it (`free`, px), and
- * how far TAKE hangs out there. More than that and the page began to scroll under the finger: at 712 by 300 the first tap
- * on a card brought up the way down over the words it was tapped for (2026-12-24).
+ * How much a thing `tall` px high grows downwards when it is raised, `most` where the page has the room under it (`free`,
+ * px), and how far TAKE hangs out there. More than that and the page began to scroll under the finger: at 712 by 300
+ * the first tap on a card brought up the way down over the words it was tapped for (2026-12-24).
  */
-export function raisedIn(free: number, tall: number, most: number): { readonly grows: number; readonly out: number } {
+export function raisedIn({ free, tall }: Room, most: number): { readonly grows: number; readonly out: number } {
   const grows = Math.max(1, Math.min(most, (free + tall) / (tall + TAB_OUT)));
   return { grows, out: Math.max(0, Math.min(TAB_OUT, free / grows)) };
 }
 
-/** One of them. `grows`: how much larger it is once it is raised, from where it stands (`about`). `out`: how far TAKE hangs out under it. */
-export function Raise(props: { readonly k: ActionKey | null; readonly raised: Raised; readonly name: string; readonly line: string; readonly page?: string; readonly grows: number; readonly out?: number; readonly about?: string; readonly moveOn?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
+/** One of them. `grows`: how much larger it is at most once it is raised, from its top. */
+export function Raise(props: { readonly k: ActionKey | null; readonly raised: Raised; readonly name: string; readonly line: string; readonly page?: string; readonly grows: number; readonly moveOn?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { k, raised } = props;
   const store = useStore(), { offered } = useSnap();
   const legal = k !== null && offered.some((l) => l.key === k), up = legal && raised.up === k;
+  const { grows, out } = up ? raisedIn(raised.room, props.grows) : { grows: 1, out: 0 };
   const tip = useTip({ title: props.name, line: `${props.line} ${up ? "Tap it again to take it." : "The first tap only raises it."}` }, props.page === undefined ? {} : { page: props.page });
   return (
-    <span {...{ [RAISES]: k ?? "" }} {...(up ? { "data-raised": "" } : {})} style={{ position: "relative", display: "flex", zIndex: up ? 2 : 0, transformOrigin: props.about ?? "50% 50%", scale: String(up ? props.grows : 1), transition: "scale 140ms ease-out, filter 120ms", ...(raised.up !== null && !up ? { filter: "brightness(0.5)" } : {}) }}>
+    <span {...{ [RAISES]: k ?? "" }} {...(up ? { "data-raised": "" } : {})} style={{ position: "relative", display: "flex", zIndex: up ? 2 : 0, transformOrigin: "50% 0%", scale: String(grows), transition: "scale 140ms ease-out, filter 120ms", ...(raised.up !== null && !up ? { filter: "brightness(0.65)" } : {}) }}>
       <UiButton
         control={CLOSER.at(k ?? props.name)}
         label={up ? store.nameOf(k) ?? props.name : props.name}
         disabled={!legal}
         tip={tip}
         attrs={{ [TAP_WHOLE]: "", ...(up ? { "data-action-key": k, "data-action-name": store.nameOf(k) ?? props.name, ...(props.moveOn === undefined ? {} : { "data-move-on": props.moveOn }) } : { "data-tip-through": "" }) }}
-        onClick={() => (k === null ? undefined : up ? store.send({ kind: "act", key: k }) : raised.raise(k))}
+        onClick={(e) => {
+          if (k === null) return;
+          if (up) store.send({ kind: "act", key: k });
+          else raised.raise(k, roomOf(e.currentTarget as HTMLElement));
+        }}
         style={{ ...BARE, minHeight: 0, minWidth: 0, textTransform: "none", ...props.style }}
       >
         {props.children}
         {up && (
-          <span className="display" aria-hidden="true" {...{ [TAB]: "" }} style={{ position: "absolute", left: "50%", bottom: -(props.out ?? TAB_OUT), transform: `translateX(-50%) scale(${1 / props.grows})`, transformOrigin: "50% 100%", padding: "5px 22px 6px", borderRadius: "var(--radius)", background: "var(--hot)", color: "var(--on-hot)", border: "2px solid var(--ink)", fontSize: "var(--fs-lg)", lineHeight: 1, whiteSpace: "nowrap", textTransform: "uppercase" }}>
+          <span className="display" aria-hidden="true" {...{ [TAB]: "" }} style={{ position: "absolute", left: "50%", bottom: -out, transform: `translateX(-50%) scale(${1 / grows})`, transformOrigin: "50% 100%", padding: "5px 22px 6px", borderRadius: "var(--radius)", background: "var(--hot)", color: "var(--on-hot)", border: "2px solid var(--ink)", fontSize: "var(--fs-lg)", lineHeight: 1, whiteSpace: "nowrap", textTransform: "uppercase" }}>
             Take
           </span>
         )}

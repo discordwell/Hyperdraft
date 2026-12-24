@@ -41,7 +41,7 @@ export const PERSON_CANVAS = { aspect: 0.85 } as const;
  * how far across her canvas she herself is.
  */
 export const HOME_PEOPLE = {
-  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.8, body: 0.55 },
+  velvet: { id: "villain", pose: "sit", who: "She sells the dark gods' blessings, to anybody.", shadow: true, shows: 0.73, body: 0.5 },
 } as const;
 
 /** A person of the stash, standing on its ground: named when pointed at, never a control. */
@@ -220,7 +220,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
     return (
       <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
         {props.raised !== undefined ? (
-          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} grows={1.08} about="50% 0%" moveOn="relic" style={look}>
+          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} grows={1.08} moveOn="relic" style={look}>
             {hangs}
           </Raise>
         ) : (

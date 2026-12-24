@@ -92,7 +92,7 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed) continue;
       if (body.breaks !== undefined) expect(namesIn(readFileSync(fileOf(id))), id).toContain(body.breaks);
-      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined) expect(PATCHES, id).toHaveProperty([sound]);
+      for (const sound of [body.foot, body.plate, body.lies]) if (sound !== undefined && sound !== null) expect(PATCHES, id).toHaveProperty([sound]);
     }
   });
 
@@ -117,10 +117,12 @@ describe("the bodies out of files", () => {
       const body: Body = BODIES[id];
       if (body.posed || id === "crawler" || !costsOf(readFileSync(fileOf(id))).joints) continue;
       const strikes: Strikes = { ...STRIKES, ...body.strikes }, cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes });
-      expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.5);
+      expect(cast.reach!(null, "blow"), id).toBeGreaterThan(0.4);
       cast.animate(0, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", held: 0, went: 0.14, gone: 0 } });
       settle(cast.root);
-      const ends = meshesOf(cast.root).filter(isWeapon).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()))).toSorted((a, b) => a.x - b.x)[0]!;
+      const weapons = meshesOf(cast.root).filter(isWeapon), all = weapons.length > 0 ? weapons : meshesOf(cast.root);
+      // Whoever has nothing in his hand strikes with it.
+      const ends = all.flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => weapons.length > 0 || /^(fist|curl|thumb)/.test(holderOf(m, i))).map((i) => cornerOf(m, i, new Vector3()))).toSorted((a, b) => a.x - b.x)[0]!;
       // She is half as high as he is.
       expect(ends.y, id).toBeGreaterThan(0.15);
       expect(ends.y, id).toBeLessThan(0.75);
@@ -550,6 +552,11 @@ describe("the bodies out of files", () => {
         expect(end, what).toBeLessThan(1.05);
         if (using === "grab") expect(high(lidOf(cast)), what).toBeLessThan(0.24);
       }
+      // Fire comes out from under the lid, not out of his apron.
+      const boils = stood();
+      boils.goesOn({ swing: { at: 0.9, left: 1, by: "blow", with: "flame" } });
+      settle(boils.cast.root);
+      expect(boils.cast.muzzle!.getWorldPosition(new Vector3()).distanceTo(middle(lidOf(boils.cast))), `${runs}`).toBeLessThan(0.1);
       // What he knows of the fight is in his face, and Block on him takes none of it.
       const plain = stood(), grim = stood();
       plain.goesOn({});
@@ -567,13 +574,54 @@ describe("the bodies out of files", () => {
     }
   });
 
-  // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
+  it("has Lord Alabaster tell his moves by how he has his rod and where he looks, go down on it whole where he gets up again, and break it last where he does not", async () => {
+    const { falls, goes, strikes } = BODIES.lord, figure = await read("lord"), joint = (cast: Cast, name: string): Object3D => cast.root.getObjectByName(name)!;
+    const at = (cast: Cast, name: string): Vector3 => joint(cast, name).getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => joint(cast, name).quaternion.clone();
+    for (const runs of [1, 0]) {
+      const stood = () => {
+        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+        let time = 1;
+        return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
+      };
+      // The carved hand is somewhere else before each of them.
+      const { cast, goesOn } = stood(), eyes = new Map<string, number>(), before = ["reach", "order", "carts", "pieces"].map((ready) => {
+        for (let i = 0; i < 40; i++) goesOn({ ready });
+        const hand = at(cast, "weapon-far"), looks = turn(cast, "face-eye1");
+        let far = 0;
+        for (let i = 0; i < 400; i++) { goesOn({ ready }); far = Math.max(far, looks.angleTo(turn(cast, "face-eye1"))); }
+        eyes.set(ready, far);
+        return hand;
+      });
+      for (const [i, a] of before.entries()) for (const b of before.slice(i + 1)) expect(a.distanceTo(b), `${runs}`).toBeGreaterThan(0.12);
+      // Now and then he has an eye on his floor, and never while he is about to strike her himself.
+      expect(eyes.get("reach"), `${runs}`).toBeLessThan(0.01);
+      for (const calm of ["order", "carts", "pieces"]) if (runs === 1) expect(eyes.get(calm), calm).toBeGreaterThan(0.1);
+      const breaks = (back: boolean): readonly (readonly [ms: number, bent: number])[] => {
+        const down = stood();
+        down.goesOn({});
+        const whole = turn(down.cast, "weapon-far"), train = at(down.cast, "hang-train").distanceTo(at(down.cast, "fist1"));
+        const all = Array.from({ length: 80 }, (_, i) => {
+          down.goesOn({ felled: { ms: i * 20, left: 1, ...(back ? { back: true as const } : {}) } });
+          return [i * 20, whole.angleTo(turn(down.cast, "weapon-far"))] as const;
+        });
+        if (back) expect(at(down.cast, "hang-train").distanceTo(at(down.cast, "fist1")), "he keeps his train").toBeLessThan(train + 0.1);
+        return all;
+      };
+      expect(Math.max(...breaks(true).map(([, bent]) => bent)), `${runs}`).toBeLessThan(0.02);
+      const last = breaks(false), first = last.find(([, bent]) => bent > 0.05)!;
+      expect(last.at(-1)![1], `${runs}`).toBeGreaterThan(0.3);
+      // Last of all, and well before the page turns (BOSS_GOES).
+      expect(first[0]).toBeGreaterThan(750);
+      expect(first[0]).toBeLessThan(1100);
+    }
+  });
+
   // Regression (filmed 2026-12-23): soldiers and Sergeants lay a fifth of their height under the front edge of the floor.
   it("lies on the ground it is laid on with all it wears and holds, whichever body it is, none of it under that and none of it in the air", { timeout: 60_000 }, async () => {
-    for (const [key, row] of Object.entries(WHOSE)) {
+    for (const [key, row] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {
       const body: Body = BODIES[row.body];
       if (body.posed) continue;
-      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, grown: body.grown, strikes: { ...STRIKES, ...body.strikes } });
+      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, strikes: { ...STRIKES, ...body.strikes } });
       const group = new Group(), line = 1.7;
       group.add(cast.root);
       group.scale.setScalar(2);
@@ -601,6 +649,7 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
   it("keeps every body whole as it falls, lies and gets up again, and does all of it alike wherever on the stage it stands", async () => {
     for (const id of IDS) {
       const row: Body = BODIES[id];

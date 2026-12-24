@@ -16,6 +16,7 @@ import type { Comes, Seen, SeenPart } from "./costs.ts";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { thingGlyph } from "./place-marks.ts";
+import { godGlyph } from "./shape.tsx";
 import { COSTS } from "./skin/palette.ts";
 import { u } from "./unit.ts";
 
@@ -137,6 +138,11 @@ export const useThing = (name: string): string => {
   return url === null ? "none" : `url("${url}")`;
 };
 
+/** The strip of paper UNDO is, in a fight and between fights, with its arrow `sign` px high (sheet.ts `[data-undo]`): the button lies in it. */
+export function UndoPaper(props: { readonly sign: number; readonly style: CSSProperties; readonly children: ReactNode; readonly attrs?: object }) {
+  return <span data-undo="" {...props.attrs} style={{ ...props.style, ["--paper-of" as string]: useThing("paper"), ["--sign" as string]: u(props.sign) }}>{props.children}</span>;
+}
+
 const CUT = "polygon(0 3%,.7% 0,99.5% 1.5%,100% 97%,99.2% 100%,.4% 98%)";
 const TORN = "polygon(0 3%,.7% 0,99.6% 1.5%,98.9% 9%,99.7% 17%,99% 27%,99.8% 38%,99.1% 47%,100% 58%,99.2% 70%,99.8% 82%,99% 90%,99.5% 98%,.4% 100%)";
 /** A strip of paper `h` px high: what is read or pressed. `end`: what stands on the ink at its left. */
@@ -182,7 +188,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
   if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
-  const sign = why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
+  const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
       {why === "asks" && art !== undefined ? (
@@ -193,7 +199,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
           {p.part.fixed === true && <PicturePlus h={g} />}
         </span>
       ) : (
-        <Glyph name={sign} style={look} />
+        <Glyph name={sign} style={god === undefined ? look : { ...look, color: COSTS.gods }} />
       )}
       {props.all !== true && (
         <Splash w={h * (says.length > 2 ? 1.5 : 38 / 34)} h={h} f={h * (25 / 34)} star={props.star ?? 1} would={p.would}>
