@@ -10,11 +10,11 @@ import type { Landing } from "../types.ts";
 import { LINE_EV } from "../types.ts";
 import { numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { goes, heHitsHer, holdsMark, isHard, kindOf, mark, moved, placeCostsHer, placeHits, showing, stepsIn } from "./spot-verbs.ts";
+import { costs, figure, goes, heHitsHer, holdsMark, isHard, kindOf, mark, moved, placeCostsHer, placeHits, showing, stepsIn, strikes } from "./spot-verbs.ts";
 
 /** What a man she stops tears off the Pay Wagon. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
-const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.regular);
+export const plateOf = (hard: boolean): number => (hard ? PLATE.hard : PLATE.regular);
 /** What stands on each man for it (content/act1.ts). */
 export const backPay = (hard: boolean): string => `He hits once and goes home. If your Block stops him, he tears a plate off the Pay Wagon instead: ${plateOf(hard)}.`;
 
@@ -100,16 +100,18 @@ function marksSay({ n, her, him, he }: MarksDo): string {
 const FLOOR_HOLDS = 24;
 const covers = (n: number): number => Math.min(1, n / FLOOR_HOLDS);
 /** His fight in a sentence, with what a mark costs on the floor he has now. */
-const floorSays = (hard: boolean, her: number): string => `Every trick marks his floor. A mark costs him ${lords(LORD.him, hard)} a turn, and you ${her}.`;
+const floorSays = (hard: boolean, her: number): string => `Each trick marks his floor. Each turn a mark costs him ${lords(LORD.him, hard)} and you ${her} health.`;
 
 export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
   // was promised from, and whoever has been paid goes home, because pay is all he stayed for.
   "a1-boss": {
-    says: "Each man takes his pay: from you, or from the Wagon.",
+    says: (hard) => `Block all of a man's hit, and he tears ${plateOf(hard)} off the Wagon instead.`,
     rule: (hard) => `Each man hits you once and goes home. If your Block stops him, he tears a plate off the Wagon instead: ${plateOf(hard)}. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
+    more: "Each man hits you once and goes home. A landing on the men goes on through them into the Wagon.",
     name: "Plates off",
     thing: "doors",
+    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
@@ -142,7 +144,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const box = enemyByUid(at.es, wagonOf(at)! as EnemyUid)!;
       const down = n >= box.hp + box.block - (landing?.hurts[box.uid] ?? 0);
       const says = `${off.length === 1 ? "A plate comes" : `${numberWord(off.length).replace(/^./, (c) => c.toUpperCase())} plates come`} off the Pay Wagon: ${n}${down ? ", and down it goes" : ""}.`;
-      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says };
+      return { n, later: true, name: down ? "Down it goes" : off.length === 1 ? "A plate off" : `${off.length} plates off`, says, mark: { does: "plate", n: `${n}` } };
     },
     hearsLandings: true,
     signs: (_, heard) => plates(heard).flatMap((h) => (h.foe === undefined ? [] : [{ foe: h.foe, does: "plate" as const, n: h.n, says: `Your Block stops him, so he tears a plate off the Pay Wagon: ${h.n}.` }])),
@@ -155,9 +157,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a2-boss": {
     says: (hard) => cooks(hard),
     rule: (hard) => `Land on the pot for its heat or more, and it goes over: that much on each of them, and 1 on you for each 100 of it, which Block doesn't stop. You can't land on Suet while a pot hangs. A Greedygut brings the next one as your turn ends, hotter than the last, and hits you for ${POT.swing[+hard]!} as he comes; after ${numberWord(potsOf(hard))} there are no more. Each turn a pot hangs it is ${POT.grows[+hard]!} hotter. Every third turn Suet dips you in it, for ${POT.dip[+hard]!} for each 100 of heat. When it goes over you're out of anybody's hands.`,
+    more: (hard) => `It lands its heat on each of them, and 1 on you for each 100 of it, past your Block. Each turn it hangs it is ${POT.grows[+hard]!} hotter, and every third turn he dips you in it.`,
     now: ({ es, now }) => ({ says: now.on[0]! >= potsOf(isHard(es)) ? "Nothing stands before him now. Land on him." : cooks(isHard(es)) }),
     name: "Over it goes",
     thing: "pot",
+    sign: (h, at) => {
+      const heat = at === null ? heatOf(0, h) : at.now.n;
+      return heat === 0 ? figure(null, [], { rests: true }) : figure(`${heat}+`, [strikes(heat), ...(splash(heat) === 0 ? [] : [costs(splash(heat))])]);
+    },
     pays: [],
     allFight: true,
     again: true,
@@ -210,8 +217,14 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a3-boss": {
     says: (hard) => floorSays(hard, lords<readonly number[]>(LORD.her, hard)[0]!),
     rule: (hard) => `Every trick you do leaves a mark. He won't set foot on a clean floor: you can't land on him until there are ${lords(LORD.wants, hard)}. As your turn ends each Attendant still standing rubs out ${lords(LORD.rubs, hard)}, and then every mark left costs him ${lords(LORD.him, hard)} and you ${lords<readonly number[]>(LORD.her, hard)[0]} health, which Block doesn't stop. They stay for the next turn. When he falls he has the floor filled in, marks and all, and he gets up beside a clean one at your next turn, with more health. He has sand for ${numberWord(FILLS)}; on the last floor a mark costs you ${lords<readonly number[]>(LORD.her, hard)[FILLS]}.`,
+    more: (hard) => `You can't land on him until it has ${numberWord(lords(LORD.wants, hard))}. As your turn ends each Attendant still up rubs out ${numberWord(lords(LORD.rubs, hard))}, and then the marks cost you both; Block doesn't stop that.`,
     name: "The floor",
     thing: "marks",
+    sign: (h, at) => {
+      const [wants, on] = [lords(LORD.wants, h), at?.now.n ?? 0];
+      const n = at === null ? 1 : marksLeft(at);
+      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? [] : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
+    },
     pays: [],
     place: true,
     allFight: true,
@@ -267,7 +280,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       const left = FILLS - filled(at);
       if (uid !== lordOf(at)) return kindOf(at.es, "deep_attendant").includes(uid) ? [{ id: "cloth", name: "His Cloth", says: `As your turn ends he rubs ${numberWord(lords(LORD.rubs, isHard(at.es)))} ${lords(LORD.rubs, isHard(at.es)) === 1 ? "mark" : "marks"} out, if he still stands.` }] : [];
       return [
-        ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.` }] : []),
+        ...(wanting(at) > 0 ? [{ id: "clean_floor", name: "Not on a Clean Floor", says: `You can't land on him until there are ${lords(LORD.wants, isHard(at.es))} marks on his floor. The marks still cost him.`, n: wanting(at) }] : []),
         { id: "fill_it_in", name: "Fill It In", says: left === 0 ? "He has no sand left. When he falls it is over." : `When he falls the floor is filled in, with every mark on it, and he gets up beside a clean one at your next turn. He has sand for ${left === 1 ? "one more" : numberWord(left)}.` },
       ];
     },
@@ -278,7 +291,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
 export const POT = { pots: [3, 4], heat: [90, 150], more: [90, 70], grows: [30, 25], dip: [3, 3], swing: [5, 5] } as const;
 const potsOf = (hard: boolean): number => POT.pots[+hard]!;
 const heatOf = (gone: number, hard: boolean): number => POT.heat[+hard]! + gone * POT.more[+hard]!;
-const cooks = (hard: boolean): string => `He cooks behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it.`;
+const cooks = (hard: boolean): string => `He's behind ${numberWord(potsOf(hard))} pots. Land on one for its heat to tip it on them all.`;
 const splash = (heat: number): number => Math.floor(heat / 100);
 /** The move he dips her with (content/act2.ts). */
 export const DIP = "Into the Pot";

@@ -1,5 +1,5 @@
-// Why the same card is worth less, said once in a run (again.tsx): beside the first of her cards that comes round again used,
-// until her next press, and never again. Run from yard/:
+// Why the same card is worth less: its stamp and its share on the page, the reason under the pointer (mechanics/line/stale.ts
+// `againLine`). Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/again.test.tsx
 
 import { createElement } from "react";
@@ -15,9 +15,11 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { edit, fightOf, lineIn } from "../../test/helpers/fight.ts";
-import { AGAIN } from "../again.tsx";
+import { AGAIN } from "../../mechanics/line/stale.ts";
+import { stampOf } from "../fight.tsx";
 import client from "../index.tsx";
-import type { Local, Shape } from "../shape.tsx";
+import type { Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
 
 /** Scout alone in her hand, and two Ollies she has done already to draw with it: in this turn, or earlier in the line she rode on. */
 function toDraw(when: "turn" | "line"): GameState {
@@ -41,31 +43,25 @@ const drawn = (store: Store<Shape>, phone: boolean): string => {
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 };
-const said = (page: string): readonly string[] => [...page.matchAll(/data-again=""[^>]*>([^<]*)</g)].map((x) => x[1]!);
+const pageOf = (store: Store<Shape>) => {
+  const o = store.getSnapshot().model.obs!;
+  if (o.screen.view !== "encounter") throw new Error("no fight");
+  return { screen: o.screen, mech: mechOf(o) };
+};
 const playScout = (store: Store<Shape>): void => {
   store.send({ kind: "act", key: store.getSnapshot().model.legal.find((l) => l.action.t === "play")!.key });
   store.settleNow();
 };
 
 describe("the reason a card done again is worth less", () => {
-  it.each([["turn", false], ["turn", true], ["line", false], ["line", true]] as const)("is said beside the first used card alone, done before in this %s (phone: %s), until her next press", (when, phone) => {
+  it.each([["turn", false], ["turn", true], ["line", false], ["line", true]] as const)("is under the pointer on each used card, done before in this %s, and no words of it stand on the page (phone: %s)", (when, phone) => {
     const store = opened(toDraw(when));
-    expect(said(drawn(store, phone))).toEqual([]);
     playScout(store);
-    expect(said(drawn(store, phone))).toEqual([AGAIN[when]]);
-    store.send({ kind: "local", msg: { t: "toldAgain" } });
-    expect(said(drawn(store, phone))).toEqual([]);
-  });
-
-  it("is not said again in the run: not after another step, a reload, or a step taken back", () => {
-    const { slice } = client;
-    const told: Local = slice.update(slice.init(), { t: "toldAgain" }, null);
-    expect(slice.kept!.read(JSON.parse(JSON.stringify(slice.kept!.write(told))) as never)?.toldAgain).toBe(true);
-    expect((slice.cancel!(slice.init(), told) ?? slice.init()).toldAgain).toBe(true);
-    const store = opened(toDraw("turn"));
-    store.send({ kind: "local", msg: { t: "toldAgain" } });
-    playScout(store);
-    expect(said(drawn(store, false))).toEqual([]);
-    expect(slice.init().toldAgain ?? false).toBe(false);
+    const { screen, mech } = pageOf(store);
+    expect(screen.hand.map((h) => stampOf(h, mech))).toEqual(screen.hand.map(() => ({ glyph: "stale", says: "\u00bd", line: `${AGAIN[when]} It counts half.` })));
+    expect(screen.hand.length).toBe(2);
+    const page = drawn(store, phone);
+    expect(page.match(/data-stale=""/g)).toHaveLength(2);
+    expect(page.replace(/<[^>]*>/g, " ")).not.toContain("already");
   });
 });

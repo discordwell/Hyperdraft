@@ -14,6 +14,6 @@ export const packRule: RoomRule = {
   observe: (es) => ({ sign: pack(es) === 0 ? { off: true } : { n: pack(es) } }),
   foes: {
     attack: (es, _s, foe, as) => (isOne(es, foe) ? { amount: pack(es), times: as.times } : null),
-    traits: (es, _s, foe) => (isOne(es, foe) ? [{ id: "in_a_pack", name: "In a pack", says: "It bites for as many rats as there are." }] : []),
+    traits: (es, _s, foe) => (isOne(es, foe) ? [{ id: "in_a_pack", name: "In a pack", says: "It hits for the number of rats in the room." }] : []),
   },
 };

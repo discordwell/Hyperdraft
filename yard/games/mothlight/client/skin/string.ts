@@ -81,7 +81,8 @@ export function hullSvg(w: number, h: number, boards: readonly { readonly y: num
 
 const CSS = `
 /* The line of lights */
-.string { position: absolute; left: 0; right: 0; top: 0; z-index: var(--z-live); pointer-events: none; color: var(--paper); font-size: 17px; }
+/* Over the open sea a card that is up can be played on: a press on the Rules, a relic or a pile is theirs, and it played the card (filmed 2026-12-23). */
+.string { position: absolute; left: 0; right: 0; top: 0; z-index: calc(var(--z-live) + 2); pointer-events: none; color: var(--paper); font-size: 17px; }
 :is(.string-lamp, .string-pip, .string-relics, .string-deal, .string-quay button) { pointer-events: auto; }
 .string button { position: absolute; top: 0; margin: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none; min-width: 0; min-height: 0; display: block; }
 .string-rope { position: absolute; left: 0; top: 0; overflow: visible; }
@@ -115,7 +116,7 @@ const CSS = `
 .string-unsaved { position: absolute; padding: 4px 12px; border-radius: 6px; background: #efe2c6; color: #14284a; font-size: 16px; white-space: nowrap; }
 
 /* Pip's boat */
-.boat { position: absolute; z-index: var(--z-live); pointer-events: none; color: #fff6dc; }
+.boat { position: absolute; z-index: calc(var(--z-live) + 2); pointer-events: none; color: #fff6dc; }
 .boat > img { position: absolute; left: ${-HULL_PAST}px; top: ${-HULL_PAST}px; max-width: none; }
 /* The night water it lies on, and the light that is broken on the water beside it. */
 .boat::before { content: ""; position: absolute; inset: -26px -34px -30px -60px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.4) 62%, transparent); }

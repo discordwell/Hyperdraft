@@ -16,6 +16,8 @@ export type Position = {
   /** The fight's id, and the act of the run it is fought in (default 1). */
   readonly case: string;
   readonly act?: number;
+  /** The day of the act: in a case that grows (core `CaseDef.grows`) whoever is there has more health the later it is. Absent, the first. */
+  readonly day?: number;
   /** Cards by id, a "+" after one that is better by a tier. */
   readonly deck: readonly string[];
   readonly relics?: readonly string[];
@@ -39,15 +41,16 @@ export type Position = {
 
 const plain = (c: string): string => c.replace(/\++$/, "");
 
-type Setup = Omit<Parameters<typeof core.initialRun>[1], "seed" | "forced" | "gold"> & { readonly caseId: CaseId; readonly act: GameState["run"]["act"] };
+type Setup = Omit<Parameters<typeof core.initialRun>[1], "seed" | "forced" | "gold"> & { readonly caseId: CaseId; readonly act: GameState["run"]["act"]; readonly day?: number };
 
 /** The fight as the build's own `encounterState` begins it, in a run whose modules hold `mech`: they look at it as the fight starts. */
-function withMech(game: Game, { caseId, act, ...setup }: Setup, mech: GameState["run"]["mech"], seed: number): GameState {
+function withMech(game: Game, { caseId, act, day, ...setup }: Setup, mech: GameState["run"]["mech"], seed: number): GameState {
   const run = core.initialRun(game, { ...setup, seed: core.seed(seed), forced: {}, gold: 99 });
   run.act = act;
+  if (day !== undefined) run.day = day;
   run.mech = { ...run.mech, ...structuredClone(mech) };
   const state: GameState = { schema: core.SCHEMA, contentHash: core.contentHash(game.content), run, screen: { screen: "board" } };
-  core.startEncounter({ game, state, log: core.createLog(false) }, { caseId, soured: false, street: core.caseDef(game.content, caseId).street ? { act, day: 2 } : null });
+  core.startEncounter({ game, state, log: core.createLog(false) }, { caseId, soured: false, street: core.caseDef(game.content, caseId).street ? { act, day: day ?? 2 } : null });
   return state;
 }
 
@@ -56,7 +59,7 @@ export function stateOf(game: Game, p: Position, seed: number, difficulty: "regu
   const strange = [...p.deck.map(plain).filter((c) => !Object.hasOwn(cards, c)), ...(p.relics ?? []).filter((r) => !Object.hasOwn(relics, r)), ...(Object.hasOwn(cases, p.case) ? [] : [p.case])];
   if (strange.length > 0) throw new Error(`position ${p.id}: this build has no ${strange.join(", ")}`);
   const deck = p.deck.map((c) => ({ card: plain(c) as CardId, upgraded: c.endsWith("+") }));
-  const setup = { caseId: p.case as CaseId, difficulty, soured: false, deck, relics: (p.relics ?? []) as readonly RelicId[], flags: [], hp: p.hp ?? game.content.economy.maxHp, act: (p.act ?? 1) as GameState["run"]["act"] };
+  const setup = { caseId: p.case as CaseId, difficulty, soured: false, deck, relics: (p.relics ?? []) as readonly RelicId[], flags: [], hp: p.hp ?? game.content.economy.maxHp, act: (p.act ?? 1) as GameState["run"]["act"], ...(p.day === undefined ? {} : { day: p.day }) };
   const state = p.mech === undefined ? encounterState(game, setup as unknown as Parameters<typeof encounterState>[1], seed) : withMech(game, setup, p.mech, seed);
   if (state.screen.screen !== "encounter") throw new Error(`position ${p.id}: the fight is over as it begins`);
   const { enc } = state.screen;

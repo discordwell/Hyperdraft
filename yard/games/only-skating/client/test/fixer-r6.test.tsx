@@ -24,12 +24,12 @@ import { spokenLines } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { bossName, stopWords } from "../grid.tsx";
 import client from "../index.tsx";
-import { LINE_LOOK, afterLine, closingWords, tookWords } from "../line.tsx";
+import { LINE_LOOK, afterLine, rideLines, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
-import { heroPlate, nameInSight, phoneLineChips } from "../table.tsx";
+import { heroPlate, phoneLineChips } from "../table.tsx";
 import { lossWhere } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
 
@@ -203,16 +203,6 @@ describe("a lost run's page (looker-screen 7)", () => {
   });
 });
 
-// ---- looker-screen 8: a fanned phone hand showed Boneless with no name ---------------------------------------------------
-
-describe("a fanned spine's name on a phone (looker-screen 8)", () => {
-  it("breaks a long name at a syllable where Ollie's fits whole, so no card of the fan goes nameless beside it", () => {
-    const ollie = { spine: true, inSight: 76 };
-    expect(nameInSight(ollie, "Ollie", "phone")).toBe(76);
-    expect(nameInSight(ollie, "Boneless", "phone")).toBe(76);
-  });
-});
-
 // ---- looker-screen 10: Skate with her stood on the stage ------------------------------------------------------------------
 
 describe("Skate with her (looker-screen 10)", () => {
@@ -246,7 +236,8 @@ describe("a fight's own line (first-timer 2)", () => {
 
 describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => {
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    expect(closingWords({ next: 4, anyway: false })).toMatch(/^Every turn you end without landing/);
+    const after = { takes: 4, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 };
+    expect(rideLines({ after, made: [{ why: "closes", n: 4 }] }, 60)).toEqual(["They close in for 4. It doubles each turn you don't land."]);
   });
 
   it("names who the boss is on its stop", () => {

@@ -32,7 +32,9 @@ export function useHandKeys(): (now: HandRowNow) => void {
   return (now) => void (row.current = now);
 }
 
-const cardButton = (uid: number): HTMLElement | null => document.querySelector(`[${ATTR.cardZone}="hand"][data-card-uid="${uid}"]`)?.closest("button") ?? null;
+/** A card of the hand as it is drawn. */
+export const handCard = (uid: number): HTMLElement | null => document.querySelector<HTMLElement>(`[${ATTR.cardZone}="hand"][data-card-uid="${uid}"]`);
+const cardButton = (uid: number): HTMLElement | null => handCard(uid)?.closest("button") ?? null;
 /** The plate of the foe this play is on; the box over his figure is the pointer's. */
 const plateOf = (key: ActionKey): HTMLElement | null => document.querySelector(`[${ATTR.actionKey}="${key}"]:not([tabindex="-1"])`);
 

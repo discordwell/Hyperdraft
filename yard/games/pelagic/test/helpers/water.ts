@@ -82,7 +82,7 @@ const said = (id: string): string => id.replaceAll("_", "-");
 const TOKEN: Readonly<Record<string, readonly [number, number]>> = { fry: [1, 1], pup: [2, 2], ghost: [0, 3] };
 
 /** What is named as a card is let go: followers, sources, and cards of the hand and the spent pile, by key; a foe as `at`. */
-export type Let = { readonly at?: string; readonly name?: readonly string[]; readonly young?: true };
+export type Let = { readonly at?: string; readonly name?: readonly string[]; readonly young?: true; /** The one of hers it is let go on, whose place it takes. */ readonly on?: string };
 
 const isHunter = (e: { readonly enemy: string }): boolean => e.enemy.startsWith("hunter") || e.enemy === HUNTER;
 
@@ -216,7 +216,7 @@ export class Water {
     const card = this.cardIn(this.es.enc.piles.hand, k);
     if (card === undefined) throw new Error(`no ${k} in the hand: ${this.hand.join(", ")}`);
     const named = this.things(how.name ?? []);
-    const text = how.young === true ? (named === "" ? "young" : `young;${named}`) : named;
+    const text = [how.young === true ? "young" : "", how.on === undefined ? "" : `in=f${this.follower(how.on).id}`, named].filter((x) => x !== "").join(";");
     this.take({ t: "play", card: card as never, target: how.at === undefined ? null : this.foe(how.at), ...(text === "" ? {} : { how: text }) });
     return this;
   }

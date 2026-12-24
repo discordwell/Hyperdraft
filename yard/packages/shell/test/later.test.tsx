@@ -7,9 +7,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App, WAIT_WORDS } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
-import { behind, later } from "../src/app/later.ts";
+import { behind, behindTitle, later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
-import { awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
+import { installTurns } from "../src/app/turn.ts";
+import { NOTHING, awaited, drawnEarly, forgetComing, letGo } from "../src/art/coming.ts";
 import type { GameShape, StageProps } from "../src/game.ts";
 import { Stage, stagePart } from "../src/stage/Stage.tsx";
 import { LAYER_WORDS, PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
@@ -89,6 +90,28 @@ describe("a part that comes later", () => {
     expect(two.asks).toHaveLength(1);
   });
 
+  // Regression (2026-12-23): on the owner's line the wiki stood in the way of the first fight's own pictures for a second.
+  it("lets the page he has gone on to have its pictures first: only the stage comes at once", async () => {
+    let still = () => {};
+    const [stage, wiki] = [byHand(), byHand()];
+    let done = false;
+    void behindTitle(later(stage.fetch), [later(wiki.fetch)], Promise.resolve(), () => new Promise<void>((r) => (still = r))).then(() => (done = true));
+    await turns();
+    expect(stage.asks).toHaveLength(1);
+    stage.asks[0]!.come("the stage");
+    await turns();
+    expect(wiki.asks).toHaveLength(0);
+    still();
+    await turns();
+    expect(wiki.asks).toHaveLength(1);
+    wiki.asks[0]!.come("the wiki");
+    await turns();
+    expect(done).toBe(false);
+    still();
+    await turns();
+    expect(done).toBe(true);
+  });
+
   it("has the line to itself: the pictures of a page that is gone are let go, those of the page on screen are not", () => {
     const img = (isConnected: boolean, complete: boolean) => {
       const i = { isConnected, complete, src: "a.webp", removeAttribute: () => void (i.src = "") };
@@ -98,6 +121,10 @@ describe("a part that comes later", () => {
     const [gone, here, whole] = [img(false, false), img(true, false), img(false, true)];
     letGo();
     expect([gone.src, here.src, whole.src]).toEqual(["", "a.webp", "a.webp"]);
+    // A page that waits for the next one's parts (turn.ts) gives them the line as well, and stands in its stand-ins.
+    const [leaves, stands] = [img(true, false), img(true, true)];
+    letGo(true);
+    expect([leaves.src, stands.src]).toEqual([NOTHING, "a.webp"]);
   });
 });
 
@@ -112,6 +139,13 @@ describe("the wiki opened before its words are here", () => {
     expect(tagsWith(html, { "data-wiki-close": "" })).toHaveLength(1);
     expect(tagsWith(html, { "data-loading": "" })).toHaveLength(1);
     expect(html).toContain(LAYER_WORDS.coming);
+  });
+
+  it("stands with the game's own front, which waits for nothing of the panel's", () => {
+    const { store } = testStore({ game: { ...tiny, wiki: { index: () => createElement("p", null, "Four drawers.") } } as unknown as typeof tiny });
+    wiki.open();
+    const html = render(store, createElement(WikiLayer));
+    expect([html.includes("Four drawers."), html.includes(LAYER_WORDS.coming)]).toEqual([true, false]);
   });
 
   it("says what it holds once they are", async () => {
@@ -129,8 +163,8 @@ describe("a fight he comes to before its stage", () => {
   const game = { ...tiny, words: { ...tiny.words, intro: { lines: ["You are the courier."], who: "the courier", doing: "carrying the letter" } } };
 
   /** The app's page in a browser, as markup: the stage part is on its way there. */
-  function page(at: (store: Store<GameShape>) => void, stage: ComponentType<StageProps> = Stage, search = ""): string {
-    const { store } = testStore({ game });
+  function page(at: (store: Store<GameShape>) => void, stage: ComponentType<StageProps> = Stage, search = "", more: Partial<typeof tiny> = {}): string {
+    const { store } = testStore({ game: { ...game, ...more } });
     at(store as unknown as Store<GameShape>);
     vi.stubGlobal("location", { search });
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
@@ -169,6 +203,20 @@ describe("a fight he comes to before its stage", () => {
     expect(html).toContain(WAIT_WORDS);
     expect(html).toContain(tiny.words.title);
     expect(html).not.toContain('data-region="fight"');
+  });
+
+  // Regression (2026-12-23, measured on a slow line): the store had closed the introduction, and as the stage's part came the
+  // page it stood on was drawn again without it, so the bare page that says it is loading stood for nearly five seconds.
+  it("stays behind the introduction's last picture while it waits for what it needs, however often the page is drawn meanwhile", () => {
+    const html = page((store) => {
+      store.newRun("regular", { seed: 1 });
+      installTurns(store, { frozen: () => false, stand: () => () => {} }, null, () => {});
+      store.page.subscribe(() => {});
+      store.closeIntro();
+      expect(store.waits).toBe(true);
+    }, Stage, "", { needs: () => new Promise(() => {}) });
+    expect(waits(html)).toBe(0);
+    expect(html).toContain("You are the courier.");
   });
 
   it("draws the title, the new-run page and the run's introduction as they are", () => {

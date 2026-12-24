@@ -3,32 +3,30 @@
 // kept for the end, or a ride.
 
 import type { EncSim, EnemyUid, FoeTrait } from "../../../../packages/core/src/index.ts";
-import { enemyByUid, upgradable } from "../../../../packages/core/src/index.ts";
+import { andList, callWave, enemyByUid, upgradable } from "../../../../packages/core/src/index.ts";
 import { godOf } from "../debt/bailiff.ts";
 import { letGo } from "../debt/fight.ts";
 import { debtOf, debtsOwed } from "../state.ts";
-import type { Kind, LineCard, LineState, SpotPay } from "../types.ts";
+import type { Kind, Landing, LineCard, LineState, SpotPay } from "../types.ts";
 import { KINDS } from "../types.ts";
-import { alikes, cuts, hangsBest, ropesOff, sawIt, seenBefore, takesBlock, takesCoin } from "./arrives.ts";
+import { alikes, cuts, hangsBest, ropesOff, sawIt, seenBefore, takesBlock, takesCoin, throwsLast } from "./arrives.ts";
 import { rideTrickOf } from "./bar.ts";
-import { FOE_EV, polish } from "./foes.ts";
+import { FOE_EV, foeName, polish } from "./foes.ts";
 import { wouldHit } from "./grows.ts";
-import { carryOrder, landingOf } from "./landing.ts";
+import { landsNow } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
-import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { acts, bad, callOff, goes, heHitsHer, isHard, justIn, kindOf, leftUp, moved, paysDebts, placeCostsHer, placeHitsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import type { SpotAt, SpotRow } from "./spot-verbs.ts";
+import { OVER, SPARES, acts, bad, callOff, costs, empties, figure, goes, isHard, justIn, kindOf, leftUp, lotsLeft, moved, paysDebts, placeCostsHer, stepped, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** Who of them would do something at the end of this turn. */
 const active = ({ es }: SpotAt): number[] => theirs(es).filter((uid) => acts(es, uid));
 
-/** The kinds the Play asks for: the first tricks she landed in her last fight. */
-const PLAYED: readonly Kind[] = ["spin", "grind", "flip"];
-const asked = (s: LineState): readonly Kind[] => ((s.record?.firsts ?? []).length === 0 ? PLAYED : s.record!.firsts);
-/** How many of them the line has, in that order from its first trick: none once it has a trick that is not the next of them. */
-function begun(s: LineState, kinds: readonly Kind[]): number {
-  const line = tricksOf(s);
-  return line.length <= kinds.length && line.every((c, i) => c.put[kinds[i]!] > 0) ? line.length : 0;
-}
+/** The acts of the Play, each of another kind. */
+const ACTS = 3;
+/** Whether each of them can be of a kind that none of the others is. */
+const eachItsOwn = (tricks: Readonly<LineState["cards"]>, had: readonly Kind[] = []): boolean => tricks.length === 0 || KINDS.some((k) => tricks[0]!.put[k] > 0 && !had.includes(k) && eachItsOwn(tricks.slice(1), [...had, k]));
+/** How many of them the line has: none once two of its tricks are of a kind, or it has one too many. */
+const actsOn = (s: LineState): number => (tricksOf(s).length <= ACTS && eachItsOwn(tricksOf(s)) ? tricksOf(s).length : 0);
 
 /** The one who steps in does her landing over again, badly: so many tricks of it cost her a health. */
 const AGAIN = 2;
@@ -36,9 +34,8 @@ const AGAIN = 2;
 /** The health each card left in her hand costs her as the next Attendant sweeps up. */
 const swept = (hard: boolean): number => (hard ? 2 : 1);
 
-/** Do not touch: the health each hand trick in a landing costs her. */
-const TOUCH = 2;
-const touched = (s: LineState): number => tricksOf(s).filter((c) => c.put.hands > 0).length;
+/** How many more Attendants step in, one after another. */
+const SEEN = 2;
 
 /** They have come to see her fall off: the health it costs her to land with any Grip left. */
 const heldOn = (hard: boolean): number => (hard ? 3 : 2);
@@ -57,8 +54,12 @@ const third = (hard: boolean): number => (hard ? 4 : 3);
 /** Twelve steps down cost her so much health, until she has landed more than she ever did. */
 const steps = (hard: boolean): number => (hard ? 6 : 4);
 
-/** What comes down the Ditch hits her for so much, whoever it takes. */
+/** What the Ditch holds before it floods, and what the flood hits her for, whoever it takes. */
+const ditch = (hard: boolean): number => (hard ? 500 : 325);
 const flood = (hard: boolean): number => (hard ? 20 : 14);
+/** What is in it once a landing has run into it, and whether that floods it. */
+const holdsAfter = ({ now }: SpotAt, landing: Landing | null): number => now.n + (landing?.deals ?? 0);
+const floods = (at: SpotAt, landing: Landing): boolean => holdsAfter(at, landing) >= ditch(isHard(at.es));
 
 /** The first star, by what a landing is for; each after it takes twice as much. */
 const STAR = { hard: 250, regular: 170, coin: 20, shown: 5 } as const;
@@ -67,7 +68,7 @@ const stars = (hard: boolean, n: number): number => (n < star(hard) ? 0 : 1 + Ma
 /** What the Long Mask says will hurt her, and does: the health a landing costs while he stands. */
 const foretold = (hard: boolean): number => (hard ? 3 : 2);
 /** What the line would land for on the first of them. */
-const landsFor = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : landingOf(es, s, theirs(es)[0]!).deals);
+const landsFor = ({ es, s }: SpotAt): number => landsNow(es, s)?.deals ?? 0;
 
 /** The trick he has in his frame, while he stands. */
 const framedBy = (s: LineState, uid: number): LineCard | undefined => s.cards.find((c) => c.framed === uid);
@@ -99,8 +100,10 @@ function toFront(at: SpotAt, uid: number | null): void {
   }
 }
 
-/** How long it is: those who stand in it, and the next one in. */
-const queue = (es: EncSim): number => theirs(es).length + (es.enc.waves.some((w) => w.came === 0) ? 1 : 0);
+/** How many stand in it at once for as long as there is somebody to come, and how many there are in the whole fight. */
+const LINE_UP = { stand: 2, all: 4 } as const;
+/** Whether a landing fells more than one of them, and doesn't win by it. */
+const outOfTurn = (es: EncSim, landing: Landing | null): boolean => landing !== null && !landing.endsFight && landing.fells.filter((uid) => theirs(es).includes(uid)).length > 1;
 /** One waiting in it, with what he would hit for at the front; one who is just in says so himself. */
 function inLine({ es }: SpotAt, uid: number): readonly FoeTrait[] {
   if (enemyByUid(es, uid as EnemyUid)?.justIn === true) return [];
@@ -117,10 +120,12 @@ const number = (n: number): string => n.toLocaleString("en-US");
 
 export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-first-brooms": {
-    says: (h) => `Ride on: each takes your last trick. The next one: ${swept(h)} health a card in hand.`,
+    says: (h) => "Ride on, and each takes a trick off your line instead of hitting you.",
     rule: (h) => `The place does this by itself, all fight. When you ride on, each of them who was about to do something takes the last trick off your line instead, and nobody closes in. One who finds no trick left does what he shows. The one who steps in sweeps up what you left: ${swept(h)} health for each card still in your hand.`,
+    more: (h) => `Nobody closes in, and one who finds no trick left does what he shows. Whoever steps in costs you ${swept(h)} health for each card in your hand.`,
     name: "On show",
     thing: "case",
+    sign: (_, at) => figure(at === null ? 2 : tricksOf(at.s).length === 0 ? active(at).length : Math.min(tricksOf(at.s).length, active(at).length), [{ does: "takes" }, SPARES]),
     pays: [],
     place: true,
     does: (at, end) => {
@@ -146,17 +151,18 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ s }) => (s.rode && s.cards.length > 0 ? 1 : 0),
   },
   "a3-first-play": {
-    says: "Land only the first three tricks of your last fight again, in order.",
-    rule: `Once, while both of them stand: land a line of tricks of the kinds of the first three you landed in your last fight, in the same order, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
-    name: "Same again",
+    says: "Land exactly three tricks of three kinds: the one you don't hit leaves.",
+    rule: `Once, while both of them stand: land a line of three tricks, each of another kind, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, nobody else comes. Else whoever steps in does your landing over again: you lose 1 health for every ${numberWord(AGAIN)} tricks on it.`,
+    more: `Do it once, while both of them stand; plain cards don't count. The next one in does your landing over again: 1 health for every ${numberWord(AGAIN)} tricks on it.`,
+    name: "Three acts",
     thing: "sea",
+    sign: (_, at) => figure(`${at === null ? 0 : actsOn(at.s)}/${ACTS}`, [{ does: "out", n: "1" }], { bad: at !== null && actsOn(at.s) < tricksOf(at.s).length }),
     pays: [{ pays: "here", says: "one foe fewer" }, { pays: "coin", n: 20 }],
     does: ({ es, s }, end) => {
-      const kinds = asked(s);
-      if (end.t !== "land" || begun(s, kinds) < kinds.length) return null;
+      if (end.t !== "land" || actsOn(s) < ACTS) return null;
       const up = leftUp(es, end);
-      if (up.length === 0) return { n: kinds.length, ends: true, says: "Just as it was: nobody else comes." };
-      return { n: kinds.length, foe: up.find((uid) => uid !== end.foe) ?? up[0]!, says: "Just as it was: one of them goes." };
+      if (up.length === 0) return { n: ACTS, ends: true, says: "Three acts: nobody else comes." };
+      return { n: ACTS, foe: up.find((uid) => uid !== end.foe) ?? up[0]!, says: "Three acts: one of them goes." };
     },
     before: ({ es }, did) => {
       if (did.ends === true) callOff(es);
@@ -164,19 +170,24 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es }, _, did) => {
       if (did.foe !== undefined) goes(es, did.foe);
     },
-    asks: ({ s }) => asked(s).map((kind, i) => ({ kind, has: i < begun(s, asked(s)) })),
     swings: ({ s }) => {
       const n = Math.floor(tricksOf(s).length / AGAIN);
       return { n, noHit: true, says: n === 0 ? "" : `Who steps in does it over again, and you lose ${n} health.` };
     },
-    things: ({ s }) => Object.fromEntries(asked(s).map((_, i) => [`sun-${i + 1}`, i < begun(s, asked(s)) ? 1 : 0])),
-    worth: ({ s }) => (begun(s, asked(s)) / asked(s).length) * 0.5,
+    things: ({ s }) => Object.fromEntries(Array.from({ length: ACTS }, (_, i) => [`sun-${i + 1}`, i < actsOn(s) ? 1 : 0])),
+    worth: ({ s }) => (actsOn(s) / ACTS) * 0.5,
   },
   "a3-ledges": {
-    says: (h) => `Land exactly six tricks. Each one over or short of it costs you ${ledge(h)} health.`,
+    says: (h) => `Land exactly six tricks. Each one over or short costs you ${ledge(h)} health.`,
     rule: (h) => `Land a line with six tricks on it, no fewer and no more, whichever turns you played them in, once in the fight. Until you have, each trick over six or short of it on a line you land costs you ${ledge(h)} health, unless it wins the fight. What an Attendant has taken off doesn't count, and nor do plain cards. Each Attendant who steps in ropes off the kind you landed most of, for your next turn: with two kinds level, nothing.`,
+    more: "Plain cards don't count. Each Attendant who steps in ropes off the kind you landed most of, for your next turn.",
     name: "Six ledges",
     thing: "ledges",
+    sign: (h, at) => {
+      const n = at === null ? 0 : tricksOf(at.s).length;
+      const off = n === 0 ? 1 : Math.abs(n - LEDGES);
+      return figure(`${n}/${LEDGES}`, off === 0 ? [] : [costs(off * ledge(h))], { bad: n > LEDGES });
+    },
     pays: [{ pays: "rare" }],
     allFight: true,
     arrives: ({ s }) => ropesOff(s),
@@ -193,46 +204,34 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : (0.5 * tricksOf(s).length) / LEDGES),
   },
   "a3-seen": {
-    says: `Don't touch: ${TOUCH} health a hand trick landed. Who you leave up is roped off.`,
-    rule: `The place does this by itself, all fight. Whoever a landing reaches and leaves standing is roped off. He does nothing this turn, and in your next one no landing reaches him. Then the rope comes down, and he does what he shows. Whoever steps in comes in behind the rope: no landing reaches him in your next turn. Nothing here is to be touched: each hand trick on a line you land costs you ${TOUCH} health, unless it wins the fight.`,
-    name: "Roped off",
+    says: "Clear the room, and the next one throws your last trick out of your deck.",
+    rule: "The place does this by itself, all fight. When a landing of yours leaves nobody up, the next Attendant steps in, and as he comes he throws out the last trick of that landing: the card leaves your deck for the rest of the run. If it is Fixed, it stays and loses its Fix instead. Plain cards don't count, and he takes nothing the shop wouldn't take. He does nothing else that turn. A landing that leaves somebody up costs nothing. Nor does a ride, nor the landing that wins the fight.",
+    more: "That card is gone for the rest of the run. If it is Fixed, it stays in your deck and only loses its Fix.",
+    name: "Out it goes",
     thing: "rope",
+    // Those still behind the rope, and the trick that lies last with what would go of it.
+    sign: (_, at) => {
+      if (at === null) return figure(SEEN, [{ does: "thrown", n: "\u22121" }]);
+      const left = lotsLeft(at.es), out = throwsLast(at.es, at.s), landing = landsNow(at.es, at.s);
+      return figure(left, out.mark === undefined ? [] : [out.mark], { ...(out.card === undefined ? {} : { card: out.card }), bad: left > 0 && out.n > 0 && landing !== null && empties(at.es, landing), rests: left === 0 });
+    },
     pays: [],
     place: true,
-    does: ({ es, s }, end) => {
-      if (end.t !== "land") return null;
-      const left = lastReached(es, s, end);
-      return left === null ? null : { n: 1, step: true, foe: left, ...(left === end.foe ? {} : { name: "The other, roped off" }), says: "He's roped off: he does nothing this turn, and you can't reach him next turn." };
-    },
-    did: (at) => ropeOff(at),
-    ended: (at, end) => {
-      if (end.t === "land") ropeOff(at);
-    },
-    // The rope is down as the turn he was out of reach in ends.
-    turnEnds: ({ es, now }) => {
-      if (es.enc.turn > now.n) now.on = [];
-    },
-    // The one who steps in is the new exhibit: he stands behind the rope from the start.
-    came: (at, uid) => {
-      if (!stepped(at.es, uid)) return;
-      if (at.now.n !== at.es.enc.turn) at.now.on = [];
-      at.now.n = at.es.enc.turn;
-      at.now.on = [...at.now.on, uid];
-    },
-    swings: () => ({ n: 0, says: "Who steps in is behind the rope: no landing reaches him the turn after." }),
-    landCosts: ({ s }) => ({ n: touched(s) * TOUCH, says: `Don't touch: you lose ${touched(s) * TOUCH} health.` }),
-    out: ({ es, now }, uid) => now.on.includes(uid) && es.enc.turn > now.n,
-    // With nobody she can reach, nobody closes in on her for riding.
-    quiet: ({ es, now }) => es.enc.turn > now.n && theirs(es).length > 0 && theirs(es).every((uid) => now.on.includes(uid)),
-    stands: ({ es, now }, uid) => (!now.on.includes(uid) ? [] : es.enc.turn > now.n ? [{ id: "roped_off", name: "Roped off", says: "No landing reaches him this turn. Then the rope comes down." }] : justIn(es, uid) ? [{ id: "behind_rope", name: "Behind the rope", says: "No landing reaches him next turn, and he does what he shows." }] : []),
-    at: ({ now }) => (now.on.length > 0 ? 1 : 0),
-    who: ({ es, now }) => now.on.find((uid) => theirs(es).includes(uid)) ?? null,
+    arrives: ({ es, s }, landing) => (landing !== null && !empties(es, landing) ? null : throwsLast(es, s)),
+    // A rope for each of them still behind it.
+    at: ({ es }) => (lotsLeft(es) > 0 ? 1 : 0),
+    things: ({ es }) => ({ rope2: lotsLeft(es) > 1 ? 1 : 0 }),
   },
   "a3-masks": {
-    says: (h) => `Each turn's third trick costs ${third(h)} health, no points. A fourth: double points.`,
+    says: (h) => `A turn's third trick costs ${third(h)} health. Play a fourth and it counts double.`,
     rule: (h) => `The place does this by itself, all fight. The third trick you play in a turn costs you ${third(h)} health and scores no points, though its symbols count. Play a fourth trick in the same turn, and the third's points count twice. Plain cards don't count. A Mask who steps in has seen your next trick: the first of your next turn scores nothing.`,
+    more: "It's the third's points that count double, and without a fourth it scores none. When a Mask steps in, the first trick of your next turn scores nothing.",
     name: "Past the third",
     thing: "shadow",
+    sign: (h, at) => {
+      const n = at?.now.n ?? 0;
+      return n > THIRD ? figure("\u00d72", [], { awake: true }) : figure(`${n}/${THIRD}`, [{ does: "forbids", n: "0" }, costs(third(h))], { bad: n === THIRD - 1 });
+    },
     pays: [],
     place: true,
     counts: ({ s }, _, card) => (card.nth !== THIRD ? 1 : tricksOf(s)[tricksOf(s).indexOf(card) + 1]?.nth === THIRD + 1 ? 2 : 0),
@@ -248,31 +247,51 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     note: ({ es, now }) => (now.n === THIRD - 1 ? bad(`next one costs you ${third(isHard(es))} health`) : now.n === THIRD ? "one more doubles it" : null),
   },
   "a3-ditch": {
-    says: (h) => `A landing stops at one. Ride on: the flood hits for ${flood(h)}, takes the wet.`,
-    rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on. Ride on with a line up, and everyone you have landed on in this fight and left standing is out of it, before they act. The water hits you for ${flood(h)}, which Block stops. With nobody wet, it doesn't come.`,
+    says: (h) => `Your damage fills the ditch. At ${ditch(h)} it floods: they're gone, you take ${flood(h)}.`,
+    rule: (h) => `The place does this by itself, all fight. With the ditch between them a landing goes no further than the one you land on, and all of it runs into the ditch, whatever he had left. Once ${ditch(h)} is in it, it floods as that landing ends, before they act. The water hits you for ${flood(h)}, which Block stops, and everyone who stood there as you landed and still stands is out of the fight. Then the ditch is empty again. Whoever steps in on that landing stays dry. A landing or a flood that wins the fight costs nothing.`,
+    more: "A landing hits only the one you land on, and all of its damage goes in. Block stops the flood's hit, and whoever steps in on that landing stays dry.",
     name: "In comes the water",
     thing: "water",
+    // With the line on the bar in it already, so that nobody has to add it up.
+    sign: (h, at) => {
+      const full = ditch(h), n = at === null ? 0 : Math.min(full, holdsAfter(at, landsNow(at.es, at.s)));
+      return figure(`${n}/${full}`, [{ does: "out" }, costs(flood(h))], { awake: n === full });
+    },
     pays: [],
     place: true,
-    does: (at, end) => {
-      const n = end.t === "ride" && at.s.cards.length > 0 ? wet(at).length : 0;
-      return n === 0 ? null : { n, step: true, says: n === 1 ? "The water takes the one you landed on." : `The water takes the ${numberWord(n)} you landed on.` };
-    },
     stopsAtOne: true,
-    did: (at) => {
-      at.now.n = at.es.enc.turn;
-      placeHitsHer(at.es, flood(isHard(at.es)));
-      for (const uid of wet(at)) goes(at.es, uid);
+    does: (at, end) => {
+      if (end.t !== "land" || end.landing.endsFight || !floods(at, end.landing)) return null;
+      const { es } = at, takes = leftUp(es, end);
+      const wins = takes.length > 0 && es.enc.waves.every((w) => w.came > 0) && es.enc.enemies.every((e) => takes.includes(e.uid as number) || end.landing.fells.includes(e.uid as number));
+      return {
+        n: takes.length, step: true, thing: "water", goes: takes, ...(wins ? { ends: true } : {}), ...(takes.length === 0 ? {} : { mark: { does: "out", n: `${takes.length}` } }),
+        says: takes.length === 0 ? "The ditch floods with nobody left to take." : `The ditch floods and takes ${andList(takes.map((uid) => foeName(es, uid as EnemyUid)))}.`,
+      };
     },
-    turnEnds: (at) => void (at.now.on = wet(at)),
-    stands: (at, uid) => (wet(at).includes(uid) ? [{ id: "wet", name: "Wet", says: "Ride on, and the water takes him." }] : []),
-    at: ({ es, now }) => (now.n > 0 && es.enc.turn <= now.n + 1 ? 1 : 0),
+    did: (at, _, did) => {
+      at.now.n = 0;
+      at.now.on = [at.es.enc.turn];
+      for (const uid of did.goes ?? []) goes(at.es, uid);
+    },
+    ended: (at, end) => {
+      if (end.t === "land") at.now.n = holdsAfter(at, end.landing);
+    },
+    landCosts: (at, landing) => (floods(at, landing) ? { n: flood(isHard(at.es)), hit: true, says: `The flood hits you for ${flood(isHard(at.es))}.` } : null),
+    // It has gone by until her next turn is over, and stands in the ditch as high as the sign's number.
+    at: ({ es, now }) => (now.on[0] !== undefined && es.enc.turn <= now.on[0] + 1 ? 1 : 0),
+    things: (at) => ({ level: Math.min(1, holdsAfter(at, landsNow(at.es, at.s)) / ditch(isHard(at.es))) }),
   },
   "a3-review": {
-    says: (h) => `First landing: a star from ${star(h)} up. The next Critic cuts a card a star.`,
+    says: (h) => `Your first landing pays ${STAR.coin} coin at ${star(h)}, ${STAR.coin * 2} at ${star(h) * 2}, ${STAR.coin * 3} at ${number(star(h) * 4)}, and so on.`,
     rule: (h) => `Your first landing of the fight and no other: a star if it is for ${star(h)} or more, two for ${star(h) * 2}, three for ${number(star(h) * 4)}, and so on, with no last one. Each is ${STAR.coin} coin, and the next Critic to step in has read of it: he cuts a card out of your next hand for each star, and leaves you one.`,
+    more: `Each ${STAR.coin} coin is a star. The next Critic to step in cuts a card out of your next hand for each star, all but one.`,
     name: "A good review",
     thing: "stars",
+    sign: (h, at) => {
+      const n = at === null ? 0 : stars(h, landsFor(at));
+      return figure(n === 0 ? `${star(h)}+` : n);
+    },
     pays: [{ pays: "coin", n: STAR.coin, each: "a star" }],
     allFight: true,
     does: ({ es, s }, end) => {
@@ -293,10 +312,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-hook": {
-    says: "Ride on: he frames your best trick. Land on him and it doubles for good.",
+    says: "Ride on: he frames your best trick. Land it on him and it doubles for good.",
     rule: "Whoever steps in hangs the best trick you landed with on the wall, and you have it back when he falls. Once, while the first two stand: ride on as the Picture Framer is about to frame, and your best trick goes in his frame, where it scores only in a landing on him. That landing counts its points twice, and the card has as many points more for the rest of the run.",
+    more: "He does it once, while the first two stand. That trick then scores only on him, twice over there, and is as many points better for the rest of the run.",
     name: "Through the frame",
     thing: "frame",
+    sign: (_, at) => (at !== null && kindOf(at.es, "framer").some((uid) => framedBy(at.s, uid) !== undefined) ? figure("\u00d72") : figure("\u00d72", [{ does: "takes" }])),
     pays: [],
     arrives: ({ es, s }) => hangsBest(es, s),
     still: ({ es }) => toCome(es, "Whoever steps in hangs your landing's best trick until he falls."),
@@ -315,10 +336,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es, s }) => (kindOf(es, "framer").some((uid) => framedBy(s, uid) !== undefined) ? 0.5 : 0),
   },
   "a3-blind": {
-    says: (h) => `Every landing costs you ${foretold(h)} health. Ride on unhurt: the Long Mask gives up.`,
+    says: (h) => `Landing costs ${foretold(h)} health. Ride on without getting hurt: the Long Mask leaves.`,
     rule: (h) => `He says you'll get hurt, and while he stands each landing costs you ${foretold(h)} health, unless it wins the fight. Prove him wrong: end your turn on a ride, and if none of their hits takes your health, he is out of the fight as your next turn begins. He reads at the back: no landing reaches him while a Footsore Trooper stands, nor runs on to him from one.`,
+    more: "It counts when none of their hits takes your health. No landing reaches him while a Footsore Trooper stands.",
     name: "He gives up",
     thing: "letter",
+    sign: (h) => figure(null, [{ does: "out", n: "1" }, costs(foretold(h))]),
     pays: [],
     allFight: true,
     turnStarts: ({ es, s }) => {
@@ -332,37 +355,45 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     landCosts: ({ es }) => (kindOf(es, "seer").length === 0 ? null : { n: foretold(isHard(es)), says: `He said so: you lose ${foretold(isHard(es))} health.` }),
     out: ({ es }, uid) => kindOf(es, "deep_trooper").length > 0 && kindOf(es, "seer").includes(uid),
     stands: ({ es }, uid) => (kindOf(es, "seer").includes(uid) ? [...(kindOf(es, "deep_trooper").length > 0 ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while a Footsore Trooper stands." }] : []), { id: "says_hurt", name: "Says you'll get hurt", says: "Ride on, and if none of their hits takes your health, he is out of the fight." }] : []),
-    who: ({ es }) => kindOf(es, "seer")[0] ?? null,
+    who: ({ es }) => kindOf(es, "seer").slice(0, 1),
   },
   "a3-next": {
-    says: (h) => `First in line hits for each of them. Fell two at once: it costs ${pushing(h)} health.`,
-    rule: (h) => `The place does this by itself, all fight. Only the one at the front does anything, and he hits once for each of them, the next one in too. When he falls, the next is at the front at once. Land on the one behind and leave him up, and he is at the front instead. One at a time: a landing that fells more than one of them costs you ${pushing(h)} health, unless it wins the fight.`,
+    says: (h) => `Only the first hits you, once for each in line. Felling two costs ${pushing(h)} health.`,
+    rule: (h) => `The place does this by itself, all fight. Two stand in line for as long as there is somebody to come: as one falls, the next takes his place at the back at once, and does nothing that turn. Only the one at the front does anything, and he hits once for each of them who stands in line. When he falls, the one behind him is at the front at once. Land on the one behind and leave him up, and he is at the front instead. One at a time: a landing that fells more than one of them costs you ${pushing(h)} health, unless it wins the fight.`,
+    more: "As one falls the next steps in at the back, and does nothing that turn. Land on the one behind and leave him up, and he goes to the front instead.",
+    comes: "As one falls he steps in at the back, and does nothing the turn he comes.",
     name: "He's next",
     thing: "number",
+    sign: (h, at) => figure(at === null ? LINE_UP.stand : theirs(at.es).length, [{ does: "harder" }, costs(pushing(h))], { bad: at !== null && outOfTurn(at.es, landsNow(at.es, at.s)) }),
     pays: [],
     place: true,
     turnStarts: (at) => toFront(at, front(at) !== null && theirs(at.es).includes(front(at)!) ? front(at) : (theirs(at.es)[0] ?? null)),
     came: (at, uid) => {
       if (front(at) === null || !theirs(at.es).includes(front(at)!)) toFront(at, uid);
     },
-    gone: (at, uid) => {
-      if (uid !== front(at)) return;
+    // Whatever felled him, the line moves up and the next one is in it; one who came about a debt was never in it.
+    gone: (at, uid, own) => {
+      if (!own) return;
+      const moves = uid === front(at);
       at.now.n += 1;
-      toFront(at, theirs(at.es)[0] ?? null);
-      if (front(at) !== null) moved(at.es, at.now.n, Math.min(1, at.now.n / 2), () => "The next one is at the front.", front(at)!);
+      if (moves) toFront(at, theirs(at.es).find((x) => x !== uid) ?? null);
+      callWave(at.es);
+      if (front(at) !== null) moved(at.es, at.now.n, at.now.n / LINE_UP.all, () => (moves ? "The next one is at the front." : "The line closes up."), front(at)!);
     },
     does: (at, end) => (end.t === "land" && end.foe !== front(at) && theirs(at.es).includes(end.foe) && leftUp(at.es, end).includes(end.foe) ? { n: at.now.n, step: true, foe: end.foe, says: "He's at the front now." } : null),
     did: (at, _, did) => toFront(at, did.foe!),
-    landCosts: ({ es }, landing) => (landing.fells.length < 2 ? null : { n: pushing(isHard(es)), says: `Out of turn: you lose ${pushing(isHard(es))} health.` }),
-    attack: (at, uid, as) => (uid === front(at) ? { ...as, times: as.times * queue(at.es) } : null),
-    stands: (at, uid) => (!theirs(at.es).includes(uid) ? [] : uid === front(at) ? [{ id: "at_front", name: "At the front", says: "He hits once for each of them, the next one in too. The others do nothing until he falls, or until you land on one of them." }] : inLine(at, uid)),
-    at: ({ now }) => Math.min(1, now.n / 2),
+    landCosts: ({ es }, landing) => (outOfTurn(es, landing) ? { n: pushing(isHard(es)), says: `Out of turn: you lose ${pushing(isHard(es))} health.` } : null),
+    attack: (at, uid, as) => (uid === front(at) ? { ...as, times: as.times * theirs(at.es).length } : null),
+    stands: (at, uid) => (!theirs(at.es).includes(uid) ? [] : uid === front(at) ? [{ id: "at_front", name: "At the front", says: "He hits once for each of them who stands in line. The others do nothing until he falls, or until you land on one of them." }] : inLine(at, uid)),
+    at: ({ now }) => Math.min(1, now.n / LINE_UP.all),
   },
   "a3-bids": {
-    says: "Your first landing: the one you leave up pays what he bids, and goes.",
+    says: "Your first landing: the one you don't land on pays his bid and leaves.",
     rule: "Your first landing of the fight. If the one you didn't land on still stands after it, he pays what he is holding up, and goes: one of them 35 coin, the other a card of your reward already Fixed. Whoever steps in after them takes the Block you have left, and wears it.",
+    more: "One pays 35 coin, the other a card of your reward already Fixed. Whoever steps in after them takes the Block you have left.",
     name: "Sold",
     thing: "paddle",
+    sign: () => figure(null, [{ does: "out", n: "1" }]),
     pays: BIDS,
     either: true,
     arrives: ({ es }) => takesBlock(es.enc.player.block),
@@ -385,10 +416,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a3-early": {
-    says: (h) => `A Bailiff's kind of trick costs ${dues(h)} health a turn. Fell him without: he pays.`,
+    says: (h) => "Play none of a Bailiff's kind of trick in a turn, and he does nothing.",
     rule: (h) => `All fight. One has come about grinds, one about hand tricks, one about flips, and one to come about spins: he takes ${dues(h)} health for each spin on the line that let him in. The first trick of his kind you play in a turn costs you ${dues(h)} health there and then. In a turn in which you play none, a Bailiff does nothing. In one in which you do, felling him is no help: his hook lands as he goes. If a landing fells him in such a turn your oldest debt goes with him, or he leaves ${NOTHING_FOR_HIM} coin if you owe nothing.`,
+    more: (h) => `The first trick of his kind each turn costs you ${dues(h)} health. Fell him in a turn without one, and he takes your oldest debt with him.`,
     name: "Nothing for him",
     thing: "shapes",
+    sign: (h) => figure(null, [costs(dues(h))]),
     pays: [{ pays: "here", says: `your oldest debt let go, or ${NOTHING_FOR_HIM} coin` }],
     paysNow: ({ es }) => paysDebts(es, 1, NOTHING_FOR_HIM).pays,
     allFight: true,
@@ -442,11 +475,13 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => Math.min(1, now.n / 3),
   },
   "a3-rewrite": {
-    says: (h) => `Landing with any Grip left costs ${heldOn(h)} health. Wipe out: the fight is over.`,
+    says: (h) => `Wipe out and the fight is won. Landing with any Grip left costs ${heldOn(h)} health.`,
     still: ({ es }) => `Landing with any Grip left costs ${heldOn(isHard(es))} health.`,
     rule: (h) => `Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then. They have come to see you fall: a landing with any Grip left costs you ${heldOn(h)} health, unless it wins the fight. Each Critic who steps in cuts a card out of your next hand for every trick you landed that was of the same kind as the one before it.`,
+    more: "Do it while both of them stand: ride on into a hit your Grip can't cover. A Critic who steps in cuts a card for each trick that was like the one before it.",
     name: "The new ending",
     thing: "curtain",
+    sign: (h, at) => figure(at?.s.grip ?? null, [OVER, ...(at?.s.grip === 0 ? [] : [costs(heldOn(h))])]),
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
     arrives: ({ s }) => cuts(alikes(s), "A Critic cuts a card out of your next hand for every trick you land that is of the same kind as the one before it."),
@@ -455,10 +490,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     did: ({ es }) => walkOff(es),
   },
   "a3-lost": {
-    says: (h) => `Leave one up and ride on: it is over. Else each to come takes ${longWay(h)} coin.`,
+    says: (h) => "Ride on with just one of them left: he goes home, and the fight is won.",
     rule: (h) => `While the first three are here: end your turn on a ride with exactly one of them left standing. He goes home, and those still to come go with him. With nobody to turn them round they have come all this way, and each of them takes ${longWay(h)} coin as he steps in.`,
+    more: (h) => `Do it while the first three are here, and nobody else comes. Otherwise each one who steps in after them takes ${longWay(h)} coin.`,
     name: "He goes home",
     thing: "bag",
+    sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [OVER]),
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
     allFight: true,
@@ -473,10 +510,12 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ es }) => (theirs(es).length === 1 ? 0.6 : 0),
   },
   "a3-famous": {
-    says: (h) => `Land your biggest ever here. Every landing till then costs you ${steps(h)} health.`,
+    says: (h) => `Beat your biggest landing of the run. Until you do, landing costs ${steps(h)} health.`,
     rule: (h) => `Once in the fight, land for more than your biggest landing at any ordinary fight of this run. It pays a Fix, for one of the cards you did it with. It is twelve steps down: until you have, each landing costs you ${steps(h)} health, unless it wins the fight. Whoever steps in has seen it all before: in your next turn a trick of the same kind as the one before it scores nothing.`,
+    more: "It has to beat your biggest landing at any ordinary fight, and Fixes one of the cards you did it with. A landing that wins the fight costs nothing.",
     name: "A new number",
     thing: "wall",
+    sign: (h, at) => figure(at === null || at.now.n === 0 ? null : `>${number(at.now.n)}`, [costs(steps(h))]),
     pays: [{ pays: "fix" }],
     allFight: true,
     arrives: seenBefore,
@@ -492,24 +531,3 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: () => 0,
   },
 };
-
-/** The one a landing reaches and leaves standing, or null: it runs on past those it fells for as long as there is any of it. */
-function lastReached(es: EncSim, s: LineState, end: Extract<SpotEnd, { readonly t: "land" }>): number | null {
-  const { fells, takes } = end.landing;
-  const on = carryOrder(es, s, end.foe as EnemyUid).find((uid) => !fells.includes(uid));
-  if (on === undefined) return null;
-  const spent = fells.reduce<number>((n, uid) => n + enemyByUid(es, uid as EnemyUid)!.hp + enemyByUid(es, uid as EnemyUid)!.block, 0);
-  return takes > spent ? on : null;
-}
-
-/** Whoever this turn's landings reached and left standing is roped off: he does nothing now, and is out of reach the turn after. */
-function ropeOff({ es, s, now }: SpotAt): void {
-  if (now.n !== es.enc.turn) now.on = [];
-  now.n = es.enc.turn;
-  const hit = theirs(es).filter((uid) => s.landedOn.includes(uid));
-  now.on = theirs(es).filter((uid) => hit.includes(uid) || now.on.includes(uid));
-  for (const uid of hit) waits(es, uid);
-}
-
-/** Everybody she has landed on in this fight who still stands. */
-const wet = ({ es, s, now }: SpotAt): number[] => theirs(es).filter((uid) => now.on.includes(uid) || s.landedOn.includes(uid));

@@ -343,7 +343,7 @@ Printed by `node games/only-skating/players/acts.ts --table --md`.
 | Wood Chipper | gives | 3 plays a fight, card and energy; a card of the deck | Once a fight you can feed it a card from your hand. Three copies come out, each good for one free play. The card is gone from your deck for good. | a place | rare; Act 1, the first stash |
 | The Provost's Whistle | denies | every foe's turn at a line's second ride | When a line rides on a second time, every foe loses its turn. | a place | common; Act 1, one hard fight's own |
 | Shopping Cart | size only |  |  | a place | uncommon; Act 1, a shop |
-| Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you. | a place | uncommon; Act 1, a shop |
+| Bail Money | denies | one turn, the one she would die on | When you would die, pay all your coin and get 1 health for every 3. Until your next turn, only what you pay yourself hurts you, and that can kill you. | a place | uncommon; Act 1, a shop |
 | Stencil | size only |  |  | a place | common; Act 1, a shop |
 | Locals Only | size only |  |  | a place | common; Act 1, the first stash |
 | Long Ride Home | saves | a won fight's bar, once a fight | The bar you win a fight with starts the next one. | a place | rare; Act 1, the first stash |

@@ -77,7 +77,7 @@ export function countGlyph(count: Count): GlyphName {
 }
 
 /**
- * What a card counts as, on its face (`feeds`, S10 `feedsAs`), for table.tsx `faceLine` to draw beside its ops: Waymark
+ * What a card counts as (`feeds`, S10 `feedsAs`), in signs beside its ops, for table.tsx's stand-in for a picture: Waymark
  * "{cairn}", Heaped Cairn "{cairn}×2", a wall that counts as a Cairn "{cairn}". A wall wears its own mark. Empty for a card
  * with none.
  */
