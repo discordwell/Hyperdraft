@@ -169,8 +169,8 @@ function Lock(props: { readonly is: LockIs }) {
 
 /** The pictures of what is fixed to the cage (skin/chain_things.ts): each a square this wide in its own measure, its middle so far over where it is put. */
 export const PICTURES = {
-  "chain/lock": { side: 64.5, over: 12.6 },
-  "chain/next": { side: 64.5, over: 12.6 },
+  "chain/lock": { side: 64.4, over: 12.6 },
+  "chain/next": { side: 64.4, over: 12.6 },
   "chain/open": { side: 79.8, over: 20.1 },
   "chain/loop": { side: 108.2, over: -1.1 },
   "chain/left": { side: 74.7, over: 0 },
