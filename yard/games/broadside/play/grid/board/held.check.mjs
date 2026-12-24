@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cell, W } from '../shadow/core.mjs'
+import { CARDS, cell, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
@@ -44,7 +44,7 @@ const IDS = ['gun', 'torpedo', 'frigate', 'corvette', 'fighters', 'torpedo', 'gr
 const handOf = async (w, h) => {
   const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce', ...(h < 500 && { hasTouch: true, isMobile: true }) }), s = duel.start(1, 'match.boarder', 'hard'); page.setDefaultTimeout(150000); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state)
   const read = async () => { await page.waitForFunction(() => !document.querySelector('.tb-hand').getAnimations({ subtree: true }).length, null, { polling: 50 }); return page.evaluate(() => { const q = (r) => [r.left, r.right], ink = (e) => { const g = document.createRange(); g.selectNodeContents(e); return q(g.getBoundingClientRect()) }; return [...document.querySelectorAll('.tb-hand .card')].map((c) => { const e = c.querySelector('.brief'), dots = [...c.querySelectorAll('.toll i')].map((i) => i.getBoundingClientRect()); return { place: q(c.getBoundingClientRect()), wall: q(c.querySelector('.wall').getBoundingClientRect()), name: ink(document.createTreeWalker(c.querySelector('header'), 4).nextNode()), cost: [Math.min(...dots.map((d) => d.left)), Math.max(...dots.map((d) => d.right))], words: !!e?.offsetHeight, cut: !!e && e.scrollHeight > e.offsetHeight + 1 } }) }) }
-  return { page, read, deal: async (n) => { await page.mouse.move(w / 2, 150); await page.evaluate((s) => window.table.begin(s), { ...s, hand: IDS.slice(0, n).map((id, i) => ({ uid: `3.${i + 1}`, id })) }); await page.waitForFunction((n) => !window.table.busy && document.querySelectorAll('.tb-hand .card').length === n, n); await page.waitForTimeout(300); return read() }, at: (c, f = 0.5) => page.mouse.move(c.place[0] + (c.place[1] - c.place[0]) * f, h - (h < 500 ? 30 : 60)), up: () => page.evaluate(() => { const r = document.querySelector('.tb-lift .wall')?.getBoundingClientRect(); return r && [r.left, r.right] }) }
+  return { page, read, deal: async (n, ids = IDS) => { await page.mouse.move(w / 2, 150); await page.evaluate((s) => window.table.begin(s), { ...s, hand: ids.slice(0, n).map((id, i) => ({ uid: `3.${i + 1}`, id })) }); await page.waitForFunction((n) => !window.table.busy && document.querySelectorAll('.tb-hand .card').length === n, n); await page.waitForTimeout(300); return read() }, at: (c, f = 0.5) => page.mouse.move(c.place[0] + (c.place[1] - c.place[0]) * f, h - (h < 500 ? 30 : 60)), up: () => page.evaluate(() => { const r = document.querySelector('.tb-lift .wall')?.getBoundingClientRect(); return r && [r.left, r.right] }) }
 }
 const sizes = async (go) => { const bad = await Promise.all(SIZES.map(async ([w, h]) => { const q = await handOf(w, h); try { return (await go(q, w)).map((t) => `${w}: ${t}`) } finally { await q.page.close() } })); return !bad.flat().length || bad.flat().slice(0, 4).join('; ') }
 
@@ -62,6 +62,10 @@ const CASES = {
   // (The same letter: at eight cards from 148 to 196 wide, at five from 166 to 244. "Never three dots, never half a sentence.")
   'all cards of the hand are as wide as each other, and their words stand on all of them whole, or on none': () => sizes(async ({ deal }) => { const bad = []
     for (const n of [5, 8, 12]) { const all = await deal(n), w = all.map((c) => Math.round(c.wall[1] - c.wall[0])), k = all.filter((c) => c.words).length; if (Math.max(...w) - Math.min(...w) > 1) bad.push(`with ${n} from ${Math.min(...w)} to ${Math.max(...w)} wide`); if (k && k < n) bad.push(`with ${n} words on ${k}`); if (all.some((c) => c.cut)) bad.push(`with ${n} words are cut`); if (all.some((c) => c.name[1] > c.wall[1] + 0.5)) bad.push(`with ${n} a name goes over its lift`) }
+    return bad }),
+  // One sentence that is too long takes the words from every card in the hand. (2026-12-24: a refitted Grapple's did, in every hand it lay in, and a refitted Mine's on a phone.)
+  'whichever six cards lie in her hand, each has its sentence on it': () => sizes(async ({ deal }, w) => { const bad = [], every = Object.keys(CARDS).filter((id) => id !== 'claw' /* no card */); if (![1728, 844].includes(w)) return bad
+    for (let i = 0; i < every.length; i += 6) { const six = every.slice(Math.min(i, every.length - 6)).slice(0, 6); if ((await deal(6, six)).some((c) => !c.words)) bad.push(`no words with ${six.join(', ')}`) }
     return bad }),
   // (The same letter: one gap in the way along the row at eight, one on the way back at five.)
   'along the row the pointer goes from card to card, there and back, and is never on nobody': () => sizes(async ({ page, deal, at }, w) => { const bad = []; if (w < 1000) return bad // there is a finger

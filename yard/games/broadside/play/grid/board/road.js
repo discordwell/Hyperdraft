@@ -568,7 +568,7 @@ export function makeRoad(table, toy, words) {
 
   // For as long as a finger lies on a part one sees where it would stand, and nothing is taken by that.
   let sinks = 0, spoke = false // this press has shown that, and is no other press besides
-  sheet.addEventListener('pointerdown', (e) => { spoke = false; const part = e.pointerType !== 'mouse' && !sailing && e.target.closest('.hang[data-part]:not(:disabled,.on)'); if (part) sinks = setTimeout(() => { spoke = true; dives?.(); hangs(part) }, HOLD) })
+  sheet.addEventListener('pointerdown', (e) => { spoke = false; const part = e.pointerType !== 'mouse' && !sailing && !e.target.closest('.hang [data-icon]') /* a sign is told, and its plate stays */ && e.target.closest('.hang[data-part]:not(:disabled,.on)'); if (part) sinks = setTimeout(() => { spoke = true; dives?.(); hangs(part) }, HOLD) })
   for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { if (!sinks) return; clearTimeout(sinks); sinks = 0; if (sheet.querySelector('.hangs.seats') && would) { would = null; draw() } })
   sheet.addEventListener('contextmenu', (e) => { if (sinks) e.preventDefault() })
   for (const k of ['click', 'keydown']) addEventListener(k, (e) => (pressed = e), true)
