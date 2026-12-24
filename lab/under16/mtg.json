@@ -1,52 +1,68 @@
 {
  "board": {
-  "turn": 2,
+  "turn": 7,
   "active": "you",
   "step": "main1",
   "you": {
-   "id": "c000001e",
-   "life": 20,
+   "id": "c000001d",
+   "life": 18,
    "speed": 0,
    "hand": [
-    "c00000b5",
-    "c00000a3",
-    "c00000d9",
-    "c00000a5",
-    "c00000d5"
+    "c0000050",
+    "c000005e",
+    "c0000084",
+    "c0000075",
+    "c000003c"
    ],
    "hand_size": 5,
-   "library": 54,
+   "library": 50,
    "top": [],
-   "creatures": [],
+   "creatures": [
+    "c0000061"
+   ],
    "lands": [
-    "c00000ca"
+    "c0000070",
+    "c000005c",
+    "c000004b"
    ],
    "others": [],
-   "graveyard": [],
+   "graveyard": [
+    "c000006d"
+   ],
    "exile": [],
    "exile_face_down": 0,
    "pool": {},
    "mana": {
-    "total": 1,
-    "R": 1
+    "total": 0
    },
    "land_drop": false
   },
   "foe": {
-   "id": "c000001d",
+   "id": "c000001e",
    "life": 18,
    "speed": 0,
    "hand": [],
-   "hand_size": 4,
-   "library": 55,
+   "hand_size": 5,
+   "library": 48,
    "top": [],
-   "creatures": [],
-   "lands": [
-    "c000004e"
+   "creatures": [
+    "c0000094",
+    "c00000fc"
    ],
-   "others": [],
-   "graveyard": [],
-   "exile": [],
+   "lands": [
+    "c00000ac",
+    "c000009c",
+    "c00000ae"
+   ],
+   "others": [
+    "c00000bf"
+   ],
+   "graveyard": [
+    "c00000ba"
+   ],
+   "exile": [
+    "c00000eb"
+   ],
    "exile_face_down": 0,
    "pool": {},
    "mana": {
@@ -70,71 +86,87 @@
   "stops": {
    "hold": true,
    "you": [
-    "attackers",
     "blockers",
-    "damage"
+    "end"
    ],
    "foe": [
     "upkeep",
-    "draw",
+    "main1",
     "attackers",
-    "blockers",
+    "damage",
+    "main2",
     "end"
    ]
   },
   "cards": {
-   "c00000b5": {
-    "name": "Hired Claw",
+   "c0000050": {
+    "name": "Mountain",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Mountain",
+    "text": "({T}: Add {R}.)",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Mountain",
+    "face": "/api/pic/mtg/face/Mountain"
+   },
+   "c000005e": {
+    "name": "Mountain",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Mountain",
+    "text": "({T}: Add {R}.)",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Mountain",
+    "face": "/api/pic/mtg/face/Mountain"
+   },
+   "c0000084": {
+    "name": "Tersa Lightshatter",
     "types": [
      "Creature"
     ],
-    "line": "Creature \u2014 Lizard Mercenary",
-    "text": "Whenever you attack with one or more Lizards, this creature deals 1 damage to target opponent.\n{1}{R}: Put a +1/+1 counter on this creature. Activate only if an opponent lost life this turn and only once each turn.",
-    "cost": "{R}",
-    "value": 1,
+    "line": "Legendary Creature \u2014 Orc Wizard",
+    "text": "Haste\nWhen Tersa Lightshatter enters, discard up to two cards, then draw that many cards.\nWhenever Tersa Lightshatter attacks, if there are seven or more cards in your graveyard, exile a card at random from your graveyard. You may play that card this turn.",
+    "cost": "{2}{R}",
+    "value": 3,
     "colors": [
      "R"
     ],
-    "art": "/api/pic/mtg/art/Hired%20Claw",
-    "face": "/api/pic/mtg/face/Hired%20Claw",
-    "power": 1,
-    "toughness": 2,
+    "art": "/api/pic/mtg/art/Tersa%20Lightshatter",
+    "face": "/api/pic/mtg/face/Tersa%20Lightshatter",
+    "power": 3,
+    "toughness": 3,
     "base": [
-     1,
-     2
+     3,
+     3
+    ],
+    "keywords": [
+     "haste"
     ]
    },
-   "c00000a3": {
-    "name": "Burst Lightning",
+   "c0000075": {
+    "name": "Sunspine Lynx",
     "types": [
-     "Instant"
+     "Creature"
     ],
-    "line": "Instant",
-    "text": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
-    "cost": "{R}",
-    "value": 1,
+    "line": "Creature \u2014 Cat Elemental",
+    "text": "Players can't gain life.\nDamage can't be prevented.\nWhen this creature enters, it deals damage to each player equal to the number of nonbasic lands that player controls.",
+    "cost": "{2}{R}{R}",
+    "value": 4,
     "colors": [
      "R"
     ],
-    "art": "/api/pic/mtg/art/Burst%20Lightning",
-    "face": "/api/pic/mtg/face/Burst%20Lightning"
+    "art": "/api/pic/mtg/art/Sunspine%20Lynx",
+    "face": "/api/pic/mtg/face/Sunspine%20Lynx",
+    "power": 5,
+    "toughness": 4,
+    "base": [
+     5,
+     4
+    ]
    },
-   "c00000d9": {
-    "name": "Sear",
-    "types": [
-     "Instant"
-    ],
-    "line": "Instant",
-    "text": "Sear deals 4 damage to target creature or planeswalker.",
-    "cost": "{1}{R}",
-    "value": 2,
-    "colors": [
-     "R"
-    ],
-    "art": "/api/pic/mtg/art/Sear",
-    "face": "/api/pic/mtg/face/Sear"
-   },
-   "c00000a5": {
+   "c000003c": {
     "name": "Hexing Squelcher",
     "types": [
      "Creature"
@@ -156,7 +188,7 @@
     ],
     "ward": "2 life"
    },
-   "c00000d5": {
+   "c0000061": {
     "name": "Nova Hellkite",
     "types": [
      "Creature"
@@ -170,24 +202,33 @@
     ],
     "art": "/api/pic/mtg/art/Nova%20Hellkite",
     "face": "/api/pic/mtg/face/Nova%20Hellkite",
-    "also": [
-     {
-      "how": "warp",
-      "cost": "{2}{R}"
-     }
-    ],
     "power": 4,
     "toughness": 5,
     "base": [
      4,
      5
     ],
+    "warped": "{2}{R}",
+    "damage": 0,
     "keywords": [
      "flying",
      "haste"
     ]
    },
-   "c00000ca": {
+   "c0000070": {
+    "name": "Soulstone Sanctuary",
+    "types": [
+     "Land"
+    ],
+    "line": "Land",
+    "text": "{T}: Add {C}.\n{4}: This land becomes a 3/3 creature with vigilance and all creature types. It's still a land.",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Soulstone%20Sanctuary",
+    "face": "/api/pic/mtg/face/Soulstone%20Sanctuary",
+    "damage": 0,
+    "tapped": true
+   },
+   "c000005c": {
     "name": "Mountain",
     "types": [
      "Land"
@@ -197,9 +238,142 @@
     "value": 0,
     "art": "/api/pic/mtg/art/Mountain",
     "face": "/api/pic/mtg/face/Mountain",
+    "damage": 0,
+    "tapped": true
+   },
+   "c000004b": {
+    "name": "Mountain",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Mountain",
+    "text": "({T}: Add {R}.)",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Mountain",
+    "face": "/api/pic/mtg/face/Mountain",
+    "damage": 0,
+    "tapped": true
+   },
+   "c000006d": {
+    "name": "Shock",
+    "types": [
+     "Instant"
+    ],
+    "line": "Instant",
+    "text": "Shock deals 2 damage to any target.",
+    "cost": "{R}",
+    "value": 1,
+    "colors": [
+     "R"
+    ],
+    "art": "/api/pic/mtg/art/Shock",
+    "face": "/api/pic/mtg/face/Shock"
+   },
+   "c0000094": {
+    "name": "Gran-Gran",
+    "types": [
+     "Creature"
+    ],
+    "line": "Legendary Creature \u2014 Ally Human Peasant",
+    "text": "Whenever Gran-Gran becomes tapped, draw a card, then discard a card.\nNoncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.",
+    "cost": "{U}",
+    "value": 1,
+    "colors": [
+     "U"
+    ],
+    "art": "/api/pic/mtg/art/Gran-Gran",
+    "face": "/api/pic/mtg/face/Gran-Gran",
+    "power": 1,
+    "toughness": 2,
+    "base": [
+     1,
+     2
+    ],
+    "damage": 1,
+    "tapped": true
+   },
+   "c00000fc": {
+    "name": "Otter",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Otter",
+    "text": "",
+    "value": 0,
+    "colors": [
+     "R",
+     "U"
+    ],
+    "art": "/api/pic/mtg/token-art/Otter",
+    "face": "/api/pic/mtg/token-face/Otter",
+    "token": true,
+    "power": 1,
+    "toughness": 1,
+    "base": [
+     1,
+     1
+    ],
+    "damage": 0,
+    "tapped": true,
+    "keywords": [
+     "prowess"
+    ]
+   },
+   "c00000ac": {
+    "name": "Spirebluff Canal",
+    "types": [
+     "Land"
+    ],
+    "line": "Land",
+    "text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {U} or {R}.",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Spirebluff%20Canal",
+    "face": "/api/pic/mtg/face/Spirebluff%20Canal",
+    "damage": 0,
+    "tapped": true
+   },
+   "c000009c": {
+    "name": "Island",
+    "types": [
+     "Land"
+    ],
+    "line": "Basic Land \u2014 Island",
+    "text": "({T}: Add {U}.)",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Island",
+    "face": "/api/pic/mtg/face/Island",
+    "damage": 0,
+    "tapped": true
+   },
+   "c00000ae": {
+    "name": "Spirebluff Canal",
+    "types": [
+     "Land"
+    ],
+    "line": "Land",
+    "text": "This land enters tapped unless you control two or fewer other lands.\n{T}: Add {U} or {R}.",
+    "value": 0,
+    "art": "/api/pic/mtg/art/Spirebluff%20Canal",
+    "face": "/api/pic/mtg/face/Spirebluff%20Canal",
     "damage": 0
    },
-   "c000004e": {
+   "c00000bf": {
+    "name": "Stormchaser's Talent",
+    "types": [
+     "Enchantment"
+    ],
+    "line": "Enchantment \u2014 Class",
+    "text": "(Gain the next level as a sorcery to add its ability.)\nWhen this Class enters, create a 1/1 blue and red Otter creature token with prowess.\n{3}{U}: Level 2\nWhen this Class becomes level 2, return target instant or sorcery card from your graveyard to your hand.\n{5}{U}: Level 3\nWhenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess.",
+    "cost": "{U}",
+    "value": 1,
+    "colors": [
+     "U"
+    ],
+    "art": "/api/pic/mtg/art/Stormchaser%27s%20Talent",
+    "face": "/api/pic/mtg/face/Stormchaser%27s%20Talent",
+    "damage": 0
+   },
+   "c00000ba": {
     "name": "Steam Vents",
     "types": [
      "Land"
@@ -208,38 +382,49 @@
     "text": "({T}: Add {U} or {R}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
     "value": 0,
     "art": "/api/pic/mtg/art/Steam%20Vents",
-    "face": "/api/pic/mtg/face/Steam%20Vents",
-    "damage": 0
+    "face": "/api/pic/mtg/face/Steam%20Vents"
+   },
+   "c00000eb": {
+    "name": "Quantum Riddler",
+    "types": [
+     "Creature"
+    ],
+    "line": "Creature \u2014 Sphinx",
+    "text": "Flying\nWhen this creature enters, draw a card.\nAs long as you have one or fewer cards in hand, if you would draw one or more cards, you draw that many cards plus one instead.\nWarp {1}{U}",
+    "cost": "{3}{U}{U}",
+    "value": 5,
+    "colors": [
+     "U"
+    ],
+    "art": "/api/pic/mtg/art/Quantum%20Riddler",
+    "face": "/api/pic/mtg/face/Quantum%20Riddler",
+    "power": 4,
+    "toughness": 6,
+    "base": [
+     4,
+     6
+    ],
+    "keywords": [
+     "flying"
+    ]
    }
   }
  },
  "moves": [
   {
-   "id": "cast:c00000b5",
-   "label": "Cast Hired Claw",
-   "kind": "cast",
-   "source": "c00000b5",
+   "id": "send:c0000061>c000001e",
+   "label": "Attack them with Nova Hellkite",
+   "kind": "send",
+   "source": "c0000061",
    "targets": [],
    "disabled_reason": null
   },
   {
-   "id": "cast:c00000a3|t:c000001d",
-   "label": "Cast Burst Lightning on them",
-   "kind": "cast",
-   "source": "c00000a3",
-   "targets": [
-    "c000001d"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "cast:c00000a3|t:c000001e",
-   "label": "Cast Burst Lightning on you",
-   "kind": "cast",
-   "source": "c00000a3",
-   "targets": [
-    "c000001e"
-   ],
+   "id": "go:combat",
+   "label": "Go to combat without attacking yet",
+   "kind": "combat",
+   "source": null,
+   "targets": [],
    "disabled_reason": null
   },
   {
@@ -251,36 +436,44 @@
    "disabled_reason": null
   },
   {
-   "id": "act:c00000ca|ab:mana:0",
-   "label": "Tap Mountain for R",
-   "kind": "mana",
-   "source": "c00000ca",
+   "id": "land:c0000050",
+   "label": "Play Mountain (1 of 2)",
+   "kind": "land",
+   "source": "c0000050",
    "targets": [],
-   "disabled_reason": null
+   "disabled_reason": "One land a turn"
   },
   {
-   "id": "cast:c00000d9",
-   "label": "Cast Sear",
+   "id": "land:c000005e",
+   "label": "Play Mountain (2 of 2)",
+   "kind": "land",
+   "source": "c000005e",
+   "targets": [],
+   "disabled_reason": "One land a turn"
+  },
+  {
+   "id": "cast:c0000084",
+   "label": "Cast Tersa Lightshatter",
    "kind": "cast",
-   "source": "c00000d9",
+   "source": "c0000084",
    "targets": [],
-   "disabled_reason": "Needs 1 more land"
+   "disabled_reason": "Needs 3 more mana"
   },
   {
-   "id": "cast:c00000a5",
+   "id": "cast:c0000075",
+   "label": "Cast Sunspine Lynx",
+   "kind": "cast",
+   "source": "c0000075",
+   "targets": [],
+   "disabled_reason": "Needs 4 more mana"
+  },
+  {
+   "id": "cast:c000003c",
    "label": "Cast Hexing Squelcher",
    "kind": "cast",
-   "source": "c00000a5",
+   "source": "c000003c",
    "targets": [],
-   "disabled_reason": "Needs 1 more land"
-  },
-  {
-   "id": "cast:c00000d5",
-   "label": "Cast Nova Hellkite",
-   "kind": "cast",
-   "source": "c00000d5",
-   "targets": [],
-   "disabled_reason": "Needs 2 more lands"
+   "disabled_reason": "Needs 2 more mana"
   },
   {
    "id": "hold",
@@ -308,7 +501,7 @@
   },
   {
    "id": "stop:you:attackers",
-   "label": "Do not stop at your attack",
+   "label": "Stop at your attack",
    "kind": "stop",
    "source": null,
    "targets": [],
@@ -324,7 +517,7 @@
   },
   {
    "id": "stop:you:damage",
-   "label": "Do not stop at your combat damage",
+   "label": "Stop at your combat damage",
    "kind": "stop",
    "source": null,
    "targets": [],
@@ -332,7 +525,7 @@
   },
   {
    "id": "stop:you:end",
-   "label": "Stop at your end step",
+   "label": "Do not stop at your end step",
    "kind": "stop",
    "source": null,
    "targets": [],
@@ -348,7 +541,7 @@
   },
   {
    "id": "stop:foe:draw",
-   "label": "Do not stop at their draw step",
+   "label": "Stop at their draw step",
    "kind": "stop",
    "source": null,
    "targets": [],
@@ -356,7 +549,7 @@
   },
   {
    "id": "stop:foe:main1",
-   "label": "Stop at their main phase",
+   "label": "Do not stop at their main phase",
    "kind": "stop",
    "source": null,
    "targets": [],
@@ -380,7 +573,7 @@
   },
   {
    "id": "stop:foe:blockers",
-   "label": "Do not stop at their blocks",
+   "label": "Stop at their blocks",
    "kind": "stop",
    "source": null,
    "targets": [],
@@ -388,7 +581,7 @@
   },
   {
    "id": "stop:foe:damage",
-   "label": "Stop at their combat damage",
+   "label": "Do not stop at their combat damage",
    "kind": "stop",
    "source": null,
    "targets": [],
@@ -396,7 +589,7 @@
   },
   {
    "id": "stop:foe:main2",
-   "label": "Stop at their second main phase",
+   "label": "Do not stop at their second main phase",
    "kind": "stop",
    "source": null,
    "targets": [],

@@ -15,7 +15,7 @@ if (what === 'make') {
       p = await (await fetch(`${base}/api/table/${id}?since=999999`)).json();
       if (p.over || n >= Number(moves) && p.turn === 'you' && p.ask === 'main') break;
       if (p.turn !== 'you') { await wait(120); continue; }
-      const able = p.moves.filter((m) => !m.why_not && !/^(mana|stop|hold|swap|toss)$/.test(m.kind)), does = able.filter((m) => !/end|pass|done|combat/.test(m.kind)), from = does.length && rnd() < 0.8 ? does : able;
+      const able = p.moves.filter((m) => !m.why_not && !/^(mana|stop|hold|swap|toss)$/.test(m.kind)), does = able.filter((m) => !/end|pass|done|combat/.test(m.kind)), from = does.length && rnd() < 0.8 ? does : able.length ? able : p.moves.filter((m) => !m.why_not);
       await post(`/api/table/${id}/move`, { move: from[Math.floor(rnd() * from.length)].id, at: p.last }); n++;
     }
     ids[game] = id; writeFileSync(book, JSON.stringify(ids)); console.log(game, id, n, 'moves', p.over ? 'OVER' : p.ask);

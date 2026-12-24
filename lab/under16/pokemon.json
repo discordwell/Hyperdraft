@@ -1,44 +1,45 @@
 {
  "board": {
-  "turn": 13,
-  "active": "you",
+  "turn": 10,
+  "active": null,
   "whose_turn": "you",
-  "goes_first": "you",
-  "phase": "main",
+  "goes_first": "foe",
+  "phase": "over",
   "second_attack": false,
-  "stadium": "b15",
+  "stadium": "a39",
   "you": {
-   "id": "p2",
-   "deck": 27,
-   "hand_size": 7,
-   "prizes_left": 6,
-   "prizes_taken": 0,
+   "id": "p1",
+   "deck": 24,
+   "hand_size": 4,
+   "prizes_left": 5,
+   "prizes_taken": 1,
    "hand": [
-    "b12",
-    "b47",
-    "b43",
-    "b18",
-    "b29",
-    "b26",
-    "b32"
+    "a02",
+    "a41",
+    "a58",
+    "a07"
    ],
    "discard": [
-    "b36",
-    "b09",
-    "b41",
-    "b55",
-    "b27",
-    "b01",
-    "b38",
-    "b42",
-    "b11"
+    "a10",
+    "a11",
+    "a17",
+    "a16",
+    "a29",
+    "a12",
+    "a20",
+    "a49",
+    "a40",
+    "a32",
+    "a57",
+    "a43",
+    "a60"
    ],
-   "active": "b23",
+   "active": "a04",
    "bench": [
-    "b05",
-    "b51",
-    "b06",
-    "b49"
+    "a46",
+    "a59",
+    "a44",
+    "a56"
    ],
    "face_down": 0,
    "bench_room": 1,
@@ -50,47 +51,39 @@
    "extra_damage_to_ex_this_turn": 0,
    "knocked_out_last_turn": false,
    "prize_cards_known": [
-    "Arven",
-    "Arven",
-    "Battle Cage",
-    "Iron Hands ex",
+    "Iono",
     "Lightning Energy",
-    "Switch"
+    "Miraidon ex",
+    "Miraidon ex",
+    "Raikou"
    ]
   },
   "foe": {
-   "id": "p1",
-   "deck": 26,
-   "hand_size": 5,
+   "id": "p2",
+   "deck": 39,
+   "hand_size": 4,
    "prizes_left": 6,
    "prizes_taken": 0,
    "hand": [
-    "a42"
+    "b14"
    ],
    "discard": [
-    "a12",
-    "a27",
-    "a52",
-    "a43",
-    "a47",
-    "a59",
-    "a60",
-    "a04",
-    "a41",
-    "a49",
-    "a54",
-    "a03",
-    "a45",
-    "a48",
-    "a01"
+    "b26",
+    "b47",
+    "b44",
+    "b03",
+    "b29",
+    "b40",
+    "b08",
+    "b30",
+    "b04",
+    "b56",
+    "b58"
    ],
-   "active": "a16",
-   "bench": [
-    "a50",
-    "a11"
-   ],
+   "active": null,
+   "bench": [],
    "face_down": 0,
-   "bench_room": 3,
+   "bench_room": 5,
    "energy_attached_this_turn": false,
    "supporter_played_this_turn": false,
    "stadium_played_this_turn": false,
@@ -103,94 +96,31 @@
   "ask": null,
   "foe_is_asked": null,
   "cards": {
-   "b12": {
+   "a02": {
+    "name": "Boss's Orders",
+    "kind": "Supporter",
+    "text": "Switch in 1 of your opponent's Benched Pok\u00e9mon to the Active Spot.",
+    "art": "pokemon/sv2-265",
+    "artist": "hncl",
+    "same_as": "a02"
+   },
+   "a41": {
     "name": "Night Stretcher",
     "kind": "Item",
     "text": "Put a Pok\u00e9mon or a Basic Energy card from your discard pile into your hand.",
     "art": "pokemon/me1-173",
     "artist": "",
-    "same_as": "b12"
+    "same_as": "a41"
    },
-   "b47": {
-    "name": "Battle Cage",
-    "kind": "Stadium",
-    "text": "Prevent all damage counters from being placed on Benched Pok\u00e9mon (both yours and your opponent's) by effects of attacks and Abilities from the opponent's Pok\u00e9mon. (Damage from attacks is still taken.)",
-    "art": "pokemon/me2-85",
-    "artist": "MARINA Chikazawa",
-    "same_as": "b47"
-   },
-   "b43": {
-    "name": "Nest Ball",
-    "kind": "Item",
-    "text": "Search your deck for a Basic Pok\u00e9mon and put it onto your Bench. Then, shuffle your deck.",
-    "art": "pokemon/sv4pt5-84",
+   "a58": {
+    "name": "Bravery Charm",
+    "kind": "Tool",
+    "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
+    "art": "pokemon/sv2-173",
     "artist": "Toyste Beach",
-    "same_as": "b43"
+    "same_as": "a58"
    },
-   "b18": {
-    "name": "Lightning Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-4",
-    "artist": "",
-    "type": "Lightning",
-    "same_as": "b18"
-   },
-   "b29": {
-    "name": "Lightning Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-4",
-    "artist": "",
-    "type": "Lightning",
-    "same_as": "b18"
-   },
-   "b26": {
-    "name": "Lightning Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-4",
-    "artist": "",
-    "type": "Lightning",
-    "same_as": "b18"
-   },
-   "b32": {
-    "name": "Switch",
-    "kind": "Item",
-    "text": "Switch your Active Pok\u00e9mon with 1 of your Benched Pok\u00e9mon.",
-    "art": "pokemon/me2-123",
-    "artist": "Studio Bora Inc.",
-    "same_as": "b32"
-   },
-   "b36": {
-    "name": "Professor's Research",
-    "kind": "Supporter",
-    "text": "Discard your hand and draw 7 cards.",
-    "art": "pokemon/sv4pt5-87",
-    "artist": "kirisAki"
-   },
-   "b09": {
-    "name": "Boss's Orders",
-    "kind": "Supporter",
-    "text": "Switch in 1 of your opponent's Benched Pok\u00e9mon to the Active Spot.",
-    "art": "pokemon/sv2-265",
-    "artist": "hncl"
-   },
-   "b41": {
-    "name": "Iono",
-    "kind": "Supporter",
-    "text": "Each player shuffles their hand and puts it on the bottom of their deck. If either player put any cards on the bottom of their deck in this way, each player draws a card for each of their remaining Prize cards.",
-    "art": "pokemon/sv2-269",
-    "artist": "kirisAki"
-   },
-   "b55": {
-    "name": "Electric Generator",
-    "kind": "Item",
-    "text": "Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there to your Benched Lightning Pok\u00e9mon in any way you like. Shuffle the other cards back into your deck.",
-    "art": "pokemon/sv1-170",
-    "artist": "Toyste Beach"
-   },
-   "b27": {
+   "a07": {
     "name": "Miraidon ex",
     "kind": "Pok\u00e9mon",
     "text": "",
@@ -220,30 +150,73 @@
       "text": "During your next turn, this Pok\u00e9mon can't attack.",
       "damage": "220"
      }
-    ]
+    ],
+    "same_as": "a07"
    },
-   "b01": {
-    "name": "Professor's Research",
-    "kind": "Supporter",
-    "text": "Discard your hand and draw 7 cards.",
-    "art": "pokemon/sv4pt5-87",
-    "artist": "kirisAki"
-   },
-   "b38": {
-    "name": "Electric Generator",
-    "kind": "Item",
-    "text": "Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there to your Benched Lightning Pok\u00e9mon in any way you like. Shuffle the other cards back into your deck.",
-    "art": "pokemon/sv1-170",
-    "artist": "Toyste Beach"
-   },
-   "b42": {
+   "a10": {
     "name": "Arven",
     "kind": "Supporter",
     "text": "Search your deck for an Item card and a Pok\u00e9mon Tool card, reveal them, and put them into your hand. Then, shuffle your deck.",
     "art": "pokemon/sv1-249",
     "artist": "kantaro"
    },
-   "b11": {
+   "a11": {
+    "name": "Nest Ball",
+    "kind": "Item",
+    "text": "Search your deck for a Basic Pok\u00e9mon and put it onto your Bench. Then, shuffle your deck.",
+    "art": "pokemon/sv4pt5-84",
+    "artist": "Toyste Beach"
+   },
+   "a17": {
+    "name": "Nest Ball",
+    "kind": "Item",
+    "text": "Search your deck for a Basic Pok\u00e9mon and put it onto your Bench. Then, shuffle your deck.",
+    "art": "pokemon/sv4pt5-84",
+    "artist": "Toyste Beach"
+   },
+   "a16": {
+    "name": "Electric Generator",
+    "kind": "Item",
+    "text": "Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there to your Benched Lightning Pok\u00e9mon in any way you like. Shuffle the other cards back into your deck.",
+    "art": "pokemon/sv1-170",
+    "artist": "Toyste Beach"
+   },
+   "a29": {
+    "name": "Electric Generator",
+    "kind": "Item",
+    "text": "Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there to your Benched Lightning Pok\u00e9mon in any way you like. Shuffle the other cards back into your deck.",
+    "art": "pokemon/sv1-170",
+    "artist": "Toyste Beach"
+   },
+   "a12": {
+    "name": "Arven",
+    "kind": "Supporter",
+    "text": "Search your deck for an Item card and a Pok\u00e9mon Tool card, reveal them, and put them into your hand. Then, shuffle your deck.",
+    "art": "pokemon/sv1-249",
+    "artist": "kantaro"
+   },
+   "a20": {
+    "name": "Battle Cage",
+    "kind": "Stadium",
+    "text": "Prevent all damage counters from being placed on Benched Pok\u00e9mon (both yours and your opponent's) by effects of attacks and Abilities from the opponent's Pok\u00e9mon. (Damage from attacks is still taken.)",
+    "art": "pokemon/me2-85",
+    "artist": "MARINA Chikazawa"
+   },
+   "a49": {
+    "name": "Professor's Research",
+    "kind": "Supporter",
+    "text": "Discard your hand and draw 7 cards.",
+    "art": "pokemon/sv4pt5-87",
+    "artist": "kirisAki"
+   },
+   "a40": {
+    "name": "Professor's Research",
+    "kind": "Supporter",
+    "text": "Discard your hand and draw 7 cards.",
+    "art": "pokemon/sv4pt5-87",
+    "artist": "kirisAki"
+   },
+   "a32": {
     "name": "Prime Catcher",
     "kind": "Item",
     "text": "Switch in 1 of your opponent's Benched Pok\u00e9mon to the Active Spot. If you do, switch your Active Pok\u00e9mon with 1 of your Benched Pok\u00e9mon.",
@@ -251,7 +224,130 @@
     "artist": "Toyste Beach",
     "ace_spec": true
    },
-   "b23": {
+   "a57": {
+    "name": "Boss's Orders",
+    "kind": "Supporter",
+    "text": "Switch in 1 of your opponent's Benched Pok\u00e9mon to the Active Spot.",
+    "art": "pokemon/sv2-265",
+    "artist": "hncl"
+   },
+   "a43": {
+    "name": "Nest Ball",
+    "kind": "Item",
+    "text": "Search your deck for a Basic Pok\u00e9mon and put it onto your Bench. Then, shuffle your deck.",
+    "art": "pokemon/sv4pt5-84",
+    "artist": "Toyste Beach"
+   },
+   "a60": {
+    "name": "Switch",
+    "kind": "Item",
+    "text": "Switch your Active Pok\u00e9mon with 1 of your Benched Pok\u00e9mon.",
+    "art": "pokemon/me2-123",
+    "artist": "Studio Bora Inc."
+   },
+   "a04": {
+    "name": "Iron Thorns ex",
+    "kind": "Pok\u00e9mon",
+    "text": "",
+    "art": "pokemon/sv6-196",
+    "artist": "PLANETA Mochizuki",
+    "type": "Lightning",
+    "hp": 280,
+    "stage": "Basic",
+    "evolves_from": null,
+    "weakness": "Fighting",
+    "resistance": null,
+    "retreat": 4,
+    "prizes": 2,
+    "tera": false,
+    "ability": {
+     "name": "Initialization",
+     "text": "As long as this Pok\u00e9mon is in the Active Spot, Pok\u00e9mon with a Rule Box in play (both yours and your opponent's) have no Abilities, except for Future Pok\u00e9mon. (Pok\u00e9mon ex, Pok\u00e9mon V, etc. have Rule Boxes.)"
+    },
+    "attacks": [
+     {
+      "name": "Volt Cyclone",
+      "cost": [
+       "Lightning",
+       "Colorless",
+       "Colorless"
+      ],
+      "text": "Move an Energy from this Pok\u00e9mon to 1 of your Benched Pok\u00e9mon.",
+      "printed": "140",
+      "paid": true,
+      "missing": [],
+      "damage": 140,
+      "most": null
+     }
+    ],
+    "side": "you",
+    "place": "active",
+    "printed_hp": 230,
+    "hp_left": 280,
+    "damage": 0,
+    "energy": [
+     {
+      "id": "a23",
+      "type": "Lightning"
+     },
+     {
+      "id": "a47",
+      "type": "Lightning"
+     },
+     {
+      "id": "a50",
+      "type": "Lightning"
+     }
+    ],
+    "tool": {
+     "name": "Bravery Charm",
+     "kind": "Tool",
+     "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
+     "art": "pokemon/sv2-173",
+     "artist": "Toyste Beach",
+     "id": "a25"
+    },
+    "printed_retreat": 4,
+    "conditions": [],
+    "notes": [],
+    "under": [],
+    "new": false,
+    "evolved_this_turn": false,
+    "ability_used": false,
+    "ability_silenced": false
+   },
+   "a23": {
+    "name": "Lightning Energy",
+    "kind": "Energy",
+    "text": "",
+    "art": "pokemon/sve-4",
+    "artist": "",
+    "type": "Lightning"
+   },
+   "a47": {
+    "name": "Lightning Energy",
+    "kind": "Energy",
+    "text": "",
+    "art": "pokemon/sve-4",
+    "artist": "",
+    "type": "Lightning"
+   },
+   "a50": {
+    "name": "Lightning Energy",
+    "kind": "Energy",
+    "text": "",
+    "art": "pokemon/sve-4",
+    "artist": "",
+    "type": "Lightning"
+   },
+   "a25": {
+    "name": "Bravery Charm",
+    "kind": "Tool",
+    "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
+    "art": "pokemon/sv2-173",
+    "artist": "Toyste Beach"
+   },
+   "a46": {
     "name": "Fezandipiti ex",
     "kind": "Pok\u00e9mon",
     "text": "",
@@ -263,7 +359,7 @@
     "evolves_from": null,
     "weakness": "Fighting",
     "resistance": null,
-    "retreat": 0,
+    "retreat": 1,
     "prizes": 2,
     "tera": false,
     "ability": {
@@ -287,17 +383,11 @@
        "Colorless"
       ],
       "damage": 0,
-      "most": 100,
-      "now": 0,
-      "now_most": 100,
-      "leaves": 260,
-      "knocks_out": false,
-      "weakness": false,
-      "anywhere": true
+      "most": 100
      }
     ],
     "side": "you",
-    "place": "active",
+    "place": "bench",
     "printed_hp": 210,
     "hp_left": 210,
     "damage": 0,
@@ -310,9 +400,106 @@
     "new": false,
     "evolved_this_turn": false,
     "ability_used": false,
+    "ability_silenced": true,
+    "silenced_by": "Iron Thorns ex"
+   },
+   "a59": {
+    "name": "Iron Hands ex",
+    "kind": "Pok\u00e9mon",
+    "text": "",
+    "art": "pokemon/sv4-248",
+    "artist": "Toshinao Aoki",
+    "type": "Lightning",
+    "hp": 280,
+    "stage": "Basic",
+    "evolves_from": null,
+    "weakness": "Fighting",
+    "resistance": null,
+    "retreat": 4,
+    "prizes": 2,
+    "tera": false,
+    "attacks": [
+     {
+      "name": "Arm Press",
+      "cost": [
+       "Lightning",
+       "Lightning",
+       "Colorless"
+      ],
+      "text": "",
+      "printed": "160",
+      "paid": false,
+      "missing": [
+       "Lightning",
+       "Colorless"
+      ],
+      "damage": 160,
+      "most": null
+     },
+     {
+      "name": "Amp You Very Much",
+      "cost": [
+       "Lightning",
+       "Colorless",
+       "Colorless",
+       "Colorless"
+      ],
+      "text": "If your opponent's Pok\u00e9mon is Knocked Out by damage from this attack, take 1 more Prize card.",
+      "printed": "120",
+      "paid": false,
+      "missing": [
+       "Colorless",
+       "Colorless",
+       "Colorless"
+      ],
+      "damage": 120,
+      "most": null
+     }
+    ],
+    "side": "you",
+    "place": "bench",
+    "printed_hp": 230,
+    "hp_left": 280,
+    "damage": 0,
+    "energy": [
+     {
+      "id": "a53",
+      "type": "Lightning"
+     }
+    ],
+    "tool": {
+     "name": "Bravery Charm",
+     "kind": "Tool",
+     "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
+     "art": "pokemon/sv2-173",
+     "artist": "Toyste Beach",
+     "id": "a14"
+    },
+    "printed_retreat": 4,
+    "conditions": [],
+    "notes": [],
+    "under": [],
+    "new": false,
+    "evolved_this_turn": false,
+    "ability_used": false,
     "ability_silenced": false
    },
-   "b05": {
+   "a53": {
+    "name": "Lightning Energy",
+    "kind": "Energy",
+    "text": "",
+    "art": "pokemon/sve-4",
+    "artist": "",
+    "type": "Lightning"
+   },
+   "a14": {
+    "name": "Bravery Charm",
+    "kind": "Tool",
+    "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
+    "art": "pokemon/sv2-173",
+    "artist": "Toyste Beach"
+   },
+   "a44": {
     "name": "Squawkabilly ex",
     "kind": "Pok\u00e9mon",
     "text": "",
@@ -324,7 +511,7 @@
     "evolves_from": null,
     "weakness": "Lightning",
     "resistance": "Fighting",
-    "retreat": 0,
+    "retreat": 1,
     "prizes": 2,
     "tera": false,
     "ability": {
@@ -361,113 +548,22 @@
     "new": false,
     "evolved_this_turn": false,
     "ability_used": false,
-    "ability_silenced": false
+    "ability_silenced": true,
+    "silenced_by": "Iron Thorns ex"
    },
-   "b51": {
-    "name": "Iron Thorns ex",
-    "kind": "Pok\u00e9mon",
-    "text": "",
-    "art": "pokemon/sv6-196",
-    "artist": "PLANETA Mochizuki",
-    "type": "Lightning",
-    "hp": 280,
-    "stage": "Basic",
-    "evolves_from": null,
-    "weakness": "Fighting",
-    "resistance": null,
-    "retreat": 0,
-    "prizes": 2,
-    "tera": false,
-    "ability": {
-     "name": "Initialization",
-     "text": "As long as this Pok\u00e9mon is in the Active Spot, Pok\u00e9mon with a Rule Box in play (both yours and your opponent's) have no Abilities, except for Future Pok\u00e9mon. (Pok\u00e9mon ex, Pok\u00e9mon V, etc. have Rule Boxes.)"
-    },
-    "attacks": [
-     {
-      "name": "Volt Cyclone",
-      "cost": [
-       "Lightning",
-       "Colorless",
-       "Colorless"
-      ],
-      "text": "Move an Energy from this Pok\u00e9mon to 1 of your Benched Pok\u00e9mon.",
-      "printed": "140",
-      "paid": false,
-      "missing": [
-       "Colorless"
-      ],
-      "damage": 140,
-      "most": null
-     }
-    ],
-    "side": "you",
-    "place": "bench",
-    "printed_hp": 230,
-    "hp_left": 280,
-    "damage": 0,
-    "energy": [
-     {
-      "id": "b14",
-      "type": "Lightning"
-     },
-     {
-      "id": "b28",
-      "type": "Lightning"
-     }
-    ],
-    "tool": {
-     "name": "Bravery Charm",
-     "kind": "Tool",
-     "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
-     "art": "pokemon/sv2-173",
-     "artist": "Toyste Beach",
-     "id": "b24"
-    },
-    "printed_retreat": 4,
-    "conditions": [],
-    "notes": [],
-    "under": [],
-    "new": false,
-    "evolved_this_turn": false,
-    "ability_used": false,
-    "ability_silenced": false
-   },
-   "b14": {
-    "name": "Lightning Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-4",
-    "artist": "",
-    "type": "Lightning"
-   },
-   "b28": {
-    "name": "Lightning Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-4",
-    "artist": "",
-    "type": "Lightning"
-   },
-   "b24": {
-    "name": "Bravery Charm",
-    "kind": "Tool",
-    "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
-    "art": "pokemon/sv2-173",
-    "artist": "Toyste Beach"
-   },
-   "b06": {
+   "a56": {
     "name": "Latias ex",
     "kind": "Pok\u00e9mon",
     "text": "",
     "art": "pokemon/sv8-239",
     "artist": "",
     "type": "Psychic",
-    "hp": 260,
+    "hp": 210,
     "stage": "Basic",
     "evolves_from": null,
     "weakness": "Darkness",
     "resistance": "Fighting",
-    "retreat": 0,
+    "retreat": 2,
     "prizes": 2,
     "tera": false,
     "ability": {
@@ -496,32 +592,30 @@
     "side": "you",
     "place": "bench",
     "printed_hp": 210,
-    "hp_left": 260,
+    "hp_left": 210,
     "damage": 0,
     "energy": [
      {
-      "id": "b16",
+      "id": "a22",
+      "type": "Lightning"
+     },
+     {
+      "id": "a38",
       "type": "Lightning"
      }
     ],
-    "tool": {
-     "name": "Bravery Charm",
-     "kind": "Tool",
-     "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
-     "art": "pokemon/sv2-173",
-     "artist": "Toyste Beach",
-     "id": "b59"
-    },
+    "tool": null,
     "printed_retreat": 2,
     "conditions": [],
     "notes": [],
     "under": [],
-    "new": false,
+    "new": true,
     "evolved_this_turn": false,
     "ability_used": false,
-    "ability_silenced": false
+    "ability_silenced": true,
+    "silenced_by": "Iron Thorns ex"
    },
-   "b16": {
+   "a22": {
     "name": "Lightning Energy",
     "kind": "Energy",
     "text": "",
@@ -529,177 +623,38 @@
     "artist": "",
     "type": "Lightning"
    },
-   "b59": {
-    "name": "Bravery Charm",
-    "kind": "Tool",
-    "text": "The Basic Pok\u00e9mon this card is attached to gets +50 HP.",
-    "art": "pokemon/sv2-173",
-    "artist": "Toyste Beach"
-   },
-   "b49": {
-    "name": "Raikou",
-    "kind": "Pok\u00e9mon",
-    "text": "",
-    "art": "pokemon/me1-48",
-    "artist": "",
-    "type": "Lightning",
-    "hp": 120,
-    "stage": "Basic",
-    "evolves_from": null,
-    "weakness": "Fighting",
-    "resistance": null,
-    "retreat": 0,
-    "prizes": 1,
-    "tera": false,
-    "attacks": [
-     {
-      "name": "Electro Fall",
-      "cost": [
-       "Lightning",
-       "Lightning"
-      ],
-      "text": "If you have at least 4 Lightning Energy in play, this attack does 90 more damage.",
-      "printed": "30+",
-      "paid": false,
-      "missing": [
-       "Lightning",
-       "Lightning"
-      ],
-      "damage": 30,
-      "most": null
-     }
-    ],
-    "side": "you",
-    "place": "bench",
-    "printed_hp": 120,
-    "hp_left": 120,
-    "damage": 0,
-    "energy": [],
-    "tool": null,
-    "printed_retreat": 1,
-    "conditions": [],
-    "notes": [],
-    "under": [],
-    "new": false,
-    "evolved_this_turn": false,
-    "ability_used": false,
-    "ability_silenced": false
-   },
-   "a42": {
-    "name": "Psychic Energy",
+   "a38": {
+    "name": "Lightning Energy",
     "kind": "Energy",
     "text": "",
-    "art": "pokemon/sve-5",
+    "art": "pokemon/sve-4",
     "artist": "",
-    "type": "Psychic",
-    "same_as": "a42"
+    "type": "Lightning"
    },
-   "a12": {
-    "name": "Ultra Ball",
+   "b14": {
+    "name": "Fire Energy",
+    "kind": "Energy",
+    "text": "",
+    "art": "pokemon/sve-2",
+    "artist": "",
+    "type": "Fire",
+    "same_as": "b14"
+   },
+   "b26": {
+    "name": "Earthen Vessel",
     "kind": "Item",
-    "text": "You can use this card only if you discard 2 other cards from your hand. Search your deck for a Pok\u00e9mon, reveal it, and put it into your hand. Then, shuffle your deck.",
-    "art": "pokemon/me2pt5-264",
-    "artist": "Studio Bora Inc."
+    "text": "You can use this card only if you discard another card from your hand. Search your deck for up to 2 Basic Energy cards, reveal them, and put them into your hand. Then, shuffle your deck.",
+    "art": "pokemon/sv4-163",
+    "artist": "AYUMI ODASHIMA"
    },
-   "a27": {
-    "name": "Arven",
-    "kind": "Supporter",
-    "text": "Search your deck for an Item card and a Pok\u00e9mon Tool card, reveal them, and put them into your hand. Then, shuffle your deck.",
-    "art": "pokemon/sv1-249",
-    "artist": "kantaro"
-   },
-   "a52": {
+   "b47": {
     "name": "Buddy-Buddy Poffin",
     "kind": "Item",
     "text": "Search your deck for up to 2 Basic Pok\u00e9mon with 70 HP or less and put them onto your Bench. Then, shuffle your deck.",
     "art": "pokemon/me1-167",
     "artist": ""
    },
-   "a43": {
-    "name": "Iono",
-    "kind": "Supporter",
-    "text": "Each player shuffles their hand and puts it on the bottom of their deck. If either player put any cards on the bottom of their deck in this way, each player draws a card for each of their remaining Prize cards.",
-    "art": "pokemon/sv2-269",
-    "artist": "kirisAki"
-   },
-   "a47": {
-    "name": "Ultra Ball",
-    "kind": "Item",
-    "text": "You can use this card only if you discard 2 other cards from your hand. Search your deck for a Pok\u00e9mon, reveal it, and put it into your hand. Then, shuffle your deck.",
-    "art": "pokemon/me2pt5-264",
-    "artist": "Studio Bora Inc."
-   },
-   "a59": {
-    "name": "Rare Candy",
-    "kind": "Item",
-    "text": "Choose 1 of your Basic Pok\u00e9mon in play. If you have a Stage 2 card in your hand that evolves from that Pok\u00e9mon, put that card onto the Basic Pok\u00e9mon to evolve it, skipping the Stage 1. You can't use this card during your first turn or on a Basic Pok\u00e9mon that was put into play this turn.",
-    "art": "pokemon/me1-175",
-    "artist": ""
-   },
-   "a60": {
-    "name": "Earthen Vessel",
-    "kind": "Item",
-    "text": "You can use this card only if you discard another card from your hand. Search your deck for up to 2 Basic Energy cards, reveal them, and put them into your hand. Then, shuffle your deck.",
-    "art": "pokemon/sv4-163",
-    "artist": "AYUMI ODASHIMA"
-   },
-   "a04": {
-    "name": "Boss's Orders",
-    "kind": "Supporter",
-    "text": "Switch in 1 of your opponent's Benched Pok\u00e9mon to the Active Spot.",
-    "art": "pokemon/sv2-265",
-    "artist": "hncl"
-   },
-   "a41": {
-    "name": "Arven",
-    "kind": "Supporter",
-    "text": "Search your deck for an Item card and a Pok\u00e9mon Tool card, reveal them, and put them into your hand. Then, shuffle your deck.",
-    "art": "pokemon/sv1-249",
-    "artist": "kantaro"
-   },
-   "a49": {
-    "name": "Earthen Vessel",
-    "kind": "Item",
-    "text": "You can use this card only if you discard another card from your hand. Search your deck for up to 2 Basic Energy cards, reveal them, and put them into your hand. Then, shuffle your deck.",
-    "art": "pokemon/sv4-163",
-    "artist": "AYUMI ODASHIMA"
-   },
-   "a54": {
-    "name": "Dragapult ex",
-    "kind": "Pok\u00e9mon",
-    "text": "",
-    "art": "pokemon/sv8pt5-165",
-    "artist": "",
-    "type": "Dragon",
-    "hp": 320,
-    "stage": "Stage 2",
-    "evolves_from": "Drakloak",
-    "weakness": null,
-    "resistance": null,
-    "retreat": 1,
-    "prizes": 2,
-    "tera": true,
-    "attacks": [
-     {
-      "name": "Jet Headbutt",
-      "cost": [
-       "Colorless"
-      ],
-      "text": "",
-      "damage": "70"
-     },
-     {
-      "name": "Phantom Dive",
-      "cost": [
-       "Fire",
-       "Psychic"
-      ],
-      "text": "Put 6 damage counters on your opponent's Benched Pok\u00e9mon in any way you like.",
-      "damage": "200"
-     }
-    ]
-   },
-   "a03": {
+   "b44": {
     "name": "Technical Machine: Evolution",
     "kind": "Tool",
     "text": "",
@@ -716,138 +671,35 @@
      }
     ]
    },
-   "a45": {
-    "name": "Psychic Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-5",
-    "artist": "",
-    "type": "Psychic"
-   },
-   "a48": {
-    "name": "Iono",
+   "b03": {
+    "name": "Boss's Orders",
     "kind": "Supporter",
-    "text": "Each player shuffles their hand and puts it on the bottom of their deck. If either player put any cards on the bottom of their deck in this way, each player draws a card for each of their remaining Prize cards.",
-    "art": "pokemon/sv2-269",
-    "artist": "kirisAki"
+    "text": "Switch in 1 of your opponent's Benched Pok\u00e9mon to the Active Spot.",
+    "art": "pokemon/sv2-265",
+    "artist": "hncl"
    },
-   "a01": {
-    "name": "Night Stretcher",
+   "b29": {
+    "name": "Arven",
+    "kind": "Supporter",
+    "text": "Search your deck for an Item card and a Pok\u00e9mon Tool card, reveal them, and put them into your hand. Then, shuffle your deck.",
+    "art": "pokemon/sv1-249",
+    "artist": "kantaro"
+   },
+   "b40": {
+    "name": "Super Rod",
     "kind": "Item",
-    "text": "Put a Pok\u00e9mon or a Basic Energy card from your discard pile into your hand.",
-    "art": "pokemon/me1-173",
-    "artist": ""
+    "text": "Shuffle up to 3 in any combination of Pok\u00e9mon and Basic Energy cards from your discard pile into your deck.",
+    "art": "pokemon/sv2-188",
+    "artist": "Toyste Beach"
    },
-   "a16": {
-    "name": "Bloodmoon Ursaluna ex",
-    "kind": "Pok\u00e9mon",
-    "text": "",
-    "art": "pokemon/sv8pt5-168",
-    "artist": "",
-    "type": "Colorless",
-    "hp": 260,
-    "stage": "Basic",
-    "evolves_from": null,
-    "weakness": "Fighting",
-    "resistance": null,
-    "retreat": 3,
-    "prizes": 2,
-    "tera": false,
-    "ability": {
-     "name": "Seasoned Skill",
-     "text": "Blood Moon used by this Pok\u00e9mon costs Colorless less for each Prize card your opponent has taken."
-    },
-    "attacks": [
-     {
-      "name": "Blood Moon",
-      "cost": [
-       "Colorless",
-       "Colorless",
-       "Colorless",
-       "Colorless",
-       "Colorless"
-      ],
-      "text": "During your next turn, this Pok\u00e9mon can't attack.",
-      "printed": "240",
-      "paid": false,
-      "missing": [
-       "Colorless",
-       "Colorless",
-       "Colorless"
-      ],
-      "damage": 240,
-      "most": null,
-      "now": 240,
-      "now_most": 240,
-      "leaves": 0,
-      "knocks_out": true,
-      "weakness": false,
-      "made_of": {
-       "from": 240,
-       "adds": [],
-       "doubled": false,
-       "resisted": 0
-      }
-     }
-    ],
-    "side": "foe",
-    "place": "active",
-    "printed_hp": 260,
-    "hp_left": 260,
-    "damage": 0,
-    "energy": [
-     {
-      "id": "a05",
-      "type": "Fire"
-     },
-     {
-      "id": "a58",
-      "type": "Fire"
-     }
-    ],
-    "tool": {
-     "name": "Sparkling Crystal",
-     "kind": "Tool",
-     "text": "When the Tera Pok\u00e9mon this card is attached to uses an attack, that attack costs 1 Energy less. (The Energy can be of any type.)",
-     "art": "pokemon/sv7-142",
-     "artist": "",
-     "ace_spec": true,
-     "id": "a35"
-    },
-    "printed_retreat": 3,
-    "conditions": [],
-    "notes": [],
-    "under": [],
-    "new": false,
-    "evolved_this_turn": false,
-    "ability_used": false,
-    "ability_silenced": false
+   "b08": {
+    "name": "Artazon",
+    "kind": "Stadium",
+    "text": "Once during each player's turn, that player may search their deck for a Basic Pok\u00e9mon that doesn't have a Rule Box and put it onto their Bench. Then, that player shuffles their deck. (Pok\u00e9mon ex, Pok\u00e9mon V, etc. have Rule Boxes.)",
+    "art": "pokemon/sv2-171",
+    "artist": "Oswaldo KATO"
    },
-   "a05": {
-    "name": "Fire Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-2",
-    "artist": "",
-    "type": "Fire"
-   },
-   "a58": {
-    "name": "Fire Energy",
-    "kind": "Energy",
-    "text": "",
-    "art": "pokemon/sve-2",
-    "artist": "",
-    "type": "Fire"
-   },
-   "a35": {
-    "name": "Sparkling Crystal",
-    "kind": "Tool",
-    "text": "When the Tera Pok\u00e9mon this card is attached to uses an attack, that attack costs 1 Energy less. (The Energy can be of any type.)",
-    "art": "pokemon/sv7-142",
-    "artist": "",
-    "ace_spec": true
-   },
-   "a50": {
+   "b30": {
     "name": "Manaphy",
     "kind": "Pok\u00e9mon",
     "text": "",
@@ -873,41 +725,11 @@
        "Water"
       ],
       "text": "",
-      "printed": "20",
-      "paid": false,
-      "missing": [
-       "Water"
-      ],
-      "damage": 20,
-      "most": null
+      "damage": "20"
      }
-    ],
-    "side": "foe",
-    "place": "bench",
-    "printed_hp": 70,
-    "hp_left": 70,
-    "damage": 0,
-    "energy": [
-     {
-      "id": "a07",
-      "type": "Fire"
-     },
-     {
-      "id": "a20",
-      "type": "Fire"
-     }
-    ],
-    "tool": null,
-    "printed_retreat": 1,
-    "conditions": [],
-    "notes": [],
-    "under": [],
-    "new": false,
-    "evolved_this_turn": false,
-    "ability_used": false,
-    "ability_silenced": false
+    ]
    },
-   "a07": {
+   "b04": {
     "name": "Fire Energy",
     "kind": "Energy",
     "text": "",
@@ -915,78 +737,23 @@
     "artist": "",
     "type": "Fire"
    },
-   "a20": {
-    "name": "Fire Energy",
+   "b56": {
+    "name": "Psychic Energy",
     "kind": "Energy",
     "text": "",
-    "art": "pokemon/sve-2",
+    "art": "pokemon/sve-5",
     "artist": "",
-    "type": "Fire"
+    "type": "Psychic"
    },
-   "a11": {
-    "name": "Dreepy",
-    "kind": "Pok\u00e9mon",
-    "text": "",
-    "art": "pokemon/me2pt5-247",
-    "artist": "Jerky",
-    "type": "Dragon",
-    "hp": 70,
-    "stage": "Basic",
-    "evolves_from": null,
-    "weakness": null,
-    "resistance": null,
-    "retreat": 1,
-    "prizes": 1,
-    "tera": false,
-    "attacks": [
-     {
-      "name": "Petty Grudge",
-      "cost": [
-       "Psychic"
-      ],
-      "text": "",
-      "printed": "10",
-      "paid": false,
-      "missing": [
-       "Psychic"
-      ],
-      "damage": 10,
-      "most": null
-     },
-     {
-      "name": "Bite",
-      "cost": [
-       "Fire",
-       "Psychic"
-      ],
-      "text": "",
-      "printed": "40",
-      "paid": false,
-      "missing": [
-       "Fire",
-       "Psychic"
-      ],
-      "damage": 40,
-      "most": null
-     }
-    ],
-    "side": "foe",
-    "place": "bench",
-    "printed_hp": 70,
-    "hp_left": 70,
-    "damage": 0,
-    "energy": [],
-    "tool": null,
-    "printed_retreat": 1,
-    "conditions": [],
-    "notes": [],
-    "under": [],
-    "new": false,
-    "evolved_this_turn": false,
-    "ability_used": false,
-    "ability_silenced": false
+   "b58": {
+    "name": "Sparkling Crystal",
+    "kind": "Tool",
+    "text": "When the Tera Pok\u00e9mon this card is attached to uses an attack, that attack costs 1 Energy less. (The Energy can be of any type.)",
+    "art": "pokemon/sv7-142",
+    "artist": "",
+    "ace_spec": true
    },
-   "b15": {
+   "a39": {
     "name": "Battle Cage",
     "kind": "Stadium",
     "text": "Prevent all damage counters from being placed on Benched Pok\u00e9mon (both yours and your opponent's) by effects of attacks and Abilities from the opponent's Pok\u00e9mon. (Damage from attacks is still taken.)",
@@ -996,195 +763,6 @@
    }
   }
  },
- "moves": [
-  {
-   "id": "play|b12",
-   "label": "Play Night Stretcher",
-   "kind": "play",
-   "source": "b12",
-   "targets": [],
-   "disabled_reason": null
-  },
-  {
-   "id": "play|b43",
-   "label": "Play Nest Ball",
-   "kind": "play",
-   "source": "b43",
-   "targets": [],
-   "disabled_reason": null
-  },
-  {
-   "id": "energy|b18|b23",
-   "label": "Attach Lightning Energy to Fezandipiti ex (Active)",
-   "kind": "energy",
-   "source": "b18",
-   "targets": [
-    "b23"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "energy|b18|b05",
-   "label": "Attach Lightning Energy to Squawkabilly ex (Bench 1)",
-   "kind": "energy",
-   "source": "b18",
-   "targets": [
-    "b05"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "energy|b18|b51",
-   "label": "Attach Lightning Energy to Iron Thorns ex (Bench 2)",
-   "kind": "energy",
-   "source": "b18",
-   "targets": [
-    "b51"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "energy|b18|b06",
-   "label": "Attach Lightning Energy to Latias ex (Bench 3)",
-   "kind": "energy",
-   "source": "b18",
-   "targets": [
-    "b06"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "energy|b18|b49",
-   "label": "Attach Lightning Energy to Raikou (Bench 4)",
-   "kind": "energy",
-   "source": "b18",
-   "targets": [
-    "b49"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "play|b32|b05",
-   "label": "Play Switch: send in Squawkabilly ex (Bench 1)",
-   "kind": "play",
-   "source": "b32",
-   "targets": [
-    "b05"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "play|b32|b51",
-   "label": "Play Switch: send in Iron Thorns ex (Bench 2)",
-   "kind": "play",
-   "source": "b32",
-   "targets": [
-    "b51"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "play|b32|b06",
-   "label": "Play Switch: send in Latias ex (Bench 3)",
-   "kind": "play",
-   "source": "b32",
-   "targets": [
-    "b06"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "play|b32|b49",
-   "label": "Play Switch: send in Raikou (Bench 4)",
-   "kind": "play",
-   "source": "b32",
-   "targets": [
-    "b49"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "retreat|b05",
-   "label": "Retreat Fezandipiti ex (Active), send in Squawkabilly ex (Bench 1) for free",
-   "kind": "retreat",
-   "source": "b23",
-   "targets": [
-    "b05"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "retreat|b51",
-   "label": "Retreat Fezandipiti ex (Active), send in Iron Thorns ex (Bench 2) for free",
-   "kind": "retreat",
-   "source": "b23",
-   "targets": [
-    "b51"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "retreat|b06",
-   "label": "Retreat Fezandipiti ex (Active), send in Latias ex (Bench 3) for free",
-   "kind": "retreat",
-   "source": "b23",
-   "targets": [
-    "b06"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "retreat|b49",
-   "label": "Retreat Fezandipiti ex (Active), send in Raikou (Bench 4) for free",
-   "kind": "retreat",
-   "source": "b23",
-   "targets": [
-    "b49"
-   ],
-   "disabled_reason": null
-  },
-  {
-   "id": "end",
-   "label": "End your turn",
-   "kind": "end",
-   "source": null,
-   "targets": [],
-   "disabled_reason": null
-  },
-  {
-   "id": "play|b47",
-   "label": "Play Battle Cage",
-   "kind": "play",
-   "source": "b47",
-   "targets": [],
-   "disabled_reason": "Battle Cage is already in play"
-  },
-  {
-   "id": "ability|b23",
-   "label": "Use Flip the Script, Fezandipiti ex (Active)",
-   "kind": "ability",
-   "source": "b23:ability",
-   "targets": [],
-   "disabled_reason": "None of yours was Knocked Out last turn"
-  },
-  {
-   "id": "ability|b05",
-   "label": "Use Squawk and Seize, Squawkabilly ex (Bench 1)",
-   "kind": "ability",
-   "source": "b05",
-   "targets": [],
-   "disabled_reason": "Only on your first turn"
-  },
-  {
-   "id": "attack|0",
-   "label": "Cruel Arrow: 100 damage to a Pok\u00e9mon of your choice",
-   "kind": "attack",
-   "source": "b23",
-   "targets": [
-    "a16"
-   ],
-   "disabled_reason": "Needs 3 more Energy"
-  }
- ],
- "over": false
+ "moves": [],
+ "over": true
 }

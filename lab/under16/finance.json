@@ -1,150 +1,167 @@
 {
  "board": {
-  "turn": 2,
+  "turn": 6,
   "active": "you",
   "phase": "main",
-  "goes_first": "foe",
+  "goes_first": "you",
   "tape": [
    {
-    "day": 2,
+    "day": 6,
     "rate": 1,
-    "your_rate": 0,
-    "their_rate": null,
-    "your_bill": 0,
-    "their_bill": null,
-    "you_out": false,
-    "they_out": false
-   },
-   {
-    "day": 3,
-    "rate": 0,
-    "your_rate": 0,
-    "their_rate": 0,
-    "your_bill": 0,
-    "their_bill": 0,
-    "you_out": false,
-    "they_out": false
-   },
-   {
-    "day": 4,
-    "rate": 0,
-    "your_rate": 0,
-    "their_rate": 0,
-    "your_bill": 0,
-    "their_bill": 0,
-    "you_out": false,
-    "they_out": false
-   },
-   {
-    "day": 5,
-    "rate": 1,
-    "your_rate": 0,
+    "your_rate": 1,
     "their_rate": 1,
-    "your_bill": 0,
-    "their_bill": 1,
+    "your_bill": 8,
+    "their_bill": 0,
     "you_out": false,
+    "they_out": false
+   },
+   {
+    "day": 7,
+    "rate": 1,
+    "your_rate": 1,
+    "their_rate": 1,
+    "your_bill": 8,
+    "their_bill": 0,
+    "you_out": true,
+    "they_out": false
+   },
+   {
+    "day": 8,
+    "rate": 0,
+    "your_rate": 0,
+    "their_rate": 0,
+    "your_bill": 0,
+    "their_bill": 0,
+    "you_out": true,
+    "they_out": false
+   },
+   {
+    "day": 9,
+    "rate": 0,
+    "your_rate": 0,
+    "their_rate": 0,
+    "your_bill": 0,
+    "their_bill": 0,
+    "you_out": true,
     "they_out": false
    }
   ],
   "you": {
-   "id": "p1",
-   "cash": 1,
-   "cash_each_turn": 3,
-   "cash_next_turn": 4,
-   "capital": 40,
-   "debt": 2,
-   "rate": 0,
-   "bill": 0,
-   "bill_day": 2,
-   "capital_after_bill": 40,
-   "bill_takes": [],
-   "due_if_all_die": 2,
-   "rate_paid_so_far": 0,
-   "attack_in_all": 5,
-   "orders_this_turn": 0,
-   "hand": [
-    "s1c28",
-    "s1c27",
-    "s1c26",
-    "s1c19",
-    "s1c18"
+   "id": "p0",
+   "cash": 2,
+   "cash_each_turn": 5,
+   "cash_next_turn": 5,
+   "capital": 16,
+   "debt": 8,
+   "rate": 1,
+   "bill": 8,
+   "bill_day": 6,
+   "capital_after_bill": 8,
+   "bill_takes": [
+    {
+     "why": "rate",
+     "n": 8
+    }
    ],
-   "hand_size": 5,
-   "library": 21,
+   "due_if_all_die": 7,
+   "rate_paid_so_far": 21,
+   "attack_in_all": 20,
+   "orders_this_turn": 1,
+   "hand": [
+    "s0c16",
+    "s0c13",
+    "s0c12",
+    "s0c11"
+   ],
+   "hand_size": 4,
+   "library": 13,
    "empty_draw_costs": 1,
    "floor": [
-    "s1c21"
+    "s0c23",
+    "s0c17",
+    "s0c15",
+    "s1c17"
    ],
    "fixtures": [],
    "face_down": [],
    "discard": [
-    "s1c22",
-    "s1c23"
+    "s0c25",
+    "s0c24",
+    "s0c22",
+    "s0c20",
+    "s0c19",
+    "s0c21",
+    "s0c10"
    ]
   },
   "foe": {
-   "id": "p0",
-   "cash": 0,
-   "cash_each_turn": 3,
-   "cash_next_turn": 4,
-   "capital": 38,
-   "debt": 1,
-   "rate": 0,
+   "id": "p1",
+   "cash": 1,
+   "cash_each_turn": 5,
+   "cash_next_turn": 5,
+   "capital": 23,
+   "debt": 0,
+   "rate": 1,
    "bill": 0,
-   "bill_day": 3,
-   "capital_after_bill": 38,
+   "bill_day": 6,
+   "capital_after_bill": 23,
    "bill_takes": [],
-   "due_if_all_die": 1,
-   "rate_paid_so_far": 1,
-   "attack_in_all": 4,
+   "due_if_all_die": 0,
+   "rate_paid_so_far": 4,
+   "attack_in_all": 0,
    "orders_this_turn": 2,
    "hand": [],
    "hand_size": 3,
-   "library": 22,
+   "library": 16,
    "empty_draw_costs": 1,
-   "floor": [
-    "s0c28",
-    "t001"
-   ],
+   "floor": [],
    "fixtures": [],
    "face_down": [],
    "discard": [
-    "s0c26",
-    "s0c29",
-    "s0c21",
-    "s0c23"
+    "s1c23",
+    "s1c25",
+    "s1c19",
+    "s1c20",
+    "s1c18",
+    "s1c16",
+    "s1c21",
+    "s1c29",
+    "s1c22",
+    "s1c26"
    ]
   },
   "attack": {
    "done": false,
    "line": [
-    "s1c21"
+    "s0c15"
    ],
    "blocks": {},
    "may_block": {
-    "s1c21": [
-     "s0c28",
-     "t001"
-    ]
+    "s0c15": []
    },
    "as_it_stands": {
     "you": {
-     "capital": 40,
-     "debt": 2,
-     "rate": 0,
-     "bill": 0,
-     "bill_day": 2,
-     "capital_after_bill": 40,
-     "bill_takes": [],
+     "capital": 16,
+     "debt": 8,
+     "rate": 1,
+     "bill": 8,
+     "bill_day": 6,
+     "capital_after_bill": 8,
+     "bill_takes": [
+      {
+       "why": "rate",
+       "n": 8
+      }
+     ],
      "fight_takes": []
     },
     "foe": {
-     "capital": 33,
-     "debt": 1,
-     "rate": 0,
+     "capital": 18,
+     "debt": 0,
+     "rate": 1,
      "bill": 0,
-     "bill_day": 3,
-     "capital_after_bill": 33,
+     "bill_day": 6,
+     "capital_after_bill": 18,
      "bill_takes": [],
      "fight_takes": [
       {
@@ -155,43 +172,43 @@
     },
     "tape": [
      {
-      "day": 2,
+      "day": 6,
       "rate": 1,
-      "your_rate": 0,
-      "their_rate": null,
-      "your_bill": 0,
-      "their_bill": null,
-      "you_out": false,
-      "they_out": false
-     },
-     {
-      "day": 3,
-      "rate": 0,
-      "your_rate": 0,
-      "their_rate": 0,
-      "your_bill": 0,
-      "their_bill": 0,
-      "you_out": false,
-      "they_out": false
-     },
-     {
-      "day": 4,
-      "rate": 0,
-      "your_rate": 0,
-      "their_rate": 0,
-      "your_bill": 0,
-      "their_bill": 0,
-      "you_out": false,
-      "they_out": false
-     },
-     {
-      "day": 5,
-      "rate": 1,
-      "your_rate": 0,
+      "your_rate": 1,
       "their_rate": 1,
-      "your_bill": 0,
-      "their_bill": 1,
+      "your_bill": 8,
+      "their_bill": 0,
       "you_out": false,
+      "they_out": false
+     },
+     {
+      "day": 7,
+      "rate": 1,
+      "your_rate": 1,
+      "their_rate": 1,
+      "your_bill": 8,
+      "their_bill": 0,
+      "you_out": true,
+      "they_out": false
+     },
+     {
+      "day": 8,
+      "rate": 0,
+      "your_rate": 0,
+      "their_rate": 0,
+      "your_bill": 0,
+      "their_bill": 0,
+      "you_out": true,
+      "they_out": false
+     },
+     {
+      "day": 9,
+      "rate": 0,
+      "your_rate": 0,
+      "their_rate": 0,
+      "your_bill": 0,
+      "their_bill": 0,
+      "you_out": true,
       "they_out": false
      }
     ],
@@ -201,7 +218,7 @@
   "swapping": [],
   "ask": null,
   "cards": {
-   "s1c28": {
+   "s0c16": {
     "name": "Unicorn",
     "kind": "trader",
     "house": "bull",
@@ -216,24 +233,34 @@
     "called": "Unicorn",
     "printed_cost": 5
    },
-   "s1c27": {
-    "name": "Rocket Boots",
-    "kind": "gear",
+   "s0c13": {
+    "name": "Too Big to Fail",
+    "kind": "fixture",
     "house": "bull",
     "cost": 2,
-    "text": "",
-    "keywords": [
-     "fast"
-    ],
-    "draw": "rocket-boots",
+    "text": "While you have 8 Debt or more, your Rate is 0 and none of it falls due.",
+    "keywords": [],
+    "draw": "too-big-to-fail",
     "art": null,
-    "attack": 0,
-    "health": 0,
-    "credit": 3,
-    "called": "Rocket Boots",
+    "called": "Too Big to Fail",
     "printed_cost": 2
    },
-   "s1c26": {
+   "s0c12": {
+    "name": "Unicorn",
+    "kind": "trader",
+    "house": "bull",
+    "cost": 5,
+    "text": "",
+    "keywords": [],
+    "draw": "unicorn",
+    "art": null,
+    "attack": 2,
+    "health": 6,
+    "credit": 8,
+    "called": "Unicorn 2",
+    "printed_cost": 5
+   },
+   "s0c11": {
     "name": "Buyout",
     "kind": "order",
     "house": "bull",
@@ -245,39 +272,7 @@
     "called": "Buyout",
     "printed_cost": 4
    },
-   "s1c19": {
-    "name": "Stag",
-    "kind": "trader",
-    "house": "bull",
-    "cost": 3,
-    "text": "The first time you borrow each turn, draw a card.",
-    "keywords": [],
-    "draw": "stag",
-    "art": null,
-    "attack": 3,
-    "health": 3,
-    "credit": 2,
-    "called": "Stag",
-    "printed_cost": 3
-   },
-   "s1c18": {
-    "name": "Bull Calf",
-    "kind": "trader",
-    "house": "bull",
-    "cost": 2,
-    "text": "Each Debt on it is +1 Health too.",
-    "keywords": [
-     "tramples"
-    ],
-    "draw": "bull-calf",
-    "art": null,
-    "attack": 1,
-    "health": 3,
-    "credit": 2,
-    "called": "Bull Calf",
-    "printed_cost": 2
-   },
-   "s1c20": {
+   "s0c29": {
     "name": "Rocket Boots",
     "kind": "gear",
     "house": "bull",
@@ -293,33 +288,33 @@
     "credit": 3,
     "called": "Rocket Boots",
     "side": "you",
-    "on": "s1c21"
+    "on": "s0c23"
    },
-   "s1c21": {
-    "name": "Dove",
+   "s0c23": {
+    "name": "Stag",
     "kind": "trader",
     "house": "bull",
-    "cost": 2,
-    "text": "Your Rate is 1 lower.",
+    "cost": 3,
+    "text": "The first time you borrow each turn, draw a card.",
     "keywords": [
      "fast"
     ],
-    "draw": "dove",
+    "draw": "stag",
     "art": null,
-    "attack": 5,
+    "attack": 7,
     "health": 5,
     "credit": 5,
-    "called": "Dove",
+    "called": "Stag",
     "side": "you",
     "damage": 0,
-    "printed_attack": 2,
+    "printed_attack": 3,
     "printed_health": 3,
-    "debt": 2,
-    "can_borrow": 3,
-    "can_repay": 2,
+    "debt": 3,
+    "can_borrow": 2,
+    "can_repay": 3,
     "debt_taken_this_turn": 0,
     "token": false,
-    "due_if_it_dies": 2,
+    "due_if_it_dies": 3,
     "spent": false,
     "just_came": false,
     "can_attack": true,
@@ -344,7 +339,179 @@
     ],
     "bet_against": null
    },
-   "s1c22": {
+   "s0c18": {
+    "name": "Golden Parachute",
+    "kind": "gear",
+    "house": "bull",
+    "cost": 2,
+    "text": "When its wearer dies, you do not pay its Debt and you draw 2 cards.",
+    "keywords": [],
+    "draw": "golden-parachute",
+    "art": null,
+    "attack": 1,
+    "health": 1,
+    "credit": 1,
+    "called": "Golden Parachute",
+    "side": "you",
+    "on": "s0c17"
+   },
+   "s0c14": {
+    "name": "Umbrella",
+    "kind": "gear",
+    "house": null,
+    "cost": 1,
+    "text": "",
+    "keywords": [
+     "insured"
+    ],
+    "draw": "umbrella",
+    "art": null,
+    "attack": 0,
+    "health": 1,
+    "credit": 0,
+    "called": "Umbrella",
+    "side": "you",
+    "on": "s0c17"
+   },
+   "s0c17": {
+    "name": "Golden Calf",
+    "kind": "trader",
+    "house": "bull",
+    "cost": 3,
+    "text": "Your other Traders with Debt have +1/+2.",
+    "keywords": [
+     "insured"
+    ],
+    "draw": "golden-calf",
+    "art": null,
+    "attack": 4,
+    "health": 6,
+    "credit": 2,
+    "called": "Golden Calf",
+    "side": "you",
+    "damage": 0,
+    "printed_attack": 2,
+    "printed_health": 4,
+    "debt": 1,
+    "can_borrow": 1,
+    "can_repay": 0,
+    "debt_taken_this_turn": 1,
+    "token": false,
+    "due_if_it_dies": 0,
+    "spent": false,
+    "just_came": false,
+    "can_attack": true,
+    "cannot_block_this_turn": false,
+    "dies_at_end_of_turn": false,
+    "gear": [
+     {
+      "name": "Golden Parachute",
+      "kind": "gear",
+      "house": "bull",
+      "cost": 2,
+      "text": "When its wearer dies, you do not pay its Debt and you draw 2 cards.",
+      "keywords": [],
+      "draw": "golden-parachute",
+      "art": null,
+      "attack": 1,
+      "health": 1,
+      "credit": 1
+     },
+     {
+      "name": "Umbrella",
+      "kind": "gear",
+      "house": null,
+      "cost": 1,
+      "text": "",
+      "keywords": [
+       "insured"
+      ],
+      "draw": "umbrella",
+      "art": null,
+      "attack": 0,
+      "health": 1,
+      "credit": 0
+     }
+    ],
+    "bet_against": null
+   },
+   "s0c15": {
+    "name": "Night Owl",
+    "kind": "trader",
+    "house": null,
+    "cost": 3,
+    "text": "When it comes, draw a card.",
+    "keywords": [],
+    "draw": "night-owl",
+    "art": null,
+    "attack": 5,
+    "health": 5,
+    "credit": 2,
+    "called": "Night Owl",
+    "side": "you",
+    "damage": 0,
+    "printed_attack": 2,
+    "printed_health": 3,
+    "debt": 2,
+    "can_borrow": 0,
+    "can_repay": 1,
+    "debt_taken_this_turn": 1,
+    "token": false,
+    "due_if_it_dies": 2,
+    "spent": false,
+    "just_came": false,
+    "can_attack": true,
+    "cannot_block_this_turn": false,
+    "dies_at_end_of_turn": false,
+    "gear": [],
+    "bet_against": null
+   },
+   "s1c17": {
+    "name": "Day Trader",
+    "kind": "trader",
+    "house": null,
+    "cost": 1,
+    "text": "",
+    "keywords": [],
+    "draw": "day-trader",
+    "art": null,
+    "attack": 4,
+    "health": 4,
+    "credit": 1,
+    "called": "Day Trader",
+    "side": "you",
+    "damage": 0,
+    "printed_attack": 1,
+    "printed_health": 2,
+    "debt": 2,
+    "can_borrow": 0,
+    "can_repay": 0,
+    "debt_taken_this_turn": 2,
+    "token": false,
+    "due_if_it_dies": 2,
+    "spent": false,
+    "just_came": true,
+    "can_attack": false,
+    "cannot_block_this_turn": false,
+    "dies_at_end_of_turn": false,
+    "gear": [],
+    "bet_against": null
+   },
+   "s0c25": {
+    "name": "Groundhog",
+    "kind": "trader",
+    "house": null,
+    "cost": 2,
+    "text": "When it comes, you may make tomorrow's Rate the same as today's.",
+    "keywords": [],
+    "draw": "groundhog",
+    "art": null,
+    "attack": 2,
+    "health": 2,
+    "credit": 1,
+    "called": "Groundhog"
+   },
+   "s0c24": {
     "name": "Merger",
     "kind": "order",
     "house": "bull",
@@ -355,86 +522,76 @@
     "art": null,
     "called": "Merger"
    },
-   "s1c23": {
-    "name": "Day Trader",
+   "s0c22": {
+    "name": "Dove",
+    "kind": "trader",
+    "house": "bull",
+    "cost": 2,
+    "text": "Your Rate is 1 lower.",
+    "keywords": [],
+    "draw": "dove",
+    "art": null,
+    "attack": 2,
+    "health": 3,
+    "credit": 1,
+    "called": "Dove"
+   },
+   "s0c20": {
+    "name": "Groundhog",
     "kind": "trader",
     "house": null,
-    "cost": 1,
-    "text": "",
-    "keywords": [],
-    "draw": "day-trader",
-    "art": null,
-    "attack": 1,
-    "health": 2,
-    "credit": 1,
-    "called": "Day Trader"
-   },
-   "s0c28": {
-    "name": "Magpie",
-    "kind": "trader",
-    "house": "vulture",
     "cost": 2,
-    "text": "Once a turn: another Trader of yours dies and you draw a card.",
+    "text": "When it comes, you may make tomorrow's Rate the same as today's.",
     "keywords": [],
-    "draw": "magpie",
+    "draw": "groundhog",
     "art": null,
-    "attack": 3,
+    "attack": 2,
     "health": 2,
     "credit": 1,
-    "across": "Once a turn: another Trader of theirs dies and they draw a card.",
-    "called": "their Magpie",
-    "side": "foe",
-    "damage": 0,
-    "printed_attack": 2,
-    "printed_health": 2,
-    "debt": 1,
-    "can_borrow": 0,
-    "can_repay": 0,
-    "debt_taken_this_turn": 0,
-    "token": false,
-    "due_if_it_dies": 1,
-    "spent": false,
-    "just_came": true,
-    "can_attack": false,
-    "cannot_block_this_turn": false,
-    "dies_at_end_of_turn": false,
-    "gear": [],
-    "bet_against": null,
-    "used_this_turn": false,
-    "holds_cash": null
+    "called": "Groundhog 2"
    },
-   "t001": {
-    "name": "Baby Roach",
-    "kind": "trader",
-    "house": "vulture",
-    "cost": 0,
-    "text": "",
+   "s0c19": {
+    "name": "Golden Parachute",
+    "kind": "gear",
+    "house": "bull",
+    "cost": 2,
+    "text": "When its wearer dies, you do not pay its Debt and you draw 2 cards.",
     "keywords": [],
-    "draw": "baby-roach",
+    "draw": "golden-parachute",
     "art": null,
     "attack": 1,
     "health": 1,
-    "credit": 0,
-    "called": "their Baby Roach",
-    "side": "foe",
-    "damage": 0,
-    "printed_attack": 1,
-    "printed_health": 1,
-    "debt": 0,
-    "can_borrow": 0,
-    "can_repay": 0,
-    "debt_taken_this_turn": 0,
-    "token": true,
-    "due_if_it_dies": 0,
-    "spent": false,
-    "just_came": true,
-    "can_attack": false,
-    "cannot_block_this_turn": false,
-    "dies_at_end_of_turn": false,
-    "gear": [],
-    "bet_against": null
+    "credit": 1,
+    "called": "Golden Parachute"
    },
-   "s0c26": {
+   "s0c21": {
+    "name": "Rocket Boots",
+    "kind": "gear",
+    "house": "bull",
+    "cost": 2,
+    "text": "",
+    "keywords": [
+     "fast"
+    ],
+    "draw": "rocket-boots",
+    "art": null,
+    "attack": 0,
+    "health": 0,
+    "credit": 3,
+    "called": "Rocket Boots"
+   },
+   "s0c10": {
+    "name": "Buyout",
+    "kind": "order",
+    "house": "bull",
+    "cost": 4,
+    "text": "Take one of their Traders. It gets Debt equal to its cost.",
+    "keywords": [],
+    "draw": "buyout",
+    "art": null,
+    "called": "Buyout"
+   },
+   "s1c23": {
     "name": "Short Sale",
     "kind": "order",
     "house": null,
@@ -445,21 +602,7 @@
     "art": null,
     "called": "Short Sale"
    },
-   "s0c29": {
-    "name": "Cockroach",
-    "kind": "trader",
-    "house": "vulture",
-    "cost": 1,
-    "text": "When it dies, a Baby Roach 1/1 takes its place.",
-    "keywords": [],
-    "draw": "cockroach",
-    "art": null,
-    "attack": 1,
-    "health": 1,
-    "credit": 0,
-    "called": "Cockroach"
-   },
-   "s0c21": {
+   "s1c25": {
     "name": "Chapter Eleven",
     "kind": "order",
     "house": "vulture",
@@ -471,114 +614,256 @@
     "across": "A Trader of theirs starts over, as if it just came. Its Debt is gone. They draw a card.",
     "called": "Chapter Eleven"
    },
-   "s0c23": {
-    "name": "Day Trader",
+   "s1c19": {
+    "name": "Forced Sale",
+    "kind": "order",
+    "house": null,
+    "cost": 3,
+    "text": "Destroy a Trader.",
+    "keywords": [],
+    "draw": "forced-sale",
+    "art": null,
+    "across": "They destroy a Trader.",
+    "called": "Forced Sale"
+   },
+   "s1c20": {
+    "name": "Vulture",
     "kind": "trader",
+    "house": "vulture",
+    "cost": 3,
+    "text": "Whenever another Trader dies, it gets +1/+1.",
+    "keywords": [],
+    "draw": "vulture",
+    "art": null,
+    "attack": 2,
+    "health": 3,
+    "credit": 2,
+    "called": "Vulture"
+   },
+   "s1c18": {
+    "name": "Default",
+    "kind": "order",
+    "house": "vulture",
+    "cost": 1,
+    "text": "A Trader of yours dies. They pay its Debt, and 2 more.",
+    "keywords": [],
+    "draw": "default",
+    "art": null,
+    "across": "A Trader of theirs dies. You pay its Debt, and 2 more.",
+    "called": "Default"
+   },
+   "s1c16": {
+    "name": "Short Sale",
+    "kind": "order",
     "house": null,
     "cost": 1,
-    "text": "",
+    "text": "2 damage to a Trader; 4 if it has Debt.",
     "keywords": [],
-    "draw": "day-trader",
+    "draw": "short-sale",
     "art": null,
-    "attack": 1,
+    "called": "Short Sale"
+   },
+   "s1c21": {
+    "name": "Dead Cat Bounce",
+    "kind": "order",
+    "house": "vulture",
+    "cost": 2,
+    "text": "A dead Trader of yours comes back, Fast. It dies when your turn ends.",
+    "keywords": [],
+    "draw": "dead-cat-bounce",
+    "art": null,
+    "across": "A dead Trader of theirs comes back, Fast. It dies when their turn ends.",
+    "called": "Dead Cat Bounce"
+   },
+   "s1c29": {
+    "name": "Magpie",
+    "kind": "trader",
+    "house": "vulture",
+    "cost": 2,
+    "text": "Once a turn: another Trader of yours dies and you draw a card.",
+    "keywords": [],
+    "draw": "magpie",
+    "art": null,
+    "attack": 2,
     "health": 2,
     "credit": 1,
-    "called": "Day Trader"
+    "across": "Once a turn: another Trader of theirs dies and they draw a card.",
+    "called": "Magpie"
+   },
+   "s1c22": {
+    "name": "Chapter Eleven",
+    "kind": "order",
+    "house": "vulture",
+    "cost": 2,
+    "text": "A Trader of yours starts over, as if it just came. Its Debt is gone. Draw a card.",
+    "keywords": [],
+    "draw": "chapter-eleven",
+    "art": null,
+    "across": "A Trader of theirs starts over, as if it just came. Its Debt is gone. They draw a card.",
+    "called": "Chapter Eleven"
+   },
+   "s1c26": {
+    "name": "Forced Sale",
+    "kind": "order",
+    "house": null,
+    "cost": 3,
+    "text": "Destroy a Trader.",
+    "keywords": [],
+    "draw": "forced-sale",
+    "art": null,
+    "across": "They destroy a Trader.",
+    "called": "Forced Sale"
    }
   }
  },
  "moves": [
   {
-   "id": "[\"play\",\"s1c28\",[]]",
+   "id": "[\"play\",\"s0c16\",[]]",
    "label": "Play Unicorn",
    "kind": "play",
-   "source": "s1c28",
-   "targets": [],
-   "disabled_reason": "4 Cash short"
-  },
-  {
-   "id": "[\"play\",\"s1c27\",[]]",
-   "label": "Put Rocket Boots on a Trader",
-   "kind": "play",
-   "source": "s1c27",
-   "targets": [],
-   "disabled_reason": "1 Cash short"
-  },
-  {
-   "id": "[\"play\",\"s1c26\",[]]",
-   "label": "Play Buyout",
-   "kind": "play",
-   "source": "s1c26",
+   "source": "s0c16",
    "targets": [],
    "disabled_reason": "3 Cash short"
   },
   {
-   "id": "[\"play\",\"s1c19\",[]]",
-   "label": "Play Stag",
+   "id": "[\"play\",\"s0c13\",[]]",
+   "label": "Play Too Big to Fail",
    "kind": "play",
-   "source": "s1c19",
+   "source": "s0c13",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"play\",\"s0c12\",[]]",
+   "label": "Play Unicorn 2",
+   "kind": "play",
+   "source": "s0c12",
+   "targets": [],
+   "disabled_reason": "3 Cash short"
+  },
+  {
+   "id": "[\"play\",\"s0c11\",[]]",
+   "label": "Play Buyout",
+   "kind": "play",
+   "source": "s0c11",
    "targets": [],
    "disabled_reason": "2 Cash short"
   },
   {
-   "id": "[\"play\",\"s1c18\",[]]",
-   "label": "Play Bull Calf",
-   "kind": "play",
-   "source": "s1c18",
-   "targets": [],
-   "disabled_reason": "1 Cash short"
-  },
-  {
-   "id": "[\"borrow\",\"s1c21\",1]",
-   "label": "Borrow 1 on Dove",
+   "id": "[\"borrow\",\"s0c23\",1]",
+   "label": "Borrow 1 on Stag",
    "kind": "borrow",
-   "source": "s1c21",
+   "source": "s0c23",
    "targets": [],
    "disabled_reason": null
   },
   {
-   "id": "[\"borrow\",\"s1c21\",2]",
-   "label": "Borrow 2 on Dove",
+   "id": "[\"borrow\",\"s0c23\",2]",
+   "label": "Borrow 2 on Stag",
    "kind": "borrow",
-   "source": "s1c21",
+   "source": "s0c23",
    "targets": [],
    "disabled_reason": null
   },
   {
-   "id": "[\"borrow\",\"s1c21\",3]",
-   "label": "Borrow 3 on Dove",
-   "kind": "borrow",
-   "source": "s1c21",
-   "targets": [],
-   "disabled_reason": null
-  },
-  {
-   "id": "[\"repay\",\"s1c21\",1]",
-   "label": "Repay 1 on Dove",
+   "id": "[\"repay\",\"s0c23\",1]",
+   "label": "Repay 1 on Stag",
    "kind": "repay",
-   "source": "s1c21",
+   "source": "s0c23",
    "targets": [],
    "disabled_reason": null
   },
   {
-   "id": "[\"back\",\"s1c21\"]",
-   "label": "Call Dove back",
+   "id": "[\"repay\",\"s0c23\",2]",
+   "label": "Repay 2 on Stag",
+   "kind": "repay",
+   "source": "s0c23",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"borrow\",\"s0c17\",1]",
+   "label": "Borrow 1 on Golden Calf",
+   "kind": "borrow",
+   "source": "s0c17",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"repay\",\"s0c17\",1]",
+   "label": "Repay 1 on Golden Calf",
+   "kind": "repay",
+   "source": "s0c17",
+   "targets": [],
+   "disabled_reason": "Taken this turn: you can pay it back from the next"
+  },
+  {
+   "id": "[\"repay\",\"s0c15\",1]",
+   "label": "Repay 1 on Night Owl",
+   "kind": "repay",
+   "source": "s0c15",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"repay\",\"s0c15\",2]",
+   "label": "Repay 2 on Night Owl",
+   "kind": "repay",
+   "source": "s0c15",
+   "targets": [],
+   "disabled_reason": "Taken this turn: you can pay it back from the next"
+  },
+  {
+   "id": "[\"repay\",\"s1c17\",1]",
+   "label": "Repay 1 on Day Trader",
+   "kind": "repay",
+   "source": "s1c17",
+   "targets": [],
+   "disabled_reason": "Taken this turn: you can pay it back from the next"
+  },
+  {
+   "id": "[\"send\",\"s0c23\"]",
+   "label": "Line up Stag to attack",
+   "kind": "send",
+   "source": "s0c23",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"send\",\"s0c17\"]",
+   "label": "Line up Golden Calf to attack",
+   "kind": "send",
+   "source": "s0c17",
+   "targets": [],
+   "disabled_reason": null
+  },
+  {
+   "id": "[\"back\",\"s0c15\"]",
+   "label": "Call Night Owl back",
    "kind": "back",
-   "source": "s1c21",
+   "source": "s0c15",
    "targets": [],
    "disabled_reason": null
   },
   {
    "id": "[\"fight\"]",
-   "label": "Attack with Dove",
+   "label": "Attack with Night Owl",
    "kind": "fight",
    "source": null,
    "targets": [],
    "disabled_reason": null
   },
   {
+   "id": "[\"borrow\",\"s0c15\",1]",
+   "label": "Borrow 1 on Night Owl",
+   "kind": "borrow",
+   "source": "s0c15",
+   "targets": [],
+   "disabled_reason": "Its Credit is used up"
+  },
+  {
    "id": "[\"end\"]",
-   "label": "End the turn",
+   "label": "End the turn and pay 8 Capital on your Debt",
    "kind": "end",
    "source": null,
    "targets": [],
