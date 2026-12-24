@@ -9,7 +9,7 @@ import { fly } from './bits';
 import { BREATH, OPENS_AFTER, OPENS_MS, holdsBack } from './blow';
 import type { Layout } from './layout';
 import { billSays, fightSays, flagSays, leftSays, ownSays, slipSays, stoppable, sum, type Blocked } from './says';
-import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
+import { Coin, Crate, Fitted, Scraps, Slip, Star, TapAgain, Weather, minus } from './signs';
 import { drawn, list, num, rateOn, telling, type FinanceBoard } from './types';
 
 /** The street in one weather. It comes once it can be drawn, and hides what was there. */
@@ -132,6 +132,7 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
         {bill > 0 && <div className="fi-red" style={{ height: red }} data-say={billSays(who, after[who], bill)}>{minus(-bill)}</div>}
       </div>
       {left <= 0 && cap > 0 && <Star className="fi-ruin" says={`${who === 'you' ? 'You' : 'They'} would be out${open ? ', if nobody blocks' : ''}.`} />}
+      <TapAgain at={`thing:${who}`} />
     </div>
   );
 }
@@ -165,6 +166,7 @@ export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean;
       {known && (out || card.side !== 'foe') && <span ref={inside} className="fi-inside"><Fitted name={card.draw} /></span>}
       {!!card.holds_cash && <Coin><Stat of={`${id}.holds_cash`} /></Coin>}
       <span className="fi-name">{card.name}</span>
+      <TapAgain at={`thing:${id}`} />
     </Thing>
   );
 }

@@ -52,7 +52,7 @@ function tell(step: Step<Clankers>, before: Clankers) {
 /** What the fight as it stands, or their answer to it, would leave of a workshop: the number in the ring beside it, and on what it hangs. */
 function ahead(board: Clankers, who: Who): string | undefined {
   const seen = foresee(board, null), on = seen.if[who];
-  return on ? aheadOf(on, seen.shop[who]) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
+  return on ? aheadOf(on, seen.shop[who], board.foe.new_robots_attack_at_once_by) : seen.shop[who] !== undefined ? standsOf('workshop', seen.shop[who]) : undefined;
 }
 
 /** What its picture shows in signs of its own: the lock on a robot and the rings of its fight, why its price is not the printed one, and that a photograph on the wall is of a program that was run. */

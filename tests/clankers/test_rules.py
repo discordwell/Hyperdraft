@@ -395,7 +395,7 @@ def test_a_turn_as_the_wiki_tells_it():
         s.seats[s.active].hand[:] = s.seats[s.active].hand[:2]
         C.do(s, ("end",))
         given.append(s.seats[s.active].compute)
-        assert len(s.seats[s.active].hand) == C.HAND
+        assert len(s.seats[s.active].hand) == (C.HAND + 1 if s.turn == 2 else C.HAND)  # who held six already draws one
     first = C.compute_on(1)
     assert given == [first, first + 1, first + 1, first + 2, first + 2, first + 2, first + 3]  # the second one is a turn ahead, twice
     s.seats[s.active].hand.clear()
@@ -404,6 +404,25 @@ def test_a_turn_as_the_wiki_tells_it():
     C.do(s, ("end",))
     C.do(s, ("end",))
     assert s.seats[s.active].life == left and not s.seats[s.active].hand  # an empty deck costs nothing
+
+
+@pytest.mark.parametrize("seat", (0, 1))
+def test_six_parts_and_no_robot_is_no_end(seat):
+    """Whoever held six parts and had no robot drew nothing any more, so none came: from their third turn on they could only end the
+    turn, and nothing said so (critic-14e in the match d640ca0db784415a, 2026-12-24)."""
+    s = begun(3, "forge", "forge")
+    me = s.seats[seat]
+    while s.active != seat:
+        C.do(s, ("end",))
+    parts = [x for x in me.hand + me.lib if s.names[x].kind in C.PARTS and not s.names[x].drone][:C.HAND]
+    robot = next(x for x in me.hand + me.lib if s.names[x].name == "Foundryman")
+    me.hand, me.lib = parts[:], [x for x in me.lib if x not in (*parts, robot)] + [robot]
+    me.compute = 1
+    assert C.moves(s) == [("end",)]
+    C.do(s, ("end",)), C.do(s, ("end",))
+    assert me.hand == [*parts, robot] and ("build", robot) in C.moves(s)
+    C.do(s, ("end",)), C.do(s, ("end",))
+    assert len(me.hand) == C.HAND + 2  # and every turn brings one more
 
 
 def test_a_program_and_a_machine_as_the_wiki_tells_it(s):
@@ -451,6 +470,33 @@ def test_a_part_in_the_yard_says_what_it_costs_on_each_robot_and_a_card_played_w
                 assert Clankers().board(game, d.seat)["cards"][a.source]["paid"] == paid
                 seen += 1
     assert seen
+
+
+def test_the_price_on_a_card_is_the_least_that_is_paid_for_it_now():
+    """Three parts in the yard said 1 each beside a Salvager-7, and cost nothing (a critic, 2026-12-24). Every card, in the hand
+    and in the yard, against each way to pay for it."""
+    met, below = set(), 0
+    for seed in range(24):
+        rng = random.Random(seed)
+        s = begun(seed, *rng.sample(list(C.decks()), 2))
+        for i in (0, 1):
+            stand(s, i, rng.choice(("Salvager-7", "Ironclad Foreman", "Vault Chassis", "Tinkerling")))
+        while s.phase != "over" and s.turn < 16:
+            if s.phase == "main" and not s.asks:
+                me, paid = s.active, {}
+                for m in C.moves(s):
+                    if m[0] in ("build", "weld", "run", "set up", "yard"):
+                        t = C.clone(s)
+                        C.do(t, m)
+                        assert t.paid and t.paid[0] == m[1]
+                        paid.setdefault(m[1], []).append(t.paid[1])
+                told = Clankers().board(ClankersGame(s), C.SEATS[me])
+                for x, all_paid in paid.items():
+                    assert told["cards"][x]["cost"] == min(all_paid), (seed, s.turn, told["cards"][x])
+                    met.add((told["cards"][x]["name"], x in told["yard"]))
+                    below += x in told["yard"] and min(all_paid) < C.YARD_PRICE
+            C.do(s, rng.choice(C.moves(s)))
+    assert len(met) > 100 and below
 
 
 def test_what_can_be_let_go_on_the_floor_asks_nothing_more():

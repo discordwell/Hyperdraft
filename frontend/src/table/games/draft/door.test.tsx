@@ -23,3 +23,22 @@ it('the packs go aside while a ready deck is picked, and come back when they are
   expect(screen.getByRole('heading', { name: 'Three packs, four players' })).toBeVisible();
   expect(screen.queryByRole('radiogroup', { name: 'You play' })).toBeNull();
 });
+
+// The critic, 24 December 2026: "Go on 0–0, match 1 of 3" and "Continue Spells v Ada" lay side by side and were the same match.
+it('a match of the draft that stands is gone on with by one way, into the match; any other match has its own', async () => {
+  const left = (run?: string) => localStorage.setItem('hyperdraft:table:left', JSON.stringify({ draft: { id: 'm1', game: 'draft', you: 'Spells', foe: 'Ada', level: 'hard', turn: 'Turn 3', at: 1, run } }));
+  const ways = async () => {
+    const { unmount } = render(<MemoryRouter initialEntries={['/draft/draft']}><Routes><Route path="/draft/:game" element={<DoorPage />} /></Routes></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Play a deck that is ready' }, { timeout: 30000 });
+    const all = screen.getAllByRole('link', { name: /^(Go on|Continue)/ }).map((a) => `${a.textContent} ${a.getAttribute('href')}`);
+    unmount();
+    return all;
+  };
+  localStorage.setItem('hyperdraft:draft:run', JSON.stringify([{ id: 'r1', level: 'hard', at: '0–0, match 1 of 3' }]));
+  left('r1');
+  expect(await ways()).toEqual(['Go on 0–0, match 1 of 3 /play/m1']);
+  left();
+  expect(await ways()).toEqual(['Go on 0–0, match 1 of 3 /draft/draft/run/r1', 'Continue Spells v Ada, turn 3 /play/m1']);
+  left('another');
+  expect(await ways()).toHaveLength(2);
+});

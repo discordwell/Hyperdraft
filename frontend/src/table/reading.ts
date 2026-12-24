@@ -14,6 +14,7 @@ const REST = 4;
 const SLIPS = 10; // px a finger that holds a sign may wander
 const MEANT = 12; // px: a hand that has just pressed trembles, one that goes further points at something
 export const PRESS_MS = 430;
+const SLOW_MS = 750; // on a button that has nothing to say: until then it is a slow press and does it; who looks at what it would do holds it longer (2026-12-24)
 
 /** The card an element is about: a thing of the board, or one drawn in a panel (`data-look`). */
 const readable = (el: Element | null): { id: string; at: HTMLElement } | null => {
@@ -234,7 +235,9 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     };
     /** Held as long as a finger that asks, and lifted: that is no tap, whatever lies there and whether or not it had something to say. */
     const lifted = (e: PointerEvent) => {
-      if (rests?.pointer !== e.pointerId || e.timeStamp - rests.at < PRESS_MS || live.current.looking?.pinned) return;
+      if (rests?.pointer !== e.pointerId || live.current.looking?.pinned) return;
+      const button = !pressed && (e.target as Partial<Element>).closest?.('button');
+      if (e.timeStamp - rests.at < (button ? SLOW_MS : PRESS_MS)) return;
       up();
       pressed = true;
       e.stopImmediatePropagation();
