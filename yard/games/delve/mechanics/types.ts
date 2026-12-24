@@ -1265,8 +1265,8 @@ export type CourseTuning = {
   readonly seamPays: "by-ore" | "whole";
   /** Struck Lode's loose ore is heard (its ring); false: truly silent (LN23 (3)'s control). */
   readonly lodeHeard: boolean;
-  /** On the meadow an unlit foe behind the front "strike"s past Guard (round 2), is "unread" only (round 1), or "none" (LN23 (2), F8). */
-  readonly fellDark: "strike" | "unread" | "none";
+  /** On the meadow an unlit foe behind the front is "unread", its next move hidden, or the dark does nothing there ("none"; LN23 (2), F8). */
+  readonly fellDark: "unread" | "none";
   /** On the meadow a night thing in the dark shies when a set-down light first falls on it (LN23 (2)). */
   readonly fellShy: boolean;
   /**

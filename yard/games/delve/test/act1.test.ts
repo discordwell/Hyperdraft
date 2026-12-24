@@ -99,6 +99,13 @@ describe("act one's new foes", () => {
     }
   });
 
+  // As asked, 2026-12-23: "the stones Face In only as they open, then Lean and Topple by turns."
+  it("the Leaning Stones face in once, as they open, and strike on every turn after", () => {
+    const { pattern } = ACT_ONE_ENEMIES.find((e) => e.name === "Leaning Stone")!;
+    const name = (id: string) => pattern.actions.find((a) => a.id === id)!.name;
+    expect([pattern.opener.map(name), pattern.then.kind === "cycle" && pattern.then.order.map(name)]).toEqual([["Face In"], ["Lean", "Topple"]]);
+  });
+
   it("the Stone Ring's set-up lands within the turns a set-up may wait (boss.due-within), and it holds no wall for good", () => {
     const ring = ACT_ONE_ENEMIES.find((e) => e.name === "Leaning Stone")!;
     const cycle = ring.pattern.then.kind === "cycle" ? ring.pattern.then.order : [];
