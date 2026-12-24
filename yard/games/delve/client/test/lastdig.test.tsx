@@ -9,6 +9,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
+import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { DesignBox } from "../../../../packages/shell/src/layout/screens.ts";
@@ -109,19 +111,23 @@ describe("the page of a run's dig", () => {
   };
   const BOXES = [box(1728, 934, "desk"), box(1280, 720, "desk"), box(1024, 768, "desk"), box(844, 390, "phone"), box(712, 300, "phone"), box(932, 430, "phone")];
 
-  function pageOf(s: DelveState, b = BOXES[0]!): string {
+  /** `whole`: with the corner the shell lays over a page of a run. */
+  function pageOf(s: DelveState, b = BOXES[0]!, whole = false): string {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture(s);
     store.settleNow();
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }))));
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }), whole && hasCorner(client.views, store.getSnapshot()) && createElement(CornerLayer, { box: b, fight: false, panel: null, inert: false }))));
   }
 
+  // Regression (2026-12-24): once the shell laid its corner here too, every stone stood there twice, one on the other, and as
+  // two pieces of the page had one name its turn was dropped.
   it("has the four stones every page has, each once, and UNDO's only where it leads back", () => {
     for (const s of [won, lost])
       for (const b of BOXES) {
-        const page = pageOf(s, b), corner = page.slice(page.indexOf('data-region="corner"'));
-        for (const sign of ["deck", "map", "rules", "settings"]) expect(corner.split(`data-control="${sign}"`).length - 1, `${sign}, ${b.size.w}`).toBe(1);
+        const page = pageOf(s, b, true);
+        expect(page.split('data-region="corner"').length - 1, `${b.size.w}`).toBe(1);
+        for (const sign of ["deck", "map", "rules", "settings"]) expect(page.split(`data-control="${sign}"`).length - 1, `${sign}, ${b.size.w}`).toBe(1);
         expect(page).not.toContain('data-control="undo"');
       }
   });
