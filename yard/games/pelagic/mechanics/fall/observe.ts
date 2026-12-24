@@ -287,8 +287,8 @@ export type FallView = {
   readonly mana: ManaPool;
   /** The mana she may spend now. */
   readonly manaNow: number;
-  /** Her ink: how many cards this one takes, whether it is done this turn, the inks of this fight, what a card of each colour does in it, and the number of that: the part of a strike it leaves, the ghost's body, what a kin takes or, where none stands, the hunter. */
-  readonly ink: { readonly takes: number; readonly done: boolean; readonly inks: number; readonly does: Readonly<Record<Colour, string>>; readonly gives: Readonly<Record<Colour, string>> };
+  /** Her ink: how many cards this one takes, or, once it is done, the next; how many the one after that will; whether it is done this turn, the inks of this fight, what a card of each colour does in it, and the number of that: the part of a strike it leaves, the ghost's body, what a kin takes or, where none stands, the hunter. */
+  readonly ink: { readonly takes: number; readonly next: number; readonly done: boolean; readonly inks: number; readonly does: Readonly<Record<Colour, string>>; readonly gives: Readonly<Record<Colour, string>> };
   readonly kept: readonly KeptView[];
   /** Every trick in her hand costs nothing now, and only the next she plays will have. */
   readonly nextFree: NextFree;
@@ -762,7 +762,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ...purseOf(es, s),
     laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
-    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe: the hunter's kin do nothing this turn, and one of the hunter's strikes is halved", drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `each of the hunter's kin takes ${t.ink.kin}, and the hunter ${t.ink.hunter}` }, gives: { glow: "½", drift: `0/${t.ink.ghost}`, heat: `${kin.length > 0 ? t.ink.kin : t.ink.hunter}` } },
+    ink: { takes: inkTakes(es, s), next: inkTakes(es, s, s.ledger.fight.inks + 1), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: `${kin.length > 0 ? "the small ones do nothing this turn, and " : ""}one of the hunter's strikes is halved`, drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `${kin.length > 0 ? `each of the small ones takes ${t.ink.kin}, and ` : ""}the hunter takes ${t.ink.hunter}` }, gives: { glow: "½", drift: `0/${t.ink.ghost}`, heat: `${kin.length > 0 ? t.ink.kin : t.ink.hunter}` } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
       const face = fc === null ? null : faceAt(fc, k.tier);
@@ -911,7 +911,7 @@ function hunterLines(v: FallView): string[] {
   if (held.length > 0) out.push(`${h.own?.word === "mouth" ? "In her mouth" : h.own?.word === "clasp" ? "In one of her arms" : "Inside it"}: ${andList(held.map((m) => `${m.name} ${m.id}, ${bodyWord(m.body)}`))}.`);
   for (const m of v.mouth) if (m.stays) out.push(h.own?.word === "clasp" ? `${m.name} is in one of her arms.` : `${m.name} is in her mouth until she is beaten.`);
   if (v.loot.length > 0) out.push(`He has ${andList(v.loot.map((x) => x.name))} of your hand.`);
-  if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each kin still standing.`);
+  if (h.second !== null) out.push(`When it falls it rises again, at ${h.second.health} health and ${h.second.each} for each small one still standing.`);
   if (h.dark) out.push("It is dark: its numbers do not show until your floor glows.");
   const first = v.arrivals.find((x) => x.every);
   const till = h.own?.later == null ? undefined : TURNS_AS[h.own.word];

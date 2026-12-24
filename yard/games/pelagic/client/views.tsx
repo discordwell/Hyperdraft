@@ -10,6 +10,7 @@ import { SKIN_INKS, Waiting } from "../../../packages/shell/src/app/waiting.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { cornerKeys } from "./corner.ts";
 import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -97,7 +98,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       return act === null ? null : { name: `${SCENE_OVER}:${act}`, view: Begun };
     },
     stage: sceneOf,
-    keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
+    keys: (e, m, send) => cornerKeys(e, m, send) || (route(m).view === "fight" && fightKeys(e, m, send)),
   };
 }
 

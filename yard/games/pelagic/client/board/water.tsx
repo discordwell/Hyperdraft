@@ -511,8 +511,9 @@ export function Water(props: Props) {
   const picked = pick === null ? undefined : b.fish.find((f) => f.id === pick);
   const held = live.held();
   const overAct = live.scene?.hand?.does === "act";
-  // What a strike takes of Maren is said with the working shown, and in its frenzy, or as she gives an order, where it takes any.
-  const works = (lane: Lane): boolean => math || ((held !== null || overAct || b.hunter?.view?.stage === 3) && lane.reaches > 0);
+  // What a strike takes of Maren is said with the working shown, and in its frenzy, or as she gives an order, where it takes any; and always of one
+  // that goes on past its guard (a newcomer, 2026-12-24: "I guarded, felt safe, and still lost 2 health and the bonus for not being touched").
+  const works = (lane: Lane): boolean => math || ((held !== null || overAct || b.hunter?.view?.stage === 3 || lane.guards.length > 0) && lane.reaches > 0);
   const overHand = live.scene?.hand?.does === "rise";
   const edge = edgeOf(b, u);
   const lands = landsAt(b, u);
@@ -995,7 +996,10 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
   const flags = marksOf(lane);
   // What the arms round Maren put on it, as each of hers that strikes says it too; on a phone there is no room for it here.
   const harder = byHunter(lane.ref) && !props.u.phone && b.hunter?.fate?.word === "clasp" ? b.hunter.fate.harder : 0;
-  const tip = useTip({ title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: strikeSaid(lane, b, props.name) }, { page: THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent) });
+  const words = { title: lane.hidden ? "A dark strike" : `Strike ${lane.amount}`, line: strikeSaid(lane, b, props.name) };
+  const page = THING.term(lane.hidden ? TERM.dark : TERM.strikeIntent);
+  const tip = useTip(words, { page });
+  const lands = useTip(words, { page, focusable: false });
   const from = tagOf(b, props.u, w);
   const end = along(w.way, w.way.len - 46);
   const says = tagged(b, lane);
@@ -1017,7 +1021,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
         </span>
       )}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
-        <span style={{ ...stop, pointerEvents: "none", transform: placed(end, k) }}>
+        <span {...lands} style={{ ...stop, transform: placed(end, k) }}>
           <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)} attrs={WORKING}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>
         </span>
       )}
@@ -1363,7 +1367,7 @@ const SECOND_W = 11.6;
 function SecondBody(props: { readonly second: NonNullable<HunterView["second"]>; readonly rises: boolean; readonly size: number; readonly style: CSSProperties }) {
   const { health, each, now } = props.second;
   const kin = Math.round((now - health) / each);
-  const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its kin and rises again, at ${health} and ${each} more for each kin still standing.` });
+  const tip = useTip({ title: `Rises again at ${now}`, line: `When its health is gone it eats its small ones and rises again, at ${health} and ${each} more for each still standing.` });
   const edge = props.rises ? "var(--game-glow)" : "var(--game-hunt)";
   return (
     <span {...tip} data-region="second-body" data-rises={props.rises ? "" : undefined} className="display" style={{ ...ROW, position: "absolute", boxSizing: "border-box", height: "1.7em", gap: ".4em", padding: "0 .7em 0 .6em", fontSize: props.size, background: "var(--ink)", color: "var(--paper)", borderStyle: "solid", borderColor: edge, borderWidth: "0 1.6px 1.6px", borderRadius: "0 0 .7em .7em", pointerEvents: "auto", ...props.style }}>
