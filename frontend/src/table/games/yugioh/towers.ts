@@ -1,30 +1,38 @@
-/** One of 2500 and more comes down harder than any other: the court falls dark under its shadow, it hangs over its place, and drops;
- *  the floor breaks round it and all that stands there jumps. */
+/** One that costs a tribute, and one of 2500 and more, comes down harder than any other: the court falls dark under its shadow, its painting stands
+ *  over it, it hangs over its place, and drops; the floor breaks round it in its colour, what it is made of comes up out of the cracks
+ *  (element.ts), and all that stands there jumps. */
 import { fromNow, still } from '../../kit/motion';
 import { cracks } from './cracks';
+import { appears, erupts, lightOf } from './element';
 import { chips, dust, footOf, jolt } from './grit';
 import type { Block, Court } from './layout';
+import { paintingOf } from './paintings';
 import type { Card } from './types';
 
-const GREAT = 2500;
-export const great = (card: Card | undefined): boolean => card?.kind === 'monster' && !card.hidden && card.stands !== 'set' && Number(card.atk) >= GREAT;
+const GREAT = 2500, KING = 0.72;
+/** How great it is: 0 for any that is just laid there, 1 for the greatest. */
+export const rank = (card: Card | undefined): number => {
+  if (card?.kind !== 'monster' || card.hidden || card.stands === 'set') return 0;
+  return Number(card.atk) >= GREAT || (card.tributes ?? 0) > 1 ? 1 : card.tributes ? KING : 0;
+};
+export const great = (card: Card | undefined): boolean => rank(card) > 0;
 
 /** Who comes to stand now, and out of where: `Passing` writes it before the board changes, and the stone reads it as it is there. */
 export const comesOut: { id: string; rect: DOMRect | null } = { id: '', rect: null };
 
 /** How long it is in the air, in ms: brought from somewhere, and let go over its hollow. `beat`: the time there is, where there is a beat. */
-export const airOf = (from: DOMRect | null, beat: number): number => (from ? Math.min(460, beat ? beat * 0.54 : 400) : 250);
+export const airOf = (from: DOMRect | null, beat: number): number => (from ? Math.min(600, beat ? beat * 0.56 : 520) : 440);
 
 /** How far into its sound it is there, in s. */
 export const FALLS = 0.13;
 /** Parts of that: over its place, and from there down. */
-const OVER = 0.6, DOWN = 0.8, SETTLES = 200;
+const OVER = 0.6, DOWN = 0.8, SETTLES = 200, NIGHT = 620; // the night stays a moment longer, for the light out of the cracks
 /** How much nearer to the eye it is up there. */
 const UP = 1.38;
 const FLOOR = ['#efe3cb', '#cbb893', '#a48f6c', '#6f5f52'];
 
 /** From `from`, or from where it hangs, up over its place and down. */
-export function towers(block: HTMLElement, body: HTMLElement, from: DOMRect | null, s: number, air: number): void {
+export function towers(block: HTMLElement, body: HTMLElement, from: DOMRect | null, s: number, air: number, card: Card): void {
   const at = block.getBoundingClientRect(), top = body.querySelector<HTMLElement>('.yg-top')?.getBoundingClientRect(), court = block.closest('.yg-court');
   if (!court || !at.width || typeof body.animate !== 'function') return;
   const wide = top?.width || at.width, x = from ? from.left + from.width / 2 - at.left - at.width / 2 : 0, y = from ? from.top + from.height / 2 - at.top - at.height / 2 : -20 * s, ms = air + SETTLES, part = air / ms;
@@ -46,32 +54,47 @@ export function towers(block: HTMLElement, body: HTMLElement, from: DOMRect | nu
   court.prepend(night);
   const time = { duration: ms, fill: 'both' } as const;
   fromNow(lies.animate([{ transform: 'scale(.5)', opacity: 0, easing: 'ease-out' }, { transform: 'scale(1.5)', opacity: 0.5, offset: part * OVER }, { transform: 'scale(1.42)', opacity: 0.6, offset: part * DOWN, easing: 'ease-in' }, { transform: 'scale(1)', opacity: 1, offset: part }, { transform: 'scale(1)', opacity: 0 }], time));
-  const gone = fromNow(night.animate([{ opacity: 0, easing: 'ease-out' }, { opacity: 1, offset: part * OVER }, { opacity: 1, offset: part, easing: 'ease-out' }, { opacity: 0 }], time));
+  const dark = air / (air + NIGHT), gone = fromNow(night.animate([{ opacity: 0, easing: 'ease-out' }, { opacity: 1, offset: dark * OVER }, { opacity: 1, offset: dark, easing: 'cubic-bezier(.4, 0, .6, 1)' }, { opacity: 0 }], { duration: air + NIGHT, fill: 'both' }));
   gone.onfinish = gone.oncancel = () => {
     lies.remove();
     night.remove();
   };
+  const painting = card.art ? paintingOf(card.art) : null;
+  if (painting) appears(court, painting, at, lightOf(card), ms, part);
 }
 
 /** It is there. */
-export function quakes(court: Court, block: HTMLElement, { x, z, w }: Block): void {
+export function quakes(court: Court, block: HTMLElement, { x, z, w }: Block, card: Card): void {
   const into = block.closest('.yg-court'), foot = footOf(block);
   if (still() || !into || !foot) return;
-  dust(foot, 1.5);
-  dust({ ...foot, w: foot.w * 1.5 }, 0.9, 50);
+  const much = rank(card);
+  erupts(card.attribute, foot, much);
+  if (card.attribute === 'WATER') dust(foot, 0.5); // the frost is to be seen
+  else {
+    dust(foot, 1.5);
+    dust({ ...foot, w: foot.w * 1.5 }, 0.9, 50);
+  }
   for (const way of [1, -1]) chips(foot.x + way * foot.w * 0.4, foot.y, [way, -0.15], 0.6, FLOOR);
-  jolt([0, 1], 13);
+  jolt([0, 1], 13 * much);
   // Whatever else stands there is thrown up, the nearest highest and first.
   const mid = (el: Element) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [cx, cy] = mid(block);
   for (const other of into.querySelectorAll<HTMLElement>('.yg-block:not([data-ghost])')) {
-    const body = other === block ? null : other.querySelector<HTMLElement>('.yg-body'), [ox, oy] = mid(other), far = Math.hypot(ox - cx, oy - cy) / Math.max(1, foot.w), hop = (20 * court.s) / Math.max(1, far);
+    const body = other === block ? null : other.querySelector<HTMLElement>('.yg-body'), [ox, oy] = mid(other), far = Math.hypot(ox - cx, oy - cy) / Math.max(1, foot.w), hop = (20 * much * court.s) / Math.max(1, far);
     if (body && hop > 1) fromNow(body.animate([{ translate: '0 0', easing: 'cubic-bezier(.2, .7, .5, 1)' }, { translate: `0 ${-hop}px`, offset: 0.42, easing: 'cubic-bezier(.5, 0, .9, .6)' }, { translate: '0 0' }], { duration: 170 + hop * 5, delay: far * 26 }));
   }
   const split = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), near = Math.sign(z), river = 24;
   split.setAttribute('class', 'yg-split');
+  split.style.setProperty('--el', lightOf(card));
   const d = cracks(court, { x, z }, [0.15, 0.95, 1.75, 2.6, 3.35, 4.1, 4.95, 5.7].map((a, i) => ({ a, wide: w * (i % 2 ? 0.075 : 0.1), steps: Math.max(3, Math.round(w / (i % 2 ? 62 : 46))) })), (at) => at * near >= river);
   split.innerHTML = `<path class="yg-ruin-light" d="${d}"/><path d="${d}"/>`;
   into.prepend(split);
-  const goes = fromNow(split.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 1500 }));
+  const goes = fromNow(split.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: 1700 }));
   goes.onfinish = goes.oncancel = () => split.remove();
+  const wells = document.createElement('i');
+  wells.className = 'yg-wells';
+  wells.style.setProperty('--el', lightOf(card));
+  Object.assign(wells.style, { left: `${foot.x}px`, top: `${foot.y}px`, width: `${foot.w * 3.4}px`, height: `${foot.w * 2.1}px` });
+  into.prepend(wells);
+  const ebbs = fromNow(wells.animate([{ opacity: 0, scale: '.4' }, { opacity: 1, scale: '1', offset: 0.09 }, { opacity: 0.8, offset: 0.4 }, { opacity: 0, scale: '1.12' }], { duration: 1500 }));
+  ebbs.onfinish = ebbs.oncancel = () => wells.remove();
 }
