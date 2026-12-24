@@ -10,7 +10,7 @@
 // - the figures, their plates and the picture take everything between.
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
-import type { EncounterCounts, EncounterLayout } from "./encounter.ts";
+import type { ChipSlot, EncounterCounts, EncounterLayout } from "./encounter.ts";
 import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, PAYS, ROW_CLEAR, SCENE_MIN, SLIP, enemyCentres, favorRects, laneBubbles, lieOver, slipTall, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
@@ -223,16 +223,23 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const scene = rect(gap.from + (gap.to - gap.from - sceneW) / 2, laneY, sceneW, laneH);
   const midStage = rect(gap.from, below, Math.max(0, gap.to - gap.from), tableTop - below);
 
-  // Each figure's chips over its own head, in its slot's stretch; a head that rises to the strip has them beside it.
-  const spans = laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
+  // Each figure's chips over its own head, in its slot's stretch, a head's too that rises to the strip where there is a
+  // chip's height under the run bar; else, or where the file's panel stands over it, beside it. Regression (2026-12-24):
+  // at the Lamplighters' Round the third man's chips stood beside his head, on the second man's.
+  const topAt = enemyFeet.map((p, i) => p.y - enemyDrawn[i]! * (1 + skin.motion.breathScale));
+  const overHead = heads.map((h, i) => h !== null && topAt[i]! - GAP - CHIP_H * u >= bottom(runBar) + GAP);
+  const lane = (inLane: (i: number) => boolean) => laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null || !inLane(i) ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
+  const spans = lane((i) => !overHead[i]);
+  const crowded = lane(() => true);
   const laneFoot = laneY + laneH;
-  const chips = spans.map((sp, i) => {
+  const chips = spans.map((sp, i): ChipSlot => {
     const head = heads[i];
     const over = enemyFeet[i]!.x;
-    const top = enemyFeet[i]!.y - enemyDrawn[i]! * (1 + skin.motion.breathScale);
-    const at = { x: sp.from, w: sp.to - sp.from, over };
-    if (head === null || head === undefined) return { ...at, foot: Math.max(laneFoot, top - GAP), align: "centre" as const };
-    return { ...at, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? ("end" as const) : ("start" as const) };
+    const slot = { x: sp.from, w: sp.to - sp.from, over };
+    if (head === null || head === undefined) return { ...slot, foot: Math.max(laneFoot, topAt[i]! - GAP), align: "centre" };
+    const by = crowded[i]!;
+    const beside: ChipSlot = { x: by.from, w: by.to - by.from, over, foot: laneFoot, align: by.to <= head.x + 1e-9 ? "end" : "start" };
+    return overHead[i] ? { ...slot, foot: topAt[i]! - GAP, align: "centre", beside } : beside;
   });
   const laneFrom = Math.min(rowX, ...spans.map((sp) => sp.from));
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);

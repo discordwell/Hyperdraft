@@ -975,23 +975,25 @@ describe("Down Number Nine", () => {
 // the Goon) and ended a run.
 describe("The Last Rally", () => {
   const begin = (difficulty: "hard" | "regular"): GameState =>
-    start(played, { case: "union_hall_the_last_rally", deck: Array<string>(20).fill("jab"), difficulty, hp: 70, flags: ["strike_broken", "special_police"], coins: [{ wave: 1, later: false }] });
+    start(played, { case: "union_hall_the_last_rally", deck: Array<string>(20).fill("jab"), difficulty, hp: 70, flags: ["strike_broken", "special_police"] });
   const next = (s: GameState): GameState => end(played, edit(s, (x) => { x.run.hp = x.run.maxHp = 500; }));
   const shown = (s: GameState): string[] => enc(s).enemies.map((e) => `${e.enemy} ${e.intent!.action}`);
 
-  it("has the Torpedo of turn 2 put his drum in first on Hard, and no second one come in while he stands", () => {
+  it("lets the squad in one at a time: the Torpedo who loads and the Dick, a second Torpedo only once the first is down, then the Goon", () => {
     const two = next(begin("hard"));
-    expect(shown(two).at(-1)).toBe("torpedo reload");
-    expect(shown(next(two)).slice(3)).toEqual(["torpedo spray", "precinct_dick rabbit_punch", expect.stringMatching(/^goon /)]);
+    expect(shown(two).slice(3)).toEqual(["torpedo reload", "precinct_dick rabbit_punch"]);
+    const three = next(two);
+    expect(shown(three).slice(3)).toEqual(["torpedo spray", "precinct_dick book_him"]);
+    expect(shown(next(three)).slice(3)).toEqual(["torpedo reload", "precinct_dick rabbit_punch", expect.stringMatching(/^goon /)]);
     const down = edit(two, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => e.enemy !== "torpedo"); });
-    expect(shown(next(down)).slice(3)).toEqual(["torpedo spray", "precinct_dick rabbit_punch", expect.stringMatching(/^goon /)]);
-    expect(shown(next(begin("regular"))).at(-1)).toBe("torpedo spray");
+    expect(shown(next(down)).slice(3)).toEqual(["precinct_dick book_him", "torpedo spray"]);
+    expect(shown(next(begin("regular"))).slice(3)).toEqual(["torpedo spray", "precinct_dick rabbit_punch"]);
   });
 
-  it("swings for about 60 at most on any turn before the fourth, on Hard, with nobody down yet", () => {
+  it("swings for about 60 at most on any of the first four turns, on Hard, with nobody down yet", () => {
     const blows: number[] = [];
-    for (let s = begin("hard"); blows.length < 3; s = next(s)) blows.push(endTurnPlan(played, s, spendPayload([], false))!.total);
+    for (let s = begin("hard"); blows.length < 4; s = next(s)) blows.push(endTurnPlan(played, s, spendPayload([], false))!.total);
     expect(blows[0]).toBe(0);
-    expect(Math.max(...blows)).toBeLessThanOrEqual(62);
+    expect(Math.max(...blows)).toBeLessThanOrEqual(63);
   });
 });

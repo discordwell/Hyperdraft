@@ -60,12 +60,13 @@ it("shows a call nobody can answer as doing nothing, and says who cannot come", 
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
 // another in one row, his 3x1 in letters 11 px high.
 it("a man's row too long for his place stands in two lines before it is drawn smaller", () => {
-  // Dutch's men stand 150 to 180 apart: "+1" is 78 wide and what your hit makes of it 108.
-  expect(rowFit(78, 108, 6, 145)).toEqual({ lines: 2, natural: 108, k: 1 });
-  // One line where it is nearly its size, or nothing follows his chips; two lines too long are drawn smaller, never under 0.6.
-  expect(rowFit(78, 108, 6, 180).lines).toBe(1);
-  expect(rowFit(200, 0, 6, 145)).toEqual({ lines: 1, natural: 200, k: 0.725 });
-  expect(rowFit(200, 320, 6, 100)).toEqual({ lines: 2, natural: 320, k: 0.6 });
+  // Dutch's men have 179 each: "+1" is 78 wide and what your hit makes of it 96 to 108.
+  expect(rowFit(78, 108, 6, 179, 24)).toEqual({ lines: 2, natural: 108, k: 1 });
+  expect(rowFit(72, 96, 6, 179, 24)).toEqual({ lines: 2, natural: 96, k: 1 });
+  // One line where it keeps clear of the next man's, or nothing follows his chips; two lines too long are drawn smaller, never under 0.6.
+  expect(rowFit(78, 108, 6, 245, 24)).toEqual({ lines: 1, natural: 192, k: 1 });
+  expect(rowFit(200, 0, 6, 145, 24)).toEqual({ lines: 1, natural: 200, k: 0.725 });
+  expect(rowFit(200, 320, 6, 100, 24)).toEqual({ lines: 2, natural: 320, k: 0.6 });
 });
 
 describe("an intent's chips", () => {
