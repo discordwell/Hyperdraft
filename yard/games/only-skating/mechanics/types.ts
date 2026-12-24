@@ -343,7 +343,7 @@ export type SpotTrickView = {
  * does not go here, and with a 0 scores nothing; he hits her harder; he gets up again; a plate comes off the Pay Wagon; it
  * costs her coin, or cards of her next hand; a card of hers is gone for good, or a Fix; so much comes off whoever waits at the act's end.
  */
-export type SpotDoes = "spares" | "strikes" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
+export type SpotDoes = "spares" | "strikes" | "points" | "costs" | "over" | "nobody" | "comes" | "out" | "takes" | "keeps" | "forbids" | "harder" | "up" | "plate" | "coin" | "short" | "thrown" | "unfixed" | "gate";
 /** One of them with its number as it is written, and the kind of trick it is about. `most`: the fight is about this number, so a button has it large. */
 export type SpotMark = { readonly does: SpotDoes; readonly n?: string; readonly kind?: Kind; readonly most?: true };
 /**
@@ -884,6 +884,13 @@ export type BoardView =
 /** The Wood Chipper beside her (`line/chipper.ts`): whether it has had this fight's card, how many copies come out, and the copies out in this fight, by uid. */
 export type ChipperView = { readonly fed: boolean; readonly n: number; readonly chips: readonly number[] };
 
+/**
+ * What the fight as it stands makes of a card of her hand, past what is the card's own (`line/brings.ts`): the points that join its
+ * own (`adds`), and how many times over they all count (`times`, 0 for not at all), with what that comes `from`, in a sentence; how
+ * often all of it happens (`goes`), and why (`again`).
+ */
+export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null };
+
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
   /** `framed`: the foe who holds it in a frame, by uid; it scores only in a landing on that foe. */
@@ -910,6 +917,8 @@ export type LineView = {
   readonly worn: Readonly<Record<string, number>>;
   /** Of those, the ones she did earlier in this line and has not done in this turn. */
   readonly wornBefore: readonly string[];
+  /** What the fight makes of each card of her hand now, by uid, where that is anything (`line/brings.ts`). */
+  readonly brings: Readonly<Record<string, Brings>>;
   /** What the Management's foes standing now do to her (`line/habits.ts`). */
   readonly management: ManagementView;
   /** Who steps in once the room is cleared, by name with how many: a landing carries nothing on to them. Empty with nobody left to come. */

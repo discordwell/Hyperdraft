@@ -21,6 +21,7 @@ import { debtsOwed, featsInput, lineOf } from "../state.ts";
 import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotDone, SpotMoved, ThingPrice } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { barCounted, holds, withFirst } from "./bar.ts";
+import { handBrings } from "./brings.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./company.ts";
 import { cardName, nameOfCard } from "./card-name.ts";
@@ -247,10 +248,12 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
 function fallenWords(es: EncSim, s: LineState, landing: Landing, tipped = false): string[] {
   return es.enc.enemies.flatMap((e) => {
-    const back = getsUpWith(es, s, e);
-    if (back === 0 || !landing.fells.includes(e.uid)) return [];
+    const at = landing.fells.indexOf(e.uid);
+    if (at < 0 || getsUpWith(es, s, e) === 0) return [];
     const name = capitalize(foeName(es, e));
     if (!landing.up.includes(e.uid)) return [`${name} stays down.`];
+    // With what he has as she comes to him: Old No's signs may have fallen just before, and he is up again by Encore's rule and not by theirs.
+    const back = getsUpWith(es, s, e, landing.fells.slice(0, at).filter((uid) => !landing.up.includes(uid)));
     // What tips over them is none of her landing: no fat spits back at it (landing.ts `dealThing`).
     const spits = tipped ? 0 : spitsBack(es, e.uid, e.hp);
     return [`${name} gets back up with ${back}.`, ...(spits > 0 ? [`Hot fat hits you for ${spits}.`] : [])];
@@ -548,6 +551,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
     ...(open ? wornNow(es, s) : { worn: {}, wornBefore: [] }),
+    brings: open ? handBrings(es, s) : {},
     management: managementNow(es, s),
     ...nextIn(es, s),
     nextHits: firstTurnHits(es, s),
