@@ -165,8 +165,12 @@ export function Flights() {
         const held = paid.current?.what === flight.what ? paid.current.copy : null;
         paid.current = null;
         if (to === null || (held === null && from === undefined)) return void held?.remove();
+        const lands = leaves(flight.to, 1);
         // A relic has no place on the shelf until its event is over.
-        fly(layer.current, held ?? pictureOf(from!, layer.current), to, flight.to === "shelf" ? d.dur : 0, leaves(flight.to, 1));
+        fly(layer.current, held ?? pictureOf(from!, layer.current), to, flight.to === "shelf" ? d.dur : 0, () => {
+          lands();
+          if (flight.to === "deck") sound("taken");
+        });
         // It has left: its place is empty until the page turns.
         if (from !== undefined) from.dataset["flown"] = "true";
       }),

@@ -8,7 +8,8 @@ import type { HandSpot } from "../../src/ui/hand/lay.ts";
 import { KeptRow } from "../../src/ui/hand/use-row.ts";
 import type { MANNERS } from "../card-manners.ts";
 
-export type Fault = (typeof MANNERS)[number];
+/** Which manner it breaks. `anew`: none, but its hand forgets which card is up at every save it opens; `unplayed`: as `anew`, and no card of it can be played. */
+export type Fault = (typeof MANNERS)[number] | "anew" | "unplayed";
 type Owned = { readonly uid: number; readonly card: string; tier: number };
 type Save = { readonly run: { readonly deck: Record<string, Owned>; readonly nextCardUid: number }; readonly screen: { readonly screen: string; readonly enc?: { readonly pending: null; readonly piles: { readonly hand: readonly { readonly uid: number }[]; readonly unseen: readonly number[]; readonly discard: readonly number[] } } } };
 
@@ -39,7 +40,7 @@ export function putUp(fault: Fault | null, list: boolean): void {
     .large { position: absolute; top: 90px; width: 230px; height: 310px }
   </style><div id="at"></div>`;
   const at = document.getElementById("at")!;
-  let now: Save = structuredClone(fight), open = false, kept = new KeptRow<HandSpot>(() => draw());
+  let now: Save = structuredClone(fight), open = false, kept = new KeptRow<HandSpot>(() => draw()), had = 0;
 
   /** One card's face: its cost, its name and, where there is room for them, its words. */
   const face = (c: Owned, zone: string, says: { readonly words?: boolean; readonly tier?: number; readonly size?: number; readonly uid?: number; readonly count?: number; readonly dots?: boolean } = {}): string => {
@@ -52,7 +53,8 @@ export function putUp(fault: Fault | null, list: boolean): void {
     const { piles } = now.screen.enc!, held = piles.hand.map((h) => now.run.deck[h.uid]!), room = innerWidth - 120, foot = innerHeight - 10;
     const raisedW = fault === "covered" || fault === "flat" ? 0 : RAISED.w;
     const spots = layHand(held.length, room, { ...LAY, raised: raisedW }).map((s, i) => (fault === "uneven" && i === 2 ? { ...s, x: s.x + 34 } : s));
-    if (fault === "jumps") kept = new KeptRow<HandSpot>(() => draw());
+    if (fault === "jumps" && held.length > had) kept = new KeptRow<HandSpot>(() => draw());
+    had = held.length;
     const row = kept.lay(held.map((c) => c.uid), spots, { room: { left: 0, right: room }, wide: RAISED.w }).spots.map((s) => (fault === "jumps" && held.length > 9 ? { ...s, x: s.x - 160 } : s));
     const on = held.findIndex((c) => c.uid === kept.on), up = on < 0 || fault === "flat" ? null : raise(row, on, RAISED, { left: 0, right: room }, { pointer: kept.x ?? undefined });
     const hits = answering(row, { line: kept.line, by: kept.now.off ?? 0 }, null);
@@ -116,18 +118,22 @@ export function putUp(fault: Fault | null, list: boolean): void {
       frames: () => [{ id: "fight", tags: ["page:fight"], save: fight }, ...(list ? [{ id: "forge", tags: ["page:rest"], save: forge }] : [])],
       loadSave: async (save: Save) => {
         [now, open] = [structuredClone(save), false];
+        if (fault === "anew" || fault === "unplayed") kept = new KeptRow<HandSpot>(() => draw());
         draw();
         await settled();
       },
       place: async () => undefined,
       observation: () => ({ run: { deck: Object.values(now.run.deck) } }),
-      legal: () => [],
+      legal: () => (fault === "unplayed" ? [] : (now.screen.enc?.piles.hand ?? []).filter((h) => now.run.deck[h.uid]!.card === "dash").map((h) => ({ key: `play:${h.uid}`, name: "Long dash" }))),
       ahead: () => [],
       here: () => "",
       idle: () => true,
       act: async (key: string) => {
-        const c = now.run.deck[key.split(":")[1] ?? ""];
-        if (c !== undefined) c.tier += 1;
+        const [does, uid = ""] = key.split(":"), c = now.run.deck[uid];
+        if (does === "play") {
+          const { enc } = now.screen, { hand, unseen } = enc!.piles;
+          now = { ...now, screen: { ...now.screen, enc: { ...enc!, piles: { ...enc!.piles, hand: [...hand.filter((h) => String(h.uid) !== uid), ...unseen.slice(0, 2).map((uid) => ({ uid }))], unseen: unseen.slice(2) } } } };
+        } else if (c !== undefined) c.tier += 1;
         draw();
         await settled();
         return { ok: c !== undefined };

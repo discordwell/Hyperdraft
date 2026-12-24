@@ -26,7 +26,7 @@ import { swallowReleaseClick } from "../shared/ui/click.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
-import { Words } from "../shared/ui/Words.tsx";
+import { Fact } from "../run/parts.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
 import { designPoint } from "./drag.ts";
@@ -38,8 +38,8 @@ import { answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, scryGeometr
 /** A pointer drag of one card: where it is (panel pixels), where it was grabbed, and where a drop would put it. */
 type Held = { readonly uid: CardUid; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly to: number | "tray" | null };
 
-/** The choice's one line, in the player's words. */
-export const SCRY_LINE = "The top of your draw pile. Drag to order: 1 is drawn next.";
+/** What the choice asks, under the pointer. */
+const ORDER = { page: "t:scry", title: "The top of your draw pile", line: "Drag to order: 1 is drawn next." };
 
 /** Whether the `n` cards the scry `of` turned up are still being turned over; each is heard as it turns. */
 function useTurning(of: string | null, n: number): boolean {
@@ -230,10 +230,7 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
         </span>
         {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ page: "t:window", title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ page: "t:scry", title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
-        {/* A phone's head is a tap high and narrower than the line: it stands on two (2026-12-21, at 750 by 340: "Drag to order: 1 i…"). */}
-        <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, paddingBottom: 2, overflow: "hidden", ...(props.phone ? {} : { whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
-          <Words text={SCRY_LINE} />
-        </span>
+        <Fact sym="swap" tone="paper" size={24} data={{ "choice-line": "true" }} tip={ORDER} />
         <span className="keycap" aria-hidden="true" style={{ position: "static" }}>
           ← →
         </span>

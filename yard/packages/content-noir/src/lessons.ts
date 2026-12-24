@@ -120,7 +120,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
     // a card for its symbol
     asks: `Calming her takes {lips}. Drag ${name(SWEET_TALK)} into a slot and end your turn.`,
     answer: "A card gives you what it does or its symbol. Never both.",
-    wrong: "Her step got no {lips}. A card only counts there from a slot.",
+    wrong: "Her step got no {lips}. The card has to lie in a slot when you end your turn.",
     start: () => spot(game, { steps: inOrder(calmHer, theDoor(2)), foes: [rat], justIn: true, hand: [DUCK, SWEET_TALK] }),
     wants: { filled: 1 },
     way: [spend(2)],
@@ -129,7 +129,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   {
     // the case closed, and nobody shot
     asks: "Too many to fight. Fill the last two steps instead.",
-    answer: "The last step closes the case, and nobody gets his swing.",
+    answer: "The last step closed the case, so nobody got to swing.",
     wrong: "The case was still open, so they all swung.",
     start: () => spot(game, { steps: inOrder(calmHer, theDoor(1), getHerOut(1)), filled: 1, foes: [goon, rat, rat], hand: [ROUGH_UP, SNOOP, DUCK, JAB] }),
     wants: { closed: "steps" },
@@ -137,7 +137,7 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   },
   {
     // who comes in when, and Block
-    asks: "The heart is what this turn will cost you. Block until it's gone.",
+    asks: `The number at the heart is the health this turn will cost you. Play ${name(DUCK)} until it's gone.`,
     answer: "Block stopped him. And his friend came in, as the sign at the door said.",
     wrong: "Not enough Block: he hit you for the rest.",
     start: () => spot(game, { steps: inOrder(theBottle(3)), foes: [goon], next: GOON, hand: [DUCK, JAB, DUCK, JAB] }),
@@ -146,16 +146,16 @@ export const lessonsOf = (game: Game): readonly Lesson[] => [
   },
   {
     // the Hunch
-    asks: "You're one {book} short. Spend four different symbols and you get a Hunch, which counts as any symbol.",
-    answer: "The Hunch was your second {book}.",
-    wrong: "You need four different symbols. Count them along the bottom of the cards.",
+    asks: "You're one {book} short. Spend four different symbols in one turn and you get a wild, which counts as any symbol.",
+    answer: "The wild was your second {book}. Two cards that fit nothing would have given you one too.",
+    wrong: "It takes four different symbols in the same turn. Count them along the bottom of the cards.",
     start: () => spot(game, { steps: inOrder(calmHer, theBottle(2)), filled: 1, foes: [goon], hand: [SNOOP, STARE_DOWN, JAB, CASE_FILE] }),
     wants: { closed: "steps" },
     way: [spend(2, 4)],
   },
   {
     // when to stop hitting
-    asks: "One punch would put him down, but his friend's at the door. End it this turn.",
+    asks: "You could put him down, but his friend comes in next turn. Close the case now instead.",
     answer: "You could hit people all night. Look at what the case still needs first.",
     wrong: "The next one's already in. All the case wanted was {boot} {boot}.",
     start: () => spot(game, { steps: inOrder(calmHer, theDoor(1), getHerOut(2)), filled: 2, foes: [{ enemy: GOON, hp: 8 }, rat, rat], next: GOON, hand: [DUCK, ROUGH_UP, SWEET_TALK, JAB] }),

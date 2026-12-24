@@ -35,7 +35,7 @@ type Spot = { readonly x: number; readonly y: number };
  */
 export const TURNS = { flies: 620, falls: 260, comes: 380, waits: 260, hands: 800, sews: 640, beside: 600, sleeps: 900, ends: 900, alongside: 240, astern: 520, rises: 460 } as const;
 
-const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), [data-over-sea] > [data-shade], [data-over-sea] > .road-page";
+const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out), [data-over-sea] > [data-shade], [data-over-sea] > .road-page, :is([data-over-sea], [data-sea]) .road-picture";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
 const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
@@ -452,9 +452,10 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
         clearTimeout(going);
         going = setTimeout(() => { delete el.dataset["going"]; }, GONE_MS);
       }
+      const rests = e.target.closest('[data-action-key][data-control="rest"]') !== null;
+      if (rests) el.dataset["slept"] = "";
       if (now.current.form === "covered") {
         const by = e.target.closest('[data-move-on="take"], [data-at-once]') !== null ? el.querySelector("[data-picked]") ?? e.target : e.target, done = e.target.closest("[data-action-key]");
-        if (done?.matches('[data-control="rest"]') === true) el.dataset["slept"] = "";
         if (done?.matches('[data-move-on="leave"]') === true) el.dataset["left"] = "";
         if (done?.matches('[data-control="bed"]') === true && now.current.pace > 0 && moves(el)) nightOver(el, TURNS.sleeps * now.current.pace, "morning");
         const pays = done?.querySelector<HTMLElement>("[data-pays]"), had = saidOf("gold");

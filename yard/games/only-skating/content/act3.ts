@@ -123,7 +123,7 @@ const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
   "a3-first-brooms": [["deep_attendant"], ["deep_attendant"]],
   "a3-first-play": [["mummer"], ["mummer"]],
   "a3-ledges": [["deep_attendant"], ["deep_attendant"]],
-  "a3-seen": [["deep_attendant", "deep_attendant"]],
+  "a3-seen": [["deep_attendant"], ["deep_attendant"]],
   "a3-masks": [["seer"], ["seer"]],
   "a3-ditch": [["deep_trooper", "deep_trooper"]],
   "a3-review": [["critic"], ["critic"]],
@@ -153,7 +153,7 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * STEPS_IN * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
 /** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-ditch", "a3-rewrite", "a3-lost"]);
+const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-ditch", "a3-next", "a3-rewrite", "a3-lost"]);
 /** The rooms whose place has a price for every landing or for a trick of the turn: only whoever comes last swings as he steps into them. */
 const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-review", "a3-famous"]);
 const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
@@ -179,7 +179,8 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
   // has his sword half round, and what the two after him do is their place's (line/spots-hard.ts).
   "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 3) }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
   // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
-  "a3-private": [{ foes: ["deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
+  // What clearing a room costs is their place's, and nobody swings as he comes.
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant"] }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST }],
 };
 
 /** What each of a room does first, where it isn't his own order from its start. */
