@@ -688,3 +688,11 @@ def test_who_keeps_a_card_in_exile_shows_it():
         t.do(next(iter(t.moves())))
     priest = t.board["cards"][t.named("Banisher Priest")]
     assert priest["held"] == [t.named("Wall of Omens")] == t.board["foe"]["exile"]
+
+
+def test_a_creature_nobody_cast_is_held_up_before_it_stands_there():
+    """Reported 2026-12-24 of Magic, whose steps the draft shares: what a spell brought in stood there unread."""
+    t = Table(Scene(hand=("Reanimate", "Phyrexian Rager"), grave=("Vorstclaw",), theirs=("Hypnotic Specter",), colours="B"))
+    assert not any(h.beats for h in t.do("Cast Phyrexian Rager")), "it was read as a spell"
+    told = t.do("Cast Reanimate → Vorstclaw in your graveyard")
+    assert [(h.kind, [b["kind"] for b in h.beats], h.beats[-1]["shows"]) for h in told if h.beats] == [("resolve", ["falls", "comes"], t.named("Vorstclaw"))]
