@@ -354,7 +354,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
     stage,
     bandTop,
     kerb: { ...kerb, joints: row.map((c, i) => (i === 0 ? joint : (row[i - 1]!.x + row[i - 1]!.w + c.x) / 2)) },
-    hero: { feet: feetOf(hero.x, hero.y, hers), height: heightOf(hers), plate: { x: 0, y: stoneY, w: joint, h: kerb.stone } },
+    hero: { feet: feetOf(hero.x, hero.y, hers), height: heightOf(hers), plate: { x: 0, y: stoneY, w: line.x, h: kerb.stone } },
     foes: foes.map((f, i) => {
       const p = byUid.get(f.uid)!, plate = places[i]!;
       const landX = clamp(p.x, plate.x + LAND_HALF, plate.x + plate.w - LAND_HALF);

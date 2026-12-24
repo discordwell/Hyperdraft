@@ -175,7 +175,7 @@ ${form === "desk" ? `${its} { display: contents !important; }` : ""}
 ${its} > [data-hp] { grid-area: 1 / 1; line-height: 0.86 !important; margin-bottom: calc(-0.07em - 3px) !important; }
 ${its} > [data-hp-bar] { grid-area: 1 / 2; min-width: 0 !important; width: 100%; }
 ${its} > [data-scrape] { grid-area: 1 / 2; align-self: end; z-index: 1; }
-${its} > :not([data-hp], [data-hp-bar], [data-scrape], [data-status-row]) { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 -2px -4px !important; scale: var(--foe-shield); transform-origin: 0 100%; }
+${its} > [data-shield] { grid-area: 1 / 2; z-index: 1; justify-self: start; margin: 0 0 calc(var(--u) * -5) calc(var(--u) * -6); }
 ${of}`; };
 /** What ends the turn, each a thing she lays a hand on: her board's tail tips under it, a strip of paper lifts; pressed, both give. */
 const RIDES = "[data-tail]:not(:disabled)", LANDS = "[data-land] > *";
@@ -211,7 +211,7 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 [data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
 [data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
 ${row(`${LAID.desk} > :first-child > [data-status-row] { grid-area: 1 / 1 / 2 / 3; width: max-content; justify-self: center; margin: -60px -80px calc(var(--u) * 42) !important; }`, "desk")}
-${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
+${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; translate: -50% 0; bottom: calc(100% + var(--iron)); width: max-content; }`, "phone")}
 [data-form="phone"] ${FOES} { position: relative; }
 [data-tail] { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS} { transition: translate .12s ease-out; }

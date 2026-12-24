@@ -4,7 +4,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { BrowserClock } from "../../../../packages/shell/src/stage/clock.ts";
-import { RUNS_UP } from "../line.tsx";
+import { RUNS_UP } from "../kerb-line.tsx";
 import { Num } from "../num.tsx";
 import { PACE } from "../pace.ts";
 

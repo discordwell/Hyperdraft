@@ -543,13 +543,14 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
   });
   // Her stone and theirs meet at the first of them, and each two of theirs half way between.
   const joints = columns.map((c, i) => (i === 0 ? Math.min(theirs, c.x - JOINT.theirs * u) : (columns[i - 1]!.x + columns[i - 1]!.w + c.x) / 2));
+  const line = lineLies(joints[0] ?? theirs, u);
   const piles = pilesAt(W / u), handFrom = Math.round((piles.draw + GRIP.pile / 2) * u), handTo = Math.round((piles.played - GRIP.pile / 2) * u);
   return {
     u,
     stage,
     bandTop,
     kerb: { ...kerb, joints },
-    hero: { feet: { x: heroX, y: Math.round(heroAt.y + FEET_DROP * heroDrawn) }, height: Math.round(heroDrawn / DRAWN_SHARE), plate: { x: 0, y: stoneY, w: Math.round(joints[0] ?? theirs), h: kerb.stone } },
+    hero: { feet: { x: heroX, y: Math.round(heroAt.y + FEET_DROP * heroDrawn) }, height: Math.round(heroDrawn / DRAWN_SHARE), plate: { x: 0, y: stoneY, w: line.on === "stone" ? line.x : Math.round(joints[0] ?? theirs), h: kerb.stone } },
     foes: foes.map((f, i) => {
       const x = Math.round(feetX[i]!);
       const height = Math.round(heights[i]!);
@@ -567,7 +568,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
         ...(f.asks === true ? { asks: true as const } : {}),
       };
     }),
-    line: lineLies(joints[0] ?? theirs, u),
+    line,
     hand: { x: handFrom, w: handTo - handFrom, y: Math.round(LINES.hand * u), h: H - Math.round(LINES.hand * u) },
     counters: { x: 0, y: bandTop, w: handFrom, h: H - bandTop },
     endColumn: { x: handTo, y: bandTop, w: W - handTo, h: H - bandTop },

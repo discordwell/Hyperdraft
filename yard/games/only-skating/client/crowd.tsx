@@ -100,12 +100,11 @@ export function CrowdSign(props: { readonly crowd: CrowdView; readonly phone?: b
     <span {...tip} {...attrs} data-crowd={called} data-crowd-n={n} role="img" aria-label={`The crowd wants ${name!.many}: +${figure(adds)} now, the next adds ${figure(next)}`} style={signBox(phone)}>
       <style>{FRAMES}</style>
       <span key={n} style={{ display: "inline-flex", ...(lit ? { animation: "skate-cheer 420ms ease-out" } : {}) }}>
-        <Deed h={MARK_H[phone ? "phone" : "desk"]} {...(lit ? { rim: INK[called] } : {})}>
+        <Deed h={MARK_H[phone ? "phone" : "desk"]}>
           <DeedSign name="crowd" />
-          <DeedSign name={kindGlyph(called)} />
-          {lit && <span style={{ color: "var(--game-spin)" }}>+{figure(adds)}</span>}
-          {/* What the next card of it adds, faint until it is there. */}
-          <span style={{ fontSize: "0.72em", opacity: 0.65 }}>+{figure(next)}</span>
+          <span style={{ display: "inline-flex", ...(lit ? { color: INK[called] } : {}) }}><DeedSign name={kindGlyph(called)} /></span>
+          {/* What they add, and before they do, faint, what the first would. */}
+          <span style={lit ? { color: "var(--game-spin)" } : { opacity: 0.65 }}>+{figure(lit ? adds : next)}</span>
         </Deed>
       </span>
     </span>

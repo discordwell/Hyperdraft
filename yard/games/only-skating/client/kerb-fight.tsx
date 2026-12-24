@@ -7,20 +7,20 @@
 // Sizes are in the px of the page it was drawn on (unit.ts), so all of it is one size with the page.
 
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-import type { PlateModel, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { FigureId, PlateModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BLOCK_TIP, Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
-import { BlockShield, Shield, valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DebtCount, GodMark, blessingsByGod, useBarStands } from "./bar.tsx";
-import { Deed, WOULD_LINE } from "./cost.tsx";
+import { Deed, Shield, WOULD_LINE } from "./cost.tsx";
 import type { Left } from "./costs.ts";
 import { BehindItem } from "./grid.tsx";
 import { KerbRow, Owns, PartsRow, kerbSizes } from "./kerb-bar.tsx";
 import { KerbStone, Plasters, STENCIL } from "./kerb.tsx";
 import { Scrape } from "./land.tsx";
-import { speaksOfGrip, written } from "./line.tsx";
+import { speaksOfGrip } from "./line.tsx";
 import type { MarkOn } from "./marks.tsx";
 import { MARK_H, MARK_LEAST, MarkRow, lineMarks, marksWide } from "./marks.tsx";
 import { type N, UNSURE } from "./num.tsx";
@@ -45,21 +45,19 @@ const SAID_W = { god: 50, debt: 62, crowd: 190, board: 130 } as const;
 /** How wide a figure of a sprayed number is, of its size. */
 const FIGURE = 0.4;
 
-/** Her Block's shield, in her numbers' white. One a card would bring stands in its place already, with what is written in it. */
-function Block(props: { readonly plate: PlateModel; readonly px: number }) {
-  const { plate: p, px } = props;
+/** The shield of whoever has Block, `h` high; one a card would bring stands in its place already, with what is written in it. */
+function BlockOn(props: { readonly figure: FigureId; readonly n: number; readonly then?: N | undefined; readonly h: number; readonly style: CSSProperties }) {
+  const { figure, n, then } = props, would = then !== undefined && then !== n, says = would ? then : n, tip = useTip(BLOCK_TIP(n));
+  if (n <= 0 && !would) return null;
   return (
-    <span style={{ display: "contents", ["--chip" as string]: "var(--game-bone)", ["--on-chip" as string]: "var(--ink)" }}>
-      {p.block === 0 && p.blockThen !== undefined ? <BlockShield figure={p.figure} n={0} u={px / 30} tip={BLOCK_TIP(0)} drawn={p.blockThen} /> : <Shield figure={p.figure} n={p.block} u={px / 30} tip={BLOCK_TIP(p.block)} gap={0} then={p.blockThen} />}
+    <span {...tip} data-shield={figure} role="img" aria-label={BLOCK_TIP(n).title} style={{ display: "flex", ...props.style }}>
+      <Shield h={props.h} says={says === UNSURE ? "?" : String(says)} would={would} attrs={would ? { "data-would": String(then) } : { "data-value-of": valueField.block(figure) }} />
     </span>
   );
 }
-/** What her Block would be with the card she looks at played, where that changes it, as it is written in her shield. */
-const blockThen = (now: number, then: N | undefined): Pick<PlateModel, "blockThen"> =>
-  then === undefined || then === now ? {} : { blockThen: <span data-would={String(then)} style={{ background: `linear-gradient(currentColor, currentColor) 0 100% / 100% ${u(3)} no-repeat` }}>{written(then) === UNSURE ? "?" : written(then)}</span> };
 
 /** Her health on the stone, as her plate on the page: what flies to her finds it here. `then`: with the card she looks at played, where that changes it. */
-function HerPlate(props: { readonly plate: PlateModel; readonly marks: readonly MarkOn[]; readonly then: N | undefined; readonly name: string; readonly phone: boolean; readonly k: number }) {
+function HerPlate(props: { readonly plate: PlateModel; readonly marks: readonly MarkOn[]; readonly then: N | undefined; readonly blockThen: N | undefined; readonly name: string; readonly phone: boolean; readonly k: number }) {
   const { plate: p, k, phone } = props, at = HERS[phone ? "phone" : "desk"], would = props.then !== undefined && props.then !== p.hp;
   const tip = useTip({ title: props.name, line: p.tip ?? "" }, { ...(p.page === undefined ? {} : { page: p.page }) });
   const wide = at.to - at.x - at.gap - Math.max(2, String(p.hp).length) * FIGURE * at.hp;
@@ -69,7 +67,7 @@ function HerPlate(props: { readonly plate: PlateModel; readonly marks: readonly 
         {would ? <span data-would={String(props.then)} style={WOULD_LINE}>{props.then === UNSURE ? "?" : props.then}</span> : <span data-value-of={valueField.hp(FIG.hero)}>{p.hp}</span>}
       </span>
       <Plasters hp={p.hp} max={p.maxHp} wide={wide * k} h={at.field * k} />
-      <span style={{ position: "absolute", left: u(at.shield.x - at.x), bottom: 0, display: "flex" }}><Block plate={p} px={at.shield.h * k} /></span>
+      <BlockOn figure={p.figure} n={p.block} then={props.blockThen} h={at.shield.h} style={{ position: "absolute", left: u(at.shield.x - at.x), bottom: 0 }} />
       <MarkRow figure={p.figure} marks={props.marks} phone={phone} k={k} style={{ position: "absolute", left: u(at.marks.x - at.x), top: u(at.marks.y - at.feet + at.field) }} />
     </div>
   );
@@ -108,7 +106,7 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
         <Owns {...props} o={o} s={{ ...kerbSizes(Infinity, phone), gap: 0, sign: at.nuts.px * k, n: at.nuts.n * k }} gods={false} />
         <BehindItem o={o} />
       </KerbRow>
-      <HerPlate plate={{ ...plate, ...blockThen(plate.block, then?.block) }} marks={marks} then={then?.hp} name={props.name} phone={phone} k={k} />
+      <HerPlate plate={plate} marks={marks} then={then?.hp} blockThen={then?.block} name={props.name} phone={phone} k={k} />
     </div>
   );
 }
@@ -119,7 +117,7 @@ export const foeFigures = (k: number, wide: number, phone: boolean): number => (
 export const isTight = (wide: number, k: number): boolean => wide < ((COLUMN.w + COLUMN.tight) / 2) * k;
 
 /** A foe's bar beside that number: how high and at most how wide it is, the gap before it, his shield over its left end, in the drawn page's px. */
-const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 38, says: 23 }, phone: { high: 17, most: 96, gap: 7, shield: 26, says: 15 } } as const;
+const BAR = { desk: { high: 30, most: 164, gap: 9, shield: 40, says: 23 }, phone: { high: 17, most: 96, gap: 7, shield: 26, says: 15 } } as const;
 
 /**
  * A foe's health on the stone under him (sheet.ts), his column centred under his feet: its number as hers is sprayed there,
@@ -138,13 +136,14 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly k: n
         <span data-value-of={valueField.hp(p.figure)}>{p.hp}</span>
       </span>
       {left != null && p.hp > 0 && <Scrape of={left} wide={bar} high={tall} f={b.says * k} />}
+      <BlockOn figure={p.figure} n={p.block} h={b.shield} style={{}} />
       <MarkRow figure={p.figure} marks={p.statuses} phone={phone} k={k} of={Math.min(1, Math.max(MARK_LEAST, wide / k / Math.max(1, marksWide(p.statuses, MARK_H[phone ? "phone" : "desk"]))))} />
     </>
   );
-  const at = { "--foe-bar": `${tall}px`, "--foe-wide": `${bar}px`, "--foe-gap": `${b.gap * k}px`, "--foe-feet": `${high}px`, "--foe-shield": (b.shield * k) / (30 * u) };
+  const at = { "--foe-bar": `${tall}px`, "--foe-wide": `${bar}px`, "--foe-gap": `${b.gap * k}px`, "--foe-feet": `${high}px` };
   return (
     <span {...(aimed === true ? { "data-aimed": "" } : {})} style={{ display: "contents", ...(at as CSSProperties) }}>
-      <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, statuses: [], instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
+      <Plate {...rest} u={u} emptyRow={false} plate={p.instead === undefined ? { ...p, statuses: [], block: 0, instead: { drawn, said: `health ${p.hp} of ${p.maxHp}`, bar: true } } : p} />
     </span>
   );
 }
