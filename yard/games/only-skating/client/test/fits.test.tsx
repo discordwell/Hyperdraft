@@ -74,6 +74,19 @@ describe("LAND's strip", () => {
   });
 });
 
+describe("LAND's strip in larger words", () => {
+  it("says what the drawn one says, as large as that has room for", () => {
+    for (const { l, phone, box, at } of pages([1, 2, 3, 4])) for (const parts of [0, 1, 2]) for (const energy of [false, true]) for (const leads of LEADS) for (const text of [1.15, 1.3]) {
+      const page = { phone, w: box.size.w, to: box.size.w - (phone ? 0 : tailW(box)) }, holds = { parts, energy, ...leads };
+      const { k = 1, ...look } = landLook(l, page, holds, text);
+      expect(look, at).toEqual(landLook(l, page, holds));
+      expect(k, at).toBeGreaterThanOrEqual(1);
+      expect(landWide({ ...look, k }) + landOut({ ...look, k }), `${at}: ${JSON.stringify(look)}`).toBeLessThanOrEqual(nearest(l));
+    }
+    expect(landLook(pages([1]).next().value!.l, { phone: false, w: 1728, to: 1492 }, {}, 1.3).k).toBeGreaterThan(1.1);
+  });
+});
+
 // Regressions (2026-12-24): beside a debt's price three strips had a picture for the word, and of two foes near each other on a phone the first lesson's strips too, which says LAND.
 describe("the word LAND", () => {
   it("is written on the strip against up to four of them, whatever else is on it", () => {
