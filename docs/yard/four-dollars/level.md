@@ -8,6 +8,7 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 - A number that a fight's line says ("21 an energy") stands in the fight's file, with Hard's beside it.
 - On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there. A boss does it where `MEN` gives him a number: Hale at the sluice gate, and Ashworth in his house and on the Incline.
 - The ordinary people of an act stand in its hard cases and beside its bosses too. Raise them, and those rooms cost more, unless `MEN` holds the man at his old number.
+- `ALONG`, 1.04, is on the health and the blows of everybody in Acts 2 and 3 on Hard, beside the rest of the table: it pays for the card that comes along ([fights.md](fights.md), section 2, rule 14). Whoever has a plain 1 in `MEN` keeps it. If whole runs are won too often or too seldom since that rule, this is the number to move.
 - `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
 
 **What moves a fight's cost.**
