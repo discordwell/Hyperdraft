@@ -129,6 +129,39 @@ test("each of the small ones is heard as it comes loose, their blows are one row
   expect(heard.filter(([name]) => name === "batter").map(([, , how]) => (how as { less?: number }).less !== undefined)).toEqual([false, true, true]);
   expect([all({ t: "break", id: "f1" }), all({ t: "break", id: "f2", why: "boss" })]).toEqual([["one"], ["great", "chord", "chord"]]);
 });
+test("Sentence is heard once a turn as it comes nearer, and in the turn it falls the music stands back until it is down: that is one blow, whatever it breaks; it lifts off her, and the second time it breaks on her", () => {
+  vi.useFakeTimers({ toFake: ["performance"] });
+  const v = voice(), wall = (turn: number, left: number): Fight => ({ ...fight([foe("f1", "sentence", [0, 1, 2, 3, 4].map((rib) => ({ t: "shot", rib, n: 22, in: left })))]), turn });
+  const heardOf = (f: () => void): unknown[][] => { vi.advanceTimersByTime(9000); heard.length = 0; f(); return heard.filter(([name]) => name !== "creeps"); }, say = (...all: readonly Ev[]): unknown[][] => heardOf(() => all.forEach(v.say));
+  const blow: readonly Ev[] = [{ t: "act", by: "f1", act: "falls" }, { t: "falls", id: "f1", n: 112 }, ...[0, 1, 2, 3, 4].map((rib): Ev => ({ t: "batter", by: "f1", rib, n: 22 })), { t: "block", by: "f1", id: "c1", rib: 2, n: 22, left: 0 }, { t: "gone", id: "c1" }];
+  v.knows(wall(3, 1)); expect(say({ t: "sinks", id: "f1", n: 1 })).toEqual([["nears", 1]]);
+  expect(say({ t: "sheds", id: "t1", by: "f1" }, { t: "sheds", id: "t2", by: "f1" })).toEqual([["sheds", 0], ["sheds", 1]]);
+  expect(heardOf(() => v.knows(wall(4, 0)))).toEqual([["waits", true]]);
+  // The board after that turn is told before the turn is played.
+  expect(heardOf(() => v.knows(wall(5, 3)))).toEqual([]);
+  expect(say(...blow)).toEqual([["waits", false], ["downs", 112]]);
+  expect(say({ t: "act", by: "f1", act: "rises" })).toEqual([["lifts"]]);
+  expect(say({ t: "gone", id: "c2" }).map(([name]) => name)).toEqual(["burst"]);
+  v.knows(wall(8, 0)); heardOf(() => v.knows({ ...wall(8, 0), foes: [], over: "won" }));
+  expect(say(...blow, { t: "act", by: "f1", act: "ends" }, { t: "break", id: "f1", by: "f1", why: "boss" }).filter(([name]) => name !== "chord")).toEqual([["waits", false], ["downs", 112], ["great", "sentence.slides"]]);
+  vi.useRealTimers();
+});
+test("Sentence that is broken by her hands before it falls has an end of its own, and nothing waits for it any more", () => {
+  const v = voice(), f = fight([foe("f1", "sentence", [{ t: "shot", rib: 1, n: 4 }])]); v.knows(f); v.knows({ ...f, foes: [], over: "won" }); heard.length = 0;
+  v.say({ t: "break", id: "f1", by: "hands", why: "boss" });
+  expect(heard.filter(([name]) => name !== "chord")).toEqual([["waits", false], ["great", "sentence.breaks"]]);
+});
+test("on her way each light is heard as it goes, and she lets go of her breath only once the last of them is dark; to a boss she goes in silence, and with no light left she breathes as she sets out", async () => {
+  const { heard: says } = await import("../client/sound/heard.ts"), { CUT } = await import("../client/sound/page.ts"), { sailing } = await import("../look/city/burns.ts");
+  type Seen = Parameters<typeof says>[1]; const at = (lights: number, day: number, page: object = { at: "chart" }): Seen => ({ lights, day, page }) as unknown as Seen;
+  const way = (from: Seen, to: Seen): readonly { readonly sound: string; readonly after: number }[] => [{ e: "sailed", days: 3 }, { e: "days", n: 3, lights: 3 }].flatMap((e) => says(e as Parameters<typeof says>[0], from, to)).map((b) => { const { sound, after = 0 } = b as { sound: string; after?: number }; return { sound, after }; });
+  const all = way(at(20, 9), at(17, 12)), lights = all.filter((b) => b.sound === "day"), dark = sailing(20, 17, 3).dark;
+  expect(lights).toHaveLength(3);
+  lights.forEach((b, i) => expect(b.after + 1000 * CUT).toBeCloseTo(dark[i]!, 0));
+  expect(all.find((b) => b.sound === "breath.out")!.after).toBeGreaterThan(dark.at(-1)!);
+  expect(way(at(20, 9), at(17, 12, { at: "fight", rank: "boss" }))).toEqual([]);
+  expect(way(at(0, 9), at(0, 12)).map((b) => b.sound)).toEqual(["breath"]);
+});
 test("what they do among themselves is not heard: nothing carries it", () => {
   expect(of([foe("f1", "hospital")], { t: "act", by: "f1", act: "nurse" })).toEqual([]);
 });

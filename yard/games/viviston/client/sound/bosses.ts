@@ -23,13 +23,13 @@ const EVERY: ReadonlySet<string> = new Set(Object.values(OWN).flat());
 export const isOwn = (id: string): boolean => EVERY.has(id);
 
 /** What is heard as one comes, and as it breaks; `off`: so long after that her voices may close, for until then there is something to hear, in ms. */
-export type Moments = { readonly comes: Its; readonly breaks: Its; readonly off: number };
+export type Moments = { readonly comes: Its; readonly breaks: Its; readonly off: number; /** If its own blow breaks it on her, that is heard instead. */ readonly onHer?: Its };
 const MOMENTS: Readonly<Record<string, Moments>> = {
   muster: { comes: "muster.comes", breaks: "muster.last", off: 2700 },
   capstan: { comes: "capstan.comes", breaks: "capstan.breaks", off: 1900 },
   orchard: { comes: "orchard.comes", breaks: "orchard.breaks", off: 1500 },
   glasshouse: { comes: "glasshouse.comes", breaks: "glasshouse.breaks", off: 1900 },
-  sentence: { comes: "sentence.comes", breaks: "sentence.breaks", off: 2100 },
+  sentence: { comes: "sentence.comes", breaks: "sentence.breaks", off: 2100, onHer: "sentence.slides" },
   appeal: { comes: "appeal.comes", breaks: "appeal.breaks", off: 2600 },
 };
 export const momentsOf = (kind: string): Moments | null => MOMENTS[kind] ?? null;
