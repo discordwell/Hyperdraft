@@ -46,7 +46,17 @@ const PLACES = '[data-region="fight"] :is([data-hand-card], .ph-slot[data-uid])'
 /** Drawn of a place while its card is still in the air. */
 const FLIES = `:has(> button .card[style*="visibility"])`;
 const UNPAID = ':has(.card-cost[data-playable="false"], .ph-cost:not([data-live]))';
-const LOOKS_DARK = `:is([data-region="fight"] [data-peek], .ph-held)${UNPAID}`, GOES_DARK = `:is([data-region="fight"] [data-peek], .ph-held, [data-region="fx"] [data-fx="card"])${UNPAID}`;
+/** A card shown large, and the same as it goes back to its place (the shell's ui/hand/moves.ts): one that can't be paid for was white for that moment (filmed 2026-12-24). */
+const LARGE = '[data-region="fight"] :is([data-peek], [data-fx="peek"])';
+const LOOKS_DARK = `:is(${LARGE}, .ph-held)${UNPAID}`, GOES_DARK = `:is(${LARGE}, .ph-held, [data-region="fx"] [data-fx="card"])${UNPAID}`;
+/**
+ * How far a card on the desk lies in the dark, of all the way, by how much of its picture its words leave (the shell's
+ * `ART_STEPS`): they float up over the picture as it sinks, and one with a small picture has no more room for them. In a
+ * hand of ten the words of Moth Dance lay over its name and its cost (filmed 2026-12-24).
+ */
+export const DEPTHS = [1, 0.85, 0.6, 0.5, 0.3, 0] as const;
+/** How far its words float up, of how far it lies in the dark. */
+export const FLOATS = 1.1;
 /** From what a thing is on a dry card to what it is on one in the dark. */
 const dims = (dry: string, dark: string): string => `color-mix(in srgb, ${dark} calc(var(--dark) * 100%), ${dry})`;
 
@@ -73,6 +83,7 @@ ${PLACES} {
   transition: --dark 200ms cubic-bezier(0.45, 0, 0.35, 1) var(--late, 0ms), --near 150ms cubic-bezier(0.2, 0.8, 0.3, 1), --here 200ms;
 }
 ${PLACES}[data-cant] { --dark: 1; }
+${DEPTHS.map((deep, step) => (deep === 1 ? "" : `${CARDS}:has(:where([data-fit-tall="0"])[data-fit-art="${step}"]) { --low: calc(var(--sinks) * ${deep}); }`)).join("\n")}
 /* A narrow one has its name at its foot: it lies less deep. */
 ${CARDS}:has([data-card-spine]) { --low: calc(var(--sinks) * 0.6); }
 ${ASIDE} > * { transform-origin: 50% 100%; transform: translateY(calc(var(--dark) * var(--low))); }
@@ -93,12 +104,12 @@ ${PLACES} :is(.card-window, .ph-art)::after { content: ""; position: absolute; i
 ${CARDS} [data-card-spine] :is([data-card-name], [data-card-marks]) { translate: 0 calc(var(--dark) * var(--low) * -0.75); }
 ${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) { text-shadow: 0 1px 3px rgba(${NIGHT}, 0.9); }
 /* Its words float up as it goes under, over the foot of its picture: all of them are read where it lies (a card of five lines lost its last, 2026-12-23). */
-${CARDS} .card-text { translate: 0 calc(var(--dark) * var(--low) * -1.1); background: var(--card); z-index: 1; }
+${CARDS} .card-text { translate: 0 calc(var(--dark) * var(--low) * -${FLOATS}); background: var(--card); z-index: 1; }
 ${CARDS} [data-cant-play] { display: none; }
 ${CARDS} .card-kind { z-index: 1; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
 /* The place of the card the dark has taken: only a piece of deep water. */
 [data-region="fight"] [data-region="lost-to-dark"] { border-color: transparent !important; color: #b9d0de !important; opacity: 1 !important; background: radial-gradient(closest-side, rgba(3, 7, 20, 0.86), rgba(3, 7, 20, 0.6) 62%, transparent) !important; }
-[data-drag-ghost] .card, [data-peek] .card { box-shadow: 0 0 36px 4px rgba(${LAMP}, 0.5); border-radius: 10px; }
+[data-drag-ghost] .card, [data-peek] .card, [data-fx="peek"] .card { box-shadow: 0 0 36px 4px rgba(${LAMP}, 0.5); border-radius: 10px; }
 /* Out of the water it is in the dark still, if it can't be paid for: shown large, or on its way to a pile. What is said of a large one stands over it. */
 ${GOES_DARK} { --card: #1a304c; --on-card: #d9e8f0; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
 ${LOOKS_DARK} { --card: #26446a; }

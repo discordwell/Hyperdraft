@@ -16,7 +16,7 @@ import { turnEndOf } from "./turn-end.ts";
 
 /** What the play gives beside its blows: Block, health back, a status, each by its glyph. */
 type Gets = readonly { readonly glyph: string; readonly n: number }[];
-/** `lost` is null for a foe the play does not strike; `block` what it is left with, where that is not what it has. */
+/** `lost` is null for a foe the play does not strike, and more than the health left where a blow is; `block` what it is left with, where that is not what it has. */
 type Taken = { readonly lost: number | null; readonly falls: boolean; readonly block: number | null; readonly gets: Gets };
 
 export type Outcome = {
@@ -42,6 +42,9 @@ export function readFrom<T extends object>(obs: T, state: GameState): T {
 export const stateOf = (obs: object): GameState | undefined => states.get(obs);
 
 const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
+/** What of a blow gets past Block: the number that flies off whoever it lands on (beats.tsx), though less health is left. */
+export const throughOf = (e: Extract<GameEvent, { e: "hit" }>): number => Math.max(0, e.amount - (e.taken ?? 0) - e.absorbed);
+
 const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
 
 /** What a play leads to, as far as you can know it: nothing after a card you have not seen comes up is counted. */
@@ -74,12 +77,18 @@ function tried(state: GameState, key: string): Outcome | null {
   const end = events.findIndex(unseen);
   const foes: Record<number, { lost: number | null; falls: boolean; block: number | null; gets: Map<string, number> }> = {};
   const on = (uid: number) => (foes[uid] ??= { lost: null, falls: false, block: null, gets: new Map() });
-  let you = 0;
+  let you = 0, struck: number | null = null;
   const mine = new Map<string, number>(), add = (to: Map<string, number>, glyph: string, n: number) => to.set(glyph, (to.get(glyph) ?? 0) + n);
   for (const e of end < 0 ? events : events.slice(0, end)) {
-    if (e.e === "hit" && e.target.unit === "enemy") on(e.target.uid).lost ??= 0;
+    if (e.e === "hit" && e.target.unit === "enemy") {
+      const through = throughOf(e), foe = on(e.target.uid);
+      foe.lost = (foe.lost ?? 0) + through;
+      struck = through > 0 ? e.target.uid : null;
+    }
     if (e.e === "hp" && e.delta < 0) {
       if (e.unit.unit === "player") you -= e.delta;
+      // The health a blow takes is said by the blow itself.
+      else if (e.cause === "damage" && struck === e.unit.uid) struck = null;
       else on(e.unit.uid).lost = (on(e.unit.uid).lost ?? 0) - e.delta;
     }
     if (e.e === "hp" && e.delta > 0 && e.unit.unit === "player") add(mine, "health", e.delta);
