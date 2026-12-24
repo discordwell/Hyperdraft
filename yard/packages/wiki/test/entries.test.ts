@@ -127,6 +127,8 @@ describe("what is wrong with a file", () => {
     const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
     expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
     expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
+    const signs = [{ sign: "hit", name: "Hit", line: "It hits you." }];
+    expect(straysOf({ own: { signLooks: { hit: "a fist", hits: "a fist" } } }, { ...tiny, signs })).toEqual(["signLooks speaks of the sign hits, which is not there"]);
   });
 
   it("is said of a picture nobody draws, and of none the game's dress draws itself", () => {

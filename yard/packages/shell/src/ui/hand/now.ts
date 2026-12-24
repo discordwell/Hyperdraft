@@ -8,8 +8,10 @@ import type { ActionKey } from "../../game.ts";
 
 export type HandNow = {
   readonly uid: number;
-  /** Read: pointed at or focused in its row. Up: picked up by a press. Drag: under the pointer. */
+  /** Read: pointed at or focused in its row. Up: picked up by a press. Drag: it goes with the pointer. */
   readonly by: "read" | "up" | "drag";
+  /** It goes with the mouse and no button holds it (drag.ts `carry`): a click took it up, and the next one lets it go. */
+  readonly carried?: true;
   /** The place it would go to now, by the game's name, or null over none. */
   readonly over: string | null;
   /** The action it would send there, or null where it would send none. */
@@ -21,7 +23,7 @@ export type HandNow = {
 };
 
 const same = (a: HandNow | null, b: HandNow | null): boolean =>
-  a === b || (a !== null && b !== null && a.uid === b.uid && a.by === b.by && a.over === b.over && a.key === b.key && a.back === b.back && a.marked.length === b.marked.length && a.marked.every((m, i) => m === b.marked[i]));
+  a === b || (a !== null && b !== null && a.uid === b.uid && a.by === b.by && a.over === b.over && a.key === b.key && a.back === b.back && a.carried === b.carried && a.marked.length === b.marked.length && a.marked.every((m, i) => m === b.marked[i]));
 
 class NowStore {
   private now: HandNow | null = null;
@@ -59,6 +61,19 @@ export function takeHandKeys(take: (e: HandKey) => boolean): () => void {
     if (taker === take) taker = null;
   };
 }
+
+let laysBack: (() => void) | null = null;
+
+/** The hand on the page lays the card that is up down again when it is asked to, while it is drawn; returns how it lets go of that. */
+export function takeLayBack(lay: () => void): () => void {
+  laysBack = lay;
+  return () => {
+    if (laysBack === lay) laysBack = null;
+  };
+}
+
+/** Lays the card that is up in the hand on the page back into its place, as a second press on it does. */
+export const layBack = (): void => laysBack?.();
 
 /** Gives a key to the hand on the page. True when it took it. */
 export const handKey = (e: HandKey): boolean => taker?.(e) ?? false;

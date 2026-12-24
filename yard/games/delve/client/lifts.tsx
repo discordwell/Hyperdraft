@@ -14,12 +14,12 @@ import { INK } from "./skin.tsx";
 import type { CourseBox } from "./table.tsx";
 import { READ, cellAt } from "./table.tsx";
 
-/** What lifts in the Work as laid, by uid, with the most tiers it gives one card; and what is lifted. */
+/** What lifts in the Work as laid, by uid, with the most tiers it gives one card; and what is lifted, or does more by a card in the hand (Elbow Grease). */
 export type Lifting = { readonly by: ReadonlyMap<number, number>; readonly to: ReadonlySet<number> };
-export function liftingOf(turn: Pick<CourseTurn, "lifts"> | null): Lifting {
+export function liftingOf(turn: Pick<CourseTurn, "lifts"> & Partial<Pick<CourseTurn, "left">> | null): Lifting {
   const by = new Map<number, number>();
   for (const l of turn?.lifts ?? []) by.set(l.by, Math.max(by.get(l.by) ?? 0, l.n));
-  return { by, to: new Set((turn?.lifts ?? []).map((l) => l.to)) };
+  return { by, to: new Set([...(turn?.lifts ?? []), ...(turn?.left?.works ?? [])].map((l) => l.to)) };
 }
 
 /** How far a laid card that is lifted stands up. */

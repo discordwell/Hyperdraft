@@ -13,17 +13,21 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { FOES, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
-import { figureFeet, look } from "../art.tsx";
+import { figureDrawn, figureFeet, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
 import type { Model, Shape } from "../shape.tsx";
-import { HERO, thingFigure } from "../shape.tsx";
+import { DROP, HERO, thingFigure } from "../shape.tsx";
+import { bodies, landsAt, roomOf } from "../aim.ts";
+import { ringAround } from "../fight.tsx";
+import type { PhoneFightLayout } from "../phone/fight.tsx";
+import { CAST_DRAWN } from "../skin/cast-drawn.ts";
 import type { Stance } from "../skin/foe-acts.ts";
 import { DOORMAN_READY, LEAPS, READY, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
-import { fightLayout, sceneWith } from "../table.tsx";
+import { fightLayout, sceneWith, standing } from "../table.tsx";
 import { MIDDLE, UNIT, drawnOf } from "./drawn.ts";
 
 const SIZES = [[1728, 934, "desk"], [1440, 900, "desk"], [844, 390, "phone"], [667, 331, "phone"]] as const;
@@ -75,6 +79,46 @@ describe("everybody in a fight", () => {
   }, 120_000);
 });
 
+/** Whatever of a boss is drawn outside the ring round it, by more than a px. */
+function outOfRing(name: string, m: Model): readonly string[] {
+  return BOXES.flatMap(({ size, box }) => {
+    const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)!, body = bodies(l, scene, enemyIn(m), game), phone = (l as Partial<PhoneFightLayout>).phone;
+    return scene.figures.flatMap((f) => {
+      const t = l.things.find((x) => x.figure === f.id), own = body.get(f.id);
+      if (own === undefined || t?.stand !== "loose" || figureDrawn(f.art) === null) return [];
+      const plate = phone?.columns.find((c) => c.id === f.id)?.r ?? l.lines.get(t.uid)!;
+      const ring = ringAround(own, plate, 0), { left, right, up } = drawnOf(f.art), x = l.stage.x + f.feet.x;
+      const past = Math.max(ring.x - x + left * f.height, x + right * f.height - ring.x - ring.w, ring.y - l.stage.y - f.feet.y + up * f.height);
+      return past > 1 ? [`${name}, ${size}: ${f.art} by ${Math.round(past)}`] : [];
+    });
+  });
+}
+const enemyIn = (m: Model) => (uid: number): string => (standing(m).find((e) => (e.uid as unknown as number) === uid)?.enemy as string | undefined) ?? "";
+
+// As asked, 2026-12-24: what is aimed at is met by any part of it that is drawn. Regression: a figure's ring knew it at rest
+// alone, and The Doorman's arm, reaching for a door, and SCP-1471's, laid on him, stood out of theirs.
+describe("the ring round a loose boss", () => {
+  it("has all that is drawn of it, in every fight as it begins and in a row of three of each", () => {
+    const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+    const fights = Object.keys(game.content.cases).flatMap((id) => outOfRing(id, modelOf(encounterState(game, { caseId: id as CaseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 5))));
+    const rows = Object.keys(FOES).flatMap((key) => outOfRing(`3 of ${key}`, modelOf(foeFight([key, key, key], ["duck"]).s)));
+    expect([...fights, ...rows]).toEqual([]);
+  }, 120_000);
+
+  it("is met by a press on the farthest corner of it", () => {
+    for (const key of Object.keys(FOES)) {
+      const m = modelOf(foeFight([key], ["duck"]).s);
+      for (const { size, box } of BOXES) {
+        const scene = sceneWith(DRESS)(m, box)!, l = fightLayout(DRESS, m, box)! as PhoneFightLayout, t = l.things.find((x) => x.stand === "loose"), f = scene.figures.find((x) => x.id === t?.figure);
+        if (t === undefined || f === undefined || figureDrawn(f.art) === null) continue;
+        const room = roomOf(l, box.form === "phone" ? l.hand.y : l.bandTop, bodies(l, scene, enemyIn(m), game)), { right, up } = drawnOf(f.art);
+        const corner = { x: l.stage.x + f.feet.x + right * f.height - 1, y: l.stage.y + f.feet.y - up * f.height + 1 };
+        expect([key, size, landsAt({ ...room, beside: 0 }, corner)]).toEqual([key, size, DROP.thing(t.uid)]);
+      }
+    }
+  }, 120_000);
+});
+
 describe("the way SCP-939 comes for him", () => {
   // Asked for so (2026-12-24): its way to him must not pass through the cage's front.
   it("goes over the top of the cage, there and home", () => {
@@ -103,7 +147,7 @@ describe("the way SCP-939 comes for him", () => {
 /** How a thing stands in the row by its own rule (table.tsx `stanceOf`), beside how it stands before a blow (`READY`). */
 const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
   hands: ["holds"], clerk: ["snaps"], copy: ["apes"], vents: ["hides"], kennel_dog: ["listens"], head: ["order"], big_moth: ["leans"], spider: ["thins"],
-  scp_2006: ["seen_it"], scp_1471: ["lays_by"], scp_939: ["hears"], scp_3199: ["egg"], scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
+  scp_2006: ["seen_it"], scp_1471: ["lays_by"], scp_939: ["hears"], scp_3199: ["egg", "tiny"], scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
   gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY), gate_chains: Object.values(DOORMAN_READY), gate_fire: Object.values(DOORMAN_READY),
 };
 
@@ -120,4 +164,30 @@ describe("the room a figure leaning back is given", () => {
     expect(CAST_RIGHT).toEqual(Object.fromEntries(measured));
     expect(CAST_RIGHT[HERO]).toBeUndefined();
   });
+});
+
+const up2 = (n: number): number => Math.ceil(Math.round(n * 1e4) / 100) / 100 + 0;
+/** The box of a figure's art key as `CAST_DRAWN` has it: rounded up, so no part is left out. */
+const boxOf = (art: string): readonly [number, number, number] => {
+  const { left, right, up } = drawnOf(art);
+  return [up2(left), up2(right), up2(up)];
+};
+
+describe("the ring round a boss", () => {
+  // The line to write in skin/cast-drawn.ts for one whose shape or stance changed, or a new one, is in the failure.
+  it("goes by as much as is drawn of it, however it stands", () => {
+    const measured: Record<string, Record<string, readonly [number, number, number]>> = {};
+    for (const [id, def] of Object.entries(game.content.enemies)) {
+      if (def.role !== "boss" || staysIn(id)) continue;
+      const art = look.figureArt(id), ready = READY[keyOf(id)] ?? [], moves = typeof ready === "string" ? [ready] : Object.values(ready), rules = BY_RULE[keyOf(id)] ?? [];
+      const boxes: Record<string, readonly [number, number, number]> = (measured[art] ??= { rest: boxOf(art) });
+      for (const so of [...moves, ...rules, "sleeps" as const]) boxes[so] = boxOf(stanced(art, so));
+      // Its rule and its move together, where that is more than both, or much less.
+      for (const rule of rules) for (const move of moves) {
+        const both = boxOf(stanced(art, rule, move)), past = both.map((n, i) => n - Math.max(boxes[rule]![i]!, boxes[move]![i]!));
+        if (rule !== move && past.some((n) => n > 0.02 || n < -0.1)) boxes[`${rule}+${move}`] = both;
+      }
+    }
+    expect(CAST_DRAWN).toEqual(measured);
+  }, 120_000);
 });

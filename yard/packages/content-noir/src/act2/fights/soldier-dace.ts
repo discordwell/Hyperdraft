@@ -4,7 +4,7 @@
 import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
-import { action, always, apply, attack, cycle, defeat, gainBlock, inOrder, says, self, step, symbols } from "../../dsl.ts";
+import { action, always, apply, attack, cycle, defeat, defeatOrLay, gainBlock, inOrder, says, self, step, symbols } from "../../dsl.ts";
 import type { Fight } from "../fight.ts";
 
 const SOLDIER_DACE = caseId("soldier_dace");
@@ -46,7 +46,7 @@ export const soldierDace: Fight = {
     beats: inOrder(
       step("the_water_bottle", "What's in the water bottle", [symbols(3, "lens", "book"), defeat(DACE)], { at: 0.18, pose: "lens" }),
       step(TELL_HIM, "Tell him so", [symbols(4, "lips", "boot"), defeat(DACE)], { at: 0.3, pose: "lips", names: DACE }),
-      step("beat_soldier_dace", "Beat Soldier Dace", [defeat(DACE)], { at: 0.36, names: DACE }),
+      step("beat_soldier_dace", "Beat Soldier Dace", [defeatOrLay(DACE)], { at: 0.36, names: DACE }),
     ),
     optional: null, rival: null, onClose: [eliteTake], followUps: [],
   },

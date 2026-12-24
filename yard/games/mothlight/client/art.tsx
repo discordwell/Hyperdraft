@@ -72,9 +72,12 @@ function drawing(key: string): string {
 /** The pictures a run opens on, by name (skin/stills.ts draws them). */
 const STILLS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`panel/${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 
+/** The cards that are painted, by the art key of each: pictures/card/<key>.webp. Such a file is all it takes, here and in the wiki; a card without one is drawn (card-art/). */
+const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/card/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`card/moth_${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
+
 const drawnOnce = new Map<string, string>();
 function pictureOf(key: string): string {
-  const known = STILLS[key] ?? drawnOnce.get(key);
+  const known = STILLS[key] ?? PAINTED[key] ?? drawnOnce.get(key);
   if (known !== undefined) return known;
   const url = svgUrl(drawing(key));
   drawnOnce.set(key, url);

@@ -100,7 +100,6 @@ function Page(props: Props & { readonly region: string; /** Its part is the whol
   return (
     <>
       {props.behind}
-      <KerbBar {...props} />
       <div className="col" style={{ position: "absolute", left: 0, top: props.whole === true ? 0 : topOf(props), width: props.box.size.w - side, bottom: kerbH(props.box), gap: 0 }}>
         <div ref={list} data-region={props.region} className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", alignItems: "center", justifyContent: props.align ?? "safe center", gap: PHONE.gap, padding: props.whole === true ? 0 : `0 ${props.clear === true ? tailW(props.box) : PHONE.edge}px ${PHONE.edge}px ${PHONE.edge}px`, boxSizing: "border-box" }}>
           {props.children}
@@ -319,7 +318,7 @@ function ZineBox(props: { readonly looked?: boolean; readonly map: MapFacts; rea
     read(el);
   });
   return (
-    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none", /* Called up, it hides the page under its foot too. */ ...(props.looked === true ? { background: "var(--back)" } : {}) }}>
+    <div style={{ position: "relative", width: room.w, height: room.h, flex: "none" }}>
       <div ref={ref} data-region="map-scroll" onScroll={(e) => read(e.currentTarget)} style={{ width: room.w, height: room.h, overflow: "auto", overscrollBehavior: "contain" }}>
         {/* What stands at the road's end may be broader than the page has left there: it is cut at the page's edge, and the box holds no more than the page. */}
         <div style={{ width: size.w, height: size.h, overflow: "clip" }}>
@@ -449,7 +448,6 @@ function PhoneRest(props: Props) {
         <TurnedUp o={o} w={w} h={h - kerbH(props.box)} side="left" foot={0} />
         <div style={{ position: "absolute", left: PHONE.edge, top: 4 }}>{note}</div>
       </RestPlace>
-      <KerbBar {...props} />
       {side > 0 && <OfferColumn {...props} o={o} w={side} />}
     </>
   );
@@ -469,12 +467,7 @@ function PhoneReward(props: Props) {
   const relics = choice === null ? [] : relicsOffered(choice);
   const fit = o === null || relics.length === 0 ? null : fitsOf(o);
   if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
-    return (
-      <>
-        <FirstParts o={o} parts={relics} legal={legal} room={props.box.size} foot={kerbH(props.box)} />
-        <KerbBar {...props} />
-      </>
-    );
+    return <FirstParts o={o} parts={relics} legal={legal} room={props.box.size} foot={kerbH(props.box)} />;
   const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = m.won != null, n = choice?.choice === "card" ? choice.options.length : 0;
@@ -495,12 +488,7 @@ function PhoneReward(props: Props) {
   const ways = <TakeIt raised={raised} all={all}><Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} /></TakeIt>;
   const laid = choice?.choice === "card" ? (choice.options.find((f) => raised.up !== null && take(f.card) === raised.up) ?? null) : null;
   if (choice?.choice === "thing")
-    return (
-      <>
-        <StashPlace things={choice.options} legal={legal} room={props.box.size} foot={kerbH(props.box)} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
-        <KerbBar {...props} />
-      </>
-    );
+    return <StashPlace things={choice.options} legal={legal} room={props.box.size} foot={kerbH(props.box)} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />;
   return (
     <Page {...props} region="reward" {...(low ? { clear: true as const } : {})} way={ways} behind={<Wall w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} />}>
       {!beside && coin}
@@ -587,13 +575,24 @@ function PhoneFix(props: Props) {
 
 // ---- the pages by their names --------------------------------------------------------------------------------
 
+/** A page of the run and her kerb under it: beside the page and no part of it, since what a page brings up over itself puts its own parts out of reach, and UNDO is to be pressed there too. */
+const onKerb = (Of: (props: Props) => ReactNode) =>
+  function OnKerb(props: Props) {
+    return (
+      <>
+        <Of {...props} />
+        <KerbBar {...props} />
+      </>
+    );
+  };
+
 /** The phone's pages, by the views' names (laid.tsx draws each on a phone box). */
 export const PHONE_PAGES: PagesBetween = {
-  run: PhoneRun,
-  reward: PhoneReward,
-  rest: PhoneRest,
-  fence: PhoneShop,
-  study: PhoneFix,
+  run: onKerb(PhoneRun),
+  reward: onKerb(PhoneReward),
+  rest: onKerb(PhoneRest),
+  fence: onKerb(PhoneShop),
+  study: onKerb(PhoneFix),
   ending: EndingPage,
   deck: DeckDrawer,
   draw: DrawDrawer,
