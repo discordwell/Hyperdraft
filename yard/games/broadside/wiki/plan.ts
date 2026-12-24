@@ -135,7 +135,7 @@ function leaves(id: string, act: number, { cards, odds: by, parts }: Lies, end: 
 export const shipOf = (id: string): readonly [string, string] => {
   const c = run.captain(id);
   const card = (k: string): string => `${WORDS.cards[k]!.name}${run.plain(k) === k ? "" : " (refitted)"}`;
-  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.`, `His deck: ${listed([...tally(c.deck.map(card))].map(([name, n]) => `${n} ${name}`))}.`];
+  return [`${c.hull} hull. ${c.parts.length === 0 ? "No parts" : listed(c.parts.map((p) => WORDS.parts[p]!.name))}.${c.later === undefined ? "" : ` From turn ${c.later.from} on ${listed(c.later.parts.map((p) => WORDS.parts[p]!.name))} as well.`}`, `His deck: ${listed([...tally(c.deck.map(card))].map(([name, n]) => `${n} ${name}`))}.`];
 };
 export const captainId = (id: string): string => `w:${id}`;
 /** What his page is called: one villain ends the last act in several ways, and each way is a page. */
