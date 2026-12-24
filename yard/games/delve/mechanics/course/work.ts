@@ -204,7 +204,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   /** The cards laid this Work: a snap answers their hits, not what stood before it (rule course.snaps, T5 r3). */
   const laidNow = new Set(row.map((l) => l.uid));
   /** The Work's scratch as the pool's families read and write it (ops/family.ts `WorkScratch`). */
-  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], downs: [], builtNow, laidNow, stopped: new Set() };
+  const w: WorkScratch = { picks: () => shutBlocks(c), gain, extra, quiet, faceAt: new Array<boolean>(len).fill(false), digGuard: Array.from({ length: len }, () => []), spread: new Array<boolean>(len).fill(false), lampAt: new Array<WorkScratch["lampAt"][number]>(len).fill(null), ore: oreBeyondOf(c), before: { ore: oreDugOf(c), burnt: c.burnt ?? 0 }, onHits: Array.from({ length: len }, (): HitGives[] => []), firedAt: new Array<Tier | null>(len).fill(null), widen: 0, sand: 0, sandOn: new Set(), again: [], backs: [], downs: [], builtNow, laidNow, stopped: new Set() };
   /** What each fire does after this Work, in the order they fired (ops/family.ts `FireCtx.later`). */
   const later: { readonly at: number; readonly card: number; readonly tier: Tier; readonly times: number; readonly act: () => void }[] = [];
   /** The most a Temper that fired this Work lifts the edges by: a Temper that lifts no higher changes nothing. */
@@ -808,6 +808,41 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
   const firesAt = (b: number, s: Slot | null): number => (s === null || r.fires === undefined ? 1 + extra[b]! : r.fires(s, 1 + extra[b]!, left));
   /** A block as the foes that wait at one read it. */
   const atBlock = (b: number, s: Slot | null): AtBlock => ({ block: b, card: s?.uid ?? null, width: s?.width ?? 1, laid: s?.laid === true, gain: gain[b]!, edge: edgeTiers(b) + (c.edgeUp ?? 0), times: firesAt(b, s) });
+  /** How often the card or thing in each block has fired this Work. */
+  const fired = new Array<number>(len).fill(0);
+  /** The card or thing in block `b` fires once more, with all that a fire of the row brings; false for one under a foe's shield that does not dig, which does nothing. */
+  const goes = (b: number, s: Slot): boolean => {
+    const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
+    if (s.under === true && (trodden(c, b, s.width) || !digsAt(s, b, tier))) {
+      const by = shieldOver(c, b, s.width);
+      if (fired[b] === 0 && by !== null) port.foesAsk?.stilled(by, s.uid);
+      return false;
+    }
+    const times = ++fired[b]!;
+    port.fired(b, s.uid, tier, times);
+    w.firedAt[b] = tier;
+    if (times === 1) temperTold(s.uid, b);
+    const told = watched(s.uid);
+    fire(s, b, tier, times);
+    told?.();
+    honeAfter(x, s, b);
+    if (s.laid) liftWalls(b, b + s.width - 1);
+    if (s.laid && struck.has(s.uid)) strikesOff({ ...x, foes: (who, by) => x.foes(spreadAt(b, who), by) }, b, b + s.width - 1);
+    return true;
+  };
+  /**
+   * A block the Work has passed fires `n` times more (Both Hands, 2026-12-24: the twin to its left), and as often again as
+   * its own fires then give it (the Hatchet's). One that did not fire in its turn, spent on a stone or under a shield, does
+   * not now. A card that is used up has left the fight already, and is not sent away again.
+   */
+  const goesAgain = (b: number, n: number): void => {
+    const s = slots[b] ?? null, had = extra[b]!;
+    if (s === null || fired[b] === 0) return;
+    const all = (): number => 1 + n + extra[b]! - had;
+    const times = (): number => (r.fires === undefined ? all() : r.fires(s, all(), left)) - 1;
+    for (let k = 0; k < times() && !port.over(); k++) if (!goes(b, s)) return;
+  };
+
   for (let b = 0; b < len; b++) {
     if (b > 0) port.foesAsk?.passed(b - 1);
     if (port.over()) return unfired(b);
@@ -843,22 +878,9 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     let firings = 0;
     for (let k = 1; k <= firesAt(b, s); k++) {
       if (port.over()) return unfired(k === 1 ? b : b + 1);
-      const tier = s.tier + gain[b]! + (x.edges[b]! > 0 ? edgeTiers(b) : 0) + keptTiers(x, s, b);
-      if (s.under === true && (trodden(c, b, s.width) || !digsAt(s, b, tier))) {
-        const by = shieldOver(c, b, s.width);
-        if (k === 1 && by !== null) port.foesAsk?.stilled(by, s.uid);
-        break;
-      }
+      if (!goes(b, s)) break;
       firings++;
-      port.fired(b, s.uid, tier, k);
-      w.firedAt[b] = tier;
-      if (k === 1) temperTold(s.uid, b);
-      const told = watched(s.uid);
-      fire(s, b, tier, k);
-      told?.();
-      honeAfter(x, s, b);
-      if (s.laid) liftWalls(b, b + s.width - 1);
-      if (s.laid && struck.has(s.uid)) strikesOff({ ...x, foes: (who, by) => x.foes(spreadAt(b, who), by) }, b, b + s.width - 1);
+      for (const again of w.backs.splice(0)) goesAgain(again.at, again.n);
     }
     if (firings === 0) continue;
     if (job !== undefined && !port.over()) port.foesAsk?.fired({ ...atBlock(b, s), card: job.uid, laid: true });

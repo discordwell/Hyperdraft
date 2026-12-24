@@ -80,5 +80,7 @@ export const NEUTRAL_KINDS = {
   grease: { name: "Elbow Grease", width: 1, type: "skill", rarity: "common", course: { kind: "move", unlaid: true, ops: [{ op: "digHits", n: [1, 1, 2, 3, 4] }] } },
   // 2026-12-24: it takes no block of its own, and frees the one it is laid on.
   lastjob: { name: "One Last Job", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", on: "standing", ops: [{ op: "lastJob", n: [3, 3, 4, 5, 7] }] } },
+  // 2026-12-24: it asks for two copies in one row.
+  bothhands: { name: "Both Hands", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "pair", n: [1, 1, 2, 3, 4] }] } },
   breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
 } as const satisfies Record<string, Kind>;
