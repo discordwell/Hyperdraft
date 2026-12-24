@@ -137,7 +137,7 @@ describe('the length of the other side\'s turn', () => {
   });
 
   it('and one they play for the third time in a match is up about half as long as for the second', () => {
-    const side = { life: 20, hand: [], graveyard: [] }, ids = ['a', 'b', 'c', 'd'], theirs = (source: string) => ({ by: 'foe', kind: 'cast', source, board });
+    const side = { life: 20, hand: [], graveyard: [] }, ids = ['a', 'b', 'c', 'd'], theirs = (source: string) => ({ by: 'foe' as const, kind: 'cast', source, board });
     const board = { cards: Object.fromEntries(ids.map((id) => [id, { name: 'Secret Box', text: 'Look into it.' }])), you: side, foe: side } as unknown as Board;
     const told = inTurn(stepsOf([{ board }, ...ids.flatMap((id) => [theirs(id), { by: 'you' as const, kind: 'wait', board }])]), { about: (card) => ({ text: String(card.text) }) }, { read: () => false });
     const [, second, third, fourth] = [1, 3, 5, 7].map((n) => told[n].stands);
