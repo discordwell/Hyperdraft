@@ -35,6 +35,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
+import { TRIAL } from "./trying.ts";
 import { turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
 import { NO_DRAFT, drafting, gangOf, goesByName, handUids, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
@@ -501,6 +502,10 @@ export const engine: Engine<Shape> = {
   marks: (log, before) => coreMarks(game, packBlocks(log), before),
   // A run that opens on a fight: no step opens it, so the first observation says it.
   opening: (first) => coreOpening(first),
+  // A boss opened by the page's address (trying.ts): none till that part of the script is here.
+  get starts() {
+    return TRIAL.now().it?.BOSS_STARTS ?? {};
+  },
   seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),
   profiles: {
     fresh: NEW_PROFILE,

@@ -51,7 +51,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "growth-back", q: "Does a follower that comes back keep what it had grown?", a: "No, unless its card says so. It joins with the body printed on it.", also: ["Does it keep its size when I replay it?"] },
   ],
   "t:floor": [
-    { id: "seventh", q: "What happens when a seventh follower joins?", a: "It joins and does what it does. Then your smallest follower sinks to make room. Of two as small, a fry goes first.", also: ["Can I play a follower on a full floor?", "What if my floor is full?"] },
+    { id: "seventh", q: "What happens when a seventh follower joins?", a: "It joins and does what it does. Then one sinks to make room: a ghost or a fry that has not grown, or else your smallest.", also: ["Can I play a follower on a full floor?", "What if my floor is full?"] },
     { id: "room-food", q: "Does a follower that sinks to make room leave food?", a: "Yes. It sank like any other, so it leaves food, and everything that waits for a sinking hears it." },
   ],
   // ---- strikes and guards

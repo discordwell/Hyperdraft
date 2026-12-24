@@ -112,12 +112,22 @@ describe("the floor", () => {
     expect([w.dealt, w.food, w.floor.length]).toEqual([6, 6, 6]);
     expect(w.floor.filter((f) => f.startsWith("big")).length).toBe(5);
   });
-  it("a seventh sinks the smallest, a fry before another as small, and it may be the newcomer; its joining is done before", () => {
+  it("a seventh sinks the smallest, and it may be the newcomer; its joining is done before", () => {
     expect(at({ floor: ["fry", ...FULL.slice(1)], hand: ["wee"] }).cast("wee").floor).toEqual([...(Array(5).fill("big 5/5") as string[]), "wee 1/1"]);
     const w = at({ floor: FULL, hand: ["krill"] }).cast("krill");
     expect([w.floor.length, w.spent]).toEqual([6, ["krill"]]);
     // A fry that has grown is no longer the first to go.
     expect(at({ floor: ["fry^3", ...FULL.slice(1)], hand: ["krill"] }).cast("krill").floor).toContain("fry 4/4");
+  });
+  it("a ghost or a fry that has not grown makes room before any card of hers", () => {
+    // Regression (a stranger's run, 2026-12-24): "I inked a second ghost and my young Wreckfish was gone."
+    const full = ["wee", "ghost", ...FULL.slice(2)];
+    const inked = at({ floor: full, hand: ["krill"] }).ink("krill");
+    expect([inked.floor.includes("wee 1/1"), inked.floor.filter((f) => f === "ghost 0/3").length]).toEqual([true, 1]);
+    const cast = at({ floor: full, hand: ["big"] }).cast("big");
+    expect([cast.floor.includes("wee 1/1"), cast.floor.includes("ghost 0/3")]).toEqual([true, false]);
+    // With none of them there the ghost that comes goes itself, and she loses no card for an ink.
+    expect(at({ floor: ["wee", ...FULL.slice(1)], hand: ["krill"] }).ink("krill").floor).toEqual(["wee 1/1", ...(Array(5).fill("big 5/5") as string[])]);
   });
   it("a card let go on one of hers takes that one's place on a full floor, small as it is, and nobody else goes for it", () => {
     // Regression (a stranger's whole run, 2026-12-23): "a newcomer pushes one out, and the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."

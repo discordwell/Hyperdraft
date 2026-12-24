@@ -21,6 +21,7 @@ import { ScenePage } from "./scenes.tsx";
 import type { ActBegun, Model, Shape } from "./shape.tsx";
 import { ART, pageObs } from "./shape.tsx";
 import { Title } from "./title.tsx";
+import { TRIAL, triedNow } from "./trying.ts";
 
 // ---- the picture an act begins on, over its first page --------------------------------------------------------------------
 
@@ -89,6 +90,9 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).
     over: (m) => {
+      // A boss opened directly (trying.ts) is followed by no page of a run.
+      const tried = triedNow() === null ? null : TRIAL.now().it, o = tried === null ? null : pageObs(m);
+      if (tried !== null && o !== null && o.screen.view !== "encounter" && o.screen.view !== "board") return { name: `${SCENE_OVER}:trial`, view: tried.AfterTrial };
       const act = begunNow(m);
       return act === null ? null : { name: `${SCENE_OVER}:${act}`, view: Begun };
     },

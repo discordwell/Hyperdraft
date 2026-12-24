@@ -13,7 +13,9 @@ import { falls } from "../after.tsx";
 import type { After, FollowerView } from "../shape.tsx";
 import { statusLine } from "../table.tsx";
 import type { Board, Fish, Kin, Lane } from "./board.ts";
+import { goesFor } from "./gloves.ts";
 import { marksOf } from "./pins.ts";
+import type { Own } from "./own.ts";
 import { byHunter } from "./stand.ts";
 
 type Names = (id: number) => string;
@@ -97,8 +99,17 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
 const mealSaid = (e: NonNullable<Kin["eats"]>, hunter: boolean): string =>
   e.kept ? "goes to eat, and Blot keeps it from the food" : e.n === 0 ? "goes to eat, and finds no food" : `eats ${e.n} food${hunter ? (e.growth > 0 ? `, each making its strikes 1 harder` : "") : e.body === null ? "" : ` and is ${bodyWord(e.body)}`}`;
 
-/** Whom a kin's strike lands on, and for how much. */
+/**
+ * Whom a kin's strike lands on, and for how much. One of a pack that goes by blood may bite its own hunter, or nobody.
+ * Regression (2026-12-24): of a Silky that circled, neither she nor Gloves having bled, its box said that it strikes her for 2.
+ */
 function kinStrikes(k: Kin, b: Board, name: Names): string {
+  const goes = goesFor(b, k.uid);
+  if (goes === null) return strikesHer(k, b, name);
+  if (goes.him === null) return goes.her ? strikesHer(k, b, name) : "bites nobody, for nobody bleeds this turn";
+  return `bites the hunter for ${goes.him}${goes.her ? `, and ${strikesHer(k, b, name)}` : ""}`;
+}
+function strikesHer(k: Kin, b: Board, name: Names): string {
   const s = strikeOf(b, k.uid);
   const n = s?.lands?.lands ?? s?.lane.amount ?? k.view.now.power;
   const bites = s?.lands?.bites ?? null;
@@ -219,4 +230,12 @@ export function winSaid(b: Board): string {
     : seen.length === 0 && !dark ? `${h.name} ${goes} before the hunt strikes you${n > 0 ? `, but this turn costs you ${n} health` : ""}.`
     : `${strikes} only after that: ${dark ? "how hard the dark strike comes cannot be read" : n > 0 ? `this turn costs you ${n} health` : "none of it costs you health"}.`;
   return said("If you end the turn now, you win.", how);
+}
+
+/** A boss's own rule, whole; of a pack that bites, how much each of those that stand bites for (the lead, 2026-12-23, of a stranger who saw whom it bites "but not HOW MUCH"). */
+export function ruleSaid(own: Own, b: Board): string {
+  const bites = own.word === "blood" ? b.kin.filter((k) => goesFor(b, k.uid) !== null).map((k) => k.view.now.power) : [];
+  const [least, most] = [Math.min(...bites), Math.max(...bites)];
+  const each = bites.length === 0 ? own.says : own.says.replace(/\.$/, `, for ${least === most ? least : `${least} to ${most}`}${bites.length > 1 ? " each" : ""}.`);
+  return [each, own.now, own.later].filter((x) => x !== null).join(" ");
 }
