@@ -23,7 +23,7 @@ export function saw(what: string): void { if (seen.has(what) || stood.has(what))
 const stood = new Set<string>();
 const keep = (): void => { try { localStorage.setItem(KEY, JSON.stringify([...new Set([...seen, ...stood])])); } catch { /* It is said again another day. */ } };
 /** Said after the first act of a run too, for nobody can have met it before: how the great ships there are broken. All else that is new is an icon and a number, and says what it is when one points at it (asked for so, 2026-12-23). */
-const LATER: ReadonlySet<string> = new Set(["ship", "window", "cable"]);
+const LATER: ReadonlySet<string> = new Set(["ship", "window", "cable", "taken back"]);
 
 /** While the lesson leads (client/lesson), no line stands on the board but its own, nothing it does not speak of is counted there, and the board shows each movement it asks for. */
 let hushed = false;
@@ -50,8 +50,8 @@ export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n
   return all.sort((a, b) => b.n - a.n)[0] ?? null;
 }
 /** What is new on the board now and has never been spoken of: the first of these. */
-/** `dropped`: the ships that let go of what they had taken as they were caught this turn, and the thing. `fewer`: a container she had is gone. `act`: of the run. */
-export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map(), fewer = false, act = 1): Line | null {
+/** `turned`: the hand whose act was just taken back. `dropped`: the ships that let go of what they had taken as they were caught this turn, and the thing. `fewer`: a container she had is gone. `act`: of the run. */
+export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map(), fewer = false, act = 1, turned: string | null = null): Line | null {
   const all: (Line | null)[] = [];
   const say = (what: string, thing: { readonly id: string } | string | undefined, text: string): void => { if (thing !== undefined && !known(what) && (act === 1 || LATER.has(what))) all.push({ what, at: typeof thing === "string" ? thing : thing.id, text }); };
   // Of a wound that is struck this turn the drop in it says another number than what it bleeds now: the note waits for one of which both are the same (asked for so, 2026-12-23).
@@ -64,6 +64,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");
   if (rules.ends(f).events.some((e) => e.t === "block" && e.id?.[0] === "c")) learnt("cover");
   if (dragging !== null || hushed) return null;
+  // Said as a hand that has acted is pressed for the first time (asked for so, 2026-12-24).
+  say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. You can also pull it straight to something else.");
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
   say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped your ${it?.kind === "crate" ? "container" : it?.kind}.`);
