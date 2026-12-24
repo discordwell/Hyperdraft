@@ -171,7 +171,7 @@ export function trophyRule(k: TrophyKey): (TrophyRule & { readonly by: Family })
 export const poolRelicText = (game: Game, k: TrophyKey, run?: RunState): string | null => trophyRule(k)?.text(game, run) ?? null;
 
 /** Why a card carrying pool word `ev` cannot be played now (its family's `refuse`), or null where it can. */
-export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number }): string | null {
+export function poolRefusal(ev: string, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx; readonly n: number; readonly more: boolean }): string | null {
   const f = familyOf(ev);
   return f?.refuse === undefined ? null : f.refuse(ev as PoolCardEv, p);
 }

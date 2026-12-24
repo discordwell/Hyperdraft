@@ -219,12 +219,18 @@ function nothingWhy(face: CardFace): string {
   return REFUSED.nothing();
 }
 
+/** Whether somebody is still to come into this fight: a wave, who waits in the front gate's line, or the gate's own next. A call is a loose thing's, so with nobody loose none is made. */
+const stillToCome = (es: EncSim, s: CageState): boolean =>
+  es.enc.waves.some((w) => w.came === 0) || (s.waiting ?? []).length > 0 || (s.gate !== undefined && s.gate.stage !== "left" && s.gate.stage !== "done");
+
 /** Why a pool word of this face is refused by its family now (Force It Shut on an empty cage, or at a price that would end the run), or null. */
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
   const port = cagePort(es, null);
   const ctx = ruleCtx(es);
+  // Under One More Crisp the one card he holds is played for nobody too, or no next one would come up.
+  const more = holdsOne(es.game) || stillToCome(es, s);
   for (const { ev, n } of cageOps(face.effect)) {
-    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0 });
+    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0, more });
     if (why !== null) return why;
   }
   return null;
