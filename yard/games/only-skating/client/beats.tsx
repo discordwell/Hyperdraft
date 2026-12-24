@@ -60,7 +60,7 @@ import { BOOT, DIE, GONG, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow
 import { BOSS_GOES, FIVE_OVER, RIDES_ON, SLAM_LANDS, TURNS_OVER, guards, inLine, leavesBy, slam, trickFor } from "./skin/plays.ts";
 import { LET_OFF_MS } from "./let-off.tsx";
 import { PACE } from "./pace.ts";
-import { comesBy, fallsFor, fleesBy, risesFor } from "./bodies.ts";
+import { aboardOf, comesBy, fallsFor, fleesBy, risesFor } from "./bodies.ts";
 import { TRAVELS, weightOf as sceneWeight } from "./table.tsx";
 import { isWays, panelBeats, waysBeats, waysPanels } from "./ways.ts";
 
@@ -1126,7 +1126,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       if (boots === undefined || front === undefined) return [hold(HOLD.ride, at.level)];
       const enemy = foesIn(at.before ?? at.obs).find((x) => x.uid === front)?.enemy as string, held = heldUp(boots, at);
       // With nobody but the one who hangs there, what has hold of her reaches out for it.
-      const does = held ? ({ with: HELD, sends: "cord" } as const) : ({ with: BOOT } as const);
+      // One who stands on what never leaves its place has only his voice that far: his trumpet's blast goes over.
+      const does = held ? ({ with: HELD, sends: "cord" } as const) : aboardOf(enemy) !== null ? ({ with: BOOT, sends: "blare" } as const) : ({ with: BOOT } as const);
       // With nothing moving he stands with his boot out for as long as its number stands.
       if (at.level === "off") return [hold(HOLD.ride, at.level), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: held || staysPut(enemy) ? "sweep" : "blow", weight: "small", ...does }];
       if (isSign(enemy)) return whips(front, at);
