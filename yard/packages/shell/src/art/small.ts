@@ -122,5 +122,5 @@ export function smallComes(url: string): Promise<HTMLCanvasElement | null> {
 
 /** Forgets every sheet, for tests. */
 export function forgetSmall(): void {
-  for (const of of [places, here, lost, cut, addresses]) of.clear();
+  for (const sheet of [places, here, lost, cut, addresses]) sheet.clear();
 }
