@@ -68,6 +68,6 @@ it('a finger that touches one looks at it first, unless the game says that all o
   expect(make).toHaveBeenCalledWith(ways[1]);
   cleanup();
   shows([], [], { make, game: { ...game, atOnce: () => true } as unknown as Play['game'] }); // cards too, and with a mouse
-  fireEvent.click(screen.getByRole('button', { name: 'Take goose' }), { detail: 1, clientX: 90 });
+  fireEvent.click(document.querySelector('[data-move=goose]')!, { detail: 1, clientX: 90 });
   expect(make).toHaveBeenCalledWith(moves[1]);
 });
