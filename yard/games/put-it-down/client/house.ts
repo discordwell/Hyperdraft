@@ -41,6 +41,14 @@ export function plan(map: MapFacts, w: number, h: number, phone = false): Plan {
   return { w, h, side, left, right, tall, sign, y, x, at: (id) => ({ x: x(id), y: y(rowOf(map.stops.find((s) => s.id === id)!)) - sign.h / 2 }) };
 }
 
+/** Where there is room for the small picture of the whole house (building.tsx `WholeHouse`): over what the signs say; on a phone in the sky at the left, over where the two begin. Null where there is none. */
+export const houseIn = (p: Plan, phone: { readonly h: number } | null): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null => {
+  if (p.side === 0) return null;
+  const at = phone === null ? { x: p.right + 26, y: 16, w: Math.min(190, p.w - p.right - 52), h: p.y(8) - 16 - 24 } : { x: 9, y: 9, w: p.side - 18, h: Math.min(236, phone.h - 100) };
+  return at.h < 150 || at.w < 80 ? null : at;
+};
+
+
 const PLACED = new Map<string, ReadonlyMap<string, number>>();
 /**
  * How far from the left each stop stands: so that a flight of stairs leans like one, passes over no other stop of its floor, and those of a floor keep

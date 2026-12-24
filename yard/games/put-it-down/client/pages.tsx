@@ -33,10 +33,10 @@ import { BODY, LEG, LEGS, THICK, layIn } from "../fight/moves.ts";
 import { Alive } from "./alive.tsx";
 import { Begins } from "./begins.tsx";
 import { figureOf, whole } from "./art.tsx";
-import { Building, Carried, Names, Stayed, doorOf } from "./building.tsx";
+import { Building, Carried, Names, Stayed, WholeHouse, doorOf } from "./building.tsx";
 import type { Model } from "./engine.ts";
 import { type Item, STANDS, STANDS_PHONE, act, cutOf, pictureOf, press, seenAt } from "./front.tsx";
-import { CLIMBS_MS, phoneHigh, plan } from "./house.ts";
+import { CLIMBS_MS, houseIn, phoneHigh, plan } from "./house.ts";
 import { Key } from "./key.tsx";
 import { IDLE, afterOf, gladAt, grandAt } from "./moving.ts";
 import type { Props } from "./parts.tsx";
@@ -82,6 +82,7 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
     const at = map.stops.find((s) => s.id === map.at);
     if (phone && el !== null) el.scrollTop = p.y(at?.row ?? 0) - el.clientHeight * 0.8;
   }, [phone, map.at, h]);
+  const small = phone ? null : houseIn(p, null);
   return (
     <div ref={root} style={{ position: "relative", width: w, height: h }}>
       <Building map={map} act={props.act} p={p} spent={props.spent} />
@@ -92,6 +93,7 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
       />
       <Carried map={map} p={p} to={props.climbs} ms={climb} />
       {!phone && <Names map={map} p={p} />}
+      {small !== null && <WholeHouse map={map} act={props.act} to={props.climbs} ms={climb} at={small} />}
     </div>
   );
 }
@@ -99,13 +101,15 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
 export function MapPage(props: Props) {
   const { w, h } = props.box.size;
   const map = mapOf(props.model);
-  const phone = useForm() === "phone";
+  const phone = useForm() === "phone", pace = usePace(CLIMBS_MS);
   if (map === undefined || props.model.obs === null) return null;
   const house = (high: number) => <House map={map} act={props.model.obs!.act} open={Object.fromEntries((map.next ?? []).map((id) => [id, key(`go:${id}`)]))} w={w} h={high} spent={spentOf(props.model)} climbs={props.model.view?.climbs} />;
-  if (phone) return (
+  const seen = phone ? plan(map, w, phoneHigh(map), true) : null, small = seen === null ? null : houseIn(seen, { h: h - PHONE_BAR });
+  if (seen !== null) return (
     <div data-region="run" style={{ position: "absolute", inset: 0 }}>
       <div data-scrolls="" style={{ position: "absolute", top: PHONE_BAR, left: 0, right: 0, bottom: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain" }}>{house(phoneHigh(map))}</div>
-      <Names map={map} p={plan(map, w, phoneHigh(map), true)} phone />
+      <Names map={map} p={seen} phone />
+      {small !== null && <WholeHouse map={map} act={props.model.obs.act} to={props.model.view?.climbs} ms={pace} at={{ ...small, y: small.y + PHONE_BAR }} />}
       <Bar {...props} />
       {/* Under what the signs say: at the page's left foot the two stood on it with the piano before the first floor (12-24). */}
       <Undo style={{ position: "absolute", right: 10, bottom: 4, width: 56, height: 44, minWidth: 0, padding: 0, fontSize: 11 }} />

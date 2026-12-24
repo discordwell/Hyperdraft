@@ -8,8 +8,8 @@
 import type { CSSProperties } from "react";
 import type { MapFacts } from "../../../packages/shell/src/game.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TO_AN_ACT, floorOf } from "../content/says.ts";
-import { whole } from "./art.tsx";
+import { FLOORS, HOUSE, TO_AN_ACT, floorOf } from "../content/says.ts";
+import { HIS, painted, whole } from "./art.tsx";
 import { type At, KEY_W, type Plan, type Stop, type Way, rowOf, wayOf } from "./house.ts";
 import type { Left } from "./parts.tsx";
 import { INK } from "./skin.tsx";
@@ -146,6 +146,31 @@ export function Names(props: { readonly map: MapFacts; readonly p: Plan; /** On 
   );
 }
 
+/** How the whole house stands in its frame, in shares of the frame's height: the sky over it, and the street under it. */
+const SMALL = { sky: 0.2, street: 0.05, wide: 0.42 } as const;
+/**
+ * The whole house, small, in what is empty of the strip beside the map: how far up it is, who waits up there, and where the two are now. At the top the girl on her stool with her hands on the
+ * railing and no piano, under her the only window with a light in it, his; nobody is ever told whose (../under.md).
+ */
+export function WholeHouse(props: { readonly map: MapFacts; readonly act: number; readonly to?: string | undefined; readonly ms: number; readonly at: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } }) {
+  const { map, at: { x, y, w, h } } = props, on = map.stops.find((s) => s.id === (props.to ?? map.at)), now = map.stops.find((s) => s.id === map.at);
+  const tip = useTip(HOUSE(now === undefined ? 0 : floorOf(props.act, rowOf(now))));
+  const high = h * (1 - SMALL.sky - SMALL.street), each = high / FLOORS, wide = Math.round(Math.min(w * 0.56, h * SMALL.wide)), left = Math.round((w - wide) / 2), foot = h * SMALL.street;
+  const girl = painted("girl.forty.plays"), two = whole("map.two"), size = h * 0.115, rail = size * 0.52;
+  const lamp = Math.max(9, each * 1.9), pair = Math.max(34, h * 0.19), floor = on === undefined ? 0 : floorOf(props.act, rowOf(on));
+  return (
+    <div {...tip} data-region="whole-house" data-floor={floor} role="img" aria-label={HOUSE(floor).line} style={{ position: "absolute", left: x, top: y, width: w, height: h, overflow: "hidden", borderRadius: 3, boxShadow: `0 0 0 2px ${INK.lacquer}`, background: `${picture("map.far")} 62% 100% / auto 118% no-repeat ${INK.sky}` }}>
+      <div style={{ position: "absolute", left, bottom: foot, width: wide, height: high, background: `${picture("map.house")} 0 100% / ${wide}px ${high}px no-repeat ${INK.band2}`, boxShadow: `inset -${Math.round(wide * 0.13)}px 0 0 rgb(40 40 84 / .34), 0 0 0 1.5px ${INK.shade}` }} />
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: foot, background: INK.slab }} />
+      {/* His window, on the floor under the last. */}
+      <div data-his-window="" style={{ position: "absolute", left: left + wide * 0.56 - lamp * 0.6, bottom: foot + each * (FLOORS - 1.5) - lamp / 2, width: lamp * 1.2, height: lamp, borderRadius: 1.5, background: HIS, border: `1.5px solid ${INK.lacquer}`, boxSizing: "border-box", boxShadow: `0 0 ${lamp}px ${lamp * 0.45}px ${HIS}` }} />
+      {/* The last floor lies open: her stool, and the railing before her. */}
+      {girl !== null && <img src={girl.url} data-girl="" alt="" draggable={false} style={{ position: "absolute", left: left + wide * 0.56 - (size * girl.w) / girl.h / 2, bottom: foot + high, height: size, width: (size * girl.w) / girl.h }} />}
+      <svg aria-hidden="true" width={wide + 4} height={rail + 2} style={{ position: "absolute", left: left - 2, bottom: foot + high - 1, overflow: "visible" }}><path d={`M1 1.5H${wide + 3}${Array.from({ length: 12 }, (_, i) => `M${(2 + (i * wide) / 11).toFixed(1)} 1.5V${(rail + 1).toFixed(1)}`).join("")}`} fill="none" stroke={INK.shade} strokeWidth={1.8} /></svg>
+      {two !== null && <img src={two} data-two="" alt="" draggable={false} style={{ position: "absolute", left: left + wide / 2 - pair / 2, bottom: foot + Math.max(0, floor - 1) * each, width: pair, height: (pair * 276) / 466, transition: props.ms === 0 ? undefined : `bottom ${props.ms}ms cubic-bezier(.4, .1, .4, 1)` }} />}
+    </div>
+  );
+}
 /** A grand piano, painted, `w` wide. */
 export const Grand = (props: { readonly w: number }) => ((url) => (url === null ? null : <img alt="" aria-hidden="true" src={url} width={props.w} height={Math.round((props.w * 162) / 339)} style={{ display: "block" }} />))(whole("map.grand"));
 
