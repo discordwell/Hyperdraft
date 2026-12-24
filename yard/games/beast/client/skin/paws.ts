@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { Piece, chalk, coat, grape, ink, lilac, plum, pool, teal, white, type Point } from './kit.ts';
 
-const FUR = coat(0xc9803a, -.6, .05), PALE = coat(0xe7a85c, -.6, .06), DEEP = coat(0x995a26, -.6, .03), PAD = coat(0x4b2b1f, -.25, .03), SHINE = coat(0x7a4f3c, -.1, .05), HOODIE = coat(0x14908b, -.7, .05), HEM = coat(0x1fb0a8, -.7, .05);
+const FUR = coat(0xd48c46, -.6, .05), PALE = coat(0xefb56c, -.6, .06), DEEP = coat(0xa5652e, -.6, .03), PAD = coat(0x4b2b1f, -.25, .03), SHINE = coat(0x7a4f3c, -.1, .05), HOODIE = coat(0x14908b, -.7, .05), HEM = coat(0x1fb0a8, -.7, .05);
 const HAIR = coat(0x5a3019, -.4, .04), HORN = coat(0xe9dab6, -.2, .08), IRIS = coat(0x4aa3d8, -.1, .2);
 /** The light tufts between the dark in the drawn one's hair, and the shine on his fingertips: both are written into the shapes. */
 const TUFT = 0x934387, TIP_SHINE = 0xff96db;

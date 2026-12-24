@@ -572,7 +572,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     // His own hand, which the drawn one holds up as a thing, his body makes with its own fingers.
     if (hisOwn(name)) size = 0;
     else if (man !== null && worn) size *= COVERS[name!] ?? 1;
-    else if (man !== null && name === 'hanky') size *= .7;
+    else if (man !== null && name === 'hanky') size *= .55;
     holder.scale.set(max(.001, size) * (worn || (name !== undefined && LETTERED.has(name)) ? 1 : face), max(.001, size), max(.001, size));
     if (twin.visible) {
       twin.position.copy(palms[grip === 'far' ? near : 1 - near]!);

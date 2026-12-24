@@ -105,10 +105,18 @@ function thumb(pose: Pose, m: Measure, now: Moment): void {
 }
 
 export const MENDS: Readonly<Partial<Record<MotionName, Mend>>> = {
-  // A finger at his lips, upright, the others shut.
-  hush: (pose, m, now) => toFace(pose, m, nearOf(now.face), during(now.at, 0.36, 0.48, 0.7, 0.9), [0, -1.05, 0.55], [-0.2, 1, 0.1], [-0.75, 0, -0.6], [1.1, 0, 1.45, 1.45, 1.45]),
+  // A finger at his lips, upright, the others shut; the paw that presses it all down is clear of it, over the floor.
+  hush: (pose, m, now) => {
+    const w = during(now.at, 0.36, 0.48, 0.7, 0.9), far = farOf(now.face), other = pose.hands[far];
+    toFace(pose, m, nearOf(now.face), w, [0, -1.05, 0.55], [-0.2, 1, 0.1], [-0.75, 0, -0.6], [1.1, 0, 1.45, 1.45, 1.45]);
+    other.at.lerp(new V(side(far) * (m.trunk.wide + 0.06 * m.tall), m.shoulders[far].y - m.hips.y - 0.5 * (m.arm[0] + m.arm[1]), m.trunk.front + 0.05 * m.tall), w);
+    other.palm.lerp(new V(0, -1, 0.1), w).normalize();
+    other.along.lerp(new V(side(far) * 0.35, 0.05, 1).normalize(), w).normalize();
+    other.own = max(other.own, w);
+    other.bent *= 1 - w;
+  },
   // The cloth across his own brow, from the far side to the near.
-  wipes: (pose, m, now) => toFace(pose, m, farOf(now.face), during(now.at, 0.02, 0.15), [1.1 * smooth((now.at - 0.16) / 0.3) - 0.3, (m.eyes.y - m.mouth.y) / m.arm[2] + 0.95, 0.6], [-0.85, 0.35, 0.1], [0, 0.1, -1]),
+  wipes: (pose, m, now) => toFace(pose, m, farOf(now.face), during(now.at, 0.02, 0.15), [1.1 * smooth((now.at - 0.16) / 0.3) - 0.3, (m.eyes.y - m.mouth.y) / m.arm[2] + 1.15, 0.6], [-0.85, 0.35, 0.1], [0, 0.1, -1]),
   // His arm lies on the cage's top rail, which is as high as it was.
   leans: (pose, m, now) => { toRoom(pose, m, 1, during(now.at, 0.02, 0.15), now); pose.elbows[1].set(0.9, -0.2, -0.4); },
   // What he sets down stands on the floor, and what he leans on is a door.
