@@ -10,8 +10,9 @@ export type Step = 2 | 3 | 4 | 5;
 
 export type NamedCard = {
   /**
-   * What the players read. The owner, 2026-12-24: name and picture have to point at what the thing does, for somebody who
-   * knows nothing of the sea or of ships. An animal's plain name may say nothing. The key stays when a name changes.
+   * What the players read: an object, a deed or a joke, and no rules text. The sea's own words stay. The owner, 2026-12-24,
+   * of a card whose name said the opposite of what it did: so a name changes when it points the wrong way, or when hardly
+   * anybody knows the word and the picture does not show the thing. The key stays when a name changes.
    */
   readonly name: string;
   readonly rarity: Rarity;

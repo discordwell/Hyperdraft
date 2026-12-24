@@ -21,7 +21,7 @@ import { installPress } from "./press.ts";
 import { STORY } from "./story.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
-import { upgradesOf } from "./table.tsx";
+import { meantBy, upgradesOf } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { KINDS, cardFace, saysOf, thingPage, why } from "./wiki.tsx";
 import { terms } from "../wiki/terms.ts";
@@ -65,7 +65,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
-  wiki: { cardFace, thingPage, why },
+  wiki: { cardFace, thingPage, why, meant: meantBy },
   lesson,
   engine,
   skin: skins,

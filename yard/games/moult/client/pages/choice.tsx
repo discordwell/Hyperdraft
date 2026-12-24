@@ -105,7 +105,7 @@ export function Choice(props: { readonly choice: ChoiceAt; readonly relics: Reli
   const { choice } = props, shut = choice.key === null;
   const all = [...choice.pays, ...choice.gets], tip = useTipOn({ title: choice.label, line: all.map((x) => `${x.text}.`).join(" ") }, all.map((x) => `${x.text}. ${saysOf(x)}`).join(" "));
   return (
-    <ActionButton actionKey={choice.key} tip={tip} reason={choice.not ?? undefined} className="m-choice" attrs={{ "data-tip-clear": "others", ...(shut ? { "data-shut": "" } : {}), ...(props.picked ? { "data-picked": "" } : {}) }}>
+    <ActionButton actionKey={choice.key} tip={tip} label={[choice.label, ...all.map((x) => x.text)].join(". ")} reason={choice.not ?? undefined} className="m-choice" attrs={{ "data-tip-clear": "others", ...(shut ? { "data-shut": "" } : {}), ...(props.picked ? { "data-picked": "" } : {}) }}>
       <Slip />
       <Paraph />
       <span className="m-choice-says"><b>{choice.label}</b>{shut && choice.not !== null && <span className="m-not">{choice.not}</span>}</span>

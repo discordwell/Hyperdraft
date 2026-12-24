@@ -808,7 +808,11 @@ export async function mannersOf(page: Page, o: MannersOpts = {}): Promise<Manner
   const fight = fullestFight(frames), elsewhere = frames.find((f) => f.save !== null && f.tags.some((t) => /^page:(?!fight|title|ending|over)/.test(t)) && AT_REST(f.tags)) ?? null;
   let draws: Promise<Drawer | null> | null = null;
   const drawer = (): Promise<Drawer | null> => (draws ??= drawerIn(page, frames));
-  if (fight !== null) for (const n of o.counts ?? [5, 8, 10, 12]) if (await handOf(page, fight, elsewhere, n, o, say, (what) => unread.add(what), drawer)) hands.push(n);
+  const asked = o.counts ?? [5, 8, 10, 12];
+  if (fight !== null) for (const n of asked) if (await handOf(page, fight, elsewhere, n, o, say, (what) => unread.add(what), drawer)) hands.push(n);
+  // A game with rules of its own keeps its cards where none is found, and a hand nobody laid has no fault to show.
+  const never = asked.filter((n) => !hands.includes(n));
+  if (never.length > 0) unread.add(hands.length > 0 ? `a hand of ${never.join(" or ")} cards: the page showed none` : `its hand: ${fight === null ? "no saved page of it is a fight that holds cards in the way this command knows" : "the page showed no cards of the hands laid on it"}`);
   return { hands, lists: await lists(page, frames, o, say), found, unread: [...unread] };
 }
 
@@ -823,5 +827,15 @@ export function mannerLines(found: readonly (Manner & { readonly at?: string })[
   });
 }
 
-/** The findings of an open page as lines, for whoever has one open: none where the manners are kept. */
-export const cardManners = async (page: Page, o: MannersOpts = {}): Promise<readonly string[]> => mannerLines((await mannersOf(page, o)).found);
+/** That nothing is wrong, said of what was looked at and of no more; null where something is, or where nothing was looked at. */
+export function allWell({ hands, lists, found }: Omit<MannersRead, "unread">): string | null {
+  if (found.length > 0 || hands.length + lists.length === 0) return null;
+  return `nothing is covered, cut${hands.length === 0 ? " or too small" : ", too small or jumps"}${hands.length === 0 ? " in its lists" : lists.length === 0 ? " in its hand" : ""}`;
+}
+export const unreadLines = (unread: readonly string[]): readonly string[] => unread.map((what) => `not looked at: ${what}`);
+
+/** The findings of an open page as lines, for whoever has one open, and what could not be looked at: none where the manners are kept. */
+export async function cardManners(page: Page, o: MannersOpts = {}): Promise<readonly string[]> {
+  const { found, unread } = await mannersOf(page, o);
+  return [...mannerLines(found), ...unreadLines(unread)];
+}

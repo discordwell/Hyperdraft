@@ -2,7 +2,7 @@
 // stern that burns one card for a price. What a thing costs is a button and a number (the owner's rule
 // for every page, 2026-12-23), and the fire's price stands on its board from the first (a stranger, the same day).
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
@@ -18,7 +18,7 @@ import { HIGH, Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { SELL } from "./sale.ts";
 import type { LightSale } from "./sale.ts";
 import { roadStyle } from "./skin/look.ts";
-import { Hung, Laid, Rail, Shade, Trader, litOf } from "./trader.tsx";
+import { Hung, Laid, Rail, Shade, Trader, goodsOf, lies, useTrader } from "./trader.tsx";
 
 /** How far from its place's middle a find's words reach, and the two boards at her stern, clear of Pip's boat under her bow: in her own px. */
 const WORDS = 152, SELLS = { left: 1280, top: 676, width: 172 } as const, BURNS = { left: 1460, top: 652, width: 214 } as const;
@@ -28,16 +28,17 @@ const DRAWN = 1.06;
 export function Shop(props: { readonly box: DesignBox; readonly act: number; /** Which of the run's stops this is. */ readonly stop: string; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[]; readonly light: LightSale | null; /** Lights the shops have bought on this run. */ readonly sold: number; readonly legal: readonly { readonly key: ActionKey; readonly action: { readonly t: string } }[] }) {
   const { stock, gold } = props;
   const wide = wideOf(props.box), scale = Math.min(1, wide / BOAT.w), left = (wide - BOAT.w * scale) / 2, top = HIGH - BOAT.h * scale, { card } = CLOTHS.desk;
-  const [burning, setBurning] = useState(false);
+  const [burning, setBurning] = useState(false), aboard = useTrader(props.act), by = props.box.size.h / HIGH;
+  useLayoutEffect(() => lies(props.box, { scale, x: left, y: top }, by), [scale, left, top, by, props.box.size.w]);
   // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
   const [selling, setSelling] = useState(0);
   const has = (key: string): string | null => (props.legal.some(l => l.key === key) ? key : null);
   const may = props.deck.filter(c => has(`removeCard:${c.uid}`) !== null);
   const short = gold < stock.removalPrice, shut = may.length === 0 || short;
   return (
-    <Place box={props.box} region="fence" picture={pictureOf("shop", props.act)}>
+    <Place box={props.box} region="fence" open={aboard.open} goes={aboard.goes} {...(aboard.covered ? { picture: pictureOf("shop", props.act) } : {})}>
       <style>{roadStyle}</style>
-      <Trader act={props.act} stop={props.stop} lit={litOf(stock.cards, gold)} scale={scale} x={left} y={top}>
+      <Trader act={props.act} stop={props.stop} aboard={aboard} goods={goodsOf(stock, gold, props.sold, props.light !== null)} form="desk" scale={scale} x={left} y={top}>
         {stock.cards.map((c, i) => (
           <Hung key={i} i={i} form="desk" act={props.act} out={c.price > gold} sold={c.sold} price={<Price n={c.price} />}>
             <ActionButton actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="trader-pick" control={`card-${i}`} {...words(c.card.name, c.sold ? null : shortOf(c.price, gold))} style={{ left: 0, top: 0, width: card.w, height: card.h }}>

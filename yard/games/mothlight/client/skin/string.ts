@@ -1,6 +1,7 @@
 // The slack line of lights over every page of a run (../string.tsx) and Pip's boat in the corner under it (../boat.tsx):
 // the rope, the quay's timber, the hull, and how all of it is lit. Drawn once and moved, never drawn anew.
 
+import { backUrl } from "./turn-board.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { drawn } from "../relic-art/kit.ts";
 import { aboard, pipsLantern } from "../relic-art/aboard.ts";
@@ -115,6 +116,10 @@ const CSS = `
 .string-quay button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.42), transparent); opacity: 0; transition: opacity 140ms; pointer-events: none; }
 .string-quay button:is(:hover, :focus-visible)::before { opacity: 1; }
 .string-quay button:is(:hover, :focus-visible) img { scale: 1.1; }
+/* What was done at a stop, taken back: a sign hung under the quay's end, on every page between two fights. */
+.string-quay [data-control="undo"] { background: url("${backUrl()}") center / 100% 100% no-repeat !important; color: #fff6e2; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.8); transition: filter 140ms; }
+.string-quay [data-control="undo"]::before { display: none; }
+.string-quay [data-control="undo"]:is(:hover, :focus-visible) { filter: brightness(1.3); }
 /* How many cards the deck has, on its picture: the one number on the quay. */
 .quay-n { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 20px; line-height: 1; color: #fff6dc; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 6px rgba(10, 6, 16, 0.8); }
 [data-form="phone"] .quay-n { font-size: 15px; }

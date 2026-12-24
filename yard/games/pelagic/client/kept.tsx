@@ -1,5 +1,5 @@
 // The tricks that stay with Maren "for the rest of the fight" (the fall's `kept`), each a small round picture of its card
-// under her life, its words when pointed at or tapped. Regression (the player of 2026-12-22): an Each One Helps played was
+// under her life, its words when pointed at or tapped. Regression (the player of 2026-12-22): a False Bottom played was
 // shown nowhere after, and the hunter only lost health each time a follower joined.
 
 import type { CSSProperties } from "react";

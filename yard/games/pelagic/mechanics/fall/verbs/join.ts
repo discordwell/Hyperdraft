@@ -18,14 +18,14 @@ import { costNow } from "../mana.ts";
 import { HOLDER, floorNow, ownEatsDead, ownHears, ownKeeps } from "../own.ts";
 import { isPart } from "../parts.ts";
 import type { Named } from "../queue.ts";
-import { ENDED, SAME, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
+import { ENDED, SAME, bearerId, firstId, happen, makeRoom, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { lies, moveCard } from "./card.ts";
 import { drop, grow } from "./food.ts";
 import { gain } from "./ground.ts";
 import { hit } from "./strike.ts";
 
-/** The flag that says this card's follower sank this fight, and as the how-manieth (The Dead Come Back). */
+/** The flag that says this card's follower sank this fight, and as the how-manieth (Whale Fall). */
 const SUNK = "sunk ";
 /** The cards of the followers that sank this fight and are off the floor now, wherever they lie, the first to sink first. Kept only for her who has a card that reads it. */
 export const sunkAway = (es: EncSim, s: FallState): readonly number[] =>
@@ -493,9 +493,9 @@ function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): 
  * ghost or a fry that has not grown, before any card of hers; else the smallest. Of two the same a fry goes, and of those the
  * last to join. Null while there is room.
  */
-export function whoMakesRoom(es: EncSim, s: FallState, place: number | null = null): Follower | null {
+export function whoMakesRoom(es: EncSim, s: FallState, place: string | null = null): Follower | null {
   if (s.followers.length <= floorNow(es, s)) return null;
-  return s.followers.find((f) => f.id === place) ?? firstToGo(es, s);
+  return s.followers.find((f) => bearerId(s, f) === place) ?? firstToGo(es, s);
 }
 type Goer = { readonly f: Follower; readonly small: boolean; readonly size: number };
 /** A ghost or a fry as it came: it is no card of hers, and nothing was spent on it. */

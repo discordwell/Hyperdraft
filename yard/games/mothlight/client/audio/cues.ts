@@ -21,7 +21,7 @@ import { BEACON, aimsOf, say, struckOf } from "../skin/light.ts";
 import { HUSHED, HUSH_MS, TORN_MS } from "../skin/quake.ts";
 import { COMES, fromTheSea } from "../skin/rise.ts";
 import { HURT } from "../skin/tells.ts";
-import { enemyId, marksOf, weightOf } from "../table.tsx";
+import { enemyId, halvesBy, marksOf, weightOf } from "../table.tsx";
 import { comesIn, helpedIn } from "../rises.tsx";
 import { GOES_MS } from "../taken.ts";
 import { LANDS, TURNS } from "../turning.ts";
@@ -117,9 +117,11 @@ function blow(e: Event<"hit">, within: Within, at: At, heft: number): Ask[] {
   // It goes past, and is heard far off.
   if (e.amount <= 0) return k === 0 ? [{ sound: `blow.${plan}`, rate, gain: -14 }] : [];
   if (through <= 0) return [{ sound: "blow.held", rate: semitones(Math.min(6, k)), gain: -k }, { sound: `blow.${plan}`, rate, gain: -10 }];
+  // Half of it is lost in a shell, in fog or in a wave: a dull knock over a blow that is less loud.
+  const half = e.target.unit === "enemy" && halvesBy(marksOf(at.before ?? null, e.target.uid)) !== null;
   // Through a turn each play's blow lands louder than the last one's.
-  const gain = Math.min(3, 0.7 * playNumber(at)) - (last ? 0 : Math.min(5, 1.5 + 0.5 * k));
-  const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }];
+  const gain = Math.min(3, 0.7 * playNumber(at)) - (last ? 0 : Math.min(5, 1.5 + 0.5 * k)) - (half ? 4 : 0);
+  const out: Ask[] = [{ sound: `blow.${plan}`, rate, gain, dip: last ? 4 : 2 }, ...(half ? [{ sound: "blow.held" as const, rate: semitones(Math.min(6, k) - 3), gain: -2 - k }] : [])];
   if (felt !== undefined && (k === 0 || last)) out.push({ sound: felt[1], gain, dip: felt[2] });
   if (last) out.push(...seaAfter(heft));
   return out;

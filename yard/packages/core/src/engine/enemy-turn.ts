@@ -90,7 +90,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
       // side is shown.
       const seen = intent.unseen !== true;
       const attacks = aboutToAttack(es, e);
-      enc.tookFromYou = 0;
+      enc.turnState.tookFromYou = 0;
       if (seen) watch?.(es, actor, "runs");
       const instead = runFoeActs(es, uid);
       const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
@@ -102,7 +102,9 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
         fireHook(es, { on: "enemyAttacked", enemy: uid });
         drive(es);
       }
-      delete enc.tookFromYou;
+      // Made anew and not deleted from: V8 turns a record that loses a member into a hash table, slow to read and to copy.
+      const { tookFromYou: _took, ...turn } = enc.turnState;
+      enc.turnState = turn;
     }
     log.close();
     if (enc.outcome !== null) return;
