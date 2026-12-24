@@ -141,8 +141,8 @@ export type SpotThing = keyof typeof THINGS;
 
 // ---- what a rule does: the marks ----------------------------------------------------------------------------------------------
 
-/** One of the client's glyphs with the red ring struck across it, as a kind that is forbidden has (glyphs.tsx `NO`). */
-export const struck = (glyph: string): string => `<g transform="translate(12 12) scale(.66) translate(-12 -12)">${glyph}</g>` + O(12, 12, 10, 2.800, SIGN_RED) + P("M5 5l14 14", 2.800, SIGN_RED);
+/** One of the client's glyphs with the red ring struck across it, as a kind that is forbidden has (glyphs.tsx `NO`): the thing as large as the ring leaves it, for it is what tells one such sign from another. */
+export const struck = (glyph: string): string => `<g transform="translate(12 12) scale(.74) translate(-12 -12)">${glyph}</g>` + O(12, 12, 10.2, 2.4, SIGN_RED) + P("M5 5l14 14", 2.2, SIGN_RED);
 
 /** Only these marks are new; the rest are glyphs the client has (docs/yard/only-skating/signs.md, "The marks"). */
 export const MARKS = {
