@@ -1,4 +1,4 @@
-import type { P, Shot } from "../shot.ts";
+import type { P, Part, Shot } from "../shot.ts";
 import { box, rod, round } from "./round.ts";
 
 const OPEN_COAT: readonly P[] = [[941, 448], [931, 446], [919, 442], [908, 434], [886, 416], [872, 411], [860, 412], [852, 415], [826, 426], [824, 426], [802, 435], [798, 437], [792, 436], [790, 439], [787, 438], [757, 447], [751, 443], [763, 433], [802, 404], [816, 392], [830, 376], [853, 342], [867, 324], [886, 307], [902, 299], [924, 292], [938, 290], [969, 290], [986, 294], [987, 297], [964, 314], [962, 320], [964, 327], [967, 334], [970, 338], [974, 336], [978, 340], [991, 346], [995, 350], [997, 376], [991, 382], [988, 383], [986, 381], [982, 383], [968, 397], [963, 404], [959, 415], [962, 417], [964, 414], [968, 418], [951, 434]];
@@ -18,6 +18,14 @@ const WAIT_TAIL: readonly P[] = [[1122, 650], [1119, 648], [1117, 638], [1112, 6
 const WAIT_LAMP: readonly P[] = [[506, 297], [481, 297], [476, 293], [477, 284], [475, 268], [478, 255], [473, 245], [475, 241], [485, 231], [496, 234], [505, 239], [509, 238], [513, 240], [515, 243], [513, 248], [510, 252], [514, 270], [509, 285], [513, 292], [512, 294]];
 const WRECK_TAIL: readonly P[] = [[1210, 780], [1200, 780], [1192, 778], [1174, 767], [1170, 762], [1167, 756], [1165, 742], [1167, 731], [1172, 723], [1171, 718], [1172, 715], [1176, 716], [1195, 709], [1202, 708], [1207, 710], [1205, 714], [1205, 718], [1192, 734], [1193, 747], [1190, 750], [1199, 754], [1197, 760], [1202, 765], [1211, 764], [1220, 760], [1223, 762], [1231, 753], [1232, 756], [1227, 764], [1230, 766], [1236, 761], [1238, 764], [1235, 769], [1224, 776]];
 const WRECK_TAIL_2: readonly P[] = [[230, 507], [226, 505], [223, 497], [219, 494], [217, 488], [217, 484], [216, 478], [220, 472], [221, 464], [227, 448], [228, 395], [228, 392], [232, 389], [234, 391], [234, 416], [235, 429], [233, 433], [232, 438], [236, 442], [234, 444], [235, 453], [239, 476], [236, 495]];
+
+/** The steam of the four cups that stand in the embers of the riders' fire. */
+const CUPS: readonly (readonly P[])[] = [
+  [[374, 672], [370, 655], [374, 620], [396, 582], [440, 588], [440, 628], [418, 650], [410, 664], [396, 673]],
+  [[430, 706], [423, 668], [434, 634], [450, 624], [464, 648], [464, 690], [450, 706]],
+  [[482, 646], [466, 622], [488, 596], [482, 579], [526, 579], [528, 604], [510, 626], [512, 640], [502, 647]],
+  [[558, 676], [556, 662], [538, 645], [542, 620], [554, 600], [550, 586], [572, 586], [586, 612], [586, 660], [576, 676]],
+];
 
 export const ACT_3: Readonly<Record<string, Shot>> = {
   // Along the gorge, he beside her, the trestle on fire behind them. MOVES: the fire, her smoke going away behind her, both wings of his coat, his horse's forelock, the dust they raise. STANDS: she and he, the horse, the engine that comes at us, the two riders far off, the rocks.
@@ -95,11 +103,13 @@ export const ACT_3: Readonly<Record<string, Shot>> = {
     { kind: "sway", in: { at: [[1600, 780], [1690, 780], [1690, 900], [1610, 900]], soft: 22 }, root: [1645, 910], tip: [1645, 795], by: [8, 1], beat: { every: 2400, phase: 0.5, calm: 0.25 }, lag: 0.15 },
   ],
 
-  // The Riders are away, and their horses wait. MOVES: her smoke, the steam by her wheels, the firelight, the steam over the cup the imp has helped himself to, his tail, a horse's tail, the tag in her ear, grass. STANDS: every face, the boots, what stands in the fire, five men who run home.
+  // The Riders are away, and their horses wait. MOVES: her smoke, the steam by her wheels, the steam over the cups in the embers and over the one the imp has helped himself to, the fire and its light, his tail, a horse's tail, the tag in her ear, grass. STANDS: every face, the boots, the cups, five men who run home.
   "panel/a3_camp": [
     { kind: "run", spine: [[1150, 128, 18], [1160, 98, 28], [1192, 66, 42], [1250, 42, 50], [1330, 24, 60], [1420, 2, 70], [1530, -30, 80], [1650, -70, 88]], in: { at: [[1120, 122], [1142, 116], [1200, 104], [1290, 88], [1690, 46], [1690, -20], [1200, -20], [1120, 60]], soft: 2 }, speed: 11, churn: 0.05, edge: 0.16, level: 1, sky: "above", seam: 0.2, from: [0.2, 0.75] },
     { kind: "lick", in: { at: [[836, 864], [900, 800], [962, 768], [1040, 732], [1108, 716], [1112, 770], [1122, 800], [1118, 888], [960, 880]], soft: 16 }, by: 14, size: 78, speed: 42 },
     { kind: "lick", in: { at: [[986, 296], [1070, 290], [1074, 340], [1048, 376], [1014, 376], [984, 352]], soft: 9 }, by: 9, size: 26, speed: 30 },
+    ...CUPS.map((at): Part => ({ kind: "lick", in: { at, soft: 4 }, by: 7, size: 26, speed: 32 })),
+    { kind: "lick", in: { at: [[466, 732], [470, 713], [488, 713], [496, 726], [502, 716], [510, 710], [522, 726], [518, 734]], soft: 4 }, by: 6, size: 14, speed: 62 },
     { kind: "light", in: { at: round([476, 712], 150, 84), soft: 90 }, more: 0.12, less: 0.24, like: "fire", beat: 0.8 },
     { kind: "cut", of: { at: CAMP_TAIL, soft: 1.5 }, behind: "round", goes: { how: "bend", root: [1322, 596], tip: [1368, 536], by: [-7, -4], beat: { every: 1100, calm: 0.4, spell: 3400 }, lag: 0.15 } },
     { kind: "sway", in: { at: [[44, 380], [104, 360], [118, 470], [92, 536], [44, 520]], soft: 22 }, root: [100, 330], tip: [74, 520], by: [9, 0], beat: { every: 1900, calm: 0.35, spell: 4600 }, lag: 0.25 },
