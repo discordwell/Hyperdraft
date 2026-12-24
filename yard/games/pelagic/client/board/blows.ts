@@ -17,7 +17,7 @@ import type { Dot, Figure, Slice, Spot } from "./cast.ts";
 import { wideOf } from "./numbers.ts";
 import { markOf } from "./skin-blows.ts";
 import { late } from "./skin-paint.ts";
-import { animal } from "./stand.ts";
+import { animal, roundHer } from "./stand.ts";
 
 /** A place, and which way is on from there. */
 type Heading = Pt & Pick<Step, "dx" | "dy">;
@@ -103,11 +103,11 @@ const between = (p: Stand, q: Stand, t: number): Stand => ({ x: lerp(p.x, q.x, t
 /** Where on its way a strike meets `a`: at its front, or for Maren at the end of it. */
 const meets = (l: LaneNow, a: Actor): number => (a.id === FIG.hero ? l.way.way.len : clamp(reachX(l.way.way, a.x + a.w * 0.46), 40, l.way.way.len));
 
-/** Where one that leaves Maren alone turns off to: whom it bites. */
-function bitten(s: Scene, l: LaneNow): Pt | null {
+/** The way of one that leaves Maren alone, to whom it bites. */
+function bitten(s: Scene, l: LaneNow): Way | null {
   const { bites } = l.way.lane;
   const prey = bites === null || l.guarded ? undefined : s.actor(FIG.follower(bites));
-  return prey === undefined ? null : { x: prey.x + prey.w * 0.3, y: prey.y };
+  return prey === undefined ? null : roundHer(l.way, l.stop, prey, s.m);
 }
 
 /** The strike is so far down its way, and what lay there goes with it. */
@@ -167,15 +167,16 @@ export function windsUp(s: Scene, a: Actor, l: LaneNow | undefined, secs: number
 
 /** Its body goes from `from` to `to` of its way in `secs`, from wherever it is now. */
 function goes(s: Scene, a: Actor, l: LaneNow, from: number, to: number, secs: number, on: () => boolean): void {
-  const { way } = l.way;
+  const round = bitten(s, l);
+  const way = round ?? l.way.way;
+  if (round !== null) to = round.len;
   const { at, tail } = s.fore(a.art);
   const here: Stand = { x: a.x, y: a.y, rot: a.rot };
-  const bite = bitten(s, l);
   const last = along(way, to);
   const over = turnOf(last) - TAU * 0.44;
   const by = (e: number): Stand => {
     const q = along(way, lerp(from, to, e));
-    let p: Stand = bodyAt(a, at, bite === null ? q : { x: lerp(q.x, bite.x, smooth(0.5, 1, e)), y: lerp(q.y, bite.y, smooth(0.5, 1, e)) }, turnOf(q));
+    let p: Stand = bodyAt(a, at, q, turnOf(q));
     // It goes in head down, and its tail comes over it.
     if (strikesOf(a.art) === "sweeps") p = between(p, bodyAt(a, tail, last, over), smooth(0.3, 1, e));
     return between(here, p, smooth(0, 0.3, e));
@@ -223,6 +224,18 @@ function leaves(s: Scene, by: Actor, q: Heading, k: number, secs: number, on: ()
   if (by.side === "hers") s.after(secs * 0.8, () => on() && !by.gone && (by.play = null));
 }
 
+/** It backs out the way it came, round Maren, till it is before her again. */
+function returns(s: Scene, by: Actor, way: Way, secs: number): void {
+  const at = s.fore(by.art).shut;
+  const back = reachX(way, s.m.maren.x + 230);
+  const to = (e: number): Stand => {
+    const q = along(way, lerp(way.len, back, e));
+    return bodyAt(by, at, q, turnOf(q));
+  };
+  by.play = { strike: SHUT, coil: 0, ...to(1) };
+  s.course(by, to, Math.max(0.3, secs * 1.1), late);
+}
+
 /** How fast all of the water goes out and comes back, and how soon it is still. */
 const SWAY = { w: 13, z: 0.5 } as const;
 /** All of the water is pushed the way a blow of weight `w` went: the picture of it, and each that swims in it as the wave gets there. */
@@ -261,7 +274,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
   const secs = Math.min(told, whole);
   const reached = l === undefined ? null : meets(l, a);
   const off = l === undefined || her ? null : bitten(s, l);
-  const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : { ...along(l!.way.way, reached), ...off };
+  const q: Heading = where !== undefined && !("way" in where) ? where : reached === null ? { x: a.x + a.w * 0.4, y: a.y, dx: hers ? -1 : 1, dy: 0 } : off === null ? along(l!.way.way, reached) : along(off, off.len);
   const p = { x: q.x + q.dx * 12, y: q.y + q.dy * 12 };
   const does = by === undefined ? teeth : strikesOf(by.art);
   // Of a guard that lives through it, it is told what it stopped; what it lost is on its plate as this is told.
@@ -342,6 +355,7 @@ export function lands(s: Scene, a: Actor, by: Actor | undefined, where: LaneNow 
       by.play = { strike: does === "sends" ? 0 : SHUT, coil: 0 };
       return;
     }
+    if (off !== null && by.side === "hunt") return returns(s, by, off, secs - hold);
     leaves(s, by, q, held ? k + 0.8 : k, secs - hold, on);
   });
 }
