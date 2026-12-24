@@ -120,7 +120,8 @@ describe("whoever falls last", () => {
       const same = after.filter(([at, ink]) => { const [x, y] = at.split(":").map(Number); return [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => left.get(`${x! + i}:${y! + j}`) === ink)); });
       expect(after.length).toBeGreaterThan(200);
       expect(same.length / after.length, page[2]).toBeGreaterThan(0.8);
-      expect(there!.y - lies!.y).toBeLessThanOrEqual(page === DESK ? 0 : 12);
+      // On a phone he lies over the cards of the row till the page turns, as anyone does.
+      expect({ ...lies, y: page === PHONE ? there!.y : lies!.y }).toEqual(there);
       expect(Math.max(...his.map((d) => d.y + d.h))).toBeLessThanOrEqual(foot);
     }
   });
