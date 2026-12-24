@@ -6,7 +6,7 @@
 // browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts; the titles as drawn, gfx/input/titles.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { ART_STEPS, TEXT_LAST, TEXT_SIZES, WORDS_PAST_FIT, fitText, linesOf, nameFits, windowGap, wordsAt, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
+import { ART_STEPS, TEXT_LAST, TEXT_SIZES, WORDS_PAST_FIT, fitText, goesOn, linesOf, nameFits, windowGap, wordsAt, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 const rect = (left: number, top: number, width: number, height: number): Rect => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -313,5 +313,13 @@ describe("the first thing a card does", () => {
   it("a larger number and a raised sign are on the line of their words, and a word under them is not", () => {
     const line = [{ top: 805, bottom: 829 }, { top: 799, bottom: 834 }, { top: 796, bottom: 806 }];
     expect([linesOf([]), linesOf(line.slice(0, 1)), linesOf(line), linesOf([...line, { top: 828, bottom: 844 }])]).toEqual([0, 1, 1, 2]);
+  });
+  it("has its sentence go on beside it, explained words and all, and not where that would break", () => {
+    const beside = (...on: readonly Rect[]) => {
+      const box = (rects: readonly Rect[]) => ({ getClientRects: () => rects }), first = box([rect(0, 0, 66, 29)]);
+      return goesOn({ querySelector: (s: string) => (s === ".card-first" ? first : box(on)) } as unknown as HTMLElement);
+    };
+    expect([beside(rect(71, 8, 16, 20)), beside(rect(71, 8, 16, 20), rect(87, 8, 20, 20), rect(107, 8, 18, 20))]).toEqual([true, true]);
+    expect([beside(rect(71, 8, 60, 20), rect(0, 30, 40, 20)), beside(rect(0, 30, 16, 20), rect(16, 30, 20, 20))]).toEqual([false, false]);
   });
 });
