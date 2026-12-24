@@ -1,7 +1,7 @@
 // The cards that hit, and the ones that make her or a foe hit harder or softer.
 
 import type { CardDef, Count } from "../../../../packages/core/src/index.ts";
-import { card, comesBack, cracked, does, draw, hit, just, lasts, leaking, might, next, numb, on, own, rule, scale, shell, some } from "./kit.ts";
+import { card, comesBack, cracked, does, draw, hit, just, lasts, leaking, might, numb, on, own, rule, scale, shell, some } from "./kit.ts";
 
 const each: Count = { count: "enemies" };
 
@@ -10,7 +10,9 @@ export const blowCards: CardDef[] = [
   card("crusher", "Crusher", "starter", 2, (up) => [hit(scale(own("might"), 14, up ? 4 : 2))], ["Deal #0 damage.{ Might counts three times.}", "Deal #0 damage.{ Might counts five times.}"]),
   card("joint", "Find the Joint", "common", 1, (up) => [does("pierce", 7, true), ...(up ? [cracked(1)] : [])], ["Deal #0 damage past Shell.", "Deal #0 damage past Shell. It is Cracked #1."]),
   card("nut", "Headbutt", "common", 1, (up) => [hit(7, up ? scale(own("aimCracked"), 1) : 1), cracked(2), cracked(2, "player")], ["Deal #0 damage. You are both Cracked #1.", "Deal #0 damage, @2 if it was already Cracked. You are both Cracked #1."]),
-  card("dead", "Numb to the Wrist", "common", 1, (up) => [hit(15), up ? next(numb(1, "player")) : numb(2, "player")], ["Deal #0 damage. You are Numb #1.", "Deal #0 damage. Next turn you are Numb #1.0."]),
+  // New (the owner's order, 2026-12-24). Soft is what makes it hers: moult, and the foe comes for you with the great blow still drawn back.
+  card("backswing", "Catch Him on the Backswing", "common", 1, (up) => [hit(scale(own("aimNext"), 6, up ? 2 : 1))], ["Deal #0 damage. If you are Soft, add the blow it shows for next turn.", "Deal #0 damage. If you are Soft, add twice the blow it shows for next turn."]),
+  card("twomoves", "Have Another Go", "common", 0, (up) => [does(up ? "bothMovesAll" : "bothMoves", 1, up === 0)], ["A foe makes its next two moves this turn. If it does, it makes none next turn.", "Every foe makes its next two moves this turn. Each one that does makes none next turn."], { moves: true }),
   card("grip", "Hold of a Leg", "common", 2, (up) => [hit(6), does(up ? "holdMore" : "hold", 6, true)], ["Deal #0 damage. It takes #1 more at the end of every turn until you play another attack.", "Deal #0 damage. It takes #1 at the end of every turn, ^1 more each time, until you play another attack."]),
   card("show", "Show the Claw", "common", 1, (up) => [numb(1, up ? "allEnemies" : "chosen"), shell(5)], ["A foe is Numb #0. Gain #1 Shell.", "Every foe is Numb #0. Gain #1 Shell."]),
   card("comeon", "Come On, Then", "common", 0, (up) => [does("smell"), draw(just(up ? own("hitsComing") : each))], ["Every foe attacks you this turn, whatever it was going to do. Draw a card for each.", "Every foe attacks you this turn, whatever it was going to do. Draw a card for each hit that is coming%1."], { holds: "They are all coming already." }),

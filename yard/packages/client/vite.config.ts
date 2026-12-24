@@ -1,10 +1,7 @@
 // The client is a static site: `base: "./"` makes every asset URL relative, so
 // the build works from any subpath (SPEC §12). The core runs in the page.
-//
-// The settings link to `wiki/index.html` beside the page, so the build
-// copies the wiki (`pnpm wiki:build` writes packages/wiki/dist) to dist/wiki.
 import { execFile, execFileSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin, Rollup } from "vite";
 import { defineConfig } from "vite";
@@ -23,7 +20,6 @@ import { firstAgain } from "./src/run/first-again.ts";
 import { titleWaits } from "./src/run/waiting.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
-const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
 const PUBLIC = fileURLToPath(new URL("public", import.meta.url));
 
@@ -35,24 +31,23 @@ const WIKI_FILES = {
 type WikiFile = keyof typeof WIKI_FILES;
 const making = (name: WikiFile, dir: string): string[] => [WIKI_FILES[name].bin, "--game", "four-dollars", "--out", `${dir}${WIKI_FILES[name].under}`];
 
-/** The game's wiki beside the page: the files its pages in the game are read from, and its own site where it is built. */
+/** The wiki is in the game now: whoever kept the address of a page of the site it once had finds the game with it open. */
+const MOVED = `<!doctype html><meta charset="utf-8"><title>${skin.title.name}</title><meta http-equiv="refresh" content="0; url=../#/how"><a href="../#/how">The wiki is in the game now.</a>\n`;
+
+/** What the game's wiki is read from, beside the page (src/shared/wiki/Frame.tsx), and what the site's model is asked with. */
 function wikiBesideThePage(): Plugin {
   return {
     name: "yard-wiki",
     apply: "build",
     closeBundle() {
       execFileSync(process.execPath, making("ask", OUT), { stdio: "inherit" });
-      // As the shell's build has it (packages/wiki/bin/entries.ts `writeEntries`): a page without this file still shows its wiki.
+      // As the shell's build has it (packages/wiki/bin/entries.ts `writeEntries`): a page without this file is still the game.
       try {
         execFileSync(process.execPath, making("entries", OUT), { stdio: "inherit" });
       } catch (e) {
         console.warn(`The wiki has no entries.json: ${e instanceof Error ? e.message : String(e)}`);
       }
-      if (!existsSync(`${WIKI}/index.html`)) {
-        console.warn("The wiki is not built (pnpm wiki:build), so the settings' link to it has no page to open.");
-        return;
-      }
-      cpSync(WIKI, `${OUT}/wiki`, { recursive: true });
+      writeFileSync(`${OUT}/wiki/index.html`, MOVED);
     },
   };
 }

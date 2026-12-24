@@ -53,6 +53,13 @@ describe("the client's sound", () => {
     expect(new Set(gate.map((x) => JSON.stringify(x)))).toEqual(new Set([JSON.stringify({ act: 3, boss: true, bed: "gate" })]));
   });
 
+  // Regression (2026-12-24): the Yard's bed played already under the picture that closes the Offices.
+  it("keeps an act's bed under its closing, and has the next act's from that act's own first page", () => {
+    const o = fightsOf(BOSSES_LATER.cases.gate)[0]!, picture = { picture: "scene/a2-close", lines: [] };
+    const seam = { ended: 2, began: 3, name: "The Yard", closing: 2, pictures: [picture, picture, picture] };
+    expect([0, 1, 2, 3].map((scene) => audio.at!(o, { seam, scene } as never).act)).toEqual([2, 2, 3, 3]);
+  });
+
   // The quiet after a boss, as Delve!'s has it (2026-12-24, as asked): the fight's music ends with the door that shuts on him and is
   // not back while his fight stands there. After any other fight the hall's hum comes back, low, as he turns to the lens.
   it("ends a boss's music with the door that wins, and has none of it back while his fight stands there", () => {

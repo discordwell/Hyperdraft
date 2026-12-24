@@ -14,6 +14,7 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Sum } from "../mechanics/road.ts";
+import { leftFlame } from "../mechanics/road.ts";
 import type { MothObs } from "./engine.tsx";
 import { AIMED_LOOK } from "./phone/plays.tsx";
 import { lanternArt, lanternFire, plainLantern } from "./relic-art/lanterns.ts";
@@ -59,32 +60,35 @@ type Line = { readonly on: "end" | "win"; readonly sums: readonly Sum[]; readonl
  * 2026-12-23, who won two hard fights for it). They were two small lines in two places: "That this is the whole game I learnt from two hovers" (a
  * stranger, 2026-12-23); and then words, which the owner asked to have as signs and numbers on every page (2026-12-23).
  */
-export function onOne(wick: WickView | null, lantern: Lantern, energy: number): readonly Line[] {
+export function onOne(wick: WickView | null, energy: number): readonly Line[] {
   const ones = wick?.ones ?? [1], won = wick?.won ?? null;
   const end: Line = { on: "end", sums: [["turn"], ["flame", `+${wick?.spark ?? WICK_TUNING.spark}`]], now: ones.includes(energy) };
   if (wick === null || won === null) return [end];
-  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (lantern.lit + 1), flame = flameOf(now ? won.lit : lantern.lit + 1);
+  const { beacon } = wick, now = keeps(won), most = now ? won.gave : beacon * (wick.lit + 1), flame = flameOf(now ? won.lit : wick.lit + 1);
   const win: Line = { on: "win", sums: [["win"], beacon > 0 ? ["most", `+${most}`] : ["flame", `+${flame}`]], now };
   return [end, win];
 }
 
+/** The Flame the next fight starts with. */
+const starts = (n: number): readonly Sum[] => (n > 0 ? [["flame", `+${n}`]] : []);
+
 /** The same place while a card is held that would win the fight: what that win leaves, and nothing of what another would. */
-const outcome = (won: Won): readonly Line[] => [{ on: "win", now: true, sums: won.last === "given" ? [["lantern"], ["most", `+${won.gave}`]] : keeps(won) ? [["lantern"], ["flame", `+${flameOf(won.lit)}`]] : [["dark"], ...(won.heals > 0 ? [["health", `+${won.heals}`] as const] : [])] }];
+const outcome = (won: Won): readonly Line[] => [{ on: "win", now: true, sums: won.last === "given" ? [["lantern"], ["most", `+${won.gave}`], ...starts(won.left)] : keeps(won) ? [["lantern"], ...starts(flameOf(won.lit) + won.left)] : [["dark"], ...(won.heals > 0 ? [["health", `+${won.heals}`] as const] : []), ...starts(won.left)] }];
 
 /**
  * What stands over End turn. While a card is held that would win the fight (`would`): what that win leaves, ringed like a
  * foe's changed move where it is not what a win now would leave.
  */
-export function signOf(wick: WickView | null, would: Won | null, lantern: Lantern, energy: number): { readonly kept: boolean; readonly turns: boolean; readonly lines: readonly Line[] } {
+export function signOf(wick: WickView | null, would: Won | null, energy: number): { readonly kept: boolean; readonly turns: boolean; readonly lines: readonly Line[] } {
   const now = wick?.won ?? null;
   if (would !== null && now !== null) return { kept: keeps(would), turns: keeps(would) !== keeps(now), lines: outcome(would) };
-  const lines = onOne(wick, lantern, energy);
+  const lines = onOne(wick, energy);
   return { kept: lines.some((l) => l.now), turns: false, lines };
 }
 
 /** The sign itself: the energy it is about, and what the turn's end and a win give with it; of a win held in the hand, only what that does. */
-export function OnOne({ lantern, wick, would, energy, act, small = false }: { readonly lantern: Lantern; readonly act: number; readonly wick: WickView | null; readonly would: Won | null; readonly energy: number; readonly small?: boolean }) {
-  const { kept, turns, lines } = signOf(wick, would, lantern, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
+export function OnOne({ wick, would, energy, act, small = false }: { readonly act: number; readonly wick: WickView | null; readonly would: Won | null; readonly energy: number; readonly small?: boolean }) {
+  const { kept, turns, lines } = signOf(wick, would, energy), { title, line } = onOneTip(wick, act), tip = useTip({ title, line }), size = small ? 14 : 20;
   return (
     <span {...tip} role="img" aria-label={`${title}. ${line}`} data-region="lantern" data-lit={kept ? "" : undefined} data-turns={turns ? "" : undefined} className={small ? "on-one ph-on-one" : "on-one"} style={turns ? AIMED_LOOK : undefined}>
       <b className="display" data-more={would === null && (wick?.ones.length ?? 1) > 1 ? "" : undefined}>{would !== null ? <Sign of="win" size={size * 1.4} /> : <><Sign of="energy" size={size * 1.4} />{numbersShort(wick?.ones ?? [1])}</>}</b>
@@ -168,11 +172,12 @@ type Stands = { readonly sums: readonly Sum[]; readonly title: string; readonly 
 /** What the dark costs from Act 2 on. */
 export const costs = (short: boolean): readonly Sum[] => [["foe"], ["flame"], ...(short ? [["draw", "\u22121"] as const] : [])];
 /** What the reward's page says the fight did to it, and what that brings in the next one. */
-function after({ lit, last, gave = 0, healed = 0 }: Lantern, act: number, short: boolean): Stands | null {
+function after(lantern: Lantern, act: number, short: boolean): Stands | null {
+  const { lit, last, gave = 0, healed = 0 } = lantern, left = leftFlame(lantern as never), whole = left + flameOf(lit);
   if (last === null) return null;
-  if (last === "given") return { sums: [["lantern"], ["most", `+${gave}`]], title: "The beacon took your lights", line: `+${gave} max health. One stays lit.` };
-  if (last === "lit" || (last === "kept" && lit > 0)) return { sums: [["lantern"], ["flame", `+${flameOf(lit)}`]], title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `You start the next fight with ${flameOf(lit)} Flame.` };
-  return { sums: [["dark"], ...(healed > 0 ? [["health", `+${healed}`] as const] : []), ...(act > 1 ? costs(short) : [])], title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: `${healed > 0 ? `Its light healed you ${healed}. ` : ""}${act > 1 ? `${darkShort(short)}. ` : ""}Win with exactly 1 energy left to light it.` };
+  if (last === "given") return { sums: [["lantern"], ["most", `+${gave}`], ...starts(left)], title: "The beacon took your lights", line: `+${gave} max health. One stays lit.` };
+  if (last === "lit" || (last === "kept" && lit > 0)) return { sums: [["lantern"], ["flame", `+${whole}`]], title: lit === 1 && last === "lit" ? "Your lantern is lit" : "Still lit", line: `You start the next fight with ${whole} Flame.` };
+  return { sums: [["dark"], ...(healed > 0 ? [["health", `+${healed}`] as const] : []), ...starts(left), ...(act > 1 ? costs(short) : [])], title: last === "out" ? "Your lantern went out" : "Your lantern is dark", line: `${healed > 0 ? `Its light healed you ${healed}. ` : ""}${left > 0 ? `The energy you had left is ${left} Flame in the next fight. ` : ""}${act > 1 ? `${darkShort(short)}. ` : ""}Win with exactly 1 energy left to light it.` };
 }
 
 /**

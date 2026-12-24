@@ -1,9 +1,10 @@
-# Moult: the same five starts by hand on Hard (74c7c135e8), read by 10:02 UTC on 24 December 2026
+# Moult: eight new cards (403a2aa62a, live since 11:41), and five starts by hand on Hard (74c7c135e8), read by 11:44 UTC on 24 December 2026
 
-- **A strong human wins nearly every run on Hard.** All five were won, one of them with 20 health left. On the build before it was four of five.
+- **A strong human wins on Hard by thinking each turn through.** All five starts were won by hand, one of them with 20 health left. The game's own player, which looks less far, wins hardly any: 3 of 72 on this build, 1 and 5 of the same 72 on the two before.
 - **The Slater asks something every turn now.** It strikes on each, so a turn goes into its Shell or into yours. Break its Shell before it sheds, or what is left becomes its Might. Feed it after your moult and not before.
 - **Loy's first hit is a blow to be ready for.** Shell, a limb fed to Loy or Through His Legs answers it. Most turns would have been played the same without the rule. One moult on no Shell cost 44.
-- **The Queue asks for an order.** Fell the smallest first, since only smaller ones move up. Its first turn asks nothing: three of its men only step up.
-- **Five fights of Act 1 ask nothing yet:** the Lousy Watchman, the Trap-jaw alone, Trap-jaw and Bombardier, Squire with three Keds, and the Sextons. Snail-hunter and Keds is the one that always asks.
-- **What to change first:** the Queue's first turn, then the Lousy Watchman.
-- How: five readers, each playing one run card by card on the starts of the page before. Nobody met the Hornet or the Dor. The Slater has been made milder since, and somebody small now comes into four rooms of Act 1. Room by room for older builds: [moult-rooms.md](moult-rooms.md).
+- **Of the eight new cards On Second Thoughts is taken five times in six,** and Get My Wind Back every second time. The game's own player takes each of the other six in less than one offer of four. Catch Him on the Backswing, one build older, is in all three decks that won.
+- **The first fight of a run asks something now.** Four of the five have company by the end of turn 2, and they cost between 2 and 6 health where nearly everybody got by for nothing. Squire and Pismires, the dearest of them this morning, is now one of the cheap ones.
+- **The Hornet is a boss now.** It takes a limb whenever it leaves you with little Shell, and costs 8 health where it cost 2. The other bosses of Act 1 take 9 to 12. Eight decks of twenty still pay it nothing.
+- **What to change first:** Four Pismires, which end a run in five for the game's own player, and Spitter and Long-legs in Act 2, which end three in ten. A mend for the Pismires is on its way.
+- How: five readers, each playing one run card by card on 74c7c135e8. The newest build was played by the game's own strongest player alone, 72 whole runs on Hard from the same starts as the two builds before; nobody has played it by hand yet. The Hornet and the first rooms were counted on 833adc85a9. Room by room for older builds: [moult-rooms.md](moult-rooms.md).

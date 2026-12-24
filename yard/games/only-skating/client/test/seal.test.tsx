@@ -34,7 +34,7 @@ const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client
 const costs = (s: GameState, asked: string | null = null): Costs => costsOf(turnOf(s), null, asked, { hp: s.run.hp, block: read(game, s).enc.player.block }, null);
 /** The strip of this landing, as it lies on its foe. */
 const strip = (s: GameState, e: End): string =>
-  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandMark, { end: e, at: { x: 0, y: 0 }, look: { size: "wide", parts: true }, name: () => "", hp: s.run.hp, price: costs(s).prices.get(e.key)!, points: false, aimed: false, parts: costs(s).strips.get(e.key) ?? [], thing: null, taken: false })));
+  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandMark, { end: e, at: { x: 0, y: 0 }, look: { size: "wide", parts: 1 }, name: () => "", hp: s.run.hp, price: costs(s).prices.get(e.key)!, points: false, aimed: false, parts: costs(s).strips.get(e.key) ?? [], thing: null, taken: false })));
 /** What it says it takes of her: a number, all she has where who goes down lies by it, or null where some of it is hidden. */
 function drawn(s: GameState, e: End): number | null {
   const html = strip(s, e), hp = s.run.hp, said = /data-price="([^"]*)"/.exec(html)![1]!;

@@ -13,6 +13,7 @@ import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import type { NightWork } from "./shape.tsx";
 import { DUSK, NIGHT } from "./nights.ts";
 import type { DelveObs, Night, Place } from "./shape.tsx";
+import { HERO_OUT } from "./shape.tsx";
 import { PaneFace } from "./bunk.tsx";
 import { usePixels } from "./card.tsx";
 import type { RaisedCard, SpentNight } from "./bunk.tsx";
@@ -112,6 +113,7 @@ export function NightPasses(props: Passes) {
       <div ref={dark} style={{ position: "absolute", inset: 0, opacity: 0 }}>
         <BunkAtNight on={on} place={place} rooms={rooms} />
       </div>
+      {on === "sleep" && <Sleeper {...props} />}
       {on === "sit" && props.raises !== null && <OnAnvil {...props} raises={props.raises} />}
       {on === "burn" && burns !== null && Array.from({ length: n }, (_, k) => <OnFire key={k} {...props} card={burns.card} k={k} n={n} />)}
       {/* Her hammer comes down on the card, and the flames stand before it. */}
@@ -126,13 +128,19 @@ const cardScale = (page: Size): number => Math.min(SMALLER.most, (SMALLER.texels
 const placesOn = ({ page, rooms }: Pick<Passes, "page" | "rooms">) => {
   const w = texelsAcross(page.w, page.h), at = nightPlaces(w, TALL, inTexels(rooms, w, TALL));
   const px = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: x * page.w, y: y * page.h });
-  return { anvil: px(at.anvil), hand: px(at.hand), fire: px(at.fire) };
+  return { asleep: px(at.asleep), anvil: px(at.anvil), hand: px(at.hand), fire: px(at.fire) };
 };
 /** Stands a card with its foot's middle at (x, y), `k` as large as it is drawn, turned so. */
 const stands = (el: HTMLElement, x: number, y: number, k: number, turn = 0): void => {
   el.style.transform = `translate(${x - (CARD.w * k) / 2}px, ${y - CARD.h * k}px) scale(${k}) rotate(${turn}deg)`;
 };
 const held = (): CSSProperties => ({ position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transformOrigin: "0 0", opacity: 0, pointerEvents: "none", willChange: "transform" });
+
+/** Where she lies, for what the night gives her: it rose over the ledge she had left (2026-12-24). */
+function Sleeper(props: Passes) {
+  const { x, y } = placesOn(props).asleep;
+  return <span data-card-zone={HERO_OUT} style={{ position: "absolute", left: x, top: y }} />;
+}
 
 /** The card on the anvil: it takes each blow, comes up in its new metal under the last, and goes to its place on the page after. */
 function OnAnvil(props: Passes & { readonly raises: RaisedCard }) {

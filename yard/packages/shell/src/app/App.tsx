@@ -42,6 +42,7 @@ import { stagePart } from "../stage/Stage.tsx";
 import { AlongContext, PartsStood, PresenceContext, carryParts } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import { hasCorner } from "./corner.ts";
+import { LIES_OVER, holdPage } from "./held.ts";
 import { PressAhead, browserAhead } from "./ahead.ts";
 import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
@@ -257,7 +258,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         }}
         onAway={(away) => {
           carryParts(away);
-          store.setAlong(new Set(away.keys()));
+          store.setAlong(new Set([...away].flatMap(([who, how]) => (how.steps === true ? [] : [who]))));
         }}
       />
       <PartsStood scene={props.scene} />
@@ -302,6 +303,19 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   );
 }
 
+/**
+ * Whatever he opens over a page of the run, a drawer or the wiki (`wiki`), the page under it stands as it is: a foe's turn,
+ * the player's own blow, what flies and the stage wait, and go on from there once it is shut (held.ts). A game's own page of
+ * settings holds the page by itself, whose movement may be seen as it is set; what plays waits under it all the same.
+ */
+export function PageStands(props: { readonly wiki: boolean }) {
+  const { clock, game } = useStore(), { screen, drawer, busy } = useSnap().shell;
+  const own = drawer === SETTINGS_DRAWER && game.views.settings !== undefined;
+  const stands = screen === "game" && (props.wiki || (drawer !== null && (!own || busy)));
+  useLayoutEffect(() => (stands ? holdPage(clock, LIES_OVER) : undefined), [clock, stands]);
+  return null;
+}
+
 /** Writes what the page is on <body> (page.ts ATTR), for the frames runner, the facts walker and the screen checks. */
 function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: PageKind, over: string | null): void {
   const pending = snap.obs === null ? null : (store.checks?.facts.pending(snap.obs) ?? null);
@@ -315,8 +329,9 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
     set(ATTR.inert, String(snap.shell.inert));
   }, [kind, over, pending, snap.shell.busy, snap.shell.inert]);
   useLayoutEffect(putDown, [kind, over]);
-  // No tooltip opens while a replay plays (Tip.tsx `quiet`; ask T7-tip-press).
-  useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
+  // No tooltip opens while a replay plays (Tip.tsx `quiet`; ask T7-tip-press); over one that waits what lies there explains itself.
+  const lies = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen) || snap.shell.drawer !== null;
+  useEffect(() => tips.quiet(snap.shell.busy && !lies), [snap.shell.busy, lies]);
 }
 
 /** The page a stage stands on where its game names none (StageTable.pages). */
@@ -702,7 +717,7 @@ export function App() {
                   {!alone && <Page box={f} />}
                 </AlongContext.Provider>
               </PresenceContext.Provider>
-              {((s.screen === "game" && kind === "ending") || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
+              {((s.screen === "game" && kind === "ending" && !hasCorner(views, snap)) || s.screen === "newRun" || s.screen === "title") && <PageRules plan={s.screen !== "game"} />}
             </div>
           )}
         </>
@@ -729,6 +744,7 @@ export function App() {
           <DrawerLayer box={f} name={s.drawer} />
         </div>
       )}
+      <PageStands wiki={wikiOver} />
       {s.way === true && <WayBack box={f} />}
       {/* The game's Tutorial, by the way it is played (game.ts `lessonOf`). */}
       {taughtBy === "guided" && <TutorialLayer page={kind} covered={inert.page || wikiOpen || waits || !began.current} />}
@@ -813,8 +829,11 @@ export function App() {
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         // Nor are the game's wiki, the Rules control that opens it (one press away at any moment), the first fight's guide
-        // and the lesson: reading them during the foe's turn skips nothing.
-        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-region=boards], [data-control=rules]") !== null) return;
+        // and the lesson: reading them during the foe's turn skips nothing. Nor is a sign that opens a drawer (RunBar.tsx
+        // `OPENS_ONLY`): the turn waits under it. Regression (somebody who opened the map over every page, 2026-12-24): the
+        // map's and the deck's ran the foes' turn to its end, and the blows and the health they took were never seen; and a
+        // mouse's first press on the page did that and opened nothing.
+        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-region=boards], [data-control=rules], [data-opens-over]") !== null) return;
         if (e.button === 0 && presses.again(press, true)) return ends();
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {

@@ -9,7 +9,7 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { RETURN_MS } from "../../../../packages/shell/src/stage/timing.ts";
 import { STAMP_MS } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { numbers } from "../numbers.tsx";
-import { NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
+import { JOB_DONE, NEARS, BOSS_FALLS, BREAKS_OFF, COLD_TO, COMES_UP, CRACKS_ON, DIGS_IN, FELLED, FIGHT_WON, LAST_BLOW, GETS_UP, GOES_UNDER, KING_HEAVES, ROUNDS, SLEEPS, SPILLS, STONE_FROM, STOPPED, TUNNELS, WAKES_UP, WREN_FALLS, TOR_RISES, CRACKS_OPEN, gapesAfter, KING_COMES, ROW_LANDS } from "../foe-looks.ts";
 import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, lastOf, liesOf, planOf, rowOf, lowOf, spotsOf, toldOf, treadOf, yardOf, type BossKey } from "../plan.ts";
 import { HERO, HERO_OUT, foeFigure, type Place } from "../shape.tsx";
 import { INK as I, LIGHT, UNLIT, type Lighting } from "../skin.tsx";
@@ -349,7 +349,9 @@ export class FightStage {
       driver.onCue(d);
       return;
     }
-    const { t, dur } = driver.time.of(d);
+    const { t, dur: held } = driver.time.of(d);
+    // What a cue shows goes on under the next where the replay does not wait for it (Beat "under"), and takes its own time.
+    const dur = d.beats.some(b => b.beat === "under") ? Math.max(held, ...d.beats.map(b => b.beat === "own" ? b.ms : 0)) : held;
     /** When each blow of an attack that starts here lands. */
     const landsOf = (who: string) => (d.blows?.[who] ?? []).map(b => driver.time.of({ at: b.at, dur: b.dur, replay: d.replay }).t);
     /** Whether the fight is won with the fall of `who` in this cue. */
@@ -377,6 +379,7 @@ export class FightStage {
       if (b.beat === "attack") this.heaved = false;
       if (b.beat === "own" && b.move === KING_HEAVES) this.heaved = true;
       if (b.beat === "own" && b.move === ROW_LANDS) this.rowLands = t;
+      if (b.beat === "own" && b.move === JOB_DONE) actor.downs(t);
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms, ends(b.who));
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
       // One that strikes back as it falls comes to her there, beside it (2026-12-23: she walked home under it, and its last number hung over the stage).

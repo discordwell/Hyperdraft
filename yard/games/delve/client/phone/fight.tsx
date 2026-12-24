@@ -17,6 +17,7 @@
 // own parts beside it, so the wiring branches at the top of `fightLayout` on `box.form`.
 
 import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
+import { foeHeight, isHeavy, type FoeRoom } from "../foe-heights.ts";
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { nameEms } from "../type.ts";
@@ -318,15 +319,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const plateW = Math.min(FOE_PLATE_MOST, slot - FOE_GAP);
   const first = from + (to - from - k * slot) / 2 + slot / 2;
   const foeH = Math.round(figRoom * FOE_SHARE);
-  const tallest = figRoom - intentRoom(names);
-  const fits = (full: number, w: number, aspect: number | undefined): number => Math.round(Math.min(full, (w * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
   const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
-  const full = (i: number): number => {
-    const t = shapes.tall?.[i];
-    return Math.min(tallest, t === undefined ? foeH : heroH * t);
-  };
+  const holds: FoeRoom = { tallest: figRoom - intentRoom(names), her: heroH, standIn: foeH };
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
-  const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
+  const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, foeHeight(shapes, i, (isHeavy(shapes, i) ? slot : common) * FOE_SPREAD, holds), plateW))];
   const inner = rimW - slide - 2;
   const apart = waitingApart(told, inner, (k - foes.length) * slot);
   const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
@@ -386,9 +382,10 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
  * the block, inside the page (fight.tsx `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13
  * px. Regression (delve-merge, 2026-12-20; the second touch player at 932): they stood in the plates' row, and on the
  * blocks at the left hid Wren's plate, her health and what the course will leave her. `clear`: a card picked up, whose words they stand beside.
+ * They end before the corner's stones. Regression (2026-12-24): "Lay it on a block." ran under them, its sheet cut at the page's edge.
  */
 export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">, block: number, point?: { readonly x: number; readonly y: number }, clear: Rect | null = null): Rect {
-  const left = clear === null ? SIDE : clear.x + clear.w + GAP, w = Math.min(300, l.size.w - SIDE - left);
+  const left = clear === null ? SIDE : clear.x + clear.w + GAP, right = l.size.w - STONE.phone.w - GAP, w = Math.min(300, right - left);
   const mid = point?.x ?? l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
   const h = 2 * lineH(13) + 8;
   const plates = Math.min(l.course.y, ...l.figures.map((f) => f.plate.y));
@@ -396,7 +393,7 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size" | "figures">
   // the card flying back from there, inside the page; under the point where the page leaves no room over it.
   const above = point === undefined ? 0 : point.y - AWAY_OVER - h;
   const y = point === undefined ? plates - GAP - h : above >= GAP ? above : Math.min(point.y + AWAY_OVER, l.size.h - FOOT - h);
-  return { x: Math.round(Math.max(left, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: Math.max(GAP, y), w, h };
+  return { x: Math.round(Math.max(left, Math.min(mid - w / 2, right - w))), y: Math.max(GAP, y), w, h };
 }
 
 /** How far over the point a card was let go its words stand on a phone: a fingertip's room and the card's lift. */

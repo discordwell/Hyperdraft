@@ -242,7 +242,7 @@ describe("the answer", () => {
 describe("the button on an ending", () => {
   const drawn = (store: Store<TinyShape>): string => render(store, createElement(WhyLost));
 
-  it("stands on a lost run's alone, says how far it is, then its lines, and shows the turn where one was found", () => {
+  it("stands on a lost run's alone, says that it looks, then its lines and that it still does, and shows the turn where one was found", () => {
     const { store: fresh } = testStore({ game: looks });
     fresh.newRun("regular", { seed: 1 });
     expect(drawn(fresh)).toBe("");
@@ -251,13 +251,15 @@ describe("the button on an ending", () => {
     hands = [];
     asking.ask(store.lostFight()! as unknown as FightKept);
     hands[0]!.says({ t: "ask", doing: "Playing it again", of: 16, asked: [job(1)] });
-    expect(drawn(store)).toContain("Playing it again, 1 of 16");
+    expect(drawn(store)).toContain("Looking at your last fight");
     const show = { state: store.lostFight()!.base, ways: [{ over: "AS YOU PLAYED IT", says: "a", keys: ["end"] }, { over: "THE OTHER WAY", says: "b", keys: ["end"] }] };
     hands[0]!.says({ t: "told", told: { lines: ["Turn 1.", "Had you ..."], end: null, show } });
     expect(tagsWith(drawn(store), { "data-control": "why-lost-show" })).toHaveLength(0);
+    expect(drawn(store)).toContain("Still looking");
     hands[0]!.says({ t: "told", told: { lines: ["Turn 1.", "Had you ..."], end: "found", show } });
     expect(drawn(store)).toMatch(/<p>Turn 1\.<\/p><p>Had you \.\.\.<\/p>/);
     expect(tagsWith(drawn(store), { "data-control": "why-lost-show" })).toHaveLength(1);
+    expect(drawn(store)).not.toContain("ooking");
   });
 
   it("\"Show me\" plays the turn both ways on the page and gives the ending back as it was", async () => {

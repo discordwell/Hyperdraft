@@ -10,27 +10,30 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
-import { NEW_PROFILE, foldEvents, legalAction, newRun, observe, playerEvents, playerView, seed, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, bossesOf, foldEvents, legalAction, newRun, observe, playerEvents, playerView, seed, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
-import { FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, soundOf } from "../../audio/cues.ts";
+import { BOSS_FALLS, FOLLOWS_STRIKES, FURNACE, HIS_SLAM, PACK_BOSSES, soundOf } from "../../audio/cues.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { GATES } from "../../content/act3/index.ts";
+import { GATES, RISEN } from "../../content/act3/index.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
 import { foeFight, thingId as keyed } from "../../test/helpers/foe-fight.ts";
 import { AT_THE_DOOR } from "../../content/hard.ts";
 import { blowForce, carries, cues } from "../beats.tsx";
+import { GATE_WAYS } from "../../mechanics/types.ts";
 import { BOSSES_LATER } from "../acts.ts";
+import { LAST_DOOR, offAir } from "../last-door.ts";
+import { SCP_1471 } from "../from-far.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, WON, staying } from "../skin/acts.ts";
 import { BURSTS, FLEES, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../skin/foe-acts.ts";
-import { slamOf } from "../skin/foe-bodies.ts";
+import { GOES_DOWN, slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { LANDS } from "../skin/motions.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, STANDS_EMPTY, UNFOLDS } from "../room-door.ts";
@@ -340,9 +343,44 @@ describe("beast's cue table on the cage", () => {
     expect(all(laid, "sound").filter((x) => x.b.sound === "thing.flees").map((x) => x.c.at)).toEqual(goes.map((x) => x.c.at));
     const opened = laid.find((c) => eventOf(c)?.e === "arrived")!;
     expect(opened.at).toBeGreaterThan(goes.at(-1)!.c.at + RUNS_OFF_MS);
+    // As asked, 2026-12-24: the door that shuts him in for good is the stillest of all, so nobody runs before that is over.
+    const slam = laid.find((c) => eventOf(c)?.e === "defeated")!;
+    expect(goes[0]!.c.at - slam.at).toBeGreaterThan(LAST_DOOR.boss.still);
     // It starts where it stands, is off in a moment, and is out of the picture as it ends.
     const runs = (t: number) => foeActOf(RUNS_OFF)!.at(t, null).across ?? 0;
     expect([runs(0), Math.abs(runs(120)) < 0.1, runs(RUNS_OFF_MS) > 8]).toEqual([0, true, true]);
+  });
+
+  // 2026-12-24, as asked: "it decides the run, so it is the loudest and the stillest of all", and he goes with what he fought by.
+  it("slams the door on the Doorman for good as it does for no other, with what he fought by under it, whichever way he fights", () => {
+    const { view, obs } = handOpen();
+    const opens = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.door, hp: 1, cast: null, from: null } as unknown as BeastEvent;
+    const own = GATE_WAYS.map((way) => {
+      const yard = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: RISEN[way], intent: null }] } } as unknown as BeastObs;
+      const laid = layOut(view, [block("endTurn", cage("shut", 1), caged(1), opens)], yard, yard), slam = laid.find((c) => eventOf(c)?.e === "defeated")!;
+      expect(all(laid, "pose").map((x) => x.b.pose)[0], way).toBe(DOOR_WINS);
+      expect(beatsOf(slam, "defeat")[0], way).toMatchObject({ force: 1 });
+      expect(laid.find((c) => eventOf(c)?.e === "arrived")!.at - slam.at, way).toBeGreaterThan(LAST_DOOR.boss.still);
+      const heard = beatsOf(slam, "sound").map((s) => s.sound);
+      expect(heard.slice(0, HIS_SLAM.length), way).toEqual(HIS_SLAM.map((s) => s.sound));
+      return heard.slice(HIS_SLAM.length).join();
+    });
+    expect(new Set(own).size).toBe(GATE_WAYS.length);
+  });
+
+  // 2026-12-24, as asked: all six fell with one and the same sound; what each is made of goes down with it. SCP-1471 does not go
+  // down: his camera is heard as it goes off and on again over it.
+  it("has each act's boss go down with a sound of its own, as its figure does, once however many of it one door shuts in", () => {
+    const { view, obs } = handOpen();
+    const bosses = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => game.content.cases[b.fallback]!.enemies.map((e) => e.enemy as string).find((e) => PACK_BOSSES.has(e))!));
+    const own = bosses.map((enemy) => {
+      const room = { ...obs, screen: { ...enc(obs), enemies: [1, 2].map((uid) => ({ uid, enemy, intent: null })) } } as unknown as BeastObs;
+      const slam = layOut(view, [block("endTurn", cage("shut", 2), caged(1), caged(2))], room, room).find((c) => eventOf(c)?.e === "defeated")!;
+      const falls = beatsOf(slam, "sound").filter((s) => /^(fall|film)\./.test(s.sound)), { off, on } = offAir(LAST_DOOR.boss.still);
+      expect(falls.map((s) => s.after), enemy).toEqual(enemy === SCP_1471 ? [off, on] : [GOES_DOWN]);
+      return falls[0]!.sound;
+    });
+    expect(new Set(own).size).toBe(6);
   });
 
   // Regression (seen on film, 2026-12-23): on the script's last turn each spider was there in one picture and gone in the
@@ -583,7 +621,7 @@ describe("beast's cue table on the cage", () => {
     const cell = laid.find((c) => eventOf(c)?.e === "defeated")!;
     expect(beatsOf(cell, "defeat")).toEqual([{ beat: "defeat", who: thingFigure(1), how: "fall", weight: "boss", force: 1 }]);
     expect(beatsOf(cell, "hold").some((h) => h.ms >= 500)).toBe(true);
-    expect(all(laid, "sound").map((x) => x.b.sound)).toEqual(["beast.leaps", "door.boss", "fight.won"]);
+    expect(all(laid, "sound").map((x) => x.b.sound)).toEqual(["beast.leaps", "door.boss", "fall.photograph", "fight.won"]);
     // Regression (G2 r1 p1, the first-timer, 2026-12-17): at motion off the last cell held nothing, and the page cut to
     // the reward as the door shut.
     const off = layOut(view, log, reward, boss, "off").find((c) => eventOf(c)?.e === "defeated")!;
@@ -634,7 +672,7 @@ describe("beast's cue table on the cage", () => {
     expect(plain.page).toBeGreaterThan(plain.win + 500);
     for (const enemy of ["beast_grey", BOSSES_LATER.enemies.director as string]) {
       const boss = told(room(enemy));
-      expect(boss, enemy).toMatchObject({ door: DOOR_WINS, heard: ["door.boss"], force: 1, does: [THUMB], wins: 1, won: true });
+      expect(boss, enemy).toMatchObject({ door: DOOR_WINS, heard: ["door.boss", ...BOSS_FALLS[enemy]!.map((x) => x.sound)], force: 1, does: [THUMB], wins: 1, won: true });
       expect(boss.turns, enemy).toBeGreaterThanOrEqual(1000);
       // His cell is carried off as he has his thumb up: the stage walks the longest way there is in 900 ms (director.ts `walkMax`).
       expect(boss.page - boss.turns, enemy).toBeGreaterThanOrEqual(900);
@@ -642,8 +680,7 @@ describe("beast's cue table on the cage", () => {
     }
     // Reduced motion: he does nothing and nothing waits for it, and the win is heard.
     expect(told(room("beast_moth"), "off")).toMatchObject({ does: [], wins: 1, page: told(room("beast_moth"), "off").win });
-    // The front gate's fight tells its own end, and a run lost with the door shut has none.
-    expect(told(room(BOSSES_LATER.enemies.unlocked as string, { mech: { cage: { gate: { stage: "two" } } } }))).toMatchObject({ door: DOOR, heard: ["door.shut"], force: 0, wins: 1, won: undefined });
+    // A run lost with the door shut has none.
     expect(told(room("beast_moth"), "lively", { ...obs, screen: { view: "over", result: "lost" } } as unknown as BeastObs)).toMatchObject({ door: DOOR, won: undefined });
   });
 

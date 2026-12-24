@@ -7,17 +7,24 @@ import { LESSON_ROWS, LESSON_STEPS, lessonStart } from "../content/lesson.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { COURSE } from "../mechanics/types.ts";
 import { FIGHT_WON } from "./foe-looks.ts";
-import { hintsAfter, rowReady } from "./hints.tsx";
 import type { DelveEvent, DelveObs, Laid, Shape } from "./shape.tsx";
 import { CONTROL } from "./shape.tsx";
 
 type Took = Committed<Shape>;
 
 const foesIn = (o: DelveObs): number => (o.inner.screen.view === "encounter" ? o.inner.screen.enemies.length : 0);
-const dug = (c: Took): boolean => hintsAfter(c, []).includes("dig");
+/** Every event of a step's log, depth first. */
+const events = (log: Took["shown"]): DelveEvent[] => log.flatMap((x) => ("children" in x ? events(x.children) : [x as DelveEvent]));
+/** Whether a card on the face dug (the course's `dug`, or `quiet` for a dig made quiet). */
+const dug = (c: Took): boolean => events(c.shown).some((e) => e.e === "mech" && e.by === COURSE && (e.ev === "dug" || e.ev === "quiet"));
+/**
+ * Whether the row is one to press Work on: two cards lie, or one does and no other fits. As asked, 2026-12-23, after a
+ * stranger whom the lesson told to press Work after one card.
+ */
+const rowReady = (o: DelveObs): boolean => o.row.length > 1 || (o.row.length === 1 && !o.legal.some((l) => l.action.t === "lay"));
 const allFell = (c: Took): boolean => foesIn(c.after) === 0;
 
-/** Each step's sentence, by mouse and by finger where they differ, what it says once his row is ready for Work (hints.tsx `rowReady`), and whether a Work did what it asks. */
+/** Each step's sentence, by mouse and by finger where they differ, what it says once his row is ready for Work (`rowReady`), and whether a Work did what it asks. */
 const STEPS: Readonly<Record<LessonStep, { readonly says: string; readonly tap?: string; readonly laid?: string; did(c: Took): boolean }>> = {
   // "Now WORK." is worded as asked, 2026-12-23.
   lay: { says: "Drag the Pick onto a block.", tap: "Tap the Pick, then a block.", laid: "Now WORK.", did: allFell },

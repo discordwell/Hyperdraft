@@ -187,13 +187,13 @@ describe("a press on a card's symbols", () => {
     await assets();
     const { store } = s1();
     const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
-    const lit = () => tagsWith(render(store), { "data-lit": "true" }).map((tag) => /data-slot="(\d)"/.exec(tag)?.[1]);
+    const lit = () => tagsWith(render(store), { "data-lit": "true" }).flatMap((tag) => /data-slot="(\d)"/.exec(tag)?.[1] ?? []);
     const press = (name: string, band: boolean) => {
       const uid = uidOf(store, name);
       const card = model()!.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
       const at = (type: string, x: number, when: number) => Object.defineProperty(pointer(type, { x, y: card.y + card.h - 10 }), "timeStamp", { value: when }) as PointerEvent;
       const on = part(band);
-      expect(pressCard(store, uid, on, false, on)).toBe(true);
+      expect(pressCard(store, uid, on, false)).toBe(true);
       startPress(store, model, uid, "hand", at("pointerdown", card.x + 20, 0), card);
       win.dispatchEvent(at("pointermove", card.x + 30, 30));
       win.dispatchEvent(at("pointerup", card.x + 30, 60));
@@ -208,9 +208,9 @@ describe("a press on a card's symbols", () => {
     expect(lit()).toEqual([]);
     press("Case File", true);
     expect(lit()).toEqual(["1"]);
-    // On its picture or its words it is lifted to be read or played.
+    // So does a press on its picture or its words: whatever part of it he took, the slot takes the card.
     press("Shot of Rye", false);
-    expect(lit()).toEqual([]);
+    expect(lit()).toEqual(["1"]);
   });
 
   it("finds no control there: nothing on a card that lies in the hand is a button", async () => {

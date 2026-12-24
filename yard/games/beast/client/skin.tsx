@@ -19,7 +19,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
-import { DRAWER_CSS, GLASS, KEY_CSS } from "./keys.ts";
+import { DRAWER_CSS, GLASS, KEY_CSS, WAY_BACK_CSS } from "./keys.ts";
 import { WAYS_CSS } from "./title-ways-css.ts";
 import { NamedUnder } from "./named.tsx";
 import type { InDeck } from "./in-deck.ts";
@@ -112,7 +112,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } ${KEY_CSS}${DRAWER_CSS}${ENAMEL_CSS}${WAYS_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } ${KEY_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */
@@ -185,8 +185,11 @@ export function Loud(props: { readonly n: number; readonly was?: CardFace["was"]
   const { n, was } = props;
   const tip = useCardPart({ title: `Loud ${n}`, line: `Once it has done its job, everything ${props.noiseIn === true ? "else " : ""}not shut in takes ${n} Fright, in the cage or out.` });
   // On a card made better, a mark that is not what it was is marked as the shell marks a new word.
-  const other = was !== undefined && (was.cost ?? 0) !== n, fresh = other && was.now !== true;
-  return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} by={!other || fresh ? undefined : n < (was.cost ?? 0) ? "less" : "more"} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}`} />;
+  // Regression (seen on Hype Man+ in the wiki, 2026-12-24): read by the shell, a card's `cost` is its price in energy and no
+  // card of his has one, so every loud card made better wore the ring, a reward's too, "3" beside "3".
+  const before = (was?.of === undefined ? was?.cost : loudOf(was.of)) ?? 0;
+  const other = was !== undefined && before !== n, fresh = other && was.now !== true;
+  return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} by={!other || fresh ? undefined : n < before ? "less" : "more"} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}`} />;
 }
 
 /** The mark a card wears for a word of the game's, in that word's own tip: who has only seen the mark knows it there. */

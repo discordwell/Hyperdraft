@@ -9,7 +9,7 @@ import { LOUD, integrated, mix, moments, truePeak, type Session } from "../../..
 import type { Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { ACT_LEAD } from "../../../../packages/shell/src/stage/weight.ts";
 import { BEDS } from "../../audio/beds.ts";
-import { BOSS_LUNGES, BOSS_SLAM, EGG, FOLLOWS_STRIKES, SOUNDS, bossLunge, follows, slam, struck, type BeastSound } from "../../audio/cues.ts";
+import { BOSS_FALLS, BOSS_LUNGES, BOSS_SLAM, EGG, FOLLOWS_STRIKES, HIS_FALLS, HIS_SLAM, SOUNDS, bossLunge, follows, slam, struck, type BeastSound } from "../../audio/cues.ts";
 import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { audioOf } from "../audio.ts";
 import { blowForce } from "../beats.tsx";
@@ -64,6 +64,27 @@ it("keeps its ladder: a burst cage and the doors, the heaviest scare, every scar
   // Who has no way of coming in of its own is no louder than those who have (it stood 4.5 dB over a moth).
   for (const id of SOUNDS.filter((x) => x.startsWith("enters."))) over(id, "thing.arrive", -4);
   expect(wrong).toEqual([]);
+});
+
+// 2026-12-24, as asked: the door that shuts the Doorman in for good is "the loudest ... of all", and what goes down with him is
+// heard "under the door's slam and never over it".
+it("has the Doorman's last door the loudest of all, and what he fought by under it", async () => {
+  const loud = await moments(AUDIO, { "his door": HIS_SLAM, "the boss's door": BOSS_SLAM, "door.burst": [{ sound: "door.burst" }], ...HIS_FALLS }, PLAYED.settings);
+  expect(loud["his door"]! - Math.max(loud["the boss's door"]!, loud["door.burst"]!), JSON.stringify(loud)).toBeGreaterThan(0.5);
+  for (const way of ["chains", "fire"] as const) expect(loud["his door"]! - loud[way]!, `${way} ${JSON.stringify(loud)}`).toBeGreaterThan(4);
+});
+
+// 2026-12-24, as asked: what each act's boss is made of goes down with it "under the door's slam and never over it", and is
+// heard. SCP-1471 does not go down: his camera clicks off and on, "nothing louder than what is there".
+it("has every boss's own fall under the door that shuts it in, and none of them lost beneath it", async () => {
+  const falls = Object.values(BOSS_FALLS).flat();
+  const loud = await moments(AUDIO, { door: BOSS_SLAM, "the door on one": slam(0), ...Object.fromEntries(falls.map(({ sound }) => [sound, [{ sound }]])) } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const { sound, as } of falls) {
+    const under = loud["door"]! - loud[sound]!, says = `${sound} ${JSON.stringify(loud)}`;
+    expect(under, says).toBeGreaterThan(as === "down" ? 4 : 11);
+    expect(under, says).toBeLessThan(as === "down" ? 11 : 20);
+    expect(loud["the door on one"]! - loud[sound]!, says).toBeGreaterThan(1.5);
+  }
 });
 
 // 2026-12-24, as asked: SCP-1471's steps are "heard nearer and drier", its blow is "its heaviest".

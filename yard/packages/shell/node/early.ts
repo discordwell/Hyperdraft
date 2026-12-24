@@ -161,17 +161,30 @@ const boxesOf = (form: Form, fills: Fills) =>
 /** Where a picture lies that a client loaded in Node names by its address there, and the other way about in `urlOf`s. */
 const fileOf = (address: string): string => address.replace(/^\/@fs/, "").replace(/\?.*$/, "");
 
-/** Someone new's title and new-run page: every picture of the two pages is on them. */
+/** Someone new's title and new-run page. */
 const NEW_TITLE: Kept = { save: false, runs: 0, streak: false, device: null };
 const NEW_RUN: Asked = { hard: false, save: false, streak: false, notice: false };
 /** What a new-run page is drawn for on each difficulty. Who has a save or a row of wins has started a run, and is told of the recording no more. */
 const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, { streak: true }, { save: true, streak: true }];
 
+/**
+ * The pages that show between them every picture of a game's title and new-run page. Regression (2026-12-24): the title of
+ * one with a run to go on with was not among them, and the picture on its Continue had no small copy before the script.
+ */
+export const pagesShown = (game: Client, draw: Draw) => [draw.titleOf(game, NEW_TITLE), draw.titleOf(game, { ...NEW_TITLE, save: true }), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])];
+
+/**
+ * How wide a picture's small copy is at most, as a share of how wide the picture is drawn. The picture comes over it soon,
+ * and nothing of the page shows before its last copy has come: at their full width three pictures of 400 by 200 weighed 23 KB
+ * as copies, a third of the page, and a third as much as the pictures themselves (2026-12-24).
+ */
+const COPY = 1 / 3;
+
 /** The small copies of the pictures a game's title and new-run page show, and of the scenes they paint in code, by their addresses and names there. */
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
   const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, titleFills(game)));
-  const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])], boxes);
-  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
+  const shown = draw.shownOn(pagesShown(game, draw), boxes);
+  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across * COPY, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
 }
 
@@ -284,8 +297,8 @@ const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 /** A sheet a game's module puts in the document: what the element is called, and where it stands. */
 export type OwnSheet = { readonly id: string; readonly css: string; readonly at: "head" | "body" };
 
-/** What the build puts in the page for it. `sheets`: those of the game's own its pages need besides the skin's. */
-export type EarlyTitle = { readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
+/** What the build puts in the page for it. `sheets`: those of the game's own its pages need besides the skin's. `shows`: the pictures the title itself draws in the largest window of its first form, by their addresses here. */
+export type EarlyTitle = { readonly shows: readonly string[]; readonly css: string; readonly sheets: readonly OwnSheet[]; readonly early: string; readonly script: string; readonly faces: readonly Face[] };
 
 /**
  * The game's client read with the module that draws its pages, and the sheets its modules put in the document as they are
@@ -331,19 +344,21 @@ export async function earlyTitle(m: Manifest, built: Built): Promise<EarlyTitle 
   let css: string;
   let sheets: readonly OwnSheet[];
   let faces: readonly Face[] = [];
+  let shows: readonly string[] = [];
   try {
     const { client, other, sheets: all } = await clientForEarly(m);
     faces = await other.facesOf(client);
     if (client.opensOn !== undefined) return { none: `it opens on "${client.opensOn}" and not on its title`, faces };
     titles = titlesOf(client, other, m.title, built, await stillsOf(client, other));
     css = other.lookOf(client).css;
+    shows = [...other.shownOn([other.titleOf(client, NEW_TITLE)], boxesOf((client.forms ?? (["desk"] as const))[0]!, titleFills(client)).slice(-1)).pictures.keys()];
     const { worn, bare } = dressFor(titles, css, all);
     sheets = worn;
     if (bare.length > 0) console.warn(`${m.id}'s pages before the script have classes that no sheet they are given dresses: ${bare.join(" ")}. Give the sheet as the skin's (game.ts \`Skin.sheet\`), or put it in as its module is read.`);
   } catch (e) {
     return { none: e instanceof Error ? e.message : String(e), faces };
   }
-  return { css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
+  return { shows, css, sheets, early: EARLY_CSS, script: await scriptOf(titles), faces };
 }
 
 const FACE_RULE = /@font-face\s*\{[^{}]*\}/g;

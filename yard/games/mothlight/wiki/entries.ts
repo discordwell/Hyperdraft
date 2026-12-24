@@ -15,7 +15,7 @@ import { glowCards } from "../content/cards/glow.ts";
 import { guardCards } from "../content/cards/guard.ts";
 import { tideCards } from "../content/cards/tide.ts";
 import { wingCards } from "../content/cards/wing.ts";
-import { cardKey } from "../content/cards.ts";
+import { GONE, cardKey } from "../content/cards.ts";
 import { MONEY, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import { lanterns } from "../content/relics.ts";
@@ -23,6 +23,7 @@ import { BED, SALE, road, wreck } from "../content/road.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { caseParts } from "./foes.ts";
 import { once } from "./once.ts";
+import { EVENT_QUESTIONS } from "./questions.ts";
 import { WICK_TUNING, flameOf } from "../mechanics/wick.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
@@ -77,6 +78,29 @@ const PLAIN: OwnEntries["plain"] = {
   junk: "A card you can't play. It only takes up room in your hand.",
   soot: "A card you can't play. It stays in your deck, and no shop takes it out.",
   shadow: "A card you can't play. It is gone when the fight is over.",
+  attack: "A card that hits. Drag it onto the foe you want to hurt.",
+  skill: "A card that hits nobody as you play it. It protects you, gets you more cards, or changes something in the fight.",
+  "played-this-turn": "Every card you have used since your turn began, the free ones too. Each turn counts from 0 again.",
+  "start-of-turn": "You can pay for cards again and get new ones. What protected you last turn is gone.",
+  "end-of-turn": "You press End turn. Then every foe does what the sign over its head shows.",
+  intent: "The sign over a foe's head. It shows what that foe will do when you end your turn, and how hard it hits.",
+  hand: "The cards in front of you. These are the ones you can play now.",
+  "draw-pile": "The cards you haven't had yet in this fight. When there are none left, the ones you have used are shuffled and come round again.",
+  "discard-pile": "Where a card lies once you have used it. It comes back when you run out of new ones.",
+  deck: "All the cards you own. You go into every fight with all of them.",
+  upgrade: "The same card, made better for good. It then has a + after its name.",
+  relic: "A thing you own that works by itself in every fight, until the run is over.",
+  health: "How much you can still take. At 0 the run is over.",
+  buttons: "The money here. You win it in fights, and buy cards and other things with it.",
+  chart: "The map of where you can sail. You choose the way, one stop at a time.",
+  fight: "You against whoever is there. You win when all of them are gone.",
+  "hard-fight": "Somebody much stronger is waiting there. Beat them and you get something that helps you for the rest of the run.",
+  cove: "A quiet place where nobody attacks you. Get some health back, or make one card better.",
+  shop: "You can buy cards and other things there, or pay to get rid of a card.",
+  wreck: "A sunken ship, and nobody to fight. Take one thing from it.",
+  "dark-water": "You don't know what is there until you arrive, unless your light is on.",
+  beacon: "The last stop of each map. A boss is waiting there, the strongest foe you have met so far.",
+  hard: "The harder way to play. Foes are tougher, and you get less health back.",
 };
 const WORD_SIGNS: OwnEntries["wordSigns"] = { fight: "fights", "happens-twice": "twice", "start-of-turn": "turn", "end-of-turn": "turn", intent: "foe" };
 
@@ -120,7 +144,7 @@ const SIDES: readonly Side[] = [
   ["These give Flame", "These hit many times, and Flame counts every time", (_, says) => /\bgain[^.]*Flame/i.test(says), (_, says) => /damage twice|Block twice|damage, (and again|once) for each|Fireflies in your hand/.test(says)],
   ["These cost nothing, so you play more of them", "These count the cards you play", (c, says) => c.type !== "junk" && c.base.cost === 0 && c.rarity !== "special" && !/Spend all/.test(says), (_, says) => /for each card you (play|played)/.test(says)],
 ];
-const pool = Object.values(content.cards).filter((c) => c.type !== "junk");
+const pool = Object.values(content.cards).filter((c) => c.type !== "junk" && !GONE.includes(c.id));
 const goesToo: OwnEntries["goesToo"] = (to) => {
   const card = pool.find((c) => to === `c:${c.id}`);
   if (card === undefined) return [];
@@ -284,6 +308,7 @@ export const entries: OwnEntries = {
     how: { pic: "panel/pip" }, cards: { pic: `c:${cardKey("shark")}` }, foes: { pic: "e:moth_1_master" }, relics: { pic: "r:moth_jar" }, events: { pic: "panel/dark-cat" }, words: { pic: "glyph:lantern" },
     hints: { line: "None of them wins alone. Take the best card on offer, and mix.", pic: "panel/harbour" }, plan: { pic: "glyph:map" },
   },
+  without: Object.fromEntries(GONE.map((id) => [`c:${id}`, "only a saved run still holds it"])),
   how: HOW,
   plain: PLAIN,
   shows: SHOWS,
@@ -327,6 +352,7 @@ export const entries: OwnEntries = {
     { id: "keep-or-play", on: "t:wick", q: "Should I play one more card, or keep the energy?", a: `If the foe won't fall this turn and its hit is blocked, keep it. ${spark} Flame counts in every hit you land from then on.`, also: ["is it worth ending on one energy", "when do I keep one energy"] },
     { id: "heal-how", on: "t:health", q: "How do I heal?", a: `Rest at a [[s:cove|cove]] for ${percent(eco.restHeal)} of your health, or pay for the warm bed there. A win that puts your lantern out heals ${warm} for each light in it.`, also: ["get health back", "where can I heal"] },
     { id: "lantern-more", on: "t:lantern", q: "What do more lights give?", a: `Each fight in a row won with 1 energy left starts the next with ${more} Flame more. At a beacon each light gives you ${beacon} max health.`, also: ["how do I get more flame at the start", "winning streak"] },
+    ...Object.entries(EVENT_QUESTIONS).flatMap(([on, qs]) => qs.map((q) => ({ ...q, on: on as `v:${string}` }))),
   ],
   signs: keyOfSigns(RISES),
 };
