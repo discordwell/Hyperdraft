@@ -230,11 +230,15 @@ const loads = (el: HTMLMediaElement): boolean => el.networkState === 2 || (el.ne
 /** Whether a file nobody has heard anything of is on its way. */
 const comes = (m: Media): boolean => m.asked && loads(m.el) && !(m.el.currentTime > 0);
 
-/** Stops the file of an element where it is on its way and nobody has heard anything of it. The browser keeps what is here. */
-function letGo(m: Media): void {
-  if (!comes(m)) return;
+/** Stops the file of an element. The browser keeps what is here. */
+function drop(m: Media): void {
   m.asked = false;
   touch(m);
+}
+
+/** The same where it is on its way and nobody has heard anything of it. */
+function letGo(m: Media): void {
+  if (comes(m)) drop(m);
 }
 
 /** Comes once `is` holds, looked at every tenth of a second. */
@@ -304,8 +308,10 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   unlock(): void {
     if (this.ctx !== null) {
       if (this.ctx.state !== "running") void this.ctx.resume();
-      // A file bed the browser refused to start outside a press (iOS: "NotAllowedError") starts on this one.
-      for (const bed of this.beds.values()) {
+      this.takes.again();
+      // A file bed the browser refused to start outside a press (iOS: "NotAllowedError") starts on this one, and a loop
+      // that could not be drawn is drawn again.
+      for (const bed of [...this.beds.values()]) {
         if (bed.error === null || bed.resume === null || this.hidden) continue;
         bed.error = null;
         bed.resume();
@@ -739,6 +745,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
           () => {
             m.pause = null;
             el.pause();
+            // One heard, and gone before all of it was here: the line is for the page that stands.
+            if (loads(el) && bed.goesOn !== true) drop(m);
           },
           Math.max(0, (at - ctx.currentTime) * 1000) + 50,
         );
@@ -750,6 +758,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       // Regression (2026-12-23): it was held for broken, and a page hidden while its track still loaded had no music from
       // then on.
       let tries = 0, missed = 0;
+      const wants = () => this.beds.get(id) === now && !now.playing && now.error === null && !this.hidden;
+      const brings = () => void this.bring(m, bed, wants, () => now.resume?.());
       // A line that breaks for a moment, or a server that begins anew, is no fault of the file's. Regression (2026-12-24, one
       // who played the hosted page): two tracks that did not come once were silent from then on, named as of a kind the
       // browser does not play.
@@ -757,7 +767,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
         now.playing = false;
         const wait = AGAIN[missed++];
         if (wait !== undefined) return void setTimeout(() => {
-          if (this.beds.get(id) === now && !this.hidden && !now.playing && now.error === null) now.resume?.();
+          if (wants()) brings();
         }, wait * 1000);
         now.error = `its file did not come, asked for ${missed} times (${el.src})`;
         if (missed === AGAIN.length + 1) this.noteError(`bed ${id}: ${now.error}`);
@@ -786,12 +796,16 @@ export class AudioPlayer<G extends GameShape = GameShape> {
         );
       };
       // A bed wanted while the page is hidden starts when it shows again (`shown`).
-      void this.bring(m, bed, () => this.beds.get(id) === now && !now.playing && now.error === null && !this.hidden, now.resume);
+      brings();
       return;
     }
     const loop = this.loopOf(id, bed);
     if (loop.buffer === null) {
       this.loops.delete(id);
+      now.resume = () => {
+        this.beds.delete(id);
+        this.layBeds();
+      };
       return fail(loop.error ?? "not drawn");
     }
     const src = ctx.createBufferSource();
@@ -1078,7 +1092,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   // What a test reads.
 
   noteError(e: string): void {
-    if (this.faults.length < 100) this.faults.push(e);
+    // Each once: what is asked for again at every press may fail at every press.
+    if (this.faults.length < 100 && !this.faults.includes(e)) this.faults.push(e);
   }
 
   private record(e: SoundLog): void {
