@@ -396,6 +396,8 @@ export type CourseTurn = {
    * 2026-12-19, LN446). A card absent fires no dig.
    */
   readonly dug: Readonly<Record<number, readonly number[]>>;
+  /** Which of the noises the Work as laid makes, by their order, a stone of one of her walls follows at once: the rings of those wait for it (heard.ts). */
+  readonly flung: readonly number[];
   /**
    * The lights lit as each fire of the Work as laid is done, by the fire's index in `fires`: the one count of light
    * (ops/counts.ts `lightsLit`), read off the preview's own turn end (course/forecast.ts `Preview.lit`; A4 r3 fixer,

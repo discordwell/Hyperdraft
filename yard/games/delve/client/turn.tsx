@@ -29,6 +29,7 @@ import type { CourseCardData, CourseOp, CourseState, Tier, WorkRules } from "../
 import { COURSE, FROM_HAND, NOISE } from "../mechanics/types.ts";
 import type { Ground, Put } from "./rearrange.ts";
 import { putInto } from "./rearrange.ts";
+import { flungAfter } from "./heard.ts";
 import { KEY, isBlow } from "./shape.tsx";
 import type { Beside, CourseTurn, Fire, HitPart, Idle, Laid, LeftInHand, Outcome, Scale, Spot, TurnOf } from "./shape.tsx";
 
@@ -614,6 +615,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     lifts: said?.lifts ?? [],
     guards: guardsOf(said),
     dug: dugOf(said),
+    flung: flungAfter(flat(said?.events ?? [])),
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
