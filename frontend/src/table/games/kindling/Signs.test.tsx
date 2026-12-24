@@ -45,6 +45,13 @@ it('a heart, a paw and a mark are told by what they say, and not by the creature
   }
 });
 
+it('a move of theirs on a creature of yours is told to the one who reads the log', async () => {
+  const game = (await loadGame('kindling'))!;
+  const said = (by: string) => game.tell!({ ...page.steps[0], n: 1, by, kind: 'play', label: 'Play Firecracker on their Sizzle' } as unknown as Step, board as never);
+  expect(said('foe')).toBe('plays Firecracker on your Sizzle');
+  expect(said('you')).toBe('plays Firecracker on their Sizzle');
+});
+
 it('what else a move did is a sentence in the log, and never "lights 4 → 5"', async () => {
   const game = (await loadGame('kindling'))!, cards = { ...board.cards, x: { name: 'Temper', kind: 'charm', art: '', text: '' } };
   const step = (kind: string, more: object) => ({ ...page.steps[0], n: 1, by: 'you', kind, label: kind, board: { ...board, cards }, ...more }) as unknown as Step;
