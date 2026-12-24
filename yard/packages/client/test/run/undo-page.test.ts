@@ -10,7 +10,9 @@ import { fxOf } from "../../src/encounter/fx/fx.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Snapshot } from "../../src/shared/app/store.ts";
 import { Store } from "../../src/shared/app/store.ts";
-import { memoryStore } from "../../src/shared/session/save.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { memoryStore, readSave } from "../../src/shared/session/save.ts";
 import { undoThere } from "../../src/shared/ui/Undo.tsx";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { rand } from "@yard/sim";
@@ -135,6 +137,28 @@ describe("UNDO between two cases", () => {
       expect(gone.store.undo()).toBe(difficulty === "regular");
       if (difficulty === "regular") expect(gone.now()).toEqual(gone.before);
     }
+  });
+
+  // A page opened again brings back on Hard what the save says goes back (undo-stops.soak.test.ts), and no more.
+  it("keeps what went back on a day with its own case until he has gone out to it, on Hard", () => {
+    const storage = memoryStore();
+    const { store, clock } = testStore(noir, storage);
+    store.load(new Session(noir, won(2, 11, "glass_plates", "hard"), { mode: "run", store: storage, profile: NEW_CLIENT_PROFILE }));
+    const saved = () => {
+      const l = readSave(storage, noir);
+      return l.kind === "ok" ? (l.envelope.back ?? 0) : null;
+    };
+    for (let n = 0; n < 9 && store.getSnapshot().dayCase === null; n++) {
+      clock.advance(1000);
+      const { legal } = store.getSnapshot().obs!;
+      expect(store.press((legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard") ?? legal[0]!).key)).toBeNull();
+      clock.advance(1000);
+    }
+    expect(store.getSnapshot().dayCase).not.toBeNull();
+    expect(saved()).toBe(store.currentSession()!.undoDepth());
+    expect(saved()).toBeGreaterThan(0);
+    store.toDayCase();
+    expect(saved()).toBe(0);
   });
 
   it("lists the way back on Regular: a line for each turn, case, reward and morning, and each leads there and forward again", () => {

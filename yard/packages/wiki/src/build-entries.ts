@@ -104,10 +104,12 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker, rowsOf
     const names = rows.flatMap((r) => r.with).map(called).sort((x, y) => y.length - x.length);
     return rows.some((r) => r.head === a) || (rows.length > 0 && /^(\s|,|and|or)*\.?$/.test(names.reduce((left, name) => left.replaceAll(name, ""), a)));
   };
-  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.filter((q) => !inRows(page as Address, q.a)).map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? moved.get(page as Address) ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
+  const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.filter((q) => !inRows(page as Address, q.a)).map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? moved.get(page as Address) ?? (page as Address), q: q.q, a: m.mark(q.a, undefined, undefined, [page as Address]), ...(q.also === undefined ? {} : { also: q.also }) })));
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
+  // An event has its entry already: a page a game has of it for its rules pages is not a second one here.
+  const events = new Set((own.events ?? []).map((v) => v.id));
   const pages = [
-    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(terms.pages ?? []).filter((p) => own.without?.[`u:${p.id}`] === undefined && !events.has(p.id) && !moved.has(`u:${p.id}`)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
     ...(own.pages ?? []).map((p) => ({ ...p, text: p.text.map((x) => m.mark(x, `u:${p.id}`, p.waits?.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
@@ -129,7 +131,7 @@ function signsOf({ own, wiki }: EntriesFrom, e: Pick<Entries, "fights" | "foes" 
     const line = [said?.line, w?.plain, all.size === 1 ? [...all][0] : undefined].find((x) => x !== undefined && x !== "");
     const name = said?.name ?? w?.name;
     return name === undefined || line === undefined ? [] : [{ sign, name, line, ...to(sign) }];
-  })];
+  })].map((s) => ((looks) => (looks === undefined ? s : { ...s, looks }))(own.signLooks?.[s.sign] ?? s.looks));
 }
 
 const stepsBy = (m: Marker, xs: readonly Step[]): Step[] => xs.map((s) => ({ ...s, text: m.mark(s.text, undefined, 1) }));
@@ -194,10 +196,10 @@ export function buildEntries(from: EntriesFrom): Entries {
   };
   const once = onceIn(from);
   /** What every entry may have beside its own: the words a player types for it, what it looks like, what tells it from its namesake. */
-  const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string }>(kind: AnyEntry["kind"], x: T): T => {
+  const known = <T extends { readonly id: string; readonly asks?: readonly string[]; readonly looks?: string; readonly sign?: string }>(kind: AnyEntry["kind"], x: T): T => {
     const to = `${kind}:${x.id}` as Address;
     const typed = [...new Set([...(x.asks ?? []), ...(terms.asks?.[to] ?? []), ...(told.asks[to] ?? []), ...(own.asks?.[to] ?? []), ...typedFor(to)])];
-    const [looks, beside] = [[own.looks?.[to] ?? x.looks, once[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
+    const [looks, beside] = [[own.looks?.[to] ?? x.looks, own.signLooks?.[x.sign ?? ""], once[to]].filter((s) => s !== undefined).join(", "), own.beside?.[to]];
     return { ...x, ...(beside === undefined ? {} : { beside }), ...(typed.length === 0 ? {} : { asks: typed }), ...(looks === "" ? {} : { looks }) };
   };
 

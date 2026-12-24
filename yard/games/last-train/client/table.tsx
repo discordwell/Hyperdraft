@@ -27,7 +27,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { hasOwnCar } from "./art.tsx";
-import { BET_SIGNS, TRAIT_SIGNS, foeSign, signNumber, traitNumber } from "./foe-signs.ts";
+import { BET_SIGNS, TRAIT_SIGNS, foeSign, signNumber, traitNumber, traitSign } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { trainLayout } from "./layout.tsx";
 import { carDrop, foeDrop, stageDrop } from "./held.ts";
@@ -35,7 +35,7 @@ import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, isHouse, isTakes, liftKey, moveOf, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, isHouse, isTakes, liftKey, moveOf, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -122,6 +122,20 @@ export function placeOf(e: Pick<EnemyView, "uid" | "enemy">, view: Pick<LtView, 
 export const flatcarsOf = (o: LtObs | null): number => o?.fight?.train.flatcars.length ?? 0;
 
 /**
+ * A card on the train, from the newest deck, else the page's. Regression (a film, 2026-12-24): a card made for the fight
+ * (a boxcar) is in no deck once the fight is over, and its small card stood empty through the fall of the boss.
+ */
+function deckCard(m: Pick<Model, "obs" | "shown">, uid: number): Observation["run"]["deck"][number] | undefined {
+  const of = (o: LtObs | null) => o?.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
+  return of(m.obs) ?? of(pageObs(m));
+}
+/** Its kind (shape.tsx `cardKind`), or null for one in neither. */
+const kindOn = (m: Pick<Model, "obs" | "shown">, uid: number | undefined): string | null => {
+  const c = uid === undefined ? undefined : deckCard(m, uid);
+  return c === undefined ? null : String(c.card);
+};
+
+/**
  * What the layout is made from on this page, or null off a fight. Until the replay has folded the fight in, the train
  * stands bare and no foe stands (the page draws its parts in their places; the stage stands nothing yet).
  */
@@ -129,11 +143,10 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   const o = pageObs(m);
   if (o === null || o.fight === null || encounterOf(o) === null) return null;
   const n = flatcarsOf(o);
-  const deckOf = m.obs ?? o;
   const cars: Record<string, string> = {};
   for (let f = 1; f <= n; f++) {
     const uid = m.view?.cars[String(f)];
-    const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
+    const kind = kindOn(m, uid);
     cars[String(f)] = kind === null ? ART.empty : ART.car(kind);
   }
   const all = standingFoes(m).map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy), place: placeOf(e, m.view) }));
@@ -152,14 +165,15 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   const coming = standing.length + fallen.length > 0 ? [] : (encounterOf(o)?.enemies ?? []).map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy), place: placeOf(e, m.view), gone: true as const }));
   const foes = fallen.length === 0 ? [...standing, ...coming] : [...standing, ...gone].sort((a, b) => seat(a.uid) - seat(b.uid));
   const laden = Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => {
-    const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
+    const kind = kindOn(m, uid);
     return kind !== null && !hasOwnCar(kind) && Number(f) <= n ? [Number(f)] : [];
   });
   // A carriage that burns up leaves its place as it was until the step has played: a train that drew in at each of eight
   // would have the rest, and the cards over them, on the move the whole time.
   const held = (m.shown?.fight?.train.flatcars ?? []).flatMap((f) => (f.alight !== null && cars[String(f.flatcar)] === ART.empty ? [f.flatcar] : []));
+  const runs = foes.flatMap((f) => (foeTable[f.kind]?.mech?.[TRAIN] as FoeData | undefined)?.beside ?? [])[0];
   const roof = Math.max(0, ...trainInFight(o, []).seated.flatMap(({ key, seat: at }) => (at === "back" ? [RIDER_TALL[key]] : [])));
-  return { flatcars: n, cars, foes, ...(roof === 0 ? {} : { roof }), ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }) };
+  return { flatcars: n, cars, foes, ...(roof === 0 ? {} : { roof }), ...(laden.length === 0 ? {} : { laden }), ...(held.length === 0 ? {} : { held }), ...(runs === undefined ? {} : { beside: Math.max(1, Math.min(n, m.view?.beside ?? runs.n)) }) };
 }
 
 /** The train's layout for the page's box, or null off a fight. */
@@ -268,7 +282,7 @@ function roleName(role: FoeRole, otherwise: string): string {
 }
 
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
-export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | null };
+export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | string | null; /** What that comes to as the lever stands, where it changes. */ readonly then?: number };
 export type Badge = { readonly signs: readonly BadgeSign[]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 /**
@@ -276,13 +290,18 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside"> | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`halfOf`).
   const { throws: _onItsBar, ...own } = data;
   const traits = traitsOf(own);
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...TRAIT_SIGNS[t], n: traitNumber(t, own) })), rules: up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k)) };
+  const then = own.beside === undefined || turn?.beside == null || turn.beside === own.beside.n ? {} : { then: turn.beside };
+  const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
+
+/** A foe's own things where the replay has got to: the places beside it change as the turn plays (shape.tsx `LtView.beside`). */
+export const foeNow = (data: FoeData | null | undefined, view: Pick<LtView, "beside"> | null): FoeData | null => (data == null ? null : data.beside === undefined || view?.beside == null ? data : { ...data, beside: { n: view.beside } });
 
 /** Whether a foe was thrown and is not down on the line yet: nobody stands there, and nothing can hit it. */
 export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean => view?.thrown?.up === true && view.thrown.foe === uid;
@@ -609,7 +628,7 @@ function meantIn(i: IntentView, enemy: string, town: number | null | undefined, 
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };
-      if (word?.ev === "copies") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
+      if (word?.ev === "copies" || word?.ev === "serve") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
       if (word?.ev === "bill") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, at: "each loaded carriage", say: only(tip).replace(NOW, ""), tone: "hurts" };
       const at = car !== undefined && isFoeCar(car) ? FOE_CAR[car] : glyph === "car-hit" ? FOE_CAR.rear : p.part === "status" && p.on === "enemies" ? "every foe" : undefined;
       const tone = glyph === "hit" || glyph === "car-hit" ? "hurts" : p.part === "status" || p.part === "block" ? "quiet" : undefined;
@@ -741,15 +760,6 @@ export type StaysFor = "counted" | "foe";
 /** What a flatcar holds as the page draws it: the card coupled there, and the card laid there (its lift while legal, and what it `stays` for where it has none). */
 export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: StaysFor | null }) | null };
 
-/** A card's name as the screen shows it, from the newest deck, else the page's. */
-function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
-  for (const o of [m.obs, pageObs(m)]) {
-    const c = o?.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
-    if (c !== undefined) return cardLabel(c);
-  }
-  return "a card";
-}
-
 /**
  * Every flatcar's cards as the page draws them: the card the presented view couples there (its line and whether it
  * sits out from the observation that holds it), and the card laid there (with its lift's key while legal).
@@ -758,11 +768,11 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const o = pageObs(m);
   const n = flatcarsOf(o);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
-  const deck = (m.obs ?? o)?.inner ?? null;
-  const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
+  const tierOf = (uid: number): number => deckCard(m, uid)?.tier ?? 0;
   const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
-    const kind = deck === null ? null : cardKind(deck, uid);
-    return { uid, kind, name: nameOf(m, uid), upgraded: tierOf(uid) > 0, paint: paintOf(kind) };
+    const c = deckCard(m, uid);
+    const kind = c === undefined ? null : String(c.card);
+    return { uid, kind, name: c === undefined ? "a card" : cardLabel(c), upgraded: tierOf(uid) > 0, paint: paintOf(kind) };
   };
   // The flatcars coupled once the whistle couples the laid cards: where a laid card's car is read (its line).
   const atWhistle = [...Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => (uid === undefined ? [] : [Number(f)])), ...(m.view?.lays ?? []).map((l) => l.flatcar)];

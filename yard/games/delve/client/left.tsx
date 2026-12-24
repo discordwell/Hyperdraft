@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { levelName, levels } from "../mechanics/course/words.ts";
+import { hitsSay } from "./face-words.ts";
 import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import type { Names, Sign } from "./signs.tsx";
@@ -35,13 +36,15 @@ export function handChips(left: LeftInHand, uid: number): readonly LeftChip[] {
     out.push({ glyph: "fires", mark: nth(k + 1), words: { title: "Activates from your hand", line: `After this Work it activates${times} from your hand, ${nth(k + 1)}, at ${levelName(fire.tier)}.` } });
   }
   if (stay !== undefined) out.push({ glyph: "kept", mark: stay.up === 0 ? "" : `+${stay.up}`, words: { title: "Stays in your hand", line: `After this Work it stays in your hand for next turn${stay.up === 0 ? "" : `, ${levels(stay.up)} higher for the rest of the fight`}.` } });
+  // It lies in the hand and has what is laid do more (Elbow Grease, 2026-12-24).
+  for (const w of left.works) if (w.uid === uid) out.push({ glyph: "hit", mark: hitsSay(w.hits), words: { title: "Works from your hand", line: `${w.name} digs, and still hits for ${hitsSay(w.hits)}.` } });
   if (left.gone.includes(uid)) out.push({ glyph: "exhausted", mark: "", words: { title: "Leaves the fight", line: "This Work takes it out of the fight." } });
   return out;
 }
 
-/** A card's place among those the row fires from the hand, from 0; null for one that does not fire. */
+/** A card's place among those the row fires from the hand, from 0, those that work from it as a laid card digs behind them; null for one that does neither. */
 export function orderIn(left: LeftInHand | null, uid: number): number | null {
-  const k = left?.fires.findIndex((f) => f.uid === uid) ?? -1;
+  const k = left === null ? -1 : [...left.fires, ...left.works].findIndex((f) => f.uid === uid);
   return k < 0 ? null : k;
 }
 

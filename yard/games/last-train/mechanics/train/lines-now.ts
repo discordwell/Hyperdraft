@@ -10,6 +10,7 @@ import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, redrawPiles, startC
 import type { TrainCtx, TrainState } from "../types.ts";
 import { at, carsNamed, flatActs } from "../types.ts";
 import { playCard } from "./acts.ts";
+import { besideAtEnd } from "./foe-words/beside.ts";
 import { actAhead } from "./forecast.ts";
 import { doesBothLines } from "./lays.ts";
 import type { Does } from "./plays-now.ts";
@@ -97,7 +98,8 @@ const answersLoss = (ctx: TrainCtx, cars: TrainState["cars"]): boolean => Object
  * Every Play line a carriage does, or would, before the player's next turn: of the cards laid, of each carriage her turn's
  * own end destroys, and of each one a foe is going for then. Regression (a stranger's look, 2026-12-24): only what a foe or a
  * fire would destroy was marked, and with Go Down Swinging laid to do both its lines the back carriage, which that
- * destroys, stood unmarked and whole.
+ * destroys, stood unmarked and whole. As the turn stands if she only ends it: the place a foe's train beside hers then drops
+ * back is one no line reaches it from.
  */
 function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   const es = state.screen.screen === "encounter" ? encSim({ game, state, log: createLog(false) }) : null;
@@ -105,6 +107,7 @@ function linesStanding(game: Game, state: GameState): readonly LineNow[] {
   if (es === null || s === null) return [];
   const laid = s.laid.filter((l) => l.lines !== undefined).flatMap((l) => {
     const ctx = copyOf(game, state)!;
+    besideAtEnd(ctx, "end");
     return linesIn(ctx, "laid", () => doesBothLines(ctx, l)).filter((x) => x.card === l.card);
   });
   const lying = Object.fromEntries(s.laid.map((l) => [at(l.flatcar), l.card]));

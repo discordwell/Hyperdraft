@@ -25,12 +25,15 @@ describe("UNDO while a replay plays", () => {
     const { store } = testStore({ speed: "normal" });
     store.newRun("regular", { seed: 1, mode: "fixture" });
     expect(live(undoTag(store)), "nothing to take back yet").toBe(false);
+    expect(undoTag(store), "a right click does nothing of its own yet").not.toContain("data-right-click");
     expect(store.press(play(store))).toBeNull();
     const before = store.getSnapshot().shell;
     expect(before.busy, "the play's replay plays").toBe(true);
     expect(before.replayKind).toBe("own");
     expect(before.undoDepth).toBe(1);
     expect(live(undoTag(store)), "UNDO is live while the play's replay plays").toBe(true);
+    // A right click opens the way back, so UNDO's words do not say that one keeps them open.
+    expect(undoTag(store)).toContain('data-right-click="taken"');
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(store.getSnapshot().shell.undoDepth, "taken back by one press").toBe(0);
     expect(store.getSnapshot().shell.busy).toBe(false);
@@ -83,5 +86,29 @@ describe("UNDO on Hard, on a page a step leaves", () => {
   it("comes with the next page, and at once on a page that stays", () => {
     expect(stands(true)).toEqual([false, false, true]);
     expect(stands(false)).toEqual([false, true, true]);
+  });
+});
+
+// Regression (2026-12-24, a game's lead): with all of a stop taken back on Hard the button went, and its list with it, the
+// one way a pointer or a finger has forward again.
+describe("UNDO on Hard, with everything taken back", () => {
+  it("stands and opens its list while something lies ahead, and goes once a step leads elsewhere", () => {
+    const { store } = testStore({ game: { ...tiny, engine: { ...tiny.engine, undoable: () => true } } });
+    store.newRun("hard", { seed: 1, mode: "fixture" });
+    const [first, other] = store.getSnapshot().legal.filter((l) => l.key.startsWith("play:"));
+    expect(store.press(first!.key)).toBeNull();
+    store.settleNow();
+    expect(store.send({ kind: "undo" })).toBeNull();
+    const { undoDepth, aheadDepth } = store.getSnapshot().shell;
+    expect([undoDepth, aheadDepth]).toEqual([0, 1]);
+    expect(undoStands(store.getSnapshot())).toBe(true);
+    expect(live(undoTag(store)), "a press on it opens the list").toBe(true);
+    expect(store.openWay(null)).toBe(true);
+    store.closeWay();
+    // Another card in its place: nothing lies ahead any more, and one step lies behind.
+    expect(store.press(other!.key)).toBeNull();
+    store.settleNow();
+    expect(store.getSnapshot().shell.aheadDepth).toBe(0);
+    expect(undoStands(store.getSnapshot())).toBe(true);
   });
 });

@@ -65,8 +65,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // Once a turn, when a follower finds no room on your floor, draw a card.
   "full-net": [
-    [{ floor: ["rockfish", "rockfish", "rockfish", "wreckfish", "wreckfish", "grouper"], hand: ["goatfish", "nip"], deck: ["scraps", "nip"] }, (w) => w.cast("goatfish"), { hand: ["nip", "scraps"] }],
-    [{ floor: six, hand: ["krill", "krill"], deck: ["nip", "scraps"] }, (w) => w.cast("krill").cast("krill"), { hand: ["nip"] }],
+    [{ floor: ["rockfish", "rockfish", "rockfish", "wreckfish", "wreckfish", "grouper"], hand: ["goatfish", "nip"], deck: ["scraps", "nip"] }, (w) => w.cast("goatfish", { on: "rockfish" }), { hand: ["nip", "scraps"] }],
+    [{ floor: six, hand: ["krill", "krill"], deck: ["nip", "scraps"] }, (w) => w.cast("krill", { on: "moray" }).cast("krill", { on: "krill" }), { hand: ["nip"] }],
   ],
   // Your biggest follower has Shoal. Shoal gives +2 for each other striker, not +1.
   "lantern-shard": [
@@ -309,6 +309,10 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // As your turn ends, the most expensive card still in your hand costs 2 less for the rest of the fight. (Bosun costs 2, a Vampire Squid 3.)
   "long-whisker": [[{ hand: ["nip", "grouper"] }, (w) => w.end().cast("grouper"), { paid: 2 - 2 }], [{ hand: ["vampire-squid", "rockfish"] }, (w) => w.end().cast("vampire-squid"), { paid: 3 - 2 }]],
   // The first turn you start with the hunter at half its health or less, draw 3 more cards. They cost nothing.
+  // If a follower of yours sank last turn, all of yours have +1 power this turn. (The hunter of the water strikes for 4.)
+  "blue-string": [[{ floor: ["goatfish", "rockfish", "rockfish"] }, (w) => w.end([["goatfish", "g>h"]]), { floor: ["rockfish 3/2", "rockfish 3/2"] }]],
+  // If you have four or more followers as your turn starts, draw a card.
+  "pink-sail": [[{ floor: ["rockfish", "rockfish", "rockfish", "rockfish"], deck: Array(12).fill("nip") as string[] }, (w) => w.end(), { hand: Array(3).fill("nip") as string[] }]],
   "stolen-catch": [[{ health: 4, floor: ["rockfish"], deck: Array(8).fill("grouper") as string[] }, (w) => w.end([["rockfish", "s"]]).cast("grouper"), { paid: 0, hand: Array(4).fill("grouper") as string[] }]],
   // Each turn, the first kin you Dazzle joins you, and the first time you Dazzle the hunter a fry joins.
   "scrap-of-glims-light": [
@@ -324,6 +328,26 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // Your biggest follower to wait each turn strikes twice the next.
   "rolled-up-arm": [[{ floor: ["grouper", "wreckfish"] }, (w) => w.end().end([["grouper", "s"], ["wreckfish", "s"]]), { dealt: 2 + 4 + 4 }]],
+  // It holds up to two mana you leave unspent, for your next turn.
+  "black-eyelid": [[1, 1], [2, 2], [5, 2]].map(([left, held]) => [{}, (w) => { w.s.mana = { glow: 0, drift: left!, heat: 0, any: 0 }; w.take({ t: "endTurn", payload: "" }); }, { also: (w) => expect(w.s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: held }) }] as const),
+  // Each turn your first Glow card, your first Drift card and your first Heat card cost 1 less. (A Moray is Glow and costs 3, a Bosun Drift and 2, a Glass Shrimp both and 2; a Nip has no colour.)
+  "lemon-lamp": [
+    [{ hand: ["nip", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("grouper"), { paid: 1 + 1 }],
+    [{ hand: ["nip", "moray", "moray", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("moray").cast("moray").cast("grouper"), { paid: 1 + 2 + 3 + 1 }],
+    [{ hand: ["glass-shrimp", "moray", "grouper"] }, (w) => w.cast("glass-shrimp").cast("moray").cast("grouper"), { paid: 0 + 3 + 2 }],
+    // A source is no card of its colour, and the next turn has its own first ones.
+    [{ hand: ["source-glow", "moray", "moray"] }, (w) => w.cast("source-glow").cast("moray"), { paid: 2 - 1 }],
+    [{ hand: ["moray", "moray"] }, (w) => w.cast("moray").end().cast("moray"), { paid: 2 }],
+  ],
+  // The first turn you start with the hunter at half its health or less, a copy of your biggest follower joins. (It has 8 here, and then none again.)
+  "torn-ring": [
+    [{ health: 8, floor: ["rockfish^2", "goatfish"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 4/4", "goatfish 1/2", "rockfish 4/4"] }],
+    [{ health: 9, floor: ["rockfish^2"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 4/4"] }],
+    [{ health: 60, floor: ["rockfish^18"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 20/20"] }],
+    [{ health: 60, floor: ["rockfish^18"] }, (w) => w.end([["rockfish", "s"]]).end([["rockfish", "s"]]).end(), { floor: ["rockfish 20/20", "rockfish 20/20"] }],
+  ],
+  // If the hunter lost 20 health or more last turn, gain 2 mana of any colour and draw a card.
+  "stray-spark": [[20, 2, 3], [19, 0, 2]].map(([power, mana, hand]) => [{ floor: [`rockfish^${power! - 2}`], deck: Array(12).fill("nip") as string[] }, (w) => { const f = w.follower("rockfish").id; w.take({ t: "endTurn", payload: `${f}:s` }); }, { also: (w) => expect([w.s.mana.any, w.hand.length]).toEqual([mana, hand]) }] as const),
   // The first of your followers to sink each turn does again what it did as it joined. (Let Go drops 3 for each; a Wreckfish 2 as it joins.)
   "yellow-bell": [
     [{ floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { food: 3 + 2 }],
@@ -352,8 +376,8 @@ it("Jawbone gives no Gulp to a ghost, which eats nothing", () => {
   expect(fallView(w.es, w.s).followers.map((f) => [f.name, f.gulp])).toEqual([["Ghost", 0], ["Krill", 0]]);
 });
 
-// Regression (one of four players at a whole run, 2026-12-23): nothing told a Bill Chip already used from one still to come.
-it("the Manganese Heart's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
+// Regression (one of four players at a whole run, 2026-12-23): nothing told a Sword Tip already used from one still to come.
+it("the Manganese Nodule's source is any of her deck's, gives its mana on turn 1, and takes nothing from the hand or from what she may lay", () => {
   const laid = new Set<string>();
   for (let n = 1; n <= 12; n++) {
     const state = fightStart(game, { fight: "a1-mackerel", seed: n, deck: { cards: STARTER_CARDS, keepsakes: ["manganese-heart"], act: 1 } });
@@ -377,10 +401,10 @@ describe("a keepsake that does nothing more this turn is seen as spent", () => {
     expect(spent(w.cast("sinking", { name: ["krill"] }))).toEqual(["Music Box", "Ship's Bell", "Rusty Bell", "Torn Sail"]);
     expect(spent(w.end([["pup", "s"]]))).toEqual(["Ship's Bell"]);
   });
-  it("the Bill Chip too, once a strike has landed in her own turn", () => {
+  it("the Sword Tip too, once a strike has landed in her own turn", () => {
     const w = new Water({ floor: ["pup^3"], hand: ["punch"], keepsakes: ["bill-chip"] });
     expect(spent(w)).toEqual([]);
-    expect(spent(w.cast("punch", { name: ["pup"] }))).toEqual(["Bill Chip"]);
+    expect(spent(w.cast("punch", { name: ["pup"] }))).toEqual(["Sword Tip"]);
   });
 });
 

@@ -37,6 +37,8 @@ export type Carry = {
   readonly dy: number;
   /** Radians it turns about its feet, clockwise. */
   readonly turn: number;
+  /** How high its drawing is, about its feet: 1 as drawn, less than 0 on its head, as of one that rolls over. Absent: 1. Its shadow stays as it is. */
+  readonly tall?: number;
   /** Whether it breathes as the shell's figures do: false for an engine or a car. */
   readonly breathes: boolean;
   /** Its value, 1 as drawn. */
@@ -57,13 +59,21 @@ export type Camera = { readonly x: number; readonly y: number; readonly zoom: nu
 /** The part of the stage drawn, in stage px: the scene's rect and what it bleeds past its sides. */
 export type SceneryView = { readonly left: number; readonly right: number; readonly height: number };
 
+/** When a scene is placed: before the stage's first frame too, and long after its last one, where the page hid it since. */
+export type SceneryNow = {
+  /** The stage's time, as a frame's `t`. */
+  readonly t: number;
+  /** Whether the stage moves, as a frame says it. */
+  readonly moving: boolean;
+};
+
 export type Scenery = {
   /** Drawn behind the figures and their shadows, in the backdrop's place, in stage px. */
   readonly back: Container;
   /** Drawn over the figures, under the hand's shade. */
   readonly front: Container;
   /** The scene now standing, on each render of the page and each new size. Returns the pictures it starts loading. */
-  place(scene: StageScene, view: SceneryView): readonly Promise<unknown>[];
+  place(scene: StageScene, view: SceneryView, now: SceneryNow): readonly Promise<unknown>[];
   /** Whether it draws the place itself now, so the backdrop can go. */
   covers(): boolean;
   /** A beat of the replay: when it starts and how long it lasts, in stage time. Every beat, the game's own among them. */

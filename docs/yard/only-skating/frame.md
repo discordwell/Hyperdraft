@@ -42,7 +42,7 @@ number to watch: those four stand together at the top right (The corner, below).
 
 **In a fight** (the owner's drawn page of 24 December 2026; heights on a page 934 high, `LINES` in `client/table.tsx`):
 
-- Iron, y 500 to 554: the nuts at x 367 and nothing else of what the run owns. From the right end inwards her parts, 42 round, then what the crowd
+- Iron, y 500 to 554: the coins at x 367 and nothing else of what the run owns. From the right end inwards her parts, 42 round, then what the crowd
   wants, what her board does and the gods' signs, each a sign and a number in bone on ink, the gods' in violet (`client/marks.tsx`).
 - Stone, y 554 to 690. Everything on it stands on one line at y 640. **The left part is hers**: health, its plasters up to x 286, Block, and her line from
   x 352 on. The marks on her stand under her health.
@@ -81,7 +81,7 @@ then, by its god's mark.
 her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
 is as it was. A fight's kerb is higher up, so there the map brings the length of stone it ends on.
 
-**Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): nuts, board,
+**Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): coins, board,
 the radio; the map and the wiki are paper, drawn (`client/corner.tsx`). The two piles by her energy are stacks of
 her cards, the count on the top one's strip (`client/pile.tsx`). They open as the deck does, by a press or by A and S, all three in the list
 the upgrades are read in (`client/card-drawers.tsx`); the one she draws from lies by kind and name there, for nobody knows its order. Whatever stands for a rule, with a number beside it, is a sign: one flat cut shape,
@@ -185,11 +185,14 @@ page's foot, and the tail at the right, which is RIDE ON.
 **The law.** A player can add up both ways to end a turn with what stands on the page.
 
 - **LAND** is the blows of those left standing, plus the price in the place's sign and on that strip, less her Block.
+  While she points at him, what the landing does to him lies faintly on him, where the blow's own number stands a moment later and as large (`WillHit`): LAND's number is what she loses.
 - **RIDE ON** is the blows over the foes, each with what the ride sign beside it makes of it, plus the parts on the tail, less her Block.
 
 `client/bill.ts` reads the bill of each end off the end itself, played out. `client/costs.ts` says which number stands where.
-`client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` says under RIDE ON
-what it is made of: one line for each sign on it, with the same number. `client/test/bill.test.tsx` plays many random turns of every fight, adds up both, and reads those words against the signs.
+`client/cost.tsx` draws them (`Splash`, `Price`, `Deed`, `Strip`). `client/bill-words.ts` has the words. **LAND and RIDE ON have two sentences under the pointer:**
+what it does to them, and what it costs her now. The splash on them says in one sentence what its number is made of, and each sign beside it says its own part
+(`client/told.tsx`). What else a landing sets off is said by the sign it is about: the place's, the total's, a debt's.
+`client/test/bill.test.tsx` plays many random turns of every fight, adds up the page and the splash's words, and holds the two sentences to 190 letters.
 
 | What costs or gives | Where it stands | How |
 | --- | --- | --- |
@@ -252,12 +255,12 @@ The starting numbers are Slay the Spire's by intent ("for now", `content/index.t
 | Today | Then | When | Why |
 | --- | --- | --- | --- |
 | Heart, 70/70 | A plaster, 64, and seven plasters of ten beside it | today | The most is seen, not written: "70" is gone from the screen. The heart is HOLD FAST's. |
-| Coin | Nuts | today | Its sign has been a hex nut all along. "Bolts" is taken: it is a part. |
+| Coin | Coin | today | The word stays, and its sign is two round coins, one behind the other. As brass nuts everybody read gears. |
 | Brace | Board Up | today | Its picture shows just that: she crouches behind her board and the shots fly off it. |
-| 99 coin | 96 nuts | after Hard is set | A board takes a set of eight. |
+| 99 coin | 96 coin | after Hard is set | A board takes a set of eight. |
 | 75 to take a card out, 25 more each time | 72, and 24 more | after Hard is set | Three sets are the step. The burning barrel stays. |
 | Cards 50, 75, 150; parts 200, 300, 400 | 48, 72, 144; 192, 288, 384 | after Hard is set | The same scale. |
-| Fights 10 to 20, 25 to 35, 95 to 105 | 10 to 19, 24 to 34, 91 to 101 | after Hard is set | The same scale, to the nearest nut. |
+| Fights 10 to 20, 25 to 35, 95 to 105 | 10 to 19, 24 to 34, 91 to 101 | after Hard is set | The same scale, to the nearest coin. |
 
 **Why the scale leaves the balance alone.** Every price is a multiple of 25, and 25 becomes 24. So every price keeps its exact
 proportion to every other. Only what is not a multiple of 25 is rounded: she starts with 96 where 95.04 would be exact, and a fight
@@ -317,7 +320,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   keep their count in violet beside it: the cracks alone do not say how many. On a phone and
   on a page under 1300 px wide the act is left out, since the map says it; there her parts lie over each other, and from where they could not be told
   apart their number stands in their place.
-- **The nuts** are a sign alone: the word stays coin until he has heard it (step 7).
+- **The coins** are a sign alone, brass, her board struck on them: the same two wherever coin stands with a number.
 - **Step 2 is built** (2026-12-23): the kerb in the fight. The stage starts at the page's top and keeps its height; the strip, the plates and the line's
   own row are gone. `client/kerb-fight.tsx` (`FightKerb`: the iron, her half, `StonePlate` for each foe), `client/table.tsx` (`KERB`, `THEIRS`, `layoutOf`)
   and `client/phone/table.ts` (`KERB`, `phoneKerb`, `foesPart`) say where everything lies.
@@ -331,7 +334,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   - A trick's points are gold, on the card, on its sticker and in the sum, as the multiplier that takes them is; a plain card's are bone and stand after it,
     since they are added when the rest is multiplied.
   - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
-    her plasters, the marks on her over the iron. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
+    her plasters, the marks on her over the iron. A foe's marks stand over the iron before his feet, where nobody else stands: over his shins they hid his legs. What a debt asks stands on his Bailiff, or just over the iron while he is not there.
   - By the last boss the place's words hang beside him: over him they hid what he is about to do.
   - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
   - A trick a foe has roped off has its picture out in the hand, with the
@@ -380,7 +383,7 @@ Four materials, each with one meaning: stone is hers and the page's, grip is the
 - **A slip of paper says what a thing is** (`client/slip.tsx`): its name in bone on a band of ink, its words in ink under it. It lies under a part on its bolt
   (`client/bolted.tsx`: Wheels's first three, a hard fight's, a boss's), and beside one at the cart.
 - **The shop** (`client/cart.tsx`) is seven columns from the page's edge: parts two columns each and the card taken out, then two shelves of five cards, and Wheels whole beside them. A price is
-  painted nuts under its thing (`Nuts` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed. On a phone the cards a
+  painted coins under its thing (`Coins` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed. On a phone the cards a
   fight could offer come first, whole, and the parts last.
 - **The dark gods' offers** (`client/offer.tsx`) are slips of ink with a violet rim, read in three steps: what she gets, who comes for it, what pays him off.
 - **A picture of the story is a page** (`client/story-page.tsx`): it goes down to the kerb, what is said lies over its foot on slips of paper, and CONTINUE is
@@ -435,7 +438,6 @@ street, nose to tail. It came by itself to the tail as the way on, to the radio 
 
 - **A board as the deck's sign.** Whoever comes from other card games looks for a stack of cards. Three of her own cards lie on it for
   that reason. If he does not find it at once, the stack comes back.
-- **"Nuts"** is a joke in every sentence that pays with it. His ear decides. If not, coin stays, with the nut as its sign.
 - **Cream under the words** makes the hand the brightest thing on a dark page. If it outshines the stage, the cream goes two steps darker, not back to slate.
 - **The phone's fight is full.** The same fresh eyes said of the first drawing that not everything on it can be read. The counts are fewer and larger since.
   What stays small there is the place's rule (13 px).

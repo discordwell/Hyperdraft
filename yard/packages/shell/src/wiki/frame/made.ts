@@ -1,8 +1,8 @@
 // A game's wiki file made ready to be drawn (packages/wiki/src/entries.ts): each entry by its address and by its path, and
 // what of it goes together. Made once a file.
 
-import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
-import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, SignEntry, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
+import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf } from "../../../../wiki/src/entries.ts";
 import type { Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
@@ -22,6 +22,8 @@ export type Wiki = {
   readonly asks: ReadonlyMap<string, Ask>;
   /** The hints, each by its place on their page. */
   readonly hints: ReadonlyMap<string, HintAt>;
+  /** The signs that have no word, each by its place among them. */
+  readonly signs: ReadonlyMap<string, SignEntry>;
   /** The sections this game has something in, in the order of the shelf. */
   readonly sections: readonly SectionId[];
   /** Made as the first letter is typed. */
@@ -59,6 +61,7 @@ export function madeOf(e: Entries): Wiki {
     asksOn,
     asks: new Map(e.asks.map((a) => [a.id, a])),
     hints: new Map(hintsOf(e).map((h) => [h.to, h])),
+    signs: new Map(signsOf(e).map((s) => [s.to, s.of])),
     sections: SECTIONS.filter((s) => has[s]),
     index: () => (index ??= indexOf(e)),
     speaking: (word) => speaks.get(word) ?? { cards: [], relics: [] },
@@ -264,7 +267,7 @@ export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): Readonl
   const WAYS: readonly ((xs: readonly AnyEntry[]) => readonly (string | null)[])[] = [
     (xs) => xs.map((x) => (x.kind === "e" || x.kind === "v") && x.it.act !== undefined ? `Act ${x.it.act}` : null),
     (xs) => xs.map((x) => x.it.beside ?? null),
-    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} health`)),
+    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} ${healthWord(w)}`)),
     (xs) => firstWordOf(xs.map(lineOf)),
   ];
   const tell = (xs: readonly AnyEntry[], way: number): void => {

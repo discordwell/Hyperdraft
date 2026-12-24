@@ -46,12 +46,26 @@ const REELS_MS = 240;
 const HANGS = 0.5;
 const HUNG = 0.62;
 
+/** One the crane lets go of falls so fast, px at scale 1 a ms²; it jumps once, so high and so far along in so long, and how it is turned as it lands and as it lies. */
+const GRAVITY = 0.0016;
+const JUMPS = { ms: 190, high: 11, along: 16, lands: 0.2, lies: 0.07 } as const;
+
 /** Where what a hook holds hangs from, by the picture shown: shares of the whole picture's width and height. */
 const HOOKS: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
   "enemy/hook_car": { idle: [0.259, 0.771], attack: [0.173, 0.82], hit: [0.605, 0.262] },
   "enemy/her_hook": { idle: [0.265, 0.64], attack: [0.05, 0.71], contact: [0.05, 0.71], hit: [0.1, 0.6] },
 };
 export const holdsOn = (art: string): boolean => HOOKS[art] !== undefined;
+
+/** A hook as it is drawn: where, how many stage px one of its drawing's is, and how wide that is. */
+type Hook = Point & { readonly unit: number; readonly w: number };
+/** Where the middle of the `i`th carriage on a hook is, by its painted part, how it is turned, and the size it is drawn at. */
+function hangs(p: Outline["art"], hook: Hook, i: number): Point & { readonly turn: number; readonly size: number } {
+  const size = (((HANGS - 0.06 * i) * hook.w) / (p.right - p.left)) * hook.unit;
+  const turn = HUNG + 0.1 * i;
+  const [mx, my] = [0.34 * (p.right - p.left) * size, -0.12 * (p.bottom - p.top) * size];
+  return { x: hook.x + mx * Math.cos(turn) - my * Math.sin(turn), y: hook.y + mx * Math.sin(turn) + my * Math.cos(turn), turn, size };
+}
 
 /** `lay` says no once it is off the page. */
 type Copy = { readonly s: Sprite; readonly from: number; readonly to: number; readonly lay: (s: Sprite, t: number) => boolean | void };
@@ -68,8 +82,8 @@ export class Lost {
   private readonly rail = new Graphics();
   private readonly beyond = new Marks();
   private readonly cuts = new Map<Outline, Broken | null>();
-  /** Where each crane's hook is drawn this frame, and how many stage px one of its drawing's is. */
-  private readonly hooks = new Map<FigureId, Point & { readonly unit: number; readonly w: number }>();
+  /** Where each crane's hook is drawn this frame. */
+  private readonly hooks = new Map<FigureId, Hook>();
   private readonly outlines: Outlines;
   private readonly marks: Marks;
   private copies: Copy[] = [];
@@ -231,12 +245,8 @@ export class Lost {
       const v = over(now, off, there - off);
       if (v <= 0 || hook === undefined || o === null) return { x, y, turn, big: 1 };
       const { art: p } = o;
-      const goes = v * v * (3 - 2 * v), i = had.length;
-      const big = (((HANGS - 0.06 * i) * hook.w) / (p.right - p.left)) * hook.unit;
-      const [mx, my] = [0.34 * (p.right - p.left) * big, -0.12 * (p.bottom - p.top) * big];
-      const hung = HUNG + 0.1 * i;
-      const end = { x: hook.x + mx * Math.cos(hung) - my * Math.sin(hung), y: hook.y + mx * Math.sin(hung) + my * Math.cos(hung) };
-      return { x: x + (end.x - x) * goes, y: y + (end.y - y) * goes - 60 * k * goes * (1 - goes), turn: turn + (hung - turn) * goes, big: 1 + (big / (at.h / (p.bottom - p.top)) - 1) * goes };
+      const goes = v * v * (3 - 2 * v), end = hangs(p, hook, had.length);
+      return { x: x + (end.x - x) * goes, y: y + (end.y - y) * goes - 60 * k * goes * (1 - goes), turn: turn + (end.turn - turn) * goes, big: 1 + (end.size / (at.h / (p.bottom - p.top)) - 1) * goes };
     };
     if (!bare(at.art) && o !== null) {
       const own = at.h / (o.art.bottom - o.art.top);
@@ -255,6 +265,35 @@ export class Lost {
       off,
       there,
     };
+  }
+
+  /**
+   * `crane` goes over at `t`, and what it holds comes off its hook: each carriage strikes the ground, jumps once and lies
+   * there, and the land takes it off the page's right end with the wreck. `way`: how far the land has gone by there, px on the stage.
+   * Regression (a film, 2026-12-24): it was gone in one frame as the crane went.
+   */
+  lets(crane: FigureId, t: number, ground: number, right: number, way: () => number, k: number): void {
+    // Where it hangs now: struck, the crane is drawn with its hook flung up, and the frame after that it is in pieces.
+    const hook = this.hooks.get(crane);
+    if (hook === undefined) return;
+    (this.held.get(crane)?.arts ?? []).forEach((art, i) => {
+      const o = this.outlines.of(art);
+      if (o === null) return;
+      const { art: p } = o;
+      const { x, y, size, turn } = hangs(p, hook, i);
+      const half = (size * (p.bottom - p.top)) / 2;
+      const down = Math.max(0, ground - half - y);
+      const falls = Math.sqrt(down / (GRAVITY * k));
+      let went: number | null = null;
+      this.fly(p.texture, size, this.front, t, Number.POSITIVE_INFINITY, (s, now) => {
+        const [u, jumps] = [now - t, over(now, t + falls, JUMPS.ms)];
+        if (jumps > 0) went ??= way();
+        const gone = went === null ? 0 : way() - went;
+        s.position.set(x + gone + JUMPS.along * k * out(jumps), jumps === 0 ? y + GRAVITY * k * u * u : y + down - 4 * JUMPS.high * k * jumps * (1 - jumps));
+        s.rotation = jumps === 0 ? turn + (JUMPS.lands - turn) * over(now, t, falls) : JUMPS.lands + (JUMPS.lies - JUMPS.lands) * jumps;
+        return x + gone < right + 4 * half;
+      }).anchor.set((p.left + p.right) / 2 / p.texture.width, (p.top + p.bottom) / 2 / p.texture.height);
+    });
   }
 
   /** What each hook holds, as the fight has it now; what a replay has just hung there stays until the fight says it too. */

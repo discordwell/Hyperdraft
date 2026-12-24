@@ -1,4 +1,5 @@
 import { animal, arm, at, band, beams, blob, burst, coat, eye, fireLight, food, freckles, glow, inked, line, oval, p, path, ring, scene, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
+import { COATS, CUTTLE } from '../cuttle.ts'
 import { both, lidded, trunk } from './kit.ts'
 
 /** What the squids' arms are painted with: their back, the light along it, the shade, the cups. */
@@ -12,6 +13,13 @@ const kin = (stare: string) => [-34,-12,12,34].map((v,i) => arm([[96,v*.6],[140,
   shape('M-210 0L-146 -66L-96 -40Q0 -62 84 -40L84 40Q0 62 -96 40L-146 66Z',coat('#ede4e9','#c7b5cf'),12) + stroke('M-60 -6h0M-34 -6h0M-8 -6h0','#996b89',16) + stare
 /** The eye of somebody who sees nothing but rings. */
 const dazed = oval(60,0,54,54,line()) + oval(60,0,43,43,p.foam) + stroke('M60 0q12 -14 18 4t-34 8t6 -36t38 24t-32 30',p.pupil,8)
+
+/** The cuttlefish of her arms (../cuttle.ts), upright, 200 high about 0,0, in one of its coats. */
+const cuttle = (skin: string, stripe: string) => {
+  const arms = CUTTLE.arms.join('')
+  return stroke(arms,line(),21) + stroke(arms,skin,12) + shape(CUTTLE.fin,p.foam,7) + shape(CUTTLE.body,skin,6) + CUTTLE.stripes.map((d) => stroke(d,stripe,13)).join('') +
+    shape(CUTTLE.head,skin,7) + CUTTLE.eyes.map((x) => oval(x,45,17,17,line()) + oval(x,45,13,13,p.foam) + at(x,45,stroke(CUTTLE.pupil,p.pupil,6))).join('')
+}
 
 /** Shapes grown together: one outline round them all and none between them. */
 const whole = (...parts: readonly (readonly [d: string, fill: string])[]) => path(parts.map(([d]) => d).join(''),line(),line(),26) + parts.map(([d,fill]) => path(d,fill)).join('')
@@ -84,6 +92,37 @@ export const shots: Scenes = {
     path(ring(640,160,62)+ring(700,420,38),'none','#c3ccd2',15) + stroke('M-20 210Q140 180 280 220M-20 320Q100 290 220 330M-20 490Q90 470 210 500M326 520Q440 552 550 514M350 566Q440 584 530 560','#5a6672',20) + eye(434,428,66,[.06,0],p.foam) +
     at(1056,300,([[-210,-150],[-262,30],[-200,210],[-50,276],[130,262],[240,120],[262,-60],[204,-186]] as const).map(([x,y],i) => arm([[0,20],[x*.45,y*.4+10],[x*.8,y*.86],[x,y*1.02]],36,13,0,i%2 ? pearl : opal)).join('') + shape('M-76 40C-96 -60 -66 -140 -34 -180L-120 -240L0 -320L120 -240L34 -180C66 -140 96 -60 76 40Q0 96 -76 40Z',coat('#ede4e9','#c7b5cf')) + eye(-50,20,44,[0,0],p.foam) + eye(54,14,52,[0,0],p.foam),12,.62) + '</g>' +
     stroke('M1370 60Q1440 380 1350 700M1460 160Q1500 400 1440 620',p.foam,20,.85),p.foam),
+
+  // Its call goes out in rings, and the rings meet nobody.
+  // Four arms up for four cards, and one animal in all of them.
+  cuttlefish: () => scene(['#7a5bb0','#4a3480','#1c1440'],glow(800,330,1000,560,'#d9c4ff',.55) + beams(700,1100,5) +
+    ([[250,COATS.glow,-9,[[640,900],[470,760],[330,690],[250,620],[190,560]]],[620,COATS.drift,-3,[[740,900],[690,780],[650,700],[620,640],[570,580]]],
+      [985,COATS.heat,4,[[860,900],[910,780],[950,700],[985,640],[1035,580]]],[1355,COATS.plain,10,[[960,900],[1130,760],[1270,690],[1355,620],[1415,560]]]] as const).map(([x,coat,turn,way]) =>
+      at(x,370,path('M-136 -262h272q18 0 18 18v488q0 18 -18 18h-272q-18 0 -18 -18v-488q0 -18 18 -18Z',p.foam,line(),14) + path('M-124 -248h248q6 0 6 6v484q0 6 -6 6h-248q-6 0 -6 -6v-484q0 -6 6 -6Z','#2b1a4a') + `<g transform="scale(2.2)">${cuttle(coat[0],coat[1])}</g>`,turn) +
+      arm(way,58,26,x < 800 ? 1 : -1)).join(''),'#d9c4ff'),
+
+  loneliest_whale: () => {
+    const hide = coat('#5f86b4','#dfeaf2'), rings = [150,270,410,570,750].map((r,i) => path(ring(930,392,Math.round(r*1.34),r),'none','#bfe6ff',22-i*3).replace('/>',` opacity="${[.95,.72,.5,.32,.18][i]}"/>`)).join('')
+    return scene(['#2f66ae','#173f7c','#0a1c48'],glow(930,392,620,420,'#8fd0ff',.7) + beams(760,300,2) + rings +
+      at(760,400,shape('M-196 6Q-250 -66 -330 -76Q-306 -20 -262 6Q-314 30 -330 86Q-250 78 -190 30Z',coat('#466a96'),11) + shape('M-216 8C-140 -30 -80 -92 50 -96C150 -98 224 -40 262 6C230 84 150 118 40 112C-60 106 -140 50 -216 24Z',hide,12) +
+        path('M262 8C214 34 120 34 40 26C-10 66 0 96 40 112C150 118 230 84 262 8Z','#e9f2f6',line(),9) + stroke('M224 44Q130 62 40 50M204 66Q120 84 40 72M170 88Q110 100 44 92','#8fa9c4',8) + shape('M30 74Q-20 100 -40 176Q30 166 76 100Z',coat('#466a96'),10) + shape('M-96 -50Q-120 -92 -152 -94Q-142 -56 -146 -24Z',coat('#466a96'),9) +
+        eye(118,2,20,[.1,-.2]) + freckles([[-40,-40],[20,-64],[70,-40],[-90,-10],[0,-16]],12,'#a9c4de',.8),-9,1) +
+      ([[120,120,9],[300,650,12],[1500,90,10],[1420,690,12],[60,470,8],[1180,60,7]] as const).map(([x,y,r]) => oval(x,y,r,r,'#bfe6ff',.55)).join(''),'#bfe6ff')
+  },
+
+  // Seen from the sand. She spreads her wings over the whole gang, and the light of the small fish on her back falls on everyone.
+  manta: () => {
+    const belly = coat('#f4f8f4','#a9c0cc'), back = coat('#2f5e8c','#1c3a5e'), light = '#d9fb7c'
+    const falls = ([[250,612,150],[600,668,150],[990,664,150],[1342,622,160]] as const).map(([x,y,w]) => path(`M${700+(x-800)*.4} 60L${x-w} ${y}Q${x} ${y+130} ${x+w} ${y}L${900+(x-800)*.4} 60Z`,light).replace('/>',' opacity=".3"/>') + glow(x,y,w*1.7,170,light,.95)).join('')
+    return scene(['#d6f3ea','#3c86ac','#12365a'],glow(800,60,900,330,'#f2ffd0',.95) + beams(800,900,5) +
+      at(560,86,animal('anglers_mate','blue',0,10,170,-8)) + animal('pilotfish','blue',800,94,210,-6) + animal('remora','blue',1040,104,230,8,true) + falls +
+      shape('M800 150C900 120 960 150 1030 190C1210 180 1400 230 1580 420C1420 380 1290 384 1180 420C1080 452 960 470 800 470S520 452 420 420C310 384 180 380 20 420C200 230 390 180 570 190C640 150 700 120 800 150Z',back) +
+      path('M800 200C900 190 1000 220 1080 236C1220 236 1370 280 1490 366C1370 344 1250 356 1150 394C1050 430 950 446 800 446S550 430 450 394C350 356 230 344 110 366C230 280 380 236 520 236C600 220 700 190 800 200Z',belly) +
+      shape('M690 176C700 236 740 262 800 262S900 236 910 176Q800 128 690 176Z','#4a2038',11) + shape('M700 190C672 236 676 290 700 316Q724 284 722 230Z',back,11) + shape('M900 190C928 236 924 290 900 316Q876 284 878 230Z',back,11) +
+      stroke('M716 300Q748 312 780 306M712 330Q746 342 780 336M718 360Q748 370 780 364M884 300Q852 312 820 306M888 330Q854 342 820 336M882 360Q852 370 820 364','#7d97a8',11) + eye(664,206,34,[0,.4],'#e8d48a') + eye(936,206,34,[0,.4],'#e8d48a') +
+      stroke('M800 470Q812 560 786 640',line(),20) + stroke('M800 470Q812 560 786 640','#1c3a5e',9) +
+      animal('goatfish','blue',250,612,270,-10) + animal('rockfish','blue',600,676,270,-8) + animal('fry','blue',800,744,130,-12) + animal('king_crab','blue',990,690,250,0) + animal('moray','blue',1342,630,330,-6,true),light)
+  },
 
   // Down it goes in one long bow, and what swam behind it goes round, out and in again.
   beaked_whale: () => {

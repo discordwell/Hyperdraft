@@ -15,8 +15,11 @@ import { find, indexOf, shownOf } from "../../src/find.ts";
 import { straysOf } from "../../src/made/strays.ts";
 import { playFight } from "../../src/made/turns.ts";
 
-/** The page fetches the file as the wiki is opened; packed as the site sends it (packages/shell/node/weigh.ts). */
-const MOST_PACKED = 96 * 1024;
+/**
+ * The page fetches the file once, behind the title (packages/shell/src/wiki/entries.ts); packed as the site sends it
+ * (packages/shell/node/weigh.ts). Harrow's is the largest: 148 fights and 194 answered questions in 102 KB.
+ */
+const MOST_PACKED = 128 * 1024;
 
 const nameOf = (x: string): RegExp => new RegExp(`(^|[^A-Za-z])${x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^A-Za-z])`);
 
@@ -60,6 +63,11 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
     expect(e.pages.filter((p) => names.has(p.name.toLowerCase()) && !beside.has(names.get(p.name.toLowerCase())!)).map((p) => p.name)).toEqual([]);
     const stand = new Set<string>([...allEntries(e).map((x) => x.to), ...Object.keys(e.moved), ...left]);
     expect((from.terms.pages ?? []).map((p) => `u:${p.id}`).filter((to) => !stand.has(to))).toEqual([]);
+  });
+
+  // Regression (Delve!, 2026-12-24): two events said "lose NaN health", for the run they were asked of had no health.
+  it("says a number wherever it counts one", () => {
+    expect(JSON.stringify(e).match(/.{0,60}\b(?:NaN|Infinity|undefined)\b.{0,20}/g) ?? []).toEqual([]);
   });
 
   // yardkit, 2026-12-24: twelve of Only Skating's 68 words opened on the rule itself.

@@ -29,6 +29,7 @@ import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData, foeDataOf } from "./data.ts";
+import { besideNow } from "./foe-words/beside.ts";
 import { holdsNow } from "./holds.ts";
 import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
@@ -166,6 +167,8 @@ export type TurnAhead = {
   readonly drag: number;
   readonly sitsOut: readonly number[];
   readonly rests: readonly number[];
+  /** How many of your places are beside the foe's train then, and as the foe moves; null where none runs beside yours (foe-words/beside.ts). */
+  readonly beside: number | null;
   /** The fight is won by it. */
   readonly won: boolean;
   /** The working: what each car does, in order, each foe's act, and the cows that climb aboard. */
@@ -245,9 +248,10 @@ type Moment = { readonly hp: Healths; readonly daisy: number };
  * - `guessed`: their health at the first thing nobody can know by then (a card off the draw pile couples, a foe acts out of
  *   smoke), null with none: from there on every number leaves out what it does. `firesGuessed`: it came before the fires,
  *   and may put them out.
- * - `onDraw`: which cards come up may change it. `mixed`: as `Read.mixed`, in this turn's end.
+ * - `onDraw`: which cards come up may change it. `mixed`: as `Read.mixed`, in this turn's end. `came`: the health of each foe
+ *   that comes in it, as it came.
  */
-type Later = { readonly hp: Healths; readonly guessed: Healths | null; readonly firesGuessed: boolean; readonly onDraw: boolean; readonly mixed: boolean };
+type Later = { readonly hp: Healths; readonly came: Healths; readonly guessed: Healths | null; readonly firesGuessed: boolean; readonly onDraw: boolean; readonly mixed: boolean };
 
 /** What a payload leaves on one copy: every number, and everyone's health as the foes begin to act and as the next hand is drawn. */
 type Read = {
@@ -271,6 +275,7 @@ type Read = {
   readonly drag: number;
   readonly sitsOut: readonly number[];
   readonly rests: readonly number[];
+  readonly beside: number | null;
   readonly won: boolean;
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
@@ -346,6 +351,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let drops = 0;
   let pulled = false;
   let burned = 0;
+  let beside = besideNow(ctxOf(es, s));
   let when: When = "laid";
   /** The step of the turn's end the last event fell in. */
   let step: EndStep = "laid";
@@ -506,6 +512,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         return;
       case "turned":
         if (act !== null) act.turns = true;
+        return;
+      case "beside":
+        beside = e.n;
         return;
       case "cast":
         act?.casts.push(card!);
@@ -690,6 +699,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     drag: s.drag,
     sitsOut: es.enc.outcome === null ? heldNow() : heldThen,
     rests,
+    beside,
     won: es.enc.outcome === "victory",
     cars,
     acts,
@@ -715,6 +725,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let unknown: Healths | null = null;
   let firesGuessed = false;
   let laterMixed = false;
+  const came = new Map<number, number>();
   /** Every carriage that burns up in it has. */
   let burntOut = false;
   closed = () => {};
@@ -735,14 +746,14 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     if (e.e === "shuffled") laterMixed ||= hidesCinder(es.state, e);
     if (e.e === "hp" && e.unit.unit === "enemy") hp.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated") hp.set(e.enemy as number, 0);
-    if (e.e === "arrived") hp.set(e.enemy as number, e.hp);
+    if (e.e === "arrived") for (const has of [hp, came]) has.set(e.enemy as number, e.hp);
     if (!burntOut) onBurn(e, "next");
   };
   es.run.hp += UNHURT;
   es.run.maxHp += UNHURT;
   burning = null;
   endTurn(es, "");
-  return { ...read, later: { hp, guessed: unknown, firesGuessed, onDraw, mixed: laterMixed } };
+  return { ...read, later: { hp, came, guessed: unknown, firesGuessed, onDraw, mixed: laterMixed } };
 }
 
 /** Whether an act turns on the Cinders in the hand. */
@@ -884,6 +895,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     drag: r.drag,
     sitsOut: r.sitsOut,
     rests: r.rests,
+    beside: r.beside,
     won: r.won && r.blinded === null && same((x) => x.won),
     cars: r.cars,
     acts: r.acts,
@@ -946,7 +958,7 @@ function fireOf(r: Read, same: (f: (x: Read) => unknown) => boolean, health: (ui
     // Not sure as this turn leaves it, it is no surer a turn later.
     const by = r.hp.has(uid) ? health(uid, (x) => x.hp.get(uid)) : { n, sure: true };
     if (!by.sure) return by;
-    const bounds = [...(later!.guessed === null ? [] : [later!.guessed]), ...(sameLater((x) => (x.later?.hp ?? x.hp).get(uid)) ? [] : [r.hp])].map((hp) => hp.get(uid) ?? n).filter((x) => x > 0);
+    const bounds = [...(later!.guessed === null ? [] : [later!.guessed]), ...(sameLater((x) => (x.later?.hp ?? x.hp).get(uid)) ? [] : [r.hp])].map((hp) => hp.get(uid) ?? later!.came.get(uid) ?? n).filter((x) => x > 0);
     return bounds.length === 0 ? { n, sure: true } : { n: Math.max(n, ...bounds), sure: false };
   };
   const foes =
@@ -1049,6 +1061,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     drag: s?.drag ?? 0,
     sitsOut: [],
     rests: [],
+    beside: null,
     won: !falls,
     cars: [],
     acts: [],
