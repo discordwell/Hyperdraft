@@ -48,6 +48,8 @@ const SIDE = 4, NARROW = { under: 40, side: 2 } as const;
 /** A name made of two words breaks between them, sooner than where the shell finds a syllable ("Noseg-rind", and "Boardslide" nowhere). */
 const HALVES = /(\p{L}{3,})(ball|boat|bone|down|fish|flip|less|grind|lash|mare|mill|plant|rail|ride|side|slide|spin|time)(?!\p{L})/giu;
 export const halved = (title: string): string => title.replace(HALVES, `$1${SOFT_HYPHEN}$2`);
+/** And none leaves one letter alone under its hyphen ("Five-" over "O"). */
+const joined = (title: string): string => title.replace(/-(?=\p{L}(?!\p{L}))/gu, "-\u2060");
 
 /**
  * Where a card's picture lies on one `w` wide with `seen` of that in sight from its left: its middle (middles.ts) is that
@@ -169,7 +171,7 @@ export function SlimFace(props: Slim) {
         </div>
         <div className="card-bar" style={{ width: seen, ...BAR }}>
           <span ref={name} data-card-name="true" className="display" style={{ display: "block", width: room, fontSize: at.name[0], lineHeight: LINE, letterSpacing: sight < 80 ? "-0.02em" : 0, textAlign: "center", textWrap: "balance", hyphens: "manual" }}>
-            <TitleWords title={broken ? halved(f.title) : f.title} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={plusesOf(f)} />
+            <TitleWords title={joined(broken ? halved(f.title) : f.title)} step={{ px: 12, wrap: true, ...(broken ? { syllables: true } : {}) }} plus={plusesOf(f)} />
           </span>
         </div>
         <div ref={gives} data-card-marks="" aria-hidden="true" className="display" style={{ order: 2, width: seen, background: "var(--card)", display: "grid", placeItems: "center", overflow: "hidden", lineHeight: 1 }}>
