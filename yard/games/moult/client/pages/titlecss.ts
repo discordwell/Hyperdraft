@@ -14,9 +14,9 @@ export const TITLE_CSS = `
 .m-starts { position: relative; display: grid; grid-template-columns: max-content 1fr; column-gap: ${u(20)}; align-self: stretch; row-gap: ${u(8)}; }
 .m-side nav[data-saved] { margin-top: ${u(20)}; } .m-side nav[data-saved] > .m-starts { row-gap: 0; } .m-side nav[data-saved] > .m-smalls { margin-top: ${u(4)}; }
 /* A paragraph of the leaf, as a rest's choices are: its mark and its name, and what it is beside them. */
-.m-start.m-start.m-start { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: ${u(20)}; align-items: center; height: ${u(62)}; min-height: 0; padding: 0; background: none; border: none; box-shadow: none; color: ${INK.iron}; text-align: left; white-space: normal; }
+.m-start.m-start.m-start { position: relative; isolation: isolate; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: ${u(20)}; align-items: center; height: ${u(62)}; min-height: 0; padding: 0; background: none; border: none; box-shadow: none; color: ${INK.iron}; text-align: left; white-space: normal; }
 .m-start > :not(.m-slip) { position: relative; }
-.m-start > .m-slip.m-slip { left: ${u(-14)}; top: 0; width: calc(100% + ${u(24)}); height: 100%; transition: opacity .1s; }
+.m-start > .m-slip.m-slip { z-index: -1; left: ${u(-14)}; top: 0; width: calc(100% + ${u(24)}); height: 100%; transition: opacity .1s; }
 .m-start:hover > .m-slip.m-slip, .m-start:focus-visible > .m-slip.m-slip, .m-start[data-asks] > .m-slip.m-slip { opacity: 1; }
 .m-start.m-start:focus-visible { outline: none; } .m-start.m-start:is(:active, [data-down]) { translate: none; filter: none; } .m-start:is(:active, [data-down], :focus-visible, [data-asks]) > .m-slip path { stroke-width: 2.8; }
 .m-start-name { display: flex; align-items: center; gap: ${u(16)}; padding: ${u(5)} ${u(24)} ${u(9)} ${u(14)}; margin-left: ${u(-14)}; }

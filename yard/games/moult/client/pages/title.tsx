@@ -96,9 +96,10 @@ type Starts = { readonly control: Difficulty | "tutorial"; readonly name: string
 const Start = ({ control, name, line, asks, lit, onPress }: Starts) => (
   // Held down, a key presses again and again: only the first counts.
   <button type="button" className="m-start" data-control={control} data-move-on={control} data-lit={lit ? "" : undefined} data-asks={asks === undefined ? undefined : ""} aria-label={name} aria-describedby={line === undefined ? undefined : `m-start-${control}`} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={onPress}>
-    <Slip />
     <span className="m-start-name"><Paraph /><b>{name}</b></span>
     {line !== undefined && <span className="m-start-line" id={`m-start-${control}`} aria-live="polite">{asks === undefined ? line : <><Slip /><span>{asks}</span></>}</span>}
+    {/* Behind them all, and last: a button whose first piece is unseen is taken for one that cannot be pressed (packages/shell/gfx/touch-page.ts). */}
+    <Slip />
   </button>
 );
 
