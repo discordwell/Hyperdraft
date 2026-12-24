@@ -20,6 +20,7 @@ import client from "../index.tsx";
 import { aheadOf } from "../offered.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME } from "../shape.tsx";
+import { route } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
@@ -60,7 +61,7 @@ describe("the act's map", () => {
         const at = `${id}, ${b.form}`, from = opened(save(id));
         // The next map's own page, and the map that opens over this one (map-over.tsx); the night's save alone opens on the map itself.
         const [[rock, ...more], over] = [rocksOf(from, b).filter((r) => r.over === undefined), rocksOf(from, b).filter((r) => r.over)];
-        expect([rock === undefined, more.length, over.length], at).toEqual([false, 0, client.views.route(from.getSnapshot().model).view === "run" ? 0 : 1]);
+        expect([rock === undefined, more.length, over.length], at).toEqual([false, 0, route(from.getSnapshot().model).view === "run" ? 0 : 1]);
         paintRockAhead(rock!, b.scale);
         while (idle.length > 0) idle.shift()!();
         // A night's page stands over its map, and gives way to it with no step.
