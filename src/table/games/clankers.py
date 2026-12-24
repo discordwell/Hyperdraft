@@ -88,6 +88,8 @@ class Clankers(TableGame):
                 told["mounts"] = c.mounts
             if c.kind in C.PARTS:
                 told |= {"takes_mounts": c.size, "drone": c.drone}
+            if "water" in c.on:
+                told["water"] = c.on["water"]
             return told
 
         def in_hand(x: str, i: int) -> str:
@@ -142,7 +144,8 @@ class Clankers(TableGame):
             core = f"core_{SEATS[i]}"
             cards[core] = {"name": x.core.name, "kind": C.CORE, **worded(x.core.text, i), "art": picture(x.core.name)}
             for m in x.machines:
-                cards[m.id] = printed(m.card, i) | ({"can_do": acts(m.card, None, m, i)} if m.card.acts else {})
+                cards[m.id] = printed(m.card, i) | ({"can_do": acts(m.card, None, m, i)} if m.card.acts else {}) | (
+                    {"water": C.water(m)} if "water" in m.card.on else {})
             again = next((a for c, *_ in C.sources(s, i) for a in c.acts if a.price), None) if i == s.active else None
             for p in x.spent:
                 cards[p] = printed(c := s.names[p], i)
@@ -312,7 +315,9 @@ def _lanes(s: C.State, side_of: dict[int, str]) -> dict[str, Any]:
                       "attacker_hits_for": hits.get(x), "blocker_hits_for": hits.get(b),
                       "attacker_breaks": mine["breaks"], "attacker_loses": mine["loses"], "attacker_body_after": mine["left"],
                       "blocker_breaks": theirs["breaks"], "blocker_loses": theirs["loses"], "blocker_body_after": theirs["left"]})
+    left = {m.id: C.water(m) for m in then.seats[1 - s.active].machines if "water" in m.card.on}
     return {"by": side_of[s.active], "lanes": lanes,
+            "water_after": {m.id: left.get(m.id, 0) for m in s.seats[1 - s.active].machines if "water" in m.card.on},
             "workshop_after": max(0, then.seats[1 - s.active].life),
             "workshop_at_the_end_of_the_turn": max(0, C.turn_ended(then).seats[1 - s.active].life), "ends_the_match": then.phase == "over"}
 
@@ -394,7 +399,8 @@ def _told(board: dict[str, Any]) -> str:
                    f"{val(s['compute_next_turn'])} compute next turn, {val(s['hand_size'])} cards in hand, {val(s['library'])} in the deck.")
         out += [f"  {robot(x)}" for x in ids(s["robots"])] or ["  no robots"]
         if ids(s["machines"]):
-            out.append("  machines: " + ", ".join(name(x) for x in ids(s["machines"])))
+            out.append("  machines: " + ", ".join(name(x) + (f", lasts {val(c['water'])} more attacks" if (c := known(x)) and "water" in c else "")
+                                                   for x in ids(s["machines"])))
         if ids(s["programs_run"]):
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
         back = s["workshop_if_they_all_strike_back"]
