@@ -34,11 +34,20 @@ const chipAttrs = (c: IntentChip) => ({ "data-chip-glyph": c.glyph, "data-chip-n
 const chipSaid = (c: IntentChip, title: string): string =>
   c.n !== null && c.tip.includes(String(c.n)) ? c.tip : `${title}${c.n === null ? "" : ` ${c.times > 1 ? `${c.times} times ` : ""}${c.n}`}. ${c.tip}`;
 
-/** A chip's number, "2×" small before it for several hits. */
-function ChipNumber(props: { readonly chip: IntentChip }) {
+/** A chip's number, "2×" small before it for several hits; what is counted up as you play stands after it, its glyph and its count. */
+function ChipNumber(props: { readonly chip: IntentChip; readonly u: number }) {
   const c = props.chip;
   const phone = useForm() === "phone", least = useDeskLeast();
   if (c.n === null) return null;
+  if (c.per !== undefined)
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
+        {c.n}
+        <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>×</span>
+        <Glyph name={c.per} size={Math.max(12, 18 * props.u)} />
+        {c.times}
+      </span>
+    );
   return (
     <span>
       {c.times > 1 && <span style={{ fontSize: `max(0.7em, ${phone ? 11 : least}px)` }}>{c.times}×</span>}
@@ -54,8 +63,8 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip }, c.page === undefined ? {} : { page: c.page });
   return (
-    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }}>
-      <ChipNumber chip={c} />
+    <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} style={c.per !== undefined && c.times === 0 ? { opacity: 0.62 } : {}}>
+      <ChipNumber chip={c} u={props.u} />
     </ChipFace>
   );
 }
@@ -71,7 +80,7 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
     <span {...chipAttrs(c)} role="img" aria-label={chipSaid(c, title)} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
         <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
-        <ChipNumber chip={c} />
+        <ChipNumber chip={c} u={props.u} />
       </span>
       {props.named && (
         <span className="small" data-label-of={c.glyph} style={{ fontSize: namePx(props.u) }}>

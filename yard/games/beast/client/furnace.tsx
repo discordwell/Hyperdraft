@@ -17,6 +17,7 @@ import { ZONE } from "./shape.tsx";
 import type { SignsProps } from "./signs.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { furnaceNow, lineOf } from "./table.tsx";
+import { FURNACE_OPENS } from "./unlocks.ts";
 
 /** The arch's box as it is drawn in, and how wide it is for its height (shares.ts lays it out by this). */
 const BOX = { w: 234, h: 300 } as const;
@@ -83,9 +84,9 @@ function BurningMan(props: { readonly big: number; readonly still: boolean }) {
 }
 
 /** Its iron door: folded back on its hinges at the Doorman's side while he holds it open, and over the fire once he is shut in. */
-function Door(props: { readonly shut: boolean; readonly still: boolean }) {
+function Door(props: { readonly shut: boolean; readonly still: boolean; readonly opens?: boolean }) {
   return (
-    <g style={{ transformOrigin: "207px 0", transform: `scaleX(${props.shut ? 1 : -0.3})`, ...(props.still ? {} : { transition: "transform 420ms cubic-bezier(.6,0,.9,.4)" }) }}>
+    <g style={{ transformOrigin: "207px 0", transform: `scaleX(${props.shut ? 1 : -0.3})`, ...(props.still ? {} : { transition: "transform 420ms cubic-bezier(.6,0,.9,.4)", ...(props.opens === true ? { animation: `furnace-opens ${FURNACE_OPENS.ms}ms cubic-bezier(.3,0,.3,1) ${FURNACE_OPENS.after}ms backwards` } : {}) }) }}>
       <path d={MOUTH} fill={PALETTE.steelDark} stroke={PALETTE.ink} strokeWidth={6} strokeLinejoin="round" />
       <path d="M46 300V118Q46 48 117 48Q188 48 188 118V300" fill="none" stroke={PALETTE.grease} strokeWidth={5} />
       <path d="M70 128H164M70 146H164M70 164H164" stroke={PALETTE.ink} strokeWidth={9} strokeLinecap="round" />
@@ -96,7 +97,20 @@ function Door(props: { readonly shut: boolean; readonly still: boolean }) {
   );
 }
 
-const LICKS = "@keyframes furnace-lick{from{transform:scaleY(.93)}to{transform:scaleY(1.05) skewX(2deg)}}.furnace-lick{transform-box:fill-box;transform-origin:50% 100%;animation:furnace-lick 520ms ease-in-out infinite alternate}";
+/** The three of them, `w` by `h`: with `fed` burned, or shut with null. `opens`: its door swings open now. */
+export function FurnaceDrawn(props: { readonly w: number; readonly h: number; readonly fed: number | null; readonly still: boolean; readonly opens?: boolean }) {
+  const { fed, still } = props;
+  return (
+    <svg aria-hidden="true" width={props.w} height={props.h} viewBox={`0 0 ${BOX.w} ${BOX.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+      <Arch />
+      <clipPath id="furnace-mouth"><path d={MOUTH} /></clipPath>
+      <g clipPath="url(#furnace-mouth)"><BurningMan big={eaten(fed ?? 0)} still={still} /></g>
+      <Door shut={fed === null} still={still} opens={props.opens === true} />
+    </svg>
+  );
+}
+
+const LICKS = "@keyframes furnace-lick{from{transform:scaleY(.93)}to{transform:scaleY(1.05) skewX(2deg)}}.furnace-lick{transform-box:fill-box;transform-origin:50% 100%;animation:furnace-lick 520ms ease-in-out infinite alternate}@keyframes furnace-opens{from{transform:scaleX(1)}}";
 
 type FurnaceProps = {
   readonly at: Rect;
@@ -110,6 +124,8 @@ type FurnaceProps = {
   readonly small: SignsProps["small"];
   readonly u: number;
   readonly still: boolean;
+  /** He is just out of his cell: its door swings open, and no card is held up yet. */
+  readonly opens: boolean;
 };
 
 /** What it says when pointed at. */
@@ -155,15 +171,10 @@ function Furnace(props: FurnaceProps) {
     <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: "yard-comes 400ms ease-out" }) }}>
       {!still && <style>{LICKS}</style>}
       <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} style={{ position: "absolute", inset: 0 }}>
-        <svg aria-hidden="true" width={at.w} height={at.h} viewBox={`0 0 ${BOX.w} ${BOX.h}`} style={{ position: "absolute", inset: 0, overflow: "visible" }}>
-          <Arch />
-          <clipPath id="furnace-mouth"><path d={MOUTH} /></clipPath>
-          <g clipPath="url(#furnace-mouth)"><BurningMan big={eaten(fire?.fed ?? 0)} still={still} /></g>
-          <Door shut={fire === null} still={still} />
-        </svg>
+        <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
-      {fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} at={hand} small={props.small} u={u} />}
+      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} at={hand} small={props.small} u={u} />}
     </div>
   );
 }
@@ -175,7 +186,7 @@ export function TheFurnace(props: { readonly m: Model; readonly at: Rect | undef
   if (at === undefined || stands === null || m.told?.gate === "changes") return null;
   const burns = (signs: readonly FoeSign[]): FoeSign | null => signs.find((s) => s.kind === "feeds") ?? null;
   const fire = stands.of === null ? null : (lineOf(props.cage, stands.of)?.foe?.fire ?? NOT_YET);
-  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} />;
+  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} />;
 }
 /** The fire before the fight has said what is in it. */
 const NOT_YET: Fire = { fed: 0, last: null, hand: [] };

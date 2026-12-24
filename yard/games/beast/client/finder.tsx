@@ -12,7 +12,6 @@ import { CORNER_KEYS } from "../../../packages/shell/src/app/keys.ts";
 import type { DressItem, PlateModel, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { DressMark, OPENS_ONLY, RulesButton, SettingsButton, VariantMark } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -27,7 +26,7 @@ import { CAMERA_TIPS, CHAPTER_NARROW, placeOf } from "./dress.tsx";
 import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, corners, headOf, lineRoom } from "./corners.ts";
 import { BAR_GAP, BAR_ITEM, NUB, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
-import { ART, CONTROL, VALUE } from "./shape.tsx";
+import { CONTROL, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 /** Words that stand on the picture itself: bright, with the ink line round them, so they read on a lamp and on the dark. */
@@ -121,8 +120,11 @@ export function TapeCounter(props: { readonly gold: number; readonly tip: TipWor
   );
 }
 
+/** What his deck comes to with what is pointed at. */
+type DeckThen = { readonly from: number; readonly to: string };
+
 /** His deck: a stack of tapes, how many written on the label of the one on top. A press opens it. */
-export function Tapes(props: { /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
+export function Tapes(props: { /** The size of its count. */ readonly px?: number; /** How far over and under it a finger may press it too. */ readonly reach?: number; readonly count: string; /** While a card is pointed at: what is in it now, and what the count comes to with it (bag.tsx `useDeckSays`). */ readonly then?: DeckThen | undefined; readonly label: string; readonly tip: TipWords; readonly open: () => void; readonly rect: Rect }) {
   const tip = useTip(props.tip);
   const { rect } = props;
   const reach = props.reach ?? 0;
@@ -140,9 +142,17 @@ export function Tapes(props: { /** The size of its count. */ readonly px?: numbe
         {spine(-1, 2, PALETTE.door)}
         <rect x="1" y="6" width={rect.w - 2} height={rect.h - 7} rx="4" style={{ fill: PALETTE.teal, stroke: PALETTE.paper }} strokeWidth="2" />
       </svg>
-      <span style={{ position: "absolute", left: 8, right: 8, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
-        <Glyph name="deck" size={(props.px ?? 19) - 1} />
-        <span data-value-of={VALUE.deck}>{props.count}</span>
+      <span style={{ position: "absolute", left: 3, right: 3, top: reach + 10, height: rect.h - 15, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: props.px ?? 19, lineHeight: 1, letterSpacing: 0, fontWeight: 700 }}>
+        {props.then === undefined ? (
+          <>
+            <Glyph name="deck" size={(props.px ?? 19) - 1} />
+            <span data-value-of={VALUE.deck}>{props.count}</span>
+          </>
+        ) : (
+          <span data-deck-then={props.then.to} style={{ whiteSpace: "nowrap" }}>
+            {props.then.from} → {props.then.to}
+          </span>
+        )}
       </span>
     </button>
   );
@@ -202,7 +212,7 @@ export function Finder(props: {
   readonly live: boolean;
   readonly plate: PlateModel;
   readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
-  readonly deck: { readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void };
+  readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   readonly held: ReactNode;
   readonly counts: ReactNode;
   readonly map: { readonly tip: TipWords; readonly here: boolean; readonly open: () => void } | null;
@@ -238,9 +248,6 @@ export function Finder(props: {
         {props.map !== null && <MapKey {...props.map} />}
         <RulesButton style={KEY} />
         <SettingsButton style={KEY} />
-        <span {...{ [ATTR.dress]: "face" }} aria-hidden="true" style={{ marginLeft: 10, width: 44, height: 44, borderRadius: "50%", overflow: "hidden", border: `2px solid ${PALETTE.paper}`, boxSizing: "border-box", flex: "none" }}>
-          <Art artKey={ART.face} w={40} h={40} fit="cover" />
-        </span>
       </div>
       <span data-battery="" style={{ pointerEvents: "auto" }}>
         <Battery plate={props.plate} rect={place.battery} />
@@ -290,7 +297,7 @@ export function PhoneFinder(props: {
   readonly channel: readonly DressItem[];
   readonly plate: PlateModel;
   readonly money: { readonly gold: number; readonly tip: TipWords; readonly waits?: boolean };
-  readonly deck: { readonly count: string; readonly label: string; readonly tip: TipWords; readonly open: () => void };
+  readonly deck: { readonly count: string; readonly then?: DeckThen; readonly label: string; readonly tip: TipWords; readonly open: () => void };
   /** What the run holds now, after the deck. */
   readonly held: ReactNode;
   /** The run's deal or tuning by name, or null for a plain run. */

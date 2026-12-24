@@ -165,7 +165,6 @@ it("says of the dares every kind of bet the pack's cards make, and what each pay
   const page = terms.terms.find((t) => t.id === T.dare)!.page.join(" ");
   const said: Readonly<Record<string, readonly string[]>> = {
     bet: ["a number of things or more", `${dare.paysPerHead} prize money for each thing`],
-    betAhead: [`Some also put ${dare.aheadBars} bars up`],
     betTight: ["only a few to spare", `A bet on bars to spare pays ${dare.tightPays}`],
     betClean: ["that the cage is calm", `one on a calm cage ${dare.cleanPays}`],
   };
@@ -215,7 +214,7 @@ describe("a word's page", () => {
     expect(pages.filter((p) => p.kind === "rule" && !led.has(p.id)).map((p) => p.id)).toEqual(byName);
     const of = (id: string) => pages.find((p) => p.id === `t:${id}`)!;
     expect(of(T.prize).makes).toContain("c:beast_prize");
-    expect(of(T.cls).reads).toContain("r:beast_mixed_bag");
+    expect(of(T.cls).reads).toContain("c:beast_mixed_company");
   });
 });
 

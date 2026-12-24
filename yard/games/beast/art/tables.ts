@@ -298,6 +298,14 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     contact: `leaping into a punch with the tin can, its lid flying open, ${LEFT}`,
     caged: "flopped on its back in the cage with its arms out, a button eye hanging by a thread, sulking",
   }),
+  beast_scp_939: actThing({
+    name: "SCP-939", act: 1, height: 0.62, noun: "thing",
+    kind: "SCP-939, a long, low hunter with no eyes, which goes by sound",
+    look: "A long, low, hairless beast on four strong legs, longer than the Beast is tall, its dark hide drawn tight over the ribs. Its blind head is one long snout with nothing where the eyes should be, and a jaw as long, crowded with more thin teeth than it can shut on. Each foot has three hooked claws.",
+    idle: `low on its feet with its head up and turned, listening for where the sound is, its mouth a little open, ${LEFT}`,
+    contact: `the instant it bites: its front legs flat to the floor and its whole neck thrown forward, the jaw as wide as it goes, ${LEFT}`,
+    caged: "lying along the whole of the cage's floor with its snout between the bars, still listening",
+  }),
   // Act 2 (story 7.2).
   beast_a2_security: actThing({
     name: "Office Security", act: 2, height: 0.72, noun: "guard",

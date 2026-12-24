@@ -35,6 +35,7 @@ import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
+import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
@@ -1500,7 +1501,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // A loose thing and one that gives Hype have no glyph to count by: their number shows where it is known, in a fight.
   hypeByLoose: { glyph: "hype", per: "loose" },
   hypeByCamera: { glyph: "hype", bare: true },
-  hypeByPush: { glyph: "hype", per: "push", as: "every" },
   doubleHype: { glyph: "hype", bare: true },
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
@@ -1543,11 +1543,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hushNext: { glyph: "quiet", bare: true },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
-  blockByHype: { glyph: "block", per: "hype" },
   mosh: { glyph: "scare", per: "push", as: "share" },
   aimByNoise: { glyph: "scare", per: "noise" },
   calmAfter: { glyph: "calm", bare: true },
-  barsOnOwnRun: { glyph: "bars", per: "push", as: "share" },
   blockByHeads: { glyph: "block", per: "cage" },
   hypeByHeads: { glyph: "hype", per: "cage" },
   barsByHeads: { glyph: "bars", per: "cage" },
@@ -1562,8 +1560,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   cheapHold: { glyph: "hold" },
   holdNow: { glyph: "hold", bare: true },
   blockToBars: { glyph: "bars", per: "block", as: "share" },
-  brawl: { glyph: "block", per: "push" },
-  brawlOn: { glyph: "block", per: "push" },
+  brawl: { glyph: "push", bare: true },
   drawByCells: { glyph: "draw", per: "cell" },
   barsByOut: { glyph: "bars", per: "push" },
   barsByDrew: { glyph: "bars", per: "draw" },
@@ -1585,7 +1582,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByDrawn: { glyph: "bars", per: "draw" },
   barsNext: { glyph: "bars" },
   barsAfter: { glyph: "bars" },
-  growBlock: { glyph: "block", per: "block", as: "share" },
   blockByPlays: { glyph: "block", per: "played" },
   barsByPlays: { glyph: "bars", per: "played" },
   quietTwice: { glyph: "played", per: "quiet", n: 2 },
@@ -1605,8 +1601,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   contagion: { glyph: "power", bare: true },
   creepGrows: { glyph: "power", bare: true },
   creepGrowsNow: { glyph: "power", bare: true },
-  // Not the power's mark again: beside its growth's, a narrow face would show two alike.
-  creepLeft: { glyph: "creeped", bare: true },
   doubleTick: { glyph: "power", bare: true },
   barsOnRun: { glyph: "power", bare: true },
   barsUp: { glyph: "power", bare: true },
@@ -1615,7 +1609,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   soothe: { glyph: "calm", bare: true },
   sootheRoom: { glyph: "calm", bare: true, and: { glyph: "push", n: 50, as: "share" } },
   barsByClean: { glyph: "bars", per: "cage" },
-  barsByRun: { glyph: "bars", per: "runs" },
   blockByCalm: { glyph: "block", per: "push" },
   edge: { glyph: "oneShort", bare: true },
   hauntTwo: { glyph: "power", bare: true },
@@ -1628,7 +1621,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },
-  creepByGuests: { glyph: "creeped", per: "guest" },
   doubleCreep: { glyph: "creeped", bare: true },
   doubleCreepLoose: { glyph: "creeped", bare: true },
   copyCreep: { glyph: "creeped", per: "creeped", as: "share" },
@@ -1739,7 +1731,7 @@ export function chipNumber(x: CardNumber): string {
 /** A dare card's bet on heads: the count its dare operation bets on, or null for a card that takes no dare or bets on what the door is and not on what it holds. */
 export function betOf(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
   const face = faceDef(o, c);
-  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE && (op.ev === "bet" || op.ev === "betAhead")) as { readonly n?: unknown } | undefined;
+  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE && op.ev === "bet") as { readonly n?: unknown } | undefined;
   return bet !== undefined && typeof bet.n === "number" ? bet.n : null;
 }
 
@@ -1755,8 +1747,7 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: OfCard): CardPick 
   const ops = cageOps(face.effect);
   if (ops.some((x) => x.ev === "soothe" || x.ev === "sootheRoom")) return "soothe";
   const run = ops.find((x) => x.ev === "runNow");
-  const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
-  if (fight !== undefined) return fight.ev as CardPick;
+  if (ops.some((x) => x.ev === "brawl")) return "brawl";
   return ops.some((x) => x.ev === "lockOne") ? "lockOne" : run === undefined ? null : run.n > 1 ? "runTwo" : "runNow";
 }
 
@@ -1888,6 +1879,9 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       const why = hitWhy(p.byThen as readonly { readonly status: string; readonly on: string; readonly stacks: number }[], now);
       // With its reasons, the number is said as the whole of it ("in all"); several hits say their sum as the whole.
       const all = why === "" ? "" : " in all";
+      // One for each Loud card of the turn (SCP-939): what one costs stands there from none on, and the count goes up as he plays.
+      if (p.flags?.includes(EACH_LOUD) === true)
+        return [{ glyph: "hit", n: p.perHit, times: p.hits, per: "loud", tip: `${said(`it hits you for ${p.perHit} for each Loud card you play this turn, ${p.hits === 0 ? "and you've played none" : p.hits === 1 ? "and you've played one" : `${p.hits * p.perHit} for the ${numberWord(p.hits)} you've played`}`)}${why === "" ? "" : ` ${why}`}` }];
       return [{ glyph: "hit", n: p.perHit, times: p.hits, tip: `${said(p.hits > 1 ? `it hits you ${p.hits} times, for ${p.perHit} each${all === "" ? "" : `: ${p.hits * p.perHit} in all`}` : `it hits you for ${p.perHit}${all}`)}${why === "" ? "" : ` ${why}`}` }];
     }
     case "status": {

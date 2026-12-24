@@ -22,7 +22,7 @@ import { liesIn } from "./skin/pictures.ts";
 import { PALETTE, useRead } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
-import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
+import { NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
@@ -118,7 +118,6 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
         {t.things.some((x) => x.on === "card" && x.own) && <OwnCaption />}
         {up ? <Buy t={t} /> : <Tag t={t} off={off} />}
       </span>
-      {t.full !== undefined && <HalfMark />}
     </ActionButton>
   );
   return (
