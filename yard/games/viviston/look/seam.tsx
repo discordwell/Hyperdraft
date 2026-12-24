@@ -5,8 +5,7 @@ import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { NUMBERS } from '../content/numbers.ts';
 import { Quarters } from '../client/city.tsx';
-import { CITY } from './city/draw.ts';
-import { staysOf } from './city/order.ts';
+import { CITY, footOf } from './city/draw.ts';
 import { calm, under } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import { placeOf } from '../client/pages.tsx';
@@ -19,7 +18,7 @@ import { fitted } from './calls/call.ts';
 import { type Painted, painted, paintings } from './corrigan.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
-import { aheadOf, FLIES, paintNight, PLAIN, plainIn, type View, windowsOf } from './seam-sky.ts';
+import { aheadOf, FLIES, paintNight, PLAIN, plainIn, SHADOWED, type View } from './seam-sky.ts';
 
 /** The window, in the pixels of the page. */
 const viewOf = ({ scale: k, offset }: DesignBox): View => ({ x: -offset.x / k, y: -offset.y / k, w: innerWidth / k, h: innerHeight / k });
@@ -39,17 +38,19 @@ const BEHIND: Readonly<Record<string, readonly Piece[]>> = {
 };
 /** So many quarters of the city come on one after the other, ms apart; and when her blood goes up, ms. */
 const LIGHTS = 38, HEALS = 2700;
+/** Which of the city's lights burn: those that are left on the map, and those glimmer that what she carries would light. */
+type Lit = Pick<Parameters<typeof Quarters>[0], 'of' | 'drawn' | 'quarter'>;
 /** Where the light comes from, in the page: the upper left. */
 const SUN = [-0.66, -0.75] as const;
 
-/** The plain of the ring, drifting off to the left as she flies on. In its city just those windows burn that are the lights left on the map, and those glimmer that what she carries would light. */
-function Plain({ box, on, of, drawn, lit, comes, past }: { readonly box: DesignBox; readonly on: boolean; readonly of: number; readonly drawn: number; readonly lit: number; readonly comes: number; readonly past: boolean }) {
-  const at = plainIn(viewOf(box)), stays = staysOf(drawn, of), [src, setSrc] = useState<string | null>(null);
+/** The plain of the ring, drifting off to the left as she flies on, with the city at its end. */
+function Plain({ box, city }: { readonly box: DesignBox; readonly city: Lit }) {
+  const at = plainIn(viewOf(box)), [x, foot] = PLAIN.city, [src, setSrc] = useState<string | null>(null);
   useEffect(() => { let gone = false; void picture(PLAIN.src).then((im) => { if (!gone) setSrc(im.src); }); return () => { gone = true; }; }, []);
   return (
     <div className="lk-plain" data-there={src !== null} style={{ left: at.x, top: at.y, width: PLAIN.w, height: PLAIN.h, scale: `${at.k}` }}><div>
       {src !== null && <img src={src} alt="" />}
-      {windowsOf(of).map(([x, y, w, h, ours], q) => { const nth = stays[q]!; return <i key={q} data-ours={ours} data-lit={on && nth < lit} data-comes={nth >= lit && nth < comes} style={{ left: x, top: y, width: w, height: h, transitionDelay: past ? '0s' : `calc(${1100 + nth * LIGHTS}ms * var(--pace, 1))` }} />; })}
+      <Quarters {...city} s={PLAIN.wide / 1000} shown={box.scale * at.k} near="far" style={{ left: x - PLAIN.wide / 2, top: foot - footOf('far') * PLAIN.wide }} />
     </div></div>
   );
 }
@@ -85,14 +86,15 @@ export function CrossingPage(props: Props) {
   useEffect(() => crew.current?.lies(arms, laid, scene.inside), [host, arms, shown]);
   const mends = page?.mends ?? 0, seen = useMemo(() => (healed && mends > 0 ? { ...model, purse: { ...purse, blood: purse.blood + mends } } : model), [model, purse, healed, mends]);
   if (page === null || obs === null) return null;
-  const { city, says } = aheadOf(act, viewOf(laid), phone ? 800 : 460), { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
+  const { says } = aheadOf(act, viewOf(laid), phone ? 800 : 460), { lights, lightsMax, containers } = obs, more = containers * NUMBERS.relights, rest = barOf(shown), lies: CSSProperties = { transform: `translate(${laid.offset.x}px, ${laid.offset.y}px) scale(${laid.scale})` };
+  const city: Lit = { of: lightsMax, drawn: obs.city, quarter: (q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } }) };
   return (
     <Page {...props} model={seen} at="seam" made="seam" bare rest={rest} stand={scene.stand} preview={false} foot={<Go k="on">{SEAM.on}</Go>}>
       {createPortal(
         <div className="lk-cross" data-past={past} data-ends={act}>
           <div className="lk-cross-page" style={lies}>
-            {act === 1 ? <Plain box={laid} on={on} of={lightsMax} drawn={obs.city} lit={lights} comes={lights + more} past={past} /> : <div className="lk-ahead"><Night box={laid} />
-              <Quarters s={city.w / 1000} shown={laid.scale} near="middle" of={lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - (city.w * CITY) / 2 }} />
+            {act === 1 ? <Plain box={laid} city={city} /> : <div className="lk-ahead"><Night box={laid} />
+              <Quarters {...city} s={SHADOWED.w / 1000} shown={laid.scale} near="middle" style={{ left: SHADOWED.x - SHADOWED.w / 2, top: SHADOWED.y - (SHADOWED.w * CITY) / 2 }} />
             </div>}
             {(BEHIND[lastBoss(obs) ?? ''] ?? []).map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
           </div>
