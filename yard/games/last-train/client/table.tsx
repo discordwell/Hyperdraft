@@ -199,15 +199,21 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
  * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
  * the hand with no word why.
  */
-export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf> }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
-  const near = isPhoneLayout(l) ? SLIP.phone : SLIP.desk;
+export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
+  const phone = isPhoneLayout(l);
+  const near = phone ? SLIP.phone : SLIP.desk;
+  // A card stands over the finger that carries it, so on a phone the sky over a carriage is the carriage's: with the finger
+  // on the carriage itself the card's middle is up there (the owner, 2026-12-24: its own middle decides).
+  const sky = (r: Rect): Rect => (phone ? { ...r, y: stageDrop(l).y, h: r.y + r.h - stageDrop(l).y } : r);
   return dropsOf(l).flatMap((d): readonly Place[] => {
     const car = l.cars.find((c) => DROP.flatcar(c.flatcar) === d.name);
     if (car !== undefined) {
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
+      // Slid up on a phone, a card hangs before the train: over a carriage that is full it is as good as over the ground.
+      if (phone && held.ground === true && on !== undefined && !over) return [];
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+      return [{ ...d, rect: sky(d.rect), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
@@ -739,6 +745,12 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }
+
+/** A card of the hand as its small card would be on a carriage. */
+export const laidAs = (h: HandCard): TrainCard => {
+  const kind = String(h.card);
+  return { uid: h.uid, kind, name: cardLabel(h), upgraded: h.upgraded, line: "", paint: paintOf(kind), sits: null, cows: 0, herd: 0, alight: null, goesOut: false };
+};
 
 /** The flatcars a hand card can be laid on now. */
 export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number; readonly over?: true }[] {

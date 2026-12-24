@@ -230,7 +230,7 @@ export function enterCard(card: Playable, spots: readonly Spot[], marked: readon
   return open.length === 1 ? pressSpot(card, open[0]!, marked) : null;
 }
 
-const holds = (r: Rect, x: number, y: number, by = 0): boolean => x >= r.x - by && x <= r.x + r.w + by && y >= r.y - by && y <= r.y + r.h + by;
+export const holds = (r: Rect, x: number, y: number, by = 0): boolean => x >= r.x - by && x <= r.x + r.w + by && y >= r.y - by && y <= r.y + r.h + by;
 
 /** How far a point is past a box's edge. */
 const past = (r: Rect, x: number, y: number): number => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));

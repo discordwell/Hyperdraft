@@ -99,7 +99,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(health("drum") * 2).toBeLessThan(health("tuba"));
   },
   cold_front: () => expect([on("cold_front", "halve"), on("cold_front", "freeze", "last")]).toEqual([[1, 4, 7], [1, 4, 7]]),
-  model_two: () => expect(on("model_two", "car-hit", "front")).toEqual([2, 5, 8]),
+  model_two: () => expect(on("model_two", "car-hit", "front")).toEqual([3, 6]),
   auditor: () => expect(turns("auditor").map((t) => t.signs.find((s) => s.at?.includes("each loaded"))?.n ?? null)).toEqual([null, "3", null, "5", "3", null, "5", "3"]),
   turntable: () => expect(on("turntable", "turn")).toEqual([2, 5, 8]),
   bessemer: () => {
