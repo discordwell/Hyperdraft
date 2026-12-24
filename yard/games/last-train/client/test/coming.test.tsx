@@ -163,6 +163,13 @@ describe("a foe's moves to come", () => {
     expect(told(drunk.foes[0]!, drunk.fight)).toEqual(row);
   });
 
+  it("say of the Devil's hits in the moon how much each card she keeps adds, for how many she will keep then nobody knows", () => {
+    const s = started("a3_devil_moon");
+    const hits = (x: GameState): readonly string[] => told(seen(x)!.foes[0]!, seen(x)!.fight)!.round.flat().filter(([glyph]) => glyph !== "grit").map(([, n]) => n);
+    // On Hard; the three Strength of his first move are in the numbers a turn later.
+    expect([hits(s), hits(ended(s))]).toEqual([["24 + 4 a card", "36 + 4 a card", "14 + 4 a card"], ["39 + 4 a card", "17 + 4 a card", "27 + 4 a card"]]);
+  });
+
   it("say of a foe in the smoke its whole order from the top, so where it stands in it stays hidden", () => {
     const s = started("a3_drovers"), now = seen(s)!, later = seen(ended(s))!;
     expect(enemyPlate(now.foes[0]!, null, true).intent).toEqual({ chips: [], unread: true });
