@@ -7,26 +7,25 @@ import { url } from "../look/art.ts";
 import type { Round } from "../look/people.ts";
 import type { Coming } from "../rules/types.ts";
 import type { BackId } from "../story/signals.ts";
-import { painted } from "./art.ts";
 import { Face } from "./marks.tsx";
 import { COMES_BACK } from "./say.ts";
 
-/** Whose face it is: somebody who can also be aboard, or a round window over a picture, as in `look/people.ts`. The sentry is known by the nose of his ship and the teacher by her book as long as nobody has painted their faces. */
-type Whose = { readonly person: string } | { readonly src: () => string | null; readonly round: Round; /** The picture turned round its middle, in degrees. */ readonly turn?: number };
+/** Whose face it is: somebody who can also be aboard, or a round window over a picture, as in `look/people.ts`. */
+type Whose = { readonly person: string } | { readonly src: () => string; readonly round: Round };
 const WHOSE = {
   /* the arm you paid for: she herself is pale (chosen by the lead, 2026-12-24) */ maudBack: { src: () => url("who-maud"), round: [0.29, 0.61, 0.46] }, wilfWrites: { person: "wilf" }, wilfBack: { person: "wilf" }, usherAgain: { person: "usher" }, usherLast: { person: "usher" },
   armBack: { src: () => url("whole-dock-master"), round: [0.415, 0.2, 0.44] },
   supperPaid: { src: () => url("box-knocked"), round: [0.79, 0.196, 0.39] },
-  blanketBack: { src: () => url("sentry"), round: [0.17, 0.056, 0.36], turn: -35 },
-  register: { src: () => painted("deed/logbook"), round: [0.52, 0.37, 0.6] },
+  blanketBack: { src: () => url("who-sentry"), round: [0.435, 0.185, 0.42] },
+  register: { src: () => url("who-teacher"), round: [0.452, 0.178, 0.27] },
 } as const satisfies Readonly<Record<BackId, Whose>>;
 
 export function BackFace({ id, size }: { readonly id: string; readonly size: number }) {
   const whose: Whose | undefined = (WHOSE as Readonly<Record<string, Whose>>)[id];
   if (whose === undefined) return null;
   if ("person" in whose) return <Face id={whose.person} size={size} />;
-  const { round: [x, y, wide], turn = 0 } = whose, w = size / wide, src = whose.src();
-  return <span className="hf-photo" style={{ width: size, height: size }}>{src !== null && <img src={src} alt="" draggable={false} style={{ position: "absolute", maxWidth: "none", width: w, left: size / 2 - x * w, top: size / 2 - y * w, rotate: `${turn}deg`, transformOrigin: `${x * w}px ${y * w}px` }} />}</span>;
+  const { round: [x, y, wide] } = whose, w = size / wide;
+  return <span className="hf-photo" style={{ width: size, height: size }}><img src={whose.src()} alt="" draggable={false} style={{ position: "absolute", maxWidth: "none", width: w, left: size / 2 - x * w, top: size / 2 - y * w }} /></span>;
 }
 
 /** The sign of a choice that brings them back, beside its other gains: who, and when. Pointing at it says where. */
