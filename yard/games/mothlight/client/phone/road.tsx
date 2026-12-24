@@ -7,14 +7,14 @@ import type { CardView, FenceView } from "../../../../packages/core/src/index.ts
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { WhyLost } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
-import { AgainButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, OtherButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { game } from "../../content/index.ts";
@@ -39,7 +39,7 @@ import { useHome, useSea } from "../sea.tsx";
 import { lostBy, lostStood } from "../water.ts";
 import { deedNow, moves, obsOf, stopOf } from "../road/index.tsx";
 import { CLOTHS } from "../road/lighter.ts";
-import { DealMarks, OtherDeals } from "../road/offered.tsx";
+import { DealMarks } from "../road/offered.tsx";
 import type { Picture } from "../road/place.tsx";
 import { Painted, RelicPicture, pictureOf, upgradeWord } from "../road/place.tsx";
 import { SELL, lightSale } from "../road/sale.ts";
@@ -246,7 +246,7 @@ function PhoneDark(props: PageProps & { readonly act: number; readonly choice: C
             ))}
         </div>
         <Scrolls className="ph-dark-asks" region="answers">
-          <h2>{choice.name}</h2>
+          <h2 data-thing={`v:${choice.id}`}>{choice.name}</h2>
           <p>{choice.line}</p>
           {choice.answers.map((a, n) => <AnswerRow key={a.id} n={n} answer={a} given={a.id === given} picked={a.id === picked} pick={() => setPicked(a.id === picked ? null : a.id)} />)}
         </Scrolls>
@@ -289,7 +289,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
   const beaten = useStore().ended()?.by?.foe ?? null;
   const o = obsOf(props);
   const offer = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
-  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome(), back = useSnap().shell.undoDepth > 0;
+  const comes = useArrival(), drawn = useSea(), { home, late, gone } = useHome(), back = undoStands(useSnap());
   if (o?.screen.view !== "over") return null;
   const { run, road } = o, won = o.screen.result === "won", foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, { w, h } = windowIn(box);
   const stood = lostStood(props.model), sea = won ? home : drawn && stood !== null, stands = sea || standsOver(foe), at = stood !== null && sea ? lostBy(box, stood, foe) : null;
@@ -309,7 +309,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
           <WhyLost style={OWN_BOARD} box={BARE} />
           {back && <UndoButton />}
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
-          {!offer && <OtherDeals send={send} className="quiet" />}
+          <OtherButton difficulty={run.difficulty} className="quiet" />
           {offer && <DealMarks send={send} phone />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={send} noDeal={offer} className="go" />
         </>
