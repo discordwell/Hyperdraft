@@ -6,7 +6,7 @@
 //
 // The page, top to bottom (synthesis 2.1 to 2.3): the stage, Wren on the left and the foes toward the
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
-// along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
+// along the floor from Wren toward the foes, the Work at its far end; the hand under it, and her piles on the belt under that.
 
 import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentView, MapView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
 import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
@@ -19,7 +19,11 @@ import { game } from "../content/index.ts";
 import { ORE_OFF_BREAK } from "../mechanics/course/foes/maren.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
-import { KING } from "../content/act3/index.ts";
+import { GOLD, HOUSE, KING, KINGS } from "../content/act3/index.ts";
+import { bareBlow, goldAhead } from "./gold.tsx";
+import type { GoldSeen } from "./gold-moves.ts";
+import type { HouseSeen } from "./house-moves.ts";
+import { giltAt } from "./skin/gilded.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData, cardWidth } from "../mechanics/course/data.ts";
 import { BEHIND, behindWall, fromBehind } from "../mechanics/course/behind.ts";
@@ -56,8 +60,9 @@ import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
+import { PIECES } from "./skin/walker.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
-import { BELT, LIP, WALL } from "./frame/room.ts";
+import { BELT, LIP, PILES, WALL, pilesEnd } from "./frame/room.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -219,9 +224,9 @@ export const TOLD_CHIP_H = 26 * 0.8 + 14;
 
 /**
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
- * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: an arrival has its name or its count of turns over its chip.
+ * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: which arrivals have a name or a count of turns over their chip.
  */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: boolean };
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: readonly boolean[] };
 
 /** The room a foe's intent takes over its head, from its figure's top to the page's: the chips and their gap. */
 const INTENT_ROOM = 50;
@@ -234,6 +239,8 @@ const CHARACTERS: Readonly<Record<string, { readonly height: number } | undefine
  * undefined for a figure the art run has not built (a stand-in, sized as a foe is).
  */
 export function tallOf(enemy: string): number | undefined {
+  // The King's house and the King in gold have no finals of their own: as tall as they are built beside her (skin/walker.ts, skin/gilded.ts; 2026-12-24).
+  if (enemy === HOUSED || enemy === GILDED) return figure(`enemy/${enemy}`).h / figure("hero").h;
   const hero = CHARACTERS["player"]?.height;
   const it = CHARACTERS[enemy]?.height;
   return hero === undefined || it === undefined || hero <= 0 ? undefined : it / hero;
@@ -245,7 +252,6 @@ export function tallOf(enemy: string): number | undefined {
  * a one-foe fight stood half the stage long, larger than the elite beside it, and grew once the elite fell).
  */
 const COMMON_PACK = 3;
-const PILE_W = 78, PILE_H = 30;
 /** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
 /**
@@ -340,16 +346,16 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
   const fullCell = Math.round(fullBlock * 1.3);
-  const foot = bandTop - 8, pastWork = workX + workW + 10, pile = (x: number, y: number, w = PILE_W): Rect => ({ x, y, w, h: PILE_H });
+  const foot = bandTop - 8, pastWork = workX + workW + 10;
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
   // no room past Work, and there it stands right under it.
-  const pileX = right - PILE_W, level = pastWork + UNDO_W <= right, past = level && pastWork + UNDO_W + 12 <= pileX, high = marks + fullCell;
-  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.min(Math.round((fullCell - 64) / 2), past ? Infinity : fullCell - 64 - PILE_H - 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
-  const undo: Rect = level ? { x: pastWork, y: work.y + 12, w: UNDO_W, h: 40 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
-  // The piles stand past UNDO, one over another, for the hand has the band's whole width; where the window has no room
-  // there, in a row under Work, or over it where UNDO is under it.
-  const third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;
-  const piles = past ? { draw: pile(pileX, work.y - 22), discard: pile(pileX, work.y + 16), exhausted: pile(pileX, work.y + 54) } : { draw: pile(workX, rowY, third), discard: pile(workX + third, rowY, third), exhausted: pile(workX + 2 * third, rowY, third) };
+  const level = pastWork + UNDO_W <= right, high = marks + fullCell;
+  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 } : { x: workX, y: foot - UNDO_LOW - 10 - Math.min(64, high - UNDO_LOW - 10), w: workW, h: Math.min(64, high - UNDO_LOW - 10) };
+  const undo: Rect = level ? { x: pastWork, y: work.y + 10, w: UNDO_W, h: 44 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
+  // The three piles stand on her belt beside the pack, no higher than the cards' feet (as asked, 2026-12-24).
+  const feet = bandTop + HAND_OVER + card.h;
+  const pile = (i: number): Rect => ({ x: W - pilesEnd("desk") + i * PILES.desk.w, y: feet, w: PILES.desk.w, h: H - feet });
+  const piles = { draw: pile(0), discard: pile(1), exhausted: pile(2) };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -426,7 +432,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
     return place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
   });
-  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined?.includes(true) === true && names ? TOLD_LINE_H : 0));
   // The hand has the band's whole width, for a card is as wide as its blocks: it is in front of the ground, so a full one lies
   // over the rock at the right edge too (as asked, 2026-12-23).
   const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - 20, h: card.h };
@@ -845,7 +851,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.some((t) => t.from !== "cleared") };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.map((t) => t.from !== "cleared") };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
@@ -864,14 +870,26 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
-export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe" };
+export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold" };
 /** The boss as the page has him now; null where none stands. */
 export function bossSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): BossSeen | null {
   const he = standing(m).find((e) => BOSSES[e.enemy] !== undefined);
   const now = m.view?.inner.encounter?.enemies.find((e) => e.uid === he?.uid);
   if (he === undefined || now === undefined) return null;
   const is = BOSSES[he.enemy]!;
-  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0 };
+  return { who: foeFigure(he.uid as unknown as number), is, body: is === "stowe" ? KING_STANDS.body[form ?? "desk"] : 1, rise: now.statuses[RISE] ?? 0, guard: now.block, share: Math.max(0, now.hp)/Math.max(1, he.maxHp), felled: now.hp <= 0, ...(is === "kinghouse" ? { house: houseSeen(m, he) } : is === "kinggold" ? { gold: goldSeen(m, he) } : {}) };
+}
+/** A boss as the course has him on the page. */
+const seenIn = (m: Pick<Model, "obs" | "shown">, he: EnemyView) => courseOf(pageObs(m))?.foes.find((x) => x.uid === (he.uid as unknown as number));
+/** His gold as the page has it. */
+function goldSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): GoldSeen {
+  const f = seenIn(m, he);
+  return { on: giltAt(f?.n ?? 0, f?.whole ?? 0) };
+}
+/** His house as the page has it: what falls off it as a replay runs is the stage's own to tell (house-moves.ts). */
+function houseSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): HouseSeen {
+  const f = seenIn(m, he), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);
+  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies: f?.down === true, up: f?.at !== undefined };
 }
 
 /**
@@ -1001,7 +1019,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const w = Math.max(OVER.w, f.height * figureAspect(drawn.art)), y = f.intent.y - OVER.h;
     return [{ x: f.feet.x - w / 2, y, w, h: f.feet.y - y }, f.plate].map((r) => ({ ...r, x: r.x - l.stage.x, y: r.y - l.stage.y }));
   });
-  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
+  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, tread: { y: blockAt(l.course, 0).y - l.stage.y, w: l.course.block }, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
   return scene;
 }
 
@@ -1353,6 +1371,10 @@ export function headOf(intent: Intent | null): { readonly over: Intent | null; r
   return { over: { ...intent, chips: over }, rest };
 }
 
+/** The steps of The King's house over his head, by the sign their two blocks have. */
+export const onFeet = (over: Intent | null, f: CourseView["foes"][number] | undefined): Intent | null =>
+  over === null || f?.ask !== "kinghouse" ? over : { ...over, chips: over.chips.map((c) => (BLOW.has(c.glyph) ? { ...c, glyph: "foot" } : c)) };
+
 /**
  * A foe's head with what it snaps back for in the Work as laid beside its blow, as large as the blow (as asked, 2026-12-23,
  * after a stranger who read "a hit of 22, a wall of 16, and I lose 12": the rest was a small 6 on its plate). Nothing where
@@ -1491,7 +1513,7 @@ export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
  * the notch at which he steps in front of him, "the same notch as The King's" (as asked, 2026-12-23), whose lowest it is.
  */
 export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, low?: number): { readonly part?: number } =>
-  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "badger" ? { part: max / BADGER.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
+  f?.ask === "serpent" && f.n !== undefined ? { part: f.n } : f?.ask === "stowe" ? { part: max / KING.parts } : f?.ask === "kinghouse" ? { part: max / HOUSE.parts } : f?.ask === "kinggold" ? { part: max / GOLD.parts } : f?.ask === "badger" ? { part: max / BADGER.parts } : low !== undefined && low > 0 ? { part: max / Math.round(max / low) } : {};
 
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
@@ -1581,7 +1603,7 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
       const { over } = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined));
-      const i = withSnaps(over, turn?.after.foes.find((f) => f.uid === (x.uid as unknown as number))?.snaps);
+      const f = course?.foes.find((y) => y.uid === (x.uid as unknown as number)), i = withSnaps(onFeet(bareBlow(over, goldAhead(f, [])), f), turn?.after.foes.find((y) => y.uid === (x.uid as unknown as number))?.snaps);
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -1767,8 +1789,14 @@ export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">
   return widths.every((x) => x <= line.w) && lines * row + (lines - 1) * LINE_GAP <= line.h;
 }
 
+/** The King in gold, who is built of the page's own cells and has no picture of his own height among the finals. */
+export const GILDED = "delve_kinggold";
 /** The villain, the King (content id `delve_stowe`), whose health bar takes the skin's villain ink. */
 export const VILLAIN = "delve_stowe";
+/** The King in his walking house. */
+export const HOUSED = "delve_kinghouse";
+/** Whether a foe is The King, whichever way he comes. */
+export const isKing = (enemy: string): boolean => KINGS.includes(enemy as EnemyId);
 
 // ---- a card's face ------------------------------------------------------------------------------------------------
 
@@ -2503,8 +2531,9 @@ export function standsLook(card: string | null, o: Observation): BuiltLook {
   return lookOfData(card === null ? null : cardData(playedGame(o), card));
 }
 
-/** What stands on a block as the look draws it: a wall lying flat, else as its card is drawn. */
+/** What stands on a block as the look draws it: what fell off the King's house as that, a wall lying flat, else as its card is drawn. */
 export function builtLook(s: NonNullable<CourseView["blocks"][number]["stands"]>, card: string | null, o: Observation): BuiltLook {
+  if (s.piece !== undefined) return `house:${PIECES[s.piece]!}`;
   const own = standsLook(card, o);
   if (!s.wall || own.startsWith("body:")) return own;
   if (own === "turf") return s.flat ? "turf-flat" : "turf";

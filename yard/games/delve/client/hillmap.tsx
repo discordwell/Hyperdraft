@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from "react";
 import { useMemo } from "react";
-import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -21,9 +21,11 @@ import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
 import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
 import { hillMap, lampIn, wayInto } from "./skin/hillmap.ts";
+import { PAST, doorway } from "./skin/door.ts";
 
 type Point = { readonly x: number; readonly y: number };
-type Open = Readonly<Record<string, ActionKey>>;
+/** The ways open from where she stands, by their stops. */
+type Open = Readonly<Record<string, unknown>>;
 
 // ---- where the rooms lie ---------------------------------------------------------------------------------------------
 
@@ -180,12 +182,12 @@ function HerLamp(props: { readonly hill: Hill; readonly cell: number; readonly w
 }
 
 /** What the act's rock is drawn from, over `room`, the whole of the page over her belt. */
-export type Rock = { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
+export type Rock<Way = unknown> = { /** It is drawn over another page (map-over.tsx), and keeps a picture of its own. */ readonly over?: true; readonly map: MapFacts; readonly open: Readonly<Record<string, Way>>; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
 /** The picture of it, on a screen of `px` of its own pixels to one of the page's. */
 function rockPicture(rock: Rock, px: number): Picture & { readonly hill: Hill; readonly cell: number } {
   const { map, open, act, dug, heads, places, room, form } = rock, cell = cellOf(room.h, px, CELLS[form]);
   const hill = hillOf(map, open, act, dug, heads ?? {}, places, room, cell);
-  return { region: "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
+  return { region: rock.over === true ? "section-over" : "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
 }
 /** Paints an act's rock before its page comes: while what she comes from still stands (offered.tsx). */
 export const paintRockAhead = (rock: Rock, px: number): void => paintAhead(rockPicture(rock, px));
@@ -210,12 +212,17 @@ export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
 /** The dark of the rock round a sign, so that it reads on any bed. */
 const DARK = `drop-shadow(0 2px 0 ${INK.coal}) drop-shadow(0 0 3px ${INK.coal})`;
 
+/** One cell of the act's rock on a page's room `h` high, in the page's px. */
+export const useHillCell = (h: number, form: Form): number => cellOf(h, usePixels(), CELLS[form]);
+
 /**
- * A stop's sign on the rock. One she can take is a lit board; one ahead is its glyph alone in the dark of its room, one out
+ * A stop's sign on the rock, `size` px large, in cells of `cell` px. One she can take stands in a lit doorway of pit timber
+ * (as asked, 2026-12-23; skin/door.ts); one ahead is its glyph alone in the dark of its room, one out
  * of her way is faint; and of a room she has dug there is no sign, for it shows what it was: it is only pointed at.
  */
-export function signLook(state: RoomState, planned: boolean): CSSProperties {
-  const lit = { background: "var(--hot)", border: `3px solid ${INK.amber}`, boxShadow: `0 0 0 2px ${INK.coal}, 0 0 22px 6px ${INK.amber}66` };
+export function signLook(state: RoomState, planned: boolean, size: number, cell: number): CSSProperties {
+  const n = Math.round(size / cell), past = (Object.keys(PAST) as (keyof typeof PAST)[]).map((k) => [k, PAST[k] * cell + (n * cell - size) / 2] as const), out = Object.fromEntries(past) as Record<keyof typeof PAST, number>;
+  const lit = { background: "transparent", border: "3px solid transparent", borderImage: `${doorway(`${n}:${n}`)} 0 fill / 0 / ${out.top}px ${out.right}px ${out.bottom}px ${out.left}px stretch`, boxShadow: `0 0 26px 14px ${INK.amber}66` };
   const bare = { background: "transparent", border: "3px solid transparent", boxShadow: planned ? "inset 0 0 0 3px var(--hot)" : "none", filter: DARK };
   return { borderRadius: 0, ...(state === "next" ? lit : bare), opacity: state === "dug" ? 0 : state === "passed" ? 0.45 : 1 };
 }

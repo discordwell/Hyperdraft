@@ -21,7 +21,10 @@ import { COURSE } from "../mechanics/types.ts";
 import { IN_HOLE, planOf } from "./plan.ts";
 import type { DelveEvent } from "./shape.tsx";
 import { moveOf } from "./skin/acts.ts";
+import { GOLD_CHIPS, GOLD_GILDS, GOLD_MS, GOLD_PATCHED } from "./gold-moves.ts";
+import { HOUSE_COMES, HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "./house-moves.ts";
 import { FALLS, STAFF } from "./skin/foes.ts";
+import { COMES_BY, DOWN } from "./skin/king-house.ts";
 import { FALL as TOR_FALL, HURLED } from "./skin/tor.ts";
 import { ARM_OUT } from "./skin/hole.ts";
 import { LIES, THROUGH } from "./skin/struck.ts";
@@ -38,7 +41,7 @@ const BODY: Readonly<Record<string, Body>> = {
   delve_shell: "shell", delve_crawler: "shell", delve_climber: "shell",
   delve_noonman: "man", delve_delver: "man", delve_delver2: "man", delve_watch: "man", delve_hod: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
   delve_toll: "man", delve_hornblower: "man", delve_bearer: "man", delve_hallminer: "man",
-  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_badger: "boss",
+  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_kinghouse: "boss", delve_kinggold: "boss", delve_badger: "boss",
 };
 /** What each boss is struck on, who is no man. */
 const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_badger: "hide" };
@@ -136,6 +139,11 @@ const TOR_FALLS: readonly Ask[] = [
   ask("move.roll", { after: TOR_FALL.small - 520, rate: 0.85, gain: -5 }), ask("night.lamp", { after: TOR_FALL.out - 40 }),
 ];
 
+/** Gold on gold as it flies up to him, each piece a little higher than the last. */
+const HANGS = (many: number): readonly Ask[] => Array.from({ length: many }, (_, i) => ask("gold.lands", { after: 60 + ((GOLD_MS.hangs - 120) * i) / many, rate: 0.8 + 0.05 * i, gain: -4 }));
+/** The house goes on its great feet: each heard where it comes down (ms), and nearer than the last. */
+const treads = (at: readonly number[]): readonly Ask[] => at.map((after, i) => ask("blow.deep", { after: Math.round(after), rate: i % 2 === 0 ? 0.8 : 0.72, gain: i - at.length - 3 }));
+
 /** What a foe does besides striking, by its move's name (foe-looks.ts), as `ms` of it run before what comes of it. */
 const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROLLS_INTO]: () => [ask("move.roll")],
@@ -178,6 +186,19 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [KING_SETS]: () => [ask("king.staff", { after: STAFF.sets * STAFF.down })],
   [KING_HEAVES]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400) })],
   [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
+  // The King's walking house: its beams grind as a foot goes up, and all of it is heard where it comes down (skin/king-house.ts).
+  [HOUSE_COMES]: (ms) => treads(COMES_BY.map(([, down]) => down * ms)),
+  [HOUSE_NEARS]: (ms) => [ask("move.drag", { rate: 0.7, gain: -4 }), ...treads([ms * 0.5, ms])],
+  [HOUSE_LIFTS]: () => [ask("move.drag", { rate: 0.9, gain: -5 })],
+  [HOUSE_STEPS]: (ms) => [ask("course.stood", { after: ms, rate: 0.6 })],
+  [HOUSE_HELD]: (ms) => [ask("course.walled", { after: ms, rate: 0.7 })],
+  [HOUSE_TRIPS]: (ms) => [ask("move.drag", { after: 120, rate: 0.8 }), ask("course.toppled", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.75 }), ask("blow.deep", { after: Math.round(ms * DOWN.trips[1][0]), rate: 0.7 })],
+  [HOUSE_RISES]: (ms) => [ask("move.drag", { rate: 0.7 }), ...treads(DOWN.rises.map(([down]) => down * ms))],
+  [HOUSE_LOSES]: () => [ask("course.broke", { rate: 1.2, gain: -4 }), ask("course.toppled", { after: HOUSE_MS.loses, rate: 1.15 })],
+  // The King in gold: a piece rings as it leaves him, and again on the floor.
+  [GOLD_CHIPS]: () => [ask("gold.lands", { rate: 1.3 }), ask("gold.lands", { after: GOLD_MS.falls, rate: 0.85, gain: -5 })],
+  [GOLD_GILDS]: () => HANGS(4),
+  [GOLD_PATCHED]: () => HANGS(7),
   // He goes down in his own few seconds: the blow that ends him, then his weight.
   [BOSS_FALLS]: () => [ask("blow.deep", { rate: 0.8, dip: 10 }), ask("course.toppled", { after: 900, rate: 0.75 })],
   // Nothing sounds after her fall until the page; the music has gone with the blow (skin/quiet.ts).

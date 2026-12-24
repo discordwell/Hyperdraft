@@ -942,7 +942,7 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
 export type BlockView = {
   readonly at: number;
   /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. 2026-12-22: `dark`, its light is with a foe. 2026-12-22: `edgesUp`, the tiers Keld's Mark has given the edges, on its stone; `of`, the cards a Counting Stones counts to; `lift`, the tiers above its metal a thing that adds to every dig stands at. 2026-12-22: `under`, it lies under a foe's shield. */
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; readonly edgesUp?: number; readonly of?: number; readonly lift?: number } | null;
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true; readonly dark?: true; readonly under?: "shield" | "man"; /** Which piece of the King's house it is, from 0 (course/foes/kinghouse.ts). */ readonly piece?: number; readonly edgesUp?: number; readonly of?: number; readonly lift?: number } | null;
   readonly free: boolean;
   readonly rime: boolean;
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
@@ -1079,7 +1079,8 @@ const N_SAID: { readonly [ask: string]: ((n: number) => string) | undefined } = 
  */
 function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean): string {
   // 2026-12-22: the block a foe's question stands on, and the one it goes to.
-  const at = f.at === undefined ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
+  // Where the feet of The King's house come down is said whole in what he `has`.
+  const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
   const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
@@ -1161,7 +1162,7 @@ export function courseLines(view: Json): string[] {
     lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
     // What each kind of foe asks (2026-12-22, course/foes), once a kind.
-    for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}`);
+    for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}${f.ask === "kinggold" ? ` The number is ${f.n} now.` : ""}`);
     for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named

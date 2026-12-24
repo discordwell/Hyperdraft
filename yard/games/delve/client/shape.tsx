@@ -21,7 +21,7 @@
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
-import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, MapView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
@@ -153,8 +153,10 @@ export type DelveObs = {
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
   /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
   readonly dig?: Dig;
-  /** Between fights: the stops she has made in this act, for its map (mechanics/course/dug.ts, 2026-12-23); absent in a fight and on the run's last page. */
+  /** The stops she has made in this act, for its map, which opens over every page (mechanics/course/dug.ts, 2026-12-23 and 24); absent on the run's last page. */
   readonly dug?: readonly DugStop[];
+  /** Where the act has no map yet (a run's first page, where its pair of cards is chosen): the map as the act's first day will make it, with what its signs show. Absent on every other page. */
+  readonly ahead?: { readonly map: MapView; readonly heads?: MapHeads; readonly king?: KingComes };
   /**
    * On the board while the run stands at an event (A4 r3, 2026-12-19; LN469, LN480; event.ts): the event, its choices,
    * and what the one taken did; absent on every other page.
@@ -746,7 +748,8 @@ export const DROP = { block: (at: number) => `block:${at}`, near: (at: number) =
 /** Named controls (`data-control`) that take no action key of their own. Every other control carries its action's key. */
 export const CONTROL = {
   work: "work",
-  deck: "deck",
+  /** Her pack at the belt's end, which is her deck; the corner's sign for it is the shell's (`deck`). */
+  pack: "pack",
   toTitle: "to-title",
   draw: "draw-pile",
   discard: "discard-pile",
@@ -759,7 +762,7 @@ export const CONTROL = {
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
-export const DRAWER = { deck: "deck", draw: "draw", discard: "discard", stats: "stats" } as const;
+export const DRAWER = { deck: "deck", map: "map", draw: "draw", discard: "discard", stats: "stats" } as const;
 
 /**
  * The numbers the screen shows, by the field its `data-value-of` names, beside the shell's own for a figure
@@ -833,7 +836,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "digs", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // what a foe will do to a thing of Wren's, drawn on it (signs.tsx, 2026-12-22): each a flat shape in one ink
-  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes",
+  "spear", "jaws", "claim", "carried", "boulder", "stopped", "coil", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
   "hit-later",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
@@ -868,6 +871,8 @@ export const GLYPHS = [
   "trade",
   // This browser keeps nothing of the run (2026-12-23)
   "unkept",
+  // The act's map, in the corner of every page (2026-12-24)
+  "map",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -1017,9 +1022,11 @@ export type BlockLook = { readonly index?: number; readonly place: Place; readon
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
  * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
  */
-export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook;
+export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook | HouseLook;
 /** A foe she felled that stands as a wall (You Broke It, You Keep It), by its enemy id: the foe itself, lying down. */
 export type FelledLook = `body:${string}`;
+/** What fell off The King's walking house, by its name there (skin/walker.ts `PIECES`). */
+export type HouseLook = `house:${string}`;
 
 /** The look's parts the fight and the stage draw with: drawings made in code, and the art key of each figure and place. */
 export type Look = {

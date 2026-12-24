@@ -154,7 +154,7 @@ describe("a Trader's visit saved before her new shelves (LN538)", () => {
       const shop = page.slice(page.indexOf('data-zone="shop"'), page.indexOf('data-zone="keepsakes"'));
       for (const c of fence!.cards) expect(shop, c.card.name).toContain(html(c.card.name));
       expect(page).not.toContain('data-zone="own"');
-      expect(page).not.toContain("data-own-caption");
+      expect(page).not.toContain('data-caption="own"');
       expect(page.split("data-keepsake-ware=").length - 1).toBe(had.relics.length);
       expect(page).toContain(`data-drop="${DROP.takeOut}"`);
       expect(page).toContain(`data-control="${TAKE_OUT.open}"`);

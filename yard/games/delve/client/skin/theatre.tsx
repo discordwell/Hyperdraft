@@ -392,7 +392,8 @@ export function Theatre(props: StageProps) {
       fitCanvas(el, w, h, p.scale, p.form);
       gpu.begin(w, h);
       // Who the noise woke comes in over the course, where this picture does not reach: the page has one there for as long (den.tsx).
-      const hollow = document.querySelector<HTMLCanvasElement>("canvas[data-from-hollow]"), over = hollow?.getContext("2d") ?? null, unit = unitOf(p.scene.rect);
+      // So has it for the feet of the King's house.
+      const hollow = document.querySelector<HTMLCanvasElement>("canvas[data-from-hollow], canvas[data-over-course]"), over = hollow?.getContext("2d") ?? null, unit = unitOf(p.scene.rect);
       over?.clearRect(0, 0, hollow!.width, hollow!.height);
       const drawn = stage.draw(gpu.stamp, { level: levelOf(p.motion()), frozen: p.frozen }, over === null ? null : (image, x, y, w, h, alpha = 1) => {
         over.globalAlpha = alpha;
@@ -448,6 +449,12 @@ export function Theatre(props: StageProps) {
       });
       for (const block of thrown) if (!tossed.includes(block)) block.style.translate = block.style.rotate = "";
       thrown = tossed;
+      // The number on the King's breastplate goes where that goes (skin/king-gold.ts).
+      const worn = stage.worn(), breast = worn === null ? null : document.querySelector<HTMLElement>(`[data-gold="${CSS.escape(worn.who)}"]`);
+      if (breast !== null) {
+        breast.style.translate = `${worn!.x}px ${worn!.y}px`;
+        breast.style.rotate = `${worn!.turn}deg`;
+      }
       const dusk = document.querySelector<HTMLElement>("[data-dusk]");
       if (dusk !== null) dusk.style.opacity = String(stage.dusk());
       for (const parts of moved) if (!now.includes(parts)) {

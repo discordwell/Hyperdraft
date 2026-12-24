@@ -18,6 +18,7 @@ import { useLively, usePace } from "./lively.ts";
 import { FoeHead } from "./heads.tsx";
 import { INK } from "./skin.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
+import { enamel } from "./enamel.ts";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
 export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
@@ -46,7 +47,7 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
   return (
     <span data-wait-hp={who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
       <Art artKey={art} w={w} h={h} fit="contain" />
-      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
+      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
         <Glyph name="health" size={11} />
         {to === null ? who.hp : `${who.hp} → ${to}`}
         {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
@@ -201,7 +202,7 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
         </span>
       )}
       {g.gained !== null && props.bare !== true && (
-        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", background: "var(--game-ink-coal)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
+        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
           <Glyph name="health" size={11} />
           {`+${g.gained.hp}`}
           {g.gained.rise > 0 && (

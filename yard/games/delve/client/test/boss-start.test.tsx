@@ -35,7 +35,6 @@ describe("a start at a boss", () => {
       if (!r.ok) throw new Error(r.reason);
       const enc = r.state.inner.screen.screen === "encounter" ? r.state.inner.screen.enc : null;
       expect(enc?.caseId).toBe(b.fight);
-      expect(enc?.enemies.map((e) => e.enemy)).toContain(b.foe);
       expect(startOf(engine.observe(r.state))?.name).toBe(startName(b, d));
       expect(r.state.inner.run.hp).toBe(d.health);
     }

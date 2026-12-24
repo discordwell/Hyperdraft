@@ -40,6 +40,7 @@ import { faceOf, pageObs } from "./table.tsx";
 import { keepsakePage } from "./things.tsx";
 import { Gain, Leftover, ON_SLAB, leftOver, pageLegal } from "./views.tsx";
 import { WaitFigure, nextWords } from "./waits.tsx";
+import { enamel } from "./enamel.ts";
 
 // ---- where it stands -----------------------------------------------------------------------------------------------------
 
@@ -153,7 +154,7 @@ const CSS = `
   @media (prefers-reduced-motion:reduce){[data-dig-heard]{animation:none}}
 `;
 
-const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", borderRadius: 4, background: "var(--game-ink-coal)", color: "var(--paper)", lineHeight: 1 };
+const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 4px", lineHeight: 1, ...enamel("iron") };
 
 /** So much of a thing: its glyph, ore in its metal's ink, and the number. */
 function Much(props: { readonly of: Amount; readonly metal: number; readonly size: number }) {
@@ -201,12 +202,12 @@ function Block(props: { readonly v: DigView; readonly b: DigBlock; readonly at: 
         )
       )}
       {s.hp > 0 && (
-        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: 3, bottom: phone ? size + 8 : 3, fontSize: size, background: "var(--hot)" }}>
+        <span aria-hidden="true" className="display num" style={{ ...CHIP, position: "absolute", left: 3, bottom: phone ? size + 8 : 3, fontSize: size, ...enamel("hot") }}>
           <Much of={{ k: "hp", n: -s.hp }} metal={v.metal} size={size} />
         </span>
       )}
       {(s.stirs > 0 || s.wakes > 0 || s.den) && (
-        <span aria-hidden="true" style={{ ...CHIP, position: "absolute", left: 3, top: 3, ...(s.wakes > 0 || s.den ? { background: "var(--hot)" } : {}) }}>
+        <span aria-hidden="true" style={{ ...CHIP, position: "absolute", left: 3, top: 3, ...(s.wakes > 0 || s.den ? enamel("hot") : {}) }}>
           <Glyph name="reveal" size={size + 2} />
         </span>
       )}

@@ -11,7 +11,7 @@ import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { Stones } from "./frame/frame.tsx";
+import { Stones } from "./frame/corner.tsx";
 import { STONE } from "./frame/room.ts";
 import { usePace } from "./lively.ts";
 import type { Shape } from "./shape.tsx";
@@ -175,7 +175,7 @@ export function SettingsBench({ box, model }: ViewProps<Shape>) {
         <p style={px(b, b.note)}><Thing b={b} r={paper} x={0} foot={b.note.h} /><span>{record.note}</span></p>
         {ways.map((way, i) => <Drawer key={way.id} b={b} way={way} at={{ ...b.drawers, x: b.drawers.x+i*(wide+2), w: wide }} />)}
       </div></div>
-      {framed && <Stones w={box.size.w} phone={phone} shuts={close} />}
+      {framed && <div style={{ position: "absolute", top: 0, right: 0, zIndex: "var(--z-live)" }}><Stones shuts={close} /></div>}
       <button type="button" {...closes} className="bench-close" style={{ right: framed ? STONE[phone ? "phone" : "desk"].w + 12 : 12 }} data-control="drawer-close" aria-label="Close" onClick={close}>✕</button>
     </div>
   );

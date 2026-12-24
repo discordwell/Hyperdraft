@@ -1,6 +1,7 @@
 // Named marks stay in the shell's 24-unit box. Shrink the real equipment
 // projections for the map and card faces. Keep abstract marks simple for
 // legibility at the smallest chip size.
+import { pile } from "./frame/draw.ts";
 import { forge, monolith } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
 import { construction, crossed, cuttingEdge, farHit, implement, tiers, whetted } from "./skin/equipment.ts";
@@ -61,9 +62,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   deck: { svg: block(8.4, 1.2, 13.2, 16.8, INK.unread) + block(2.4, 6, 13.2, 16.8, INK.slate) + flat(5.4, 12, 7.2, 1.6, INK.paper), title: "Deck" },
   // Three cards held in a fan: the hand's size, beside the deck's sign (found.tsx, 2026-12-23).
   hand: { svg: `<g transform="rotate(-24 12 24)">${block(7, 4.4, 10, 14, INK.paperDim)}</g><g transform="rotate(24 12 24)">${block(7, 4.4, 10, 14, INK.paperDim)}</g>` + block(7, 3, 10, 14.4, INK.paper), title: "Hand" },
-  draw: { svg: block(7.2, 2.4, 13.2, 16.8, INK.unread) + block(3.6, 5.6, 13.2, 16.8, INK.unread) + line("M10.2 9.2V18.2M6.6 14.6L10.2 18.2L13.8 14.6", 1.8, INK.bluesilver), title: "Draw pile" },
-  discard: { svg: `<g transform="rotate(-12 12 12)">${block(8.4, 2.4, 12, 15.6, INK.paper)}</g>` + block(3.6, 6, 12, 15.6, INK.paper) + flat(6.6, 11, 6, 1.6, INK.text), title: "Discard pile" },
-  exhausted: { svg: inked("M3.6 3.6H10.8L9.6 9.6L12 13.2L10.8 20.4H3.6Z", INK.paperDim) + inked("M13.2 3.6H20.4V20.4H13.2L14.4 13.2L12.4 9.6Z", INK.paperDim), title: "Once a fight" },
+  // One card of the pile as it stands on her belt (frame/draw.ts), so a pile has one sign everywhere.
+  draw: { svg: miniature(pile("draw:1")), title: "Draw pile" },
+  discard: { svg: miniature(pile("discard:1")), title: "Discard pile" },
+  exhausted: { svg: miniature(pile("exhausted:1")), title: "Once a fight" },
 
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
@@ -146,6 +148,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A ring grown on a shell, and one with a piece struck out of it.
   ring: { svg: `<path d="M12 1.2A10.8 10.8 0 1 0 12 22.8A10.8 10.8 0 1 0 12 1.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Ring" },
   "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
+  // A plate of the King's gold with a piece struck off it, and one with a piece hung on.
+  "gold-off": { svg: solid("M1.2 1.2H16.8V8.4L12 10.8L13.8 15.6L9.6 21H1.2Z") + solid("M17.4 13.2L22.8 15.6L20.4 22.8L13.8 21Z"), title: "Off his number" },
+  "gold-on": { svg: solid("M1.2 1.2H15V13.2H1.2Z") + line("M15.6 12V22.2M10.4 17.1H20.8", 3.4), title: "Hangs plates on" },
   pushed: { svg: solid("M1.2 8.4H11.4V2.4L22.8 12L11.4 21.6V15.6H1.2Z"), title: "Pushed" },
   bolt: { svg: solid("M14.4 0.6L3 13.8H10.2L7.8 23.4L21 9.6H13.2Z"), title: "Shock" },
   crawler: { svg: line("M12 0.6V7.2", 1.8) + solid("M7.2 9.6L12 6L16.8 9.6L15.6 16.8L12 19.8L8.4 16.8Z") + line("M7.8 10.2L3 6.6L1.2 12M8.4 14.4L3.6 15L2.4 21M16.2 10.2L21 6.6L22.8 12M15.6 14.4L20.4 15L21.6 21", 2), title: "Hangs here" },
@@ -153,6 +158,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A light falling out of the sack.
   loosed: { svg: solid("M6 1.2H18V4.2H6ZM7.2 5.4H16.8V13.2H7.2Z") + solid("M12 23.4L4.8 16.2H19.2Z"), title: "Light falls out" },
   turned: { svg: line("M19.8 14.4A8.4 8.4 0 1 1 14.4 4.2", 3) + solid("M12.6 0L21.6 4.8L13.8 10.2Z"), title: "Turns" },
+  // A leg on its broad stone foot, as the King's house has them (skin/walker.ts).
+  foot: { svg: solid("M9.6 0.6H14.4V9.6H9.6Z") + solid("M7.2 10.8H16.8L22.8 17.4V22.8H1.2V17.4Z"), title: "A foot" },
   // A post going over.
   topples: { svg: `<g transform="rotate(34 8 19)">${solid("M4.8 1.2H11.4V19.2H4.8Z")}</g>` + solid("M1.2 19.8H22.8V23.4H1.2Z"), title: "Falls onto him" },
   // Sleep struck through.
@@ -267,5 +274,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
   // A card of the deck going out, an arrow off it in the rose of a hit: what the trader's removal does (G2 r1 p1).
   out: { svg: block(2.4, 4.2, 12, 15.6, INK.paper) + flat(5.4, 8.4, 6, 1.6, INK.text) + flat(5.4, 12, 4.2, 1.6, INK.text) + keyed("M10.8 12H21.6M18 8.4L21.6 12L18 15.6", INK.rose, 2.2), title: "Take out" },
+  // The act's map: a folded sheet, the way on it and its end (as asked, 2026-12-24: one sign for the map).
+  map: { svg: inked("M1.4 5.6L8.4 2.6V18.8L1.4 21.8Z", INK.paper) + inked("M8.4 2.6L15.6 5.6V21.8L8.4 18.8Z", INK.paperDim) + inked("M15.6 5.6L22.6 2.6V18.8L15.6 21.8Z", INK.paper) + line("M4.6 17.4L7.4 12.8L12 14.8L15.6 11.6", 1.9, INK.unread) + line("M16.8 5.8L20.8 10M20.8 5.8L16.8 10", 2.1, INK.hit), title: "Map" },
   peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next level" },
 };
