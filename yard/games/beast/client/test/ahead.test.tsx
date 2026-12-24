@@ -121,7 +121,7 @@ describe("the run page's view of the act ahead (LN22, B5.27)", () => {
         const drawn = tagsWith(markup, "data-stop", id);
         expect(drawn.length, `${id} at ${w}x${h}`).toBeGreaterThan(0);
         expect(drawn.map((t) => attrOf(t, "data-stop-kind")), id).toContain(kind);
-        const word = map.kinds[kind] ?? kind;
+        const word = kind === LAST_STOP && board.run.act === 3 ? "Your last fight" : (map.kinds[kind] ?? kind);
         expect(drawn.some((t) => (attrOf(t, "data-tip") ?? "").includes(word) || (attrOf(t, "aria-label") ?? "").includes(word)), `${id} says ${word}`).toBe(true);
       }
       for (const [a, b] of ahead.paths) expect(tagsWith(markup, "data-path", `${a}>${b}`).length, `${a}>${b} at ${w}x${h}`).toBe(1);
@@ -177,7 +177,7 @@ describe("the plan on each of the three acts", () => {
         const kind = map.stops.find((s) => s.id === id)!.kind;
         const drawn = tagsWith(markup, "data-stop", id);
         expect(drawn.map((t) => attrOf(t, "data-stop-kind")), `${id} on act ${board.run.act}`).toContain(kind);
-        const word = map.kinds[kind] ?? kind;
+        const word = kind === LAST_STOP && board.run.act === 3 ? "Your last fight" : (map.kinds[kind] ?? kind);
         expect(drawn.some((t) => (attrOf(t, "data-tip") ?? "").includes(word)), `${id} says ${word}`).toBe(true);
       }
       for (const [a, b] of ahead.paths) expect(tagsWith(markup, "data-path", `${a}>${b}`).length, `${a}>${b} on act ${board.run.act}`).toBe(1);
@@ -229,7 +229,7 @@ describe("the plan on each of the three acts", () => {
   // none, where the plan's line asks for "the boss's page pinned by the stair at the top" (screens.json "Map"; story
   // synthesis 6.1).
   it("pins the boss's page beside every act's last stop, its name over its drawing, on the run page and on a past plan", () => {
-    const want = ["The Grey Man", "O-5", "The Doorman"];
+    const want = ["The Grey Man", "O-5", "Your last fight: the Doorman"];
     for (const [i, board] of boards.entries()) {
       const act = board.run.act;
       const map = layerAt(board).map!;
@@ -272,7 +272,7 @@ describe("the plan on each of the three acts", () => {
   // Regression (G2 r1 p1, the looker-screen, 2026-12-17): "THE COUNTING MAN" on the page by the stair stood about 5 px
   // tall at 1024 and 1280 by 720, and the stop's tooltip said "Boss" and not who.
   it("letters the boss's page at a size a player reads, and names the boss on the last stop's tooltip", () => {
-    const want = ["The Grey Man", "O-5", "The Doorman"];
+    const want = ["The Grey Man", "O-5", "Your last fight: the Doorman"];
     for (const [i, board] of boards.entries()) {
       const map = layerAt(board).map!;
       const last = map.stops.find((s) => s.kind === LAST_STOP)!;
