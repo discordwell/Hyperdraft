@@ -1,5 +1,5 @@
 // Draws the pictures a run opens on (client/skin/stills.ts) to client/pictures/ and the cover to cover.webp, with Pip alone
-// for the pages; and everyone who stands in a painting of the road (client/skin/figures.ts) to client/pictures/cast/, with
+// for the pages and what the wiki shows (the acts' seas, the places in the dark water); and everyone who stands in a painting of the road (client/skin/figures.ts) to client/pictures/cast/, with
 // what each is made of in cast.json. Names draw no more than those: `cast` is all of the road's, `cast/names` one picture's.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";

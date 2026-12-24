@@ -4,6 +4,7 @@
 // engine's. Before any step on the page: "Nothing to undo yet."; after one that cannot be taken back, a plain reason.
 
 import { describe, expect, it } from "vitest";
+import { didOf } from "../src/session/did.ts";
 import { undoLine } from "../src/ui/UndoButton.tsx";
 import { testStore } from "./helpers.ts";
 
@@ -36,9 +37,10 @@ describe("the Undo button's words", () => {
 
   // Regression (2026-12-24, two games): "Back to the map: before Event: Something you'll come across. Each choice there costs you something, or is a gamble.."
   it("names the step it stands before, and not what the step costs and gives", () => {
-    const said = (before: string) => undoLine({ to: { stop: "the map" }, before }, "yet");
-    expect(said("Fight: 10 to 20 gold and a card")).toBe("Back to the map: before Fight.");
-    expect(said("Take Surprise!")).toBe("Back to the map: before Take Surprise!");
+    const said = (name: string) => undoLine({ to: { stop: "the map" }, before: `you ${didOf(name).did}` }, "yet");
+    expect(said("Fight: 10 to 20 gold and a card")).toBe("Back to the map: before you fought.");
+    expect(said("Event: Something you'll come across. Each choice there costs you something, or is a gamble.")).toBe('Back to the map: before you chose "Event".');
+    expect(said("Take Surprise!")).toBe("Back to the map: before you took Surprise!");
   });
 
   it("starts each fight with nothing to undo yet, after the steps of the page before it", () => {

@@ -31,5 +31,5 @@ export const FURNACE_OPENS = { after: 500, ms: 400 } as const;
 export const HIS_STILL = 2000;
 /** The seven locks of his chains spring open along the rail: from the slam to the first, and from each to the next (chained.tsx `Chains`). */
 export const SPRINGS = { after: 140, next: 55 } as const;
-/** The fire in his furnace goes `out` as the slam lands, and so long `after` it the iron door falls to on it (skin/scp_457.ts, furnace.tsx). */
-export const FURNACE_SHUTS = { out: 340, after: 420, ms: 420 } as const;
+/** The fire in his furnace goes `out` as the slam lands. He is seen there without it, and so long `after` the slam the iron door falls to on him (skin/scp_457.ts, furnace.tsx). */
+export const FURNACE_SHUTS = { out: 340, after: 1500, ms: 420 } as const;

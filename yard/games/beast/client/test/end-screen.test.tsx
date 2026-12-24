@@ -123,6 +123,7 @@ describe("a run's last page", () => {
         store.settleNow();
         const markup = pageOf(store, box);
         for (const sign of ["map", "rules", "settings"]) expect(markup.split(`data-control="${sign}"`).length - 1, `${id}, ${form}: ${sign}`).toBe(1);
+        expect(markup, `${id}, ${form}: nothing goes back from here`).not.toContain('data-control="undo"');
       }
   });
 });

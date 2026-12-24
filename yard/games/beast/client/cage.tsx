@@ -894,7 +894,7 @@ export function ThingLine(props: ThingLineProps) {
         <span style={compact ? { display: "flex", order: 1, flexBasis: "100%" } : { display: "contents" }}>
           <NerveBar thing={x} preview={pv} gives={props.gives ?? 0} up={up} />
         </span>
-        {gateUp(x) && <BreakTarget x={x} compact={compact} lit={gateLit(x, pv)} />}
+        {gateUp(x) && <BreakTarget x={x} compact={compact} lit={gateLit(x, pv) || gateLit(x, props.own ?? null)} />}
       </span>
       <span style={compact ? { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: folded.length > 0 ? FOLDED_GAP : gap, minHeight: 24 } : { display: "contents" }}>
         {compact && shield}

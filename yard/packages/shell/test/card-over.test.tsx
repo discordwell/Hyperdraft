@@ -63,7 +63,7 @@ describe("a game's mark over a card's picture", () => {
   });
 
   it("leaves a phone's words whole where the game has no mark to say them", () => {
-    expect(wordsOf({ reads }, true)).toContain("Loud\u00a02.");
+    expect(wordsOf({ reads }, true)).toContain("Loud 2.");
   });
 
   // Regression (2026-12-23): a card with no cost to carry it dropped what its press says it does.

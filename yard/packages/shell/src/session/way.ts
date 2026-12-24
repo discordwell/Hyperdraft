@@ -9,11 +9,22 @@
 
 import type { ActionKey, Difficulty } from "../engine.ts";
 
-/** A step on the way. `undoable`: the game lets it be taken back on either difficulty. `act`: it won the last fight of an act, or the run. `fight`: a fight began or ended with it. */
-export type Taken = { readonly key: ActionKey; readonly undoable: boolean; readonly act: boolean; readonly fight: boolean };
+/**
+ * A step on the way. `undoable`: the game lets it be taken back on either difficulty. `act`: it won the last fight of an act,
+ * or the run. `fight`: a fight began or ended with it. `stop`: a fight or a stop begins with the moment it leads to. `over`:
+ * the keys of a stretch this build plays otherwise than the one it was played on, `key` the first of them: only the moments
+ * at its two ends are known, and it is gone over in one, back and forward.
+ */
+export type Taken = { readonly key: ActionKey; readonly undoable: boolean; readonly act: boolean; readonly fight: boolean; readonly stop?: boolean; readonly over?: readonly ActionKey[] };
 
-/** Where a way begins: with the run, at a step that settled what was before it (`settles`), or where a save or a build kept no more of it (null). */
-export type Begins = "run" | "later" | null;
+/** Every key the steps stand for. */
+export const keysOf = (steps: readonly Taken[]): ActionKey[] => steps.flatMap((s) => s.over ?? [s.key]);
+
+/**
+ * Where a way begins: with the run, at a step that settled what was before it (`settles`), where a newer build could keep no
+ * more of it ("changed"), or nobody knows why there, as in a save of before it was kept (null).
+ */
+export type Begins = "run" | "later" | "changed" | null;
 
 /**
  * `moments` from the oldest one can go back to; `steps[i]` leads from `moments[i]` to the next; one stands at `moments[at]`,
@@ -48,9 +59,12 @@ export function holding<M>(way: Way<M>, name: string | null, difficulty: Difficu
   return trimmed({ ...way, turn: name === null ? null : { name, from: floorOf(way, "hard") } }, difficulty);
 }
 
+/** Whether a step taken where one stands is the one gone back over last. */
+export const isAgain = (way: Way<unknown>, key: ActionKey): boolean => way.steps[way.at]?.key === key && way.steps[way.at]?.over === undefined;
+
 /** The way once a step was taken to `moment`. The step one had gone back over, taken again, leaves the rest of the way forward. */
 export function stepped<M>(way: Way<M>, step: Taken, moment: M, difficulty: Difficulty): Way<M> {
-  const again = way.steps[way.at]?.key === step.key;
+  const again = isAgain(way, step.key);
   const rest = way.at + (again ? 1 : 0);
   return trimmed({ ...way, moments: [...way.moments.slice(0, way.at + 1), moment, ...(again ? way.moments.slice(rest + 1) : [])], steps: [...way.steps.slice(0, way.at), step, ...(again ? way.steps.slice(rest) : [])], at: way.at + 1 }, difficulty);
 }
