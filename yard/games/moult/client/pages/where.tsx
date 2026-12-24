@@ -53,7 +53,7 @@ function Drawn(props: { readonly id: string; readonly of: Part; /** Its place am
   if ("letter" in of) return <div style={at}><GreatLetter letter={of.letter} of={field} w={of.w * u} h={of.h * u} /></div>;
   if ("bar" in of) return <Along w={of.w * u} of={field} style={at} />;
   const key = keyOf(of), h = of.h * u, w = h * SHAPES[key]!, stirs = ANSWERED[props.id], does = props.did === null ? undefined : stirs?.answers[props.did.choice];
-  return <Lively className="m-piece" of={key} url={pictureOf(key)!} w={w} limbs={stirs?.limbs[of.piece] ?? NONE} does={does?.limbs && ownOf(does.limbs, props.nth)} whole={does?.pieces?.[props.nth]} since={props.did?.since ?? 0} style={{ ...at, height: h, width: w, ...(of.turned === true ? { scale: "-1 1" } : {}), ...(of.upto === undefined ? {} : { clipPath: `inset(0 0 ${100 * (1 - of.upto)}% 0)` }) }} />;
+  return <Lively className="m-piece" of={key} url={pictureOf(key)!} w={w} limbs={stirs?.limbs[of.piece] ?? NONE} does={does?.limbs && ownOf(does.limbs, props.nth)} whole={does?.pieces?.[props.nth] ?? does?.pieces?.[of.piece]} since={props.did?.since ?? 0} style={{ ...at, height: h, width: w, ...(of.turned === true ? { scale: "-1 1" } : {}), ...(of.upto === undefined ? {} : { clipPath: `inset(0 0 ${100 * (1 - of.upto)}% 0)` }) }} />;
 }
 const NONE = {};
 /** What the piece at this place does: what every one of its name does, and what is said of it alone. */
