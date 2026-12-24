@@ -5,7 +5,7 @@
 // cuts shows as words ("then draws"). Ending the turn is core's own plan
 // (session.ts `plan`, core's endTurnPlan), not a preview cut here.
 
-import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation } from "@yard/core";
+import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepResult } from "@yard/core";
 import { clearedBy, observe, publicSample, seed, step } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
@@ -80,10 +80,22 @@ export function betteredIn(events: readonly LogEntry[]): CardUid | null {
   return null;
 }
 
+/**
+ * A blow that waits while symbols come off the case (The Murder Weapon) as it is thrown with what is in the fist now: before
+ * it is played it shows what it does with none.
+ */
+export function andThrown(game: Game, r: StepResult): StepResult {
+  if (!r.ok || r.state.screen.screen !== "encounter") return r;
+  const choice = r.state.screen.enc.pending?.choice;
+  if (choice?.choice !== "exhaustFromHand" || choice.steps === undefined) return r;
+  const thrown = step(game, r.state, { t: "doneChoosing" });
+  return thrown.ok ? { ...thrown, events: [...r.events, ...thrown.events] } : r;
+}
+
 /** Runs `action` on a public sample of `state` and keeps what the player may know of the result. Null when the action is not legal. */
 export function previewAction(game: Game, state: GameState, action: Action): Preview | null {
   const sample = publicSample(game, state, PREVIEW_SEED);
-  const r = step(game, sample, action);
+  const r = andThrown(game, step(game, sample, action));
   if (!r.ok) return null;
   const out: CutState = { cut: null, within: null };
   const events = cut(r.events, out, []) as EventBlock[];

@@ -111,10 +111,10 @@ async function oneWayOn(page: Page): Promise<boolean> {
 
 /** A card spent by two presses: one on its symbols lifts it, and lights the slot that takes the other. */
 export async function spendCard(page: Page, uid: number): Promise<void> {
-  // Who owes him one: a press raises his card, and SPEND stands under it.
-  const favor = page.locator(`[data-favor][data-select="${uid}"]`);
-  if ((await favor.count()) > 0) {
-    if ((await page.locator(`[data-raised="${uid}"]`).count()) === 0) await press(page, favor);
+  // Who owes him one, and any card under a finger: a press raises it, and SPEND stands with it.
+  const raises = page.locator(fingers.has(page) ? `[data-select="${uid}"]` : `[data-favor][data-select="${uid}"]`).first();
+  if ((await raises.count()) > 0) {
+    if ((await page.locator(`[data-spend-selected="${uid}"]`).count()) === 0) await press(page, raises);
     await press(page, page.locator(`[data-spend-selected="${uid}"]`));
     return;
   }
@@ -167,6 +167,12 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       const f = fingers.get(page);
       if (f === undefined) await dragPlay(page, action.card, action.target);
       else await dragByFinger(page, f, action.card, action.target);
+      return;
+    }
+    case "answer": {
+      // What stops his move: the card is raised by a press, then his slot is pressed; a price is the slot's press alone.
+      if (action.card !== null && (await page.locator(sel(key)).count()) === 0) await press(page, page.locator(`[data-select="${action.card}"]`).first());
+      await pressKey(page, key);
       return;
     }
     case "endTurn": {

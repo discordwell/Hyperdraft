@@ -53,6 +53,11 @@ export const PHONE_ENC = {
    */
   kit: 84,
   kitSlot: 23,
+  /**
+   * What the purse adds to it, where a step is bought with money. Regression (a phone, 2026-12-24): at Mrs. Toth's
+   * Furniture the $99 lay over the number of the big cousin's second blow, which stands beside the bar.
+   */
+  purse: 72,
   /** An enemy's plate: its HP bar and number, its statuses under. */
   plateH: 44,
   /** How far a tab that serves the open step stands over the others. */
@@ -143,12 +148,13 @@ export function phoneRaisedRects(l: EncounterLayout, tab: Rect, targets: readonl
 }
 
 /**
- * The phone clip's spend slots, in one row ending at the clip's right end: a card that opens one more (rules 11 and 13)
- * draws it at the row's left, over the hand's end, until it closes.
+ * The phone clip's spend slots, in one row across it: a card that opens more than lie side by side (rules 11 and 13) draws
+ * them all narrower until it closes. Regression (The Old One-Two, 2026-12-24): the one more lay over the hand's last card.
  */
 export function phoneSlotRects(clip: Rect, slot: { readonly w: number; readonly h: number }, n: number): Rect[] {
-  const from = right(clip) - n * (slot.w + TAB_GAP);
-  return Array.from({ length: n }, (_, i) => rect(from + i * (slot.w + TAB_GAP), clip.y, slot.w, slot.h));
+  const w = Math.min(slot.w, (clip.w - TAB_GAP) / Math.max(1, n) - TAB_GAP);
+  const from = right(clip) - n * (w + TAB_GAP);
+  return Array.from({ length: n }, (_, i) => rect(from + i * (w + TAB_GAP), clip.y, w, slot.h));
 }
 
 export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
@@ -160,7 +166,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   // The top strip: the band's panel at the left, the bar's buttons at the right, as tall as the panel.
   const bandTop = E.edge;
   const panelH = (2 * BAND.pad + 2 * BAND.tray + BAND.tile) * u + 4;
-  const barW = E.bar + (c.kit === true ? E.kit : 0);
+  const barW = E.bar + (c.kit === true ? E.kit : 0) + (c.purse === true ? E.purse : 0);
   const runBar = rect(W_ - barW, 0, barW, Math.max(PHONE.tap, Math.ceil(hisPlaces(f.size, "phone").tab.h)));
   const band = rect(E.edge, bandTop, W_ - barW - 2 * E.edge, panelH);
   const stripFoot = Math.max(bandTop + panelH, bottom(runBar)) + GAP;
@@ -309,12 +315,12 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     return lieOver(rail, rect(s.x - tall / 8, s.y - tall, tall / 4, tall));
   });
   // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx), or, where
-  // the pile of cards gone for good is in its way there, beside the column if that is clear of him. Regression (a player
+  // the pile of cards gone for good is in its way there, beside the column, over his back at the most. Regression (a player
   // with a phone, 2026-12-24): under what the band plays in the Dance the one number lay on the other.
   const under = { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
   const beside = { ...margin, w: PHONE.tap, h: PHONE.tap };
   const goneTop = H_ - E.edge - PHONE_PILES.exhausted.bottom - PHONE_PILES.exhausted.h;
-  const folded = bottom(under) > goneTop && !onHim(beside) && !onSomebody && !favors.some((r) => lieOver(beside, r)) ? beside : under;
+  const folded = bottom(under) > goneTop + GAP && right(beside) <= augieX + GAP && !onSomebody && !favors.some((r) => lieOver(beside, r)) ? beside : under;
   const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : folded;
 
   return {

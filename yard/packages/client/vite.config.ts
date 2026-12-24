@@ -6,11 +6,13 @@ import { fileURLToPath } from "node:url";
 import type { Plugin, Rollup } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { readManifest } from "../core/node/manifest.ts";
 import { runlogHandler } from "../../tools/play-server/handler.ts";
 // The shell's home-screen files and the file that names the build, taken whole: nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
 import { buildFile } from "../shell/node/build-file.ts";
-import type { HomeFile } from "../shell/node/icons.ts";
-import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
+import { standRound } from "../shell/node/home-screen.ts";
+import { TAB, homeScreenTags, iconFile } from "../shell/node/icons.ts";
+import { addressOf, linkTags } from "../shell/node/link.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
 import { cuts } from "./scripts/cuts.ts";
@@ -113,33 +115,42 @@ function runlogInDev(): Plugin {
 }
 
 /**
- * What a phone's home screen takes of the game (the YARD kit, DESIGN 1.1): its web manifest and its icons, drawn at
- * build time from the skin's colours and the title's initial (the shell's node/icons.ts), written beside the page and
- * named in its head. No picture is kept in the tree. The dev server serves the same files.
+ * What stands round the page (docs/yard/shell/icon.md): its icon in the browser's tab and on a phone's home screen, cut at
+ * the build out of the pictures game.json names, its web manifest, and what a sent link shows. The shell's own files make
+ * them (packages/shell/node), written beside the page and named in its head. The dev server serves the same files.
  */
 function homeScreen(): Plugin {
   const c = skin.color;
   const title = skin.title.name;
   const inks = { ground: c.ground, paper: c.paper, onPaper: c.onPaper, hot: c.hot.fill };
-  const files: readonly HomeFile[] = homeScreenFiles(title, inks);
-  const tags = homeScreenTags(title, c.ground);
+  const game = readManifest("four-dollars");
+  let made: ReturnType<typeof standRound> | null = null;
+  const make = () => (made ??= standRound(game, inks));
   return {
     name: "yard-home-screen",
     transformIndexHtml: {
       order: "post",
       // Until the script has come the page is the title already (src/run/waiting.ts).
-      handler: (html) => ({ html: withWaitingPage(html, title, inks, titleWaits), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
+      handler: async (html) => {
+        const tab = { tag: "link" as const, attrs: { rel: "icon", type: "image/png", sizes: `${TAB}x${TAB}`, href: `./${iconFile(TAB)}` } };
+        const tags = [tab, ...homeScreenTags(title, c.ground), ...linkTags(title, game.hook, ADDRESS, (await make()).card)];
+        return { html: withWaitingPage(html, title, inks, titleWaits), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) };
+      },
     },
-    generateBundle() {
+    async generateBundle() {
+      const { files, said } = await make();
+      if (said !== null) this.warn(said);
       for (const f of files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const name = (req.url ?? "").split("?")[0]!.split("/").pop() ?? "";
-        const f = files.find((x) => x.name === name);
-        if (f === undefined) return next();
-        res.setHeader("content-type", name.endsWith(".png") ? "image/png" : "application/manifest+json");
-        res.end(typeof f.bytes === "string" ? f.bytes : Buffer.from(f.bytes));
+        void make().then(({ files }) => {
+          const f = files.find((x) => x.name === name);
+          if (f === undefined) return next();
+          res.setHeader("content-type", name.endsWith(".png") ? "image/png" : name.endsWith(".jpg") ? "image/jpeg" : "application/manifest+json");
+          res.end(typeof f.bytes === "string" ? f.bytes : Buffer.from(f.bytes));
+        }, next);
       });
     },
   };
@@ -194,6 +205,8 @@ const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.s
 
 const carries = carriesItsFiles(PUBLIC, OUT);
 const COMMIT = buildCommit();
+/** Where the site serves the game: a sent link's picture is asked for by its whole address. */
+const ADDRESS = addressOf("four-dollars", process.env["VITE_YARD_HOME"]);
 // Vite writes every such name of the environment into each script that reads one of them.
 delete process.env["VITE_YARD_COMMIT"];
 const files = cuts();
