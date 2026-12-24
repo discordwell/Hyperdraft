@@ -14,8 +14,10 @@ import type { CaseId } from "../../../../packages/core/src/index.ts";
 import { caseId } from "../../../../packages/core/src/index.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { RISEN } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
+import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { SCENE_ART, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
@@ -24,7 +26,8 @@ import { framedOf, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cast, inFight } from "../skin/theatre.tsx";
 
-const ENEMIES = Object.keys(game.content.enemies);
+/** Not SCP-2317, which the cage draws (chained.tsx), nor the Doorman where he comes back as he was: he is one figure. */
+const ENEMIES = Object.keys(game.content.enemies).filter((id) => !staysIn(id) && id !== RISEN.chains && id !== RISEN.fire);
 
 /** The Scenes that act (a pattern of their own), by name: none since A4 r3 (LN696: the Doorman is fought at the gate). */
 const SCENES = [...new Set(Object.values(game.content.cases).flatMap((c) => (c.scene?.pattern ? [c.scene.name] : [])))];
