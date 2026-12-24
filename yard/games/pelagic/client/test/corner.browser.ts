@@ -36,17 +36,32 @@ const open = (): Promise<string | null> => page.evaluate(() => document.querySel
 /** What the page says and holds, whatever moves on it. */
 const says = (): Promise<string> => page.evaluate(() => JSON.stringify([document.querySelector<HTMLElement>('[data-region="app"]')!.innerText, (window as unknown as Win).__yard.observation()]));
 const places = (): Promise<string> => page.evaluate(() => JSON.stringify([...document.querySelectorAll('[data-region="corner"] button')].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute("data-control"), Math.round(r.x), Math.round(r.y), Math.round(r.width)]; })));
+/** A place on the open map where nothing is but water. */
+const water = (): Promise<{ readonly x: number; readonly y: number }> =>
+  page.evaluate(() => {
+    const map = document.querySelector('[data-region="map-over"]')!;
+    for (let y = innerHeight * 0.3; y < innerHeight; y += 20) for (let x = innerWidth * 0.9; x > 100; x -= 20) if (document.elementFromPoint(x, y)?.closest('button, a, [role], [data-stop], [data-tip], [data-region="map-over"]') === map) return { x, y };
+    throw new Error("no open water on the map");
+  });
 let stand: string | null = null;
 for (const [what, state] of Object.entries(EACH_PAGE)) {
   on = what;
   await page.evaluate((x: unknown) => (window as unknown as Win).__yard.loadSave(x as never), engine.pack!.enter!(state()) as unknown);
   await still(page);
-  await page.waitForTimeout(600);
-  const was = await says(), at = await places();
+  // What comes with a page comes one thing after another, on a busy machine for long.
+  let was = await says();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(500);
+    const now = await says();
+    if (now === was) break;
+    was = now;
+  }
+  const at = await places();
   if ((stand ??= at) !== at) fault("the signs stand elsewhere", stand, at);
   const goes = async (how: string, does: () => Promise<unknown>, to: string | null): Promise<void> => {
     await does();
-    await page.waitForTimeout(350);
+    // Longer than the second of two quick presses may come, which shuts nothing.
+    await page.waitForTimeout(900);
     const now = await open();
     if (now !== to) fault(`${how} left`, now, "open, not", to);
     if (now !== null && o.out !== undefined) await page.screenshot({ path: join(o.out, `${what.replaceAll(/\W+/g, "-")}-${now}.jpg`), type: "jpeg", quality: 80 });
@@ -59,7 +74,7 @@ for (const [what, state] of Object.entries(EACH_PAGE)) {
   await goes("the map's sign", sign("map"), "drawer-map");
   await goes("the sign again", sign("map"), null);
   await goes("M", key("m"), "drawer-map");
-  await goes("a press on open water", () => page.mouse.click(width * 0.8, height * 0.4), null);
+  await goes("a press on open water", async () => { const { x, y } = await water(); await page.mouse.click(x, y); }, null);
   await goes("D", key("d"), "drawer-gang");
   await goes("M over her cards", key("m"), "drawer-map");
   await goes("Escape", key("Escape"), null);
