@@ -174,7 +174,7 @@ describe("the fight's layout on a phone", () => {
           expect(Math.abs(drawnOf(l.hero).contact - level(SET[place].hero.y)), `Scuff's wheels, ${at}`).toBeLessThanOrEqual(1.5);
           expect(Math.abs(l.hero.feet.x - (l.stage.x + SET[place].hero.x * l.stage.w)), `Scuff's place, ${at}`).toBeLessThanOrEqual(1);
           const perched = perchOf(box, fight.foes, place);
-          if (fight.name.startsWith("a boss") || fight.name.startsWith("a hard")) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
+          if (SET[place].perches.length > 0 && (fight.name.startsWith("a boss") || fight.name.startsWith("a hard"))) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
           // The perch the layout stands its lead on: its candidate's, or the floor where that leaves Scuff under her least.
           const stood = phonePerchOf(box, fight.foes, place);
           for (const f of l.foes) {
