@@ -655,6 +655,14 @@ def test_equipment_and_the_copter():
     assert s.size("Ornithopter") == (0, 2) and s.has("Ornithopter", "flying")
 
 
+@plays("draft", "Can Walking Ballista still shoot when I kill it?")
+def test_a_dying_ballista_shoots():
+    s = when_they_cast("Lightning Bolt", "Doom Blade", "Walking Ballista", mine=["Walking Ballista+2"], colours="RB")
+    assert s.zone("Doom Blade") == "stack"
+    s.use("Walking Ballista", "them").use("Walking Ballista", "them")
+    assert s.life[1] == 18 and s.zone("Walking Ballista") == "grave"
+
+
 @plays("draft", "How much should I pay for X in Walking Ballista?", "How much should I pay for X in Hangarback Walker?", "When should I use the counters of Triskelion?")
 def test_creatures_made_of_counters():
     for name in ("Walking Ballista", "Hangarback Walker"):

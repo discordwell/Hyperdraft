@@ -446,6 +446,8 @@ def about() -> list[Row]:
          "copter crewed but wont attack", "copter does not attack", "how do i crew", "crew with a new creature"),
         ("Smuggler's Copter", "How do I kill Smuggler’s Copter?", "It is a creature only while it is crewed. So use an instant in the fight, or a card that destroys artifacts, at any time. A spell of your own turn that hits only creatures finds nothing there.",
          "cant aim at the copter", "kill a vehicle"),
+        ("Walking Ballista", "Can Walking Ballista still shoot when I kill it?", "Yes. While your spell waits, its owner may take off all its counters, and each deals 1 damage. So kill it while it has few, or stop it with a counterspell before it arrives.",
+         "if i kill walking ballista can it still shoot", "ballista shot me as it died", "how do i kill walking ballista without damage"),
         ("Walking Ballista", "How much should I pay for X in Walking Ballista?", "As much as you can. Each counter costs 2 mana: with two lands it is a 1/1, with four a 2/2. When it would die, take its counters off first and deal 1 damage with each.",
          "walking ballista x", "how do i beat walking ballista", "walking ballista died right away"),
         ("Hangarback Walker", "How much should I pay for X in Hangarback Walker?", "As much as you can. Each counter costs 2 mana: with two lands it is a 1/1, with four a 2/2. When it dies you get a 1/1 Thopter that flies for each counter, so they do not like to kill it. Exile or a trip to the hand brings no Thopters.",

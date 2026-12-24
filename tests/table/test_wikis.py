@@ -31,6 +31,8 @@ def test_the_file_for_every_games_wiki_leads_where_it_says(game):
     made = json.loads(get_entries(game).body)
     assert entries.faults(made) == []
     assert made["cards"] and made["decks"] and made["words"] and made["signs"] and made["asks"]
+    signs = {s["sign"] for s in made["signs"]}  # "Put it on a [Pidgeotto]", which is in no deck and so in no wiki (2026-12-24)
+    assert game == "clankers" or not {(a["q"], m) for a in made["asks"] for m in re.findall(r"(?<!\[)\[[^\[\]|]+\](?!\])", a["q"] + a["a"]) if m not in signs}
     said = get_wiki(game, get_loader()).hints
     assert len(entries.STEPS[game]) == len(said.play)  # a line that is added needs its heading (src/wiki/steps.json)
     assert [s for part in made["how"].values() for s in part if not s["head"]] == []

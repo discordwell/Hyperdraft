@@ -357,6 +357,8 @@ def test_the_army():
 def test_smashing_ground():
     s = Scene(hand=["Smashing Ground"], theirs=["Blue-Eyes White Dragon", "Command Knight/def", "Des Koala", "Gravekeeper's Spy/set"])
     assert [m[2] for m in s.moves("play")] == [("their Blue-Eyes White Dragon",)]
+    s = Scene(mine=["Exiled Force"], theirs=["Blue-Eyes White Dragon", "Command Knight/def", "Gravekeeper's Spy/set"])
+    assert all(s.can("use", "Exiled Force", f"their {name}") for name in ("Blue-Eyes White Dragon", "Command Knight", "Gravekeeper's Spy"))
 
 
 @plays("yugioh", "Why are all my copies gone from the deck?", "When should I play Nobleman of Crossout?")

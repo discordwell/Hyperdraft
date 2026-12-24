@@ -124,7 +124,10 @@
     "keep the big one on the bench or put him in front",
     "when do i bring the big one forward",
     "leave the dragon on the bench or not",
-    "big one in front or behind"
+    "big one in front or behind",
+    "mine fell who do i send in now",
+    "my creature died who comes forward",
+    "who should i send in"
    ]
   },
   {
@@ -195,6 +198,15 @@
     "should i eat the ghost or feed a card",
     "ghost or card",
     "is a ghost better than a card"
+   ]
+  },
+  {
+   "ask": "Which of two creatures should I lay first?",
+   "answer": "Both, in the same turn, as long as the bench has room: laying costs nothing. What you have only once a turn is the feeding, so choose which of them gets it.",
+   "also": [
+    "<small> or <small> first",
+    "which creature first",
+    "which one do i play first"
    ]
   }
  ]
