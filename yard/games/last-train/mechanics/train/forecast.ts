@@ -246,9 +246,10 @@ type Moment = { readonly hp: Healths; readonly daisy: number };
  * - `guessed`: their health at the first thing nobody can know by then (a card off the draw pile couples, a foe acts out of
  *   smoke), null with none: from there on every number leaves out what it does. `firesGuessed`: it came before the fires,
  *   and may put them out.
- * - `onDraw`: which cards come up may change it. `mixed`: as `Read.mixed`, in this turn's end.
+ * - `onDraw`: which cards come up may change it. `mixed`: as `Read.mixed`, in this turn's end. `came`: the health of each foe
+ *   that comes in it, as it came.
  */
-type Later = { readonly hp: Healths; readonly guessed: Healths | null; readonly firesGuessed: boolean; readonly onDraw: boolean; readonly mixed: boolean };
+type Later = { readonly hp: Healths; readonly came: Healths; readonly guessed: Healths | null; readonly firesGuessed: boolean; readonly onDraw: boolean; readonly mixed: boolean };
 
 /** What a payload leaves on one copy: every number, and everyone's health as the foes begin to act and as the next hand is drawn. */
 type Read = {
@@ -719,6 +720,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let unknown: Healths | null = null;
   let firesGuessed = false;
   let laterMixed = false;
+  const came = new Map<number, number>();
   /** Every carriage that burns up in it has. */
   let burntOut = false;
   closed = () => {};
@@ -739,14 +741,14 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     if (e.e === "shuffled") laterMixed ||= hidesCinder(es.state, e);
     if (e.e === "hp" && e.unit.unit === "enemy") hp.set(e.unit.uid as number, Math.max(0, e.after));
     if (e.e === "defeated") hp.set(e.enemy as number, 0);
-    if (e.e === "arrived") hp.set(e.enemy as number, e.hp);
+    if (e.e === "arrived") for (const has of [hp, came]) has.set(e.enemy as number, e.hp);
     if (!burntOut) onBurn(e, "next");
   };
   es.run.hp += UNHURT;
   es.run.maxHp += UNHURT;
   burning = null;
   endTurn(es, "");
-  return { ...read, later: { hp, guessed: unknown, firesGuessed, onDraw, mixed: laterMixed } };
+  return { ...read, later: { hp, came, guessed: unknown, firesGuessed, onDraw, mixed: laterMixed } };
 }
 
 /** Whether an act turns on the Cinders in the hand. */
@@ -950,7 +952,7 @@ function fireOf(r: Read, same: (f: (x: Read) => unknown) => boolean, health: (ui
     // Not sure as this turn leaves it, it is no surer a turn later.
     const by = r.hp.has(uid) ? health(uid, (x) => x.hp.get(uid)) : { n, sure: true };
     if (!by.sure) return by;
-    const bounds = [...(later!.guessed === null ? [] : [later!.guessed]), ...(sameLater((x) => (x.later?.hp ?? x.hp).get(uid)) ? [] : [r.hp])].map((hp) => hp.get(uid) ?? n).filter((x) => x > 0);
+    const bounds = [...(later!.guessed === null ? [] : [later!.guessed]), ...(sameLater((x) => (x.later?.hp ?? x.hp).get(uid)) ? [] : [r.hp])].map((hp) => hp.get(uid) ?? later!.came.get(uid) ?? n).filter((x) => x > 0);
     return bounds.length === 0 ? { n, sure: true } : { n: Math.max(n, ...bounds), sure: false };
   };
   const foes =
