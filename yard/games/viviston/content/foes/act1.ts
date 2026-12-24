@@ -114,7 +114,8 @@ export const fireship = foe({
   plan: (_f, _turn, roll, n) => [{ t: "blast", rib: roll(5), n: n.first, in: n.fuse - 1, always: true }],
   on: {
     weight: (_c, f, _n, w) => f.acts[0]?.n ?? w,
-    tire: (_c, _f, n) => n.tires,
+    // One that never tires does not tire here either: its card would say what is not so (asked for so, 2026-12-24).
+    tire: (_c, _f, n, t) => (t > 0 ? n.tires : 0),
     threw: (c, f, _n, t) => { if (t.id === f.id) c.hurt(f, f.hull, f.id); },
     night: (c, f, n) => { const a = f.acts[0]; if (a?.t === "blast") c.setActs(f, [{ ...a, n: (a.n ?? 0) + n.more }]); },
   },

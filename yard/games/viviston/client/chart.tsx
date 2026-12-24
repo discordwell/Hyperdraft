@@ -50,7 +50,7 @@ import { sound } from "./sound/mouth.ts";
 import { type Painted, painted, paintings } from "../look/corrigan.ts";
 import { paintBehind } from "./spine-ground.ts";
 import { HAND, SPINE_CSS } from "./spine.ts";
-import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
+import { asksOf, hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
 import { goes, went } from "./went.ts";
@@ -371,6 +371,10 @@ export function Locked({ id, size, whole }: { readonly id: string; readonly size
 /** She has gone to a stop in this act, beyond the one where she came in. */
 const hasGone = (obs: Observation): boolean => obs.chart.stops.some((s) => s.been && s.kind !== "gate");
 
+/** What a ship asks for that the first hands do not have, seen before one gets there: its icon and its number (asked for so, 2026-12-24). */
+function Asks({ id, asks, size }: { readonly id: string; readonly asks: NonNullable<ReturnType<typeof asksOf>>; readonly size: number }) {
+  return <em {...useTip({ title: nameOf(id), line: asks.says })} className="pl-asks"><Icon id={asks.icon} size={size} />{asks.n}</em>;
+}
 /** What stands at the stop that is pointed at, and what going there costs. */
 export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; /** Its card has the press that goes there, for a finger. */ readonly goes: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
@@ -421,7 +425,7 @@ export function Told({ box, stop, obs, phone, goes, left, send }: { readonly box
       </section>
       {stop.group !== null && (
         <>
-          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
+          <section className="pl-who" data-crowd={crowd} data-stacked={stacked} style={phone ? undefined : { flexBasis: who, maxWidth: who }}>{foes.map((f) => <span key={f.id}><Craft own={stop.kind === "boss"} id={f.id} w={phone ? (crowd ? 34 : 46) : stacked ? 46 : crowd ? 62 : foes.length > 2 || who < 130 ? 92 : 104} />{nameOf(f.id) !== own && <b>{nameOf(f.id)}{f.n > 1 && <i> &times;{f.n}</i>}</b>}{((asks) => asks !== null && <Asks id={f.id} asks={asks} size={phone ? 14 : 20} />)(asksOf(f.id))}</span>)}{phone && locked !== null && <Locked id={locked} size={40} whole={false} />}{phone && held?.is === "containers" && <b className="pl-instead">{CHART.instead(held.n)}</b>}</section>
           {stop.back !== undefined && <section className="pl-back">{stop.back.map(({ kind, blood }, i) => <span key={kind}><Craft id={kind} w={phone ? 46 : 92} n={i} /><b>{nameOf(kind)}</b>{blood > 0 && <i><Icon id="gives" size={phone ? 13 : 17} />{repays(blood)}</i>}</span>)}</section>}
           {last && <section className="pl-last">{hull !== null && <p>{CHART.hull(hull)}</p>}<p>{CHART.with(stop.after.lights)}</p></section>}
           {pays !== null && (

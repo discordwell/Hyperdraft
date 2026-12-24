@@ -49,14 +49,15 @@ export const cutter = foe({
   },
 });
 
-/** What gets worse if you leave it? */
+/**
+ * Can you catch what pulls harder than the hands you set out with? They reach 16 to 19 on one ship. A grip that grows, a hand that takes no place, a hook that no pull
+ * shakes off: that is what it asks for (asked for so, 2026-12-24).
+ */
 export const kettle = foe({
-  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2, tires: 2 },
-  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. It pulls hard: hands on it tire by {tires} a turn.",
-  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }],
-  on: {
-    tire: (_c, _f, n) => n.tires,
-    night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
+  act: 2, hull: 53, pull: 24, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2 }, asks: { icon: "catch", n: 24 },
+  text: "Until it's caught, its blow is {times:times} as large every turn.",
+  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, { t: "swells", n: n.times }],
+  does: { swells: { text: "Unless it's caught, its next blow is {n:times} as large.", run: (c, f, n) => c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times) } },
 });
 
 /** What gets worse if you hurry? */
