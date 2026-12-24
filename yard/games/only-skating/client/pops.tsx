@@ -43,10 +43,12 @@ const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-1
 
 /**
  * Where the lowest of them stands, the others over it: on a desk clear of her face, over her head; on a phone, whose stage
- * has no room there, beside her, where a landing's count has just been.
+ * has no room there, and where something hangs over her, beside her, where a landing's count has just been. `past`: how far
+ * across the page reaches what hangs over her, or 0 (hung.tsx `looseEnd`); on a phone they stand right of all that.
+ * Regression (2026-12-24): her parts' names came up over the red 25 of a piece by the very card that brought it loose.
  */
-export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false): { readonly x: number; readonly y: number } {
-  if (phone) return { x: hero.feet.x + hero.height * 0.56, y: hero.feet.y - POP.phone.h + 4 };
+export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false, past = 0): { readonly x: number; readonly y: number } {
+  if (phone || past > 0) return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y: hero.feet.y - POP[phone ? "phone" : "desk"].h + 4 };
   return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y: hero.feet.y - hero.height * 1.02 - POP.desk.h };
 }
 

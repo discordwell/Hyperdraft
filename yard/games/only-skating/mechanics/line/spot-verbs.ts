@@ -49,8 +49,10 @@ export type Rises = { readonly yet: readonly number[]; readonly whole: number; r
 export type BadNews = { readonly bad: string };
 export const bad = (says: string): BadNews => ({ bad: says });
 
-/** Two marks many rows have: he does not hit her, and the fight is over. */
-export const SPARES: SpotMark = { does: "spares" };
+/** The same said under the pointer alone (`SpotMark.wordsOnly`). */
+export const wordsOnly = (m: SpotMark): SpotMark => ({ ...m, wordsOnly: true });
+/** Two marks many rows have: he does not hit her, which his own splash says, struck out; and the fight is over. */
+export const SPARES: SpotMark = wordsOnly({ does: "spares" });
 export const OVER: SpotMark = { does: "over" };
 /** What it costs her, with its minus where that is anything; and what it hits them for. */
 export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });
@@ -133,8 +135,12 @@ export type SpotRow = {
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
   readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
+  /** Why a trick counts so here, in a sentence, for a card in her hand. */
+  readonly countsSays?: (at: SpotAt, card: LineCard) => string;
   /** How many times over a whole landing counts here as the fight stands, and what for ("on step 3"): 1 for as it is. */
   readonly multiplies?: (at: SpotAt) => { readonly n: number; readonly words: string };
+  /** What the place adds to the line's multiplier as the fight stands: a part of the sum like any other, in its own sign. */
+  readonly adds?: (at: SpotAt) => number;
   /** Nobody closes in on a ride from the line as it stands. */
   readonly quiet?: (at: SpotAt) => boolean;
   /** No landing can be named on him, nor run on to him. */
@@ -291,6 +297,15 @@ export const PLACE: EffectSource = { src: "module", id: LINE };
 /** The place hits one of them, or her. Block meets it as it meets any hit. */
 export const placeHits = (es: EncSim, uid: number, n: number): void => {
   if (enemyByUid(es, uid as EnemyUid) !== null && es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "enemy", uid: uid as EnemyUid }, n, false);
+};
+/** The same past his Block, which stays as it is. */
+export const placeHitsPastBlock = (es: EncSim, uid: number, n: number): void => {
+  const e = enemyByUid(es, uid as EnemyUid);
+  if (e === null) return;
+  const { block } = e;
+  e.block = 0;
+  placeHits(es, uid, n);
+  e.block = block;
 };
 export const placeHitsHer = (es: EncSim, n: number): void => {
   if (es.enc.outcome === null) dealHit(es, PLACE, null, { unit: "player" }, n, false);

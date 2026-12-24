@@ -320,11 +320,23 @@ export function spotCounts(es: EncSim, s: LineState, foe: number | null): (card:
   return at === null || counts === undefined ? () => 1 : (card) => counts(at, foe, card);
 }
 
+/** Why the place counts a trick more than once or not at all, in a sentence. */
+export function spotCountsSays(es: EncSim, s: LineState, card: LineCard): string | null {
+  const at = openAt(es, s);
+  return at?.row.countsSays?.(at, card) ?? null;
+}
+
 /** How many times over a whole landing counts here, and what for, or null for as it is. */
 export function spotMultiplies(es: EncSim, s: LineState): { readonly n: number; readonly words: string } | null {
   const at = openAt(es, s);
   const m = at?.row.multiplies?.(at) ?? null;
   return m === null || m.n === 1 ? null : m;
+}
+
+/** What the place adds to the line's multiplier here. */
+export function spotAdds(es: EncSim, s: LineState): number {
+  const at = openAt(es, s);
+  return at?.row.adds?.(at) ?? 0;
 }
 
 /** Whether nobody closes in on a ride from here, and whether he is out of a landing's reach. */

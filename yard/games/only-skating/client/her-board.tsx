@@ -41,6 +41,12 @@ function places(n: number): readonly Place[] {
   });
 }
 
+/** Where the free place on its tail is, on a board `wide` px, with a little round it. */
+export function freePlace(wide: number): CSSProperties {
+  const { x, w, h } = ON.tail, round = 5;
+  return { position: "absolute", left: x * wide - round, top: (wide * BOARD_HIGH - h * wide) / 2 - round, width: w * wide + 2 * round, height: h * wide + 2 * round };
+}
+
 /** `next`: the kinds of the sticker pointed at, whose cut the dashed place takes (none of them: a square one), or the card she has chosen, which lies there before it is hers. `null`: nothing is offered, and the last card she took lies there. */
 export function HerBoard(props: { readonly deck: readonly Owned[]; readonly wide: number; readonly next: readonly Kind[] | Owned | null; readonly style?: CSSProperties }) {
   const { deck, wide, next } = props, high = Math.round(wide * BOARD_HIGH), px = (n: number) => Math.round(n * wide * 10) / 10;
@@ -74,7 +80,7 @@ function Stuck(props: { readonly card: Owned; readonly kinds: readonly Kind[]; r
     <span data-stuck={props.card.card} {...props.attrs} style={{ ...props.style, containerType: "inline-size" }}>
       <span style={{ ...layer("0", "var(--game-ink)"), translate: `0 ${edge * 1.4}px`, opacity: 0.55 }} />
       <span style={layer("0", face.rarity === "uncommon" || face.rarity === "rare" ? `var(--rarity-${face.rarity})` : "var(--game-bone)")} />
-      <span style={layer(`${edge}px`, "var(--game-ink)")}>{face.art !== null && <Art artKey={face.art} w={Math.round(w)} h={Math.round(h)} fit="cover" style={{ width: "100%", height: "100%", objectPosition: "50% 40%" }} />}</span>
+      <span style={layer(`${edge}px`, "var(--game-ink)")}>{face.art !== null && <Art artKey={face.art} w={Math.round(w)} h={Math.round(h)} fit="cover" style={{ width: "100%", height: "100%" }} />}</span>
       {face.upgraded && <PicturePlus h={h} style={{ top: kinds.length === 0 ? 0 : cutCorner(kinds) * w }} />}
     </span>
   );
