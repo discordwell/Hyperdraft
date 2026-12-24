@@ -130,7 +130,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainst(es, kind);
   if (trick) trickTooMany(es, s);
-  if (trick) spotJoined(es, s);
+  if (trick) spotJoined(es, s, now);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third", { now });
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first", { now });

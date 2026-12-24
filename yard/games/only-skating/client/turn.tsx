@@ -177,7 +177,7 @@ function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker):
       if (e.ev === LINE_EV.spotDone) r.trick = "done";
       else if (e.ev === LINE_EV.spotLost) r.trick ??= r.theirs ? "lostLater" : "lost";
       if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
-      else if (e.ev === LINE_EV.grip || e.ev === FOE_EV.netted) r.grip += 1;
+      else if (e.ev === LINE_EV.grip) r.grip += 1;
       else if (e.ev === FOE_EV.torn) r.grip += e.n;
       else if (e.ev === LINE_EV.crumpled) {
         // A blow her line takes is one that meets her, and stands over him though none of it is left for her.

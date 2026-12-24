@@ -6,7 +6,7 @@
 // A foe's move is what its intent does, in its order, as core operations and the modules' words (mechanics/types.ts):
 // a hit is core's `attack`, with the hit words (`loot`, `cue`, `oath`) as its flags; a word to the line is
 // `{ op: "mech", id: "line", ev, n }` (`LineFoeEv`), and to the debt `{ op: "mech", id: "debt", ev, n }` (`DebtFoeEv`).
-// `n` is the number types.ts words for the event (tricks lost, coin, the net's points) and 1 where it words none.
+// `n` is the number types.ts words for the event (tricks lost, coin) and 1 where it words none.
 //
 // Where the pack is not the simulation, and why:
 // - The Levy hit 1 harder for each other trooper standing: core's amount `base + 1 per <trooper> on the board`, which
@@ -14,9 +14,10 @@
 // - The Bought mark her next landing a fifth smaller (2.12, `mark`). Round 1 pushed a debt on her, which the rules no
 //   longer hold: no foe opens a debt but the Oathless's Sign Here.
 // - The Huntsman asks one thing: be ready when he strikes. His knife is the largest hit of the act and comes every third
-//   turn, shown; taking a fifth of his health in that turn breaks his aim (`aim`), and Block stops it as any hit. His nets
-//   between hit little and take 1 Grip off a riding line of 25 points or more (`net`), so a line held over for the knife's
-//   turn costs a Grip. Before, he took a third of her health from every deck alike (2026-12-22).
+//   turn, shown; taking a fifth of his health in that turn breaks his aim (`aim`), and Block stops it as any hit. The two
+//   blows between, with his net, are hits and nothing more. What his net goes over as each of her turns ends is the
+//   place's (line/spots-hard.ts `a2-hunt`), whatever move he has. Before, he took a third of her health from every deck
+//   alike (2026-12-22).
 // - The Cook's pot is 11. Round 1's was 8, and 22 with her grabbed (the line's `squeeze`), which types.ts no longer
 //   holds. Grabbed, she lands on him alone; to ride on she tears loose, for Grip or a wipe-out (line/ride.ts `tearLoose`),
 //   so a deck that lives by riding has an answer to him that costs it something.
@@ -148,8 +149,8 @@ export function foeDefOf(f: Foe): EnemyDef {
 
 // ---- Act 2's foes ----------------------------------------------------------------------------------------------------
 
-/** The Huntsman's net, twice in his cycle: a riding line of 25 points or more loses 1 Grip. A landing breaks his aim, and nothing breaks the net's: it is what a turn costs whoever fells him in three. */
-const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(9)]);
+/** The Huntsman's blow with his net, twice in his cycle. */
+const NET = move("Cast the Net", "reach", [hit(9)]);
 
 /** Act 2's nine, at the simulation's numbers but where the header says. */
 export const FOES2: readonly Foe[] = [

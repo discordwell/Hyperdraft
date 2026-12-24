@@ -36,7 +36,7 @@ import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
 import type { FightLayout, Kind, LineView, Paid } from "./shape.tsx";
 import { kindGlyph } from "./shape.tsx";
 import { u, unit, unitOf } from "./unit.ts";
-import type { Numbers } from "./would.ts";
+import type { Maybe, Numbers } from "./would.ts";
 
 // ---- what a rule does -------------------------------------------------------------------------------------------------------
 
@@ -200,15 +200,15 @@ function Thing(props: { readonly thing: string; readonly figure: SpotFigure; rea
 }
 
 const inRow = (gap: number): CSSProperties => ({ display: "inline-flex", alignItems: "center", gap: u(gap) });
-/** What the rule does, a mark each with its number; what it costs her stands first, as a price (`Costs`). */
-function Marks(props: { readonly marks: readonly SpotMark[]; readonly size: Size; readonly then?: Would }) {
-  const z = props.size;
-  return props.marks.filter((m) => m.does !== "costs").map((m) => (
+/** What the rule does, a mark each with its number; what it costs her stands first, as a price (`Costs`). What a net goes over next is not so yet, and is pale: `nets`, the kind it would be with the card looked at. */
+function Marks(props: { readonly marks: readonly SpotMark[]; readonly size: Size; readonly then?: Would; readonly nets?: Maybe<Kind | null> | undefined }) {
+  const z = props.size, now = props.marks.find((m) => m.does === "nets")?.kind ?? null, nets = props.nets === undefined || props.nets === UNSURE ? now : props.nets;
+  return [...props.marks.filter((m) => m.does !== "costs" && m.does !== "nets").map((m) => (
     <span key={m.does} data-mark={m.does} style={inRow(z.gap / 2)}>
       <Glyph name={markGlyph(m)} style={square(z.mark)} />
       <Fig now={m.n} then={props.then == null ? undefined : (props.then.marks[m.does] ?? undefined)} px={z.markN} />
     </span>
-  ));
+  )), ...(nets === null ? [] : [<span key="nets" data-mark="nets" data-nets={nets} style={{ ...inRow(0), ...FAINT, ...(nets === now ? {} : NOT_YET) }}><Glyph name={`net-${nets}`} style={square(z.mark)} /></span>])];
 }
 /** So much of a mark's number as a price is. */
 export const costOf = (marks: readonly SpotMark[]): number | null => {
@@ -425,7 +425,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
             {paper ? (
               <>
                 <Costs marks={marks} size={z} price={props.price} />
-                <Marks marks={marks} size={z} then={then?.sign ?? null} />
+                <Marks marks={marks} size={z} then={then?.sign ?? null} nets={then?.nets} />
                 {(costs || marks.length > 0) && paying && <Stroke size={z} />}
                 <Pays pays={gone ? lost : pays} either={row?.either === true} size={z} off={goes} struck={gone || spoilt} />
                 {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}

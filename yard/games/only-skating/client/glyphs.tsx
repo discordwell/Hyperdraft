@@ -23,7 +23,7 @@ import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { SIGN_RED } from "./skin/palette.ts";
 import { godMark, icons } from "./skin/flat.ts";
-import { MARKS, THINGS, struck } from "./skin/spot-things.ts";
+import { MARKS, NET_CORDS, THINGS, struck } from "./skin/spot-things.ts";
 import { splash } from "./skin/splash.ts";
 import { STOP_SIGNS, UNDERCITY_SIGN, cut, dot } from "./skin/stop-signs.ts";
 
@@ -58,6 +58,10 @@ const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[sha
 
 /** A kind of trick that is not to be done: Old No's sign. */
 const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: struck(kind(k)), title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
+
+/** The Huntsman's net over a kind of trick: its cords are cut out of the dark, so that the symbol shows through the holes. */
+const NETS = (["var(--ink)", "currentColor"] as const).map((ink, i) => `<path d="${NET_CORDS}" fill="none" stroke="${ink}" stroke-width="${i === 0 ? 3.4 : 1.5}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+const NETTED = Object.fromEntries(KINDS.map((k) => [`net-${k}`, { svg: kind(k) + NETS, title: `${k === "hands" ? "Hands" : `${k.charAt(0).toUpperCase()}${k.slice(1)}s`} under a net` }])) as { readonly [K in Kind as `net-${K}`]: G };
 
 /** A god's name as a title, the story's (bible `gods`): "the Carver" said as "The Carver". */
 const godTitle = (k: keyof typeof gods): string => `${gods[k].name.charAt(0).toUpperCase()}${gods[k].name.slice(1)}`;
@@ -198,6 +202,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   up_late: { svg: cut("M13.6.9A11.3 11.3 0 1 0 23.1 14.8A9.2 9.2 0 0 1 13.6.9ZM19 1.2L20.2 4.4L23.4 5.6L20.2 6.8L19 10L17.8 6.8L14.6 5.6L17.8 4.4Z"), title: "Up Late" },
   hush: { svg: cut("M.3 8.4H4.8L11.8 1.5V22.5L4.8 15.6H.3Z") + strip("M14.6 7.6L23 16.4M23 7.6L14.6 16.4", 2.7), title: "Shh" },
   ...NO,
+  ...NETTED,
+  ...NETTED,
   // ---- what a place's rule does ----
   spares: { svg: splashed(true), title: "Doesn't hit you" },
   strikes: { svg: MARKS.strikes, title: "Hits them" },
@@ -218,7 +224,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   mend: { svg: cut("M8.7 1.5h6.6v7.2h7.2v6.6h-7.2v7.2H8.7v-7.2H1.5V8.7h7.2Z"), title: "Mend" },
   cue: { svg: [[7.4, 7.4], [16.4, 16.4]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(.66) translate(-12 -12)">${HIT}</g>`).join(""), title: "Hit, twice if you ride" },
   fee: { svg: cut("M1.5 2h15v9.5a7 7 0 0 0-6 9.5h-9ZM4.5 5.5v2.4h9V5.5ZM4.5 10v2.4h5V10ZM17 13a5.3 5.3 0 1 0 0 10.6A5.3 5.3 0 1 0 17 13ZM17 15.9a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 1 1 0-4.8Z"), title: "Fee" },
-  net: { svg: [[2.6, 2.6], [21.4, 2.6], [2.6, 21.4], [21.4, 21.4]].map(([x, y]) => dot(x!, y!, 2.5)).join("") + strip("M2.6 2.6Q12 7.6 21.4 2.6Q16.4 12 21.4 21.4Q12 16.4 2.6 21.4Q7.6 12 2.6 2.6M9 4.8Q11 12 9 19.2M15 4.8Q13 12 15 19.2M4.8 9Q12 11 19.2 9M4.8 15Q12 13 19.2 15", 2.1), title: "Net" },
   sign: { svg: cut("M16.5.8l5.3 3.7-8.5 12.7L7 19.5l.8-6.5ZM1.5 20h15v3h-15Z"), title: "Sign here" },
   heave: { svg: look("heave"), title: "Heave" },
   first: { svg: cut("M6.5 5.5L12.5 1H16v15h-5V7.5l-2.5 1.8ZM3 18.5h18V22.5H3Z"), title: "At the front" },

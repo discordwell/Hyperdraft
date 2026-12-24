@@ -6,7 +6,8 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
-import { FIST, NOISE } from "../mechanics/line/spots-hard.ts";
+import { FIST, NET, NOISE } from "../mechanics/line/spots-hard.ts";
+import { bailiffsStanding } from "../mechanics/state.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { edit, endTurn, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -106,6 +107,92 @@ describe("The Oathless: four knights, one after another", () => {
     const last = fells(ride(block(third, 500)), 40);
     expect(read(game, last).enc.waves.every((w) => w.came > 0)).toBe(true);
     expect(up(last).block).toBe(40);
+  });
+});
+
+describe("The Huntsman: his net goes over the kind she did most", () => {
+  const DECK = [...STARTER, "fifty_fifty", "boardslide", "nosegrind", "frontside_180", "smith", "kickflip"];
+  const S = edit(game, unhurt(spotFight("a2-hunt", {}, DECK)), (es) => {
+    es.enc.player.block = 0;
+    lineIn(game, es.state).grip = 9;
+    for (const e of es.enc.enemies) e.intent!.hesitate = true;
+  });
+  const PLAIN = "ollie", GRIND = "boardslide", GRIND2 = "nosegrind", SPIN = "frontside_180", BOTH = "smith";
+  /** She plays these in this turn, one after another, and what each costs her health is told. */
+  const does = (s: GameState, keys: readonly string[]): { readonly s: GameState; readonly cost: readonly number[] } => {
+    const cost: number[] = [];
+    let at = plantHand(game, s, keys, 20);
+    for (const k of keys) {
+      const next = play(game, at, inHand(game, at, k)[0]!).state;
+      cost.push(lost(at, next));
+      at = next;
+    }
+    return { s: at, cost };
+  };
+  const over = (s: GameState): Kind | null => board(s).net!.over;
+  /** Her next turn after one with these tricks in it. */
+  const after = (s: GameState, keys: readonly string[]): GameState => ride(does(s, keys).s);
+  const him = (s: GameState) => read(game, s).enc.enemies.find((e) => e.enemy === "huntsman")!;
+
+  it("hangs over nothing on her first turn, and as that ends goes to the kind of most of its tricks, or of two level the last", () => {
+    const first = does(S, [GRIND, GRIND2, SPIN]);
+    expect(first.cost).toEqual([0, 0, 0]);
+    expect([over(first.s), board(first.s).sign.rests, board(first.s).net!.next]).toEqual([null, true, "grind"]);
+    expect([over(ride(first.s)), board(ride(first.s)).sign]).toEqual(["grind", { marks: [{ does: "costs", n: "\u22124" }], kind: "grind", rests: false }]);
+    expect(over(after(S, [GRIND, SPIN]))).toBe("spin");
+    expect(over(after(S, [SPIN, GRIND]))).toBe("grind");
+    // The one trick of a third kind after them doesn't make it neither.
+    expect(over(after(S, [GRIND, GRIND2, SPIN, "ollie_180", "kickflip"]))).toBe("spin");
+    expect([over(after(S, [PLAIN])), over(after(S, []))]).toEqual([null, null]);
+  });
+
+  it("costs her health for each trick with a symbol of that kind as she plays it, past her Block, and the card says so before", () => {
+    const s = edit(game, after(S, [GRIND, GRIND2, SPIN]), (es) => void (es.enc.player.block = 80));
+    for (const [k, n] of [[GRIND, NET.hard], [BOTH, NET.hard], [SPIN, 0], [PLAIN, 0]] as const) {
+      const hand = plantHand(game, s, [k], 20), uid = inHand(game, hand, k)[0]!, done = play(game, hand, uid).state;
+      expect([k, lost(hand, done), viewOf(hand).brings[String(uid)]?.netted?.costs ?? 0]).toEqual([k, n, n]);
+      expect(read(game, done).enc.player.block).toBeGreaterThanOrEqual(80);
+      expect(viewOf(done).cards).toHaveLength(viewOf(s).cards.length + 1);
+    }
+  });
+
+  it("takes it as often as the trick happens, as the card says", () => {
+    const s = edit(game, after(S, [SPIN]), (es) => void (lineIn(game, es.state).cards = []));
+    const hand = edit(game, plantHand(game, s, [SPIN], 20), (es) => void es.run.relics.push("twin_tail" as never));
+    const uid = inHand(game, hand, SPIN)[0]!, says = viewOf(hand).brings[String(uid)]!;
+    expect([says.goes, says.netted]).toEqual([2, { kind: "spin", costs: 2 * NET.hard }]);
+    expect(lost(hand, play(game, hand, uid).state)).toBe(2 * NET.hard);
+  });
+
+  it("costs half of that on Regular, and he casts it on a turn he has lost", () => {
+    const r = edit(game, unhurt(spotFight("a2-hunt", { difficulty: "regular" }, DECK)), (es) => void (es.enc.enemies[0]!.intent!.hesitate = true));
+    expect(does(after(r, [GRIND]), [GRIND]).cost).toEqual([NET.regular]);
+  });
+
+  it("goes on when he gets back up, and is gone once he is down for good though a Bailiff still stands", () => {
+    const owing = edit(game, unhurt(spotFight("a2-hunt", { debt: (r) => ({ ...r, owed: [{ id: 1, god: "spin", blessing: "edge", act: 1, from: "stash" }] }) }, DECK)), (es) => void (es.enc.enemies[0]!.hp = 9000));
+    let s = owing;
+    for (let i = 0; i < 6 && bailiffsStanding(read(game, s)).length === 0; i++) s = after(edit(game, s, (es) => void (es.enc.player.block = 999)), []);
+    expect(bailiffsStanding(read(game, s))).toHaveLength(1);
+    const falls = (keys: readonly string[]): GameState => {
+      const at = edit(game, does(s, keys).s, (es) => void (es.enc.enemies.find((e) => e.enemy === "huntsman")!.hp = 1));
+      return endTurn(game, at, `land:${him(at).uid as number}`).state;
+    };
+    const up = falls([GRIND, SPIN]);
+    expect([him(up).hp > 1, over(up), does(up, [SPIN]).cost]).toEqual([true, "spin", [NET.hard]]);
+    const down = falls([GRIND, SPIN, "kickflip"]);
+    expect([him(down), over(down), board(down).sign.rests, does(down, ["kickflip"]).cost]).toEqual([undefined, null, true, [0]]);
+  });
+
+  it("takes no Grip off a line that rides, however long", () => {
+    const s = edit(game, lineFor(S, 200), (es) => { lineIn(game, es.state).grip = 2; for (const e of es.enc.enemies) e.intent!.hesitate = false; });
+    expect(lineIn(game, ride(s)).grip).toBeGreaterThanOrEqual(1);
+    expect(lineIn(game, ride(s)).grip).toBe(lineIn(game, ride(lineFor(s, 1))).grip);
+  });
+
+  it("goes on without one where a fight was saved before it hung there", () => {
+    const old = edit(game, S, (es) => void (lineIn(game, es.state).spot.trick = null));
+    expect(does(after(old, [GRIND]), [GRIND]).cost).toEqual([0]);
   });
 });
 

@@ -15,12 +15,13 @@ const LOOKS: Readonly<Record<string, string>> = {
   spin: "yellow round arrow, circle", grind: "orange bench, rail, table", hands: "green open hand, palm", flip: "blue skateboard, arrow over it",
   "god-spin": "purple cracked round arrow", "god-grind": "purple cracked bench, rail", "god-hands": "purple cracked hand", "god-flip": "purple cracked skateboard, arrow",
   "no-spin": "yellow arrow crossed out red", "no-grind": "orange bench crossed out red", "no-hands": "green hand crossed out red", "no-flip": "blue skateboard crossed out red",
+  "net-spin": "yellow arrow under a net, web", "net-grind": "orange bench under a net, web", "net-hands": "green hand under a net, web", "net-flip": "blue skateboard under a net, web",
   // blows, and what else a foe does
   hit: "red splash, splat, blot", hit_coin: "red splash and a coin", cue: "two red splashes", penance: "red splash on a card", spares: "red splash crossed out",
   grows: "white arrow pointing up", aim: "crosshair, target", armour: "white shield", mend: "white plus, cross", arrive: "man in an open door", flee: "man running away",
   seized: "card and a minus", kept: "fist holding a card", whistle: "red stop sign, octagon", grabbed: "man in a giant fist", roped: "rope round an orange bench",
   marked: "skateboard tipped up, falling", heckled: "speech bubble with a cross", shorthanded: "three cards and a minus", framed: "empty picture frame on a nail", fee: "bill and a coin, receipt",
-  net: "fishing net, web", collect: "shield and a minus", cleared: "map pin and a minus", sand: "heap of sand, pile", sign: "pencil, pen writing", letter: "closed envelope", first: "number one",
+  collect: "shield and a minus", cleared: "map pin and a minus", sand: "heap of sand, pile", sign: "pencil, pen writing", letter: "closed envelope", first: "number one",
   // what stands on somebody
   dues: "purple cracked ring", lantern: "lantern with a purple flame", oath: "two links, chain", yanked: "broken sword", interest: "percent sign", up_late: "moon and a star", seen: "open eye",
   fat: "drops, water, oil", gets_up: "kneeling man, arrow up", unreached: "man behind a brick wall",
