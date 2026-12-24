@@ -81,7 +81,7 @@ const TREE = 580;
 const WRECK = 700;
 /** One who hangs over his heels before he goes over: he lies; and what he let go of has stood on by itself till then, and lies over him, as his hat does behind him. */
 const TOPPLED = 860, CROSSED = 1120;
-/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him (Only Skating's `BOSS_GOES`): with that hold the first two are when the biggest of its falls are heard. */
+/** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him, where a game holds its boss's last blow: with that hold the first two are when the biggest of its falls are heard. */
 const GIVES = 540, SITS = 930, ROLLED = 1140;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
@@ -190,7 +190,7 @@ export const FALLS = {
   lets: {
     knocks: [{ at: FAILS, hard: 0.5 }, { at: BOWS, hard: 0.8 }, { at: SNAPS, hard: 0.3 }],
     apart: SNAPS / 0.84, keeps: /^weapon$/, minds: true, back: "hands",
-    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 3, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
+    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 8, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 170, FAILS)), sits = 0.25 * soft(part(ms, 40, 280)) + 0.75 * gives ** 1.6, sinks = part(ms, FAILS - 90, BOWS) ** 1.7, hands = soft(part(ms, FAILS - 80, BOWS - 10)), jars = jar(ms, BOWS, 200);
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, FAILS, 150)), trunk: 0.2 * sits + 0.8 * sinks - 0.05 * jars, head: 0.75 * soft(part(ms, FAILS - 40, BOWS + 50)) + 0.25 * soft(part(ms, SNAPS, SNAPS + 220)) - 0.15 * jars, hands: 0.25 * gives + 0.75 * hands, holds: hands } };

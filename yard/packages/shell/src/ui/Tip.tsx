@@ -62,6 +62,9 @@ export type { TipExtra };
  */
 export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined; readonly extra?: TipExtra | undefined; readonly beside?: TipExtra | undefined; readonly opens?: string; readonly more?: TipMore | undefined; readonly held?: string | undefined };
 
+/** A control as a finger finds it, whether or not it has words. */
+const CONTROL_ALONE = 'button, a[href], [role="button"]';
+
 /** Whether an explanation is a name and nothing more. */
 const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra === undefined && w.beside === undefined && w.more === undefined && w.held === undefined;
 
@@ -113,6 +116,8 @@ export type TouchAt = { readonly pointerId: number; readonly clientX: number; re
 /** Hover opens after this, long-press after that (ui-v2 section 9). */
 export const TIP_HOVER_MS = 250;
 export const TIP_PRESS_MS = 400;
+/** From here a phone takes a touch for a long one: on a control with no words of its own its lift presses nothing, whatever the browser sends (`released`). */
+export const LONG_TOUCH_MS = 500;
 
 /** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
 export const TIP_SLOP = 10;
@@ -219,10 +224,12 @@ export class Tips {
   private inWaiting: number | null = null;
   private graceTimer: ReturnType<typeof setTimeout> | null = null;
   private wikiOpener: WikiOpener | null = null;
-  /** Whether UNDO could take an action back, by its key (`setTakesBack`). */
-  private takesBack: (key: string) => boolean = () => false;
+  /** Whether an action, by its key, puts something down in a fight and could be taken back (`setPutsDown`). */
+  private putsDown: (key: string) => boolean = () => false;
   /** The finger down now, and the finger whose press opened the explanation open now (its release clicks nothing). */
   private fingerDown: number | null = null;
+  /** Since when a finger stands still on a control with no words, and which finger: no anchor claimed its press. */
+  private mute: { readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null = null;
   private heldPress: number | null = null;
   constructor(on: TipsOn = { win: typeof window === "undefined" ? null : window, doc: typeof document === "undefined" ? null : document }) {
     this.on = on;
@@ -250,9 +257,9 @@ export class Tips {
   setWiki(open: WikiOpener): void {
     this.wikiOpener = open;
   }
-  /** How a slow press learns whether the action under it can be taken back (`TipLayer` hands in the store's own answer). */
-  setTakesBack(f: (key: string) => boolean): void {
-    this.takesBack = f;
+  /** How a slow press learns whether the action under it puts a card down and can be taken back (`TipLayer` hands in the store's own answer). */
+  setPutsDown(f: (key: string) => boolean): void {
+    this.putsDown = f;
   }
   /**
    * Opens the wiki at `page`, where the build holds it (wiki/pages.ts); the chain closes as the panel opens. False, and
@@ -496,16 +503,18 @@ export class Tips {
     if (!mouse && again && open !== null && anchor.hasAttribute("data-term") && anchor.parentElement?.closest(PRESSED_BY) == null) this.wiki(pageOfOpen(open));
   }
   /**
-   * Whether a hold on `p` opens nothing and its lift is the control's press: the control takes an action UNDO can take back,
-   * and its words are its name alone, which says no more than the control itself. Any other keeps its hold: one that settles
-   * something (the end of a turn, a price, a reward passed by), and one with something to read (a card, a foe).
+   * Whether a hold on `p` opens nothing and its lift is the control's press: the control puts something down in a fight,
+   * UNDO can take that back, and its words are its name alone, which says no more than the control itself. Any other hold
+   * asks, and its lift does nothing: at a stop, on the map, on what costs something, on the end of a turn.
    *
    * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
-   * slow press was not put down. The place's name opened instead, and the next tap only closed that.
+   * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (Harrow by
+   * finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
+   * was spent.
    */
   private slowPress(p: Press): boolean {
     const key = p.acts ? (p.from.getAttribute?.("data-action-key") ?? null) : null;
-    return key !== null && isNameOnly(p.words()) && this.takesBack(key);
+    return key !== null && isNameOnly(p.words()) && this.putsDown(key);
   }
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the
@@ -517,7 +526,7 @@ export class Tips {
   touchDown(p: Press, e: TouchAt, ev: object = e): void {
     if (this.pressing?.ev === ev) return;
     this.dropPress();
-    this.told = null;
+    this.told = this.mute = null;
     // The hold is timed from the press itself, not from when a busy page got round to it (`touchUp` decides by it too).
     // Regression (delve-phone's second player, 2026-12-20): timed from the handler, a finger held 400 ms on a page busy
     // as it landed lifted before the timer ran, read as a tap, and the control under it acted.
@@ -536,8 +545,9 @@ export class Tips {
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
-    const p = this.pressing;
+    const p = this.pressing, m = this.mute;
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
+    if (m !== null && m.pointerId === e.pointerId && Math.hypot(e.clientX - m.x, e.clientY - m.y) > TIP_SLOP) this.mute = null;
   }
   /**
    * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1); at or past
@@ -591,7 +601,7 @@ export class Tips {
     if (this.pressing?.pointerId === e.pointerId) this.dropPress();
     if (this.told?.pointerId === e.pointerId) this.told = null;
     this.untake(e.pointerId);
-    if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = null;
+    if (this.fingerDown === e.pointerId) this.fingerDown = this.heldPress = this.mute = null;
   }
   /**
    * A finger lifted. Where its press opened the explanation open now, its release's click goes nowhere, wherever it lands:
@@ -603,12 +613,16 @@ export class Tips {
    * the anchor is another press. The window's guard takes the click where one does come, and ends at the next press or key.
    * Regression (played by finger and mouse, 2026-12-23): a control held for its words lost the next mouse click on it, and
    * the next Enter or Space.
+   *
+   * A control with no words has none to open, and is held to ask all the same: some browsers send a long touch's click
+   * and some none, and it goes nowhere in any of them (2026-12-24).
    */
   private released(e: TouchAt & { readonly pointerType: string }): void {
     if (e.pointerType === "mouse") return;
-    const took = this.untake(e.pointerId);
-    if ((took || (this.heldPress !== null && this.heldPress === e.pointerId)) && this.on.win !== null) swallowReleaseClick(this.on.win);
-    this.fingerDown = this.heldPress = null;
+    const took = this.untake(e.pointerId), m = this.mute;
+    const long = m !== null && m.pointerId === e.pointerId && (e.timeStamp ?? eventNow()) - m.at >= LONG_TOUCH_MS;
+    if ((took || long || (this.heldPress !== null && this.heldPress === e.pointerId)) && this.on.win !== null) swallowReleaseClick(this.on.win);
+    this.fingerDown = this.heldPress = this.mute = null;
   }
   /**
    * For the press under way, a tap opens no words; only a hold does. A tap during a replay the player did not start
@@ -631,6 +645,9 @@ export class Tips {
     // on a device with a finger and a mouse the card's next mouse click or Enter was lost.
     this.untake(pointerId);
     this.taken = null;
+    // Nor does the mouse that carries it open its words on the way.
+    this.disarm();
+    this.waiting = null;
     this.clear();
   }
   /** Whether a press is under way that may still open words. For tests. */
@@ -718,6 +735,9 @@ export class Tips {
     if (e.pointerType !== "mouse") {
       this.fingerDown = e.pointerId ?? null;
       this.heldPress = null;
+      // An anchor under the finger claims the press next (`touchDown`); a card's own presses are its game's.
+      const on = elementOf(e.target ?? null)?.closest(CONTROL_ALONE) ?? null;
+      this.mute = e.pointerId === undefined || on === null || on.closest("[data-card-uid]") !== null ? null : { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp ?? eventNow() };
       return;
     }
     this.last = { x: e.clientX, y: e.clientY };
@@ -1362,7 +1382,7 @@ const SPARED = 220;
  * on a part kept clear; null where no such place is. Regression (last-train's act map, 2026-12-23): a stop's words stood on
  * one to four of the stops it was being compared with, for every place by one of them is over another.
  */
-function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], hidden = hides): { readonly x: number; readonly y: number } | null {
+function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[], hidden = hides, reach = SPARED): { readonly x: number; readonly y: number } | null {
   const kept = [anchor, ...clear];
   const cols = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w];
   const rows = [anchor.y - GAP - tip.h, anchor.y + anchor.h + GAP, anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h];
@@ -1377,11 +1397,32 @@ function hidingLeast(anchor: Box, tip: { readonly w: number; readonly h: number 
     for (const y of ys) {
       const away = Math.hypot(Math.max(0, anchor.x - x - tip.w, x - anchor.x - anchor.w), Math.max(0, anchor.y - y - tip.h, y - anchor.y - anchor.h));
       const at = { x, y, w: tip.w, h: tip.h };
-      if (away > SPARED || kept.some((c) => meets(at, c))) continue;
+      if (away > reach || kept.some((c) => meets(at, c))) continue;
       const cost = hidden(at, spare) + PER_PX * away;
       if (best === null || cost < best.cost) best = { x, y, cost };
     }
   return best === null ? null : { x: best.x, y: best.y };
+}
+
+/**
+ * One of several things offered beside each other, a card of a reward or a ware: every tooltip is kept clear of it, and
+ * the one of anything in it takes the whole of it as its anchor, so none lies on what is being compared (as asked,
+ * 2026-12-24: the words of a sign on one offered card lay over its picture and over the next card's).
+ */
+export const TIP_OFFER = { "data-tip-clear": "offer" } as const;
+
+/** The thing offered that `el` is in, or is (`TIP_OFFER`); null where it is of none. */
+const offerOf = (el: Element): Element | null => el.closest('[data-tip-clear="offer"]');
+
+/**
+ * Where the words of a thing offered (`anchor`) stand: over it or at the end of its row, as near as they can, on no
+ * other one (`clear`) and on the least of what is spared; else under it; else at the nearest free place however far off, for
+ * their title says whose they are.
+ */
+export function placeOffered(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly (readonly Box[])[]): { readonly x: number; readonly y: number } {
+  const under = { x: 0, y: anchor.y + anchor.h, w: room.w, h: room.h };
+  const by = (kept: readonly Box[], reach?: number) => hidingLeast(anchor, tip, room, kept, spare.flat(), hides, reach);
+  return by([...clear, under]) ?? by(clear) ?? by(clear, Infinity) ?? placeTip(anchor, tip, room, clear);
 }
 
 /** The attribute of each of a few things weighed against each other whose words stand on the thing itself and not on the next of them (`placeOn`). */
@@ -1616,8 +1657,16 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
-/** Whether a held explanation has more below its foot than shows. */
-export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+/**
+ * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
+ * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.
+ */
+const REACH = 10;
+/**
+ * Whether a held explanation has more below its foot than shows. Regression (on a phone, 2026-12-24): at 4 px a
+ * marked word on the last line counted as more, so "Tap a card, then this block, to lay it" lay under the fade.
+ */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > REACH;
 
 /** How tall the fade at a held explanation's foot is: its last line's height. */
 const FADE_H = 26;
@@ -1908,7 +1957,7 @@ export function TipLayer() {
     return store === null ? undefined : followActs(store);
   }, [store]);
   useEffect(() => (store === null ? undefined : rememberHeld(store)), [store]);
-  useEffect(() => tips.setTakesBack((key) => store?.takesBack(key) ?? false), [store]);
+  useEffect(() => tips.setPutsDown((key) => store?.putsDown(key) ?? false), [store]);
   const terms = useTerms();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
   const [at, setAt] = useState<readonly { readonly id: number; readonly x: number; readonly y: number }[]>([]);
@@ -1986,8 +2035,9 @@ export function TipLayer() {
           continue;
         }
         const card = !phone && root.pinned && store?.skin.card?.upgrade !== undefined ? cardFaceOf(root.from ?? root.el) : null;
+        const offer = offerOf(root.el);
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
-        const anchor = rel(root.el.getBoundingClientRect());
+        const anchor = rel((offer ?? root.el).getBoundingClientRect());
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
         const picture = phone || root.words.beside === undefined ? null : el.querySelector("[data-tip-beside]");
         const level = picture === null ? null : placeLevel(anchor, size, room, (picture.getBoundingClientRect().top - el.getBoundingClientRect().top) / scale);
@@ -1995,7 +2045,7 @@ export function TipLayer() {
         const off = read === null ? null : placeOff(rel(read.getBoundingClientRect()), size, room, rel((read.querySelector("[data-card-name]") ?? root.el).getBoundingClientRect()).y - GAP);
         const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
         const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
-        const p = level ?? off ?? onIt ?? (over ? placeOver(anchor, size, room, clear) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const p = level ?? off ?? onIt ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
@@ -2005,7 +2055,7 @@ export function TipLayer() {
       const pr = rel(boxes.current[i - 1]!.getBoundingClientRect());
       const wr = rel(o.el.getBoundingClientRect());
       const word = { x: wr.x - pr.x + prev.box.x, y: wr.y - pr.y + prev.box.y, w: wr.w, h: wr.h };
-      const p = placeBeside(prev.box, word, size, room, out.map((x) => x.box));
+      const p = placeBeside(prev.box, word, size, room, [...out.map((x) => x.box), ...(offerOf(root.el) === null ? [] : boxesOf("data-tip-clear"))]);
       out.push({ id: o.id, ...p, box: { ...p, ...size } });
     }
     const moved = out.length !== at.length || out.some((p, i) => at[i]?.id !== p.id || Math.abs(at[i]!.x - p.x) > 0.5 || Math.abs(at[i]!.y - p.y) > 0.5);

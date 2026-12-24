@@ -146,7 +146,7 @@ lies her board, turned over, with every card she owns on it.
 **Three parts to choose from** hang on the same wall from three bolts, each on its iron washer; the board below shows its trucks.
 **Phone:** the same page; stickers 200 by 214, the board 500 wide.
 
-## 5. After a loss: his glass
+## 5. After a loss: his glass (built, and since 24 December in the place of it the last page stands: "Where the stickers stand")
 
 **What it is.** The rich man collects. Whoever falls ends in his museum: her board lies behind glass, with all her cards on it, on a plinth
 with his brass plate. And she has sprayed across it.
@@ -213,7 +213,8 @@ what it is made of: one line for each sign on it, with the same number. `client/
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar.
+  who falls has the sign of it on his bar. So has whoever the place takes away without a blow, whichever landing is pointed at: all the
+  Ditch's flood takes, the one who leaves the Play, those who go home.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow it loses the word LAND before it loses the part beside its price; nothing over a foe lies on another's number.
 
@@ -338,8 +339,8 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 
 A tap does what was meant or nothing, and no tap spends a card.
 
-- **What she can take is raised first.** The first tap on a reward's card, or on a part, brings it up large; the second takes it, as in the hand
-  (`client/raise.tsx`). The close look opens over the thing that was tapped, so a second tap on the same place does it (`client/closer.tsx` `overIt`).
+- **What she can take is chosen first.** The first tap on a reward's card, or on a part, lifts it; the second takes it, or TAKE IT on the tail
+  (`client/raise.tsx`; Between fights, below). The close look opens over the thing that was tapped, so a second tap on the same place does it (`client/closer.tsx` `overIt`).
 - **A card that is up has the whole stage.** The place's sign, who is next in, the line and LAND's own strip let the press through to it
   (`client/fight.tsx` `OverStage`; `taken` in `client/land.tsx`). Their words open by a hold.
 - **LAND lands through an explanation that is open**, which closes with it (`LANDS_THROUGH`). RIDE ON does not: that tap only closes the words.
@@ -347,17 +348,46 @@ A tap does what was meant or nothing, and no tap spends a card.
   only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
 - **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, dark with an arrow at
   each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
+- **A finger held long enough to ask takes nothing as it lifts**, whether the thing has words or none. Only a play of the fight that UNDO takes back
+  goes on (the shell's `ui/Tip.tsx` `released`, `slowPress`).
+- **The lesson's words hang between her and the first foe**, at a desk as on a phone, and are away while she lands: the sum climbs there. The step
+  that asks for the place's sentence has the sentence open and the words on the tray (`client/sheet.ts`, `asksToRead` in the shell's `lesson/lead.ts`).
 - **What a card in the shop costs lies on the card**, and her parts from the third on are a list, each with its picture.
+
+### Between fights (2026-12-24, after the sheet of the owner's designer)
+
+Four materials, each with one meaning: stone is hers and the page's, grip is the way on, paper is read or pressed, red is what is lost.
+
+- **One place each.** Health, coin and her parts lie at the same x on every page, and the way on is the tail, of one size in one place (`STANDS` in
+  `client/kerb-bar.tsx`, `Tail` and `OnTail` in `client/way-on.tsx`). What else can be pressed there lies on strips of paper over the tail (`OverTail`, `OnPaper`).
+- **What is given for nothing is chosen, then taken** (`client/raise.tsx`): a press lifts it, the others go dark, a card's sticker lies in the free place on
+  her board, and the tail's word turns to TAKE IT. That takes it, and so does a second press. Another press chooses another; Escape, or a press beside, none.
+- **A slip of paper says what a thing is** (`client/slip.tsx`): its name in bone on a band of ink, its words in ink under it. It lies under a part on its bolt
+  (`client/bolted.tsx`: Wheels's first three, a hard fight's, a boss's), and beside one at the cart.
+- **The shop** (`client/cart.tsx`) is seven columns from the page's edge: parts two columns each and the card taken out, then two shelves of five cards, and Wheels whole beside them. A price is
+  painted nuts under its thing (`Nuts` in `client/kerb.tsx`); what her coin does not reach is dark. A wrench by the price says Fixed. On a phone the cards a
+  fight could offer come first, whole, and the parts last.
+- **The dark gods' offers** (`client/offer.tsx`) are slips of ink with a violet rim, read in three steps: what she gets, who comes for it, what pays him off.
+- **A picture of the story is a page** (`client/story-page.tsx`): it goes down to the kerb, what is said lies over its foot on slips of paper, and CONTINUE is
+  the tail. So are the opening's; SKIP and the rules lie on paper over the tail.
+- **A drawer is one sheet of paper from the right** (`drawers` in `client/sheet.ts`, over the shell's own markup): its name on a band of ink with the corner's
+  signs on it, ink letters, strips of paper for what can be pressed, a strip of ink for what is set. The deck and the piles are as wide as their cards ask.
+- **What is said of a thing looked at closer** lies on a strip of paper under it (`client/closer.tsx`).
+- **DROP IN is the pump room's tail** (`DropIn` in `client/rest.tsx`): the last fight is that page's way on, and no hatch hangs over her head for it.
+- **A boss's cards hang lower than other cards**, under his name, and her board is smaller under them. A phone has no room for the board then, so the cards end
+  before the tail.
+- **The reward stands 12 px lower than drawn**, since the four signs stand at the page's top right now.
 
 ### Where the stickers stand (steps 3 to 5)
 
 - **Steps 3 and 4 are built, and step 5** (2026-12-23), at a desk and on a phone.
 - **The hand and every other card are stickers.** `client/stickers.ts` is the whole of it: one sheet over the shell's card, the cut chosen by
   `data-cut` (`client/signs.tsx`), so shop, fix, deck and closer look have it too. When yardkit's `CardSlots.cut` is there, that sheet goes into it.
-- **The reward** hangs on a wall (`Wall`, `WallBoard` in `client/views.tsx`; `PhoneReward` in `client/phone/pages.tsx`) over her board
-  (`client/her-board.tsx`), which draws every card she owns by kind, in three rows from 21 on. Parts hang from bolts, their words on tape (`PrizeTray` in `client/sellers.tsx`).
-- **The lost page** is `client/glass.tsx`; its words are sprayed by `client/sprayed.tsx`, her road on the plate is `Road` in `client/did.tsx`.
-- **The things** (board, wall, bolt, plinth, plate, tail) are models in `client/skin/frameshots.ts` and `client/skin/kerbshots.ts`.
+- **The reward** hangs on a wall (`client/wall.tsx`; `WallBoard` in `client/views.tsx`; `PhoneReward` in `client/phone/pages.tsx`) over her board
+  (`client/her-board.tsx`), which draws every card she owns by kind, in three rows from 21 on. Parts hang from bolts, their words on slips of paper (`client/bolted.tsx`).
+- **The last page** of a run, lost or won, is `client/end.tsx` on the fight's own stage (`client/stood.ts`): whoever felled her stands over her, or she
+  has won and stands there large and glad. Her board lies on the kerb with every card, and beside it REGULAR and HARD begin the next run at one press.
+- **The things** (board, wall, bolt, tail) are models in `client/skin/frameshots.ts` and `client/skin/kerbshots.ts`.
 
 **Otherwise than drawn,** each because the page asked for it:
 
@@ -371,15 +401,10 @@ A tap does what was meant or nothing, and no tap spends a card.
   over the cards, and her board gives way: smaller, and on a small page not there at all.
 - On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.
 - A card taken flies to the dashed place (`takings.tsx`), and to the deck's sign at the corner where the page has no room for her board.
-- He who beat her stands behind his case and looks out over her board. The plate shows the rest of the act's road, faint, after the place
-  where she fell. On a narrow page and on a phone the plate's lines lie under YOU LOST, across the plate.
-
-**Gone round:** the shell's `AgainButton` draws its own words. The page makes them clear and lays the sprayed ones over them; they are still what is read
-aloud. When it takes children, that goes (`glass.tsx`).
 
 **Not built:** the tricks in the fight's line are still plain numbers. `Stuck` in `her-board.tsx` draws a small sticker and can go there with step 2.
 
-**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`, `frame/built-loss.jpg`.
+**Stills:** `frame/built-hand.jpg`, `frame/built-reward.jpg`, `frame/built-loss.jpg`, `frame/built-won.jpg`.
 
 ## What else was thought of
 

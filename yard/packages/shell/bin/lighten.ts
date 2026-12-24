@@ -1,6 +1,6 @@
 // `node packages/shell/bin/lighten.ts [--close] [--hard=<n>] <figure.glb>… <folder>` (from yard/): each maker's file made light
 // (node/lighten.ts) and put into the game's folder under its own name, with what it weighed and weighs. Never over the
-// file it reads. `--close` is for whoever a page shows as high as the window (Only Skating's Scuff, on the title). `--hard`: his colours and bumps
+// file it reads. `--close` is for whoever a page shows as high as the window, as a title may. `--hard`: his colours and bumps
 // pressed so hard in place of the recipe's 30, for a dark one, on whom nothing of it is seen, or one who would weigh more than before.
 
 import { readFileSync, writeFileSync } from "node:fs";

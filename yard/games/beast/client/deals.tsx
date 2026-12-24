@@ -169,14 +169,14 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
         background: PALETTE.paper,
         color: PALETTE.ink,
         border: `var(--stroke-hair) solid ${PALETTE.ink}`,
-        boxShadow: held ? `0 14px 0 -4px ${PALETTE.caption}` : `3px 4px 0 ${PALETTE.caption}`,
+        boxShadow: held ? `0 14px 0 -4px ${PALETTE.glass}` : `3px 4px 0 ${PALETTE.glass}`,
         transform: held ? "translateY(-8px)" : `rotate(${TILT[placeOf(deal) % TILT.length]}deg)`,
         transition: "transform 140ms, box-shadow 140ms",
       }}
     >
       <span style={{ display: "flex", alignItems: "center", gap: phone ? 7 : 12 }}>
         <Sticker mark={{ deal, won, tried: true, seen: true }} size={phone ? 32 : 52} />
-        <span className="display" style={{ fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0 }}>
+        <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0 }}>
           {deal.name}
         </span>
         {low && line}
@@ -209,8 +209,8 @@ export function HandedContract(props: { readonly deal: Deal; readonly low: boole
 function NoContract(props: { readonly held: boolean; readonly phone: boolean }) {
   const { title } = DEALS_DRESS.words.none;
   return (
-    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, color: PALETTE.paper }}>
-      <span className="display" style={{ fontSize: props.phone ? 14 : "var(--fs-lg)" }}>
+    <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, background: "color-mix(in srgb, var(--ground) 78%, transparent)", color: PALETTE.paper }}>
+      <span className="display" style={{ fontSize: props.phone ? 18 : "var(--fs-lg)" }}>
         {title}
       </span>
     </span>

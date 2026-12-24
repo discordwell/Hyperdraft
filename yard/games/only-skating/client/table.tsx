@@ -31,6 +31,8 @@ import { KIND_WORD } from "../mechanics/line/words.ts";
 import { THIRD } from "../mechanics/line/cardop.ts";
 import { cardFxOf, cardLineOf, costShown, kindOf } from "../mechanics/line/data.ts";
 import type { Her } from "../mechanics/line/data.ts";
+import { NO_PART } from "../mechanics/line/spot-verbs.ts";
+import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { Take } from "../mechanics/line/glance.ts";
 import { glanceOf, pointsSaid } from "../mechanics/line/glance.ts";
@@ -54,7 +56,7 @@ import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { HELD, withOf } from "./blows.ts";
 import { topOf, whoseBody } from "./bodies.ts";
 import { HITS, MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
-import { thingGlyph } from "./place-marks.ts";
+import { notThingGlyph, thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
@@ -242,7 +244,7 @@ export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
   return top === null ? uprightOf(looksLike(enemy)) : top / DRAWN_SHARE;
 }
-/** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
+/** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him), or no part of what the place does to them. */
 const APART = 0.5;
 /** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
 export const HEAPS = 0.55;
@@ -258,6 +260,9 @@ const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
 const SET_APART = "across";
+const has = (e: Pick<EnemyView, "traits"> | undefined, trait: string): boolean => (e?.traits ?? []).some((t) => t.id === trait);
+/** Whether clear ground lies before him, the `i`th of the row: across a gap from the others, or where those the place's rule holds for stand next to one it passes over, whichever of the two comes first. */
+const clearOf = (row: readonly Pick<EnemyView, "traits">[], i: number): boolean => has(row[i], SET_APART) || (i > 0 && has(row[i], NO_PART) !== has(row[i - 1], NO_PART));
 
 /**
  * A fight too small to read draws every figure larger, its tallest up to this share of the box's height (a little over
@@ -645,12 +650,14 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   const come = (newest?.enemies ?? []).filter((e) => !page.enemies.some((x) => x.uid === e.uid) && shown.some((x) => x.uid === e.uid));
   if (come.length === 0) return page;
   if (!page.enemies.some((e) => shown.some((x) => x.uid === e.uid))) return { ...page, enemies: newest!.enemies };
-  // Each in his own place of the row: a man called to stand before his caller, or the end of it.
+  // Each in his own place of the row: a man called to stand before his caller, or the end of it. Where one fell for good just there he takes
+  // that one's place, and nobody is moved up for a dead man: whoever brought the Cook his next pot stood on the hand with his cleaver till the turn was over.
   const enemies = [...page.enemies];
   for (const e of [...come].reverse()) {
     const after = shown.slice(shown.findIndex((x) => x.uid === e.uid) + 1);
-    const at = enemies.findIndex((x) => after.some((y) => y.uid === x.uid));
-    enemies.splice(at < 0 ? enemies.length : at, 0, e);
+    const found = enemies.findIndex((x) => after.some((y) => y.uid === x.uid)), at = found < 0 ? enemies.length : found, beside = enemies[at - 1];
+    const fell = beside !== undefined && [shown, newest!.enemies].every((all) => !all.some((x) => x.uid === beside.uid));
+    enemies.splice(fell ? at - 1 : at, fell ? 1 : 0, e);
   }
   return { ...page, enemies };
 }
@@ -659,7 +666,7 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(headAt(e) < 1 ? { head: headAt(e) } : {}) }));
+  return enc.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...(clearOf(enc.enemies, i) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(headAt(e) < 1 ? { head: headAt(e) } : {}) }));
 }
 
 /**
@@ -669,15 +676,19 @@ export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
  * It stands on its place's set (`placeIn`), and on a phone box by the phone's layout (T7 r5).
  */
 export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
-  const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
-  const place = placeIn(enc);
-  const here = foesLaid(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
-  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place, kept);
+  const { place, foes, here } = laidIn(enc), kept = calls(enc) ? nextKept(box.size.w) : 0;
+  const l = layoutAt(box, foes, place, kept);
+  return foes === here ? l : { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
+}
+/** Who a fight's layout is made of, on a box of either form: its place and everyone who has a place in it, `here` those of them who are still in the fight. */
+export function laidIn(enc: EncounterView): { readonly place: FightPlace; readonly foes: readonly LaidFoe[]; readonly here: readonly LaidFoe[] } {
+  const place = placeIn(enc), here = foesLaid(enc);
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return { place, foes: here, here };
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
-  const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place, kept);
-  return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
+  return { place, foes: [...came, ...here.filter((e) => e.uid > came.length)], here };
 }
+export const layoutAt: LayoutOf = (box, ...at) => (box.form === "phone" ? phoneLayoutOf : layoutOf)(box, ...at);
 
 /** The picture of her trick that foe `uid` has in his frame now, the one its card has in her hand, by its address: as the step replayed has it by now (slice.tsx `framedAt`), else as the page's observation says. */
 function framedBy(m: Parameters<SceneOf>[0], uid: number): string | null {
@@ -750,7 +761,7 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
-        const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
+        const ready = heldNow(e, m.view) ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
@@ -1108,7 +1119,7 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
     : cues ? `${whole(p.perHit * p.hits)}, ${2 * p.perHit * p.hits} if you ride with a line`
     : n !== null && n !== p.perHit * p.hits ? whole(n)
     : counted === null ? own : `${own}, ${counted}`;
-  const words = [...(tricks > 0 ? [`${tricks} of it for each trick you played this turn`] : []), ...(p.flags ?? []).flatMap((f) => (f === "cue" ? [] : (hitWordsOf(f) ?? [])))];
+  const words = [...(tricks > 0 ? [`${tricks} of it for each trick this turn`] : []), ...(p.flags ?? []).flatMap((f) => (f === "cue" ? [] : (hitWordsOf(f) ?? [])))];
   return words.length === 0 ? dmg : `${dmg}; ${words.join("; ")}`;
 }
 
@@ -1195,7 +1206,13 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   strikes_hour: "health",
   strikes_next: "health",
 };
-const standsChips = (e: Pick<EnemyView, "traits">): IntentChip[] => (e.traits ?? []).flatMap((t) => (t.id === "in_line" ? inLineChips(t) : STANDS[t.id] === undefined ? [] : [{ glyph: STANDS[t.id]!, n: t.n === undefined ? null : STANDS[t.id] === "health" ? -t.n : t.n, times: 1, tip: `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }]));
+const standsChips = (e: Pick<EnemyView, "traits">, enc: Pick<EncounterView, "mech">): IntentChip[] =>
+  (e.traits ?? []).flatMap((t) => {
+    if (t.id === "in_line") return inLineChips(t);
+    // The place's own thing, struck out: what it does it doesn't do to him.
+    const key = t.id === NO_PART ? (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick?.key : undefined, glyph = key === undefined ? STANDS[t.id] : notThingGlyph(rowOf(key)!.thing);
+    return glyph === undefined ? [] : [{ glyph, n: t.n === undefined ? null : glyph === "health" ? -t.n : t.n, times: 1, tip: `${t.name}. ${t.says}`, ...(t.id === "strikes_next" ? { later: true as const } : {}) }];
+  });
 
 /** One who waits in a queue doesn't hit, and there is no saying for how many turns; beside it what he will hit for at its front. */
 const inLineChips = (t: FoeTrait): IntentChip[] => [{ glyph: "spares" as const, n: null, times: 1, tip: `${t.name}. ${t.says}` }, ...(t.n === undefined ? [] : [{ glyph: "hit" as const, n: t.n, times: 1, tip: `${t.name}. ${t.says}`, later: true as const }])];
@@ -1225,7 +1242,7 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   if (ban !== undefined) return { chips: [{ glyph: `no-${ban.kind}`, n: ban.hits, times: 1, tip: `Each ${KIND_WORD[ban.kind].one} you play hits you for ${ban.hits}.` }], unread: false };
   if (e.intent === null) {
     // The Town Clock makes no move: what it strikes is all that stands over it.
-    const stands = standsChips(e);
+    const stands = standsChips(e, enc);
     return stands.length === 0 ? null : { chips: stands, unread: false };
   }
   const i = e.intent;
@@ -1234,8 +1251,8 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
   const does = partsOf(i), first = does.findIndex((p) => p.part === "hit");
   // What he will do in place of his hit if she rides on now, by the ride's own copy, beside that hit: a man she stops goes for the Pay Wagon.
   const sign = (enc.mech as Partial<FightMech> | undefined)?.line?.ride.signs?.find((s) => s.foe === (e.uid as number));
-  if (sign !== undefined) return { chips: [...standsChips(e), ...i.parts.flatMap((p) => (p.part === "hit" ? [chipOf(p, i, e, over, spare)] : [])), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
-  const chips = [...standsChips(e), ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
+  if (sign !== undefined) return { chips: [...standsChips(e, enc), ...i.parts.flatMap((p) => (p.part === "hit" ? [chipOf(p, i, e, over, spare)] : [])), { glyph: sign.does, n: sign.n, times: 1, tip: sign.says }], unread: false };
+  const chips = [...standsChips(e, enc), ...(i.hesitate ? [LOST_CHIP] : []), ...does.flatMap((p, k) => [...(callsNobody(p) ? [] : [chipOf(p, i, e, over, spare)]), ...(grows !== undefined && p.part === "hit" && k === first ? [growsChip(grows, p.hits)] : [])])];
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips: sparesOnce(chips), unread: false };

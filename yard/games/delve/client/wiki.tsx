@@ -4,6 +4,7 @@
 // sends it (`why`), the first fight's guide (`tutorial`). The page each of its own things opens is things.tsx's.
 
 import type { CardDef, Observation } from "../../../packages/core/src/index.ts";
+import { tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
@@ -36,8 +37,8 @@ function packFace(g: Game, def: CardDef, tier: number, held: readonly string[]):
   const data = printed === null ? null : keptData(held, printed, def.id);
   const t = courseTuning(g);
   const shown = tier + (data === null ? 0 : faceTiers(held, def.id, data));
-  const words = data === null ? null : wordsNow({ data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined, dug: 0 });
-  return { uid: 0, id: def.id, tier, title: def.name, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown) }) };
+  const words = data === null ? null : wordsNow({ name: def.name, data, tier: shown, t, own: tier, rise: 0, counted: undefined, dealt: undefined, guards: undefined, dug: 0 });
+  return { uid: 0, id: def.id, tier, title: def.name, plus: tierMark(g, def, tier).plus, ...(words === null ? { first: "", text: cardText(g, def, tier) ?? "" } : { first: words.first, text: words.rest.join("\n") }), kind: def.type, rarity: def.rarity, art: look.cardArt(def.id), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(shown) }) };
 }
 
 /** A card's face by its pack id at the starter's tier, as an offer draws it: the wiki's page `c:<id>`. */
@@ -46,7 +47,7 @@ export function cardFace(id: string): CardFace | null {
   return def === undefined ? null : packFace(game, def, game.content.tuning.starterTier ?? 0, []);
 }
 
-/** The same at a tier of its own, by the page of the last fight's packs (king-page.tsx) and where a sentence says its metal (named.tsx), as the keepsakes `held` leave it. */
+/** The same at a tier of its own, by the page of a boss's packs (boss-page.tsx) and where a sentence says its metal (named.tsx), as the keepsakes `held` leave it. */
 export function cardFaceAt(id: string, tier: number, held: readonly string[] = []): CardFace | null {
   const def = defOf(game, id);
   return def === undefined ? null : packFace(game, def, tier, held);

@@ -36,7 +36,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 4. *In Act 3 whoever steps in does his own trick too* (below).
 5. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
    `content/index.ts`). So a card taken late is worth more than an Ollie she has had fixed.
-6. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
+6. *Put a card in the line first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
@@ -236,7 +236,7 @@ decks and twelve middling ones, one fight each on Hard; Scouts with twelve decks
 | More Attendants | the landing's last trick, or its Fix, twice | 6.2, 3.5 | 0.3, 3.3 | 10.0, 4.6 | 7.1, 4.0 |
 | Next in Line | 8 health for two at once | 10.5, 3.6 | 6.6, 2.6 | 9.6, 3.8 | 6.8, 3.0 |
 | Private View | 8 health, 25 coin or a card for each one felled | 12.1, 4.3 | 10.1, 5.3 | 17.5, 5.8 | 14.2, 5.0 |
-| Scouts | a tenth of what he is dragged for | | | 5.2, 3.0 | 6.7, 3.0 |
+| Scouts | a tenth of what he is dragged for (since then: of the health he loses) | | | 5.2, 3.0 | 6.7, 3.0 |
 
 No middling deck finds one of them dearer by more than a point or two, and none fell, where four had. A strong deck loses no
 more health than it did. What it pays now is a card for the rest of the run, coin or a short hand, and it chooses which.

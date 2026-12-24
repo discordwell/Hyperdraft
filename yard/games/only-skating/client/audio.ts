@@ -22,9 +22,6 @@ import { askedOf, pressAnswered } from "./touches.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-/** Over the page of a run lost her board rolls in alone, and his glass shuts over it (glass.tsx). */
-const HERS_COMES: readonly SoundAsk[] = [{ sound: "board.roll", rate: 0.86, gain: 4 }, { sound: "board.down", rate: 0.82, gain: -5, after: 840 }];
-
 /** What a page has shown already: one that shows it again has gone back to it, which turns no page. */
 const shown = new WeakSet<SkateObs>();
 let last: SkateObs | null = null;
@@ -44,7 +41,6 @@ const TAKEN_BACK: SoundAsk = { sound: "card.back", gain: 4 };
  */
 function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | readonly SoundAsk[] | null {
   if (goesBack(o) && from !== "title") return TAKEN_BACK;
-  if (to === "ending" && o?.screen.view === "over" && o.screen.result === "lost") return HERS_COMES;
   if (rodeThere()) return null;
   const dropped = droppedSound(from, to, o);
   if (dropped !== null) return dropped;

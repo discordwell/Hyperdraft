@@ -71,7 +71,7 @@ export type Numbers = {
   readonly draw: N;
   /** What each card of the hand costs, by uid. */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
-  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; readonly grip: N; readonly held: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
+  readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; readonly grip: N; readonly held: N; /** The next closing-in hit. */ readonly closing: N; readonly sand: N; /** What it lands for, and what comes into that after the plain cards (tally.ts). */ readonly total: N; readonly more: Maybe<readonly Maybe<Extra>[]>; /** The cards in it. */ readonly cards: Maybe<readonly Maybe<LineView["cards"][number]>[]> };
   /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
   readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
   readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly note: string | null; readonly noteBad: Maybe<boolean>; /** Its own list (`SpotTrickView.on`). */ readonly on: Maybe<readonly N[]>; /** Its sign: the number that counts and each mark's, by what it does. */ readonly sign: { readonly n: string | null; readonly bad: Maybe<boolean>; readonly marks: Readonly<Record<string, string | null>> } } | null;
@@ -98,7 +98,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     block: o.screen.block,
     draw: o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
-    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, bar: { ...v.bar }, grip: v.grip, held: v.held, sand: v.marks.sand, cards: v.cards },
+    line: { ...sumOf(v), ...tallyOf(v), parts: v.times.parts, bar: { ...v.bar }, grip: v.grip, held: v.held, closing: v.closing.next, sand: v.marks.sand, cards: v.cards },
     debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), note: trick.note, noteBad: trick.noteBad, on: trick.on, sign: { n: trick.sign.n ?? null, bad: trick.sign.bad === true, marks: Object.fromEntries(trick.sign.marks.map((m) => [m.does, m.n ?? null])) } },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp }])),
@@ -328,6 +328,16 @@ export function useWould(m: Model, uid: number | null, over: string | null): Loo
   if (says.would !== null || hp === null || o === null) return says;
   const now = numbersOf(o);
   return now === null ? says : { ...says, would: { now, then: { ...now, hp } } };
+}
+
+/** What a card held would do on each it can be for, by his `data-drop`, before it is over any of them; empty for one that is for nobody. */
+export function useOnEach(m: Model, uid: number | null): ReadonlyMap<string, Would> {
+  const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null;
+  const plays = !still || uid === null ? [] : playsOf(o, uid).filter((p) => p.target !== null);
+  const known = () => plays.filter((p) => ahead.read(o!, p.key) != null).length;
+  useSyncExternalStore(ahead.subscribe, known, known);
+  const now = plays.length === 0 ? null : numbersOf(o!);
+  return new Map(now === null ? [] : plays.flatMap(({ key, target }): [string, Would][] => ((then) => (then == null ? [] : [[DROP.foe(target!), { now, then }]]))(ahead.read(o!, key))));
 }
 
 /** Her health after a card that could be for any of several, where it is the same whoever it is for; else null. */

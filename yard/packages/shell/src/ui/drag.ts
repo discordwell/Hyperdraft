@@ -4,6 +4,10 @@
 // the card back. A press that never moves 6 px is a click and goes to the element under it; so is a quick one on a card of
 // the hand that is let go near where it went down (`CLICK`).
 //
+// What is held goes by its own middle and never by the spot it was taken at (`heldAt`; the owner, 2026-12-24, for every
+// game in which something is carried): the place its middle is over is the one it is let go on. A target that has to be
+// pointed at all the same says so (`data-drop-by="pointer"`).
+//
 // Positions are in design pixels: the design box is scaled to the window, so a pointer's client position is divided
 // back by the box's scale.
 //
@@ -16,12 +20,12 @@
 // decides in the first pixels whether a touch is its scroll, and then the drag is gone. A finger that starts along the
 // row slides it; once the finger leaves the row, or the row has no more to show that way, the card is lifted.
 
-import type { Rect } from "../game.ts";
+import type { Point, Rect } from "../game.ts";
 import { tips } from "./Tip.tsx";
 import { clickFor, swallowReleaseClick } from "./click.ts";
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
-export type DropTarget = { readonly name: string; readonly rect: Rect };
+export type DropTarget = { readonly name: string; readonly rect: Rect; /** It is the pointer that has to be over it, and not the middle of what is held (page.ts `data-drop-by`). */ readonly by?: "pointer" };
 
 export type DragState = {
   readonly uid: number;
@@ -35,9 +39,9 @@ export type DragState = {
   /** The size of the card lifted, in design pixels: its ghost is drawn at it (a bench card two slots wide, a hand card). */
   readonly w: number;
   readonly h: number;
-  /** The drop target under the pointer, or null. */
+  /** The drop target its middle is over, or null. */
   readonly over: string | null;
-  /** Where that target stands, so a card wider than one place can go by where it lies on it, not by the pointer alone. */
+  /** Where that target stands, so a card wider than one place can go by where it lies on it. */
   readonly on?: Rect | null;
   /** Taken up by a click, it goes with the mouse with no button held (`carry`). */
   readonly carried?: true;
@@ -47,15 +51,28 @@ export type DragState = {
 
 /** How far past a target's edge a drop still lands on it, and how far a press moves before it is a drag. */
 export const SLOP = 24;
-/** The same for a card from the hand, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
+/** The same for a card of the hand over a place the pointer has to be on, which only a deliberate drop lands: the line between two targets side by side is no place of its own. */
 export const SEAM = 4;
 const THRESHOLD = 6;
+/** The least there is over what is held: room for the corner its tilt lifts. */
+export const HELD_TOP = 6;
+
 /**
- * A card of the hand is let go where it was, over no place, as long as the pointer is no further than `near` design px from
+ * Where what is held is drawn, at the size it was lifted at: where it was taken stays under the pointer, and its top never
+ * goes over the page's, where its name is. Regression (the Beast's phone page, 712 by 300, 2026-12-22): a small card rides
+ * over the finger, and dragged up to a thing it went out of the window by its name.
+ */
+export const heldAt = (s: Pick<DragState, "x" | "y" | "grab" | "w" | "h">): Rect => ({ x: s.x - s.grab.x, y: Math.max(HELD_TOP, s.y - s.grab.y), w: s.w, h: s.h });
+/** The middle of a box: of what is held, what says which place it is over. */
+export const middleOf = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+/**
+ * What is held is let go where it was, over no place, as long as the pointer is no further than `near` design px from
  * where it went down: it has to be taken somewhere to be played (the owner, 2026-12-12: "I need to drag it fully to make it
- * clear that I want to play"). A press shorter than `ms` that ends there is the click it was meant as. Regressions
+ * clear that I want to play"). Something laid down whose own place says what a drop there is (`away`) is over that. A press on
+ * a card of the hand shorter than `ms` that ends there is the click it was meant as. Regressions
  * (2026-12-23): a mouse still going as it clicked lifted the card and dropped it, and nothing was picked up; and a card
- * raised over its row stands over the table, where a click on its head that slipped 8 px played it.
+ * raised over its row stands over the table, where a click on its head that slipped 8 px played it. (2026-12-24): on a phone
+ * the end of her line lies beside the first of them, and a press there that slipped 8 px landed it and ended the turn.
  */
 export const CLICK = { ms: 200, near: 24 } as const;
 /** How far over a finger that aims a card its arrow's point stands, in design px: what it is aimed at is seen, not the finger on it. */
@@ -83,14 +100,29 @@ function inside(r: Rect, x: number, y: number, slop: number): boolean {
 }
 
 /**
- * The target a point drops on: one it is inside first (the last drawn wins, as it is on top), else the nearest whose
- * edge it is within `slop` of. Pure.
+ * How far past its edge a place catches what is held: half of the held thing's shorter side, so that a near miss counts,
+ * and the nearest place first (2026-12-24). A place the pointer has to be over keeps to its edge.
  */
-export function targetUnder(targets: readonly DropTarget[], x: number, y: number, slop = SLOP): DropTarget | null {
-  for (let i = targets.length - 1; i >= 0; i--) if (inside(targets[i]!.rect, x, y, 0)) return targets[i]!;
+const caught = (held: Pick<DragState, "w" | "h">): number => Math.max(SLOP, Math.min(held.w, held.h) / 2);
+const slopOf = (t: DropTarget, slop: number | Slops): number => (typeof slop === "number" ? slop : slop[t.by ?? "middle"]);
+type Slops = { readonly middle: number; readonly pointer: number };
+
+/** What has to be over a target for it to take what is held. */
+const goesBy = (t: DropTarget, middle: Point, pointer: Point): Point => (t.by === "pointer" ? pointer : middle);
+
+/**
+ * The target a point drops on: one it is inside first (the last drawn wins, as it is on top), else the nearest whose
+ * edge it is within `slop` of. `pointer`: where the pointer is, for the targets that go by it. Pure.
+ */
+export function targetUnder(targets: readonly DropTarget[], middle: Point, slop: number | Slops = SLOP, pointer = middle): DropTarget | null {
+  for (let i = targets.length - 1; i >= 0; i--) {
+    const p = goesBy(targets[i]!, middle, pointer);
+    if (inside(targets[i]!.rect, p.x, p.y, 0)) return targets[i]!;
+  }
   let best: { readonly t: DropTarget; readonly d: number } | null = null;
   for (const t of targets) {
-    if (!inside(t.rect, x, y, slop)) continue;
+    const { x, y } = goesBy(t, middle, pointer);
+    if (!inside(t.rect, x, y, slopOf(t, slop))) continue;
     const dx = Math.max(t.rect.x - x, 0, x - (t.rect.x + t.rect.w));
     const dy = Math.max(t.rect.y - y, 0, y - (t.rect.y + t.rect.h));
     const d = Math.hypot(dx, dy);
@@ -100,7 +132,7 @@ export function targetUnder(targets: readonly DropTarget[], x: number, y: number
 }
 
 /** The name of the target a point drops on (`targetUnder`). */
-export const dropUnder = (targets: readonly DropTarget[], x: number, y: number, slop = SLOP): string | null => targetUnder(targets, x, y, slop)?.name ?? null;
+export const dropUnder = (targets: readonly DropTarget[], x: number, y: number, slop = SLOP): string | null => targetUnder(targets, { x, y }, slop)?.name ?? null;
 
 /** The design box element and its scale on the window. */
 function appBox(): { readonly left: number; readonly top: number; readonly scale: number } | null {
@@ -149,7 +181,7 @@ export function targetsOnPage(): DropTarget[] {
   const b = appBox() ?? { left: 0, top: 0, scale: 1 };
   return [...document.querySelectorAll<HTMLElement>("[data-drop]")].flatMap((el) => {
     const r = inSight(el);
-    return r === null ? [] : [{ name: el.dataset["drop"]!, rect: { x: (r.left - b.left) / b.scale, y: (r.top - b.top) / b.scale, w: (r.right - r.left) / b.scale, h: (r.bottom - r.top) / b.scale } }];
+    return r === null ? [] : [{ name: el.dataset["drop"]!, ...(el.dataset["dropBy"] === "pointer" ? { by: "pointer" as const } : {}), rect: { x: (r.left - b.left) / b.scale, y: (r.top - b.top) / b.scale, w: (r.right - r.left) / b.scale, h: (r.bottom - r.top) / b.scale } }];
   });
 }
 
@@ -166,14 +198,14 @@ export function refit(s: DragState, card: { readonly w: number; readonly h: numb
   return { ...s, x: p.x, y: p.y, grab, w, h };
 }
 
-/** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over the pointer. */
+/** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over its own middle. */
 export type HeldSize = { readonly w: number; readonly h: number; readonly above?: number };
 
-/** A held card as the page draws it: at the size it has there, held at the same share of it, else as it was lifted. Pure. */
+/** A held card as the page draws it: at the size it has there, about the middle that says what it is on, else as it was lifted. Pure. */
 export function drawnAt(s: DragState, size: HeldSize | null): DragState {
   if (size === null) return s;
-  const fit = refit(s, size, s);
-  return size.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
+  const mid = middleOf(heldAt(s)), top = size.above === undefined ? mid.y - size.h / 2 : mid.y - size.above - size.h;
+  return { ...s, grab: { x: s.x - mid.x + size.w / 2, y: s.y - top }, w: size.w, h: size.h };
 }
 
 /** A card in the air, which lies in no place. */
@@ -238,8 +270,8 @@ export class DragStore {
 
   /** Where a held card is drawn. */
   private drawn(s: DragState): Rect {
-    const d = drawnAt(s, this.sizeAt?.(s) ?? null);
-    return { x: d.x - d.grab.x, y: d.y - d.grab.y - this.hung, w: d.w, h: d.h };
+    const at = heldAt(drawnAt(s, this.sizeAt?.(s) ?? null));
+    return { ...at, y: at.y - this.hung };
   }
 
   getBack = (): DragBack | null => this.back;
@@ -355,17 +387,25 @@ export function slides(row: Row, dx: number, dy: number): boolean {
   return dx > 0 ? row.scrollLeft > 0.5 : row.scrollLeft < row.scrollWidth - row.clientWidth - 0.5;
 }
 
-/** What stands under a point for a card lifted from `from`, by where the targets were last measured: over the hand it was lifted from, nothing (`home`: over the hand for any card). */
-function landing(from: string, home = false, near?: Parameters<typeof startDrag>[0]["near"]): { readonly measure: () => void; readonly over: (p: { readonly x: number; readonly y: number }) => Required<Pick<DragState, "over" | "on">> } {
+/** What of a drag says where what is held is. */
+type Held = Pick<DragState, "x" | "y" | "grab" | "w" | "h" | "aims">;
+
+/** The point that says which place it is over: its own middle, or the arrow's point of one that is aimed from where it lies. */
+const pointOf = (held: Held): Point => (held.aims === true ? { x: held.x, y: held.y } : middleOf(heldAt(held)));
+
+/** What a card lifted from `from` is over, by where the targets were last measured: over the hand it was lifted from, nothing (`home`: over the hand for any card). */
+function landing(from: string, home = false, { near, takes }: Pick<Parameters<typeof startDrag>[0], "near" | "takes"> = {}): { readonly measure: () => void; readonly over: (held: Held) => Required<Pick<DragState, "over" | "on">> } {
   let targets: DropTarget[] = [];
   let hand: Rect | null = null;
   return {
     measure: () => {
-      targets = targetsOnPage();
+      targets = takes === undefined ? targetsOnPage() : targetsOnPage().filter((t) => takes(t.name));
       if (from === "hand" || home) hand = designRect(document.querySelector('[data-zone="hand"]'));
     },
-    over: (p) => {
-      const t = hand !== null && inside(hand, p.x, p.y, 0) ? null : (targetUnder(targets, p.x, p.y, from === "hand" ? SEAM : SLOP) ?? near?.(targets, p, hand) ?? null);
+    over: (held) => {
+      const p = pointOf(held);
+      const inHand = (q: Point): boolean => hand !== null && inside(hand, q.x, q.y, 0);
+      const t = targetUnder(targets.filter((x) => !inHand(goesBy(x, p, held))), p, { middle: held.aims === true ? (from === "hand" ? SEAM : SLOP) : caught(held), pointer: from === "hand" ? SEAM : SLOP }, held) ?? (inHand(held) ? null : (near?.(targets, { x: held.x, y: held.y }, hand) ?? null));
       return { over: t?.name ?? null, on: t?.rect ?? null };
     },
   };
@@ -389,7 +429,8 @@ export function carry(opts: { readonly uid: number; readonly from: string; reado
     // Another card is dragged meanwhile.
     if (store.get() !== null && store.get()!.carried !== true) return;
     const p = designPoint(client.x, client.y);
-    store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w, h, carried: true, ...land.over(p) });
+    const held = { x: p.x, y: p.y, grab, w, h };
+    store.set({ uid: opts.uid, from: opts.from, ...held, carried: true, ...land.over(held) });
   };
   const move = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -441,9 +482,11 @@ export function startDrag(opts: {
   readonly onDrop: (uid: number, target: string | null, held: DragState) => DropResult;
   /** A drop on no target asks `onDrop` too, with null: a card lifted off a board goes back to the hand. */
   readonly away?: boolean;
-  /** What is under a point of the page, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
+  /** Which of the page's places take it. One that does not is no place for it: what is held goes home from there, or to one near by that does. Absent: `onDrop` alone says so. */
+  readonly takes?: (target: string) => boolean;
+  /** What its middle is over, in design px, in the place of the page's `data-drop` boxes: the card's own places. */
   readonly over?: (x: number, y: number) => string | null;
-  /** A point on no target and not over the hand (`hand`, where it stands): the place near enough to take the card all the same, among the page's targets, or null. */
+  /** Over no target, with the pointer at a point that is not over the hand (`hand`, where it stands): the place near enough to it to take the card all the same, among the page's targets, or null. */
   readonly near?: (targets: readonly DropTarget[], point: { readonly x: number; readonly y: number }, hand: Rect | null) => DropTarget | null;
   /** A card that can go nowhere: where a press would have lifted it this is asked in its place, once, and nothing is lifted. */
   readonly refuse?: (at: { readonly x: number; readonly y: number }) => void;
@@ -467,18 +510,23 @@ export function startDrag(opts: {
     const r = row!.getBoundingClientRect();
     return ev.clientY >= r.top && ev.clientY <= r.bottom;
   };
-  const { measure, over: landsOn } = landing(opts.from, opts.away, opts.near);
-  /** Whether a card of the hand is still where it was (`CLICK`). */
-  const near = (p: { x: number; y: number }): boolean => opts.from === "hand" && Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
-  const at = (p: { x: number; y: number }): ReturnType<typeof landsOn> => (opts.over === undefined ? landsOn(p) : { over: opts.over(p.x, p.y), on: null });
+  const { measure, over: landsOn } = landing(opts.from, opts.away, opts);
+  /** Whether it is still where it was (`CLICK`). */
+  const near = (p: { x: number; y: number }): boolean => Math.hypot(p.x - start.x, p.y - start.y) < CLICK.near;
+  const as = (p: Point): Held => ({ x: p.x, y: p.y, grab, w: card.w, h: card.h, ...(opts.aims === true ? { aims: true } : {}) });
+  const at = (held: Held): ReturnType<typeof landsOn> => {
+    if (opts.over === undefined) return landsOn(held);
+    const p = pointOf(held);
+    return { over: opts.over(p.x, p.y), on: null };
+  };
   /** The head of the arrow a finger aims by stands over it. */
   const up = opts.aims === true && e.pointerType === "touch" ? FINGER_UP : 0;
-  const head = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - up });
-  /** What the head is on, or else the finger itself: it may stand under what it is for, or on it. */
-  const over = (p: { x: number; y: number }): ReturnType<typeof landsOn> => {
-    if (near(p)) return { over: null, on: null };
-    const on = at(head(p));
-    return up === 0 || on.over !== null ? on : at(p);
+  const head = (p: Point): Point => ({ x: p.x, y: p.y - up });
+  /** What the card held with the pointer at `p` is on; of an arrow, what its head is on, or else the finger itself: it may stand under what it is for, or on it. */
+  const over = (held: Held, p: Point): ReturnType<typeof landsOn> => {
+    if ((opts.from === "hand" || opts.away !== true) && near(p)) return { over: null, on: null };
+    const on = at(held);
+    return up === 0 || on.over !== null ? on : at({ ...held, x: p.x, y: p.y });
   };
   /** The pointer's last place on the window, which a resize leaves where it was. */
   let client = { x: e.clientX, y: e.clientY };
@@ -517,7 +565,8 @@ export function startDrag(opts: {
       dragging = true;
       measure();
     }
-    store.set({ uid: opts.uid, from: opts.from, ...head(p), grab, w: card.w, h: card.h, ...(opts.aims === true ? { aims: true } : {}), ...over(p) });
+    const held = as(head(p));
+    store.set({ uid: opts.uid, from: opts.from, ...held, ...over(held, p) });
   };
   // A new window size lays the page out again in the animation frame that reads it (app/viewport.ts), before this
   // one's: the box, the card in its place and the targets are read again here, and the ghost follows the pointer.
@@ -532,7 +581,7 @@ export function startDrag(opts: {
       const p = designPoint(client.x, client.y);
       const next = refit(s, el === null ? s : { w: el.offsetWidth, h: el.offsetHeight }, head(p));
       measure();
-      store.set({ ...next, ...over(p) });
+      store.set({ ...next, ...over(next, p) });
     });
   };
   const stop = () => {
@@ -559,12 +608,12 @@ export function startDrag(opts: {
     // The row slid under the finger: its release picks no card up.
     if (!dragging && slidFrom !== null) swallowReleaseClick();
     if (!dragging || s === null) return;
-    if (e.timeStamp !== undefined && ev.timeStamp - e.timeStamp < CLICK.ms && near(point)) return clickCard(opts.uid, opts.from, e.target, ev);
+    if (opts.from === "hand" && e.timeStamp !== undefined && ev.timeStamp - e.timeStamp < CLICK.ms && near(point)) return clickCard(opts.uid, opts.from, e.target, ev);
     // A press that lifted the card is a drag, not a tap: the browser's click after a small one (a finger or a mouse let
     // go within its click slop) presses nothing, not the card it sprang back to. Regression (shell-touch verify,
     // 2026-12-19): a card lifted 7 px and let go sprang back, and its click picked it up too.
     swallowReleaseClick();
-    const held: DragState = { ...s, ...head(point), ...over(point) };
+    const at = { ...s, ...head(point) }, held: DragState = { ...at, ...over(at, point) };
     if ((held.over === null && opts.away !== true) || opts.blocked() || store.drop(held, () => opts.onDrop(s.uid, held.over, held)) === "none") store.springBack(held, held.over !== null);
   };
   /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */

@@ -311,11 +311,11 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "light-this-turn": {
     says: "yes",
-    shows: "a Lampstone laid this turn: on the meadow the Brace takes the hit from behind the front, in the caves the night thing hits for its own number; with none, the hit passes the Brace, and lands harder in the caves",
+    shows: "a Lampstone laid this turn: on the meadow the night thing behind the front loses its move, in the caves it hits for its own number; with none, it hits on the meadow, and harder in the caves",
     play: () => {
       const deck: Card[] = ["brace", "lamp"];
-      const meadow: Setup = { foes: [IDLE, { hit: 2 }] };
-      expect([lost("brace@1", deck, meadow), lost("brace@1 lamp@2", deck, meadow)]).toEqual([2, 0]);
+      const meadow: Setup = { foes: [IDLE, { hit: 2, night: true }] };
+      expect([lost("", deck, meadow), lost("lamp@1", deck, meadow)]).toEqual([2, 0]);
       const caves: Setup = { place: "salt", foes: [{ hit: 2, night: true }] };
       expect(fight(deck, caves).stacks(RAVENOUS)).toBeGreaterThan(0);
       expect(lost("", deck, caves)).toBeGreaterThan(2);
@@ -405,14 +405,14 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "guard-reach": {
     says: "yes",
-    shows: "a hit that reaches passes a wall and stops at a Brace from the front; from the meadow's dark it passes both, and with a Lampstone the Brace takes it; with a Get Behind the Wall laid, or a Gatepost to its left, the wall takes it",
+    shows: "a hit that reaches passes a wall and stops at a Brace, from the front and from the meadow's dark; with a Get Behind the Wall laid, or a Gatepost to its left, the wall takes it",
     play: () => {
-      const deck: Card[] = ["brace", "wall", "lamp"];
+      const deck: Card[] = ["brace", "wall"];
       const reach: Foe = { hit: 2, flags: ["reach"] };
       expect([lost("wall@1", deck, { foes: [reach] }), lost("brace@1", deck, { foes: [reach] })]).toEqual([2, 0]);
       expect(lost("wall@1", deck, { foes: [{ hit: 2 }] })).toBe(0);
       const dark: Setup = { foes: [IDLE, reach] };
-      expect([lost("wall@1 brace@2", deck, dark), lost("wall@1 brace@2 lamp@3", deck, dark)]).toEqual([2, 0]);
+      expect([lost("wall@1", deck, dark), lost("wall@1 brace@2", deck, dark)]).toEqual([2, 0]);
       // 2026-12-22: a hit past what Get Behind the Wall itself guards for, so the wall has to take it.
       const more: Card[] = ["wall", "getbehind", "gatepost"];
       const far: Setup = { foes: [{ hit: 9, flags: ["reach"] }] };
@@ -421,7 +421,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "behind-stops": {
     says: "fact",
-    shows: "on Hard in Act 2 from the second turn half of a hit of 8 passes a wall it could not break; a Brace, or a Stand Behind the Stones with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn one it takes it whole with none",
+    shows: "on Hard in Act 2 from the second turn half of a hit of 8 passes a wall it could not break; a Brace, or a Behind the Cairns with no Cairn, takes that half and leaves the wall the other; with Get Behind the Wall laid the wall takes the whole hit; on turn one it takes it whole with none",
     play: () => {
       const deck: Card[] = [["wall", 3], "brace", "behindstones", "getbehind"];
       const hole: Setup = { place: "salt", foes: [{ hit: 8 }], hard: 2 };
@@ -511,7 +511,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "fires-twice-on-the-face": {
     says: "fact",
-    shows: "Swing Through and a Pick on the face with 1 ore left: it digs the ore, then hits as a Pick does; with ore for both activates it digs twice and hits nothing",
+    shows: "Once More and a Pick on the face with 1 ore left: it digs the ore, then hits as a Pick does; with ore for both activates it digs twice and hits nothing",
     play: () => {
       const deck: Card[] = ["swing", "pick"];
       const f = fight(deck, { seam: seam(1) }).work("swing@3 pick@4");
@@ -557,7 +557,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "next-card-digs": {
     says: "yes",
-    shows: "a Brace before a Pick on the face, or before Hammer and Gad on any block, gives twice what it gives before a Chisel; before a Pick that hits, or that finds no ore or too hard a seam, only as much",
+    shows: "a Brace before a Pick on the face, or before Strip the Seam on any block, gives twice what it gives before a Chisel; before a Pick that hits, or that finds no ore or too hard a seam, only as much",
     play: () => {
       const deck: Card[] = ["brace", "pick", "chisel", "gad"];
       const big = (ore: Setup["seam"]): Setup => ({ foes: [{ hit: 40 }], seam: ore });
@@ -663,7 +663,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "honed-twice": {
     says: "yes",
-    shows: "a Pick after Hone and Swing Through hits as it is and then a level higher, and gains two levels at the next Work; after two Hones it climbs two levels each time",
+    shows: "a Pick after Hone and Once More hits as it is and then a level higher, and gains two levels at the next Work; after two Hones it climbs two levels each time",
     play: () => {
       const deck: Card[] = ["hone", "hone", "swing", "pick"];
       const at = (tier: number): number => dealt("pick@1", [["pick", tier]]);

@@ -62,7 +62,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   stag: [
     "Those horns are his jaws, and too weak to do much harm by biting; his wife, who has short ones, can bite to the blood. He uses them to get underneath another male and throw him out of the tree.",
-    "What he throws comes down with the full weight of its shell, and that is what kills. Be out of yours before you land. Then dress quickly, because he comes down after you.",
+    "What he throws comes down with the full weight of its shell, and that is what kills. If you are out of yours he throws that at you, so have something on. Then dress quickly, because he comes down after you.",
   ],
   wallfish: [
     "Every snail is male and female at once, and before two of them pair, one drives a chalk dart into the other. The great white one of the beechwoods does it to people too. It is always short of lime, and rasps it off other shells to thicken its own.",

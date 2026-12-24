@@ -17,7 +17,7 @@
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { gods, parties } from "../bible/story.ts";
 import { KINDS, SHAPE_KIND } from "../mechanics/types.ts";
-import { thingGlyph } from "./place-marks.ts";
+import { notThingGlyph, thingGlyph } from "./place-marks.ts";
 import type { GlyphName, Kind, PartyId, SpotShape } from "./shape.tsx";
 import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
@@ -138,7 +138,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // A trick of hers in somebody's fist: he has it until he falls. And whoever stands where no landing comes: a man behind a wall.
   kept: { svg: `<g transform="translate(13.5 8) rotate(12)">${cut("M-6-7.5H6V3H-6ZM-3.2-4.8V.2H3.2V-4.8Z")}</g><g transform="translate(11 17) scale(.7) translate(-12 -12)">${look("grip")}</g>`, title: "Seized" },
   unreached: { svg: dot(12, 4.9, 4.3) + cut("M4.6 11.8Q5.2 9.8 8 9.8H16Q18.8 9.8 19.4 11.8ZM.8 13.2H11V17.3H.8ZM13 13.2H23.2V17.3H13ZM.8 19.2H5.6V23.3H.8ZM7.6 19.2H16.4V23.3H7.6ZM18.4 19.2H23.2V23.3H18.4Z"), title: "Out of reach" },
-  // Over a foe its two halves stand side by side (does.tsx).
   // ---- the gods: a debt is a crack, each gift its own mark edged in their light ----
   debt: { svg: dot(12, 12, 10.8) + crack("M8 3.5l3.5 5-3 3.5 4.5 4-2 5"), title: "Debt" },
   // ---- the gods: each one's mark is its kind's symbol cut as their crack (LN624, LN617) ----
@@ -279,7 +278,7 @@ const titled = (name: string): string => name.charAt(0).toUpperCase() + name.sli
 
 const FACES: Readonly<Record<string, G>> = Object.fromEntries((Object.keys(FACE) as PartyId[]).map((p) => [partyGlyph(p), { svg: FACE[p], title: titled(parties[p].name) }]));
 
-/** The things of the places, each by the name its place gives it. */
-const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).map(([k, svg]) => [thingGlyph(k), { svg, title: titled(k.replaceAll("-", " ")) }]));
+/** The things of the places, each by the name its place gives it, and struck out for whoever the place's rule passes over. */
+const AT: Readonly<Record<string, G>> = Object.fromEntries(Object.entries(THINGS).flatMap(([k, svg]) => { const name = k.replaceAll("-", " "); return [[thingGlyph(k), { svg, title: titled(name) }], [notThingGlyph(k), { svg: struck(svg), title: `Not him: ${name}` }]]; }));
 
 export const glyphs: GlyphSet = { ...SHAPE, ...MORE, ...FACES, ...AT };

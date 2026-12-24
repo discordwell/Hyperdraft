@@ -78,6 +78,20 @@ function lastBlow(shown: readonly (GameEvent | Block<GameEvent>)[]): Blow | null
 /** What took her last health where it was no foe's own act, by what the line said as it fell. */
 const BLOWS: Readonly<Record<string, string>> = { [LINE_EV.rode]: "Closing in", [LINE_EV.closedIn]: "Closing in", [LINE_EV.heldLanded]: "Dead Hang", [LINE_EV.wipedOut]: "The pavement" };
 
+type Foes = Extract<SkateObs["screen"], { readonly view: "encounter" }>["enemies"];
+/** The biggest of those who stand: he stands for the lot where they close in together. */
+const front = (foes: Foes): Foes[number] | undefined => [...foes].filter((e) => e.hp > 0).sort((x, y) => y.maxHp - x.maxHp)[0];
+/** The foe of `foes` whose own act a blow fell in. */
+const actor = (foes: Foes, blow: Blow | null): Foes[number] | undefined => (blow?.act == null ? undefined : foes.find((e) => game.content.enemies[e.enemy]?.name === blow.act));
+
+/** Who stands over her as a run is lost: whoever's blow took her last health; as they close in the first of them, whose boot it is (beats.tsx); and where it was nobody's, the biggest. */
+export function overHer(step: { readonly before: Pick<SkateObs, "screen">; readonly shown: Committed<Shape>["shown"] }): Foes[number] | null {
+  const b = step.before.screen;
+  if (b.view !== "encounter") return null;
+  const blow = lastBlow(step.shown), boot = BLOWS[blow?.said ?? ""] === BLOWS[LINE_EV.rode] ? b.enemies.find((e) => e.hp > 0) : undefined;
+  return actor(b.enemies, blow) ?? boot ?? front(b.enemies) ?? null;
+}
+
 /** Where a run stands, and on a lost one what beat it: whoever's blow took her last health. */
 export function runSaid(o: SkateObs, end: Committed<Shape> | null): RunSaid {
   const where = `in Act ${o.run.act}`;
@@ -86,14 +100,13 @@ export function runSaid(o: SkateObs, end: Committed<Shape> | null): RunSaid {
   if (b?.view !== "encounter" || blow === null) return { where, by: null };
   const { enemies, relics } = game.content;
   if (blow.act !== null) {
-    const id = b.enemies.find((e) => enemies[e.enemy]?.name === blow.act)?.enemy ?? Object.entries(enemies).find(([, d]) => d.name === blow.act)?.[0];
+    const id = actor(b.enemies, blow)?.enemy ?? Object.entries(enemies).find(([, d]) => d.name === blow.act)?.[0];
     return { where, by: { name: blow.act, foe: id === undefined ? null : String(id) } };
   }
-  // They close in together: the biggest of them stands for the lot.
-  const front = [...b.enemies].filter((e) => e.hp > 0).sort((x, y) => y.maxHp - x.maxHp)[0];
+  const biggest = front(b.enemies);
   const own = blow.by?.src === "card" ? o.run.deck.find((c) => c.uid === (blow.by as { readonly card: unknown }).card) : undefined;
   const name = own !== undefined ? cardLabel(own) : blow.by?.src === "relic" ? relics[blow.by.relic as keyof typeof relics]?.name : BLOWS[blow.said ?? ""];
-  return { where, by: name === undefined ? null : { name, foe: name === BLOWS[LINE_EV.rode] && front !== undefined ? String(front.enemy) : null } };
+  return { where, by: name === undefined ? null : { name, foe: name === BLOWS[LINE_EV.rode] && biggest !== undefined ? String(biggest.enemy) : null } };
 }
 
 /** The line she fell with, where it was worth something: one that wins it says so, and a small one is left out. */

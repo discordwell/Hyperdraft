@@ -12,7 +12,8 @@ import type { DebtFoeEv } from "../mechanics/types.ts";
 import { DEBT } from "../mechanics/types.ts";
 import type { SpotId } from "./spots.ts";
 import { spotOf } from "./spots.ts";
-import { BOOT } from "./skin/below/names.ts";
+import { BOOT, endsItself } from "./skin/below/names.ts";
+import { WRECKED } from "./skin/plays.ts";
 
 /** One that moves by itself: by the clips in its file, and by its bones where it has no clip. */
 type ByItself = {
@@ -88,7 +89,7 @@ export const BODIES = {
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
   // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands, or as good as: the rod is as long as he is. Each of his moves is told by how he has it.
-  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops" } },
+  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
   // Scuff, on a board of her own file's.
@@ -191,9 +192,10 @@ export const fleesBy = (foe: string): { readonly pose: string; readonly ms: numb
   return row === null || row.posed ? null : (row.flees ?? null);
 };
 
-/** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it. `back`: where he will be up again from it by himself. */
+/** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it, or whoever is drawn here (skin/plays.ts `WRECKED`). `back`: where he will be up again from it by himself. */
 export const fallsFor = (foe: string, back = false): number => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
+  if (foe in FOES && whoseBody(foe) === null && !endsItself(foe)) return WRECKED.knocks[1];
   return row === null || row.posed ? GOES_DOWN.fall : liesAfter(back ? fallBack(row.falls) : row.falls);
 };
 

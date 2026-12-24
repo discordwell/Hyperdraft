@@ -237,14 +237,14 @@ function promise17(apply: ApplyFn): void {
   const cool = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(cool, F.coolDown, null, apply);
   expect([cool.s.hype, cool.hero.block]).toEqual([0, 18]);
-  // At Hype 0 The Unboxing frightens 6 (and its Loud 1), and Crowd Barrier puts up 6 bars.
+  // At Hype 0 Worth the Hype frightens 6 (and its Loud 1), and Crowd Barrier puts up 6 bars.
   const unbox = fakeRoom([BIG, BIG]);
   playFace(unbox, F.unboxing, 1, apply);
   expect([unbox.fright(1), unbox.fright(2)]).toEqual([6 + 1, 1]);
   const barrier = fakeRoom([BIG]);
   playFace(barrier, F.crowdBarrier, null, apply);
   expect(barrier.s.bars).toBe(6);
-  // Air Horn after four Surprise! and the kept Hello, Everybody! counts all five: Loud 6 (2026-12-24). After Lights Out, 5.
+  // Echo after four Surprise! and the kept Hello, Everybody! counts all five: Loud 6 (2026-12-24). After Scream in the Dark, 5.
   const horn = fakeRoom([BIG, BIG]);
   for (let i = 0; i < 4; i++) playFace(horn, F.surprise, 1, apply);
   playFace(horn, F.hello, null, apply);
@@ -525,7 +525,7 @@ describe("LN248: a door is marked before the chassis cages anyone", () => {
 // ---- the rest of the rules, word by word ---------------------------------------------------------------------------
 
 describe("the noise (2.3, 3.1, 8.2)", () => {
-  it("a Spooked thing hears every Loud number once more for each Spooked on it (B7), in the cage too", () => {
+  it("a Jumpy thing hears every Loud number once more for each Jumpy on it (B7), in the cage too", () => {
     const r = fakeRoom([BIG, at(MOTH)], { inside: [2] });
     const MASK = { aimed: true, ops: [["scare", 4], ["spook", 0]], loud: 1 } as const;
     playFace(r, MASK, 1);
@@ -534,7 +534,7 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     r.s.spooked.push(2);
     applyCardEv(r.s, r.port, "loud", 3, null, r.ctx);
     expect([r.fright(1), r.fright(2)]).toEqual([6 + 6, 8 + 1 + 6]);
-    // A second Spooked on the first: a Loud 3 lands three times on it.
+    // A second Jumpy on the first: a Loud 3 lands three times on it.
     playFace(r, MASK, 1);
     const before = r.fright(1);
     applyCardEv(r.s, r.port, "loud", 3, null, r.ctx);
@@ -622,7 +622,7 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     playFace(popper, BIG_CARD, 1);
     playFace(popper, BIG_CARD, 1);
     playFace(popper, { loud: 5 });
-    // What a trophy draws counts too: Previously On reads every card drawn after his five (the cards round, 2026-12-22).
+    // What a trophy draws counts too: Extra! Extra! reads every card drawn after his five (the cards round, 2026-12-22).
     expect([popper.hero.hand, popper.s.drawn]).toEqual([PLAIN.popper.draw + 3, PLAIN.popper.draw + 3]);
   });
 });
@@ -682,7 +682,7 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(pad.s.bars).toBe(2);
   });
 
-  it("Spare Key's door costs its price a bar; the door-price fork's third arm offers no held door", () => {
+  it("Doorstop's door costs its price a bar; the door-price fork's third arm offers no held door", () => {
     const key = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({}, ["spare_key"]) });
     expect(holdPrice(key.s, key.port, key.ctx)).toBe(3 * T.spareKey);
     const none = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({ door: "none" }) });
@@ -724,10 +724,10 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.s.drawn).toBe(2);
   });
 
-  it("Previously On frightens 3 more for each card drawn after the five this turn", () => {
+  it("Extra! Extra! frightens 3 more for each card drawn after the five this turn", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.encore, null);
-    // Turn It Up draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
+    // Trending draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
     r.s.hype = 1;
     playFace(r, F.turnItUp, null);
     const was = r.fright(1);
@@ -739,7 +739,7 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
 });
 
 describe("Hype and the statuses (3.2, 8.5, 10)", () => {
-  it("promise 16: Megaphone lasts the turn and works only through a card he aims at a thing; each copy adds his Hype again (B4)", () => {
+  it("promise 16: Star Power lasts the turn and works only through a card he aims at a thing; each copy adds his Hype again (B4)", () => {
     const r = fakeRoom([BIG], { s: { hype: 5 } });
     applyCardEv(r.s, r.port, "megaphone", 0, null, r.ctx);
     const SURPRISE = { aimed: true, ops: [["scare", 5]], loud: 1 } as const;
@@ -781,7 +781,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     expect(r.said("found")).toEqual([{ ev: "found", n: 0, foe: 1 }]);
   });
 
-  it("Never Seen Anything Like It counts Cornered, Spooked, Starstruck and a prize; Double Take doubles one thing's Fright", () => {
+  it("Never Seen Anything Like It counts Cornered, Jumpy, Starstruck and a prize; Double Take doubles one thing's Fright", () => {
     const r = fakeRoom([{ ...BIG, fright: 10 }]);
     r.s.cornered["1"] = 1;
     playFace(r, F.creepyMask, 1);
@@ -832,7 +832,7 @@ describe("the state as a fight starts and as a turn starts", () => {
     expect([s.bars, s.inCage, s.hype, s.written, s.powers, s.marks, s.cells]).toEqual([0, [], 2, 3, { scaffold: 0, echo: 0, wild: 0, amp: 0 }, [], []]);
   });
 
-  it("the turn's start puts the turn's counts back to none and empties the marks, and keeps the bars, Hype, the powers and the Spooked", () => {
+  it("the turn's start puts the turn's counts back to none and empties the marks, and keeps the bars, Hype, the powers and the Jumpy", () => {
     const r = fakeRoom([BIG], { s: { bars: 9, hype: 4, noise: 7, louder: 1, megaphone: 1, drawn: 3, marks: [{ kind: "burst", out: 1 }], spooked: [1] } });
     r.s.powers.echo = 25;
     const ctx: RuleCtx = r.ctx;
@@ -867,7 +867,7 @@ describe("corners the words leave to the rules", () => {
     expect(r.fright(3)).toBe(5);
   });
 
-  it("Double Take doubles a thing's Fright with its panic: a moth Megaphone took 2 past its nerve goes from 10 to 20, and its Loud 1", () => {
+  it("Double Take doubles a thing's Fright with its panic: a moth Star Power took 2 past its nerve goes from 10 to 20, and its Loud 1", () => {
     const r = fakeRoom([MOTH], { s: { hype: 10, megaphone: 1 } });
     playFace(r, F.doubleTake, 1);
     expect(r.fright(1)).toBe(2 * 10 + 1);

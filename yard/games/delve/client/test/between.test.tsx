@@ -12,7 +12,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { CardUid, RelicId } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cardsForSale } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, bossCase, cardsForSale } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, GameShape, Legal, View } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
@@ -375,7 +375,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
   });
 
   // Regression (a fresh player, 2026-12-22): one of three Picks raised made a new tile, every tile after it moved one
-  // place, and the next press raised Auger where Shim had stood.
+  // place, and the next press raised Deep Drill where Step Up had stood.
   it("keeps every tile where it stood while cards are raised on its page: the run page's, the reward's and the phone's", () => {
     const phone = boxFor({ w: 750, h: 340 }, "phone");
     if (!phone.ok) throw new Error("no phone box");
@@ -444,7 +444,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     }
   });
 
-  // Regression (a fresh player, 2026-12-23): "Raise panel in Act 2: 11 tiles, two both named Guide Stone (one 2, one 3) and
+  // Regression (a fresh player, 2026-12-23): "Raise panel in Act 2: 11 tiles, two both named Twin Cairn (one 2, one 3) and
   // only hover shows which is which."
   it("tells two of one card apart on their tiles, by the tier each fires at and the metal round it", () => {
     const s = frame("run");
@@ -952,7 +952,7 @@ describe("a keepsake offered", () => {
     expect(page).toContain(`data-kit-taken="${KIT.dew}"`);
     expect(page).toContain(`data-art="relic/${KIT.dew}"`);
     expect(page).toContain(html("You took the menders' bucket."));
-    expect(page).toContain(html(KIT_DOES.dew));
+    expect(page).toContain(html(KIT_DOES.dew[engine.observe(at).king!.way]));
     for (const flag of Object.values(KIT)) {
       const words = wordsAtRest(pageOf(storeOf({ ...s, inner: { ...inner, run: { ...inner.run, flags: [...s.inner.run.flags, flag] } } })));
       expect(words.length, `${flag}: ${words.join(" ")}`).toBeLessThanOrEqual(facts.budgets.reward!);
@@ -1116,7 +1116,7 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     const s = frame("ending-lost");
     const map = s.inner.run.map!;
     const last = map.stops.find((x) => x.kind === LAST_STOP)!;
-    const boss = Object.values(game.content.cases).find((c) => c.act === map.act && c.tier === "boss")!;
+    const boss = game.content.cases[bossCase(game, s.inner.run)]!;
     // The fight alone, with no foe's hit recorded: the fight by its stop's glyph and its name.
     const { took: _, ...noFoe } = s;
     const { dug: _dug, ...course } = s.inner.run.mech!["course"] as CourseRun;

@@ -98,7 +98,7 @@ describe("ask T7-variant-titles: a variant's title is what a player would say, n
 });
 
 // Regression (2026-12-22): core began to hand a module's `cardText` where the card is read, in the place delve's reads the
-// card's own metal, and a fight that showed a card with a number for each metal (Waymark, any lifter) stopped with an error.
+// card's own metal, and a fight that showed a card with a number for each metal (Lamp Cairn, any lifter) stopped with an error.
 describe("a card in the hand", () => {
   it("says its own words, every card of the pack at stone and at bluesilver", () => {
     for (const tier of [1, 2]) {

@@ -289,10 +289,10 @@ const roadTo = (o: SkateObs): string => stateHash(["to", mapOf(o)]);
 const toldOf = (at: string | null): number => (at === null ? 0 : (told[at] ?? 0));
 
 /** What the run has written down (diary.ts): of what a fight paid, as the page that stands says it, and of the run as it is now. */
-const written = (i: { readonly obs: SkateObs | null; readonly shown: SkateObs | null; readonly local: Local }): Pick<Model, "won" | "beaten" | "place" | "ending" | "best" | "left" | "came" | "hindsight"> => {
+const written = (i: { readonly obs: SkateObs | null; readonly shown: SkateObs | null; readonly local: Local }): Pick<Model, "won" | "beaten" | "place" | "ending" | "best" | "left" | "came" | "hindsight" | "stood"> => {
   const { won, beaten, place } = (i.shown ?? i.obs)?.diary ?? NEW_DIARY;
-  const { best, left, road, hindsight, ending } = i.obs?.diary ?? NEW_DIARY;
-  return { won, beaten, place, best, left, hindsight, came: road.came, ending: i.local.ending ?? ending };
+  const { best, left, road, hindsight, ending, stood } = i.obs?.diary ?? NEW_DIARY;
+  return { won, beaten, place, best, left, hindsight, came: road.came, ending: i.local.ending ?? ending, stood };
 };
 
 export const slice: Slice<Shape> = {

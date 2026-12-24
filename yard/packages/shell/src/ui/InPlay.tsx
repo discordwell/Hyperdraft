@@ -4,10 +4,11 @@
 // click opens its page, as for any thing on the page (ui/Tip.tsx). A plaque lights as its card does something, so a player
 // sees which card paid. Two copies of a card are one plaque with a count: they do the same thing twice.
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { CardFace } from "../game.ts";
 import { PHONE, pressRoom } from "../theme/css.ts";
 import { cardPage } from "../wiki/pages.ts";
+import { titleOf } from "./card/name.ts";
 import { Glyph } from "./Glyph.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -22,7 +23,7 @@ const PLAQUE_H = 30;
 export function plaquesOf(faces: readonly CardFace[]): readonly { readonly face: CardFace; readonly uids: readonly number[] }[] {
   const out: { face: CardFace; uids: number[] }[] = [];
   for (const f of faces) {
-    const same = out.find((p) => p.face.id === f.id && p.face.title === f.title && p.face.upgraded === f.upgraded);
+    const same = out.find((p) => p.face.id === f.id && titleOf(p.face) === titleOf(f));
     if (same === undefined) out.push({ face: f, uids: [f.uid] });
     else same.uids.push(f.uid);
   }
@@ -31,7 +32,7 @@ export function plaquesOf(faces: readonly CardFace[]): readonly { readonly face:
 
 function Plaque(props: { readonly face: CardFace; readonly uids: readonly number[]; readonly fired: Fired | null; readonly phone: boolean; readonly zone: string }) {
   const { face, uids, fired, phone } = props;
-  const name = `${face.title}${face.upgraded ? "+" : ""}`;
+  const name = titleOf(face);
   const tip = useTip({ title: uids.length > 1 ? `${name}, ${uids.length} in play` : name, line: face.text }, { page: cardPage(face), acts: false });
   const lit = fired !== null && uids.includes(fired.uid);
   const w = 34;
@@ -49,14 +50,24 @@ function Plaque(props: { readonly face: CardFace; readonly uids: readonly number
   );
 }
 
+/** A card held that would come into play: where it would lie it lies already, in this look, with the page's mark of a place that takes it round it. It is not in play yet. */
+export type LaidInPlay = { readonly face: CardFace; readonly look: CSSProperties; readonly mark: ReactNode };
+
 /** The row, or nothing with no card in play. `zone`: the game's name for where these cards are, so a play flies here. */
-export function InPlay(props: { readonly faces: readonly CardFace[]; readonly fired: Fired | null; readonly phone: boolean; readonly zone: string; readonly style: CSSProperties }) {
+export function InPlay(props: { readonly faces: readonly CardFace[]; readonly fired: Fired | null; readonly phone: boolean; readonly zone: string; readonly style: CSSProperties; readonly laid?: LaidInPlay }) {
+  const { laid } = props, comes = laid === undefined || props.faces.some((f) => f.uid === laid.face.uid) ? undefined : laid;
   return (
     <div data-region="in-play" data-zone={props.zone} role="group" aria-label="In play" style={{ display: "flex", flexWrap: props.phone ? "nowrap" : "wrap", gap: 6, pointerEvents: "none", zIndex: "var(--z-live)", ...props.style }}>
       <style>{LIT}</style>
       {plaquesOf(props.faces).map((p) => (
         <Plaque key={p.uids[0]} {...p} fired={props.fired} phone={props.phone} zone={props.zone} />
       ))}
+      {comes !== undefined && (
+        <span key={comes.face.uid} data-comes-in-play={comes.face.id} style={{ position: "relative", display: "inline-flex" }}>
+          <span style={{ display: "inline-flex", ...comes.look }}><Plaque face={comes.face} uids={[comes.face.uid]} fired={null} phone={props.phone} zone={props.zone} /></span>
+          {comes.mark}
+        </span>
+      )}
     </div>
   );
 }

@@ -141,7 +141,7 @@ describe("the seams between acts", () => {
     const o = client.views.over(store.getSnapshot().model)!;
     const markup = wrap(store, createElement(o.view, { model: store.getSnapshot().model, send: () => undefined, box: box1024 }));
     const picture = tagsWith(markup, "data-art").find((x) => x.value.startsWith("scene/"));
-    expect(picture?.tag).toMatch(/object-position:50% 10%/);
+    expect(picture?.tag).toMatch(/object-position:50% 0%/);
   });
 });
 
@@ -327,7 +327,10 @@ describe("the replay of their turn", () => {
     // (2026-12-24): the four on The Road came in crowded behind the three who had fallen.
     const next = [101, 102, 103, 104].map((uid) => ({ ...come, uid })), cleared = { ...shown, screen: { ...enc, enemies: next } } as unknown as Observation;
     expect(laidFoes({ obs: cleared, shown, view: v([101]) })!.enemies.map((e) => e.uid)).toEqual([101, 102, 103, 104]);
-    expect(laidFoes({ obs: cleared, shown, view: v([uids[0]!, 101]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 101]);
+    // Beside one who still stands he has the place of whoever fell there: the Greedygut with the next pot was squeezed in past two dead men, on to the Cook's cleaver (2026-12-24).
+    expect(laidFoes({ obs: cleared, shown, view: v([uids[0]!, 101]) })!.enemies.map((e) => e.uid)).toEqual([...uids.slice(0, -1), 101]);
+    const cook = uids.at(-1)!, pot = { ...shown, screen: { ...enc, enemies: [come, enc.enemies.at(-1)!] } } as unknown as Observation;
+    expect(laidFoes({ obs: pot, shown, view: v([99, cook]) })!.enemies.map((e) => e.uid)).toEqual([...uids.slice(0, -2), 99, cook]);
   });
 
   // The Bell Tower's bells hang over the places the three came in at: with the first man down the Sergeant was drawn in

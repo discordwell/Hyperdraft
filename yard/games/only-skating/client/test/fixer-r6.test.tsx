@@ -33,7 +33,7 @@ import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, wonOf } from "../diary.ts";
 import { bibleScene } from "../slice.tsx";
 import { bossFoe } from "../stop-figure.tsx";
-import { FightWon, lossWhere } from "../views.tsx";
+import { FightWon } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
 
 const desk = (w = 1024, h = 768): DesignBox => {
@@ -113,7 +113,7 @@ describe("who stands at the first parts (looker-rules 4)", () => {
     for (const p of people) expect(p).toMatch(/pointer-events:auto/);
     const px = (tag: string, of: string): number => Number(new RegExp(`[;"]${of}:(-?[\\d.]+)px`).exec(tag)?.[1]);
     const out = tagsWith(html, "data-region").find((t) => t.includes('data-region="tail"'))!;
-    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "min-width");
+    const { w, h } = desk(1440, 900).size, over = h - px(out, "bottom") - px(out, "height"), before = w - px(out, "right") - px(out, "width");
     for (const p of people) expect(px(p, "top") + px(p, "height") <= over || px(p, "left") + px(p, "width") <= before, p).toBe(true);
   });
 });
@@ -188,14 +188,9 @@ describe("the fight's coin on the pages after it (looker-screen 6)", () => {
 // ---- looker-screen 7, first-timer 6: a run lost in Act 1 ended on "You lost" alone ---------------------------------------
 
 describe("a lost run's page (looker-screen 7)", () => {
-  it("draws the act's place as a picture, says where she fell and has every card she had on her board", () => {
+  it("has every card she had on her board", () => {
     const html = pageOf("ending-lost", desk(1440, 900));
-    expect(html).toContain('data-region="ending-picture"');
     expect(html.match(/data-stuck=/g)).toHaveLength(Object.keys((frameOf("ending-lost").save as GameState).run.deck).length);
-    expect(html).toMatch(/data-loss-where[^>]*>Act [0-9]/);
-    const s = frameOf("ending-lost").save as GameState;
-    const o = pageObs(storeOf(s).getSnapshot().model);
-    expect(lossWhere(o)).toMatch(/^Act [0-9], /);
   });
 });
 

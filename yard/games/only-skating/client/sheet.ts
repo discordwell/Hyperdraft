@@ -3,7 +3,6 @@
 // skin's stylesheet, so the title that stands before the script has it too. Colours are the skin's, by name.
 
 import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
-import { DESK_EDGE, UNDER_SIGN, marginOf } from "./margins.ts";
 import { CURVE } from "./pace.ts";
 import { DRAWER } from "./shape.tsx";
 import { STICKERS } from "./stickers.ts";
@@ -20,6 +19,8 @@ const PULL = `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://w
 /** Bare letters that answer a hand by their light, and the one bone plate of a page. */
 const BARE = "background: none; border: none; border-radius: 4px; padding: 0 4px; margin-inline: -4px; letter-spacing: 0.05em; color: var(--game-bone-dim); opacity: 0.86";
 const PLATE = "background: var(--paper); border: none; border-radius: 6px; color: var(--on-paper); letter-spacing: 0.04em; opacity: 1";
+/** A way to a run that is not the lit one: a plate's outline. */
+const OUTLINE = "border: none; border-radius: 6px; background: color-mix(in srgb, var(--back) 60%, transparent); box-shadow: inset 0 0 0 2px var(--game-bone-dim); color: var(--game-bone); letter-spacing: 0.04em; opacity: 1";
 
 /** A stroke of the can, pulled under a word and clear of its letters. */
 const STROKE = `content: ""; position: absolute; inset: auto var(--stroke-sides, 26px) var(--stroke, 3px); height: var(--stroke-high, 13px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
@@ -40,7 +41,7 @@ ${TITLE} p { margin: 0; max-width: 880px !important; text-align: left !important
 ${TITLE} > p { max-width: none !important; font: 400 25px/34px var(--font-body) !important; white-space: nowrap; }
 ${WAYS} { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; width: 636px; margin-top: 58px; }
 ${WAYS}:has([data-control="continue"]) { margin-top: 20px; }
-${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; margin: 0; padding: 0; border: none; border-radius: 6px; background: color-mix(in srgb, var(--back) 60%, transparent); box-shadow: inset 0 0 0 2px var(--game-bone-dim); color: var(--game-bone); letter-spacing: 0.04em; opacity: 1; font-size: ${gothic(50)}; line-height: 1; white-space: nowrap; }
+${WAYS} button { position: relative; flex: none; width: 200px; height: 74px; margin: 0; padding: 0; ${OUTLINE}; font-size: ${gothic(50)}; line-height: 1; white-space: nowrap; }
 ${WAYS} [data-lit] { ${PLATE}; box-shadow: none; }
 ${WAYS} [data-control="continue"] { width: 340px; margin-right: 200px; font-size: ${gothic(44)}; }
 ${WAYS} [data-region="goes-on"] { font-size: ${LINE}; line-height: 1.15; }
@@ -70,6 +71,8 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${WAYS} [data-asks] { padding-inline: 4px; font-size: ${gothic(22)} !important; }
 [data-form="phone"] ${WAYS} [data-asks] > small { top: calc(100% + 3px); max-width: 330px; font: 400 14px/16px var(--font-body); }
 [data-form="phone"] ${SAID} { min-height: 18px; margin-top: 4px; }
+/* One line in any face: a second pushes the row under it onto the loading bar, and back as the game's own face comes. */
+[data-form="phone"] ${SAID} [data-region="record-notice"] { max-width: none !important; white-space: nowrap; }
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
 /* How many she has won stands beside the last row of a phone, and the marks of her last runs have no room there. */
@@ -113,16 +116,47 @@ const letters = `
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
 const picture = `[data-region="cover-picture"] > div:has([data-cinema="title"]) { animation: none !important; }`;
 
-/** A picture of the story comes slowly nearer while it stands. The way on is the bone plate of the pages before it, and beside it stand bare letters as there. */
-const INTRO = '[data-region="intro"]';
+/** A picture of the story comes slowly nearer while it stands. The way on is the page's tail (story-page.tsx), where the opening's is the shell's own button with its word; over it lie strips of paper, SKIP and the rules. */
+const px = (n: number): string => `calc(var(--u, 1px) * ${n})`;
+const GO = '[data-region="tail"] > [data-control="intro-continue"]', LEAVES = '[data-region="intro-leave"] button';
 const story = `
-${INTRO} button { ${BARE}; font-size: ${gothic(28)}; }
-${INTRO} [data-control="intro-continue"] { ${PLATE}; width: 260px; height: 64px; margin-inline: 0; font-size: ${gothic(44)}; }
-[data-form="phone"] ${INTRO} button { font-size: ${gothic(20)}; }
-[data-form="phone"] ${INTRO} [data-control="intro-continue"] { width: 150px; height: 44px; font-size: ${gothic(28)}; }
+${GO} { display: grid; place-items: center; box-sizing: border-box; padding: 0 0 ${px(10)} ${px(8)}; font-size: ${px(49.5)}; line-height: 1; text-shadow: 0 0 ${px(7)} rgba(241,235,216,.35); }
+[data-form="phone"] ${GO} { padding: 0 0 ${px(9)} ${px(6)}; font-size: ${px(25.3)}; }
+${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 0 ${px(20)} !important; border: none; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); font-family: var(--font-display); font-size: ${px(33.6)} !important; letter-spacing: 0; line-height: 1; opacity: 1; transition: transform .12s ease-out; }
+[data-form="phone"] ${LEAVES} { height: 44px; min-width: 40px; padding: 0 ${px(9)} !important; font-size: ${px(23)} !important; }
+@media (hover: hover) { ${LEAVES}:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
 [data-region="intro-picture"], [data-region="scene-picture"] { overflow: hidden; }
 :is([data-region="intro-picture"], [data-region="scene-picture"]) > div > :first-child { animation: skate-nearer 6000ms linear both; }
 @keyframes skate-nearer { to { scale: 1.04; } }
+`;
+
+/**
+ * A drawer is one sheet of paper from the right (the owner's sheet, 2026-12-24): its name on the ink at its top, its letters
+ * ink, what can be pressed a strip of paper on it, and what is set a strip of ink. The signs at the corner stand on the ink
+ * over it: on a desk a drawer no wider than they are has their height on top of its own head. `INK_LINE`: a line drawn on it.
+ */
+const SHEET_OF = '[data-region^="drawer-"]:not([data-spread])', SET = '[data-region="drawer-settings"]', CREDITS = '[data-region="drawer-credits"]', INK_LINE = "1.5px solid rgba(23,27,37,.34)";
+const drawers = `
+/* More of a list is below: a strip of paper with the arrow on it, under a thin line. */
+[data-scroll-more] { border-top: 1.5px solid rgba(241,235,216,.2) !important; }
+[data-control="scroll-more"] { border: none !important; border-radius: 0 !important; background: #f4ecd8 !important; color: #171b25 !important; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); }
+${SHEET_OF} { --on-paper: #171b25; --line: rgba(23,27,37,.34); --btn: transparent; --on-btn: #171b25; --btn-frame: transparent; --focus: #171b25; --hp-trough: rgba(23,27,37,.3); border: none !important; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; box-shadow: -14px 0 34px rgba(9,11,16,.6) !important; }
+${SHEET_OF} > .row:first-child { margin: -12px -12px 0; padding: 8px 12px 8px 18px; min-height: 44px; background: #171b25; color: #f1ebd8; --on-btn: #f1ebd8; --focus: #f1ebd8; }
+[data-form="phone"] ${SHEET_OF} > .row:first-child { margin: -8px -12px 0; padding-block: 8px 0; }
+${SHEET_OF} > .row:first-child h2 { font-size: 32px; }
+${SHEET_OF} [data-copies] { color: #f1ebd8 !important; border-color: #f1ebd8 !important; }
+${SHEET_OF} [data-scroll-more] { background: none !important; border-top: ${INK_LINE} !important; }
+${CREDITS} h3 { font-size: 26px !important; }
+${CREDITS} p { font-size: 17px; line-height: 1.35; }
+${SET} { width: 420px !important; }
+[data-form="desk"] :is(${SET}, ${CREDITS}) { width: 420px !important; top: 0 !important; border-top: var(--corner-h, 0px) solid #171b25 !important; }
+${SET} fieldset { border-top: ${INK_LINE} !important; }
+${SET} legend { font-size: 26px; }
+${SET} fieldset button { min-height: 38px; min-width: 0; padding: 2px 13px; font-size: 23px !important; border: none; border-radius: 0; background: #f4ecd8; color: #171b25; box-shadow: 0 2px 5px rgba(9,11,16,.42); rotate: -.5deg; }
+[data-form="phone"] ${SET} fieldset button { min-height: 44px; }
+${SET} fieldset button:nth-of-type(even) { rotate: .4deg; }
+${SET} fieldset button[data-selected="true"] { background: #171b25; color: #f1ebd8; box-shadow: none; outline: none; }
+${SET} fieldset button:focus-visible { outline: 3px solid #171b25; outline-offset: 2px; }
 `;
 
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
@@ -134,6 +168,9 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
   [data-raises]:not([data-raised]):has(> button:hover:not(:disabled)) { translate: 0 calc(var(--u, 1px) * -8); }
 }
+/* What her coin does not reach is dark, as in the hand, and less so while it is read. */
+[data-dear] { filter: saturate(.45) brightness(.6); transition: filter .12s ease-out; }
+[data-dear]:hover, [data-dear]:has(:focus-visible) { filter: saturate(.7) brightness(.85); }
 /* What is given for nothing (raise.tsx): the one she has chosen is lifted and the others go dark (the owner's sheet, 2026-12-24). */
 [data-raises] { transition: translate .12s ease-out, filter .12s ease-out; }
 [data-raises][data-raised] { translate: 0 calc(var(--u, 1px) * -16); z-index: 1; }
@@ -162,8 +199,27 @@ ${CORNER} :is([aria-pressed="true"], [aria-expanded="true"]) > :is(svg, [data-bo
 /* The map ends on the kerb, which is read under it as on every page. */
 [data-drawer-beside]:has(+ [data-region="drawer-${DRAWER.map}"]) { background: none !important; }
 `;
+/** A run's last page (end.tsx): the ways to the next run stand on the kerb, plates of one size as on the title, the one just played lit; what a board changes of it is said under its name. */
+const ENDS = '[data-region="ends-foot"] [data-row="ways"]', PLATES = `${ENDS} > [data-move-on="new-run"]`;
+const ending = `
+${ENDS} { --stroke-sides: 22px; display: flex; align-items: center; gap: 16px; }
+${ENDS} button { flex: none; box-sizing: border-box; }
+${PLATES} { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 200px; height: 74px; margin: 0; padding: 0 18px; ${OUTLINE}; font-size: ${gothic(50)}; line-height: 0.9; white-space: nowrap; }
+${ENDS} [data-control="again"] { ${PLATE}; box-shadow: none; }
+${PLATES}:has(> small) { font-size: ${gothic(42)}; }
+${PLATES}:focus-visible::after { ${STROKE} }
+@media (hover: hover) { ${PLATES}:hover::after { ${STROKE} } }
+${ENDS} small { font: 500 15px/1 var(--font-body); letter-spacing: normal; text-transform: none; }
+${ENDS} [data-control="to-title"] { ${BARE}; margin-left: 10px; font-size: ${gothic(30)}; }
+[data-form="phone"] ${ENDS} { --stroke: 1px; --stroke-sides: 12px; --stroke-high: 8px; gap: 8px; }
+[data-form="phone"] ${PLATES} { min-width: 104px; height: 44px; padding: 0 10px; font-size: ${gothic(30)}; }
+[data-form="phone"] ${PLATES}:has(> small) { font-size: ${gothic(24)}; }
+[data-form="phone"] ${ENDS} small { font-size: 11px; }
+[data-form="phone"] ${ENDS} [data-control="to-title"] { min-height: 44px; margin-left: 2px; font-size: ${gothic(20)}; }
+`;
+
 /** The way on between fights (way-on.tsx), which is the whole of the tail, and what else can be pressed there, on strips of paper over it. */
-const ON = '[data-region="tail"] > *', OVER = '[data-region="over-tail"] > button';
+const ON = '[data-region="tail"] > :where(:not([data-tail-over]))', OVER = '[data-region="over-tail"] > button';
 /**
  * A foe's part of the stone (kerb-fight.tsx `StonePlate`). His number and his bar beside it stand on one foot. On a desk what
  * is stuck to him stands over the bar and his Block's shield over its left end: neither takes from it (the owner's sheet,
@@ -185,6 +241,8 @@ const TAILS = `:is([data-tail], ${ON})`, RIDES = `${TAILS}:not(:disabled)`, LAND
 const kerb = `
 ${ON} { position: absolute; inset: 0; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: var(--tail) 0 0 / 100% 100% no-repeat; clip-path: polygon(2.1% 0, 100% 0, 100% 100%, .4% 100%); color: var(--game-bone); font-family: var(--font-display); letter-spacing: 0; opacity: 1; }
 ${ON}:focus-visible { outline: none; filter: brightness(1.35); }
+/* What her coin does not reach stands on the tail as it is: the tape over it says so (way-on.tsx). */
+${ON}:disabled { opacity: 1 !important; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); cursor: default; }
 ${OVER} { pointer-events: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: none; transition: transform .12s ease-out; }
 [data-form="phone"] ${OVER} { min-height: 44px; }
 @media (hover: hover) { ${OVER}:hover { transform: rotate(-2deg) translateY(-4px); } }
@@ -197,16 +255,18 @@ ${OVER}:active { transform: translateY(2px); }
 [data-region="fight"] .plate { border-color: transparent; background: none; }
 [data-region="fight"] .plate > button { background: none !important; }
 [data-region="fight"] [data-aimed] .plate > button { background: color-mix(in srgb, var(--hot) 16%, transparent) !important; }
-/* The lesson's words hang under the place's sign on her side of a desk and end before the foes begin: a tall man's signs stand at the page's top. */
-[data-region="lesson"][data-form="desk"] { top: ${UNDER_SIGN}px; left: ${DESK_EDGE}; transform: none; max-width: 41%; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 4px 6px 8px 16px; }
-[data-region="lesson"][data-form="desk"] > p { order: 1; flex: 1 0 100%; }
-/* On a phone too they stand on her side, beside what the foes will do, in one row; the last step's stand low, by the shell. */
-[data-region="lesson"][data-form="phone"]:not([data-low]) { left: ${marginOf(0, true)}px; transform: none; max-width: calc(48% - ${marginOf(0, true)}px); }
-[data-region="lesson"][data-form="phone"]:not([data-low]) > span { flex-direction: column; align-items: flex-start; gap: 0; }
-/* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP under the same thumb. */
+/* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for,
+   and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there. */
+[data-region="lesson"][data-form="desk"] { left: 29.5%; transform: none; max-width: 15.5%; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 6px 8px 14px; }
+[data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 25%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
+[data-region="lesson"]:is([data-form="desk"], :not([data-low][data-waits])) > p { order: 1; flex: 1 0 100%; }
+body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility: hidden; }
+/* The step that asks her to read the place's sentence, which hangs over both, has them on her tray, whose cards are still to come. */
+[data-region="lesson"][data-form="desk"][data-low][data-waits] { top: auto; bottom: 8%; left: 22.5%; max-width: 41%; }
+/* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP beside it. */
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] { pointer-events: none; }
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opacity: 0.4; }
-[data-region="lesson"][data-form="phone"][data-good] [data-is="skip"] { display: none; }
+[data-region="lesson"][data-good] [data-is="skip"] { display: none; }
 /* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
 [data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
 [data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }
@@ -226,7 +286,9 @@ ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 
 [data-land]:active > * { translate: 0 2px; transition-duration: 0s; }
 /* UNDO is a strip of paper, there only while there is something to take back. */
 [data-undo] button { background: var(--paper-of), #e9dfc6 !important; background-blend-mode: multiply !important; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); line-height: 1; transition: transform .12s ease-out; }
-[data-undo] button svg { width: var(--sign); height: var(--sign); }
+/* Its own arrow, and not the small one in its corner that opens the whole way back (ui/UndoButton.tsx): as large as this one it lay over the word. */
+[data-undo] button svg:not([data-way-arrow]) { width: var(--sign); height: var(--sign); }
+[data-undo] [data-way-arrow] { top: calc(var(--sign) * .42); right: calc(var(--sign) * .22) !important; bottom: auto !important; }
 [data-undo] button:disabled { visibility: hidden; }
 @media (hover: hover) { [data-undo] button:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
 [data-undo] button:active { transform: translateY(2px); }
@@ -248,4 +310,4 @@ const refused = `
 [data-refused] { animation: yard-refused var(--roll, 380ms) linear; }
 `;
 
-export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, title, newRun, picture, story, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, leaves, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n");

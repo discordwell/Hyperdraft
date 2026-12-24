@@ -12,11 +12,12 @@
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import type { ActionKey, FigureId } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, Point } from "../../../packages/shell/src/game.ts";
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import type { DragState } from "../../../packages/shell/src/ui/drag.ts";
-import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import type { DragBack, DragState } from "../../../packages/shell/src/ui/drag.ts";
+import { drags, heldAt, middleOf, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { homeward } from "../../../packages/shell/src/ui/DragLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -28,6 +29,7 @@ import { numberWord } from "../mechanics/line/words.ts";
 import type { Bar, SpotMark, Symbols } from "../mechanics/types.ts";
 import { PicturePlus } from "./card-plus.tsx";
 import { useThing } from "./cost.tsx";
+import { lineInTheAir } from "./hand-moves.tsx";
 import { KIND_NAME, LINE_UID, landingAt, landings, sumOf, ultimateWords, useTermTip } from "./line.tsx";
 import type { N, Takes } from "./num.tsx";
 import { Taking, UNSURE, WORSE_ON_PAPER } from "./num.tsx";
@@ -36,9 +38,11 @@ import { markGlyph } from "./place-marks.ts";
 import type { FightLayout, Kind, LineTurn, LineView } from "./shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn } from "./shape.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
-import { figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
+import { ClosingHit, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import type { Extra, Tally } from "./tally.ts";
 import { tallyOf } from "./tally.ts";
+import type { Takes as Taken } from "./takes.tsx";
+import { NOT_YET, TakesSlot, takenAs } from "./takes.tsx";
 import { u } from "./unit.ts";
 import type { Numbers } from "./would.ts";
 
@@ -69,10 +73,18 @@ export type LineChip = {
   readonly goes?: true;
   /** It comes onto it with the card she looks at. */
   readonly comes?: true;
+  /** That card is held over what takes it: it lies there whole. */
+  readonly lies?: true;
   /** What it would give there nobody can know yet. */
   readonly unsure?: true;
   /** A foe has just taken it off the line. */
   readonly wiped?: true;
+  /** It says what happens as she rides. */
+  readonly rides?: true;
+  /** The card she looks at does something with it: it counts for more by that card, or its Ride happens. */
+  readonly lit?: true;
+  /** It adds the next closing-in hit to the multiplier: that hit, and how many times over. */
+  readonly closes?: { readonly n: number; readonly by: number };
   /** What the line as it stands costs her of it for good, were it landed. */
   readonly loses?: { readonly mark: SpotMark; readonly says: string };
 };
@@ -153,7 +165,7 @@ const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * shar
 /** One a foe takes off it: knocked off the stone to his side, and gone. */
 const WIPED: CSSProperties = { opacity: 0, translate: "26px 18px", rotate: "38deg", transition: "translate var(--short) ease-in, rotate var(--short) ease-in, opacity var(--short) ease-in" };
 const ROW: CSSProperties = { position: "absolute", left: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 1 };
-const faceOf = (t: LineChip): CSSProperties => ({ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", borderRadius: 3, border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(t.comes === true ? { opacity: 0.62, filter: "saturate(0.6)" } : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
+const faceOf = (t: LineChip): CSSProperties => ({ position: "absolute", inset: 0, boxSizing: "border-box", overflow: "hidden", borderRadius: 3, border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, background: "var(--ink)", color: "var(--paper)", lineHeight: 1, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(t.comes === true && t.lies !== true ? NOT_YET : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 
 /** The signs of what is on the bar, each of them lit until a ride has taken it off. */
 const signsOf = (signs: ReturnType<typeof stuckLay>["signs"], sign: number, off: Symbols): readonly ReactNode[] =>
@@ -181,6 +193,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number }
         {beside && put}
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
+      {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: 13 }}>
           <Glyph name={markGlyph(t.loses.mark)} size={13} />
@@ -275,7 +288,7 @@ export function sumSaid(v: Pick<LineView, "times" | "points">, t: Tally): string
 
 /** Something with words of its own on the line; on a phone the whole of the line has them (`off`). */
 function Told(props: { readonly words: TipWords; readonly off: boolean; readonly children: ReactNode; readonly style?: CSSProperties; readonly attrs?: object }) {
-  const tip = useTip(props.words, { focusable: false });
+  const tip = useTip(props.words, { focusable: false, page: "t:bar" });
   return <span {...(props.off ? {} : tip)} {...props.attrs} style={props.style}>{props.children}</span>;
 }
 
@@ -352,7 +365,7 @@ const LIES = "0 3px 2px rgba(9,11,16,.6)";
  * Her line. A press on it and a drag onto a foe lands it there (the foe's `data-drop`); a drop anywhere else springs back.
  * With nothing open to land it on, it is not lifted. `cards`: as she looks at a card, with that card on it.
  */
-export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number }) {
+export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
   const { line: v, lies, cards, turn, k, phone = false } = props, then = props.dealt ? (props.then ?? null) : null, gets = props.gets ?? null;
   const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], long = lies.w / k;
   const ends = landings(turn), tally = tallyOf(v, props.on ?? null), bar = then?.bar ?? v.bar;
@@ -363,6 +376,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   const { step, seen } = lieIn(n + (waits ? 1 : 0), long, ground, takes), next = lieIn(n + 1, long, ground, takes);
   const terms = useTerms(), words = lineWords(v, cards, tally, ends.size > 0, phone);
   const tip = useTip({ ...words, ...(terms?.byId.has(TERM.line) === true ? { more: { label: "More", go: () => openWiki(termPage(TERM.line)) } } : {}) });
+  const air = inAir(v, cards, null, phone, k);
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
     tip.onPointerDown(e);
     if (ends.size === 0) return;
@@ -370,8 +384,9 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
       uid: LINE_UID,
       from: ZONE.line,
       event: e.nativeEvent,
-      card: designRect(e.currentTarget),
+      card: takenAs(e.nativeEvent, air),
       blocked: props.blocked,
+      takes: (target) => landingAt(ends, target) !== undefined,
       onDrop: (_uid, target) => {
         const end = landingAt(ends, target);
         if (end === undefined) return "none";
@@ -380,11 +395,13 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
       },
     });
   };
-  const lifted = useSyncExternalStore(drags.subscribe, lineIsUp, lineIsUp);
+  const lifted = useSyncExternalStore(drags.subscribe, lineInTheAir, lineInTheAir);
   const row = useKnock(v.cards.length), wax = useThing("wax"), below = Math.max(0, g.wax.down + g.wax.h);
   /** The `i`th place from the left. */
   const place = (i: number, by: number): CSSProperties => ({ position: "absolute", left: 0, bottom: u(below), width: u(CARD.w * g.k), height: u(CARD.h * g.k), transform: `translateX(${u(i * by)})`, transition: "transform var(--short) var(--ride-ease)" });
   const drawn: CSSProperties = { position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transform: `scale(${g.k * k})`, transformOrigin: "0 0", borderRadius: 3, boxShadow: LIES };
+  /** The place the next one flies to: past the last, or where it lies already as she looks at it. */
+  const there = cards.some((c) => c.uid === gets?.uid && c.comes === true), end = [there ? n - 1 : n, there || waits ? step : next.step] as const;
   const last = n - 1, empty = then === null ? v.cards.length === 0 && tally.total === 0 : then.cards !== UNSURE && then.cards.length === 0 && then.total === 0;
   return (
     <div
@@ -410,10 +427,13 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
         )}
         {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(held, step), zIndex: 1 }} drawn={drawn} room={seen} />}
         {rest.map((c, i) => (
-          <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(held + piles + i, step), zIndex: i + 2 }} drawn={drawn} room={held + piles + i === last ? CARD.w : seen} />
+          <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c.comes === true && props.takes?.over === true ? { ...c, lies: true } : c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(held + piles + i, step), zIndex: i + 2 }} drawn={drawn} room={held + piles + i === last ? CARD.w : seen} />
         ))}
+        {/* Where it goes home to, let go where nothing takes it. */}
+        <span aria-hidden="true" data-card-uid={LINE_UID} data-card-zone={ZONE.line} style={{ position: "absolute", left: 0, bottom: u(below), width: air.w, height: air.h, pointerEvents: "none" }} />
         {/* Where the next one flies to. */}
-        {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(cards.some((c) => c.uid === gets.uid && c.comes === true) ? n - 1 : n, waits ? step : next.step), transition: "none", pointerEvents: "none" }} />}
+        {gets !== null && <span aria-hidden="true" data-card-uid={gets.uid} data-card-zone={ZONE.line} style={{ ...place(...end), transition: "none", pointerEvents: "none" }} />}
+        {gets !== null && props.takes != null && <TakesSlot place={ZONE.line} takes={props.takes} phone={phone} style={{ ...place(...end), transition: "none", zIndex: n + 2 }} />}
       </span>
       {props.dealt && (
         <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40, ...(lifted ? LIFTED : LIES_THERE) }}>
@@ -428,54 +448,72 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   );
 }
 
-/** Whether it is dragged now. */
-const lineIsUp = (): boolean => drags.get()?.from === ZONE.line;
 /** What of it is seen on the stone while it is in the air, and when it has come back. */
 const LIFTED: CSSProperties = { opacity: 0.25 }, LIES_THERE: CSSProperties = { transition: "opacity var(--short) var(--ride-ease)" };
 /** How long it is in the air at the most, in px of the page as drawn, and between its last card and its total. */
 const HELD = { air: { long: 270, gap: 12 }, airPhone: { long: 170, gap: 7 } } as const;
 
+/** What of it is in the air, and how large, in design px (`k`: a px of the page as drawn); its total is the one `foe` would take. */
+function inAir(v: LineView, cards: readonly LineChip[], foe: number | null, phone: boolean, k: number) {
+  const ground = phone ? "airPhone" : "air", card = GROUND[ground].k, z = HELD[ground];
+  const sum = totalOf(tallyOf(v, foe).total, v.bar, ground), takes = sum.wide + z.gap;
+  const { pile, rest } = piled(cards, z.long, ground, takes), all = [...(pile.length > 0 ? [pileOf(pile)] : []), ...rest], { step, seen } = lieIn(all.length, z.long, ground, takes);
+  return { all, seen, step: step * k, card: card * k, sum, w: ((all.length - 1) * step + CARD.w * card + takes) * k, h: CARD.h * card * k };
+}
+
 /**
- * The line while it is dragged (the owner's letter, 2026-12-24, point 7: the tricks and the total, no capsule), small, its
- * middle at the pointer. Over any of them it slides along the iron under their feet, and over one she can land on it lies
- * there in the middle of his part, so it is never on a body or a sign; its total is the one he would take.
+ * The line while it is dragged (the owner's letter, 2026-12-24, point 7: the tricks and the total, no capsule), small, about
+ * the middle that says whom it is over. Over any of them it slides along the iron under their feet, and over one she can land
+ * on it lies there in the middle of his part, so it is never on a body or a sign; its total is the one he would take, in the
+ * multiplier's gold where that lands more than another would (`strong`, takes.tsx). Let go where nothing takes it, it goes
+ * home from where it was seen last.
  */
-export function LineHeld(props: { readonly line: LineView; readonly cards: () => readonly LineChip[]; readonly l: Pick<FightLayout, "foes" | "kerb" | "u">; readonly wide: number; readonly phone?: boolean }) {
-  const s = useSyncExternalStore(drags.subscribe, heldLine, heldLine);
-  if (s === null) return null;
-  const { line: v, l } = props, k = l.u, ground = props.phone === true ? "airPhone" : "air", g = GROUND[ground], z = HELD[ground];
-  const foe = s.over === null ? null : foeOfFigure(s.over as FigureId), his = l.foes.find((f) => f.uid === foe)?.plate;
-  const { total, px, stars, wide: figures } = totalOf(tallyOf(v, foe).total, v.bar, ground), takes = figures + z.gap;
-  const { pile, rest } = piled(props.cards(), z.long, ground, takes), all = [...(pile.length > 0 ? [pileOf(pile)] : []), ...rest], { step, seen } = lieIn(all.length, z.long, ground, takes);
-  const w = ((all.length - 1) * step + CARD.w * g.k + takes) * k, h = CARD.h * g.k * k;
-  const theirs = Math.min(...l.foes.map((f) => Math.min(f.plate.x, f.feet.x - f.height / 2))), rides = his !== undefined || s.x + w / 2 > theirs;
-  const x = Math.max(4, Math.min(props.wide - w - 4, (his === undefined ? s.x : his.x + his.w / 2) - w / 2)), y = rides ? l.kerb.y + (l.kerb.iron - h) / 2 : Math.max(6, s.y - h / 2);
+export function LineHeld(props: { readonly line: LineView; readonly cards: () => readonly LineChip[]; readonly l: Pick<FightLayout, "foes" | "kerb" | "u">; readonly wide: number; readonly phone?: boolean; readonly strong: boolean }) {
+  const s = useSyncExternalStore(drags.subscribe, heldLine, heldLine), back = useSyncExternalStore(drags.subscribe, lineGoesHome, lineGoesHome);
+  const seen = useRef<Point>(null);
+  if (s === null && back === null) return null;
+  const { line: v, l } = props, k = l.u;
+  const foe = s === null || s.over === null ? null : foeOfFigure(s.over as FigureId), his = l.foes.find((f) => f.uid === foe)?.plate;
+  const air = inAir(v, props.cards(), foe, props.phone === true, k), { all, sum, w, h } = air;
+  const tricks = (
+    <>
+      {all.map((c, i) => (
+        <span key={i} style={{ position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transformOrigin: "0 0", transform: `translateX(${i * air.step}px) scale(${air.card})`, borderRadius: 3, boxShadow: LIES }}>
+          <Stuck card={c} room={i === all.length - 1 ? CARD.w : air.seen} />
+        </span>
+      ))}
+      <span data-held-total={sum.total} style={{ position: "absolute", right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", fontSize: sum.px * k, lineHeight: 1, color: props.strong ? "var(--game-spin)" : "var(--game-bone)", textShadow: "0 2px 3px var(--ink), 0 0 6px var(--ink)" }}>
+        {sum.stars.length > 0 && <Glyph name="ultimate" style={{ width: "1em", height: "1em", fontSize: `${STAR.of}em`, marginRight: STAR.gap * k }} />}
+        {sum.total}
+      </span>
+    </>
+  );
+  if (s === null) {
+    const { home } = back!, from = { ...back!, x: seen.current?.x ?? back!.x, y: seen.current?.y ?? back!.y, w, h };
+    return home === null ? null : <div key={back!.id} data-drag-back={LINE_UID} className="display" aria-hidden="true" style={{ position: "absolute", left: from.x, top: from.y, width: w, height: h, zIndex: "var(--z-flight)", pointerEvents: "none", ...homeward(from, home) }}>{tricks}</div>;
+  }
+  const mid = middleOf(heldAt(s)), theirs = Math.min(...l.foes.map((f) => Math.min(f.plate.x, f.feet.x - f.height / 2))), rides = his !== undefined || mid.x + w / 2 > theirs;
+  const x = Math.max(4, Math.min(props.wide - w - 4, (his === undefined ? mid.x : his.x + his.w / 2) - w / 2)), y = rides ? l.kerb.y + (l.kerb.iron - h) / 2 : Math.max(6, mid.y - h / 2);
   const slides = "translate var(--short) var(--ride-ease)";
+  seen.current = { x, y };
   return (
     <div data-drag-ghost={LINE_UID} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, zIndex: "var(--z-flight)", pointerEvents: "none", willChange: "translate", translate: `${x}px 0`, transition: his === undefined ? "none" : slides }}>
-      <span className="display" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, translate: `0 ${y}px`, transition: rides ? slides : "none", ...(rides ? {} : { rotate: "-3deg" }) }}>
-        {all.map((c, i) => (
-          <span key={i} style={{ position: "absolute", left: 0, top: 0, width: CARD.w, height: CARD.h, transformOrigin: "0 0", transform: `translateX(${i * step * k}px) scale(${g.k * k})`, borderRadius: 3, boxShadow: LIES }}>
-            <Stuck card={c} room={i === all.length - 1 ? CARD.w : seen} />
-          </span>
-        ))}
-        <span data-held-total={total} style={{ position: "absolute", right: 0, top: 0, bottom: 0, display: "flex", alignItems: "center", fontSize: px * k, lineHeight: 1, color: "var(--game-bone)", textShadow: "0 2px 3px var(--ink), 0 0 6px var(--ink)" }}>
-          {stars.length > 0 && <Glyph name="ultimate" style={{ width: "1em", height: "1em", fontSize: `${STAR.of}em`, marginRight: STAR.gap * k }} />}
-          {total}
-        </span>
-      </span>
+      <span className="display" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, translate: `0 ${y}px`, transition: rides ? slides : "none", ...(rides ? {} : { rotate: "-3deg" }) }}>{tricks}</span>
     </div>
   );
 }
-/** The drag of the line under way, if that is what is dragged. */
+/** The drag of the line under way, if that is what is dragged; and its way home. */
 const heldLine = (): DragState | null => { const d = drags.get(); return d?.from === ZONE.line ? d : null; };
+const lineGoesHome = (): DragBack | null => { const b = drags.getBack(); return b?.from === ZONE.line ? b : null; };
 
 /** One card on it, with its words. */
+/** Round one that the card she looks at does something with: the multiplier's gold. */
+const LIT: CSSProperties = { boxShadow: "0 0 0 2px var(--game-spin), 0 0 9px 2px var(--game-spin)" };
 function CardOn(props: { readonly card: LineChip; readonly words: TipWords; readonly phone: boolean; readonly up: boolean; readonly room: number; readonly style: CSSProperties; readonly drawn: CSSProperties }) {
   const { card: t, up } = props;
   return (
-    <Told off={props.phone} words={props.words} attrs={{ role: "img", "aria-label": `${t.name}: ${addsWords(t)}`, "data-stuck": t.uid, ...(t.stale === undefined ? {} : { "data-worn": String(t.stale) }), ...(up ? { "data-same": "" } : {}), ...(t.comes === true ? { "data-comes": "" } : {}) }} style={props.style}>
-      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up ? { translate: `0 ${u(-8)}` } : {}) }}><Stuck card={t} room={props.room} /></span>
+    <Told off={props.phone} words={props.words} attrs={{ role: "img", "aria-label": `${t.name}: ${addsWords(t)}`, "data-stuck": t.uid, ...(t.stale === undefined ? {} : { "data-worn": String(t.stale) }), ...(up ? { "data-same": "" } : {}), ...(t.comes === true ? { "data-comes": "" } : {}), ...(t.lit === true ? { "data-lit": "" } : {}) }} style={props.style}>
+      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || t.lit === true ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} /></span>
     </Told>
   );
 }

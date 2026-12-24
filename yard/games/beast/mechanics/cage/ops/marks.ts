@@ -7,11 +7,11 @@
 //   card, at the cage's `aim` point; the stacks add, and stay until it is caged (synthesis 7). The Fright lands through
 //   the cage's own `frighten`, so it panics and runs things in as any Fright does.
 // - Starstruck's readers (`starLoose`, `scareByStar`, `unstar`): its stacks are core's (`STARSTRUCK`, content/statuses.ts:
-//   no tick, no cap, B6); Short Circuit reads them and takes them off.
+//   no tick, no cap, B6); Meet and Greet reads them and takes them off.
 // - Cornered and the count answered (`uncount`): the times it got out are the cage's (`CageState.cornered`); Cornered's
 //   stacks are sized from them at each turn's start. The count is core's hit bonus under `COUNTED`. Both come off whole
 //   (2026-12-22, Lose Count), and how much is kept for the card's own reader (`softenedBy`).
-// - Spooked on the room (`spookLoose` n): n more stacks on every loose thing, one where n is 0, as `spook` adds one (B7,
+// - Jumpy on the room (`spookLoose` n): n more stacks on every loose thing, one where n is 0, as `spook` adds one (B7,
 //   rules.ts).
 // - `hushNext` (the next n cards this turn land quiet: the `hush` point, after every lift), `drawMore` (a power: cards more each turn, every
 //   copy's added, F4).
@@ -25,7 +25,7 @@
 import type { CountDef, EncSim, EnemyState, EnemyUid, Game, Json } from "../../../../../packages/core/src/index.ts";
 import { changeStacks } from "../../../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../../../content/keys.ts";
-import { STARSTRUCK_BPS, makersOf, share } from "../../../content/statuses.ts";
+import { STARSTRUCK_BPS, makersNamed, makersOf, share } from "../../../content/statuses.ts";
 import type { CagePort, CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import type { CardFight } from "../value.ts";
@@ -57,7 +57,7 @@ export function marksOf(s: CageState): MarksState {
   return (fam.marks ??= fresh());
 }
 
-/** A thing's Jittery stacks: what rules.ts's list of marks on a thing reads (TT-0.4, Never Seen This Before) and the view's chip shows. */
+/** A thing's Jittery stacks: what rules.ts's list of marks on a thing reads (TT-0.4, One More Thing) and the view's chip shows. */
 export const jitteryOn = (s: CageState, uid: number): number => s.fam?.marks?.jittery[key(uid)] ?? 0;
 
 /** The points the card being played took off its thing's hits, each hit softer by them (Lose Count's reader, ops/aims.ts). */
@@ -116,7 +116,7 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     }
       return;
     case "spookLoose":
-      // B7: a uid stands once for each Spooked on it (types.ts `CageState.spooked`).
+      // B7: a uid stands once for each Jumpy on it (types.ts `CageState.spooked`).
       for (const th of kit.reached()) for (let i = 0; i < Math.max(1, n); i++) s.spooked.push(th.uid);
       return;
     case "hushNext": {
@@ -150,7 +150,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "jitter":
       return `${who} takes ${num} more Fright when aimed at`;
     case "jitterLoose":
-      return `loose things take ${num} more Fright when aimed at`;
+      // Exact wording asked for, 2026-12-24.
+      return `this fight, loose things take ${num} more Fright when aimed at`;
     case "starLoose":
       // As `star` says it (words.ts, B6): it stacks, and softens its hits until it is caged.
       return "make every loose thing Starstruck";
@@ -162,7 +163,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `${a ? "a thing's" : "its"} hits lose what bursts and counting added`;
     case "spookLoose":
       // As `spook` says it (words.ts, B7).
-      return `make every loose thing Spooked${k > 1 ? ` ${k === 2 ? "twice" : `${k} times`}` : ""}`;
+      return `make every loose thing Jumpy${k > 1 ? ` ${k === 2 ? "twice" : `${k} times`}` : ""}`;
     case "hushNext":
       return k > 1 ? `this turn's next ${num} cards are quiet` : "this turn's next card is quiet";
     case "drawMore":
@@ -285,9 +286,9 @@ function counts(): readonly CountDef[] {
           else m.jittery[key(e.uid)] = whole(n);
         }
       },
-      // Synthesis 7's sentence. Raised by Peekaboo and Musical Chairs; it goes only with the thing, into a cell. Taken
+      // Synthesis 7's sentence. Raised by Peekaboo and Nowhere to Hide; it goes only with the thing, into a cell. Taken
       // away, the next card aimed at it frightens it less. A3 r2 (TT-7): its makers named from the pack.
-      says: `${makersOf(["jitter", "jitterLoose"], { one: "makes", many: "make" })} it jumpy. Each card I aim at it frightens it that much more, until I cage it.`,
+      says: `It comes from ${makersNamed(["jitter", "jitterLoose"])}. Each card I aim at it frightens it that much more, until I cage it.`,
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
@@ -299,11 +300,11 @@ function counts(): readonly CountDef[] {
       set: (es, _s, n, foe) => {
         for (const e of named(es, foe)) changeStacks(es, { unit: "enemy", uid: e.uid }, STARSTRUCK, whole(n) - starsOf(e));
       },
-      // Synthesis 7's sentence (B6: no tick, no cap). Raised by Selfie and Free Samples; Short Circuit takes
+      // Synthesis 7's sentence (B6: no tick, no cap). Raised by Selfie and Free Samples; Meet and Greet takes
       // it off. Taken away, its hits land harder. Its makers named from the pack (A3 r2, TT-7). A3 r2 measured a second
       // job, a lighter push in the cage: content.count-twice read it as the bars' job (raising bars gave back what taking
       // it away took on 25 of 30 steps), so it was taken out again.
-      says: `${makersOf(["star", "starLoose"], { one: "puts", many: "put" })} it on. Until it is caged its hits are ${share(10000 - STARSTRUCK_BPS)} softer, and Short Circuit cashes it in.`,
+      says: `${makersOf(["star", "starLoose"], { one: "puts", many: "put" })} it on. Until it is caged its hits are ${share(10000 - STARSTRUCK_BPS)} softer, and Meet and Greet cashes it in.`,
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "guards", when: "foes" }] },
       mechanic: "the cage",
     },
@@ -342,7 +343,7 @@ export const marks: Family = {
         kit.deal(m.drawMore);
       }
     },
-    // Quiet on Set!: the next card lands quiet, after every lift (Up to Eleven, Superfan); its own card's Loud is its own.
+    // Quiet on Set!: the next card lands quiet, after every lift (Turn It Up, Superfan); its own card's Loud is its own.
     hush: ({ s, card, n }) => {
       const hush = s.fam?.marks?.hush ?? null;
       return hush !== null && card !== null && card.uid !== hush ? 0 : n;
@@ -369,6 +370,6 @@ export const marks: Family = {
     if (m === undefined) return { fight: [], turn: [] };
     return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: m.hush !== null ? [say("hushNext", m.hushLeft ?? 1)] : [] };
   },
-  // Jittery, for Never Seen This Before's and Prop Box's list (TT-0.4).
+  // Jittery, for One More Thing's and Prop Box's list (TT-0.4).
   marks: { names: [AIMED_MORE], on: (s, th) => (jitteryOn(s, th.uid) > 0 ? [AIMED_MORE] : []) },
 };
