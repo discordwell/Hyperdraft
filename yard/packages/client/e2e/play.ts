@@ -144,8 +144,11 @@ async function toCaseFile(page: Page): Promise<void> {
     await waitIdle(page);
   }
   if ((await caller.count()) > 0) return;
-  if ((await page.locator("[data-region=case-file]").count()) === 0) {
+  // Asked again if it did not open: a key pressed while the calendar still turns is taken as "go on".
+  const file = page.locator("[data-region=case-file]");
+  for (let i = 0; i < 3 && (await file.count()) === 0; i++) {
     await openFile(page);
     await waitIdle(page);
+    await file.waitFor({ timeout: 1000 }).catch(() => undefined);
   }
 }

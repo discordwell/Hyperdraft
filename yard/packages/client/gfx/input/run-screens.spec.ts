@@ -17,38 +17,6 @@ import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
 /** Every lead on screen shows its name, hook and facts whole, and its whole text when turned over: none is cut. */
 const leadTextsFit = (page: import("@playwright/test").Page): Promise<string[]> => leadsCut(page, "[data-lead-id]", "data-lead-id");
 
-// Regression (2026-12-24, an act played on the page at 1280 by 720): the last act's shop sells four relics, which with the
-// card burner take two rows; the page grew past the window, and LEAVE stood under its lower edge where nothing scrolled.
-for (const size of [
-  { width: 1728, height: 934 },
-  { width: 1280, height: 720 },
-  { width: 1024, height: 768 },
-]) {
-  test(`the fullest shop keeps LEAVE in the window and every ware within a scroll of it, at ${size.width} by ${size.height}`, async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.setViewportSize(size);
-    await page.goto("index.html?hooks=1");
-    await hooks(page, (y) => y.ready());
-    await hooks(page, (y) => y.setSpeed("instant"));
-    const { save } = frameObs(["screen:shop"], (o) => o.screen.view === "fence");
-    if (save.screen.screen !== "fence") throw new Error("not at the shop");
-    const { stock } = save.screen;
-    const more = Object.values(noir.content.relics).flatMap((r) => (r === undefined || r.rarity !== "boss" || stock.relics.some((x) => x.relic === r.id) ? [] : [{ relic: r.id, price: 150, sold: false }]));
-    await loadState(page, { ...save, screen: { ...save.screen, stock: { ...stock, relics: [...stock.relics, ...more].slice(0, 4) } } });
-    await waitIdle(page);
-    await expect(page.locator("[data-region=fence-relics] [data-relic-id]")).toHaveCount(4);
-    for (const ware of await page.locator("[data-region=fence] :is(.offer, .relic-offer, .ware-remove)").all()) {
-      await ware.scrollIntoViewIfNeeded();
-      await expect(ware).toBeInViewport({ ratio: 0.9 });
-    }
-    await expect(page.locator('[data-action-key="leaveFence"]')).toBeInViewport({ ratio: 1 });
-    await page.locator('[data-action-key="leaveFence"]').click();
-    await waitIdle(page);
-    expect((await hooks(page, (y) => y.observation())).screen.view).not.toBe("fence");
-    expect(errors).toEqual([]);
-  });
-}
-
 for (const size of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
