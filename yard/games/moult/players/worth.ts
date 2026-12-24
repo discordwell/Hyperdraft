@@ -7,6 +7,7 @@ import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyDef, En
 import { enemyDef, opsIn, waveSlots } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
+import { DRESSED } from "../mechanics/beasts/loy.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
 import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext, rules } from "../mechanics/moult.ts";
@@ -235,6 +236,13 @@ function blowDrawn(es: EncSim, e: EnemyState, s: Kept): number {
   const was = def.pattern.actions.find((x) => x.id === before);
   return was !== undefined && drawsBack(was) ? lands(def, e, s, e.intent.action) : 0;
 }
+/** The blow a foe has told for a turn some way off, and the Shell it has on by then (`offers`): in how many turns, and how hard. */
+function dueBlow(es: EncSim, e: EnemyState, s: Kept): { readonly after: number; readonly n: number; readonly shell: number } | null {
+  const r = (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.find((x) => x.is === "offers");
+  if (r?.is !== "offers") return null;
+  const has = s.beasts?.foes[e.uid]?.n ?? 0;
+  return { after: r.on - es.enc.turn, n: lands(enemyDef(es.game.content, DRESSED as never), e, s, "all") + has, shell: has };
+}
 /** Health of its own and what stands before it: bodies on its back, a lid still to come. */
 function toFell(es: EncSim, e: EnemyState, s: Kept, hit: number): number {
   const data = enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined;
@@ -260,7 +268,7 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const s = es.enc.mech![MOULT] as unknown as Kept;
   const p = es.enc.player;
   const st = { ...(p.statuses as unknown as { grit: number; exposed: number; shaken: number; bleeding: number }) };
-  // What Blister Powder lent her goes as her turn ends.
+  // What Ground Beetle lent her goes as her turn ends.
   st.grit -= (s as unknown as { things?: { lent?: number } }).things?.lent ?? 0;
   const r = { ...deckRates(es) };
   for (const uid of es.enc.piles.habits) {
@@ -287,22 +295,22 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const felt = (t: number): number => { const n = Math.min(t, small); return Math.max(0.3 * n, n - stops); };
   const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
-    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)) };
+    return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)), due: dueBlow(es, e, s) };
   });
   // What they are still to be once broken: without it a shell broken looks like a new foe called up, and nobody breaks one.
   for (const c of boss || es.enc.tier === "elite" ? stillToCome(es) : []) {
     const as = { ...es.enc.enemies[0]!, uid: -1, enemy: c.enemy, hp: c.hp, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
-    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 }, blow: 0 });
+    foes.push({ t: felt(threat(es, as, s)), hp: Math.max(1, c.hp), x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
   }
   // The first of them to die is buried and three grubs come up: they are on the way while everybody stands, so that a kill does not look like what brings them.
   const digs = (e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => r.is === "buries") === true;
   const adults = es.enc.enemies.filter((e) => e.enemy !== ("grub" as never));
-  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0 });
+  if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
   // Those on their way in are counted as standing there, as the sign at the picture's edge says they will be: a room is not won while it is empty.
   const next = es.enc.waves.findIndex((w) => w.came === 0);
   if (next >= 0) for (const { enemy } of waveSlots(es, next)) {
     const def = enemyDef(es.game.content, enemy), as = { uid: -1, enemy, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
-    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0 });
+    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0, due: null });
   }
   foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
 
@@ -318,6 +326,7 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
       turns += Math.max(0, f.hp - 0.33 * deals * Math.min(f.x.exposed, f.hp / deals)) / deals;
       loss += f.t * Math.max(0, turns - 0.35) - 0.33 * f.t * Math.min(f.x.shaken, turns);
       // A blow drawn back lands next turn, unless it is felled first.
+      if (f.due !== null && turns > f.due.after - 0.65) { turns += f.due.shell / deals; loss += Math.max(0, f.due.n - f.t) * Math.min(1, turns - f.due.after + 0.65); }
       if (f.blow > f.t) loss += (f.blow - f.t) * Math.max(0, Math.min(1, turns - 0.35));
     }
     const all = foes.reduce((n, f) => n + f.t, 0);

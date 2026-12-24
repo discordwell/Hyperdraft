@@ -32,7 +32,7 @@ const swing = (by: string, at: number): Partial<Told> => ({ swing: { at, left: 1
 
 describe("Velvet's body", () => {
   it("has a way of its own for each of her moves", () => {
-    const { actions } = game.content.enemies["velvet" as keyof typeof game.content.enemies]!.pattern, ways = actions.map((act) => strikes[withOf(act)!]);
+    const { actions } = game.content.enemies["velvet" as keyof typeof game.content.enemies]!.pattern, ways = actions.map((act) => strikes[withOf(act) as keyof typeof strikes]);
     expect(ways).toEqual(["proffers", "pushes", "hauled"]);
   });
 

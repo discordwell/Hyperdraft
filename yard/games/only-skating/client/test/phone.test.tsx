@@ -37,6 +37,7 @@ import { position } from "../lesson.ts";
 import { rowOf } from "./hand-boxes.ts";
 import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
 import { CONTROL, DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, HUB, KINDS, SET, kindGlyph, mechOf, pageObs, readHub } from "../shape.tsx";
+import { saidOn } from "../spot-sign.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, foesLaid, laidFoes, placeIn, presentedHand } from "../table.tsx";
 
@@ -346,6 +347,17 @@ describe("every page of a run on a phone", () => {
       expect(r.x, at).toBeGreaterThanOrEqual(l.hero.feet.x + (l.hero.height * DRAWN_SHARE) / 2);
       expect(r.w, at).toBeGreaterThanOrEqual(150);
       for (const foe of l.foes) expect(r.x + r.w, at).toBeLessThanOrEqual(foe.plate.x + PHONE.gap);
+    }
+  });
+
+  // Regression (2026-12-24): what Lord Alabaster says first lay on the second row of his floor's rule, which is said whole till a card is played.
+  it("says a foe's line under the place's rule while that is said whole, on every phone", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const k of ["a3-boss", "a3-deep", "a3-collection"]) {
+      const { html, store } = phoneMarkup(spotFight(k), [w, h], null), model = store.getSnapshot().model, box = phoneBox(w, h);
+      const l = phoneLayoutFor(model as never, box)!, says = /data-spoken="" style="([^"]*)"/.exec(html), at = `${k} at ${w}x${h}`;
+      expect(says, at).not.toBeNull();
+      const top = Number(/(?:^|;)top:([\d.]+)/.exec(says![1]!)![1]) + besideHer(l, box).y;
+      expect(top, at).toBeGreaterThanOrEqual(saidOn(mechOf(pageObs(model)!)!.line.spot.trick!, box, l).foot);
     }
   });
 

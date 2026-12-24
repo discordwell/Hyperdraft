@@ -104,7 +104,8 @@ function partChips(p: PartView): Chip[] {
 function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
   const own = moveChips(x, turn);
   // An antimemetic field's price of the next card stands beside its move (table.tsx `withTaken`).
-  return turn?.field?.next !== true || turn.field.by !== uidOf(x.uid) ? own : { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), { glyph: "discard", n: 1, times: 1 }] };
+  if (turn?.field?.by !== uidOf(x.uid)) return own;
+  return { unread: own?.unread ?? false, chips: [...(own?.chips ?? []), turn.field.next ? { glyph: "takes", n: 1, times: 1 } : { glyph: "takesNone", n: null, times: 1 }] };
 }
 
 function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] {
@@ -1186,14 +1187,14 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("dare", play(s, "Last to Leave"));
   });
 
-  // Hype and the big noise (2.9, 3.2, 8.2): Turn It Up's Hype, which the card itself reads, then Hype Man's big Loud on
+  // Hype and the turn's Loud (2.9, 3.2, 8.2): Turn It Up's Hype, which the card itself reads, then Hype Man's big Loud on
   // the speaker, in a deck that holds Air Horn, which reads the noise. The cage shows each count only in a deck with a
   // card that reads it (words.ts `hypeShown`, `noiseUsable`), and Hello, Everybody! is under the big line since T5 r9.
-  moment("Hype and the big noise", () => {
+  moment("Hype and the turn's Loud", () => {
     const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn"] }, ["Turn It Up", "Hype Man", "Air Horn"]);
     const t = play(play(s, "Turn It Up"), "Hype Man");
     const cage = cageIn(t);
-    if (cage?.hype === null || cage?.noise === null || (cage?.noise ?? 0) === 0) throw new Missed("Hype or the big noise is not shown");
+    if (cage?.hype === null || cage?.noise === null || (cage?.noise ?? 0) === 0) throw new Missed("Hype or the turn's Loud is not shown");
     push("hype-noise", t);
   });
 

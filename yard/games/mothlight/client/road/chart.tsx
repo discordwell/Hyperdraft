@@ -8,6 +8,7 @@ import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts"
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import { hashId, svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { ownStage } from "../../../../packages/shell/src/cinema/available.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { stopPage, thingPage } from "../wiki.tsx";
 import { game } from "../../content/index.ts";
@@ -138,10 +139,11 @@ export function useSweep(onLit: (() => void) | undefined, moving: boolean): void
   }, [lit]);
 }
 
-/** What waits at the stops in reach is painted while the player looks at the chart, and the page the next fight may end the run on. */
+/** On a screen without the sea's own stage, what waits at the stops in reach is painted while the player looks at the chart, and the page the next fight may end the run on. */
 export function usePaintedAhead(map: MapView, road: RoadView, act: number): void {
   const near = ["lost", ...map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return s.kind === LAST_STOP ? (act === 3 ? ["won"] : []) : ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined)].join();
   useEffect(() => {
+    if (ownStage()) return;
     const t = setTimeout(() => near.split(",").flatMap(id => [pictureOf(id, act), ...(id === "won" ? HER_LAYERS : id === "shop" ? traderLayers(act) : [])]).forEach(of => void paint(of)), 500);
     return () => clearTimeout(t);
   }, [near, act]);
@@ -177,8 +179,8 @@ export function Chart(props: ChartProps): ReactNode {
       <style>{roadStyle}</style>
       <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined} onMouseMove={e => setOver(was => pointedAt(e, was))} onMouseLeave={() => setOver(null)}>
         <Painted of={picture} />
-        <Names act={act} k={k} />
         <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x}px ${pip.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
+        <Names act={act} k={k} />
         {road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={wide} height={HIGH} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter(s => s.row === 0).map(s => {

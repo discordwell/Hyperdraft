@@ -1,8 +1,9 @@
 // The title once the game has come (TitlePage.tsx draws it): its facts from the save, and the night behind it, Augie on
-// Lantern Row in 3D (stage/title.tsx), or the same picture flat in a browser with no 3D. The new run's choices stand on the
-// same page: the name and the picture stay, what he leaves slides out at the left and what he came to slides in there.
+// Lantern Row in 3D (stage/title.tsx), or the same picture flat in a browser with no 3D. Those who may tell a run on Hard
+// stand on the same page: the name and the picture stay, what he leaves slides out at the left and what he came to slides
+// in there.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { TuningName } from "@yard/core";
 import { unavailable } from "../../../shell/src/cinema/available.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -14,13 +15,17 @@ import type { Store } from "../shared/app/store.ts";
 import { openWiki } from "../shared/wiki/store.ts";
 import { hasBody } from "../stage/made.ts";
 import { useAnim } from "./parts.tsx";
-import type { Press, TitleRun } from "./TitlePage.tsx";
+import type { Press } from "./TitlePage.tsx";
 import TITLE_FLAT from "./title-flat.webp";
 import { TitleBackdrop, TitleMenu, TitleStill, frontChoice, usePhoneTitleSize } from "./TitlePage.tsx";
-import { NewRunMenu } from "./NewRun.tsx";
+import { Tellers, tellersOf } from "./Tellers.tsx";
+import { hardDoes } from "./hard-does.ts";
+import type { TitleRun } from "./starts.ts";
+import { firstTime, givesUpOf } from "./starts.ts";
+import { slotEnvelope } from "../shared/session/save.ts";
 import { useForm } from "../shared/layout/phone.ts";
 import { paced } from "../shared/app/pace.ts";
-import { lessonsOwed, startLessons } from "./teach/course.ts";
+import { startLessons } from "./teach/course.ts";
 import { variantShown } from "./variant.ts";
 
 /** Who stands in the doorway behind Augie: who ended the last run, by the paintings he wears; nobody after a won one, or for someone who has no body. */
@@ -44,7 +49,7 @@ function Street(props: { readonly still: boolean }) {
   );
 }
 
-/** The night behind the title and the new run: one picture, which goes on from one to the other. */
+/** The night behind the title and the page after it: one picture, which goes on from one to the other. */
 export function Night(props: { readonly still: boolean }) {
   return unavailable() ? <TitleStill sharp={TITLE_FLAT} /> : <Street still={props.still} />;
 }
@@ -79,11 +84,14 @@ export function pressTitle(store: Store, what: Press): void {
     case "continue":
       store.continueRun();
       break;
-    case "new-run":
-      if (lessonsOwed(store.getSnapshot())) startLessons(store, "newRun");
-      else store.openNewRun();
+    case "regular":
+      store.startRun("regular");
       break;
-    case "guided":
+    case "hard":
+      if (tellersOf(store).length > 0) store.openTellers();
+      else store.startRun("hard");
+      break;
+    case "tutorial":
       startLessons(store, "title");
       break;
     case "wiki":
@@ -98,14 +106,15 @@ export function pressTitle(store: Store, what: Press): void {
 /** How long the choices he leaves take to be gone (`front-goes`, run/style.ts). */
 const GOES_MS = 100;
 
-/** The title and the new run's choices: `was`, the choices on their way out. */
+/** The title, and those who may tell a run: `was`, the choices on their way out. */
 export function Front() {
   const store = useStore();
-  const { save, past, screen } = useSnap();
+  const snap = useSnap();
+  const { save, past, screen, coming } = snap;
   const still = !useAnim();
   const phone = useForm() === "phone";
-  const page = screen === "newRun" ? "newRun" : "title";
-  const [at, setAt] = useState<{ readonly page: "newRun" | "title"; readonly was: "newRun" | "title" | null }>({ page, was: null });
+  const page = screen === "tellers" ? "tellers" : "title";
+  const [at, setAt] = useState<{ readonly page: "tellers" | "title"; readonly was: "tellers" | "title" | null }>({ page, was: null });
   // Read as it is drawn, so no frame shows the new choices alone before the old ones begin to go.
   if (at.page !== page) setAt({ page, was: at.page });
   useEffect(() => {
@@ -119,10 +128,14 @@ export function Front() {
   const state = save.kind === "ok" ? save.envelope.state : null;
   const run: TitleRun | null = state === null ? null : { act: state.run.act, day: state.run.day, hp: state.run.hp, maxHp: state.run.maxHp, hard: state.run.difficulty === "hard", over: state.screen.screen === "over" ? state.screen.result : null };
   const note = save.kind === "stale" ? { rows: 1, node: <div className="serif small">This save was made by a different version of the game.</div> } : save.kind === "otherVariant" ? { rows: 2, node: <OtherVariant saved={save.saved} /> } : null;
-  const size = usePhoneTitleSize({ run, past, note });
-  const menu = (p: "newRun" | "title") => (p === "newRun" ? <NewRunMenu /> : <TitleMenu run={run} past={past} press={(what) => pressTitle(store, what)} note={note} />);
+  const slot = slotEnvelope(save), open = slot !== null && slot.state.screen.screen !== "over" ? slot.state.run : null;
+  const givesUp = open !== null ? givesUpOf(open, store.givesUp()) : save.kind === "stale" ? givesUpOf(null, null) : null;
+  const hard = useMemo(() => hardDoes(store.pageGame.content), [store]);
+  const facts = { run, past, fresh: firstTime(snap), givesUp, records: store.recordNotice, hard, press: (what: Press) => pressTitle(store, what), pressed: coming, note };
+  const size = usePhoneTitleSize(facts);
+  const menu = (p: "tellers" | "title") => (p === "tellers" ? <Tellers /> : <TitleMenu {...facts} />);
   return (
-    <TitleBackdrop region={page === "title" ? "title" : "new-run"} still={still} behind={<Night still={still} />} size={page === "title" ? size : undefined}>
+    <TitleBackdrop region={page} still={still} behind={<Night still={still} />} size={page === "title" ? size : undefined}>
       {phone ? menu(page) : (
         <>
           {at.was !== null && (

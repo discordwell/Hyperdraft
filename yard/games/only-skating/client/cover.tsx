@@ -18,7 +18,7 @@ import { ART, PLATE, TITLE_STILL } from "./shape.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
 import { CoverPicture } from "./skin/site.tsx";
 import type { RidesOut } from "./title.tsx";
-import { Boards, TitleWords, played } from "./title.tsx";
+import { Boards, TitleWords } from "./title.tsx";
 import { rides } from "./touches.ts";
 import { RODE_OUT } from "./turns.ts";
 
@@ -90,7 +90,7 @@ type ViewClock = ReturnType<typeof useStore>["clock"];
 export function Cover(props: ViewProps<Shape>) {
   usePaceVars();
   const store = useStore();
-  storyFrom(store, !played(store));
+  storyFrom(store, !store.played);
   const { shell } = useSnap();
   const { w, h } = props.box.size;
   const form = props.box.form ?? "desk";

@@ -13,8 +13,8 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BLOCK_TIP, Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { DebtCount, GodMark, blessingsByGod, useBarStands } from "./bar.tsx";
-import { Deed, Shield, WOULD_LINE } from "./cost.tsx";
+import { Blessings, DebtCount, blessingsByGod, useBarStands } from "./bar.tsx";
+import { Shield, WOULD_LINE } from "./cost.tsx";
 import type { Left } from "./costs.ts";
 import { BehindItem } from "./grid.tsx";
 import { KerbRow, Owns, PartsRow, kerbSizes } from "./kerb-bar.tsx";
@@ -37,8 +37,8 @@ import type { Numbers } from "./would.ts";
  * at its right end.
  */
 const HERS = {
-  desk: { x: 28, feet: 140, hp: 80, gap: 14, to: 286, field: 56, shield: { x: 303, h: 52 }, marks: { x: 30, y: 150 }, nuts: { x: 367, feet: 49, px: 30, n: 23, gap: 7 }, end: { right: 28, y: 3, h: 42, gap: 7, part: 42 }, taken: 480 },
-  phone: { x: 10, feet: 69, hp: 43, gap: 8, to: 138, field: 28, shield: { x: 139, h: 26 }, marks: { x: 6, y: 1 }, nuts: { x: 156, feet: 28, px: 22, n: 16, gap: 3 }, end: { right: 10, y: 0, h: 30, gap: 0, part: 24 }, taken: 250 },
+  desk: { x: 28, feet: 140, hp: 80, gap: 14, to: 286, field: 56, shield: { x: 303, h: 52 }, marks: { x: 30, y: 150 }, nuts: { x: 367, feet: 49, px: 30, n: 23 }, end: { right: 28, y: 3, h: 42, gap: 7, part: 42 }, taken: 480 },
+  phone: { x: 10, feet: 69, hp: 43, gap: 8, to: 138, field: 28, shield: { x: 139, h: 26 }, marks: { x: 6, y: 1 }, nuts: { x: 156, feet: 28, px: 22, n: 16 }, end: { right: 10, y: 0, h: 30, gap: 0, part: 24 }, taken: 250 },
 } as const;
 /** What each of the signs at the iron's right end takes of its room there, before her parts. */
 const SAID_W = { god: 50, debt: 62, crowd: 190, board: 130 } as const;
@@ -74,18 +74,12 @@ function HerPlate(props: { readonly plate: PlateModel; readonly marks: readonly 
 }
 
 /** What the gods have of hers and gave her, on the iron: a deed in their violet for what she owes, and one for each god whose blessing she has. */
-function Gods(props: { readonly gods: SkateObs["gods"]; readonly phone: boolean; readonly k: number }) {
-  const { gods, phone, k } = props, by = blessingsByGod(gods), owes = gods.owed.length > 0;
+function Gods(props: { readonly gods: SkateObs["gods"]; readonly phone: boolean }) {
+  const { gods, phone } = props, owes = gods.owed.length > 0;
   // What a card does to a debt finds it by her name, as a mark on her.
   const on = { "data-status-of": FIG.hero, "data-status": "debt" };
   if (phone) return <>{owes && <span {...on}><PhoneDebts gods={gods} /></span>}<PhoneBlessings gods={gods} /></>;
-  const free = gods.places.filter((p) => p.blessing === null && !p.dark).length;
-  return (
-    <>
-      {owes && <Deed gods h={MARK_H.desk} attrs={on}><DebtCount gods={gods} px={24 * k} /></Deed>}
-      {by.length > 0 && <span data-region="blessings" data-n={by.reduce((n, x) => n + x.held.length, 0)} data-room={free} style={{ display: "flex", gap: u(HERS.desk.end.gap) }}>{by.map((x) => <Deed key={x.god} gods h={MARK_H.desk}><GodMark god={x.god} held={x.held} gods={gods} room={free} size={24 * k} /></Deed>)}</span>}
-    </>
-  );
+  return <>{owes && <span {...on} style={{ display: "inline-flex" }}><DebtCount gods={gods} h={MARK_H.desk} /></span>}<Blessings gods={gods} h={MARK_H.desk} /></>;
 }
 
 /** The kerb of a fight: all that stands on it but her line and the foes. */
@@ -98,12 +92,12 @@ export function FightKerb(props: ViewProps<Shape> & { readonly o: SkateObs; read
     <div data-region="kerb" style={{ position: "absolute", left: 0, top: l.kerb.y, width: props.box.size.w, height: l.kerb.iron + l.kerb.stone }}>
       <KerbStone iron={l.kerb.iron} stone={l.kerb.stone} fight={{ joints: l.kerb.joints, u: k }} />
       <div data-goes="all-out" style={{ position: "absolute", right: u(at.end.right), top: u(at.end.y), height: u(at.end.h), display: "flex", alignItems: "center", gap: u(at.end.gap) }}>
-        <Gods gods={o.gods} phone={phone} k={k} />
+        <Gods gods={o.gods} phone={phone} />
         {props.signs}
         <PartsRow o={o} pops={m.pops ?? []} px={at.end.part * k} wide={Math.max(60, props.box.size.w - (at.taken + says) * k)} />
       </div>
-      <KerbRow o={o} style={{ left: u(at.nuts.x), top: u(at.nuts.feet - at.nuts.px), height: u(at.nuts.px), gap: u(at.nuts.gap) }}>
-        <Owns {...props} o={o} s={{ ...kerbSizes(Infinity, phone), gap: 0, sign: at.nuts.px * k, n: at.nuts.n * k }} gods={false} />
+      <KerbRow o={o} style={{ left: u(at.nuts.x), top: u(at.nuts.feet - at.nuts.px), height: u(at.nuts.px), alignItems: "flex-end" }}>
+        <Owns {...props} o={o} s={{ ...kerbSizes(Infinity, phone), gap: 0, sign: at.nuts.px * k, n: at.nuts.n * k }} gods={false} stands />
         <BehindItem o={o} />
       </KerbRow>
       <HerPlate plate={plate} marks={marks} then={then?.hp} blockThen={then?.block} name={props.name} phone={phone} k={k} />

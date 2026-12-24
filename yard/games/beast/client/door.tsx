@@ -45,6 +45,19 @@ export function run(clock: { now(): number; loop(frame: () => boolean): void }, 
   };
 }
 
+/**
+ * `run` in ms at Normal, in step with the replay and the stage: a press that hurries those hurries this as much. Asked for
+ * so (2026-12-23): "a press shortens all of it".
+ */
+export function runInStep(store: { readonly clock: Parameters<typeof run>[0]; readonly replayer: { progress(): { readonly rate?: number } | null } }, pace: number, frame: (ms: number) => boolean): () => void {
+  let ms = 0, was = 0;
+  return run(store.clock, (now) => {
+    ms += ((now - was) * (store.replayer.progress()?.rate ?? 1)) / pace;
+    was = now;
+    return frame(ms);
+  });
+}
+
 /** Where the last cell shut is: `there`, in the open cage's place, `going` to its own, or null, none on its way. */
 export type Door = "there" | "going" | null;
 

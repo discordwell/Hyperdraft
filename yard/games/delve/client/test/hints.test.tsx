@@ -25,7 +25,7 @@ import { engine } from "../engine.tsx";
 import { HINTS, digWords, firstFightOf, hintNow, hintsAfter } from "../hints.tsx";
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, HintId, Model, Shape } from "../shape.tsx";
-import { HINT_IDS, KEY } from "../shape.tsx";
+import { KEY } from "../shape.tsx";
 import { GUIDE_CSS, tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
@@ -56,7 +56,7 @@ function pageOf(store: Store<Shape>, w = 1440, h = 900): string {
  */
 function guideOf(store: Store<Shape>): string | null {
   const snap = store.getSnapshot();
-  const seen: TutorialSeen<Shape> = { model: snap.model, obs: snap.obs, page: "fight", step: store.lastStep(), input: "mouse", again: false };
+  const seen: TutorialSeen<Shape> = { model: snap.model, obs: snap.obs, page: "fight", step: store.lastStep(), input: "mouse" };
   const step = tutorial[stepAt(tutorial, 0, seen)];
   return step === undefined || (step.when !== undefined && !step.when(seen)) ? null : step.id;
 }
@@ -97,8 +97,7 @@ describe("the hints' words", () => {
   // A fight at rest shows no block of five words (L74; the shell's gfx/facts.ts `wordsProblems`): the first drawing's
   // "Drag a card from your hand onto a block." failed the frames at 1024 by 768, 1280 by 720 and 1440 by 900.
   it("are each one short plain sentence, under the fight's block of five words, and the dig names the card that digs", () => {
-    for (const id of HINT_IDS) {
-      const w = HINTS[id].words;
+    for (const [id, { words: w }] of Object.entries(HINTS)) {
       expect(w, id).toMatch(/^[A-Z][^.!?]*\.$/);
       expect(w.split(/\s+/).filter((t) => /\p{L}/u.test(t)).length, id).toBeLessThan(5);
     }
@@ -117,7 +116,13 @@ describe("when a hint shows", () => {
     const lay = o.legal.find((l) => l.action.t === "lay")!;
     const r = engine.step(s, lay.key);
     if (!r.ok) throw new Error(r.reason);
-    expect(hintNow(modelOf(r.state, ["lay"]))?.id).toBe("work");
+    // Regression (a stranger, 2026-12-23): it told him to press Work after one card. Nothing is said till two lie, or no other fits.
+    expect(hintNow(modelOf(r.state, ["lay"]))).toBeNull();
+    const both = engine.step(r.state, engine.observe(r.state).legal.find((l) => l.action.t === "lay")!.key);
+    if (!both.ok) throw new Error(both.reason);
+    expect(hintNow(modelOf(both.state, ["lay"]))?.id).toBe("work");
+    const one = { ...modelOf(r.state, ["lay"]) }, full = { ...one.obs!, legal: one.obs!.legal.filter((l) => l.action.t !== "lay") };
+    expect(hintNow({ ...one, obs: full, shown: full })?.id).toBe("work");
     // Both done: the dig, while a card in the hand digs the face laid alone; it names that card.
     const course = o.turn!.course;
     expect(course.reach.length).toBeGreaterThan(0);
@@ -190,7 +195,10 @@ describe("a hint goes once its action is done", () => {
       expect(store.press(key)).toBeNull();
       store.settleNow();
     };
-    press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    const lay = () => press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key);
+    lay();
+    expect(guideOf(store)).toBeNull();
+    lay();
     expect(guideOf(store)).toBe("work");
     press(KEY.work);
     const m = store.getSnapshot().model as unknown as Model;

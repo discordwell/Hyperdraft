@@ -115,7 +115,7 @@ export const lookHead = (wide: number): string => `[data-region="${SORT.region}"
 export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
   const { model: m, isMap } = props, store = useStore(), o = pageObs(m);
   if (o === null || store.lesson() !== null) return null;
-  const phone = props.box.form === "phone", s = cornerSizes(props.box.size.w, phone), n = o.run.deck.length, place = placeNow(o);
+  const phone = props.box.form === "phone", s = cornerSizes(props.box.size.w, phone), n = o.run.deck.length;
   // The keys are told to a mouse too (sheet.ts keeps the shell's keycap off these two).
   const key = (of: keyof typeof CORNER_KEY): string => (phone ? "" : ` Click it or press ${CORNER_KEY[of]}.`);
   return (
@@ -125,7 +125,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>
       </DeckButton>
-      <MapButton opens={DRAWER.map} here={isMap && m.shell.drawer === null} tip={{ title: `Act ${o.run.act}${place === null ? "" : `: ${place}`}`, line: isMap ? "You're on its map." : `The map: every stop of the act and the roads between them.${key("map")}` }} style={bare(phone)}>
+      <MapButton opens={DRAWER.map} here={isMap && m.shell.drawer === null} tip={{ title: `Map of Act ${o.run.act}${placeNow(o) === null ? "" : `, ${placeNow(o)}`}`, line: isMap ? "You're on it." : `Every stop of the act and the roads between them.${key("map")}` }} style={bare(phone)}>
         <FoldedMap w={s.sign * SIGNS.map} h={s.sign * SIGNS.paper} />
       </MapButton>
       <WikiButton page={wikiPage(o)} s={s} />

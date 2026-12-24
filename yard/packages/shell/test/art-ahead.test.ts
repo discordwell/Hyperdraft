@@ -6,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetching } from "../src/art/ahead.ts";
 import { AGAIN_MS } from "../src/art/again.ts";
 import { Ahead, comesNext, plainOrder } from "../src/art/ahead.ts";
-import { LOOK_MS, QUIET_LOOKS, askFor, awaited, forgetComing, hasCome, hasLanded, quiet } from "../src/art/coming.ts";
+import { LOOK_MS, QUIET_LOOKS, TURN_MS, askFor, awaited, forgetComing, hasCome, hasLanded, inTurn, quiet } from "../src/art/coming.ts";
 import type { CardFace, GameClient, GameShape } from "../src/game.ts";
+import { loadFigures } from "../src/stage/actors.ts";
 
 /** A line to fetch over, by hand: what was asked for in order, what was let go, and each picture's landing. */
 function line() {
@@ -197,6 +198,61 @@ describe("what the page waits for", () => {
     expect(calm).toBe(false);
     await looks(1);
     expect(calm).toBe(true);
+  });
+});
+
+describe("the figures the next pages may stand", () => {
+  // Regression (Last Train, a film on a line of 80 KB a second, 2026-12-23): every pose of an act's foes was asked for at
+  // once as a run began, all of them waited for by the page as this saw it, and nothing here was fetched for 27 seconds: the
+  // first stop opened without its painting.
+  it("are readied each as its picture comes, and are neither asked for nor waited for before that", () => {
+    const asked: string[] = [];
+    vi.stubGlobal(
+      "Image",
+      class {
+        set src(url: string) {
+          asked.push(url);
+        }
+      },
+    );
+    loadFigures({ art: { picture: () => null, figure: (a, p) => `${a}.${p}.webp`, standIn: () => () => "" }, stage: { poses: () => ["idle", "hit"] } }, ["eel", "ram"]);
+    expect([asked, awaited()]).toEqual([[], []]);
+    hasLanded("ram.idle.webp");
+    expect(asked).toEqual(["ram.idle.webp"]);
+  });
+});
+
+// Regression (a film at 80 KB a second, 2026-12-23): 600 KB of the land behind a train, asked for as the page came, shared the
+// line with the painting of the stop just gone to, and that page opened without it.
+describe("a picture the page stands without", () => {
+  beforeEach(() => vi.stubGlobal("Image", class {}));
+
+  it("is fetched for itself only once it is here, and the page never waits for it", () => {
+    const then = vi.fn();
+    inTurn("land", then);
+    expect(then).not.toHaveBeenCalled();
+    expect(awaited()).toEqual([]);
+    hasLanded("land");
+    expect(then).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(TURN_MS);
+    expect(then).toHaveBeenCalledTimes(1);
+    inTurn("land", then);
+    expect(then).toHaveBeenCalledTimes(2);
+  });
+
+  it("is fetched out of its turn only once nothing has landed for long, and not at all once it is given up", () => {
+    const [then, not] = [vi.fn(), vi.fn()];
+    inTurn("land", then);
+    inTurn("land", not)();
+    vi.advanceTimersByTime(TURN_MS - 1);
+    hasLanded("cab");
+    vi.advanceTimersByTime(TURN_MS - 1);
+    expect(then).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(then).toHaveBeenCalledTimes(1);
+    hasLanded("land");
+    expect(then).toHaveBeenCalledTimes(1);
+    expect(not).not.toHaveBeenCalled();
   });
 });
 

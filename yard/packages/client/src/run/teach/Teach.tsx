@@ -1,4 +1,4 @@
-// The lesson's words on the fight's own screen: what to do, then what came of it, and Skip at every moment. The fight
+// The tutorial's words on the fight's own screen: what to do, then what came of it, and LEAVE at every moment. The fight
 // under them is a real one (course.ts); once its turn is played it takes no more presses. The arrow shows a hand that
 // does not know yet how a card is played or spent.
 
@@ -12,7 +12,8 @@ import { Sym } from "../../shared/ui/Sym.tsx";
 import type { EncounterModel } from "../../encounter/model.ts";
 import { guideMarks } from "../../encounter/guide.ts";
 import { handPlaces } from "../../encounter/hand-places.ts";
-import { again, endsInNewRun, finish, leave, lessonNow, next } from "./course.ts";
+import { again, finish, lessonNow, next, onwardOf } from "./course.ts";
+import { LeaveTutorial } from "./Leave.tsx";
 
 export { TEACH_CSS } from "./style.ts";
 
@@ -90,7 +91,7 @@ function Rests() {
 }
 const PRESSES = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu"] as const;
 
-/** The words of the lesson over the encounter, and nothing in a run. */
+/** The words of the tutorial over the encounter, and nothing in a run. */
 export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const store = useStore();
   const snap = useSnap();
@@ -125,7 +126,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const from = cardUid === null ? null : handPlaces(store).of(m).get(cardUid as CardUid);
   const ti = marks?.target == null ? -1 : m.pv.enemies.findIndex((e) => e.uid === marks.target);
   const to = marks === null ? null : ti >= 0 ? m.layout.enemyPlates[ti] : marks.spend.length > 0 ? m.layout.clip : marks.card !== null ? m.playPoint : null;
-  // After the last position the ways out are the run and the title.
+  // After the last position the way out is the one button.
   const end = over && said.at + 1 === said.of;
   const text = right === null ? lesson.asks : right ? lesson.answer : lesson.wrong;
   return (
@@ -134,12 +135,10 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
       <div data-region="guide" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, maxHeight: r.h, zIndex: "var(--z-preview)" }}>
         <aside className="teach-note paper" role="note" aria-live="polite" data-lesson={said.at + 1} data-right={right === null ? undefined : String(right)}>
           <div className="teach-kicker">
-            {said.at + 1} OF {said.of}
-            {!end && (
-              <button type="button" className="teach-skip" data-control="lesson-skip" onClick={() => leave(store)}>
-                SKIP
-              </button>
-            )}
+            <span>
+              TUTORIAL <span className="teach-at">{said.at + 1} OF {said.of}</span>
+            </span>
+            {!end && <LeaveTutorial />}
           </div>
           {!playing && (
             <p>
@@ -154,9 +153,9 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
                 </button>
               )}
               <button type="button" className={right ? "spot-fill" : undefined} data-control="lesson-next" onClick={() => next(store)}>
-                {!end ? "NEXT" : endsInNewRun(store) ? "NEW RUN" : "BACK TO THE RUN"}
+                {!end ? "NEXT" : onwardOf(store) === "run" ? "BACK TO THE RUN" : "TITLE"}
               </button>
-              {end && (
+              {end && onwardOf(store) === "run" && (
                 <button type="button" data-control="lesson-title" onClick={() => finish(store, "title")}>
                   TITLE
                 </button>

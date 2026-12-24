@@ -39,7 +39,7 @@ const SEEN: Readonly<Record<DeckWork | "gold", { readonly art: string; readonly 
 };
 const CARD_TALL = 356;
 const COIN = { tip: (n: number) => ({ title: `${n} coin`, line: "A shop takes it." }) } as const;
-const TAKE = "Take it";
+const TAKE = { word: "Take it" } as const;
 
 /** What stands under the ledge, on a desk's page and at the least: the words, and the page's edge. */
 const UNDER = { word: 110, wordLeast: 46, edge: 12 } as const;

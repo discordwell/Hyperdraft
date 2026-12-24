@@ -1,7 +1,7 @@
 // Beast's pages between fights (grid.tsx, behind.ts, views.tsx), on the cage: the run on the Site's plan has a stop for
 // each way on and draws every kind by a glyph of the client's own; a Hard room walked past is marked and counted; each
 // stop's words are the game's (prize money, a trophy) and true to the core's numbers; a Rest room is one thing or the
-// other, chosen on the run page; his block between fights stands beside the plan with each cell's days; and every legal
+// other, chosen on the run page; his block between fights is the bar's count, whose words list each cell and its days; and every legal
 // action of the reward (a trophy's too, and the opening's three things), the shop and Ruth's page has a control. Each page's
 // model is built from the pack's own run, played by the quick player (walker.ts), as the contract types it (shape.tsx `BeastObs`).
 // Ported from round 1's (beast-v0.5, d6710594b) less the pen (T7 round 10, the pages unit, 2026-12-15).
@@ -21,27 +21,22 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { CLIMBS, WALK_PAST, behindCount, behindOf, behindTip, doorsNote, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
+import { CLIMBS, WALK_PAST, behindCount, behindHisDoors, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
 import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
-import { DRESS } from "../dress.tsx";
 import { firstLike, gestures } from "../gestures.tsx";
 import {
-  BLOCK_W,
-  KEY_ROW_CHARS,
   CHOOSING_LINE,
-  KEY_WORDS,
   PLAN_COLS,
   PLAN_ROWS,
   PlanAcross,
   SitePlan,
   TALLY_MOST,
-  blockFit,
+  cellRows,
   LOCKED_UP,
   cellTip,
   corridorWidths,
@@ -49,8 +44,6 @@ import {
   courseNow,
   eitherSays,
   faceAt,
-  keyKinds,
-  keyMarks,
   layerOf,
   mapGlyphs,
   planKey,
@@ -60,9 +53,7 @@ import {
   roomLine,
   roomState,
   sheetOf,
-  sidesOf,
   stopSays,
-  titleBlockOf,
   toldAt,
   unknownSays,
 } from "../grid.tsx";
@@ -76,8 +67,6 @@ import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
-  aheadNow,
-  HALF_PRICE,
   OPEN_TAKE_OUT,
   OWN_SHELF,
   RESTED_WORDS,
@@ -106,6 +95,7 @@ import {
   studyHeading,
   studyLabel,
   studyParts,
+  studyTip,
   studyPlaces,
   takeOutOffer,
   takeOutOfferTip,
@@ -119,7 +109,7 @@ const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll(
 const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
 
 /** The pack's observation as the client's contract types it, off a fight: no turn, nobody fallen, `block` as given. */
-const obsOf = (s: GameState, block: readonly BlockCell[] = []): BeastObs => ({ ...observe(gameForRun(game, s.run), s), turn: null, block, inCells: block.reduce((a, c) => a + c.heads, 0), wonLast: null, owed: [], fallen: [] });
+const obsOf = (s: GameState, block: readonly BlockCell[] = []): BeastObs => ({ ...observe(gameForRun(game, s.run), s), turn: null, block, inCells: block.reduce((a, c) => a + c.heads, 0), bosses: [], wonLast: null, owed: [], fallen: [] });
 const legalOf = (o: Observation): Legal<Shape>[] => o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action }));
 const modelOf = (o: BeastObs): Model => ({ obs: o, shown: o, view: null, legal: legalOf(o), aim: null, rest: null, scene: 0, shell: {} as ShellState });
 const keysOf = (xs: readonly (ActionKey | null)[]): string[] => xs.map((k) => k as string).sort();
@@ -160,7 +150,7 @@ function renderView(state: GameState, View: (p: never) => unknown, m: Model, w =
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(state) as unknown as Store<GameShape> }, createElement(View as never, { model: m, send: () => {}, box: boxAt(w, h) } as never)));
 }
 
-/** Drops the scenes the run plays now, so the plan's key and his block stand beside it. */
+/** Drops the scenes the run plays now. */
 const bare = (x: GameState): GameState => {
   const c = JSON.parse(JSON.stringify(x)) as GameState;
   if (c.run.map !== undefined) delete (c.run.map as { scenes?: unknown }).scenes;
@@ -225,18 +215,17 @@ const BLOCK: readonly BlockCell[] = [
   { heads: 3, kinds: ["beast_rats", "beast_rats", "beast_moth"], classes: ["euclid", "euclid", "safe"], days: 0, hundred: false },
 ];
 
-describe("the prize money in the bar", () => {
+describe("the prize money on the tape's counter", () => {
   // Regression (the G2 verifier, 2026-12-17; LN294): the run bar drew the money on its right, and the deck drawer, which
-  // opens on the page's right (the shell's Drawer), covered it at every size (deck-run, deck-raised). The fight bar drew
-  // it on its left, so fight-deck showed it.
-  it("stands among the bar's left items on every page between fights, where a drawer opened on the right never covers it", () => {
+  // opens on the page's right (the shell's Drawer), covered it at every size (deck-run, deck-raised).
+  it("stands at the picture's left on every page between fights, where a drawer opened on the right never covers it", () => {
     for (const p of ["board", "card", "fence", "study"] as const) {
       const html = renderPage(bare(PAGES.get(p)!));
       const bar = html.slice(html.indexOf('data-region="run-bar"'));
-      const gold = bar.indexOf(`data-value-of="${VALUE.prize}"`);
+      const gold = bar.indexOf(`data-value-of="${VALUE.prize}"`), counter = bar.slice(0, gold).lastIndexOf('aria-label="Prize money');
       expect(gold, p).toBeGreaterThan(0);
-      // The bar's left items stand before its first spacer (the shell's RunBar), its right items after it.
-      expect(gold, p).toBeLessThan(bar.indexOf('style="flex:1"'));
+      const { left, width } = /left:(?<left>\d+)px;[^"]*width:(?<width>\d+)px/.exec(bar.slice(counter))!.groups!;
+      expect(Number(left) + Number(width), p).toBeLessThan(200);
     }
   });
 });
@@ -297,14 +286,6 @@ describe("a room's tooltip", () => {
   });
 });
 
-describe("the plan's key", () => {
-  // Regression (the looker-screen, T7 r4, 2026-12-12): "Got out, waits ahead" ran 13 px past its row at every size.
-  it("names each mark in words short enough to stand on its row beside the mark", () => {
-    for (const w of Object.values(KEY_WORDS)) expect(w.length, w).toBeLessThanOrEqual(KEY_ROW_CHARS);
-    for (const k of keyKinds(page("board").run.map!)) expect(k.word.length, k.word).toBeLessThanOrEqual(KEY_ROW_CHARS);
-  });
-});
-
 describe("a course plotted on the plan (LN22, LN23)", () => {
   // A plan of two ways: 1a to 2a or 2b; 2a to 3a; 2b to 3b; 3a and 3b to 4a.
   const stops = ["1a", "2a", "2b", "3a", "3b", "4a"].map((id) => ({ id, kind: id === "3b" ? "unknown" : "fight", row: Number(id[0]) - 1 }));
@@ -347,12 +328,11 @@ describe("the run on the Site's plan", () => {
     // Every stop of the plan is on the layer's map, and the stops he stood on are the layer's passed, by row.
     expect(layer.map?.stops.map((x) => x.id)).toEqual(m.obs!.run.map!.stops.map((x) => x.id));
     expect(layer.passed.map((x) => x.id)).toEqual(m.obs!.run.map!.stops.filter((x) => x.been === "taken").map((x) => x.id));
-    // Regression (the looker-screen, T7 r6, 2026-12-12): an open room's tooltip said what it pays and not that a click
-    // goes there.
+    // What it gives and what it costs, two sentences at the most: no "Click to go there." (2026-12-23).
     const markup = renderPage(PAGES.get("board")!);
     const open = [...markup.matchAll(/<button[^>]*data-stop-been="next"[^>]*>/g)].map((x) => x[0]);
     expect(open.length).toBe(travels.length);
-    for (const b of open) expect(html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "")).toMatch(/Click to go there\.$/);
+    for (const b of open) expect(html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "")).not.toContain("Click to");
   });
 
   it("draws every kind of stop by a glyph of the client's own", () => {
@@ -372,7 +352,7 @@ describe("the run on the Site's plan", () => {
     const plan = planOf(o)!;
     for (const s of walked) {
       const drawn = plan.stops.find((x) => x.id === s.id)!;
-      expect(drawn.left?.says, s.id).toBe("Walked past. It waits at the Front Gate.");
+      expect(drawn.left?.says, s.id).toBe(`Walked past, so it ${CLIMBS}.`);
     }
     // Only the walked-past rooms whose flag the run holds; a room he stood in is never marked.
     for (const s of plan.stops.filter((x) => x.left !== undefined)) expect(s.been).toBe("passed");
@@ -451,9 +431,6 @@ describe("the run on the Site's plan", () => {
           const apart = a.box.x + a.box.w <= b.box.x || b.box.x + b.box.w <= a.box.x || a.box.y + a.box.h <= b.box.y || b.box.y + b.box.h <= a.box.y;
           expect(apart, `${a.id} and ${b.id} at ${w}x${h}`).toBe(true);
         }
-      // The title block in the corner stands clear of every room (it stood over row 2's corner room once row 0 was gone).
-      const tb = titleBlockOf(sheet);
-      for (const r of rooms) expect(r.box.x + r.box.w <= tb.x || r.box.y + r.box.h <= tb.y, `${r.id} clear of the title block at ${w}x${h}`).toBe(true);
       // Rows climb the sheet: a later row stands higher.
       const byRow = new Map(map.stops.map((s) => [s.id, s.row ?? 0] as const));
       for (const a of rooms) for (const b of rooms) if (byRow.get(a.id)! < byRow.get(b.id)!) expect(a.cy).toBeGreaterThan(b.cy);
@@ -580,48 +557,17 @@ describe("the run on the Site's plan", () => {
     }
   });
 
-  // The key gave the fight's cross two names, "Fight" and "Guard post" (the verifier, 2026-12-11): one line a mark.
-  it("names each mark on the plan once in the key, with one word, in the plan's own order, the stair last", () => {
-    const map = planOf(page("board"))!;
-    const key = keyKinds(map);
-    const glyphs = mapGlyphs();
-    expect(new Set(key.map((k) => k.word)).size).toBe(key.length);
-    expect(new Set(key.map((k) => glyphs[k.kind])).size).toBe(key.length);
-    for (const s of map.stops) expect(key.map((k) => glyphs[k.kind]), s.kind).toContain(glyphs[s.kind]);
-    expect(map.stops.some((s) => s.kind === "post")).toBe(true);
-    expect(key.map((k) => k.word)).not.toContain("Guard post");
-    expect(key[key.length - 1]!.kind).toBe(LAST_STOP);
-    expect(key[0]!.word).toBe("Fight");
-    // Regression (the looker-screen, T7 r7, 2026-12-12): "Unknown" stood seventh while its rooms were hidden, and third
-    // once one was stood on. Its line keeps one place, hidden or stood on.
-    const hidden = { ...map, stops: map.stops.map((s) => (s.kind === "odd" ? { ...s, kind: UNKNOWN_STOP } : s)) };
-    const stood = { ...map, stops: [...map.stops.filter((s) => s.kind !== "odd"), { ...map.stops.find((s) => s.kind === "odd" || s.kind === UNKNOWN_STOP)!, kind: "odd" }] };
-    const at = (m: typeof map) => keyKinds(m).findIndex((k) => k.word === "Unknown");
-    expect(at(hidden)).toBeGreaterThanOrEqual(0);
-    expect(at(hidden)).toBe(at(stood));
-  });
-
-  // Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed its ringed cross and nothing else, its pay in
-  // its tooltip alone; and the lookers: the key named neither the pink underline, the arrow nor the tally.
-  it("draws a trophy on every room ahead that pays one, and names in the key each mark the plan draws", () => {
+  // What a room pays is in its words and on no corner of it: a Hard room's is its title's.
+  it("says a trophy in the words of every room ahead that pays one, and chalks every room he has been by", () => {
     const board = PAGES.get("board")!;
-    const map = planOf(obsOf(board))!;
-    const paying = map.stops.filter((s) => s.been === undefined && s.kind === "hard");
+    const paying = planOf(obsOf(board))!.stops.filter((s) => s.been === undefined && s.kind === "hard");
     expect(paying.length).toBeGreaterThan(0);
     expect(paying.every((s) => s.pays?.relic === true)).toBe(true);
     const markup = renderPage(bare(board));
-    expect(markup.split('data-stop-pays="trophy"').length - 1).toBe(paying.length);
-    expect(keyMarks(map).pays).toBe(true);
-    expect(markup).toContain('data-key-mark="pays"');
-    expect(markup).toContain(">Pays a trophy<");
+    for (const s of paying) expect(markup).toMatch(new RegExp(`<[^>]*(data-stop="${s.id}"[^>]*data-tip="[^"]*pays a trophy|data-tip="[^"]*pays a trophy[^>]*data-stop="${s.id}")`));
     const walked = planOf(obsOf(PAGES.get("walkedHard")!))!;
-    expect(keyMarks(walked)).toMatchObject({ passed: true, cleared: true });
     const drawn = renderPage(bare(PAGES.get("walkedHard")!));
-    expect(drawn).toContain('data-key-mark="passed"');
-    expect(drawn).toContain('data-key-mark="cleared"');
-    expect(keyMarks(walked).left).toBe(walked.stops.some((s) => s.left !== undefined));
-    // Regression (the verifier, T7 r10, 2026-12-15): with no bar under a room walked past, while the key still named
-    // the bar, every test passed. His bar under every room walked past, his tally on every room cleared (here between
+    // Regression (the verifier, T7 r10, 2026-12-15): with no bar under a room walked past every test passed. His bar under every room walked past, his tally on every room cleared (here between
     // fights, the room he stands in too).
     for (const s of walked.stops) {
       const mark = drawn.match(new RegExp(`data-chalk="(\\w+)" data-chalk-of="${s.id}"`))?.[1] ?? null;
@@ -630,13 +576,8 @@ describe("the run on the Site's plan", () => {
     expect(walked.stops.some((s) => s.been === "passed")).toBe(true);
   });
 
-  // Regression (T7 r10 p1, looker-screen 8, 2026-12-15): the way taken, his solid chalk, had no line in the key and read
-  // as the key's "Walked past" bar; and his face on a room in column A covered its row's number in the map drawer.
-  it("keys the way taken apart from a room walked past, and pins his face clear of the row numbers", () => {
-    const drawn = renderPage(bare(PAGES.get("walkedHard")!));
-    expect(drawn).toContain('data-key-mark="taken"');
-    expect(drawn).toContain(`>${KEY_WORDS.taken}<`);
-    expect(drawn).toContain('data-key-mark="route"');
+  // Regression (T7 r10 p1, looker-screen 8, 2026-12-15): his face on a room in column A covered its row's number in the map drawer.
+  it("pins his face clear of the row numbers", () => {
     const grid = { x: 30, y: 24, w: 300, h: 600 };
     const colA = { x: 34, y: 100, w: 40, h: 20 };
     expect(faceAt(colA, grid, 26).x).toBeGreaterThanOrEqual(grid.x);
@@ -773,21 +714,16 @@ describe("a way on that walks past a Hard room", () => {
     expect(tipOf("b")).not.toContain("walks past");
   });
 
-  // The Hard tuning (2026-12-22): only hovers said what walking past a Hard room does, and no page before the last fight
-  // named what a run had walked past.
-  it("says it at the Hard room's own door, and beside the plan with who is behind the Doorman's doors already", () => {
+  // Until 2026-12-23 a sentence stood beside the plan for it (the owner: "an icon with numbers is all you need").
+  it("says it at the Hard room's own door and at the count in the bar, with who is behind the Doorman's doors already, and in no sentence on the page", () => {
     const o = page("board");
     const stop = (id: string, kind: string, row: number, col: number) => ({ id, kind, row, col });
     const map = { ...o.run.map!, at: "a", stops: [stop("a", "fight", 0, 1), stop("b", "fight", 1, 0), stop("h", "hard", 1, 2), stop("d", "fight", 2, 1)], paths: [["a", "b"], ["a", "h"], ["b", "d"], ["h", "d"]] } as unknown as MapFacts;
-    const at = (flags: readonly string[]): BeastObs => ({ ...o, run: { ...o.run, map, flags } }) as never;
     const flags = Object.values(game.content.map!.passed!).slice(0, 2) as string[];
-    const hard = `Walk past the Hard fight, and it ${CLIMBS}.`;
-    expect(doorsNote(game, at([]), ["b"])).toBeNull();
-    expect(doorsNote(game, at([]), ["b", "h"])).toBe(hard);
-    expect(doorsNote(game, at(flags), ["d"])).toBe("Behind the Doorman's doors, mostly frightened already: SCP-096 and SCP-173.");
-    expect(doorsNote(game, at(flags), ["b", "h"])).toBe(`${hard} Behind his doors, mostly frightened already: SCP-096 and SCP-173.`);
-    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { note: hard, map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
-    expect(html2text(markup)).toContain(hard);
+    const names = behindHisDoors(game, { ...o, run: { ...o.run, map, flags } } as never);
+    expect(behindTip(2, true, names).line).toBe("What was in them got out, and waits for you with the Doorman, mostly frightened already: SCP-096 and SCP-173.");
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { map, open: { b: "travel:b" as ActionKey, h: "travel:h" as ActionKey }, w: 1200, h: 800, act: 1, game })));
+    expect(html2text(markup.replace(/<[^>]*>/g, " "))).not.toContain(CLIMBS);
     expect(html2text(/data-tip-line="([^"]*)"/.exec(/<button[^>]*data-stop="h"[^>]*>/.exec(markup)![0])![1]!)).toContain(WALK_PAST);
   });
 });
@@ -866,6 +802,18 @@ describe("the storeroom and the machine", () => {
     const shutters = (taken: number | null): readonly string[] => [...renderToStaticMarkup(createElement(Lockers, { sign: "LOW SECURITY", w: 1000, h: 500, taken, children: [1, 2, 3].map((k) => createElement("i", { key: k })) })).matchAll(/data-shutter="([a-z]+)"/g)].map((m) => m[1]!);
     expect(shutters(null)).toEqual(["up", "up", "up"]);
     expect(shutters(1)).toEqual(["down", "up", "down"]);
+  });
+
+  // Regression (a player on Hard, 2026-12-23): "Shop and rest: one press buys or improves at once. I thought I was only looking."
+  it("stands every tray, every card on Ruth's page and the bunk in what a first press takes up (the shell's `useTaken`)", () => {
+    for (const [page, acts] of [["fence", ["buyCard", "buyRelic"]], ["study", ["upgrade"]], ["choice", ["offDuty"]]] as const) {
+      const markup = renderPage(PAGES.get(page)!), keys = obsOf(PAGES.get(page)!).legal.filter((l) => (acts as readonly string[]).includes(l.action.t) && !(l.action.t === "offDuty" && l.action.what !== "rest")).map((l) => l.key as string);
+      const drawn = keys.filter((k) => markup.includes(`data-action-key="${k}"`));
+      expect(drawn.length, page).toBeGreaterThan(0);
+      // No other control stands between the place and the button in it.
+      for (const k of drawn) expect(markup.slice(0, markup.indexOf(`data-action-key="${k}"`)).split("data-takes-up=").at(-1)!.split("<button").length - 1, `${page}: ${k}`).toBe(1);
+      expect(markup, `${page}: nothing is taken up as it opens`).not.toContain("data-taken-up");
+    }
   });
 
   it("draws the Shop as the machine, with nobody at it and no line said in any act", () => {
@@ -950,12 +898,19 @@ describe("Ruth's page, which makes more than one card better", () => {
     const choice = PAGES.get("choice")!;
     const b = /<button[^>]*data-control="choose-study"[^>]*>[\s\S]*?<\/button>/.exec(renderPage(choice))?.[0] ?? "";
     expect(html2text(b)).toContain(`>${studyLabel(all)}<`);
+    // As asked, 2026-12-23: a mark and its number stand on the page, and the sentence is behind the pointer.
+    expect(b).toContain(`data-betters="${all}"`);
+    expect(b.replace(/<[^>]*>/g, " ")).not.toContain(w.tip.line);
+    expect(b).toContain(w.tip.line);
 
     const state = PAGES.get("study")!;
     const first = renderPage(state);
-    expect(first).toContain(`>${studyHeading(all, all)}<`);
-    expect(studyHeading(all, all)).toBe(`Make ${cardsWord(all)} better`);
-    // One card made better: the page stays, headed by what is left, and its finish says it gives up the rest.
+    // As asked, 2026-12-23: what is picked, how far he is beside it as it goes, and the sentence behind the pointer.
+    const head = (markup: string): string => html2text(/<h2[^>]*data-heading[\s\S]*?<\/h2>/.exec(markup)?.[0] ?? "");
+    expect(head(first)).toContain(`>Make ${all} better<`);
+    expect(head(first)).toContain(`data-tip-line="${studyTip(all).line}"`);
+    expect(head(first)).not.toContain("data-gone");
+    // One card made better: the page stays, and its finish says it gives up the rest.
     const parts = studyParts(modelOf(obsOf(state)));
     const up = parts.cards.find((c) => c.k !== null)!;
     const g = gameForRun(game, state.run);
@@ -967,8 +922,8 @@ describe("Ruth's page, which makes more than one card better", () => {
     const left = o.screen.view === "study" ? o.screen.left : -1;
     expect(left).toBe(all - 1);
     const markup = renderPage(after);
-    expect(markup).toContain(`>${studyHeading(left, all)}<`);
-    expect(markup).not.toContain(`>${studyHeading(all, all)}<`);
+    expect(head(markup)).toContain(`>Make ${all} better<`);
+    expect(head(markup)).toContain(`>1 of ${all}<`);
     const finish = finishWords(left, all)!;
     const fb = /<button[^>]*data-action-key="[^"]*finishStudy[^"]*"[^>]*>[\s\S]*?<\/button>/.exec(markup)?.[0] ?? "";
     expect(fb).toContain(`>${finish.label}<`);
@@ -981,16 +936,14 @@ describe("Ruth's page, which makes more than one card better", () => {
 });
 
 describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
-  it("stands beside the plan on the run page, each cell's heads and days drawn as the facts give them", () => {
+  it("is counted in the bar on the run page, its words listing each cell and its days", () => {
     const state = bare(PAGES.get("cells")!);
     const markup = renderPage(state);
     const o = client.engine.observe(state) as BeastObs;
     expect(o.block.length).toBeGreaterThanOrEqual(3);
-    expect(markup).toContain('data-region="block"');
-    for (const [i, c] of o.block.entries()) {
-      expect(markup, `cell ${i}`).toContain(`data-value-of="${VALUE.cellHeads(i)}"`);
-      expect(new RegExp(`data-value-of="${VALUE.cellDays(i)}"[^>]*>${c.days}<`).test(markup), `cell ${i}'s days`).toBe(true);
-    }
+    // One thing says it: the bar's count, and no card beside the plan; its words list every cell with its days.
+    expect(markup).not.toContain('data-region="block"');
+    expect(cellRows(o.block).map((x) => x.line)).toEqual(o.block.map((c) => `${c.days} ${c.days === 1 ? "day" : "days"}`));
     // The run line's "cells N", with what it is behind its hover, read against the facts' `cells` on the run page.
     expect(markup).toContain(`aria-label="Cells: ${o.block.length}"`);
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.cells}"[^>]*>(<[^>]*>)*${o.block.length}<`));
@@ -1013,30 +966,16 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
     expect(TALLY_MOST).toBeGreaterThanOrEqual(5);
   });
 
-  it("is drawn only between fights: never on the map opened in a fight, never on a page with nothing shut", () => {
-    const m = { ...modelOf(page("board")), obs: { ...page("board"), block: BLOCK }, shown: { ...page("board"), block: BLOCK } };
-    const MapDrawer = client.views.drawers["map"]!;
-    expect(renderView(PAGES.get("board")!, MapDrawer as never, m)).not.toContain('data-region="block"');
-    // His first rows: no door shut yet, so no card and no count.
+  it("is counted nowhere before the first door shuts", () => {
+    // His first rows: no door shut yet, so no count.
     const first = renderPage(bare(newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE })));
-    expect(first).not.toContain('data-region="block"');
     expect(first).not.toContain('aria-label="Cells:');
   });
 
-  it("fits beside the plan at every size of the grid, the sheet keeping its height, the rest counted on its last chip", () => {
-    for (const [w, h] of SIZE_GRID) {
-      // The plan's room on the run page: the dress's window less the body's padding (views.tsx `Page`), and a row of
-      // choices over it.
-      const win = DRESS.frame.window(boxAt(w, h));
-      const room = { w: win.w - 32, h: win.h - 32 - 64 };
-      const sides = sidesOf(room.w, room.h, 196, 12);
-      expect(sides, `${w}x${h}`).toEqual({ key: true, block: true });
-      const fit = blockFit(40, room.h);
-      expect(fit.shown, `${w}x${h}`).toBeLessThan(40);
-      expect(fit.shown).toBeGreaterThan(0);
-    }
-    expect(blockFit(3, 600).shown).toBe(3);
-    expect(BLOCK_W).toBeLessThanOrEqual(196);
+  it("lists a whole run's cells in no more lines than a page holds, the rest counted in the last", () => {
+    const many = Array.from({ length: 30 }, () => BLOCK[0]!);
+    expect(cellRows(many)).toHaveLength(12);
+    expect(cellRows(many).at(-1)!.title).toBe("19 more cells");
   });
 });
 
@@ -1062,6 +1001,8 @@ describe("the pages between fights", () => {
     expect(layerOf(m).map).toBeDefined();
     const run = renderView(PAGES.get("board")!, viewsOf(null).run as never, m);
     expect(run).toContain('aria-label="Healed 13"');
+    // Regression (the audit of the signs, 2026-12-23): the plan's chip had nothing behind it, on a desk or a phone.
+    expect(run).toMatch(/data-tip-line="The Rest room healed 13\."[^>]*data-rested="13"/);
     const over = client.views.over({ ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } })!;
     const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21, by: "rest" as const } });
     expect(drawn).toContain(`aria-label="${RESTED_WORDS.label(21)}"`);
@@ -1144,7 +1085,9 @@ describe("the pages between fights", () => {
     const text = html2text(renderPage(broke).replace(/<s [^>]*aria-hidden="true"[^>]*>.*?<\/s>/g, "").replace(/<[^>]+>/g, ""));
     const parts = shopParts(modelOf(obsOf(broke)));
     for (const t of parts.trays) expect(text).toContain(`${trayName(t)}, ${t.full === undefined ? "for" : "half price, for"} ${t.price}`);
-    expect(text).toMatch(/Take a card out, for \d+/);
+    // The take-out's words stand on its control alone since 2026-12-24.
+    const offer = /<button[^>]*data-control="take-out-open"[^>]*>/.exec(renderPage(broke))?.[0] ?? "";
+    expect(offer).toMatch(/aria-label="Take a card out, for \d+/);
   });
 
   // Regression (the looker-screen, T7 r1 p1, 2026-12-11): a forfeit was owed between fights with nothing on any page.
@@ -1161,16 +1104,6 @@ describe("the pages between fights", () => {
     expect(owedNow(owes([7], [trophyId("stunt_mat") as string]))?.n).toBe(0);
     expect(owedNow(owes([7, 9], [trophyId("stunt_mat") as string]))?.n).toBe(9);
     expect(owedNow({ ...owes([7]), screen: { view: "over", result: "won", ending: [] } } as never)).toBeNull();
-  });
-
-  // The cards round, 2026-12-22: Last to Leave's better face leaves bars for the next fight.
-  it("shows the bars a won dare left for the next fight beside it, and none where none wait or no fight comes", () => {
-    const board = PAGES.get("board")!;
-    const waiting = JSON.parse(JSON.stringify(board)) as GameState & { run: { mech?: Record<string, unknown> } };
-    waiting.run.mech = { ...(waiting.run.mech ?? {}), [DARE]: { owed: [], ahead: 14 } };
-    expect(renderPage(waiting)).toContain('aria-label="14 bars for your next fight"');
-    expect(renderPage(board)).not.toContain("bars for your next fight");
-    expect(aheadNow({ ...obsOf(board), ahead: 14, screen: { view: "over", result: "won", ending: [] } } as never)).toBe(0);
   });
 
   // 2026-12-23, the coordinator: "NO LINE BEFORE OR AFTER A FIGHT."
@@ -1225,16 +1158,14 @@ describe("the pages between fights", () => {
     }
   });
 
-  // LN538, LN541 (2026-12-19; Spire's shop puts one card on sale): one tray at half price, marked so on the page, its full
-  // price struck out before its price, and said so in the words its control carries.
+  // LN538, LN541 (2026-12-19; Spire's shop puts one card on sale): one tray at half price, its full price struck out
+  // before its price, and said so in the words its control carries.
   it("marks the one tray at half price, its full price struck out, and no other", () => {
     const rich = richOf(PAGES.get("fence")!);
     const { trays } = shopParts(modelOf(obsOf(rich)));
     const half = trays.filter((t) => t.full !== undefined);
     expect(half.map((t) => t.price)).toEqual([Math.floor(half[0]!.full! / 2)]);
     const markup = renderPage(rich);
-    expect([...markup.matchAll(/data-half-price=""/g)].length).toBe(1);
-    expect(markup).toContain(`>${HALF_PRICE}<`);
     expect([...markup.matchAll(/<s data-full-price=""[^>]*>(\d+)<\/s>/g)].map((m) => Number(m[1]))).toEqual([half[0]!.full]);
     // What a reader takes from it: the struck price is drawn for the eye alone.
     const text = html2text(markup.replace(/<s [^>]*aria-hidden="true"[^>]*>\d+<\/s>/g, "").replace(/<[^>]+>/g, ""));
@@ -1244,7 +1175,7 @@ describe("the pages between fights", () => {
     if (sold.screen.screen !== "fence") throw new Error("not the shop");
     for (const t of [...sold.screen.stock.relics, ...sold.screen.stock.secondShelf!]) if (t.full !== undefined) t.sold = true;
     const after = renderPage(sold);
-    expect(after).not.toContain("data-half-price");
+    expect(after).not.toContain("data-full-price");
     expect([...after.matchAll(/data-sold=""/g)].length).toBe(1);
   });
 
@@ -1391,7 +1322,6 @@ describe("the pages between fights", () => {
     expect(grey.length).toBe(kept.length);
     // Pointed at, it stands large with why under it (packages/shell/test/take-out.test.tsx); its button says both to a reader.
     for (const r of kept) expect(html2text(markup), r.card.name).toContain(`Read ${faceOf(r.card, r.uid, o).title}. ${faceOf(r.card, r.uid, o).text} ${keptWhy(r.card, r.k, anyOut)}`);
-    expect(markup).toContain(`>${html(TAKE_OUT_WORDS.stays)}<`);
   });
 
   it("gives every legal action of Ruth's page a control", () => {
@@ -1412,7 +1342,7 @@ describe("the pages between fights", () => {
     expect(parts.cards.length).toBeGreaterThan(0);
     each(parts.cards.map((c) => c.k), parts.plain, m);
     const markup = renderPage(state);
-    expect(markup).toContain(">Take one card out of your deck<");
+    expect(markup).toContain(">Take 1 out<");
     expect(markup).toContain(">KEEP THEM ALL<");
     expect(markup).not.toMatch(/better<|REMOVECARD/);
     // His whole deck stands there. Regression (2026-12-23): the last Hello, Everybody! was left off the page, and nothing said why.
@@ -1456,7 +1386,7 @@ describe("the pages between fights", () => {
     const parts = studyParts(modelOf(o));
     for (const c of parts.cards) expect(nowOf(o, c.uid)!.title, String(c.uid)).toBe(o.run.deck.find((d) => d.uid === c.uid)!.name);
     const markup = renderPage(study);
-    expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades, game.content.economy.studyUpgrades)}<`);
+    expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades)}<`);
     expect(markup.split('data-card-zone="study"').length - 1).toBe(deckGroups(parts.cards.map((c) => ({ ...c.card, uid: c.uid }))).length);
     expect(markup).not.toContain(">DONE<");
   });
