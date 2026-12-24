@@ -1487,7 +1487,7 @@ export class Fight implements C {
     return [...new Set(cubiclesIn(this.s).map(bayAt))].filter((rib) => !full.has(rib));
   }
   fills(rib: number): void {
-    for (const n of this.empties().filter((q) => bayAt(q) === rib)) this.stow(this.crate(), n);
+    for (const n of this.empties().filter((q) => bayAt(q) === rib)) this.stow(this.crate({ rib }), n);
   }
   /** The cubicle a thing goes to when nobody says which: its own; else one that is nobody's, at the bay it stood before or where the fewest stand; else one whose own is away. */
   rackFor(x: Thing): number | undefined {
