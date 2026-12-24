@@ -235,7 +235,7 @@ def _rests(card: Card) -> Row | None:
 
 RULES: tuple[Row, ...] = (
     ("Boss's Orders", "What brings one of theirs to the front besides Boss's Orders?", "[Counter Catcher] while you are behind, and [Prime Catcher]. Both are Items, so they work even after you have played a Supporter. "
-     "[Iron Bundle] pushes away the one in front, but they choose who comes.", "boss's orders after iono", "pull up a pokemon without boss", "already played a supporter and want to pull one up", "get their bench pokemon to the front"),
+     "[Iron Bundle] pushes away the one in front, but they choose who comes.", "pull up a pokemon without boss", "already played a supporter and want to pull one up", "get their bench pokemon to the front"),
     ("Switch", "When should I play Switch?", "When the one in front cannot pay to retreat, is Asleep or Paralyzed, or when another can attack this turn. It costs no Energy, and you may still retreat in the same turn.", "keep switch", "switch and retreat in one turn",
      "switch or retreat"),
     ("Technical Machine: Evolution", "How do I use Technical Machine: Evolution?", "Put it on your Pokémon in front, with any one Energy, and attack with it: up to two Pokémon on your Bench evolve from the deck. That is your attack, so your turn is over. "
