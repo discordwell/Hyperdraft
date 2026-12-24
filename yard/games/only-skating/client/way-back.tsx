@@ -37,26 +37,31 @@ export function stood(o: SkateObs): Stood | null {
   return view === "board" && !rest && godsAt(o).length > 0 ? { stop: "the dark gods" } : said;
 }
 
-/** What a step got her at a stop: its name where a card or a part came to her, else what she did there; and its picture, where it has one. */
+/** What a step got her at a stop, one of it: its name where a card or a part came to her, else what she did there; and its picture, where it has one. */
 type Got = { readonly says: string; readonly art: SmallCard | null };
 type Moment = { readonly obs: SkateObs; readonly step: string | null };
 /** The ways out of a choice with nothing taken. */
-const LEAVES: ReadonlySet<string> = new Set(["skipCard", "leaveRelic"]);
+const LEAVES: ReadonlySet<string> = new Set(["skipCard", "leaveRelic", "finishStudy"]);
 const doneAt = ({ obs, step }: Moment) => obs.legal.find((l) => l.key === step)?.action;
 
 /** Told by what she has before the step and after it, so that whatever gives her something says so. */
-function gotBy(engine: Parameters<typeof didBy<Shape>>[0], from: Moment, to: SkateObs): Got | null {
+function gotBy(engine: Parameters<typeof didBy<Shape>>[0], from: Moment, to: SkateObs): readonly Got[] {
   const { obs, step } = from, action = doneAt(from);
-  if (step === null || action === undefined || action.t === "travel") return null;
+  if (step === null || action === undefined || action.t === "travel") return [];
   const hub = readHub(step), did = didBy(engine, obs, step as ActionKey).did.replace(PRICE, "");
-  if (hub !== null) return { says: did, art: hub.t === "take" ? { art: giftArt(hub.id), fixed: false } : null };
-  if (action.t === "offDuty") return action.what === "rest" ? { says: did, art: null } : null;
-  const was = obs.run, now = to.run;
-  const card = now.deck.find((c) => !was.deck.some((x) => x.uid === c.uid)), part = now.relics.find((r) => !was.relics.some((x) => x.relic === r.relic));
-  if (card !== undefined) return { says: cardLabel(card), art: smallCard(card) };
-  if (part !== undefined) return { says: part.name, art: { art: ART.part(part.relic), fixed: false } };
-  const worked = was.deck.find((c) => now.deck.find((x) => x.uid === c.uid)?.tier !== c.tier);
-  return worked === undefined ? null : { says: did, art: smallCard(now.deck.find((c) => c.uid === worked.uid) ?? worked) };
+  if (hub !== null) return [{ says: did, art: hub.t === "take" ? { art: giftArt(hub.id), fixed: false } : null }];
+  if (action.t === "offDuty") return action.what === "rest" ? [{ says: did, art: null }] : [];
+  const was = obs.run, now = to.run, had = new Map(was.deck.map((c) => [c.uid, c])), named = (c: (typeof was.deck)[number]): Got => ({ says: cardLabel(c), art: smallCard(c) });
+  const came = [
+    ...now.deck.filter((c) => !had.has(c.uid)).map(named),
+    ...now.relics.filter((r) => !was.relics.some((x) => x.relic === r.relic)).map((r): Got => ({ says: r.name, art: { art: ART.part(r.relic), fixed: false } })),
+  ];
+  if (came.length > 0) return came;
+  const fixed = now.deck.filter((c) => had.get(c.uid)?.tier !== c.tier);
+  if (fixed.length > 1) return fixed.map(named);
+  const one = fixed[0] ?? was.deck.find((c) => !now.deck.some((x) => x.uid === c.uid));
+  // Coins are no thing of hers by name.
+  return one !== undefined ? [{ says: did, art: smallCard(one) }] : action.t === "takeThing" ? [{ says: did, art: null }] : [];
 }
 
 /** What she went away with from the stop a line begins, up to the next line; `none`: with nothing, though something was offered. */
@@ -64,7 +69,7 @@ function useGot(line: WayLine<Shape>["line"], obs: SkateObs): { readonly got: re
   const store = useStore(), way = store.wayList(), at = stood(obs), next = way?.list.lines.filter((l) => l.at > line.at).at(-1)?.at;
   if (way === null || next === undefined || at === null || "turn" in at) return { got: [], none: false };
   const steps = Array.from({ length: next - line.at + 1 }, (_, i) => way.on(line.at + i) as Moment);
-  const got = steps.slice(0, -1).flatMap((m, i) => gotBy(store.game.engine as never, m, steps[i + 1]!.obs) ?? []);
+  const got = steps.slice(0, -1).flatMap((m, i) => gotBy(store.game.engine as never, m, steps[i + 1]!.obs));
   return { got, none: got.length === 0 && steps.slice(0, -1).some((m) => LEAVES.has(doneAt(m)?.t ?? "")) };
 }
 
@@ -107,7 +112,7 @@ function Known(props: { readonly line: WayLine<Shape>["line"]; readonly got: rea
   if (stop?.stop !== REWARD) return row([glyph(sign ?? "map"), ...got]);
   // What a fight paid, by whom she won it from: what she took of it, and the coins while she has yet to choose.
   const map = obs.run.map, from = map?.stops.find((x) => x.id === map.at), who = from === undefined ? null : leadOf(caseAt(from)?.enemies ?? []);
-  return row([...(who === null ? [] : [<FoeSign foe={who} size={z.head} />]), ...(got.length > 0 || none ? got : [thing("thing/hide_gold")])]);
+  return row([...(who === null ? [] : [<FoeSign foe={who} size={z.head} />]), ...(got.length > 0 || (none && who !== null) ? got : [thing("thing/hide_gold")])]);
 }
 
 /** What a thing cost, at the end of a step's name ("bought Showboat for 37"): it is left off a strip, which has no room for it. */

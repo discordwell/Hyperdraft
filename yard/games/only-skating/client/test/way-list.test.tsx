@@ -110,26 +110,30 @@ describe("UNDO", () => {
 
 describe("the way back's strips", () => {
   it("say each in a few words what stood there or what she went away with, with somebody or something on it and her health there", () => {
-    const r = run("regular", 16), left = { with: 0, without: 0 };
-    r.on((s) => s.run.act === 1 && s.screen.screen === "encounter" && r.store.getSnapshot().shell.undoDepth > 45);
-    expect(r.store.openWay(null)).toBe(true);
-    const { list, on } = r.store.wayList()!;
-    expect(list.lines.length).toBeGreaterThan(5);
-    list.lines.forEach((line, i) => {
-      const { obs, step } = on(line.at);
-      const strip = drawn(r.store, "desk", () => createElement(WayStrip, { line, obs, step }));
-      const words = strip.replace(/<style>.*?<\/style>/g, "").replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").slice(0, -`${obs.run.hp}`.length);
-      expect(strip.match(/<(img|svg|canvas)/g)?.length, line.says).toBeGreaterThan(1);
-      const next = list.lines[i - 1], at = stood(obs);
-      // What one goes back for (a player who had gone back through a whole run, 2026-12-24): half the lines said "The reward" and no more.
-      const after = next === undefined || at === null || "turn" in at ? obs.run : on(next.at).obs.run;
-      const came = [...after.deck.filter((c) => !obs.run.deck.some((x) => x.uid === c.uid)).map(cardLabel), ...after.relics.filter((p) => !obs.run.relics.some((x) => x.relic === p.relic)).map((p) => p.name)];
-      const paid = at !== null && "stop" in at && at.stop === "the reward";
-      if (came.length > 0) expect(words.toLowerCase().split(", "), line.says).toEqual(came.map((x) => x.toLowerCase()));
-      else if (paid) expect(words).toBe("Took nothing");
-      if (paid) left[came.length > 0 ? "with" : "without"]++;
-      if (next === undefined || (at !== null && "turn" in at)) expect(words).toBe(line.name);
-    });
+    const left = { with: 0, without: 0 };
+    for (const seed of [16, 3, 5, 8]) {
+      const r = run("regular", seed);
+      r.on((s) => s.run.act === 1 && s.screen.screen === "encounter" && r.store.getSnapshot().shell.undoDepth > 45);
+      expect(r.store.openWay(null)).toBe(true);
+      const { list, on } = r.store.wayList()!;
+      expect(list.lines.length).toBeGreaterThan(5);
+      list.lines.forEach((line, i) => {
+        const { obs, step } = on(line.at);
+        const strip = drawn(r.store, "desk", () => createElement(WayStrip, { line, obs, step }));
+        const words = strip.replace(/<style>.*?<\/style>/g, "").replace(/<[^>]*>/g, "").replaceAll("&#x27;", "'").slice(0, -`${obs.run.hp}`.length);
+        expect(strip.match(/<(img|svg|canvas)/g)?.length, line.says).toBeGreaterThan(1);
+        const next = list.lines[i - 1], at = stood(obs);
+        // What one goes back for: what came to her there, by name. "The reward" on half the lines said nothing of it.
+        const after = next === undefined || at === null || "turn" in at ? obs.run : on(next.at).obs.run;
+        const came = [...after.deck.filter((c) => !obs.run.deck.some((x) => x.uid === c.uid)).map(cardLabel), ...after.relics.filter((p) => !obs.run.relics.some((x) => x.relic === p.relic)).map((p) => p.name)];
+        const paid = at !== null && "stop" in at && at.stop === "the reward";
+        if (came.length > 0) expect(words.toLowerCase().split(", ").sort(), line.says).toEqual(came.map((x) => x.toLowerCase()).sort());
+        else if (paid) expect(words, on(line.at).step ?? "").not.toBe(line.name);
+        if (came.length > 0) left.with++;
+        if (words === "Took nothing") left.without++;
+        if (next === undefined || (at !== null && "turn" in at)) expect(words).toBe(line.name);
+      });
+    }
     expect(left.with).toBeGreaterThan(0);
     expect(left.without).toBeGreaterThan(0);
   }, 60_000);
