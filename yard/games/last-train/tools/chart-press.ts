@@ -1,26 +1,28 @@
 // Presses every open stop of the act's chart as a hand does, in Chrome: a mouse, a finger and the keys, on real maps of
 // all three acts from several seeds, and holds that each press takes her to that stop, once, however quickly it is pressed
 // again. Then a stop further on is marked by two quick presses as by one, and the mark taken off by a later one; what a
-// finger marked is named on the chart; and a stop rested on (or held by a finger) says its words. From yard/:
+// finger marked is named on the chart; and a stop rested on (or held by a finger) says its words. With Ezra aboard a press
+// on a stop's picture is the stop's, whatever name stands beside it, and one on a name opens its page. From yard/:
 //
 //   pnpm yard play --game last-train --port 4931                       build and serve; it stays up
 //   node games/last-train/tools/chart-press.ts --url http://127.0.0.1:4931/index.html
 //
 // It draws with the machine's own Chrome (Playwright's "chrome" channel); on a machine with no graphics card add
-// --software. --seeds 3,14 --rows 0,5,11 say which maps, and how many of an act's stops are taken. It exits 1 at any press
-// that did something else, or when the page raised an error.
+// --software. --seeds 3,14 --rows 0,5,11 say which maps, and how many of an act's stops are taken; --hands finger, which
+// hands press. It exits 1 at any press that did something else, or when the page raised an error.
 
 import { parseArgs } from "node:util";
 import { launch } from "../../../packages/shell/gfx/browser.ts";
 import type { ShellHooks } from "../../../packages/shell/src/page.ts";
 import { AGAIN_MS } from "../../../packages/shell/src/ui/again.ts";
+import { TRAIN } from "../mechanics/types.ts";
 import { onChart } from "../test/helpers/on-chart.ts";
 
 type Page = Awaited<ReturnType<Awaited<ReturnType<typeof launch>>["newPage"]>>;
 type Seen = { readonly at: string | null; readonly taken: number; readonly open: readonly string[] };
 
 const { values: o } = parseArgs({
-  options: { url: { type: "string", default: "http://127.0.0.1:4840/index.html" }, seeds: { type: "string", default: "3,14,25" }, rows: { type: "string", default: "1,5,11" }, software: { type: "boolean", default: false } },
+  options: { url: { type: "string", default: "http://127.0.0.1:4840/index.html" }, seeds: { type: "string", default: "3,14,25" }, rows: { type: "string", default: "1,5,11" }, hands: { type: "string", default: "mouse,keys,finger" }, software: { type: "boolean", default: false } },
 });
 const list = (x: string): number[] => x.split(",").map(Number);
 const HANDS = [
@@ -30,9 +32,16 @@ const HANDS = [
   { hand: "finger", w: 712, h: 300 },
 ] as const;
 
+/** A map she stands on with Ezra aboard, who tells her what the Unknowns are. */
+const told = (rows: number, x: { readonly act: 1 | 2 | 3; readonly seed: number }): unknown => {
+  const s = onChart(rows, x);
+  return { inner: { ...s, run: { ...s.run, mech: { ...s.run.mech, [TRAIN]: { ...(s.run.mech![TRAIN] as object), riders: ["ezra"] } } } }, seam: [] };
+};
+
 const browser = await launch(o.software ? ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [], { channel: "chrome" });
 const wrong: string[] = [];
 let presses = 0;
+let names = 0;
 
 const load = (page: Page, save: unknown): Promise<void> => page.evaluate((s) => (window as unknown as { __yard: ShellHooks }).__yard.loadSave(s as never), save as never) as Promise<void>;
 /** Where the run stands, how many stops it has taken, and the stops open on the page. */
@@ -48,13 +57,16 @@ const middle = async (page: Page, css: string): Promise<{ readonly x: number; re
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
 };
 
-for (const { hand, w, h } of HANDS) {
+for (const { hand, w, h } of HANDS.filter((x) => o.hands.split(",").includes(x.hand))) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, ...(hand === "finger" ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) });
   const page = await context.newPage();
   page.on("pageerror", (e) => wrong.push(`${hand}: the page raised ${e.message}`));
-  await page.goto(`${o.url}?hooks=1`);
-  await page.waitForFunction(() => (window as unknown as { __yard?: ShellHooks }).__yard !== undefined);
-  await page.evaluate(() => (window as unknown as { __yard: ShellHooks }).__yard.ready());
+  const opened = async (): Promise<void> => {
+    await page.goto(`${o.url}?hooks=1`);
+    await page.waitForFunction(() => (window as unknown as { __yard?: ShellHooks }).__yard !== undefined);
+    await page.evaluate(() => (window as unknown as { __yard: ShellHooks }).__yard.ready());
+  };
+  await opened();
   /** Presses a stop as this hand does, twice in a row. */
   const twice = async (stop: string): Promise<void> => {
     if (hand === "keys") {
@@ -137,9 +149,47 @@ for (const { hand, w, h } of HANDS) {
   }
   const words = await page.locator('[role="tooltip"]').allInnerTexts();
   if (!words.some((x) => /foes|water|shop|unknown|wreck|pick-up/i.test(x))) wrong.push(`${hand}, ${w} by ${h}: a stop rested on said ${JSON.stringify(words)}`);
+  // Regression (a player's look at a phone, 2026-12-24): a tap on the top of a fight opened the page of the Unknown beside
+  // it, whose name was given a finger's room right over the fight.
+  // On a page opened again: the words of the stop held above lie over the chart until the next press.
+  await opened();
+  if (hand !== "keys")
+    for (const act of [1, 2, 3] as const)
+      for (const seed of list(o.seeds))
+        for (const rows of list(o.rows)) {
+          await load(page, told(rows, { act, seed }));
+          await page.waitForSelector('[data-region="map"] [data-stop-state="open"]');
+          const got = await page.evaluate(() => {
+            // A press is snapped to whole pixels: a pixel round a slip may be the slip's.
+            const on = (el: Element | null, x: number, y: number): boolean => { const r = el!.getBoundingClientRect(); return x > r.x - 1 && x < r.right + 1 && y > r.y - 1 && y < r.bottom + 1; };
+            const takes = (x: number, y: number): Element | null => document.elementFromPoint(x, y)?.closest("[data-known]") ?? null;
+            const lost: string[] = [];
+            for (const stop of document.querySelectorAll('[data-region="map"] [data-stop]')) {
+              const r = stop.getBoundingClientRect();
+              for (let i = 0; i < 24; i++) {
+                const [x, y] = [r.x + (r.width / 2) * (1 + 0.8 * Math.cos((i * Math.PI) / 12)), r.y + (r.height / 2) * (1 + 0.8 * Math.sin((i * Math.PI) / 12))];
+                const name = takes(x, y);
+                if (name !== null && !on(name.querySelector("[data-slip]"), x, y)) lost.push(`${name.textContent} takes a press on the picture of ${stop.getAttribute("data-stop")}`);
+              }
+            }
+            const slips = [...document.querySelectorAll("[data-known]")].map((el) => ({ el, r: el.querySelector("[data-slip]")!.getBoundingClientRect() }));
+            for (const { el, r } of slips) if (takes(r.x + r.width / 2, r.y + r.height / 2) !== el) lost.push(`${el.textContent} does not take a press on itself`);
+            return { lost: [...new Set(lost)], names: slips.length };
+          });
+          names += got.names;
+          for (const x of got.lost) wrong.push(`${hand}, ${w} by ${h}, act ${act}, seed ${seed}, ${rows} taken: ${x}`);
+          if (got.names === 0) continue;
+          const slip = await middle(page, "[data-known] [data-slip]");
+          const name = await page.locator("[data-known]").first().getAttribute("data-tip");
+          await (hand === "mouse" ? page.mouse.click(slip.x, slip.y) : page.touchscreen.tap(slip.x, slip.y));
+          const headed = page.locator('[data-region="wiki"] h1', { hasText: name! });
+          if (!(await headed.first().waitFor({ timeout: 8000 }).then(() => true, () => false))) wrong.push(`${hand}, ${w} by ${h}, act ${act}, seed ${seed}, ${rows} taken: ${name} pressed did not open its page`);
+          await page.keyboard.press("Escape");
+          await page.waitForSelector('[data-region="wiki"]', { state: "detached" });
+        }
   await context.close();
 }
 await browser.close();
-console.log(`${presses} stops pressed twice each, by a mouse, the keys and a finger`);
+console.log(`${presses} stops pressed twice each, by ${o.hands}; ${names} names beside stops`);
 for (const x of wrong) console.log(x);
 process.exit(wrong.length === 0 ? 0 : 1);
