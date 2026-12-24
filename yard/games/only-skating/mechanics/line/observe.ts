@@ -18,7 +18,7 @@ import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
 import { debtOf, featsInput, lineOf } from "../state.ts";
-import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotMoved, ThingPrice } from "../types.ts";
+import type { Bar, BarRead, Blow, Decayed, EndPrice, GodTrick, Kind, LandPrice, Landing, LineState, LineView, Lot, SpotDone, SpotMoved, ThingPrice } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "../types.ts";
 import { barCounted, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
@@ -353,7 +353,8 @@ function listening(heard: SpotHeard[], fell: Set<number>): EventLog {
       if (e.e === "defeated") fell.add(e.enemy);
       if (e.e !== "mech" || e.by !== LINE) return;
       const thing = e.ev === LINE_EV.spotMoved ? (e.about?.own as SpotMoved | undefined)?.thing : undefined, off = e.ev === LINE_EV.decayed ? (e.about?.own as Decayed | undefined)?.off : undefined;
-      heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at, ...(e.about?.foe === undefined ? {} : { foe: e.about.foe as number }), ...(thing === undefined ? {} : { thing }), ...(off === undefined ? {} : { off }) });
+      const pays = e.ev === LINE_EV.spotDone ? (e.about?.own as SpotDone | undefined)?.pays : undefined, part = e.about?.relic;
+      heard.push({ ev: e.ev, n: e.n, told: e.told ?? "", at, ...(e.about?.foe === undefined ? {} : { foe: e.about.foe as number }), ...(thing === undefined ? {} : { thing }), ...(pays === undefined ? {} : { pays }), ...(off === undefined ? {} : { off }), ...(part === undefined ? {} : { part: String(part) }) });
     },
     open(block) {
       if (block === "enemyTurn") at = "foes";
@@ -446,7 +447,9 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   // And what comes of it before her next turn, where the ride is what brings that about.
   // With a move of theirs hidden, what their turn brings about is not known to her: nothing is promised of it.
   const hidden = es.enc.enemies.some((e) => intentHidden(es, e.uid));
-  const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, hidden ? c.heard.filter((h) => h.at === "end") : c.heard);
+  // What the ride itself would do there is said where it does: whoever it is about may have fallen to her as she rides (Noise Complaint).
+  const does = would(es, s, { t: "ride" }), comes = does !== null && c.heard.some((h) => h.ev === LINE_EV.spotDone || h.ev === LINE_EV.spotMoved || h.told === does.says);
+  const did = (comes ? does : null) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null) ?? spotHears(es, s, hidden ? c.heard.filter((h) => h.at === "end") : c.heard);
   const words: string[] = [];
   const hit = takes - more;
   const health = s.cards.length === 0 && closing > 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
@@ -462,7 +465,9 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   // What the ride makes of the line, on a board where it does (`boards.ts` `rideGrows`).
   if (s.cards.length > 0 && rideTimes(es.game) > 1) words.push(`Your line triples: ${s.trickPoints + s.plainPoints} points to ${(s.trickPoints + s.plainPoints) * rideTimes(es.game)}.`);
   if (torn !== undefined) words.push(torn.n > 0 ? `You tear loose for ${torn.n} Grip.` : fell === undefined ? "You tear loose." : `Tearing loose takes ${lineTuning(es.game).tearLoose.grip} Grip and you have ${s.grip === 0 ? "none" : s.grip}, so you wipe out.`);
-  if (closing > 0 && holds(es, "pit_pass")) words.push(`Every foe takes ${closing * lineTuning(es.game).parts.pitTimes}.`);
+  // They pay for the hit as it comes: what her tricks spend as they ride may make it a bigger one.
+  const pit = c.heard.find((h) => h.ev === LINE_EV.fired && h.part === "pit_pass" && h.at === "end");
+  if (pit !== undefined) words.push(`Every foe takes ${pit.n}.`);
   if (tricks > 0) words.push(`Your tricks spend ${tricks} Grip.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
