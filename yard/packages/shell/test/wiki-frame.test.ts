@@ -300,12 +300,20 @@ describe("what a game draws in the wiki itself", () => {
   const card = { id: "brace", name: "Brace", kind: "skill", tiers: [{ text: "Gain 5 Block." }], goes: [{ head: "With", with: ["r:cup"] }] };
   const entries = { ...noEntries({ id: "x", title: "X" }), cards: [card], relics: [{ id: "cup", name: "Cup", text: "Shines." }] } as unknown as Entries;
   const face: CardFace = { uid: 0, id: "brace", title: "Brace", first: "Gain 5 Block.", text: "", kind: "skill", rarity: "common", art: null, glyph: null, cost: 1, upgraded: false };
-  const drawn = (dress: WikiFrame): string => {
+  const drawn = (dress: WikiFrame, e: Entries = entries, page = "c:brace"): string => {
     vi.stubGlobal("location", { origin: "http://localhost", pathname: "/play/" });
     const { store } = testStore({ game: { ...tiny, wiki: { ...tiny.wiki, cardFace: () => face } } });
-    const state = { stack: ["c:brace"], why: null } as unknown as WikiState;
-    return render(store, createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement(WikiFrameView, { state, entries, dress })));
+    const state = { stack: [page], why: null } as unknown as WikiState;
+    return render(store, createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement(WikiFrameView, { state, entries: e, dress })));
   };
+
+  // Regression (the Beast's, 2026-12-24): its things break at a Fright, and "8 health" stood on their pages.
+  it("calls what a foe loses by the game's word", () => {
+    const foes = [{ id: "crab", name: "Crab", act: 1, role: "plain", health: { regular: "20" }, rule: "It hits twice.", fights: [] }];
+    const of = (say: Entries["say"]) => drawn({}, { ...entries, foes, say } as unknown as Entries, "e:crab").replace(/<[^>]*>/g, "");
+    expect(of({})).toContain("20health");
+    expect(of({ health: "shell left" })).toContain("20shell left");
+  });
 
   it("is its own card and its own pictures, with the frame's under what it has none of", () => {
     const m = drawn({

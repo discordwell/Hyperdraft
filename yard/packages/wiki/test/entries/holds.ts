@@ -121,6 +121,12 @@ export const wikiHolds = (id: string, left: readonly Address[] = []): void => vo
     })).toEqual([]);
   });
 
+  // Regression (2026-12-24): "8 health" stood over a thing of the Beast's, which breaks at 8 Fright and has no health.
+  it("calls what a foe loses by the word its own rules have for it", () => {
+    const own = from.game.words;
+    expect(e.say.health ?? "health").toBe(own?.healthLost ?? own?.health ?? "health");
+  });
+
   it("is small enough for a slow line", () => {
     expect(brotliCompressSync(JSON.stringify(e)).length).toBeLessThan(MOST_PACKED);
   });

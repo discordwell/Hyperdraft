@@ -98,7 +98,7 @@ is not said before either. Rules that give away a second life or the end go into
 
 | Part | What stands in it |
 | --- | --- |
-| `say` | The game's own words for what every game has (relics, money), the acts by name with their `ground`, who says the hints (`helper`), the head over the signs that stand over a foe (`over`), and `examples` of what to type: each is a name or a question that finds something from the first day on |
+| `say` | The game's own words for what every game has (relics, money), the acts by name with their `ground`, who says the hints (`helper`), what a foe loses as it is beaten where the game calls it no health (`health`, read from its words), the head over the signs that stand over a foe (`over`), and `examples` of what to type: each is a name or a question that finds something from the first day on |
 | `sections` | For each of `how`, `cards`, `decks`, `foes`, `relics`, `events`, `words`, `hints` and `plan`: a name of its own, a picture, a line. Give the eight that every game has (all but `decks`) a picture each. A card's picture stands for the cards as the first of a pile, any other as it is |
 | `how` | How a turn goes in four to eight steps, what makes it hard, how a run goes |
 | `cards`, `groups` | Every level a card can reach, each with its whole text; what it is about, by the id of a group; what goes well with it (`goes`) under a head that says why |
