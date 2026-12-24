@@ -11,11 +11,12 @@
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import { FITTINGS } from "../content/fittings.ts";
-import { FOES } from "../content/foes.ts";
+import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { CardKey, FittingKey, FoeKey } from "../content/keys.ts";
 import { ashTuning } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
+import type { FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { capital, numberWord } from "../mechanics/train/say.ts";
 import { HOOKED } from "./parts.ts";
@@ -46,11 +47,16 @@ const BURSTS = FOES.bessemer.data.bursts!;
 const QUEENS = FOES.riverboat_queen.data.bets!;
 /** The Cinders it drops into the ash pan itself. */
 const ASH = FOES.bessemer.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
+/** The number of a foe's word on Regular, and on Hard after it, as its page has both (parts.ts). */
+function onBoth(foe: FoeKey, word: FoeWord): string {
+  const [regular, hard] = [FOES, HARD].map((all) => all[foe].cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === word ? [d.n ?? 0] : []))[0]!);
+  return regular === hard ? `${regular}` : `${regular} (${hard} on Hard)`;
+}
 /** The places beside the Devil's table as the fight starts, and what his dinner hits for each of them. */
 const TABLE = FOES.devil_table.data.beside!.n;
-const DINNER = FOES.devil_table.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "serve" ? [d.n ?? 0] : []))[0]!;
+const DINNER = onBoth("devil_table", "serve");
 /** What the Copy Works' other hit begins at, before what its copies give. */
-const COPIES = FOES.copy_works.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "copies" ? [d.n ?? 0] : []))[0]!;
+const COPIES = onBoth("copy_works", "copies");
 /** An act's stops on the map, its boss the last. */
 const STOPS = game.content.map!.rows + 1;
 const JUNK = game.content.cards[game.content.hardJunk]!.name;
@@ -325,8 +331,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "e:devil_table": [
     { id: "table-reach", q: "Which of my carriages can hit the Devil at his table?", a: `The front ones, as many as the number on his sign of two wagons says. The fight starts with ${TABLE}. A carriage further back does all it does but its hit, and pays nothing for that. Cards you play reach him from anywhere, and so does a carriage as it burns up.`, also: ["why does my carriage not hit the Devil", "what do the two wagons on the Devil mean", "what does the number on the Devil's table mean", "why does my Steam Hammer not hit the Devil"] },
     { id: "table-more", q: "How do I bring more carriages beside him?", a: "Highball. Each one brings up one more, and that one hits in the same pass. One made by a card counts too. A turn without a Highball drops one back, but never the first.", also: ["how do I get closer to the Devil's table", "how do I reach the Devil with my back carriages", "why did a carriage drop back"] },
-    { id: "table-dinner", q: "When should I let him pull ahead?", a: `On turns 1, 4 and 7, when his dinner is served. It hits you for ${DINNER} for each of your places beside him, an empty one too, and his Strength once. On his other turns being near costs you nothing more.`, also: ["how do I beat the Devil at his table", "why does his dinner hit so hard", "should I Highball against the Devil at his table", "do empty carriages count for his dinner"] },
-    { id: "table-fork", q: "Which carriage does he put his fork in?", a: "The one on the last of your places beside him, on turns 2, 5 and 8. Your lever moves which one that is. With nobody on that place he hits you.", also: ["what is the carriage at his table", "how do I save the carriage at his table", "what does I'll Have That One do"] },
+    { id: "table-dinner", q: "When should I let him pull ahead?", a: `On a turn when his dinner is served: turn 1, and every third turn after that. It hits you for ${DINNER} for each of your places beside him, an empty one too, and his Strength once. On his other turns being near costs you nothing more.`, also: ["how do I beat the Devil at his table", "why does his dinner hit so hard", "should I Highball against the Devil at his table", "do empty carriages count for his dinner"] },
+    { id: "table-fork", q: "Which carriage does he put his fork in?", a: "The one on the last of your places beside him, on the turn after his dinner. Your lever moves which one that is. With nobody on that place he hits you.", also: ["what is the carriage at his table", "how do I save the carriage at his table", "what does I'll Have That One do"] },
+    { id: "table-half", q: "What does the Devil do at half his health?", a: "If he is at half his health or less when his turn comes, he doesn't attack that turn. He drops back along your whole train, and all your carriages are beside him. He does it once in a fight. His fork comes next, then the gravy, and his next dinner is three turns later. So bring him to half on a turn when his dinner is served, and that dinner never comes.", also: ["what does the mark on the Devil's health bar mean", "why did the Devil not attack", "why are all my carriages beside the Devil", "what does I'll Have the Lot do", "when is the Devil's next dinner"] },
   ],
   "e:devil_moon": [
     { id: "moon-dark", q: "Why does nothing hurt the Devil?", a: "The moon behind him is dark, and nothing you do can hurt him until it is lit. It is dark on turn 1 and every third turn after that. The turn after a dark one it is half full and your hits count as they are, and the next it is full and they count double.", also: ["why is my damage 0 against the Devil", "why can't I hit the Devil in the Moon", "what does the moon on the Devil mean", "what does x0 on the Devil mean", "what does x2 on the Devil mean"] },

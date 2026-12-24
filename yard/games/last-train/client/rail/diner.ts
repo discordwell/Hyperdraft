@@ -1,8 +1,9 @@
 // The Devil's dining train (mechanics/train/foe-words/beside.ts), on the near line beside hers: he sits at his table on the
 // last carriage, which is his figure, and before it run his kitchens and his engine, drawn here. They go wherever his
 // carriage goes: past her as he comes, a place on or back as the lever moves them. When his dinner is served the hatches of
-// the kitchens fly up, front to back, one for each of her places beside him, and a pan comes out of each. As he falls the
-// pin behind the last kitchen jumps out, and his train goes on without him.
+// the kitchens fly up, front to back, one for each of her places beside him, and a pan comes out of each. Once, at half his
+// health, he drops back along her whole train, and they fly up all the way. As he falls the pin behind the last kitchen
+// jumps out, and his train goes on without him.
 //
 // Every time here is the stage's own, so Fast has all of it, sooner.
 
@@ -44,8 +45,10 @@ const wideOf = (art: string): number => painted(art)[2] - painted(art)[0];
 const WHEELS = (STANDS.wheels as unknown as Readonly<Record<string, Readonly<Record<string, readonly (readonly number[])[]>>>>)["devil_kitchen"]!["idle"]!;
 
 type Kitchen = { readonly root: Container; readonly shut: Sprite; readonly open: readonly Sprite[] };
-/** The pans of one dinner: how many, when the first hatch opens, when they land, and where. */
-type Dinner = { readonly n: number; readonly at: number; readonly lands: number; readonly to: () => Point };
+/** The hatches that fly up: how many, when the first does, so long after each the next, and by when all have. `to`: where their pans land then, null where none come out. */
+type Dinner = { readonly n: number; readonly at: number; readonly every: number; readonly lands: number; readonly to: (() => Point) | null };
+/** He drops back along her train: from where his carriage stood, from when, and by when he is there. */
+type Drop = { readonly from: number; readonly at: number; readonly until: number };
 
 /** A piece of a painting, by its px, as the page was sent it. */
 function piece(art: PoseArt, id: string, pose: string, [x, y, w, h]: readonly [number, number, number, number]): Texture {
@@ -72,6 +75,7 @@ export class Diner {
   private who: FigureId | null = null;
   private feet: Standing | null = null;
   private dinner: Dinner | null = null;
+  private drop: Drop | null = null;
   /** When the pin jumped. */
   private left: number | null = null;
 
@@ -110,7 +114,25 @@ export class Diner {
 
   /** Dinner for `n` of her places: the first hatch opens at `t`, and every pan lands at `lands`. */
   serves(n: number, t: number, lands: number, to: () => Point): void {
-    this.dinner = { n: Math.min(n, KITCHENS * HATCHES.length), at: t, lands, to };
+    this.dinner = { n: Math.min(n, KITCHENS * HATCHES.length), at: t, every: HATCH_MS, lands, to };
+  }
+
+  /** From `t` to `until` he drops back from `from` to where the scene has him by then, past `n` of her places. */
+  dropsBack(t: number, until: number, from: number, n: number): void {
+    this.drop = { from, at: t, until };
+    const hatches = Math.min(2 * n, KITCHENS * HATCHES.length);
+    this.dinner = { n: hatches, at: t, every: (0.8 * (until - t)) / hatches, lands: until, to: null };
+  }
+
+  /**
+   * How far off his carriage is drawn while he drops back, where the stage has it at `now` on its way to `goal`: the stage
+   * takes it to any new place in the third of a second a single one takes, and he has the whole of her train to go by.
+   */
+  behind(t: number, goal: number, now: number): number {
+    const { drop } = this;
+    if (drop === null || t >= drop.until) return 0;
+    const u = over(t, drop.at, drop.until - drop.at);
+    return drop.from + (goal - drop.from) * u * u * (3 - 2 * u) - now;
   }
 
   /** The pin jumps out, and his train goes on without him. */
@@ -131,12 +153,12 @@ export class Diner {
 
   /** The stage has the replay skipped: all of it is as it ends. */
   snap(): void {
-    this.dinner = null;
+    this.dinner = this.drop = null;
     if (this.left !== null) this.clear();
   }
 
   clear(): void {
-    this.who = this.feet = this.dinner = this.left = null;
+    this.who = this.feet = this.dinner = this.drop = this.left = null;
     this.back.visible = false;
     for (const p of this.pans) p.visible = false;
   }
@@ -195,7 +217,7 @@ export class Diner {
       shut.scale.set((k * (r - l)) / shut.texture.width);
       open.forEach((s, j) => {
         const n = i * HATCHES.length + (HATCHES.length - 1 - j);
-        const opens = dinner === null ? 0 : dinner.at + (dinner.n - 1 - n) * HATCH_MS;
+        const opens = dinner === null ? 0 : dinner.at + (dinner.n - 1 - n) * dinner.every;
         s.visible = (dinner !== null && n < dinner.n && t >= opens && t < dinner.lands + SHUTS_MS + 30 * n) || (this.left !== null && g.moving && Math.floor((t - this.left) / 130 + 0.4 * n) % 3 === 0);
         const [hx, hy, w] = HATCHES[j]!;
         s.position.set((hx - r) * k, (hy - b) * k);
@@ -219,12 +241,12 @@ export class Diner {
   private fly(g: Going, t: number, k: number, hatches: readonly Point[]): void {
     const { dinner } = this;
     const u = dinner === null ? 0 : over(t, dinner.lands - FLIES_MS, FLIES_MS);
-    const flies = g.moving && dinner !== null && u > 0 && u < 1;
+    const flies = g.moving && dinner?.to != null && u > 0 && u < 1;
     while (flies && this.pans.length < hatches.length) this.pans.push(this.front.addChild(new Sprite(this.pan!)));
     for (const [i, s] of this.pans.entries()) {
       s.visible = flies && i < hatches.length;
       if (!s.visible) continue;
-      const [a, b] = [{ x: Math.max(g.view.left - 40 - 30 * i, hatches[i]!.x), y: hatches[i]!.y }, dinner!.to()];
+      const [a, b] = [{ x: Math.max(g.view.left - 40 - 30 * i, hatches[i]!.x), y: hatches[i]!.y }, dinner!.to!()];
       // They fan out over the train and close on her.
       const high = (0.5 + 0.16 * (i % 3)) * 220 * k * 4 * u * (1 - u);
       s.anchor.set(0.5);

@@ -18,7 +18,7 @@ import { ROLLS, stageDrew } from "../last-field.ts";
 import { ART, FIG, flatcarOfFigure, isBoard } from "../shape.tsx";
 import { deckAt } from "../going.ts";
 import type { Size } from "../blow.ts";
-import { DRIVES_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
+import { DRIVES_MS, DROPS_BACK_MS, GIVES, HOOKED_MS, LAYS_MS, NEW_GAME_MS, SHOT_MS, TEARS_MS, WINDS_MS, shotOf, sizeOf } from "../blow.ts";
 import { signOf } from "../gains.tsx";
 import { isCoal } from "../thrown.tsx";
 import { KINDS } from "../../mechanics/train/cards.ts";
@@ -225,7 +225,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (own === null) return null;
     const rides = { ...drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage), ...armless };
     const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
-    return travel.leads(c, scaleNow());
+    const led = travel.leads(c, scaleNow());
+    return diner.of === f.id ? { ...led, dx: led.dx + diner.behind(stage, f.feet.x, where(f.id)?.x ?? f.feet.x) } : led;
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
@@ -449,6 +450,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       case "serves":
         diner.serves(b.n ?? 1, t, t + dur, () => loadOf(FIG.hero));
         return true;
+      case "comesBack": {
+        const from = inPlace(who);
+        const { points, drops } = DROPS_BACK_MS;
+        if (diner.of === who && from !== null) diner.dropsBack(t + (points / (points + drops)) * dur, t + dur, from.x, b.n ?? 1);
+        return true;
+      }
       case "leaves":
         if (diner.of === who) diner.leaves(t);
         return true;

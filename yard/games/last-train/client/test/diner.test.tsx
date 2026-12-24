@@ -27,7 +27,7 @@ import { trainLayout } from "../layout.tsx";
 import { phoneTrainLayout } from "../phone/fight.tsx";
 import type { FoePlace, LtState, Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
-import { badgeOf, enemyPlate, endsOf, foeNow, layoutInputOf } from "../table.tsx";
+import { HIS_HALF, badgeOf, enemyPlate, endsOf, foeNow, halfOf, layoutInputOf } from "../table.tsx";
 import { elements } from "./elements.ts";
 import { PHONES, boxAt } from "./page-at.tsx";
 
@@ -105,7 +105,7 @@ describe("the places beside him", () => {
     const shown = NOTCHES.map((notch) => enemyPlate(screen.enemies[0]!, null, false, [], shownAhead(m, { on: "lever", notch, turn: screen.turn }, null)).intent!.chips.find((c) => c.glyph === "hit")!.n);
     const lands = NOTCHES.map((notch) => (flat(step(s, keyOf(s, notch)).log as never) as readonly GameEvent[]).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []))[0]);
     expect(shown).toEqual(lands);
-    expect(shown).toEqual([16, 48, 48]);
+    expect(shown).toEqual([20, 60, 60]);
   });
 });
 
@@ -132,13 +132,13 @@ describe("where his carriage stands", () => {
 });
 
 /** What the page plays as `key` is pressed, each beat with when; and what it is told of his words and his fall. */
-function played(s: LtState, key: string, hp?: number) {
+function played(s: LtState, key: string, hp?: number, level: "light" | "off" = "light") {
   const { engine } = client;
   if (hp !== undefined && s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = hp;
   const [before, r] = [engine.observe(s), step(s, key)];
   const after = engine.observe(r.state);
   const shown = engine.shown(r.log, before, after);
-  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
+  const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown, panels: [] }, { engine, cues, obs: after, before, timing: { level, reach: () => 0 } }, "normal");
   return laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, dur: c.dur, b })));
 }
 const cue = (beats: ReturnType<typeof played>, name: RegExp) => beats.filter(({ b }) => b.beat === "scenery" && name.test(b.cue));
@@ -171,5 +171,49 @@ describe("what he does, played", () => {
     expect(leaves!.b).toMatchObject({ who: HIM });
     expect(leaves!.at).toBeLessThan(falls.at);
     expect(falls.dur).toBeGreaterThanOrEqual(2000);
+  });
+});
+
+describe("at half his health", () => {
+  /** His fight with him at half already, on the turn his dinner is served. */
+  const half = (cars: readonly CardKey[] = TRAIN): LtState => {
+    const s = dinner(cars);
+    if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = 550;
+    return s;
+  };
+  const shown = (s: LtState, notch: (typeof NOTCHES)[number]) => {
+    const m = modelOf(s);
+    const { screen } = m.obs!.inner;
+    if (screen.view !== "encounter") throw new Error("no fight");
+    const turn = shownAhead(m, { on: "lever", notch, turn: screen.turn }, null);
+    const data = foeNow(m.obs!.fight!.foes["devil_table"], m.view)!;
+    return { intent: enemyPlate(screen.enemies[0]!, null, false, [], turn).intent!.chips, badge: badgeOf(data, false, turn)!, light: turn!.beside, mark: halfOf(data, screen.enemies[0]!.maxHp, m.view, undefined) };
+  };
+
+  it("his sign is all her places in place of the dinner, his badge goes there, and the light stays with what hits him this turn", () => {
+    for (const [notch, light] of [["end", 1], ["highball", 3]] as const) {
+      const { intent, badge, light: lit } = shown(half(), notch);
+      expect(intent.map((c) => [c.glyph, c.n])).toEqual([["beside", 6]]);
+      expect(intent[0]!.tip).toContain("doesn't attack this turn");
+      expect([badge.signs[0]!.n, badge.signs[0]!.then, lit]).toEqual([2, 6, light]);
+    }
+  });
+
+  it("the mark on his bar says so until he has done it", () => {
+    expect(shown(half(), "end").mark).toMatchObject({ hp: 550, title: HIS_HALF });
+    expect(shown(step(half(), keyOf(half(), "end")).state, "end").mark).toBeNull();
+  });
+
+  it("is played as one move: he points, his train goes by hers, and nothing lands on her; with the motion off he stands there", () => {
+    const s = half();
+    const beats = played(s, keyOf(s, "end"));
+    const [back, ...more] = cue(beats, /^comesBack$/);
+    expect([back!.b, more, cue(beats, /^(serves|drives|throws)/)]).toMatchObject([{ who: HIM, n: 6 }, [], []]);
+    expect(beats.filter(({ b }) => b.beat === "hit" && b.who === FIG.hero)).toEqual([]);
+    // Seen, and no longer than a boss's other great moments.
+    expect(back!.dur).toBeGreaterThan(1200);
+    expect(back!.dur).toBeLessThan(2500);
+    expect(cue(played(half(), keyOf(half(), "end"), undefined, "off"), /^comesBack$/)).toEqual([]);
+    expect(layoutInputOf(modelOf(step(s, keyOf(s, "end")).state))!.beside).toBe(6);
   });
 });

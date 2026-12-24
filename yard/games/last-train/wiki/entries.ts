@@ -251,7 +251,7 @@ const FOES: OwnEntries["foes"] = {
     looks: "devil satan coat whip boss final second",
   },
   devil_table: {
-    rule: "Only the carriages beside his table can hit him, and each Highball brings up one more. On turns 1, 4 and 7 his dinner hits you for each of your places beside him.",
+    rule: "Only the carriages beside his table can hit him, and each Highball brings up one more. On turn 1 and every third turn after that, his dinner hits you for each of your places beside him. At half his health he drops back along your whole train.",
     looks: "devil satan dinner table fork napkin dining train kitchen boss final act 3",
   },
   devil_moon: {

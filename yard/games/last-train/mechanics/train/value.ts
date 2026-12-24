@@ -333,6 +333,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       if (ev === "held") at.ran.hpLost += n * burn;
     },
     foeHit: () => 0,
+    goesOnFrom: () => {},
   };
 }
 

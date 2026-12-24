@@ -290,29 +290,33 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside"> | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts"> | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`halfOf`).
   const { throws: _onItsBar, ...own } = data;
   const traits = traitsOf(own);
-  const then = own.beside === undefined || turn?.beside == null || turn.beside === own.beside.n ? {} : { then: turn.beside };
+  const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
+  const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
   const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
   return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
 /** A foe's own things where the replay has got to: the places beside it change as the turn plays (shape.tsx `LtView.beside`). */
-export const foeNow = (data: FoeData | null | undefined, view: Pick<LtView, "beside"> | null): FoeData | null => (data == null ? null : data.beside === undefined || view?.beside == null ? data : { ...data, beside: { n: view.beside } });
+export const foeNow = (data: FoeData | null | undefined, view: Pick<LtView, "beside"> | null): FoeData | null => (data == null ? null : data.beside === undefined || view?.beside == null ? data : { ...data, beside: { ...data.beside, n: view.beside } });
 
 /** Whether a foe was thrown and is not down on the line yet: nobody stands there, and nothing can hit it. */
 export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean => view?.thrown?.up === true && view.thrown.foe === uid;
 
 /** What the mark at half on the Queen's bar is called while a bet of hers on damage stands. */
 export const HER_HALF = "At half her health";
+/** And the one on the Devil's, at his table, until his train has come back along hers. */
+export const HIS_HALF = "At half his health";
 /** What a foe does once it is down to half its health: where on its bar that is, its sign, its number where it has one (the health of what is thrown), and its words. */
 export type Half = { readonly hp: number; readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string };
 /** The same of this foe, `bet` the bet of hers that stands; null for one that does nothing then, or has. */
 export function halfOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null, bet: Bet | undefined): Half | null {
   if (bet?.on === "damage") return { hp: halfHealth(maxHp), glyph: BET_SIGNS.block, n: null, title: HER_HALF, line: "A bet you haven't met by then is off. From then on she bets on your Block instead of your damage." };
+  if (data?.beside !== undefined && data.beside.back === undefined) return { hp: halfHealth(maxHp), ...TRAIT_SIGNS.beside, n: null, title: HIS_HALF, line: "He doesn't attack that turn. He drops back along your whole train, and all your carriages are beside him.\nHis next dinner is three turns later." };
   if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
   // Each sentence on a line of its own.
   return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, n: data.throws.hp, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };
@@ -393,7 +397,15 @@ const DRAG_RULE = "That many of your back carriages sit out until you Highball."
  * player's look, 2026-12-24): one sentence said it out of that order and had to be read twice, and of a hit that goes
  * through, that what a carriage can't take goes on to the next one, and also that she takes it.
  */
-const carHitLine = (through: boolean): string => `What your Block doesn't stop destroys ${through ? "one carriage after the other. Each" : "the carriage. The carriage"} takes up to ${trainTuning(game).hold} of it, and you take the rest.`;
+const carHitLine = (through: boolean, most = trainTuning(game).hold): string => `What your Block doesn't stop destroys ${through ? "one carriage after the other. Each" : "the carriage. The carriage"} takes up to ${most} of it, and you take the rest.`;
+
+/** The same in the turn as it is laid out (`act`): how much a carriage takes of it with what is bolted on, and of one that stands after it, what it took. */
+function carHitNow(through: boolean, act: FoeWork | null): string {
+  const hit = act?.hits.find((h) => h.struck !== null);
+  const took = hit?.cars.find((c) => c.card === hit.struck);
+  if (hit === undefined || took === undefined || took.n === 0 || act!.loses.includes(took.card)) return carHitLine(through, act?.carHolds);
+  return `What your Block doesn't stop comes to carriage ${took.flatcar}. It takes ${took.n} of it and isn't destroyed yet${hit.reached > 0 ? ", and you take the rest" : ""}.`;
+}
 /** Said of a sign that comes to nothing as the turn stands, on a line of its own. */
 const IDLE_SIGN = "Nothing comes of it this turn.";
 
@@ -440,7 +452,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       // With no carriage there to take it, it is a hit on Daisy, and shows as one.
       const stray = act !== null && act.hits.length > 0 && act.hits.every((h) => h.struck === null);
       if (car !== null && stray) return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(`${dealt}, to you, for there is no carriage it can hit`) };
-      if (car !== null) return { glyph: "car-hit", n: p.perHit, times: p.hits, tip: `${said(`${dealt} to ${car}`)}\n${carHitLine(p.flags!.includes(THROUGH))}` };
+      if (car !== null) return { glyph: "car-hit", n: p.perHit, times: p.hits, tip: `${said(`${dealt} to ${car}`)}\n${carHitNow(p.flags!.includes(THROUGH), act)}` };
       return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.text ?? dealt) };
     }
     case "block":
@@ -568,6 +580,8 @@ export const isBet = (p: PartView): boolean => (p.part === "mech" ? p.ev === "be
  * A move's parts with each hit at the number it lands for in the turn shown, which the lever can change: every Cinder a
  * Highball drops is 1 Strength more for Old Bessemer. What copies of your carriages add to a hit stands on each of them
  * (copied.tsx), and is no part of the foe's own number. A move that lands fewer hits than it has, or more, keeps its own.
+ * One on a carriage comes without what a fitting takes off it, as it stands on that carriage (struck.tsx). Regression (a
+ * player's look, 2026-12-24): with the Big Stack the sign there said 42 and its explanation 43.
  */
 export function asItLands(parts: readonly PartView[], act: FoeWork | null): readonly PartView[] {
   const hits = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
@@ -577,14 +591,17 @@ export function asItLands(parts: readonly PartView[], act: FoeWork | null): read
   return parts.map((p) => {
     if (p.part !== "hit") return p;
     i += p.hits;
-    const lands = act.hits[i - 1]?.amount;
-    const perHit = lands === undefined ? p.perHit : lands - copies;
+    const hit = act.hits[i - 1];
+    const perHit = hit === undefined ? p.perHit : hit.amount - copies - (hit.struck === null ? 0 : hit.none);
     return { ...p, perHit, ...(p.text === undefined ? {} : { text: p.text.replace(NOW, ` (${perHit} now)`) }) };
   });
 }
 
 /** What stands over a foe that bursts this turn: the health it loses, in place of its move. */
 const burstChip = (n: number): IntentChip => ({ glyph: "bursts", n, times: 1, tip: `It bursts instead of attacking, and loses ${n} health.` });
+
+/** What stands over a foe whose train comes back along hers this turn, in place of its move: all her places, which are beside it then. */
+const backChip = (n: number): IntentChip => ({ glyph: "beside", n, times: 1, tip: "I'll Have the Lot: he doesn't attack this turn. He drops back along your whole train, and all your carriages are beside him." });
 
 /**
  * A foe's intent as chips, each with its own part's words as its tooltip; the unread stamp when intents are hidden. A
@@ -595,6 +612,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, drags: string | 
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
   if (act?.bursts !== undefined) return { chips: [burstChip(act.bursts)], unread: false };
+  if (act?.comesBack !== undefined) return { chips: [backChip(act.comesBack)], unread: false };
   const chips = asItLands(i.parts, act).flatMap((p) => (bet !== null && isBet(p) ? betChips(p, i, bet, act) : p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, act) : [chipOf(p, i, drags, holds, takes, act)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
@@ -606,6 +624,8 @@ const NOW = / \((\d+) now\)/;
  * The signs over a foe with what each says of itself alone, the rule of a hit on a carriage and what a Drag will hold left
  * to their own pages: a row of the wiki's table of turns (shell `WikiParts.meant`), which is read in a fight with no
  * carriage on the train. So a bill has its number for each carriage, and a kick is the sign it is while a carriage stands.
+ * Regression (a player's look, 2026-12-24): the Devil's dinner and the Copy Works' copies had the number of their word, which
+ * is Regular's and leaves out Strength, so on Hard the table said 11 of a hit for 16, 26 and 41, and no turn's total.
  * A foe that moves twice a turn (foes.ts `movesAgain`) has the signs of both its moves.
  */
 export function meantBy(o: LtObs, foe: number): readonly Meant[] | null {
@@ -628,11 +648,10 @@ function meantIn(i: IntentView, enemy: string, town: number | null | undefined, 
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };
-      if (word?.ev === "copies" || word?.ev === "serve") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
       if (word?.ev === "bill") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, at: "each loaded carriage", say: only(tip).replace(NOW, ""), tone: "hurts" };
       const at = car !== undefined && isFoeCar(car) ? FOE_CAR[car] : glyph === "car-hit" ? FOE_CAR.rear : p.part === "status" && p.on === "enemies" ? "every foe" : undefined;
       const tone = glyph === "hit" || glyph === "car-hit" ? "hurts" : p.part === "status" || p.part === "block" ? "quiet" : undefined;
-      return { glyph, n, times, say: only(tip).replace(NOW, ": $1 while all of them stand"), ...(at === undefined ? {} : { at }), ...(glyph === "hit" ? { hurts: "you" } : glyph === "car-hit" ? { hurts: "other" } : {}), ...(tone === undefined ? {} : { tone }) };
+      return { glyph, n, times, say: only(tip).replace(NOW, word?.ev === "serve" ? ": $1 with one place" : ": $1 while all of them stand"), ...(at === undefined ? {} : { at }), ...(glyph === "hit" ? { hurts: "you" } : glyph === "car-hit" ? { hurts: "other" } : {}), ...(tone === undefined ? {} : { tone }) };
     });
   });
 }

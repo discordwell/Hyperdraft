@@ -734,7 +734,7 @@ function foldThrown(v: LtView, e: GameEvent): LtView["thrown"] {
 /** The places beside a foe's own train, once they have changed in this fight. */
 function foldBeside(v: LtView, e: GameEvent): number | null {
   if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
-  return trainEvent(e) && e.ev === "beside" ? e.n : v.beside;
+  return trainEvent(e) && (e.ev === "beside" || e.ev === "comesBack") ? e.n : v.beside;
 }
 
 /** The furnace that bursts: it is told, its fill goes to it (beats.tsx), and it cracks with the health that costs it. */
