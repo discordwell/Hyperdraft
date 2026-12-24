@@ -308,6 +308,18 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     return null;
   }, [id, send]);
 
+  /** Taken back is the last press, with all that was answered by it. */
+  const undo = useCallback(async () => {
+    for (;;) {
+      let goes = false;
+      const why = await send((n) => table.undo<B>(id, n).then((answer) => {
+        goes = answer.turn === 'you' && answer.undo.can;
+        return answer;
+      }));
+      if (why || left.current || !goes || !game?.between?.(held.current[held.current.length - 1].board)) return why;
+    }
+  }, [id, send, game]);
+
   const idOf = (move: Move | string) => (typeof move === 'string' ? move : move.id);
   const at = back ?? Math.min(shown, last);
   const step = steps[at] ?? null;
@@ -377,7 +389,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
       looks.current.set(key, asked);
       return asked;
     },
-    undo: { can: yours && !!page?.undo.can, why: page?.undo.why ?? null, take: () => send((n) => table.undo<B>(id, n)) },
+    undo: { can: yours && !!page?.undo.can, why: page?.undo.why ?? null, take: undo },
     concede: () => send((n) => table.concede<B>(id, n)),
     next: () => {
       const to = !coming || !told ? -1 : begun === 0 ? 0 : told.turned.findIndex((c, i) => i >= begun && c !== null);
@@ -388,5 +400,5 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     skip: () => show(held.current.length - 1),
     revisit: setBack,
     gone, offline,
-  }), [game, at, page, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, thinking, answers, open, yours, busy, watch, refused, gone, offline, id, send, line, keep]);
+  }), [game, at, page, steps, step, board, coming, beats, beatMs, pace, shows, upMs, told, begun, back, paused, shown, show, caughtUp, thinking, answers, open, yours, busy, watch, refused, gone, offline, id, send, line, undo, keep]);
 }
