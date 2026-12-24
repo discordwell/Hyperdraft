@@ -91,10 +91,14 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
       driver = d;
       // As the stage canvas does: the store times each enemy's act by its step out of the row, and a play by Augie's dash.
       stageReach(store).set({ step: (uid) => d.director.stepOut(uid), dash: (uid) => d.director.dash(uid), hand: () => null, chest: () => null, struck: () => null, foot: () => null, enters: () => undefined });
-      unsubscribe = store.timeline.subscribe((cue) => {
-        d.onCue(cue);
-        if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });
-      });
+      const stops = [
+        store.timeline.subscribe((cue) => {
+          d.onCue(cue);
+          if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });
+        }),
+        store.timeline.onDrop(() => d.director.anew()),
+      ];
+      unsubscribe = () => stops.forEach((stop) => stop());
     }
     driver.place(scene);
     if (opts.prune === true) driver.director.prune(driver.time.now());
