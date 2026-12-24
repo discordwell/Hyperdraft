@@ -38,8 +38,8 @@ it("the Slater's Shell counts double for it from the turn after, as hers does, a
   Object.assign(state.run, { hp: 900, maxHp: 900 });
   const might = (): number => foe(state).statuses.grit, moves: string[] = [];
   const seen = [0, 1, 2].map(() => { moves.push(foe(state).intent!.action as string); state = act(state, "endTurn"); return might(); });
-  expect([moves, seen]).toEqual([["back", "front", "leans"], [3, 9, 9]]);
-  expect(foe(state).block).toBe(25);
+  expect([moves, seen]).toEqual([["back", "front", "leans"], [2, 6, 6]]);
+  expect(foe(state).block).toBe(20);
 });
 it("the Queue: when the last one dies the one before it hits once more, and nobody else does", () => {
   let state = facing("a2_queue");

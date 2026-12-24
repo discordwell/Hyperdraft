@@ -109,8 +109,6 @@ const CSS = `
 .wk .wk-evt .wk-scenic [data-art="event/lick"] { object-position: 50% 58% !important; }
 .wk .wk-evt .wk-scenic :is([data-art="event/neck"], [data-art="event/cupboard"]) { object-position: 50% 32% !important; }
 /* What the line asked shows beside its answers, a name and a number: they stand apart, as they do in a word's own box. */
-.wk .wk-found h4 { display: flex; align-items: center; gap: 8px; }
-.wk .wk-found h4 small { margin-left: auto; padding-left: 20px; }
 .wk .wk-one-event .wk-scenic { aspect-ratio: auto; height: 580px; background: none; }
 .wk .wk-one-event .wk-scenic [data-art] { object-fit: contain !important; object-position: 50% 0 !important; }
 
