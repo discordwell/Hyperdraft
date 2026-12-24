@@ -325,8 +325,15 @@ describe("what a foe holds or does on the stage", () => {
     const f = foeFight([{ key: "badger", move: "Sleep" }], ["wall", "pick"], { meadow: true, before: (es, c) => void Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { own: { dug: 1 }, asleep: { heals: 10, turns: 3, woken: 0 } }) }), who = foeFigure(f.foes[0]!);
     const { laid, beats } = flights({ inner: f.s, row: f.uids.flatMap((uid, at) => (uid === null ? [] : [{ uid: uid as unknown as number, at }])) });
     expect(beats.flatMap((b): unknown[] => (b.beat === "own" && b.who === who ? [[b.move, b.n]] : b.beat === "attack" && b.who === who ? ["strikes"] : []))).toEqual([[WOKEN_UP, undefined], [TUNNELS, 1], "strikes"]);
+    // Regression (2026-12-24): he was seen to wake and nothing was heard. His snarl is over before he goes under for his blow.
+    const wakes = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === WOKEN_UP))!;
+    expect(wakes.beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : []))).toEqual(["wind.snarl"]);
     const down = laid.find((c) => c.beats.some((b) => b.beat === "own" && b.move === TUNNELS))!, strikes = laid.find((c) => c.beats.some((b) => b.beat === "attack" && b.who === who))!;
     expect(strikes.at - down.at).toBeGreaterThanOrEqual(down.dur);
+    // He winds up as loud as the blow that comes is heard to land.
+    const gain = (sound: string) => laid.flatMap((c) => c.beats).flatMap((b) => (b.beat === "sound" && b.sound === sound ? [b.gain] : []));
+    expect(gain("wind.boss")).toEqual(gain("hit.wren"));
+    expect(gain("wind.boss")).toEqual([expect.any(Number)]);
   });
 
   // The coordinator, 2026-12-22: "They happen as the foe falls, so the fall and the act must be one movement, and the player
