@@ -18,11 +18,12 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { art, sceneMiddle } from "./art.tsx";
+import { art, cutOut, sceneMiddle } from "./art.tsx";
+import { PRINTS, drawnAs, whoFell } from "./fall.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
-import { pageObs } from "./shape.tsx";
+import { pageObs, plateNow } from "./shape.tsx";
 import { usePageCame } from "./pointed.ts";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { StoryDots, StoryPage } from "./story-page.tsx";
@@ -71,7 +72,10 @@ export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePic
  */
 export function overNeeds(page: string, m: Parameters<typeof overPictures>[0]): readonly string[] {
   const [, kind, n] = page.split(":"), key = kind === SCENE_OVER ? overPictures(m)[Number(n) - 1]?.picture : null;
-  return key == null ? [] : filesOf(art, key);
+  if (key == null) return [];
+  const fell = whoFell({ picture: key });
+  // One painted alone lies on the ground of his place; one not painted as he lies is his cut-out.
+  return fell === null || PRINTS.has(fell) ? filesOf(art, key) : [...filesOf(art, plateNow(pageObs(m))), ...filesOf(art, art.picture(key) === null ? cutOut(fell) : key)];
 }
 
 /** Whether one of them lies over the page now: the page under it is out of reach. */
@@ -84,10 +88,10 @@ export const toldAs = (p: ScenePicture): string => [p.picture ?? "", ...p.lines.
 
 /**
  * The pictures of the road that stand over the page now, those this browser has not been told: the seam's between two
- * acts, and the map's. A won run's ending is what the run was for, and plays every time.
+ * acts, and the map's. A boss's fall and a won run's ending are what the run was for, and play every time.
  */
 function roadPictures(m: Told): { readonly seam: readonly ScenePicture[]; readonly scenes: readonly ScenePicture[] } {
-  const news = (all: readonly ScenePicture[]) => all.filter((p) => m.shell?.told?.has(toldAs(p)) !== true);
+  const news = (all: readonly ScenePicture[]) => all.filter((p) => whoFell(p) !== null || m.shell?.told?.has(toldAs(p)) !== true);
   return { seam: news(m.seam ?? []), scenes: news(scenePictures(pageObs(m))) };
 }
 
@@ -168,11 +172,11 @@ export function SceneOver(props: Props) {
     props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
     // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
     const told = n + 1 === seam.length ? seam : n + 1 === seam.length + scenes.length ? scenes : [];
-    if (told.length > 0) props.send({ kind: "told", what: told.map(toldAs) });
+    if (told.length > 0 && whoFell(picture) === null) props.send({ kind: "told", what: told.map(toldAs) });
   };
   return (
     <div data-region="scene-over" onClick={(e) => inWindow(e.target) && onGo()} style={{ position: "absolute", inset: 0 }}>
-      <StoryPage box={props.box} picture={{ ...picture, ...front }} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
+      <StoryPage box={props.box} picture={drawnAs({ ...picture, ...front }, plateNow(pageObs(m)))} n={n} level={level} region="scene-picture" kerb={pageObs(m)?.screen.view === "encounter"}>
         <Tail over={<StoryDots n={n} of={pictures.length} />}>
           <TipButton buttonRef={go} focusOpens={false} words={{ title: "Continue", line: n < pictures.length - 1 ? "On to the next picture." : "Back to the game." }} data-control="scene-continue" data-move-on="scene" onClick={(e) => (e.stopPropagation(), onGo())}>
             <OnTail word="Continue" />
