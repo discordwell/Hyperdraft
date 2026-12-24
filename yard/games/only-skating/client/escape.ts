@@ -7,7 +7,7 @@ import type { GameShape } from "../../../packages/shell/src/game.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 
 /**
- * Escape as `shut`'s, and nothing's that lies over it: a drawer or the wiki, pulled up from the kerb over the card, shuts
+ * Escape as `shut`'s, and nothing's that lies over it: a drawer or the wiki, pulled up over the card from the page's corner, shuts
  * first and leaves it up. Regression (2026-12-24): Escape out of the map put down the card she had opened it for as well.
  */
 export const escapes = (store: Pick<Store<GameShape>, "getSnapshot">, shut: () => void) => (e: Pick<KeyboardEvent, "key" | "defaultPrevented" | "preventDefault">): void => {

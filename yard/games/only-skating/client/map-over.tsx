@@ -7,8 +7,7 @@
 // as every page's lies there. A fight has its kerb higher up, so there the map brings the length of stone it ends on.
 
 import type { ReactNode } from "react";
-import type { DesignBox, Size, ViewProps } from "../../../packages/shell/src/game.ts";
-import type { MapFacts } from "../../../packages/shell/src/ui/RunMap.tsx";
+import type { DesignBox, MapFacts, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { type Reads, layerOf, readsOf } from "./grid.tsx";
 import { KERB, KERB_H, KerbStone, PHONE_KERB_H } from "./kerb.tsx";
 import { DRAWER, type Shape, pageObs } from "./shape.tsx";
