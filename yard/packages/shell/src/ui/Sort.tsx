@@ -4,14 +4,16 @@
 // and its skin's card frame dresses them either way.
 //
 // Sorting, by any input:
-// - a drag of a card to another card's place, by the mouse or a finger (the card follows the pointer; the place under
-//   it on release takes it);
-// - a click or tap on a card, then on the card whose place it takes (the first is lifted until the second; a second
-//   press on the lifted card puts it down);
+// - a drag of a card to another card's place, by the mouse or a finger (the card follows the pointer; the place its own
+//   middle is over takes it, wherever on it it was taken, and let go clear of the row it goes home, `placeOver`);
+// - a click or tap on a card, then on the place it takes (the first is lifted until the second; a second press on the
+//   lifted card puts it down);
 // - the keyboard: Tab reaches each card, its discard switch and DONE; Enter or Space lifts a card as a click does, and
 //   the left and right arrows move the focused card a place.
 // Each card's switch under it marks it to discard: DISCARD, and once marked DISCARDED, lit, until a press keeps it
-// again. PEEK hides the panel to show the page it covers (the fight's intents, say) and BACK brings it again. DONE
+// again. While a card is lifted, by any of these, every place that takes it has a broken edge, the one it is over a whole
+// one, and the others have made room for it already: the order seen is the order there will be (the owner, 2026-12-24, of
+// every game in which something is carried: "Before one lets go it already lies in the place it is over"). PEEK hides the panel to show the page it covers (the fight's intents, say) and BACK brings it again. DONE
 // sends the order: the cards kept, the first first, the rest discarded; then the focus goes back to the hand.
 //
 // A look that takes one card (`SortChoice.takes`; the owner, 2026-12-21: "always show them the next 3 cards and then let
@@ -27,10 +29,11 @@ import type { ActionKey, CardFace, DesignBox } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { ActionButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
+import { titleOf } from "./card/name.ts";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
-import { SORT, lookFace, lookIn, moveTo, sortKey, sortLine, sortLineTip, wordsOf } from "./sort.ts";
+import { SORT, lookFace, lookIn, moveTo, placeOver, sortKey, sortLine, sortLineTip, wordsOf } from "./sort.ts";
 
 /** A pointer's travel, in design px, past which a press on a card is a drag and not a click. */
 const DRAG_SLOP = 8;
@@ -38,6 +41,8 @@ const DRAG_SLOP = 8;
 const CARD = { w: 152, h: 212, least: 96 } as const;
 const GAP = 14;
 const PAD = 16;
+/** The least width of a card's discard switch on a desk. */
+const SWITCH_W = 96;
 /** Room in the panel besides the cards: the line, the discard switches, DONE and the gaps between. */
 const ROOM = { line: 28, switch: 40, done: 52, gaps: 3 * 10 } as const;
 /** The least panel's width: room for a short line on one row, and PEEK and DONE side by side under the cards. */
@@ -120,7 +125,7 @@ export function SortLayer(props: { readonly box: DesignBox }) {
   return <Panel key={choice.cards.map((c) => c.uid).join(",")} choice={choice} box={props.box} />;
 }
 
-type Drag = { readonly uid: number; readonly pointerId: number; readonly x0: number; readonly y0: number; readonly at: number; readonly dx: number; readonly dy: number; readonly moved: boolean };
+type Drag = { readonly uid: number; readonly pointerId: number; readonly x0: number; readonly y0: number; readonly at: number; readonly dx: number; readonly dy: number; readonly moved: boolean; /** The place it is over; null clear of the row. */ readonly to: number | null };
 
 /** The panel's frame, one for a look that sorts and one that takes. */
 const PANEL = { boxSizing: "border-box", zIndex: "var(--z-inspect)", alignItems: "center", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", boxShadow: "0 8px 24px var(--shadow)" } as const satisfies CSSProperties;
@@ -191,7 +196,7 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
 function TakeCard(props: { readonly uid: number; readonly face: CardFace; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
   const words = wordsOf(useStore().game, useSnap().obs);
   const key = sortKey([props.uid], new Set());
-  const tip = useTip({ title: props.face.title, line: words.takeTip }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(props.face), line: words.takeTip }, { focusOpens: false });
   return (
     <ActionButton
       actionKey={key}
@@ -218,9 +223,13 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const [out, setOut] = useState<ReadonlySet<number>>(() => new Set());
   const [picked, setPicked] = useState<number | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** The place the pointer is on while a card lifted by a click waits for one. */
+  const [pointed, setPointed] = useState<number | null>(null);
+  /** The card that was let go on a place: it is there, and does not go there. */
+  const [laid, setLaid] = useState<number | null>(null);
   /** Whether the panel is hidden to show the page under it, all but the control that brings it back. */
   const [peeking, setPeeking] = useState(false);
-  /** A press that ended a drag is no click. */
+  /** A press that ended a drag is no click, nor is one that a finger's release has already taken. */
   const dragged = useRef(false);
   const slots = useRef(new Map<number, HTMLElement>());
   const done = useRef<HTMLButtonElement>(null);
@@ -269,26 +278,13 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   }, [order]);
 
   const move = (uid: number, index: number) => setOrder((o) => moveTo(o, uid, index));
-  /**
-   * The place a point (in the window) stands over: the slot whose middle is nearest across, the dragged card's slot where
-   * it stood before the drag moved it (it follows the pointer, so its own box is always nearest).
-   */
-  const placeAt = (clientX: number, d: Drag): number => {
-    let best = 0;
-    let far = Infinity;
-    order.forEach((u, i) => {
-      const r = slots.current.get(u)?.getBoundingClientRect();
-      if (r === undefined) return;
-      const mid = r.left + r.width / 2 - (u === d.uid ? d.dx * scale : 0);
-      const dist = Math.abs(clientX - mid);
-      if (dist < far) {
-        far = dist;
-        best = i;
-      }
-    });
-    return best;
-  };
+  /** From one place to the next: a card, or the switch under it where that is wider, and the gap. */
+  const pitch = (phone ? L.card.w : Math.max(L.card.w, SWITCH_W)) + (phone ? PHONE.between : GAP);
+  /** The card in the hand, by a drag or a click, the place it would go to now, and the order that would make. */
+  const lifted = drag?.moved === true ? drag.uid : picked, to = drag?.moved === true ? drag.to : picked === null ? null : pointed;
+  const then = lifted === null || to === null ? order : moveTo(order, lifted, to);
   const press = (uid: number) => {
+    setPointed(null);
     if (picked === null) setPicked(uid);
     else if (picked === uid) setPicked(null);
     else {
@@ -296,11 +292,20 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       setPicked(null);
     }
   };
+  /**
+   * A click on a card, or on the place that lies over it once one is lifted: the click after a finger's tap comes to that
+   * place, and must not put the card down that the tap has just lifted.
+   */
+  const clicked = (uid: number) => {
+    if (dragged.current) dragged.current = false;
+    else press(uid);
+  };
   const onPointerDown = (uid: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
     dragged.current = false;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, at: e.timeStamp, dx: 0, dy: 0, moved: false });
+    setDrag({ uid, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, at: e.timeStamp, dx: 0, dy: 0, moved: false, to: null });
+    setLaid(null);
   };
   const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null || drag.pointerId !== e.pointerId) return;
@@ -309,13 +314,16 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
     const moved = drag.moved || Math.hypot(dx, dy) > DRAG_SLOP;
     // A card picked up is a drag: no hold reads its words, and what is open closes (as a hand's card, ui/drag.ts).
     if (moved && !drag.moved) tips.lifted(e.pointerId);
-    setDrag({ ...drag, dx, dy, moved });
+    setDrag({ ...drag, dx, dy, moved, to: placeOver({ n: order.length, pitch, ...L.card }, order.indexOf(drag.uid), dx, dy) });
   };
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
     if (drag === null || drag.pointerId !== e.pointerId) return;
     if (drag.moved) {
       dragged.current = true;
-      move(drag.uid, placeAt(e.clientX, drag));
+      if (drag.to !== null) {
+        move(drag.uid, drag.to);
+        setLaid(drag.uid);
+      }
       setPicked(null);
     } else if (e.pointerType !== "mouse") {
       // A finger's tap is taken on its release, and the click after it goes nowhere; a hold read the card's words and
@@ -397,6 +405,9 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             of={order.length}
             out={out.has(uid)}
             lifted={picked === uid}
+            aside={uid === lifted ? 0 : (then.indexOf(uid) - i) * pitch}
+            still={lifted === null}
+            laid={laid === uid}
             drag={drag !== null && drag.uid === uid && drag.moved ? drag : null}
             card={L.card}
             phone={phone}
@@ -409,15 +420,25 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={() => setDrag(null)}
-            onClick={() => {
-              if (dragged.current) {
-                dragged.current = false;
-                return;
-              }
-              press(uid);
-            }}
+            onClick={() => clicked(uid)}
             onKeyDown={onKeyDown(uid)}
             onToggle={() => toggle(uid)}
+          />
+        ))}
+        {/* The places that take the card lifted; one lifted by a click goes to the one pressed. */}
+        {lifted !== null && order.map((uid, i) => (
+          <span
+            key={`place:${uid}`}
+            aria-hidden="true"
+            {...{ [SORT.placeAttr]: String(i) }}
+            {...(i === (to ?? -1) ? { [SORT.overAttr]: "" } : {})}
+            onPointerEnter={() => setPointed(i)}
+            onPointerLeave={() => setPointed((x) => (x === i ? null : x))}
+            onPointerDown={() => {
+              dragged.current = false;
+            }}
+            onClick={() => clicked(uid)}
+            style={{ position: "absolute", left: `calc(50% + ${(i - (order.length - 1) / 2) * pitch - L.card.w / 2}px)`, top: 0, width: L.card.w, height: L.card.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", outline: `3px ${i === to ? "solid" : "dashed"} var(--hot)`, outlineOffset: 1, ...(i === to ? { boxShadow: "0 0 16px 4px var(--hot)" } : {}), zIndex: 2, cursor: "pointer", pointerEvents: picked === null || drag !== null ? "none" : "auto" }}
           />
         ))}
       </div>
@@ -442,6 +463,10 @@ function SortSlot(props: {
   readonly of: number;
   readonly out: boolean;
   readonly lifted: boolean;
+  /** How far it stands aside for the one lifted; `still`: none is, and nothing here is on its way. `laid`: it was just let go here. */
+  readonly aside: number;
+  readonly still: boolean;
+  readonly laid: boolean;
   readonly drag: Drag | null;
   readonly card: { readonly w: number; readonly h: number };
   readonly phone: boolean;
@@ -457,7 +482,7 @@ function SortSlot(props: {
 }) {
   const { uid, face, out, lifted, drag } = props;
   const words = wordsOf(useStore().game, useSnap().obs);
-  const tip = useTip({ title: face.title, line: words.cardLine }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(face), line: words.cardLine }, { focusOpens: false });
   const switchTip = useTip(out ? words.discardedTip : words.discardTip, { focusOpens: false });
   const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => {
     a?.(e);
@@ -467,9 +492,9 @@ function SortSlot(props: {
   // The switch says the card's state once marked, lit, and a press keeps it again. Regression (the check of the look,
   // 2026-12-20): marked, it read KEEP, lit, which read as the card being kept.
   const label = out ? words.discarded : words.discard;
-  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: props.phone ? "4px 2px" : "4px 10px", width: props.phone ? props.card.w : Math.max(props.card.w, 96), minWidth: 0, ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
+  const switchStyle: CSSProperties = { fontSize: "var(--fs-sm)", minHeight: 44, padding: props.phone ? "4px 2px" : "4px 10px", width: props.phone ? props.card.w : Math.max(props.card.w, SWITCH_W), minWidth: 0, ...(out ? { background: "var(--hot)", color: "var(--on-hot)" } : {}) };
   return (
-    <div className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center" }}>
+    <div className="col" style={{ gap: props.phone ? PHONE.gap : 8, alignItems: "center", transform: `translateX(${props.aside}px)`, transition: props.still ? "none" : "transform var(--t-fast)", ...(drag === null ? {} : { position: "relative", zIndex: 3 }) }}>
       <button
         type="button"
         {...tip}
@@ -478,7 +503,7 @@ function SortSlot(props: {
         {...(out ? { [SORT.outAttr]: "true" } : {})}
         {...saysAttrs({ what: "leaves", of: `card:${uid}`, n: null, on: [props.answer] })}
         data-selected={lifted ? "true" : undefined}
-        aria-label={`${face.title}, ${props.place + 1} of ${props.of}${out ? `, ${words.discardedTip.title.toLowerCase()}` : ""}. ${words.cardHow}`}
+        aria-label={`${titleOf(face)}, ${props.place + 1} of ${props.of}${out ? `, ${words.discardedTip.title.toLowerCase()}` : ""}. ${words.cardHow}`}
         aria-pressed={lifted}
         onPointerDown={both(tip.onPointerDown, props.onPointerDown)}
         onPointerMove={both(tip.onPointerMove, props.onPointerMove)}
@@ -497,7 +522,7 @@ function SortSlot(props: {
           cursor: drag !== null ? "grabbing" : "grab",
           opacity: out ? 0.45 : 1,
           transform: drag !== null ? `translate(${drag.dx}px, ${drag.dy}px)` : lifted ? "translateY(-12px)" : undefined,
-          transition: drag !== null ? "none" : "transform var(--t-fast)",
+          transition: drag !== null || props.laid ? "none" : "transform var(--t-fast)",
           zIndex: drag !== null || lifted ? 1 : undefined,
           outline: lifted ? "var(--stroke-heavy) solid var(--focus)" : undefined,
           borderRadius: "var(--radius-card)",
@@ -506,7 +531,7 @@ function SortSlot(props: {
         {/* No part of the face opens words of its own here: a press on it is the card's. */}
         <Card face={face} w={props.card.w} h={props.card.h} tips={false} kindWord={false} selected={lifted} {...(props.phone ? { textLeast: PHONE.words, wordsFirst: true } : {})} />
       </button>
-      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${face.title}`} onClick={props.onToggle} style={switchStyle}>
+      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${titleOf(face)}`} onClick={props.onToggle} style={switchStyle}>
         {label}
       </button>
     </div>

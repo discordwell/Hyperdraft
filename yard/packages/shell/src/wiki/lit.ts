@@ -11,6 +11,7 @@
 // (`standsAt`), for a card held up sinks back once the pointer is gone from it, and a window changes its size.
 
 import type { CardFace } from "../game.ts";
+import type { Form } from "../layout/screens.ts";
 import { ATTR } from "../page.ts";
 import { cardFaceOf } from "../ui/card/faces.ts";
 import { pageOfOpen } from "../ui/Tip.tsx";
@@ -18,11 +19,14 @@ import type { LitThing, Stands } from "./lit-thing.ts";
 
 export type { LitKind, LitThing, Stands } from "./lit-thing.ts";
 
+/** A card as the run's own observation has it, for one that carries only its number on the page (a ticket of a phone's hand). */
+export type CardAt = { readonly id: string; readonly title: string; readonly upgraded: boolean; readonly tier: number };
+
 const ANCHOR = "[data-tip], [data-card-uid], [data-thing], [data-term]";
 /** What is no thing of the page: what stands over all of it, what is on its way, and what an explanation says. */
 const NOT = '[inert], [data-region="corner"], [data-region="wiki"], [data-region="guide"], [data-tip-open], [data-fx], [data-drag-ghost], [data-drag-back]';
 
-type Raw = { readonly el: Element; readonly to: string; readonly r: DOMRect; readonly title: string; readonly says: string; readonly card: { readonly face: CardFace; readonly el: Element } | null; readonly drawn: readonly Element[] };
+type Raw = { readonly el: Element; readonly to: string; readonly who: string | null; readonly r: DOMRect; readonly title: string; readonly says: string; readonly card: { readonly face: Pick<CardFace, "title" | "upgraded" | "tier">; readonly el: Element } | null; readonly drawn: readonly Element[] };
 
 /** Whether some of it can be seen: one of five points of it is hit, on it, in it, or on the button it stands in. */
 function seen(el: Element, r: DOMRect, doc: Document): boolean {
@@ -41,23 +45,75 @@ export function together(a: Edges, b: Edges, near: number): boolean {
   return wide >= Math.min(a.width, b.width) / 2 && apart < near;
 }
 
+/** By what a part of a page says whose it is, by a figure's id: its plate and what it means to do (page.ts), and what a game lays over the figure for its explanation. */
+const WHOSE = [ATTR.plateOf, ATTR.intentOf, "data-figure-tip", "data-figure-said", "data-figure-of"] as const;
+const whoseIs = (el: Element): string | null => {
+  for (const mark of WHOSE) {
+    const at = el.closest(`[${mark}]`) ?? el.querySelector(`[${mark}]`);
+    if (at !== null) return at.getAttribute(mark);
+  }
+  return null;
+};
+
+/** The stop of the run's map it is, or stands on. */
+const stopOf = (el: Element): string | null => el.closest(`[${ATTR.stop}]`)?.getAttribute(ATTR.stop) ?? null;
+
+/** What one reads on it as it stands there: the words that are drawn, each part's apart from the next one's. */
+function readOn(el: Element): string {
+  const words: string[] = [], walk = (at: Element): void =>
+    at.childNodes.forEach((n) => {
+      if (n.nodeType === 1) walk(n as Element);
+      else if (n.nodeType === 3 && at.getBoundingClientRect().width >= 2) words.push(n.textContent ?? "");
+    });
+  walk(el);
+  return words.join(" ").replace(/\s+/g, " ").trim();
+}
+
 const mid = (r: Pick<DOMRect, "left" | "width">): number => r.left + r.width / 2;
 const area = (r: Pick<DOMRect, "width" | "height">): number => r.width * r.height;
 
 /** A card is at the least so high for its width of 1, though the page's foot may cut a hand's cards; what lies flatter is a card as it lies once played. */
 const FACE = 0.75;
 /** The least a foe's figure measures, in the page's px; under it, it is its sign or its name. */
-const FIGURE = { w: 90, h: 70 } as const;
+const FIGURE = { desk: { w: 90, h: 70 }, phone: { w: 44, h: 56 } } as const;
 /** Up to this height a thing is a sign: it stands crisp and says no name, for it is small and its neighbours are near. */
 const SIGN_H = 60;
-/** How far a plate may stand under its figure, in the page's px. */
-const NEAR = 24;
+/** How far one part of a thing may stand under the other, in the page's px; a plate that names whose it is, further: a figure can stand high over its own. */
+const NEAR = { any: 24, plate: 90 } as const;
 
-/** Everything on the page that leads somewhere, large things first and what stands on them after. `root`: the page's box (`[data-region="app"]`). */
-export function readLit(root: HTMLElement): readonly LitThing[] {
+/**
+ * The cards that go by a number on the page (page.ts `data-card-uid`), by that number: wherever the observation names a
+ * card beside its number, in the hand, in a pile, in play.
+ */
+export function cardsIn(obs: unknown): ReadonlyMap<string, CardAt> {
+  const found = new Map<string, CardAt>();
+  const look = (x: unknown): void => {
+    if (typeof x !== "object" || x === null) return;
+    const { uid, card, name, upgraded, tier } = x as { readonly uid?: unknown; readonly card?: unknown; readonly name?: unknown; readonly upgraded?: unknown; readonly tier?: unknown };
+    if (typeof uid === "number" && typeof card === "string" && !found.has(String(uid))) found.set(String(uid), { id: card, title: typeof name === "string" ? name : "", upgraded: upgraded === true, tier: typeof tier === "number" ? tier : 0 });
+    for (const part of Object.values(x)) look(part);
+  };
+  look(obs);
+  return found;
+}
+
+/**
+ * Everything on the page that leads somewhere, large things first and what stands on them after. `root`: the page's box
+ * (`[data-region="app"]`). `cards`: what the numbers on it stand for (`cardsIn`).
+ */
+export function readLit(root: HTMLElement, form: Form = "desk", cards: ReadonlyMap<string, CardAt> = new Map()): readonly LitThing[] {
   const doc = root.ownerDocument;
   if (typeof doc.elementFromPoint !== "function") return [];
   const scale = root.getBoundingClientRect().width / (root.offsetWidth || 1);
+  const plated = `[${ATTR.plateOf}]`;
+  const plates = [...root.querySelectorAll(plated)].filter((el) => el.closest(NOT) === null).map((el) => ({ el, who: el.getAttribute(ATTR.plateOf)!, r: el.getBoundingClientRect() }));
+  // Regression (2026-12-24, a phone, where the plates stand in a row of their own): the sign on one foe's plate was taken for a
+  // part of the figure over it, another foe of the same kind.
+  /** Whose a small sign is that does not say so: the plate's it lies on. */
+  const onPlate = (r: DOMRect): string | null => {
+    const cut = (p: DOMRect): number => Math.max(0, Math.min(r.right, p.right) - Math.max(r.left, p.left)) * Math.max(0, Math.min(r.bottom, p.bottom) - Math.max(r.top, p.top));
+    return plates.filter((p) => area(r) < area(p.r) && cut(p.r) > 0).sort((a, b) => cut(b.r) - cut(a.r))[0]?.who ?? null;
+  };
   const raws: Raw[] = [];
   /** The cards of a row that are held up now, by the button in the row: what is held up is the card. */
   const up = new Map<Element, Element>();
@@ -70,53 +126,62 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
     // A word on a card or in a thing is read there, and a card in its button is that button's.
     const round = el.parentElement?.closest("[data-thing], [data-card-uid]") ?? null;
     if (round !== null && (el.hasAttribute("data-term") || el.hasAttribute(ATTR.cardUid))) continue;
-    const card = cardFaceOf(el);
+    const faced = cardFaceOf(el);
     const held = up.get(el.closest("[data-hand-card]") ?? el) ?? null;
-    const own = card?.el ?? el;
+    // Regression (2026-12-24, a phone's hand): a ticket holds the face of its card undrawn, for its explanation to read, and
+    // the whole hand was dark. What is on the page there is the ticket.
+    const own = faced !== null && faced.el.getBoundingClientRect().width >= 8 ? faced.el : el;
     const r = (held ?? own).getBoundingClientRect();
     if (r.width < 8 || r.height < 8 || !seen(held ?? own, r, doc)) continue;
-    const title = el.getAttribute("data-tip") ?? card?.face.title ?? "";
-    const to = pageOfOpen({ el: el as HTMLElement, words: { title, line: "" } });
+    const title = el.getAttribute("data-tip") ?? faced?.face.title ?? "";
+    const leads = pageOfOpen({ el: el as HTMLElement, words: { title, line: "" } });
+    const numbered = leads === null ? cards.get(el.getAttribute(ATTR.cardUid) ?? "") : undefined;
+    const to = leads ?? (numbered === undefined ? null : `c:${numbered.id}`);
     if (to === null) continue;
-    raws.push({ el, to, r, title, says: el.getAttribute("data-tip-line") ?? "", card, drawn: held === null ? [own] : [held, own] });
+    const card = faced ?? (numbered === undefined ? null : { face: numbered, el });
+    raws.push({ el, to, who: whoseIs(el) ?? (to.startsWith("e:") ? onPlate(r) : null), r, title, says: el.getAttribute("data-tip-line") ?? "", card, drawn: held === null ? [own] : [held, own] });
   }
   // One thing said twice, by a button and by the card in it, by a figure and by its plate: the larger holds the other. Two
   // foes of a kind stay two, each with the plate that stands nearest under it.
-  const things: { readonly main: Raw; readonly parts: Raw[] }[] = [];
+  const near = (raw: Raw): number => (raw.el.closest(plated) === null && raw.el.querySelector(plated) === null ? NEAR.any : NEAR.plate) * scale;
+  const things: { readonly main: Raw; readonly parts: Raw[] }[] = [], ownerOf = (parts: readonly Raw[]): string | null => parts.find((p) => p.who !== null)?.who ?? null;
   for (const raw of [...raws].sort((a, b) => area(b.r) - area(a.r))) {
     const own = things
-      .filter(({ main }) => {
-        if (main.to !== raw.to) return false;
+      .filter(({ main, parts }) => {
+        const who = ownerOf(parts);
+        if (main.to !== raw.to || (who !== null && raw.who !== null && who !== raw.who)) return false;
         if (main.el.contains(raw.el) || raw.el.contains(main.el)) return true;
-        return raw.card === null && main.card === null && together(main.r, raw.r, NEAR * scale) && (area(raw.r) < area(main.r) / 2 || Math.abs(mid(main.r) - mid(raw.r)) < 0.15 * main.r.width);
+        // Two stops of one kind may stand close on a map, and each is a stop of its own.
+        if (stopOf(main.el) !== stopOf(raw.el)) return false;
+        return raw.card === null && main.card === null && together(main.r, raw.r, near(raw)) && (area(raw.r) < area(main.r) / 2 || Math.abs(mid(main.r) - mid(raw.r)) < 0.15 * main.r.width);
       })
       .sort((a, b) => Math.abs(mid(a.main.r) - mid(raw.r)) - Math.abs(mid(b.main.r) - mid(raw.r)))[0];
     if (own === undefined) things.push({ main: raw, parts: [raw] });
     else own.parts.push(raw);
   }
   // A plate may say nothing of itself; it is still whose figure stands over it.
-  const plates = [...root.querySelectorAll(`[${ATTR.plateOf}]`)].filter((el) => el.closest(NOT) === null).map((el) => ({ who: el.getAttribute(ATTR.plateOf)!, r: el.getBoundingClientRect() }));
   const under = (r: DOMRect): string | null =>
-    plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
+    plates.filter((p) => p.r.width > 0 && together(r, p.r, NEAR.plate * scale)).sort((a, b) => Math.abs(mid(a.r) - mid(r)) - Math.abs(mid(b.r) - mid(r)))[0]?.who ?? null;
   return things.map(({ main, parts }): LitThing => {
     const w = (Math.max(...parts.map((p) => p.r.right)) - Math.min(...parts.map((p) => p.r.left))) / scale;
     const h = (Math.max(...parts.map((p) => p.r.bottom)) - Math.min(...parts.map((p) => p.r.top))) / scale;
     const card = main.card ?? parts.find((p) => p.card !== null)?.card ?? null;
     const says = parts.find((p) => p.says !== "") ?? main;
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
-    const plate = parts.map((p) => p.el.closest(`[${ATTR.plateOf}]`) ?? p.el.querySelector(`[${ATTR.plateOf}]`)).find((el) => el !== null);
-    const who = plate?.getAttribute(ATTR.plateOf) ?? (main.to.startsWith("e:") ? under(main.r) : null);
+    const who = ownerOf(parts) ?? (main.to.startsWith("e:") ? under(main.r) : null);
     return {
       to: main.to,
-      kind: card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE.w && h >= FIGURE.h ? "foe" : h < SIGN_H ? "sign" : "thing",
+      kind: card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE[form].w && h >= FIGURE[form].h ? "foe" : h < SIGN_H ? "sign" : "thing",
       // A card in its button: the button's box and the card's are one part.
       parts: card !== null ? [main.drawn] : parts.map((p) => p.drawn),
-      title: says.title,
+      title: says.title || (card?.face.title ?? ""),
       says: says.says,
-      wears: (main.el.textContent ?? "").trim().slice(0, 200),
+      // A foe's plate that says the name itself says it for the figure too.
+      wears: [...new Set([main.el, ...parts.map((p) => p.el), ...plates.filter((p) => who !== null && p.who === who).map((p) => p.el)])].map(readOn).join(" ").slice(0, 300),
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
+      ...(main.el.closest(`[${ATTR.intentOf}]`) === null || main.to.startsWith("e:") ? {} : { meant: true }),
     };
   });
 }
@@ -141,5 +206,7 @@ export function standsAt(t: Pick<LitThing, "parts">, page: Pick<DOMRect, "left" 
   const l = Math.min(...boxes.map((r) => r.left)), top = Math.min(...boxes.map((r) => r.top));
   const wide = Math.max(...boxes.map((r) => r.right)) - l, high = Math.max(...boxes.map((r) => r.bottom)) - top;
   const plate = Math.max(top, ...boxes.filter((r) => r.right - r.left >= PLATE.wide * wide).map((r) => r.top));
-  return { x: (l - page.left) / scale, y: (top - page.top) / scale, w: wide / scale, h: high / scale, ...(plate - top >= PLATE.down * high ? { seam: (plate - page.top) / scale } : {}) };
+  const at = (r: Pick<DOMRect, "left" | "top" | "right" | "bottom">) => ({ x: (r.left - page.left) / scale, y: (r.top - page.top) / scale, w: (r.right - r.left) / scale, h: (r.bottom - r.top) / scale });
+  const largest = boxes.reduce((a, b) => (area(b) > area(a) ? b : a)), signs = boxes.filter((r) => r !== largest).map(at);
+  return { ...at({ left: l, top, right: l + wide, bottom: top + high }), ...(plate - top >= PLATE.down * high ? { seam: (plate - page.top) / scale } : {}), ...(signs.length === 0 ? {} : { signs }) };
 }

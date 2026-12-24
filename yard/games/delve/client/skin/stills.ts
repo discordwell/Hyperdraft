@@ -9,6 +9,7 @@
 
 import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/tall.ts";
 import { Asked, sooner, type When } from "./asked.ts";
+import type { Cells } from "./ground.ts";
 import { blank } from "./paint.ts";
 import { still } from "./still.ts";
 import { STEP, cardOf } from "./still-key.ts";
@@ -97,6 +98,18 @@ export function askStill(key: string, when: When = "now"): void {
   idle();
 }
 
+/** What stands behind a page (grounds.ts) and is with the worker, or waits for it, and who is told of it. */
+const grounds = new Map<string, (cells: Cells) => void>();
+
+/** Has the worker paint what may stand behind the next page, before any picture that may come later. False where there is no worker; where it fails, nobody is told. */
+export function askGround(key: string, tell: (cells: Cells) => void): boolean {
+  const by = typeof document === "undefined" ? "page" : (drawer ??= hire());
+  if (by === "page") return false;
+  if (by.ready && !grounds.has(key)) by.worker.postMessage({ key, when: "next" });
+  grounds.set(key, tell);
+  return true;
+}
+
 function hire(): Drawer {
   if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return "page";
   const worker = new Worker(new URL("./still-worker.ts", import.meta.url), { type: "module" }), hired = { worker, ready: false };
@@ -104,8 +117,13 @@ function hire(): Drawer {
     if (data === "ready") {
       hired.ready = true;
       for (let next = asked.take(); next !== null; next = asked.take()) worker.postMessage(next);
+      for (const key of grounds.keys()) worker.postMessage({ key, when: "next" });
     } else if ("blob" in data) land(data.key, URL.createObjectURL(data.blob));
-    else {
+    else if ("cells" in data) {
+      grounds.get(data.key)?.(data.cells);
+      grounds.delete(data.key);
+    } else {
+      grounds.delete(data.key);
       done(data.key, null);
       throw new Error(`${data.key} was not drawn: ${data.wrong}`);
     }
@@ -114,6 +132,7 @@ function hire(): Drawer {
   worker.onerror = () => {
     worker.terminate();
     drawer = "page";
+    grounds.clear();
     for (const [key, when] of wanted) if (now?.key !== key) asked.add({ key, when });
     idle();
   };

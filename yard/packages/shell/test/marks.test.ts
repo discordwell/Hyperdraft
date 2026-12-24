@@ -51,8 +51,10 @@ describe("a mark on a game's pages", () => {
       return things[kind] === undefined || thing in things[kind];
     };
     const { marks, drawn } = other.marksOf(client, 40);
-    // A game with the frame every game's wiki has is filled from the entries, where an event and a stop have pages too.
-    const held = new Set(client.wiki?.frame === undefined ? [...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id) : allEntries(JSON.parse(readFileSync(join(dirname(at), "entries.json"), "utf8")) as Entries).map(({ to }) => to));
+    // A game with the frame every game's wiki has is filled from the entries, where an event and a stop have pages too, and a
+    // page that another entry tells now leads there.
+    const entries = client.wiki?.frame === undefined ? null : (JSON.parse(readFileSync(join(dirname(at), "entries.json"), "utf8")) as Entries);
+    const held = new Set<string>(entries === null ? [...file.pages, ...(file.later ?? []), ...(file.met ?? [])].map((p) => p.id) : [...allEntries(entries).map(({ to }) => to), ...Object.keys(entries.moved)]);
     expect(drawn).toBeGreaterThan(50);
     expect(marks.length).toBeGreaterThan(15);
     expect(lost(marks, held, inPack)).toEqual([]);

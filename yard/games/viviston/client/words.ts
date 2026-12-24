@@ -77,7 +77,7 @@ export const WAY_BACK = {
   chart: "The map", wrecks: "The wrecks", arm: "A new arm", aboard: "Who comes aboard",
   seam: (act: number): string => `The way to ${CHART.act[act] ?? "Viviston"}`,
 } as const;
-export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", boss: "The last boss stays beaten", can: { title: "Undo", line: "Takes back the last thing you did." }, hold: "Hold it for the whole way back.", names: (last: string): string => `Takes back: ${last}.` } as const;
+export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", boss: "The last boss stays beaten", changed: "The game has changed since", end: "This is as far back as you can go", can: { title: "Undo", line: "Takes back the last thing you did." }, hold: "Hold it for the whole way back.", names: (last: string): string => `Takes back: ${last}.` } as const;
 
 export const WHY: Readonly<Record<No, string>> = {
   racks: "No cubicle is free.",

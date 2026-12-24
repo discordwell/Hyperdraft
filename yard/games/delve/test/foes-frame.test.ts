@@ -181,7 +181,7 @@ describe("a foe's hooks", () => {
     expect(asShown(behind).hits.map(([on]) => behind.foes.indexOf(on))).toEqual([1]);
     const alone = asks(hangs, ["getbehind", "brace"], [], true);
     expect(asShown(alone).hits).toEqual([]);
-    // It strikes the wall, and the Buttress reaches it only from under it.
+    // It strikes the wall, and the Bounce Back reaches it only from under it.
     const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
     const buttress = { stands: "buttress" } as const;
     expect(asShown(asks(hangs, [buttress, wall])).hits).toEqual([]);
@@ -193,7 +193,7 @@ describe("a foe's hooks", () => {
     const wall = { stands: { kind: "wall", tier: 4, health: 60 } } as const;
     expect(asShown(asks(shut, [{ stands: "buttress" }, wall])).hits).toEqual([]);
     expect(asShown(asks(shut, ["getbehind", "brace"], [], true)).hits).toEqual([]);
-    // What an Adze puts on rides on its hit; a Wedge's Cracks need none.
+    // What an Undercut puts on rides on its hit; a Wedge's Cracks need none.
     expect(statuses(asks({}, ["adze"]))[0]!["exposed"]).toBeGreaterThan(0);
     expect(statuses(asks(shut, ["adze"]))[0]!["exposed"] ?? 0).toBe(0);
     expect(statuses(asks(shut, ["wedge"]))[0]!["cracks"]).toBeGreaterThan(0);

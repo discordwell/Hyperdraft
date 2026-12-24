@@ -84,8 +84,20 @@ export function actText(k: Known, s: State, key: string): string {
   }
 }
 
-/** The same as one tells it, in the verbs of the cards: as it goes into "Before Suture grabs the Slick" (asked for so, 2026-12-24). `the`: a kind of ship where it is spoken of. */
-export function tellAct(k: Known, s: State, key: string, the: (kind: string) => string): string {
+/** What the player did, told of a step gone by: "you grabbed the Slick with Suture" (the shell's `Engine.did`, asked for so, 2026-12-24). A verb, once done and after "had", and the rest of the sentence. */
+const PAST = {
+  choose: ["chose", "chosen"], cut: ["cut", "cut"], eat: ["ate", "eaten"], end: ["ended", "ended"], fight: ["fought", "fought"], go: ["went", "gone"], grab: ["grabbed", "grabbed"], graft: ["grafted", "grafted"], grow: ["grew", "grown"],
+  have: ["had", "had"], hit: ["hit", "hit"], leave: ["left", "left"], let: ["let", "let"], lie: ["lay", "lain"], lift: ["lifted", "lifted"], make: ["made", "made"], pay: ["paid", "paid"], pick: ["picked", "picked"], put: ["put", "put"],
+  send: ["sent", "sent"], set: ["set", "set"], stow: ["stowed", "stowed"], strip: ["stripped", "stripped"], take: ["took", "taken"], throw: ["threw", "thrown"], undock: ["undocked", "undocked"], use: ["used", "used"],
+} as const;
+export type Deed = { readonly do: string; readonly did: string; readonly done: string };
+export function deed(verb: keyof typeof PAST, rest = ""): Deed {
+  const [did, done] = PAST[verb], tail = rest === "" ? "" : ` ${rest}`;
+  return { do: verb + tail, did: did + tail, done: done + tail };
+}
+
+/** An act of the fight told so, in the verbs of the cards. `the`: a kind of ship where it is spoken of. */
+export function didAct(k: Known, s: State, key: string, the: (kind: string) => string): Deed {
   const [verb, who = "", to = ""] = key.split(":");
   const it = (id: string): string => {
     const foe = s.foes.find((f) => f.id === id), x = s.things.find((t) => t.id === id);
@@ -94,17 +106,17 @@ export function tellAct(k: Known, s: State, key: string, the: (kind: string) => 
     return x.kind === "crate" ? "a container" : x.kind === "wreck" && x.of !== null ? `the wreck of ${the(x.of)}` : `the ${inWords(k, x)}`;
   };
   switch (verb) {
-    case "grab": case "pass": return `${it(who)} grabs ${it(to)}`;
-    case "move": return `${it(who)} lets go and grabs ${it(to)}`;
-    case "throw": return `you throw ${it(who)} at ${it(to)}`;
-    case "strike": return `${it(who)} hits ${it(to)}`;
-    case "use": return `${it(who)} is used on ${it(to)}`;
-    case "drop": return `${it(who)} lets go`;
-    case "put": return `${it(who)} is put before ${RIB[Number(to)]}`;
-    case "stow": return `you stow ${it(who)}`;
-    case "sit": return `${it(who)} goes to place ${Number(to) + 1}`;
-    case "back": return `you take back what ${it(who)} did`;
-    default: return "you end the turn";
+    case "grab": case "pass": return deed("grab", `${it(to)} with ${it(who)}`);
+    case "move": return deed("have", `${it(who)} let go and grab ${it(to)}`);
+    case "throw": return deed("throw", `${it(who)} at ${it(to)}`);
+    case "strike": return deed("hit", `${it(to)} with ${it(who)}`);
+    case "use": return deed("use", `${it(who)} on ${it(to)}`);
+    case "drop": return deed("have", `${it(who)} let go`);
+    case "put": return deed("put", `${it(who)} before ${RIB[Number(to)]}`);
+    case "stow": return deed("stow", it(who));
+    case "sit": return deed("send", `${it(who)} to place ${Number(to) + 1}`);
+    case "back": return deed("take", `back what ${it(who)} did`);
+    default: return deed("end", "the turn");
   }
 }
 

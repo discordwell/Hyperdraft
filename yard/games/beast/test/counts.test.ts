@@ -66,7 +66,7 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
   // The same moth 2 past its nerve: the cage bursts.
   panic: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
   push: () => ({ s: edit(fightOf("moths", []), (es, c) => (putIn(es, c, es.enc.enemies[0]!.uid, 2), (c.bars = THING.moth.push))), action: "endTurn:press" }),
-  // The Unboxing on the eyes at Hype 5.
+  // Worth the Hype on the eyes at Hype 5.
   hype: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "unboxing"]), ["unboxing"]), (_es, c) => void (c.hype = 5));
     return { s, action: `play:${inHand(s, "unboxing")[0]}:e${thingAt(s, 0)}` };
@@ -76,12 +76,12 @@ const MOVES: Readonly<Record<(typeof CAGE_COUNT_IDS)[number], () => { readonly s
     const s = edit(fightOf("moth", []), (es, c) => def("cornered").set(es, c as unknown as Json, 1, es.enc.enemies[0]!.uid));
     return { s, action: "endTurn:press" };
   },
-  // A3 r1 (B7): Lights Out on the eyes, Spooked twice: its Loud lands three times on it.
+  // A3 r1 (B7): Scream in the Dark on the eyes, Jumpy twice: its Loud lands three times on it.
   spooked: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "lights_out"]), ["lights_out"]), (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid, es.enc.enemies[0]!.uid));
     return { s, action: `play:${inHand(s, "lights_out")[0]}` };
   },
-  // Air Horn after a Loud of 4.
+  // Echo after a Loud of 4.
   noise: () => {
     const s = edit(handOf(fightOf("eyes", [...STARTER_DECK, "air_horn"]), ["air_horn"]), (_es, c) => void (c.noise = 4));
     return { s, action: `play:${inHand(s, "air_horn")[0]}` };
@@ -203,7 +203,7 @@ describe("the cage's counts: one for each count a fight shows", () => {
     expect(count(play(bars, inHand(bars, "rattle")[0]!).state, "bars")).toBeLessThan(10);
     const door = edit(bars, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid));
     expect(count(endTurn(door, "press").state, "bars")).toBe(0);
-    // Hype: Turn It Up raises it; The Big Reveal spends it.
+    // Hype: Trending raises it; The Big Reveal spends it.
     const hype = handOf(edit(fightOf("moths", [...STARTER_DECK, "turn_it_up", "big_reveal"]), (_es, c) => void (c.hype = 4)), ["turn_it_up", "big_reveal"]);
     expect(count(play(hype, inHand(hype, "turn_it_up")[0]!).state, "hype")).toBeGreaterThan(4);
     expect(count(play(hype, inHand(hype, "big_reveal")[0]!).state, "hype")).toBe(0);
@@ -248,11 +248,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
       step1(id, "turn", panicky, endTurn(panicky, "press").state, 0);
     }
     step1("push", "card", panicky, playOf(panicky, "duck"));
-    // A3 r1 (B7): Creepy Mask puts a Spooked on its thing.
+    // A3 r1 (B7): Creepy Mask puts a Jumpy on its thing.
     const masked = handOf(fightOf("moth", deck), ["creepy_mask"]);
     step1("spooked", "card", masked, playOf(masked, "creepy_mask", 0), 0);
     step1("push", "turn", panicky, endTurn(panicky, "press").state);
-    // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Lights Out's 5.
+    // A big card (T5 r9: Hello, Everybody! is Loud 2, under the big line): Scream in the Dark's 5.
     const inside = handOf(edit(fightOf("eyes", deck), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
     for (const id of ["panic"] as const) step1(id, "card", inside, playOf(inside, "lights_out"), 1);
     step1("push", "card", inside, playOf(inside, "lights_out"));

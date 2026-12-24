@@ -8,6 +8,7 @@
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { termsOf as withStatusRows } from "../../../packages/wiki/src/game-terms.ts";
@@ -42,7 +43,7 @@ import { FORMS_LAID } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { meantBy } from "./table.tsx";
-import { upgradeFaces } from "./turn.tsx";
+import { printedFace, upgradeFaces } from "./turn.tsx";
 import { turn } from "./turns.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -190,7 +191,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   runSaid,
   sent,
   hooks: null,
-  wiki: { meant: meantBy },
+  wiki: { cardFace: printedFace, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
 };
 
 export default defineGame<Shape>(clientWith(DRESS));

@@ -175,12 +175,12 @@ describe("the decks (sim.py STARTER, PLAIN7, SUPPORT, ROUTES, routeDeck, threeWa
     expect(PLAIN7.cover).toEqual(["read_rules", "take_cover", "take_cover", "found_you", "jump_scare", "take_cover", "lean_on_it"]);
   });
 
-  it("a route's deck is the starter, a Read Me the Rules, two Take Covers, its two readers and its two makers (8.0)", () => {
+  it("a route's deck is the starter, a New Plan, two Take Covers, its two readers and its two makers (8.0)", () => {
     for (const r of DECK_ROUTES) {
       const { readers, makers } = ROUTE_CARDS[r];
       expect(keys(r)).toEqual([...STARTER, ...SUPPORT, ...readers, ...makers]);
       for (const k of readers) expect(KINDS[k], k).toMatchObject({ route: r, role: "reader" });
-      // A3 r1 (the fixer's F2): Turn It Up makes Hype and reads it for its draw, so the pool calls it a reader; in the
+      // A3 r1 (the fixer's F2): Trending makes Hype and reads it for its draw, so the pool calls it a reader; in the
       // forks' decks it stands in a maker's slot for the Hype it makes.
       for (const k of makers) if (k !== "jump_scare") expect([k, (KINDS[k] as { readonly route?: string }).route, ["maker", "reader"].includes((KINDS[k] as { readonly role?: string }).role ?? "")]).toEqual([k, r, true]);
     }
@@ -197,7 +197,7 @@ describe("the decks (sim.py STARTER, PLAIN7, SUPPORT, ROUTES, routeDeck, threeWa
     }
   });
 
-  it("the three-draw deck (16.6, fork draw-back): the starter, three Read Me the Rules, Found You!, Steel Bars, Take Cover, Jump Scare", () => {
+  it("the three-draw deck (16.6, fork draw-back): the starter, three New Plan, Found You!, Steel Bars, Take Cover, Jump Scare", () => {
     expect(keys("draw3")).toEqual([...STARTER, "read_rules", "read_rules", "read_rules", "found_you", "steel_bars", "take_cover", "jump_scare"]);
     expect(DRAW3).toHaveLength(7);
   });

@@ -36,7 +36,7 @@ test("each card's words are drawn at the largest size that fits its face", async
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
       const drawn = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>("[data-card-uid]:has(.card-text)")]
-          .filter((c) => c.querySelector(".card-text")!.getBoundingClientRect().width > 0 && c.closest("[data-drag-ghost], [data-drag-back]") === null)
+          .filter((c) => c.querySelector(".card-text")!.getBoundingClientRect().width > 0 && c.closest("[data-drag-ghost], [data-drag-back], [data-faces-ahead]") === null)
           .map((c, i) => (c.setAttribute("data-fill", String(i)), { w: c.offsetWidth, h: c.offsetHeight })),
       );
       // Each face's window as it stands whole, before it grows.

@@ -10,9 +10,10 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | Continue, Regular, Hard and Tutorial on the title, each one press; a question before a saved run is given up | nothing, or `useStarts()` on a title the game draws itself; `words.starts` for a line under each | [starts.md](starts.md) |
 | A Tutorial that is opened by a press, left at any moment, and touches nothing of a run | one of `lesson`, `boards` and `coached`, or `guided`: one fight with the words of `tutorial` beside it | [starts.md](starts.md), [wiki.md](wiki.md) |
 | A rule book inside the game, and a box to ask it | the folder `games/<id>/wiki/`, and `wiki` | [wiki.md](wiki.md) |
-| A wiki of eight sections with a search, drawn from one file | `games/<id>/wiki/entries.ts`; a game with rules of its own writes the file | [wiki-entries.md](wiki-entries.md) |
+| A wiki of eight sections with a search, drawn from one file, in the game's own look | `games/<id>/wiki/entries.ts`, and `wiki.frame`; a game with rules of its own writes the file | [wiki-entries.md](wiki-entries.md), [wiki.md](wiki.md#the-frame-and-its-dress) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
+| Its own picture in the browser's tab, on a phone's home screen and with a sent link | nothing where its hero is a painting; `icon` in `game.json` for the square that says it best | [icon.md](icon.md) |
 | A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
 | Deck, map, wiki and menu at the top right of every page of a run, and the keys D and M; the map over the whole page | `views.corner`, made of the shell's four signs with the game's drawing in them; `views.full` | [pages.md](pages.md) |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |

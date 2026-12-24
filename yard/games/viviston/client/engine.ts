@@ -11,7 +11,7 @@ import { GROUPS } from "../content/groups.ts";
 import { broughtUpFight } from "../fight/older.ts";
 import type { State as Fighting } from "../fight/types.ts";
 import type { Door } from "../fight/door.ts";
-import { tellAct } from "../fight/words.ts";
+import { deed, didAct, type Deed } from "../fight/words.ts";
 import type { Fight } from "./fight/seam.ts";
 import type { Observation } from "../rules/observe.ts";
 import { SHAPE, broughtUp } from "../rules/older.ts";
@@ -187,39 +187,39 @@ function said(obs: Observation, a: Act): string {
 
 /** A ship where one speaks of it: "the Slick", "the Harrow", "Appeal". */
 const theShip = (kind: string): string => amid(groupSaid(kind));
-/** An act as one tells it, for the way back on Hard: "Before you graft Casting Rod" (asked for so, 2026-12-24). */
-function tells(obs: Observation, a: Act): string {
+/** What the player did by an act, for the way back on Hard: "Before you grafted Casting Rod" (asked for so, 2026-12-24). */
+function didBy(obs: Observation, a: Act): Deed {
   const { page } = obs, ask = "ask" in page ? page : null;
   const part = (uid: string | null | undefined): string => (uid == null ? "a container" : (partNamed(obs, uid) ?? "a part"));
   const wreck = (i: number): string => { const foe = ask?.ask === "wrecks" ? ask.wrecks[i]?.foe : undefined; return foe === undefined ? "a wreck" : `the wreck of ${theShip(foe)}`; };
   const lifted = (i: number): string => { const x = "at" in page && page.at === "graveyard" ? page.things[i] : undefined; return x === undefined ? "a part" : x.card === null ? amid(nameOf(x.salvage)) : cardName(x.card); };
   switch (a.do) {
-    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return stop === undefined ? "you set out" : stop.group === null ? `you set out for ${STOPS[stop.kind].name.charAt(0).toLowerCase()}${STOPS[stop.kind].name.slice(1)}` : `you set out against ${theShip(stop.group)}`; }
-    case "feed": return "you eat a container";
-    case "graft": return `you graft ${said(obs, a).slice(`${WRECKS.graft}: `.length)}`;
-    case "eat": return `you eat ${wreck(a.wreck)}`;
-    case "strip": return `you strip ${wreck(a.wreck)}`;
-    case "arm": return `you grow ${amid(nameOf(a.kind))}`;
-    case "take": return `you take ${said(obs, a)}`;
-    case "none": return "you take none of them";
-    case "pick": return `you pick ${part(a.uid)}`;
-    case "way": return `you make ${part(ask?.ask === "further" ? ask.uid : null)} better`;
-    case "goHome": return ask?.ask === "home" && ask.days !== undefined ? `you send ${part(a.uid)} out` : ask?.ask === "home" && ask.into !== undefined ? `you use ${part(a.uid)} up` : `you leave ${part(a.uid)} here`;
-    case "over": return `you cut ${part(a.uid)} loose`;
-    case "back": return "you go back";
-    case "deal": return `you pay ${amid(said(obs, a))}`;
-    case "home": return "you choose to leave a part here";
-    case "heal": return "you lie still";
-    case "further": return "you choose to make a part better";
-    case "grow": return "you choose to grow a new part";
-    case "yes": return `${amid(nameOf(a.who))} comes aboard`;
-    case "nobody": return "you leave them where they are";
-    case "lift": return `you lift ${lifted(a.thing)}`;
-    case "down": return `you put ${lifted(a.thing)} down`;
-    case "choose": return `you choose \u201c${said(obs, a)}\u201d`;
-    case "leave": return "at" in page && page.at === "port" ? "you undock" : "you go on";
-    case "done": case "on": return "you go on";
-    case "fight": return "at" in page && page.at === "fight" ? tellAct((book.door as Door).known, page.fight as Fighting, a.key.slice(FIGHT.length), theShip) : "you fight";
+    case "go": { const stop = obs.chart.stops.find((x) => x.id === a.stop); return deed("set", stop === undefined ? "out" : stop.group === null ? `out for ${STOPS[stop.kind].name.charAt(0).toLowerCase()}${STOPS[stop.kind].name.slice(1)}` : `out against ${theShip(stop.group)}`); }
+    case "feed": return deed("eat", "a container");
+    case "graft": return deed("graft", said(obs, a).slice(`${WRECKS.graft}: `.length));
+    case "eat": return deed("eat", wreck(a.wreck));
+    case "strip": return deed("strip", wreck(a.wreck));
+    case "arm": return deed("grow", amid(nameOf(a.kind)));
+    case "take": return deed("take", said(obs, a));
+    case "none": return deed("take", "none of them");
+    case "pick": return deed("pick", part(a.uid));
+    case "way": return deed("make", `${part(ask?.ask === "further" ? ask.uid : null)} better`);
+    case "goHome": return ask?.ask === "home" && ask.days !== undefined ? deed("send", `${part(a.uid)} out`) : ask?.ask === "home" && ask.into !== undefined ? deed("use", `${part(a.uid)} up`) : deed("leave", `${part(a.uid)} here`);
+    case "over": return deed("cut", `${part(a.uid)} loose`);
+    case "back": return deed("go", "back");
+    case "deal": return deed("pay", amid(said(obs, a)));
+    case "home": return deed("choose", "to leave a part here");
+    case "heal": return deed("lie", "still");
+    case "further": return deed("choose", "to make a part better");
+    case "grow": return deed("choose", "to grow a new part");
+    case "yes": return deed("take", `${amid(nameOf(a.who))} aboard`);
+    case "nobody": return deed("leave", "them where they are");
+    case "lift": return deed("lift", lifted(a.thing));
+    case "down": return deed("put", `${lifted(a.thing)} down`);
+    case "choose": return deed("choose", `\u201c${said(obs, a)}\u201d`);
+    case "leave": return "at" in page && page.at === "port" ? deed("undock") : deed("go", "on");
+    case "done": case "on": return deed("go", "on");
+    case "fight": return "at" in page && page.at === "fight" ? didAct((book.door as Door).known, page.fight as Fighting, a.key.slice(FIGHT.length), theShip) : deed("fight");
   }
 }
 
@@ -242,6 +242,9 @@ function told(e: PageEvent): string | null {
 
 /** The usual way to set out, by a name: the page of the game itself says it, since beside a kept run of another way "none" would mean that one. */
 export const USUAL = "usual";
+
+/** The act of a key on this page; in a fight also one that takes a hand's act back. */
+const actAt = (obs: Observation, key: string): Act | null => obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null);
 
 export const engine: Engine<Shape> = {
   schema: 1,
@@ -284,12 +287,12 @@ export const engine: Engine<Shape> = {
   differ: (a, b) => (JSON.stringify(a) === JSON.stringify(b) ? null : `${JSON.stringify(a)} is not ${JSON.stringify(b)}`),
   shown: (log) => log,
   name(obs, key) {
-    const act = obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null) ?? undefined;
-    return act === undefined ? "" : said(obs, act);
+    const act = actAt(obs, key);
+    return act === null ? "" : said(obs, act);
   },
-  tells(obs, key) {
-    const act = obs.legal.find((a) => a.key === key) ?? ("at" in obs.page && obs.page.at === "fight" ? takesBack(obs.page, key) : null) ?? undefined;
-    return act === undefined ? "" : tells(obs, act);
+  did(obs, key) {
+    const act = actAt(obs, key);
+    return act === null ? null : didBy(obs, act);
   },
   narrate: (log) => eventsOf(log).flatMap((e) => told(e) ?? []),
   own: (a) => !(a.do === "fight" && (a.fight as FightAct | undefined)?.kind === "end"),

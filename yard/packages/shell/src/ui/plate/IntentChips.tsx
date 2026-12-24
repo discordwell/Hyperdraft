@@ -70,6 +70,7 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   return (
     <ChipFace glyph={c.glyph} u={props.u} dashed={c.later === true} label={chipSaid(c, title)} attrs={{ ...tip, ...chipAttrs(c) }} {...(c.idle === true ? { style: IDLE } : c.per !== undefined && c.times === 0 ? { style: UNCOUNTED } : {})}>
       <ChipNumber chip={c} u={props.u} />
+      {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}
     </ChipFace>
   );
 }
@@ -86,6 +87,7 @@ function JoinedChip(props: { readonly chip: IntentChip; readonly u: number; read
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * props.u }}>
         <Glyph name={c.glyph} size={Math.max(12, 20 * props.u)} />
         <ChipNumber chip={c} u={props.u} />
+        {c.ends !== undefined && <Glyph name={c.ends} size={Math.max(12, 20 * props.u)} />}
       </span>
       {props.named && (
         <span className="small" data-label-of={c.glyph} style={{ fontSize: namePx(props.u) }}>
