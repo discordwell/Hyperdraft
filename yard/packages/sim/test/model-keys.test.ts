@@ -3,10 +3,10 @@
 // pruned the second as seen (found by the players' unit's check, 2026-12-08). A second game's statuses are its own.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyDef, Game } from "@yard/core";
+import type { EnemyDef, EnemyUid, Game } from "@yard/core";
 import { statusTableOf } from "@yard/core";
 import { caseOf, edit, enc, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
-import { nodeKey, outcomeKey, simIn } from "../src/index.ts";
+import { nodeKey, outcomeKey, planKey, publicKey, simIn } from "../src/index.ts";
 import { restKey } from "../src/rest-key.ts";
 
 const swing = { id: "swing", name: "Swing", effect: [{ op: "attack", amount: 6, times: 2 }] };
@@ -52,6 +52,29 @@ describe("the search's state keys", () => {
       expect(nodeKey(simIn(game, a))).not.toBe(nodeKey(simIn(game, b)));
       expect(outcomeKey(simIn(game, a))).not.toBe(outcomeKey(simIn(game, b)));
     }
+  });
+
+  it("key what he sees by the foe a card is aimed at while the list it opened waits", () => {
+    const aimed = (target: number) =>
+      edit(s, (c) => {
+        enc(c).pending = { choice: { choice: "fromList", by: { id: "own", ev: "sell" }, n: 1, taken: 0, laid: [], play: { card: enc(c).piles.hand[0]!.uid, target: target as EnemyUid } }, stack: [] };
+      });
+    expect(publicKey(aimed(1))).not.toBe(publicKey(aimed(2)));
+  });
+
+  // Found 2026-12-24 on Everybody Back In's Free Samples, which lays out three cards nobody can know: the player went on with
+  // the plan it had made for other cards, and played one at a foe that takes no aim or that it could not pay for.
+  it("key a card made in the fight by what it is, so a plan ends where another card comes than it was made for", () => {
+    const given = (card: string, tier = 0) =>
+      edit(s, (c) => {
+        const e = enc(c), uid = c.run.nextCardUid;
+        c.run.nextCardUid += 1;
+        (c.run.deck as unknown as Record<number, unknown>)[uid] = { uid, card, tier, lifetime: "encounter", origin: `${e.key}/1` };
+        (e.piles.hand as unknown as { uid: number; paired: boolean }[]).push({ uid, paired: false });
+      });
+    expect(planKey(game, given("jab"))).toBe(planKey(game, given("jab")));
+    expect(planKey(game, given("jab"))).not.toBe(planKey(game, given("duck")));
+    expect(planKey(game, given("jab"))).not.toBe(planKey(game, given("jab", 1)));
   });
 
   // Found 2026-12-22: the file is laid into builds from before games had modules, and no searching player could play them.

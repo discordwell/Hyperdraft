@@ -5,9 +5,15 @@
 // one, and the card was not picked up; the same press again picked it up.
 //
 // So the page makes that click itself: a true one, which every guard on a press's click meets as it would the browser's
-// (click.ts, App.tsx). A finger's tap needs none of it: its click goes to what stands there as it lifts.
+// (click.ts, App.tsx).
+//
+// A finger's tap has its click from the browser, on what stands there as it lifts. In a hand that may be another card: the
+// row makes room for one that comes back, or closes over one that has gone. The tap is the card's it came down on.
+// Regression (the Beast by finger, 2026-12-24): a card pressed just after an UNDO slid on before the finger lifted 75 ms
+// later, and its neighbour was picked up in its place, and then played.
 
 import { clickFor, lastPress } from "./click.ts";
+import { isTap } from "./hold.ts";
 
 /** What a press is on, and stays on: a control, or a card's place in the hand, whose control may be another by then. */
 const PRESSED = 'button:not(:disabled), a[href], [role=button]:not([aria-disabled=true]), [data-zone="hand"] > *';
@@ -22,7 +28,43 @@ export function clickedOn<E extends { readonly isConnected: boolean; contains(ot
   return on === null || on.closest(PRESSED) === null ? null : on;
 }
 
-/** Gives a press its click where the browser made none. Returns the uninstall. */
+/** A card of the hand, and which it is. */
+const CARD = '[data-hand-card], [data-card-uid][data-card-zone="hand"]';
+const cardOf = (el: EventTarget | null): Element | null => (el instanceof Element ? el.closest(CARD) : null);
+const uidOf = (card: Element): string | null => card.getAttribute("data-hand-card") ?? card.getAttribute("data-card-uid");
+
+/** Gives a finger's tap on a card of the hand to that card, wherever it stands as the finger lifts. Returns the uninstall. */
+function keepTaps(win: Window): () => void {
+  let tap: { readonly down: PointerEvent; readonly card: Element; up: boolean } | null = null;
+  const down = (e: PointerEvent): void => {
+    const card = e.pointerType === "mouse" ? null : cardOf(e.target);
+    tap = card === null ? null : { down: e, card, up: false };
+  };
+  const up = (e: PointerEvent): void => {
+    if (tap === null || tap.down.pointerId !== e.pointerId) return;
+    // A drag, a hold, or a press the page has kept from the card is no tap.
+    if (tap.down.defaultPrevented || !isTap(tap.down, e)) tap = null;
+    else tap.up = true;
+  };
+  const click = (e: MouseEvent): void => {
+    const t = tap;
+    if (t === null || !t.up) return;
+    tap = null;
+    const there = cardOf(e.target);
+    if (there !== null ? uidOf(there) === uidOf(t.card) : !t.card.isConnected) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (t.card.isConnected) clickFor(t.card, e);
+  };
+  const lost = (): void => void (tap = null);
+  const hears = [["pointerdown", down], ["pointerup", up], ["pointercancel", lost], ["click", click]] as const;
+  for (const [kind, on] of hears) win.addEventListener(kind, on as EventListener, { capture: true });
+  return () => {
+    for (const [kind, on] of hears) win.removeEventListener(kind, on as EventListener, { capture: true });
+  };
+}
+
+/** Gives a mouse's press its click where the browser made none, and a finger's tap on a card of the hand to that card. Returns the uninstall. */
 export function keepClicks(win: Window = window, world: ClickWorld = BROWSER): () => void {
   let press: { readonly id: number; readonly path: readonly Element[]; readonly last: unknown } | null = null;
   const down = (e: PointerEvent): void => void (press = e.pointerType !== "mouse" || e.button !== 0 ? null : { id: e.pointerId, path: e.composedPath().filter((x): x is Element => x instanceof Element), last: world.last() });
@@ -39,7 +81,9 @@ export function keepClicks(win: Window = window, world: ClickWorld = BROWSER): (
   };
   win.addEventListener("pointerdown", down, { capture: true, passive: true });
   win.addEventListener("pointerup", up, { capture: true, passive: true });
+  const taps = keepTaps(win);
   return () => {
+    taps();
     win.removeEventListener("pointerdown", down, { capture: true });
     win.removeEventListener("pointerup", up, { capture: true });
   };

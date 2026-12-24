@@ -12,6 +12,7 @@ import { CARD_KEYS, FIGHT_KEYS, FIGHTS, NEWCOMER, STARTER, card, fight, foe } fr
 import { POOL } from "../../mechanics/line/cards.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
 import { lineTuning } from "../../mechanics/line/tuning.ts";
+import { debtRunInit } from "../../mechanics/debt/run.ts";
 import { debtRunOf } from "../../mechanics/state.ts";
 import type { Bar, BlessingId, DebtRun, Kind } from "../../mechanics/types.ts";
 import { KINDS, barSize, emptyBar } from "../../mechanics/types.ts";
@@ -744,6 +745,20 @@ export const PROOFS: Proofs = {
       expect(new Set([...his(into), ...his(rides(into))]).size).toBe(2);
       const held = (n: number) => (run: RunState): void => void (run.mech = { ...run.mech, debt: { ...debtRunOf(both.run)!, blessings: Array.from({ length: n }, (_, i) => ({ id: ALL[i]!, god: "spin", act: 1, debt: i + 1 })), owed: [], offer: null, offers: [] } as never });
       expect([godsOffer(atRest(3, 3, held(8))).length, godsOffer(atRest(3, 3, held(7))).length > 0]).toEqual([0, true]);
+    },
+  },
+  "gods-take-health": {
+    says: "fact",
+    shows: "in Act 4's Rest a blessing costs the health the answer says and no debt, and no Bailiff stands in the last fight for it; with six held it is a debt, with a Bailiff there",
+    run: (a) => {
+      const held = (n: number) => (run: RunState): void => void (run.mech = { ...run.mech, debt: { ...debtRunInit(game, run), blessings: Array.from({ length: n }, (_, i) => ({ id: ALL[i]!, god: "spin", act: 1 + Math.floor(i / 2), debt: i + 1 })), nextId: n + 1 } as never });
+      const takes = (n: number): readonly [number, number] => {
+        const s = standsAt(3, 4, makeMap(game, runOf(3, 4), 4).stops.find((x) => x.kind === "rest")!.id, held(n)), after = act(game, s, godsOffer(s)[0]!).state;
+        return [s.run.hp - after.run.hp, debtRunOf(after.run)!.owed.length];
+      };
+      expect([takes(0), takes(5), takes(6)]).toEqual([[10, 0], [10, 0], [0, 1]]);
+      expect(a).toContain("take 10 health for each blessing");
+      expect(a).toContain("all eight");
     },
   },
   "gods-ask-again": {

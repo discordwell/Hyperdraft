@@ -83,7 +83,7 @@ describe("Two of Everything", () => {
     expect(html).toContain(">ONE IS ENOUGH<");
     const copies = observe(game, paid).legal.filter((l) => l.action.t === "copyCard");
     expect(copies.map((l) => (l.action as { card: number }).card)).toEqual([(first as { card: number }).card]);
-    expect(html).toContain(`data-action-key="${copies[0]!.key}"`);
+    expect(html).toContain(`data-goods="${copies[0]!.key}"`);
     expect(html).not.toMatch(/better</);
   });
 });

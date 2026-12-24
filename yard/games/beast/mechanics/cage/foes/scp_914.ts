@@ -34,13 +34,13 @@ function works(x: FoeCtx): void {
 }
 
 export const scp914: Foe = {
-  // 2026-12-22, the coordinator's words: "each turn it works on the last card you aimed at it, as its dial stands".
-  says: () => "Each turn it works on the last card you aimed at it, as its dial stands.",
+  // 2026-12-24, as asked: that the dial goes round again and again, for the room is lost by whoever takes his time in it.
+  says: () => "Its dial goes round and round, one setting a turn. Each works on the last card you aimed at it.",
   today: settingSays,
   more: [
     ...Object.entries(SETTINGS).map(([name, { says }]) => `${name}: ${says}.`),
     "Aim nothing at it and it works on nothing. Noise and Fright on every loose thing are not aimed at it.",
-    "Take its move and it works on nothing that turn. Its dial turns all the same, one setting a turn.",
+    "Take its move and it works on nothing that turn. Its dial turns all the same.",
     "What comes out goes to your discard pile, a card you had used up too. One that is upgraded already comes out of Fine as it was.",
     "Half a number is rounded up.",
   ],

@@ -5,7 +5,10 @@
 //
 // A move he shows a turn before he makes it (ActionDef.ahead) can be stopped as he shows it, for the same card and the same
 // spend: he Hesitates in the turn he would have made it. So such a move asks something in the turn it is told: this
-// hand's symbol for him now, or for the case, trusting the next hand to hold one. Unit: engine (U1).
+// hand's symbol for him now, or for the case, trusting the next hand to hold one.
+//
+// Under the `bribe` rule (Every Man Has His Price) any other card may be spent on a man too, so often for each: the same
+// spend, and he Hesitates. A room is not told of it, for he did not get what he asked. Unit: engine (U1).
 
 import type { Action } from "../actions.ts";
 import type { Answer } from "../content.ts";
@@ -16,12 +19,13 @@ import type { CardSymbol } from "../symbols.ts";
 import { hesitate } from "../ops/changeIntent.ts";
 import { runFoeAnswered } from "../mechanic.ts";
 import { actionDef, intentHidden, nextOf, patternOf } from "./intents.ts";
-import { defOf, faceOf } from "./lookup.ts";
+import { defOf, faceOf, touchable } from "./lookup.ts";
 import { pushEffect, runPushed } from "./interpreter.ts";
 import { dearestFirst, takeCard } from "./taken.ts";
 import { spendLimit } from "./turn.ts";
 import { deadSpendable } from "./drunk.ts";
 import { effectiveSymbols, fireHook, firstSeen } from "./triggers.ts";
+import { staticsOf } from "./in-force.ts";
 import { putAway } from "./held.ts";
 import { inPurse } from "./energy.ts";
 import { noteSpent } from "./zones.ts";
@@ -64,8 +68,32 @@ export function answeringCards(es: EncSim, a: Answer): CardUid[] {
     .map((h) => h.uid);
 }
 
-/** Every answer you can give this enemy now: a card each, in hand order, or the gold. */
+/** How often he can still be held by any card spent on him (the `bribe` rule): 0 for one just in, one who Hesitates, one nothing of yours reaches, and one who takes any card for something of his own. */
+export function bribesLeft(es: EncSim, e: EnemyState): number {
+  const times = staticsOf(es, "bribe").reduce((n, s) => n + s.times, 0);
+  if (times === 0 || e.intent === null || e.intent.hesitate || e.justIn || !touchable(es).includes(e)) return 0;
+  const own = answerOf(es, e);
+  if (own !== null && !("gold" in own) && own.symbol === "wild") return 0;
+  return Math.max(0, times - (es.enc.bribed?.[e.uid] ?? 0));
+}
+
+/** The cards of the hand he can be held with by the `bribe` rule, in hand order: any you may spend, but what he asks for himself, which costs none of its times. */
+export function bribingCards(es: EncSim, e: EnemyState): CardUid[] {
+  if (bribesLeft(es, e) === 0) return [];
+  const a = answerOf(es, e), own = a === null ? [] : answeringCards(es, a);
+  const deadOk = deadSpendable(es);
+  return es.enc.piles.hand.filter((h) => (deadOk || h.dead !== true) && defOf(es.game, es.run, h.uid).type !== "junk" && !own.includes(h.uid)).map((h) => h.uid);
+}
+
+/** Every answer you can give this enemy now: a card each, in hand order, or the gold, and then the cards that would only hold him. */
 export function answersTo(es: EncSim, e: EnemyState): Action[] {
+  const held = spendLimit(es) < 1 ? [] : bribingCards(es, e).map((card): Action => ({ t: "answer", enemy: e.uid, card }));
+  const own = ownAnswersTo(es, e);
+  return held.length === 0 ? own : [...own, ...held];
+}
+
+/** What he asks for himself, as far as you can give it now. */
+export function ownAnswersTo(es: EncSim, e: EnemyState): Action[] {
   const a = answerOf(es, e);
   if (a === null) return [];
   const cards = answeringCards(es, a).map((card): Action => ({ t: "answer", enemy: e.uid, card }));
@@ -83,23 +111,25 @@ export function earlyAnswersTo(es: EncSim, e: EnemyState): Action[] {
 export const takersOf = (es: EncSim, card: CardUid): readonly EnemyUid[] =>
   es.enc.enemies.filter((e) => {
     const a = answerOf(es, e);
-    return a !== null && !("gold" in a) && answeringCards(es, a).includes(card);
+    return (a !== null && !("gold" in a) && answeringCards(es, a).includes(card)) || bribingCards(es, e).includes(card);
   }).map((e) => e.uid);
 
 /** Gives this enemy what stops him. `over`: a card spent past the turn's limit, which uses none of its spends. */
 export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahead?: true, over = false): void {
   const { enc, run, log } = es;
   const e = enc.enemies.find((x) => x.uid === uid);
-  const a = e === undefined ? null : ahead === true ? earlyAnswerOf(es, e) : answerOf(es, e);
-  if (a === null) throw new Error(`enemy ${uid} asks nothing now`);
-  if ("gold" in a && card !== null) {
+  if (e === undefined) throw new Error(`enemy ${uid} is not here`);
+  const bribe = ahead !== true && card !== null && bribingCards(es, e).includes(card);
+  const a = bribe ? null : ahead === true ? earlyAnswerOf(es, e) : answerOf(es, e);
+  if (a === null && !bribe) throw new Error(`enemy ${uid} asks nothing now`);
+  if (a !== null && "gold" in a && card !== null) {
     log.emit({ e: "answered", enemy: uid, card, gold: 0 });
     takeCard(es, card, uid, true);
     hesitate(es, uid);
     runFoeAnswered(es, uid);
     return;
   }
-  if ("gold" in a) {
+  if (a !== null && "gold" in a) {
     run.gold -= a.gold;
     enc.goldPaid = (enc.goldPaid ?? 0) + a.gold;
     enc.paidOff = { ...enc.paidOff, [uid]: (enc.paidOff?.[uid] ?? 0) + 1 };
@@ -115,13 +145,14 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahea
   const paired = held.paired;
   const shows: readonly CardSymbol[] = held.dead === true ? ["wild"] : effectiveSymbols(es, held.uid);
   if (!over) enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
-  log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0, ...(ahead === true ? { ahead } : {}), ...(a.does?.acts === true ? { acts: true as const } : {}) });
+  log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0, ...(ahead === true ? { ahead } : {}), ...(a?.does?.acts === true ? { acts: true as const } : {}), ...(bribe ? { bribe } : {}) });
   noteSpent(es, [held.uid]);
   putAway(es, held.uid);
-  if (ahead === true) e!.nextStopped = true;
+  if (bribe) enc.bribed = { ...enc.bribed, [uid]: (enc.bribed?.[uid] ?? 0) + 1 };
+  if (ahead === true) e.nextStopped = true;
   else {
     hesitate(es, uid);
-    runFoeAnswered(es, uid);
+    if (!bribe) runFoeAnswered(es, uid);
   }
   // As for a card spent on the case (mechanics case/spend.ts, step 6): the last pushed happens first. Regression (2026-12-24):
   // "Whenever you spend a boot card" did nothing for a boot spent on a man.

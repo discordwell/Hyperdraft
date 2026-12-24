@@ -61,7 +61,7 @@ export function cardsOf(game: Game, own: OwnEntries, m: Marker, typeOf?: (id: ne
     const to = `c:${def.id}` as Address;
     const kind = typeOf?.(def.id as never) ?? names[def.type];
     const group = own.groups === undefined ? groupOfKind(kind) : own.groupOf?.(def.id);
-    const words = m.words(cardTextAt(tc, def, 0));
+    const words = [...new Set([...m.words(cardTextAt(tc, def, 0)), ...(own.signsOn?.(def.id) ?? [])])];
     const starts = c.starterDeck.filter((x) => x === def.id).length;
     const does = own.does?.(def.id) ?? doesBy(game, def);
     const goes = own.goes?.(to) ?? [];

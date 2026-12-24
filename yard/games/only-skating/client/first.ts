@@ -14,7 +14,7 @@ import { bodiesAt, bodiesOf } from "./bodies.ts";
 import { pageNeeds } from "./laid.tsx";
 import { LESSON_FIGHTS, LESSON_FOES } from "./lesson.ts";
 import { lessonFirst, told } from "./newcomer.ts";
-import { firstPictures, headsOf, offeredOn, picturesOf } from "./next.ts";
+import { firstPictures, headsOf, picturesOf } from "./next.ts";
 import type { Shape } from "./shape.tsx";
 import { allCame, comesFirst, fightNeeds, wantBodies, wantBodiesSoon, wantSets } from "./skin/site.tsx";
 import type { SpotId } from "./spots.ts";
@@ -37,6 +37,8 @@ const FIGHT = { name: "the fight", spots: FIRST_SPOTS, bodies: FIRST_SPOTS.flatM
 const TUTORIAL = { name: "the tutorial", spots: spotsOf(LESSON_FIGHTS), bodies: bodiesOf(LESSON_FOES) } as const;
 
 const missing = (list: readonly (string | null)[]): readonly string[] => list.filter((url): url is string => url !== null && !hasCome(url));
+/** Fetches those of these pictures that are not here, for a page further on: the one she goes to now does not wait for them. */
+const ahead = async (list: readonly (string | null)[]): Promise<void> => void (sparing() || (await preloadArt(missing(list), false)));
 
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
 /**
@@ -49,16 +51,15 @@ type Errand = { readonly name: string; readonly go: () => Promise<unknown> };
  */
 function firstMinute(): readonly Errand[] {
   const { map, kerb, cards } = firstPictures();
-  const drawn = (list: readonly (string | null)[]): Promise<unknown> | undefined => (sparing() ? undefined : preloadArt(missing(list)));
   const errandsOf = (of: typeof FIGHT | typeof TUTORIAL): readonly Errand[] => [
-    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS), drawn(kerb)]) },
-    { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => drawn(of === FIGHT ? cards : [])) },
+    { name: `the place of ${of.name}`, go: () => Promise.all([wantSets(of.spots), wantBodiesSoon(HERS), ahead(kerb)]) },
+    { name: `who is in ${of.name}`, go: () => wantBodiesSoon(of.bodies).then(() => ahead(of === FIGHT ? cards : [])) },
   ];
   const [now, then] = lessonFirst() ? [TUTORIAL, FIGHT] : [FIGHT, TUTORIAL];
   // In a run on a slow line what comes after its first fight has the line: she has a first copy of herself, and whoever goes to the tutorial after all waits for it there.
   const inRun = slowLine() && told()?.getSnapshot().shell.screen === "game" && told()?.inTutorial() === null;
   return [
-    { name: "the map", go: async () => drawn(map) },
+    { name: "the map", go: () => ahead(map) },
     ...errandsOf(now),
     // A slow line has brought a first copy of her; the title stands her in the whole one.
     ...(sparing() || inRun ? [] : [...errandsOf(then), { name: "all of her", go: () => wantBodies(HERS) }]),
@@ -72,7 +73,7 @@ async function story(): Promise<void> {
     const url = missing(firstPictures().story).find((u) => !asked.has(u));
     if (url === undefined || sparing()) return;
     asked.add(url);
-    await preloadArt([url]);
+    await ahead([url]);
   }
 }
 
@@ -103,39 +104,26 @@ export function useNextRun(): void {
     void (async () => {
       await wantSets(FIGHT.spots);
       await wantBodiesSoon([...HERS, ...FIGHT.bodies]);
-      if (!sparing()) await preloadArt(missing([...firstPictures().map, ...firstPictures().kerb, ...firstPictures().cards]));
+      const { map, kerb, cards } = firstPictures();
+      await ahead([...map, ...kerb, ...cards]);
       // The title he goes back to stands her in the whole copy.
       await wantBodies(HERS);
     })();
   }, []);
 }
 
-/** How long a won fight stays for what its page offers, ms: on 130 KB a second three cards take 900. */
-const OFFER_MS = 1200;
 /** The fight that was waited for last: it is waited for once, as it begins. */
 let waited: string | null = null;
-/** The fight whose cards were asked for last. */
-let dealt: string | null = null;
-
-/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt a second after it comes: their pictures, the kerb's and the heads of who comes are asked for behind all that, and nothing waits for them. */
+/** The shell's `GameClient.needs`: a page comes with what draws it (laid.tsx), and a fight with its place and who is in it. Its cards are dealt once it has come, so the page shows none of their pictures yet: they are named here, with the kerb's and the heads of who comes, and have the line behind the bodies. */
 export const needs: NonNullable<GameClient<Shape>["needs"]> = (page, obs) => {
-  const drawn = pageNeeds(page);
-  // On a slow line a won fight stays a moment for the pictures of what the page after it offers, and they come whole with it.
-  if (obs !== null && page.split(":")[0] === "reward") {
-    const offered = slowLine() && !sparing() ? missing(offeredOn(obs)) : [];
-    if (offered.length === 0) return drawn;
-    return Promise.all([drawn, Promise.race([preloadArt(offered), new Promise((r) => setTimeout(r, OFFER_MS))])]);
-  }
+  const script = pageNeeds(page);
   const enc = page.split(":")[0] === "fight" ? encounterOf(obs) : null;
-  if (obs === null || enc === null) return drawn;
+  if (obs === null || enc === null) return script;
   const place = placeIn(enc, obs.run.act);
   const fight = `${obs.run.act}:${obs.run.map?.at ?? ""}:${enc.case.id}`;
   const parts = waited === fight ? null : fightNeeds(SPOT_IDS.find((id) => id === place) ?? null, enc.enemies.map((e) => e.enemy as string));
   if (parts === null) waited = fight;
-  if (dealt !== fight) {
-    dealt = fight;
-    const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
-    if (!sparing()) void Promise.resolve(parts).then(() => preloadArt(missing([...firstPictures().kerb, ...headsOf(foes), ...picturesOf(enc.hand)])));
-  }
-  return drawn === null ? parts : Promise.all([drawn, parts]);
+  const foes = [enc.enemies, ...(caseAt({ case: String(enc.case.id) })?.waves ?? []).map((w) => w.enemies)].flat().map((e) => String(e.enemy));
+  const pictures = [...firstPictures().kerb, ...headsOf(foes), ...picturesOf(enc.hand)];
+  return parts === null ? [script, ...pictures] : [script, parts.then(() => preloadArt(missing(pictures)))];
 };

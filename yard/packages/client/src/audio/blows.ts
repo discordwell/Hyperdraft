@@ -21,6 +21,8 @@ export const CARD_BLOWS: Readonly<Record<string, Doer>> = {
   paper_trail: "book",
   public_record: "book",
   the_murder_weapon: "club",
+  // The leg of a table.
+  come_on_in: "club",
 };
 
 /** The attack cards that are his hands and feet. */

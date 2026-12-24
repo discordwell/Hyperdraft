@@ -1,5 +1,5 @@
-// What the cage pays, on his tag that hangs from it, and on the tag of each cell shut (the owner's page brief,
-// 2026-12-22: heads squared, "two pay 4, three pay 9", was read on the reward page, after the choice). The tag is a row
+// What the cage pays, on a slip on its foot rail, and on the tag of each cell shut (the owner's page brief,
+// 2026-12-22: heads squared, "two pay 4, three pay 9", was read on the reward page, after the choice). The slip is a row
 // of prices, one for each thing that could be in the cage: the one it stands at now is lit, the light moves along it as
 // things run in, and a card held that sends one in rings the price it would come to.
 
@@ -15,8 +15,10 @@ import { game } from "../content/index.ts";
 import { stepSays } from "../mechanics/cage/words.ts";
 import { look } from "./art.tsx";
 import { run, useMoves } from "./door.tsx";
+import { SPARE, widthOf } from "./letters.ts";
 import type { CageView, Model, PlayPreview } from "./shape.tsx";
 import { VALUE } from "./shape.tsx";
+import { CAGE_BODY } from "./shares.ts";
 import { PALETTE } from "./skin.tsx";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease } from "./skin/foe-pose.ts";
@@ -53,12 +55,72 @@ const PHONE_RUNGS = 3;
 /** How a price that came off falls, in ms, and how long it lies there. */
 const PRICE = { falls: 460, lies: 330 };
 
+/** How a slip hangs on a cage about to burst, in degrees. */
+const TILT = -7;
+
+// ---- the slips on the cage's foot rail -----------------------------------------------------------------------------------
+
+/** How a slip is set: its letters, its picture, what lies between its parts, its paper round them, and the paper round a price. */
+type Set = { readonly px: number; readonly glyph: number; readonly gap: number; readonly pad: number; readonly rung: number };
+type Sets = { readonly pays: Set; readonly bonus: Set };
+/** The slips as they hang where there is room for both, and closer set where there is not: on a desk no number is under 16 px at 1728 (asked for so, 2026-12-24). */
+const SETS: Readonly<Record<"desk" | "phone", { readonly wide: Sets; readonly close: Sets }>> = {
+  desk: { wide: { pays: { px: 17, glyph: 18, gap: 3, pad: 8, rung: 5 }, bonus: { px: 17, glyph: 17, gap: 4, pad: 9, rung: 0 } }, close: { pays: { px: 16, glyph: 16, gap: 0, pad: 5, rung: 2 }, bonus: { px: 16, glyph: 16, gap: 2, pad: 5, rung: 0 } } },
+  phone: { wide: { pays: { px: 12, glyph: 12, gap: 1, pad: 4, rung: 3 }, bonus: { px: 12, glyph: 12, gap: 2, pad: 5, rung: 0 } }, close: { pays: { px: 12, glyph: 11, gap: 0, pad: 3, rung: 1 }, bonus: { px: 12, glyph: 11, gap: 1, pad: 3, rung: 0 } } },
+};
+/** Between the two, and the line round a price. */
+const APART = { desk: 5, phone: 2 }, EDGE = 1.5;
+
+/** The prices a slip shows, with the number of things of the first: on a phone where the cage stands, and the next two. */
+function pricesOf(pays: CageView["pays"], preview: PlayPreview | null, phone: boolean): { readonly from: number; readonly shown: readonly Pay[] } {
+  const after = preview?.pays, now = pays.rungs;
+  const rungs = after === undefined || after.at === 0 ? now : now.map((p, i) => after.rungs[i] ?? p);
+  const from = phone ? Math.max(0, Math.min(pays.at === 0 ? 0 : pays.at - 1, rungs.length - PHONE_RUNGS)) : 0;
+  return { from, shown: rungs.slice(from, phone ? from + PHONE_RUNGS : undefined) };
+}
+const priceSays = (p: Pay): string => (p.most === p.least ? String(p.least) : `${p.least}–${p.most}`);
+const bonusSays = (step: Step): string => (step.gives.n > 0 ? `${step.gives.kind === "card" ? "+" : ""}${step.gives.n}` : "");
+const wideOf = (text: string, px: number): number => widthOf(text, px, "loud") * SPARE;
+const paysWide = (shown: readonly Pay[], s: Set): number => (shown.length === 0 ? 0 : 2 * s.pad + s.glyph + shown.reduce((w, p) => w + s.gap + 2 * (s.rung + EDGE) + wideOf(priceSays(p), s.px), 0));
+const bonusWide = (step: Step, s: Set): number => 2 * s.pad + 2 * s.glyph + 1 + s.gap + (step.gives.n > 0 ? s.gap + wideOf(bonusSays(step), s.px) : 0);
+
 /**
- * The open cage's tag, on `rect`, the cage's own box. `tight`: the door would burst the cage, and it hangs by a corner;
- * `burst`: it has, and as the bars give, the price the tag stood at comes off it and falls to the floor (2026-12-22).
+ * How the two hang in one line across `room` px: closer set where they are too wide, and where there is no room for both
+ * even so, the bonus's is not there and the price's stays (asked for so, 2026-12-24).
  */
-export function CagePay(props: { readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight?: boolean; readonly burst?: boolean; /** A card is held: its prices are what he weighs, and every tooltip stands clear of them. */ readonly clear?: boolean; /** Somebody lies in the cage with nobody in front of him: a phone's tag stands on the rail, or it would hide him. */ readonly over?: boolean; /** SCP-2317's locks are on the rail (`tagAt`). */ readonly gate?: boolean }) {
-  const { pays, rect, burst = false } = props;
+export function slipsIn(room: number, shown: readonly Pay[], step: Step | null, on: "desk" | "phone"): { readonly set: Sets; readonly bonus: boolean; readonly wide: number } {
+  const wide = (set: Sets): number => paysWide(shown, set.pays) + (step === null ? 0 : (shown.length === 0 ? 0 : APART[on]) + bonusWide(step, set.bonus));
+  const set = wide(SETS[on].wide) <= room ? SETS[on].wide : SETS[on].close;
+  return wide(set) <= room || step === null || shown.length === 0 ? { set, bonus: step !== null, wide: wide(set) } : slipsIn(room, shown, null, on);
+}
+
+/** How far under the cage's foot a slip hangs at the most, the plate's own edge, and what is between the two at the least. */
+const FOOT = { desk: { under: 12, edge: 3, clear: 4 }, phone: { under: 2, edge: 1.5, clear: 2.5 } };
+
+/**
+ * Where a line of slips `wide` across hangs: low, on the cage's foot rail, across the legs of whoever is in it and in front
+ * of no face (asked for so, 2026-12-24; over the top rail are the fists and the locks). In the middle of the bars, or as far
+ * to the gate as it takes to begin at the cage's edge. It is a part of the cage's `plate`, and stands on it as that grows a
+ * second row (cage.tsx `CagePlate`), or on the page where there is none. `line`: the slips themselves, from there.
+ */
+export function onFootRail(cage: Rect, plate: Rect | null, wide: number, phone: boolean): { readonly at: CSSProperties; readonly line: CSSProperties } {
+  const { under, edge, clear } = FOOT[phone ? "phone" : "desk"];
+  const x = Math.max(cage.x + (cage.w * CAGE_BODY) / 2, cage.x + Math.min(cage.w, wide) / 2), foot = cage.y + cage.h + under;
+  return {
+    at: { position: "absolute", zIndex: 2, ...(plate === null ? { left: x, top: foot } : { left: x - plate.x - edge, bottom: `calc(100% + ${edge + Math.max(clear, plate.y - foot)}px)` }) },
+    line: { position: "absolute", left: 0, bottom: 0, transform: "translateX(-50%)", display: "flex", alignItems: "flex-end", gap: APART[phone ? "phone" : "desk"] },
+  };
+}
+
+/**
+ * What hangs on the open cage, `rect` its own box and `plate` its plate's, which it is a part of (`onFootRail`): what the
+ * cage pays while it is `open`, and beside that the room's bonus, which is told once the fight is `won` too. `tight`: the door would burst the cage, and they
+ * hang askew; `burst`: it has, and as the bars give, the price the cage stood at comes off and falls to the floor
+ * (2026-12-22). `clear`: a card is held, its prices are what he weighs, and every tooltip stands clear of them.
+ */
+export function CageSlips(props: { readonly cage: Pick<CageView, "pays" | "step">; readonly rect: Rect; readonly plate: Rect | null; readonly preview: PlayPreview | null; readonly open?: boolean; readonly won?: boolean; readonly tight?: boolean; readonly burst?: boolean; readonly clear?: boolean }) {
+  const { rect, burst = false, open = true, won = false, clear = false } = props;
+  const { pays } = props.cage;
   const store = useStore();
   const moves = useMoves();
   const phone = useForm() === "phone";
@@ -78,15 +140,16 @@ export function CagePay(props: { readonly pays: CageView["pays"]; readonly previ
         hangs = false;
         setFalls("off");
       }
-      if (tag.current !== null) tag.current.style.transform = `translateX(-50%) rotate(${on < 0 ? TILT + 2 * Math.sin(ms / 9) : 17 * Math.exp(-on / 170) * Math.cos(on / 48)}deg)`;
+      if (tag.current !== null) tag.current.style.transform = `rotate(${on < 0 ? TILT + 2 * Math.sin(ms / 9) : 17 * Math.exp(-on / 170) * Math.cos(on / 48)}deg)`;
       if (price.current !== null && on >= 0) {
+        // Thrown up off the rail, and down before the cage.
         const v = Math.min(1, on / PRICE.falls), lies = on - PRICE.falls;
         const bounce = lies < 0 ? 0 : 0.09 * h * Math.max(0, Math.sin((Math.PI * lies) / 170)) * (lies < 170 ? 1 : 0);
-        price.current.style.transform = `translate(-50%, -50%) translate(${-0.34 * w * v}px, ${h * ((phone ? 0.55 : 0.63) * v ** 2 - 0.55 * v * (1 - v)) - bounce}px) rotate(${-384 * v}deg) scale(${1 + (phone ? 0.5 : 0.9) * Math.min(1, v * 3)})`;
+        price.current.style.transform = `translate(-50%, -50%) translate(${-0.34 * w * v}px, ${h * (0.04 * v - 1.5 * v * (1 - v)) - bounce}px) rotate(${-384 * v}deg) scale(${1 + (phone ? 0.5 : 0.9) * Math.min(1, v * 3)})`;
         price.current.style.opacity = String(Math.min(1, Math.max(0, (PRICE.lies - lies) / 120)));
       }
       if (on < PRICE.falls + PRICE.lies) return true;
-      if (tag.current !== null) tag.current.style.transform = "translateX(-50%)";
+      if (tag.current !== null) tag.current.style.transform = "";
       setFalls(null);
       return false;
     });
@@ -100,34 +163,30 @@ export function CagePay(props: { readonly pays: CageView["pays"]; readonly previ
   });
   const was = stood.current;
   const lost = falls === "off" ? was.pays.rungs[was.pays.at - 1] : undefined;
-  const shown = falls === "hangs" ? was : { pays, rect };
+  const now = falls === "hangs" ? was : { pays, rect };
+  const step: Step | null = props.cage.step === undefined || !(open || won) || !bonusShown(props.cage.step, won) ? null : won ? { ...props.cage.step, now: "met" } : props.cage.step;
+  const preview = falls === null ? props.preview : null;
+  const { from, shown } = pricesOf(now.pays, preview, phone);
+  const { set, bonus, wide } = slipsIn(now.rect.w, open ? shown : [], step, phone ? "phone" : "desk");
+  const askew = props.tight === true || falls === "hangs";
+  const { at, line } = onFootRail(now.rect, props.plate, wide, phone);
   return (
-    <>
-      <PayTag tag={tag} pays={shown.pays} rect={shown.rect} preview={falls === null ? props.preview : null} tight={props.tight === true || falls === "hangs"} clear={props.clear === true} over={phone && props.over === true} gate={props.gate === true} />
+    <div data-cage-slips="" style={at}>
+      <div style={line}>
+        {open && shown.length > 0 && <PayTag tag={tag} pays={now.pays} from={from} shown={shown} preview={preview} set={set.pays} askew={askew} clear={clear} phone={phone} />}
+        {step !== null && bonus && <BonusSign step={step} set={set.bonus} askew={askew} clear={clear} />}
+      </div>
       {lost !== undefined && (
-        <div ref={price} aria-hidden="true" data-price-lost="" className="display" style={{ position: "absolute", left: was.rect.x + was.rect.w * 0.52, top: was.rect.y + was.rect.h * 0.2, display: "inline-flex", alignItems: "center", gap: 2, padding: phone ? "1px 3px" : "2px 5px", ...SLIP_LIT, fontSize: phone ? 12 : 17, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3 }}>
+        <div ref={price} aria-hidden="true" data-price-lost="" className="display" style={{ position: "absolute", left: was.rect.w * 0.1, top: phone ? -12 : -17, display: "inline-flex", alignItems: "center", gap: 2, padding: phone ? "1px 3px" : "2px 5px", ...SLIP_LIT, fontSize: phone ? 12 : 17, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3 }}>
           <Glyph name="prize" size={phone ? 12 : 18} />
           {amount(lost)}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
-/** How the tag hangs on a cage about to burst, in degrees. */
-const TILT = -7;
-
-/** How far over the cage's top a phone's tag starts where it stands on the rail: its own height, less what it lays over the rail. */
-const OVER = 17;
-
-/**
- * The middle of the tag's upper edge on the cage. `gate`: it hangs on the open gate, for the rail has SCP-2317's locks on it
- * (asked for so, 2026-12-24).
- */
-const tagAt = (r: Rect, phone: boolean, over: boolean, gate: boolean): { readonly left: number; readonly top: number } =>
-  gate ? { left: r.x + r.w * 0.92, top: r.y + r.h * 0.05 } : { left: r.x + r.w * 0.42, top: over ? r.y - OVER : r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1) };
-/** The tag's height, as its letters, its rungs' frames and its paper make it. */
-const TAG_H = { phone: 23, desk: 35 };
+const hangs = (askew: boolean): CSSProperties => (askew ? { transform: `rotate(${TILT}deg)` } : {});
 
 // ---- the room's bonus ---------------------------------------------------------------------------------------------------
 
@@ -141,57 +200,44 @@ const bonusShown = (step: Step, won: boolean): boolean => !step.instead && (won 
 const bonusTip = (step: Step): { readonly title: string; readonly line: string } => ({ title: `Bonus: ${step.name}`, line: cap(stepSays(step)) });
 
 /**
- * The room's bonus as one sign under the cage's price tag (as asked, 2026-12-23: an icon and its number on the page, no
- * sentence beside it; the words under the pointer): the thumb, and what it pays. Lit once it is won, gone once it can no
- * longer be had. `won`: the fight is won and has paid it.
+ * The room's bonus as one sign beside the cage's price (as asked, 2026-12-23: an icon and its number on the page, no
+ * sentence beside it; the words under the pointer): the thumb, and what it pays. Lit once it is won.
  */
-export function BonusSign(props: { readonly step: Step; readonly won: boolean; readonly rect: Rect; readonly tight?: boolean; readonly over?: boolean; readonly gate?: boolean; readonly clear?: boolean }) {
-  const phone = useForm() === "phone";
-  const step: Step = props.won ? { ...props.step, now: "met" } : props.step;
+function BonusSign(props: { readonly step: Step; readonly set: Set; readonly askew: boolean; readonly clear: boolean }) {
+  const { step, set } = props;
   const words = bonusTip(step);
   const tip = useTip(words, { focusable: false });
-  if (!bonusShown(step, props.won)) return null;
-  const { left, top } = tagAt(props.rect, phone, phone && props.over === true, props.gate === true), under = (phone ? TAG_H.phone : TAG_H.desk) + 1;
-  const lit = step.now !== "open", size = phone ? 12 : 17;
+  const lit = step.now !== "open";
   return (
-    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "3px 5px" : "5px 9px", fontSize: size, zIndex: 2, ...(lit ? SLIP_LIT : {}) }}>
-      <Glyph name="liked" size={size + 1} />
-      <Glyph name={PAID_IN[step.gives.kind]} size={size} />
-      {step.gives.n > 0 && <span>{step.gives.kind === "card" ? `+${step.gives.n}` : step.gives.n}</span>}
+    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(lit ? { "data-lit": "" } : {})} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, ...hangs(props.askew), gap: set.gap, padding: `4px ${set.pad}px`, fontSize: set.px, ...(lit ? SLIP_LIT : {}) }}>
+      <Glyph name="liked" size={set.glyph + 1} />
+      <Glyph name={PAID_IN[step.gives.kind]} size={set.glyph} />
+      {step.gives.n > 0 && <span>{bonusSays(step)}</span>}
     </div>
   );
 }
 
 /**
- * The tag itself. With a card held that leaves something in the cage, its prices are the ones after the play, the one the
- * cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted
- * for You held over the last thing loose dashed the 1 of one thing, and its Special Guest, who counts for two, lit 4.
+ * What the cage pays. With a card held that leaves something in the cage, its prices are the ones after the play, the one
+ * the cage then comes to dashed. Regression (a first-time player, 2026-12-22): Knitted for You held over the last thing
+ * loose dashed the 1 of one thing, and its Special Guest, who counts for two, lit 4.
  */
-function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly preview: PlayPreview | null; readonly rect: Rect; readonly tight: boolean; readonly clear: boolean; readonly over: boolean; readonly gate: boolean }) {
-  const phone = useForm() === "phone";
+function PayTag(props: { readonly tag: RefObject<HTMLDivElement | null>; readonly pays: CageView["pays"]; readonly from: number; readonly shown: readonly Pay[]; readonly preview: PlayPreview | null; readonly set: Set; readonly askew: boolean; readonly clear: boolean; readonly phone: boolean }) {
+  const { set, phone } = props;
   const { at, rungs: now } = props.pays;
   const words = payTip(props.pays);
   const tip = useTip(words, { focusable: false });
-  if (now.length === 0) return null;
-  const after = props.preview?.pays;
-  const then = after?.at ?? at;
+  const then = props.preview?.pays.at ?? at;
   const same = (k: number, p: Pay): boolean => p.least === now[k - 1]!.least && p.most === now[k - 1]!.most;
-  const rungs = after === undefined || then === 0 ? now : now.map((p, i) => after.rungs[i] ?? p);
-  const from = phone ? Math.max(0, Math.min(at === 0 ? 0 : at - 1, rungs.length - PHONE_RUNGS)) : 0;
-  const shown = rungs.slice(from, phone ? from + PHONE_RUNGS : undefined);
-  const r = props.rect;
-  // Where the drawing hangs it (skin/cage.ts `openCage`): from the middle of the cage's top rail.
-  const place: CSSProperties = { ...tagAt(r, phone, props.over, props.gate), transform: `translateX(-50%)${props.tight ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: "50% 0" };
   return (
-    <div {...tip} ref={props.tag} role="img" aria-label={`${words.title}. ${words.line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", ...place, gap: phone ? 1 : 3, padding: phone ? "4px 4px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2 }}>
-      <Strip small={phone} />
-      <Glyph name="prize" size={phone ? 12 : 18} />
-      {shown.map((p, i) => {
-        const k = from + i + 1;
+    <div {...tip} ref={props.tag} role="img" aria-label={`${words.title}. ${words.line}`} data-cage-pays={String(at)} {...(props.clear ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, ...hangs(props.askew), gap: set.gap, padding: `${phone ? 2 : 3}px ${set.pad}px`, fontSize: set.px }}>
+      <Glyph name="prize" size={set.glyph} />
+      {props.shown.map((p, i) => {
+        const k = props.from + i + 1;
         const held = k === then && (then !== at || !same(k, p));
         const lit = k === at && !held;
         return (
-          <span key={k} data-rung={k} {...(lit ? { "data-lit": "" } : {})} {...(held ? { "data-preview": "" } : {})} style={{ padding: phone ? "1px 3px" : "2px 5px", borderRadius: 4, border: held ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(lit ? { background: PALETTE.ink, color: PALETTE.paper } : {}) }}>
+          <span key={k} data-rung={k} {...(lit ? { "data-lit": "" } : {})} {...(held ? { "data-preview": "" } : {})} style={{ padding: `${phone ? 1 : 2}px ${set.rung}px`, borderRadius: 4, border: held ? `${EDGE}px dashed ${PALETTE.ink}` : `${EDGE}px solid transparent`, ...(lit ? { background: PALETTE.ink, color: PALETTE.paper } : {}) }}>
             <span {...(same(k, p) ? { "data-value-of": VALUE.pays(k) } : {})}>{p.least}</span>
             {p.most !== p.least && (
               <>
