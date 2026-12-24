@@ -24,7 +24,7 @@ export function lootAt(b: Board, u: Measure, stage: Rect, n: number): readonly (
   const { w, h, step: full } = u.phone ? SIZE.phone : SIZE.desk;
   const his = hunterSize(b);
   const right = stage.x + (u.hunter.x - his.w * 0.36) * u.k;
-  const y = stage.y + (u.hunter.y - his.h * 0.3) * u.k;
+  const y = stage.y + (u.hunter.y - his.h * (u.phone ? 0.42 : 0.3)) * u.k;
   const step = n < 2 ? 0 : Math.min(full, (stage.w * 0.22) / (n - 1));
   return Array.from({ length: n }, (_, i) => {
     const back = n - 1 - i;
@@ -73,7 +73,7 @@ export function TakesIt() {
   const upper = [10, 24, 38, 50, 62, 76, 90];
   return (
     <span data-takes="" style={{ position: "absolute", inset: 0, borderRadius: 9, boxShadow: "0 0 0 4px var(--game-hunt)", pointerEvents: "none" }}>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: "-3%", width: "106%", top: -38, height: 46, overflow: "visible" }}>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: "-3%", width: "106%", bottom: "calc(100% - min(8px, 8%))", height: "max(24px, 19%)", overflow: "visible" }}>
         <path d="M0 24C2 2 26 -4 50 -4C74 -4 98 2 100 24C80 17 20 17 0 24Z" fill="#2b2a33" stroke="var(--ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         <path d="M5 21C22 15 78 15 95 21L90 25C74 20 26 20 10 25Z" fill="#7c2231" />
         {upper.map((x, i) => <path key={x} d={`M${x - 6} 21L${x} ${i === 1 || i === 5 ? 40 : 34}L${x + 6} 21Z`} fill="var(--paper)" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
