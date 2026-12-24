@@ -20,6 +20,7 @@ import type { Tell, Tells } from "./foes/kit.ts";
 import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
+import { makeWares } from "./wares.ts";
 import { drewPlaces, drewSea, placeDrawn, standsHome } from "../drawn.ts";
 import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
@@ -31,7 +32,7 @@ import { onStall } from "../stall.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, AT, CATCHES, DEED, DOES, PACE, PAGE, PLACES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, AT, CATCHES, DEED, DOES, PACE, PAGE, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
@@ -424,6 +425,7 @@ export function Crossing(props: StageProps) {
       return { ...off, x: Math.min(room, Math.max(left, x)) };
     }
 
+    const wares = makeWares();
     function draw() {
       end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
@@ -463,7 +465,7 @@ export function Crossing(props: StageProps) {
       const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
       const lights = weather.lights(stamp, time), held = silk.at(stamp), there = stay.at(stamp), ends = homeMs(stamp);
       if (ends === null) lay = ground;
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, ...(page === PAGE.fight ? {} : { wares: wares.at(stamp, surface!, reduced) }), home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
@@ -541,7 +543,7 @@ export function Crossing(props: StageProps) {
       }
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
-      coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
+      coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`).concat(String(now.scene.scenery?.[WARES] ?? "").split(" ").filter((id) => id !== "").map((id) => `relic/${id}`)) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => typeof p === "string" && isPlace(p));
       met = false;
       if (held) { director.snap(); fray.clear(); stills(); rises.done(); }
