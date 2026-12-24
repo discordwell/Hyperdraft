@@ -436,6 +436,14 @@ const CASES = {
         send(tb, 'pointermove', ...from); send(tb, 'pointerup', ...from); await w(30); if (t.state !== was) return { n, wrong: [`${id} went back to the hand and was laid`] }; if (t.held) { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(20) }
       } return { n, wrong } }, s); await page.close(); return r.wrong.length ? `${r.wrong.length} of ${r.n}: ${r.wrong.slice(0, 3).join('; ')}` : r.n > 1000 || `only ${r.n} points`
   },
+  // (2026-12-24, the same order: "The moment it is picked up, every place that takes it is marked". The box that says what a Frigate is stood open while she was carried, over spaces she could go to and over herself where she lay already. On a phone it was gone before.)
+  'the box of a ship that is taken up lies on no place she can go to': async (page) => {
+    await page.setViewportSize({ width: 1728, height: 934 }); const s = board([['gunboat', 10, 2, 1, {}], ['chaser', 3, 9, 0, {}]], { ships: [['fighters', 9, 9], ['corvette', 8, 3], ['frigate', 4, 3], ['tug', 11, 8]] }); await page.evaluate((s) => window.table.begin(s), s); await stands(page); let n = 0
+    for (const { id, kind } of await page.evaluate(() => window.table.seen.ships)) { const [x, y] = await page.evaluate((id) => { const { scene: sc, seen } = window.table; return sc.px(sc.flat(seen.ships.find((q) => q.id === id).cell)) }, id), box = () => page.evaluate(() => !document.querySelector('.tb-info').hidden)
+      await page.mouse.move(x, y - 40); await page.mouse.move(x, y, { steps: 3 }); await page.waitForTimeout(400); if (!await box()) return `the ${kind} is pointed at and has no box`; await page.mouse.down(); await page.mouse.move(x + 12, y + 8, { steps: 3 }); await page.waitForTimeout(200)
+      const under = await page.evaluate(() => { const t = window.table, sc = t.scene, r = document.querySelector('.tb-info').getBoundingClientRect(), all = t.held ? t.spots() : []; return { all: all.length, on: r.width ? all.filter((q) => q.cells.some((c) => { const [x, y] = sc.px(sc.flat(c), q.own ? sc.UP : 0); return x > r.left && x < r.right && y > r.top && y < r.bottom })).map((q) => q.key) : [] } })
+      n += under.all; await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.press('Escape'); if (under.on.length) return `the box of the ${kind} lies on ${under.on.length} of ${under.all} places: ${under.on.slice(0, 4).join(', ')}` } return n > 60 || `only ${n} places were lit`
+  },
   // "x2" beside a ship was half a button and half a label, and moved away from under the pointer (a player who won five stops, 2026-12-23)
   'all of the "×2" beside a ship is the button': async (page) => {
     for (const part of [0.1, 0.9]) { await page.evaluate((s) => window.table.begin(s), full[2]); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters') && document.querySelector('.tag [data-key^="twice:"]'))
