@@ -8,14 +8,14 @@ import { lies } from '../stand.ts';
 import { type Call, type G, hung, placed } from './call.ts';
 
 /** In dots of the ship: how large one is; the end it stands on, where a hand pushes it, half as thick as it is there, and its two engines. The row: from one to the next, and how many. */
-const SHIP = { k: 0.6, foot: [1128, 68], push: [330, 68], thick: 60, fires: [[1190, 38], [1190, 98]], lean: 0.27 } as const, ROW = { next: 146, many: 5 } as const, UP = Math.PI / 2;
+const SHIP = { k: 0.6, foot: [1128, 68], push: [560, 68], thick: 60, fires: [[1190, 38], [1190, 98]], lean: 0.27 } as const, ROW = { next: 146, many: 5 } as const, UP = Math.PI / 2;
 /** The spare lance, upright too: where a dot of it lies from the foot of his ship, and how large one is. */
 const LANCE = { at: [92, -330], k: 0.86, mid: [253, 10] } as const;
 export const blanketBack: Call = {
   pictures: () => ['sentry', 'lance', 'fire'],
   hears: [{ at: 1500, say: () => sound.sleeper() }],
-  desk: { mid: [975, 800], unit: 1, who: { cut: 'who-sentry', at: [1106, 232, 634], whole: 844 }, her: (box) => ({ ...lies(box), x: 478, y: box.size.h * 0.76, w: 780 }), words: 760, answers: { dark: { at: [62, 238, 380], thing: [926, 130, 100, 330, 0] }, coat: { at: [474, 238, 400], thing: [1040, 236, 52, 440, 0] } } },
-  phone: { mid: [528, 352], unit: 0.43, who: { cut: 'who-sentry', at: [584, 74, 304], whole: 844 }, her: (box) => ({ ...lies(box), x: 258, y: box.size.h * 0.735, w: 390 }), words: 470, answers: { dark: { at: [14, 112, 204], thing: [506, 62, 44, 150, 0] }, coat: { at: [236, 112, 256], thing: [556, 112, 24, 190, 0] } } },
+  desk: { mid: [975, 800], unit: 1, who: { cut: 'who-sentry', at: [1106, 232, 634], whole: 844 }, her: (box) => ({ ...lies(box), x: 478, y: box.size.h * 0.76, w: 780 }), words: 760, answers: { dark: { at: [62, 238, 380], thing: [926, 130, 100, 430, 0] }, coat: { at: [474, 238, 400], thing: [1040, 236, 52, 440, 0] } } },
+  phone: { mid: [528, 352], unit: 0.43, who: { cut: 'who-sentry', at: [584, 74, 304], whole: 844 }, her: (box) => ({ ...lies(box), x: 258, y: box.size.h * 0.735, w: 390 }), words: 470, answers: { dark: { at: [14, 112, 204], thing: [506, 62, 44, 190, 0] }, coat: { at: [236, 112, 256], thing: [556, 112, 24, 190, 0] } } },
   at({ mid, unit, now }, t, moved) {
     const pushed = moved?.id === 'dark' ? moved : null, buys = moved?.id === 'coat' ? moved : null, k = SHIP.k * unit;
     // They stand there already, and put their engines down one after another; his own rocks on its tail.

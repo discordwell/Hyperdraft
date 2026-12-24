@@ -17,7 +17,7 @@ export const usherLast: Call = {
   pictures: () => ['usher-boat', 'city-far'],
   hears: [{ at: 420, say: () => sound.winds({ gain: -9 }) }],
   desk: { mid: [790, 372], side: [1390, 470], unit: 1, her: (box) => ({ ...lies(box), x: 470, y: box.size.h * 0.732, w: 780 }), words: 560, answers: { door: { at: [62, 252, 380], thing: [690, 286, 210, 172, 0] }, row: { at: [1130, 128, 400], thing: [904, 330, 46, 76, 0] } } },
-  phone: { mid: [398, 184], side: [716, 236], unit: 0.44, her: (box) => ({ ...lies(box), x: 236, y: box.size.h * 0.75, w: 370 }), words: 440, answers: { door: { at: [14, 106, 220], thing: [354, 146, 92, 76, 0] }, row: { at: [590, 52, 236], thing: [448, 166, 22, 34, 0] } } },
+  phone: { mid: [398, 184], side: [716, 236], unit: 0.44, her: (box) => ({ ...lies(box), x: 236, y: box.size.h * 0.75, w: 370 }), words: 440, answers: { door: { at: [14, 112, 220], thing: [354, 146, 92, 76, 0] }, row: { at: [590, 52, 236], thing: [448, 166, 22, 34, 0] } } },
   at({ mid, side, unit, now }, t, moved) {
     const home = moved?.id === 'door' ? moved : null, goes = moved?.id === 'row' ? moved.done : 0, q = comes(0, 1300, t), k = BOAT.k * unit, middle: P = [...BOAT.mid], pulled = goes === 0 ? 0 : 46 * soft(60, 760, goes);
     const way: Spot = { x: mid.x + (-190 * (1 - q) + pulled) * unit, y: mid.y + (30 * (1 - q) + 5 * Math.sin(now * 0.4) + 0.3 * pulled) * unit }, at = home?.at ?? way, turn = 0.05 * Math.sin(now * 0.27) - 0.06, on = placed(at, turn, k, middle), ring = placed(way, turn, k, middle)(...BOAT.ring);
@@ -34,7 +34,7 @@ export const usherLast: Call = {
         // The steam goes up out of his hatch and is left behind.
         const from = on(...BOAT.hatch); g.save();
         for (let i = 0; i < 16; i++) {
-          const age = (now * 0.13 + i / 16) % 1, n = Math.floor(now * 0.13 + i / 16) * 16 + i, r = (14 + 74 * age) * unit * (0.8 + 0.4 * some(n)), px = from.x - (190 * age ** 1.2 + 26 * age * Math.sin(now * 0.5 + 6 * some(n + 3))) * unit, py = from.y - (170 * age ** 0.8 - 20 * some(n + 5) * age) * unit, much = 0.24 * soft(0, 0.12, age) * (1 - age) ** 1.3 * dark;
+          const age = (now * 0.13 + i / 16) % 1, n = Math.floor(now * 0.13 + i / 16) * 16 + i, r = (14 + 74 * age) * unit * (0.8 + 0.4 * some(n)), px = from.x - (110 * age ** 1.2 + 26 * age * Math.sin(now * 0.5 + 6 * some(n + 3))) * unit, py = from.y - (170 * age ** 0.8 - 20 * some(n + 5) * age) * unit, much = 0.24 * soft(0, 0.12, age) * (1 - age) ** 1.3 * dark;
           const puff = g.createRadialGradient(px, py, 0, px, py, r); puff.addColorStop(0, `rgba(236,226,240,${much.toFixed(3)})`); puff.addColorStop(0.55, `rgba(204,186,216,${(0.45 * much).toFixed(3)})`); puff.addColorStop(1, 'rgba(180,160,200,0)'); g.fillStyle = puff; g.fillRect(px - r, py - r, 2 * r, 2 * r);
         }
         g.restore();

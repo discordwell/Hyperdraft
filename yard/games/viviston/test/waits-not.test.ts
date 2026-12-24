@@ -60,3 +60,11 @@ it("her body waits for no other picture, not even for one of her own", async () 
   const { FLANK } = await import("../look/flank.ts"), { makeHer } = await import("../look/her.ts"); here = (name) => name === FLANK.picture;
   let stood = false; void makeHer(layerOf as unknown as HTMLElement, { still: false }).then(() => { stood = true; }); await goes(400); expect(stood).toBe(true);
 });
+
+// Regression (2026-12-24): which arm works was read off where she was as the page opened, on her way there from the map; an arm by her bow reached over the words to somebody at her tail.
+it("the arm that works is the one nearest to what has come, by where she comes to lie", async () => {
+  const { Calling } = await import("../look/calling.ts"), call = CALLS["armBack"]!, { box: at, inside } = fitted(box, call.desk); here = () => true; let all: readonly { readonly id: string; readonly size: number }[] = [];
+  const arms = { draw: (now: typeof all) => { all = now; }, size: () => undefined, dispose: () => undefined } as unknown as Arms, how = { calm: false, pace: () => 1, there: () => undefined, told: false, begins: () => undefined, paint: () => "box-0", out: () => undefined } satisfies How;
+  new Calling(layerOf as unknown as HTMLElement, () => arms, call, "box-0", how).lies(5, at, inside, call.desk, { id: "box:0", picture: "box-0" }); await goes(900);
+  expect(all.toSorted((a, b) => b.size - a.size)[0]?.id).toBe("call2");
+});
