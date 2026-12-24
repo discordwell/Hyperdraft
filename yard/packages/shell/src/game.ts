@@ -631,6 +631,12 @@ export type Views<G extends GameShape> = {
    */
   readonly full?: readonly string[] | (Readonly<Record<string, (box: DesignBox) => Rect | null>> & { readonly length?: never });
   /**
+   * The act's map leaves the cards of the page under it in sight, or draws them in a place of its own (ui/Offered.tsx
+   * `OfferedCards`). Absent: while a page offers cards, the shell stands them small at the page's left beside the open map,
+   * which is drawn in the box that leaves (`ViewProps.box`).
+   */
+  readonly keepsOffers?: boolean;
+  /**
    * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
    * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
