@@ -196,7 +196,7 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   it("each smith card says what it does to what the row shows", () => {
     expect(say(KINDS.hone.course)).toBe("The next card gains a level each time it activates, all fight.");
     expect(say(KINDS.anvil.course)).toBe("Tools to its right gain 2 levels.");
-    expect(say(KINDS.mark.course)).toBe("Each turn you lay a tool, all tools gain a level. Noise 2.");
+    expect(say(KINDS.mark.course)).toBe("Each turn you lay a tool to its right, all tools gain a level. Noise 2.");
     expect(say(KINDS.drawedge.course)).toBe("The next card gains a level and counts as one more tool.");
     expect(say(KINDS.edgeonedge.course)).toBe("Tools left in hand activate too: one for each tool laid right after it.");
     expect(say(KINDS.heirloom.course)).toMatch(/^Hit \d+ or dig \d+\. Returns next turn, a level higher\.$/);

@@ -40,7 +40,12 @@ const observed = (page: Page): Promise<Observation> => hooks(page, (y) => y.obse
 function reach(page: Page): Promise<Record<string, string | null>> {
   return page.evaluate(() => {
     const out: Record<string, string | null> = {};
-    const name = (e: Element): string => [...e.attributes].filter((a) => /^data-(action-key|select|control|pick-up|pile|ask-off|look-key|spend-selected|thing|region)$/.test(a.name)).map((a) => `${a.name.slice(5)}=${a.value}`).join(" ") || `${e.tagName.toLowerCase()}.${typeof e.className === "string" ? e.className : ""}`;
+    // By the first of these it has: END TURN is END TURN too while it asks for a second press, and UNDO with nothing to say.
+    const NAMES = ["action-key", "select", "pick-up", "pile", "ask-off", "control", "thing", "region"];
+    const name = (e: Element): string => {
+      const by = NAMES.find((n) => e.hasAttribute(`data-${n}`));
+      return by === undefined ? `${e.tagName.toLowerCase()}.${typeof e.className === "string" ? e.className : ""}` : `${by} ${e.getAttribute(`data-${by}`)}`;
+    };
     for (const e of document.querySelectorAll<HTMLElement>("[data-action-key]:not([disabled]), [data-select], [data-control]:not([disabled]), [data-pick-up]:not([disabled]), [data-pile], [data-ask-off]")) {
       const b = e.getBoundingClientRect();
       if (b.width < 2 || b.height < 2 || e.closest("[inert]") !== null || getComputedStyle(e).visibility === "hidden") continue;
@@ -346,7 +351,7 @@ const lifts: Fidget = async ({ page, copy, r }) => {
     else await finger.up();
   }
   await settles(page);
-  await putDown(page, r);
+  await putDown(page, r, cards);
   return `lifted card ${c.uid} ${over === null ? "over the open ground" : "over a foe"} and ${esc ? "Esc" : lets === "back" ? "put it back" : "let it go on nothing"}`;
 };
 
@@ -375,19 +380,21 @@ const raises: Fidget = async ({ page, copy, r }) => {
     await settles(page);
     staged = ", laid one on the case and took it off";
   }
-  await putDown(page, r);
+  await putDown(page, r, cards);
   return `raised ${said.join(", then ")}${staged}`;
 };
 
-/** Whatever is raised or lies on the case is put back, by Esc, its own button, or a press on the open ground. */
-async function putDown(page: Page, r: Rand): Promise<void> {
+/** Whatever is raised or lies on the case is put back, by Esc, its own button, or a press on the open ground, which plays a card that needs nobody (encounter/RoomTake.tsx). */
+async function putDown(page: Page, r: Rand, cards: ReturnType<typeof inHand>): Promise<void> {
   const mouse = fingerOf(page) === undefined;
   for (let i = 0; i < 8; i++) {
     const on = "[data-staged=true][data-card-uid]";
     if ((await count(page, on)) > 0) {
       if (!(await pressAt(page, on)) && !(await pressAt(page, "[data-ghost-uid]"))) throw new FidgetFault("a card laid on the case does not come off");
     } else if ((await count(page, "[data-hand-uid][data-selected=true]")) > 0) {
-      if (mouse && r.chance(0.6)) await page.keyboard.press("Escape");
+      const up = Number(await page.locator("[data-hand-uid][data-selected=true]").first().getAttribute("data-hand-uid"));
+      const plays = cards.find((c) => c.uid === up)?.play === "open";
+      if (mouse && (plays || r.chance(0.6))) await page.keyboard.press("Escape");
       else if (mouse || !(await pressAt(page, "[data-control=put-back]"))) {
         const g = await openGround(page);
         if (mouse) await page.mouse.click(g.x, g.y);
@@ -450,7 +457,7 @@ const undoes: Fidget = async ({ page, copy, r }) => {
   return pressed === 0 ? null : `UNDO ${pressed} times, ${moves} moves back`;
 };
 
-/** The whole way back of a run on Regular: held open, one of its lines, and now and then all the way on again. */
+/** The whole way back of a run on Regular, the newest line first: held open, one of its lines, and now and then all the way on again. */
 const wayBack: Fidget = async ({ page, copy, r }) => {
   const css = "[data-control=undo]:not([aria-disabled])";
   if (copy.obs().run.difficulty !== "regular") return null;
@@ -467,25 +474,26 @@ const wayBack: Fidget = async ({ page, copy, r }) => {
   else await page.mouse.up();
   await settles(page);
   if ((await lies(page)) !== "way-back") return null;
-  const lines = "[data-region=way-back] [data-way]";
+  const lines = "[data-region=way-back] [data-way]:not([data-where=here])";
   const n = await count(page, lines);
+  if (n === 0) return `the way back held open, with nowhere to go, shut by ${await shuts(page, r, "way-back")}`;
   const here = copy.state;
   const at = copy.at;
-  const row = page.locator(lines).nth(Math.max(0, n - 1 - r.below(Math.min(n, 9))));
+  const row = page.locator(lines).nth(r.below(Math.min(n, 9)));
   await row.scrollIntoViewIfNeeded();
   if (finger !== undefined) await row.tap();
   else await row.click();
   await settles(page);
   let said = `the way back held open, a line of it pressed: ${await follows(page, copy, "the way back")} moves back`;
   if (r.chance(0.5) && (await lies(page)) === "way-back") {
-    const last = page.locator(lines).last();
-    await last.scrollIntoViewIfNeeded();
-    if (finger !== undefined) await last.tap();
-    else await last.click();
+    const newest = page.locator(lines).first();
+    await newest.scrollIntoViewIfNeeded();
+    if (finger !== undefined) await newest.tap();
+    else await newest.click();
     await settles(page);
     copy.standAt(at, here);
-    if (!same(await observed(page), copy.obs())) throw new FidgetFault("the way back's last line does not lead to where he was");
-    said += ", and on again to the last";
+    if (!same(await observed(page), copy.obs())) throw new FidgetFault("the way back's newest line does not lead to where he was");
+    said += ", and on again to the newest";
   }
   if ((await lies(page)) === "way-back") said += `, shut by ${await shuts(page, r, "way-back")}`;
   return said;
@@ -505,11 +513,16 @@ async function goesOn(page: Page): Promise<void> {
   await waitIdle(page);
 }
 
-const reloads: Fidget = async ({ page }) => {
+/** Loads the page anew and goes on with the run in its slot by CONTINUE. */
+export async function comesBack(page: Page): Promise<void> {
   await page.reload();
   await hooks(page, (y) => y.ready());
   await soundOn(page);
   await goesOn(page);
+}
+
+const reloads: Fidget = async ({ page }) => {
+  await comesBack(page);
   return "loaded the page again and went on by CONTINUE";
 };
 
@@ -599,6 +612,24 @@ export class Fidgets {
     return { names, r };
   }
 
+  /**
+   * What he does in the middle of what plays between two moves, the pictures between two acts or the morning of a day with a
+   * case of its own: a press or two on, then the page loaded anew, the title and in again, or another window. Null: nothing.
+   */
+  async between(page: Page, copy: ByKeys): Promise<Fidgeted | null> {
+    const r = rand(this.seed * 100_003 + 50_021 + copy.at);
+    const here = { page, copy, r };
+    if (ALWAYS.size > 0 ? !ALWAYS.has("between") : !r.chance(0.6)) return null;
+    let on = 0;
+    for (let k = r.below(4); k > 0 && (await count(page, "body[data-seam]")) > 0; k--, on++) {
+      await goBack(page);
+      if (r.chance(0.6)) await waitIdle(page);
+    }
+    const [what, name] = pick(r, [[reloads, "reload"], [reloads, "reload"], [toTitle, "title"], [resizes, "window"]] as const);
+    const did = await what(here);
+    return did === null ? null : { did: `${on === 0 ? "" : `went ${on} presses on, `}${did}`, anew: name === "reload" };
+  }
+
   /** Does one of the planned: what he did, or the name of what is to be done with the move. */
   async before(page: Page, copy: ByKeys, plan: { readonly names: readonly string[]; readonly r: Rand }, doing: (name: string) => void): Promise<Fidgeted | "twice" | "hasty" | null> {
     const was = copy.state;
@@ -630,27 +661,47 @@ export class Fidgets {
   }
 }
 
-/** The page's own word for the copy's next action, pressed at once, whatever still moves; false where there is nothing to press yet. */
-export async function pressSoon(page: Page, key: string, action: Action): Promise<boolean> {
-  if (action.t === "play") {
-    const finger = fingerOf(page);
-    const from = await pointOn(page, finger === undefined ? `[data-select="${action.card}"]` : `[data-hand-uid="${action.card}"]`);
-    const to = action.target === null ? await openGround(page).catch(() => null) : await pointOn(page, `[data-enemy-uid="${action.target}"]`);
-    if (from === null || to === null) return false;
-    const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
-    if (finger === undefined) {
-      await page.mouse.move(from.x, from.y);
-      await page.mouse.down();
-      await page.mouse.move(mid.x, mid.y, { steps: 3 });
-      await page.mouse.move(to.x, to.y, { steps: 3 });
-      await page.mouse.up();
-    } else {
-      await finger.down(from);
-      await finger.move(mid);
-      await finger.move(to);
-      await finger.up();
-    }
-    return true;
+/** What a press made at once came to: nothing to press yet, the thing meant, or the card of the hand that had moved under it by then. */
+export type Soon = "nothing" | "meant" | { readonly card: number; /** How long the hand had lain still. */ readonly ms: number };
+
+/** Notes on the page what card a press comes down on, and how long the hand has lain still by then. */
+const watchHand = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const w = window as unknown as { __hand?: { card: number | null; ms: number } };
+    if (w.__hand !== undefined) return void Object.assign(w.__hand, { card: null, ms: 0 });
+    const seen = (w.__hand = { card: null as number | null, ms: 0 });
+    let still = 0;
+    window.addEventListener("transitionend", (e) => e.propertyName === "left" && (still = performance.now()), true);
+    window.addEventListener("pointerdown", (e) => {
+      const card = e.target instanceof Element ? e.target.closest("[data-hand-uid]") : null;
+      Object.assign(seen, { card: card === null ? null : Number(card.getAttribute("data-hand-uid")), ms: Math.round(performance.now() - still) });
+    }, true);
+  });
+
+/** The page's own word for the copy's next action, pressed at once, whatever still moves. */
+export async function pressSoon(page: Page, key: string, action: Action): Promise<Soon> {
+  if (action.t !== "play") return (await pressAt(page, `[data-action-key="${key.replace(/["\\]/g, "\\$&")}"]:not([disabled])`)) ? "meant" : "nothing";
+  const finger = fingerOf(page);
+  await watchHand(page);
+  const to = action.target === null ? await openGround(page).catch(() => null) : await pointOn(page, `[data-enemy-uid="${action.target}"]`);
+  const from = await pointOn(page, finger === undefined ? `[data-select="${action.card}"]` : `[data-hand-uid="${action.card}"]`);
+  if (from === null || to === null) return "nothing";
+  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  if (finger === undefined) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(mid.x, mid.y, { steps: 3 });
+    await page.mouse.move(to.x, to.y, { steps: 3 });
+    await page.mouse.up();
+  } else {
+    await finger.down(from);
+    await finger.move(mid);
+    await finger.move(to);
+    await finger.up();
   }
-  return pressAt(page, `[data-action-key="${key.replace(/["\\]/g, "\\$&")}"]:not([disabled])`);
+  const { card, ms } = await page.evaluate(() => (window as unknown as { __hand: { card: number | null; ms: number } }).__hand);
+  return card === null || card === action.card ? "meant" : { card, ms };
 }
+
+/** Takes back the last thing done, as somebody does who sees that it was the wrong card. False with nothing to take back. */
+export const takesBack = (page: Page): Promise<boolean> => pressAt(page, "[data-control=undo]:not([aria-disabled])");

@@ -13,7 +13,9 @@ export const JUST_THE_ONE: DealFile = {
   leaves: [
     // Each firing of these is worth more than the last, so one of them laid with a hand behind it is the whole fight.
     ...(["digin", "featherplug", "sap", "heirloom", "salt", "aside", "wind", "prop", "spit", "clear", "lode", "freezethaw", "noon", "split", "spalling", "runcrack"] as const).map(kindId),
+    // Never laid, so it is always the one card left.
+    kindId("grease"),
     // These do nothing with no card laid beside them.
-    ...(["swing", "grain", "shim", "muffle", "hone", "drawedge", "edgeonedge", "doubleshift", "echo", "cast", "follow", "gap", "kit", "foot", "readstones", "drillline", "burst"] as const).map(kindId),
+    ...(["swing", "grain", "shim", "muffle", "hone", "drawedge", "edgeonedge", "doubleshift", "echo", "cast", "follow", "gap", "kit", "foot", "readstones", "drillline", "burst", "bothhands"] as const).map(kindId),
   ],
 };

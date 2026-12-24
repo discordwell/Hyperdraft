@@ -10,13 +10,14 @@
 //      there goes back to the hand.
 //   4. Where a row is one card and no more (the deal just-the-one), a card from the hand takes the turn from the one laid.
 //
-// What stands on the course and what is frozen never moves and is never covered by a card stepping over it. The pack
+// What stands on the course and what is frozen never moves and is never covered by a card stepping over it, and a card laid
+// on what stands (One Last Job) stays on it. The pack
 // judges every row (`takes`): this file knows widths and blocks, and no rule of the game's.
 
 import type { Laid } from "./shape.tsx";
 
-/** The course as a hand finds it: its blocks, each card's width, and the blocks no card may step onto. */
-export type Ground = { readonly len: number; readonly width: (uid: number) => number; readonly closed: (block: number) => boolean; readonly one?: true };
+/** The course as a hand finds it: its blocks, each card's width, the blocks no card may step onto, and whether a card lies on a thing that stands and so makes room for none. */
+export type Ground = { readonly len: number; readonly width: (uid: number) => number; readonly closed: (block: number) => boolean; readonly still?: (uid: number) => boolean; readonly one?: true };
 
 /** A row after a hand's move, and the cards that went back to the hand for it. */
 export type Put = { readonly row: readonly Laid[]; readonly back: readonly number[] };
@@ -46,6 +47,10 @@ export function putInto(row: readonly Laid[], uid: number, at: number, g: Ground
     let edge = right ? place + w : place - 1;
     for (const l of right ? rest : [...rest].reverse()) {
       const width = g.width(l.uid);
+      if (g.still?.(l.uid) === true) {
+        out.push(l);
+        continue;
+      }
       const clear = right ? endOf(l) < place : l.at > place + w - 1;
       if (clear) {
         out.push(l);

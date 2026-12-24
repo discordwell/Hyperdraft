@@ -10,6 +10,7 @@
 // - `own.caseParts`: who comes into a fight once its first foes have fallen (foes.ts).
 // - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
+import { readdirSync } from "node:fs";
 import type { ComesBack, PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { GONE } from "../content/cards.ts";
 import { game } from "../content/index.ts";
@@ -18,11 +19,12 @@ import type { Trait } from "../mechanics/foes.ts";
 import { caseParts, enemyParts } from "./foes.ts";
 import { FRONT, LOOK } from "./look.ts";
 
-const PICTURES = "yard/games/mothlight/client/pictures";
-/** Each foe as it stands in the fights, lit, from the file the last page shows it by (export-panels.mjs draws them), and the opening's first picture. */
+const PICTURES = "yard/games/mothlight/client/pictures", painted = readdirSync(new URL("../client/pictures/card/", import.meta.url));
+/** Each foe as it stands in the fights, lit, from the file the last page shows it by (export-panels.mjs draws them), the cards that are painted, and the opening's first picture. */
 const files: Readonly<Record<string, string>> = {
   [FRONT]: `${PICTURES}/harbour.webp`,
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `${PICTURES}/cast/foe-${id}.webp`])),
+  ...Object.fromEntries(painted.map((file) => [`card/moth_${file.slice(0, -5)}`, `${PICTURES}/card/${file}`])),
 };
 
 const comesBack: ComesBack = Object.fromEntries(

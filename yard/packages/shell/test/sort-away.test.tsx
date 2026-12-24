@@ -1,6 +1,7 @@
 // A card of the shared look (ui/Sort.tsx) that is taken away from the pointer that carries it (ui/taken-away.ts): it goes home,
 // and the order stays. Regression (2026-12-24): it stayed in the air at Escape, at the mouse's other button and as the window
-// lost the focus, and lay wherever the pointer then came up.
+// lost the focus, and lay wherever the pointer then came up. And (the same day, on the page): the other button is a move of the
+// mouse, and the card, taken away as the window heard it, was picked up again by the same move as it came to the card.
 
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -21,10 +22,7 @@ async function carried(pointerType: string) {
   const box = boxAt(1440, 900), l = sortLayout(box, 2), along = (Math.max(l.card.w, l.switchW) + l.gap) * box.scale;
   const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(SortPanel, { box, choice: { cards: [card(7), card(3)], by: null, takes: false } })));
   const how = { pointerId: 1, isPrimary: true, pointerType, button: 0, buttons: 1, clientX: 10, clientY: 10, timeStamp: 1000 }, there = { ...how, clientX: 10 + along };
-  const moved = async (e: object) => {
-    await page.tells("pointermove", e);
-    await page.moves(SORT.cardAttr, "7", e);
-  };
+  const moved = (e: object) => page.moves(SORT.cardAttr, "7", e);
   await page.press(SORT.cardAttr, "7", how);
   await moved(there);
   const places = () => page.of("span").filter((x) => x[SORT.placeAttr] !== undefined).length;
@@ -47,6 +45,7 @@ describe("a card of the look in the air", () => {
   const ways: readonly (readonly [string, string, (look: Look) => unknown])[] = [
     ["Escape", "mouse", (l) => l.page.key("Escape", () => expect.unreachable("the page's own Escape"))],
     ["the mouse's other button", "mouse", (l) => l.moved({ ...l.there, buttons: 3 })],
+    ["a button come up outside the window", "mouse", (l) => l.moved({ ...l.there, buttons: 0 })],
     ["a window that lost the focus", "mouse", (l) => l.page.tells("blur", {})],
     ["the wiki opened over it", "mouse", (l) => l.page.after(cancelDrags)],
     ["a finger the browser took", "touch", (l) => l.page.tells("pointercancel", l.there)],

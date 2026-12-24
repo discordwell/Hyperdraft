@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import type { Action, BoardLead, DeckEntry, GameState, LeadView, RunExample, RunExampleSetup } from "@yard/core";
 import { actionKey, buildRunExampleState, caseId, endTurnPlan, leadId, observe, relicId, runRunExample, spendAction, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { SOUR_DAYS } from "../../../../games/four-dollars/wiki/numbers.ts";
+import { SOUR_DAYS, SOUR_DAYS_HARD, SOUR_FEWER } from "../../../../games/four-dollars/wiki/numbers.ts";
 import { QUESTIONS } from "../../../../games/four-dollars/wiki/questions.ts";
 import { inCase, card, endTurn, expect as check, play } from "../../../wiki/src/examples/dsl.ts";
 import { tellChip } from "../../src/encounter/chips.ts";
@@ -52,7 +52,7 @@ const SORKIN = "a1_8_sorkin_writes_everything_down";
 const TAR = "a1_7_tar_street";
 const MIDPOINT = "a1_midpoint_the_jungle_under_the_viaduct";
 const open = (lead: string, lastDay: number, soured = false): BoardLead => ({ lead: leadId(lead), lastDay, soured });
-const run = (start: RunExample["setup"]["start"], board: readonly BoardLead[]): GameState => buildRunExampleState(noir, { difficulty: "regular", seed: 1, start, board }).state;
+const run = (start: RunExample["setup"]["start"], board: readonly BoardLead[], more: Partial<RunExampleSetup> = {}): GameState => buildRunExampleState(noir, { difficulty: "regular", seed: 1, start, board, ...more }).state;
 const leadsOf = (s: GameState): readonly LeadView[] => {
   const { screen } = observe(noir, s);
   if (screen.view !== "board") throw new Error("not a map");
@@ -67,8 +67,8 @@ async function cardOf(lead: string, lastDay: number): Promise<string> {
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LeadCard, { lead: l, obs: observe(noir, s), content: noir.content, must: false, follow: true, arrived: true, lifting: false, onFollow: () => {}, style: {} })));
 }
 /** The leads the morning after a lead's last day, with the casebook. */
-const after = (lead: string) => {
-  const s = run({ at: "morning", day: 6 }, [open(lead, 5), open(MIDPOINT, 11)]);
+const after = (lead: string, more: Partial<RunExampleSetup> = {}) => {
+  const s = run({ at: "morning", day: 6 }, [open(lead, 5), open(MIDPOINT, 11)], more);
   return { lead: leadsOf(s).find((l) => l.lead === lead), flags: s.run.flags };
 };
 /** A sign's drawing has this piece in it, and the markup draws that sign. */
@@ -181,17 +181,22 @@ describe("the questions the wiki answers about what is on the screen", () => {
 
   proves("sour-look", async () => {
     drawn(await cardOf(SAL, 7), "sour", WILTED);
-    const back = after(SAL).lead!;
-    expect([back.soured, back.lastDay - 6 + 1]).toEqual([true, SOUR_DAYS]);
-    // His money and his relic as before, and three cards to choose from where there were five.
-    const fresh = leadsOf(run({ at: "board", day: 5 }, [open(SAL, 7), open(MIDPOINT, 11)])).find((l) => l.lead === SAL)!;
-    const [was, is] = [fresh, back].map((l) => l.pays.map((p) => ({ gold: p.goldRange, relic: p.relic, cards: p.takes.map((t) => t.slots.length) }))) as [unknown[], unknown[]];
-    expect(was).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [5] }]);
-    expect(is).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [3] }]);
-    // Regression: the sign of a lead that sours, the soured lead's sign and the lead's days said it pays no card.
+    // His money and his relic as before, and so many cards fewer. Regressions: the sign of a lead that sours, the soured lead's sign and the
+    // lead's days said it pays no card; then "3 cards, not 5", which was one off with a relic that changes the offer, and
+    // "2 more days" for the one day it has on Hard (2026-12-24).
     const offers = (l: LeadView): number => l.pays[0]!.takes[0]!.slots.length;
-    for (const said of [daysOf(fresh, 5).after, SOURED, SYMBOLS.sour.line]) expect(said).toContain(`${offers(back)} cards, not ${offers(fresh)}`);
-    // Whatever sours is an elite's, so this holds for every lemon there is.
+    const seen = ([["regular", SOUR_DAYS], ["hard", SOUR_DAYS_HARD]] as const).flatMap(([difficulty, days]) => [[], ["pawnbrokers_loupe"], ["retainer"]].map((held) => {
+      const more = { difficulty, relics: held.map(relicId) };
+      const back = after(SAL, more).lead!, fresh = leadsOf(run({ at: "board", day: 5 }, [open(SAL, 7), open(MIDPOINT, 11)], more)).find((l) => l.lead === SAL)!;
+      expect([back.soured, back.lastDay - 6 + 1], difficulty).toEqual([true, days]);
+      expect(daysOf(fresh, 5).after).toContain(`It stays ${days} more ${days === 1 ? "day" : "days"}.`);
+      expect([back, fresh].map((l) => l.pays.map((p) => [p.goldRange, p.relic, p.takes.length]))).toEqual(Array(2).fill([[{ min: 28, max: 40 }, true, 1]]));
+      for (const said of [daysOf(fresh, 5).after, SOURED, SYMBOLS.sour.line]) expect(said).toContain(`with ${SOUR_FEWER} fewer cards to choose from`);
+      return [offers(fresh), offers(fresh) - offers(back)];
+    }));
+    expect(new Set(seen.map(([whole]) => whole)).size).toBe(3);
+    expect(seen.map(([, fewer]) => fewer)).toEqual(Array(6).fill(SOUR_FEWER));
+    // Whatever sours is a hard case's, so this holds for every lead that sours.
     const sours = Object.values(noir.content.leads).filter((l) => l.cold.cold === "sour");
     expect(sours.length).toBeGreaterThan(5);
     expect(sours.every((l) => l.target.kind === "case" && noir.content.cases[l.target.case]!.tier === "elite")).toBe(true);

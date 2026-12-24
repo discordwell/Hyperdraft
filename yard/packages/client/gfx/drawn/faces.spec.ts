@@ -29,8 +29,8 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
       { w: 52, h: 212 },
       { w: 32, h: 180 },
       // A scry on a phone, six and eight cards, and eight beside the card that scries.
-      { w: 84, h: 105 },
-      { w: 70, h: 105 },
+      { w: 84, h: 101 },
+      { w: 70, h: 101 },
     ]),
   );
   const report = await page.evaluate(() => {

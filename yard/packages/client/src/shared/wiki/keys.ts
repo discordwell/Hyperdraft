@@ -8,8 +8,8 @@ import { wiki } from "./store.ts";
 
 /** The wiki's page of a thing that explains itself by this title, or null. */
 export function pageOfThing(el: Element, title: string): string | null {
-  // A place of the office is a thing of the office's by name (run/hub/Office.tsx), and may still be a word of the wiki's.
-  const thing = el.getAttribute("data-thing"), term = el.getAttribute("data-term");
+  // A place of the office is a thing of the office's by name and says its page beside it (run/hub/Office.tsx).
+  const thing = el.getAttribute("data-page") ?? el.getAttribute("data-thing"), term = el.getAttribute("data-term");
   const page = hasPage(thing) ? thing : term !== null ? termPage(term) : pageNamed(title);
   return hasPage(page) ? page : null;
 }

@@ -59,6 +59,8 @@ describe("an enemy just in (rule 54)", () => {
             if (later.intent?.hesitate === true && next!.case.id === "the_breakwater_light") continue;
             // The Roxy's lights come up when the draw pile runs out, and then everybody can see you.
             if (next!.case.id === "the_roxy" && e.intent.action === actionId("looks_for_you")) continue;
+            // Both Sides of the Street: each swings at the one across from him, whoever that is by then.
+            if (next!.case.id === "both_sides_of_the_street" && String(e.intent.action).startsWith("axe_handle_") && String(later.intent?.action).startsWith("axe_handle_")) continue;
             if (later.justIn) bad.push(`${at}: ${e.name} ${e.uid} is still just in a turn later`);
             // Answered the turn he said so, he Hesitates over it.
             if (e.intent.answered === true) {
