@@ -17,7 +17,7 @@ const DECK = ["palm", "palm", "palm", "palm", "palm", "seam", "seam", "sling", "
 const against = (group: string, seed: number): State => {
   const g = GROUPS[group] as (typeof GROUPS)[string];
   return start(K, {
-    seed, group, act: g.act, rank: g.rank, foes: g.foes, deck: DECK.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms + g.act - 1 }, () => "plain"),
+    seed, group, act: g.act, rank: g.rank, foes: g.foes, ...(g.arrives === undefined ? {} : { arrives: g.arrives }), ...(g.back === undefined ? {} : { back: g.back.map((kind) => ({ kind, blood: 0 })) }), deck: DECK.map((id) => ({ uid: null, id, way: null })), people: [], places: Array.from({ length: NUMBERS.start.arms + g.act - 1 }, () => "plain"),
     blood: 70, max: 70, containers: 9, lights: 30, city: 0, hits: 1, begins: [], carry: {},
   });
 };
