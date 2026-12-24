@@ -7,6 +7,7 @@ import { opening } from '../client/move/pace.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { type About, bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
+import { burns } from './city/burns.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 import { footAt } from './stand.ts';
 
@@ -146,6 +147,7 @@ export class Calling {
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
     if (call.wound !== undefined && this.from >= 0 && (moment.wound ?? call.wound[1]) !== this.open) { this.open = moment.wound ?? call.wound[1]; bear({ wounds: { [call.wound[0]]: this.open } }); }
+    if (moment.lit !== undefined && moment.lit !== burns.goal()) burns.set(moment.lit);
     /* what is only pressed is seen too as it is pointed at */ for (const id of new Set([...Object.keys(moment.deeds), ...this.near.keys(), ...(this.pointed === null ? [] : [this.pointed])])) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
     moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);

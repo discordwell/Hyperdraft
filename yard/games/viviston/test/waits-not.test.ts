@@ -17,7 +17,7 @@ vi.mock("../client/her-layer.tsx", () => ({ bear: () => undefined, calm: () => f
 type Drawn = { readonly width: number };
 const drawn: Drawn[] = [];
 function canvas(): { width: number; height: number; dataset: Record<string, string>; style: Record<string, string>; remove: () => void; getContext: () => object } {
-  const g = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : k === "drawImage" ? (im: Drawn | undefined) => { if (im === undefined) throw new Error("a picture that is not here was drawn"); drawn.push(im); } : () => ({ addColorStop: () => undefined })), set: () => true });
+  const g = new Proxy({}, { get: (_, k) => (k === "getImageData" ? (_x: number, _y: number, w: number, h: number) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * w * h).fill(255) }) : k === "drawImage" ? (im: Drawn | undefined) => { if (im === undefined) throw new Error("a picture that is not here was drawn"); drawn.push(im); } : k === "getTransform" ? () => ({ a: 1 }) : () => ({ addColorStop: () => undefined })), set: () => true });
   return { width: 1, height: 1, dataset: {}, style: {}, remove: () => undefined, getContext: () => g };
 }
 let frames: ((t: number) => void)[] = [], now = 0;
@@ -34,7 +34,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const { CALLS } = await import("../look/calls/index.ts"), { fitted } = await import("../look/calls/call.ts");
 const got = boxOf({ w: 1440, h: 800 }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
-const box = got.box, ABOUT = { box: { id: "box:0", picture: "box-0" }, piece: "loose-jaw", rack: "cubicle:3", first: { picture: "who-tam", head: [0.5, 0.29, 0.34] } } as const;
+const box = got.box, ABOUT = { box: { id: "box:0", picture: "box-0" }, piece: "loose-jaw", rack: "cubicle:3", first: { picture: "who-tam", head: [0.5, 0.29, 0.34] }, lights: { lit: 12, of: 40, drawn: 7 } } as const;
 
 // Regression (2026-12-24): she and her hands waited for every picture of the event, and on a slow line the words stood six seconds beside an empty page.
 describe.each(Object.keys(CALLS))("%s", (id) => {
@@ -67,4 +67,12 @@ it("the arm that works is the one nearest to what has come, by where she comes t
   const arms = { draw: (now: typeof all) => { all = now; }, size: () => undefined, dispose: () => undefined } as unknown as Arms, how = { calm: false, pace: () => 1, there: () => undefined, told: false, begins: () => undefined, paint: () => "box-0", out: () => undefined } satisfies How;
   new Calling(layerOf as unknown as HTMLElement, () => arms, call, ABOUT, how).lies(5, at, inside, call.desk, ABOUT); await goes(900);
   expect(all.toSorted((a, b) => b.size - a.size)[0]?.id).toBe("call2");
+});
+
+// Asked for so, 2026-12-24: the city there gets its lights as the arm draws the mirrors taut. The map lit the same six a second time, for the bar still had the old number when the page went.
+it("what an answer lights in the city is lit once: the bar has counted it when the answer is given", async () => {
+  const { Calling } = await import("../look/calling.ts"), { burns } = await import("../look/city/burns.ts"), call = CALLS["usherLast"]!, { box: at, inside } = fitted(box, call.desk); here = () => true; let given: number | null = null;
+  const arms = { draw: () => undefined, size: () => undefined, dispose: () => undefined } as unknown as Arms, how = { calm: false, pace: () => 1, there: () => undefined, told: false, begins: () => undefined, paint: () => "box-0", out: () => undefined } satisfies How;
+  const it = new Calling(layerOf as unknown as HTMLElement, () => arms, call, ABOUT, how); it.lies(5, at, inside, call.desk, ABOUT); burns.set(ABOUT.lights.lit); await goes(3000); expect(burns.goal()).toBe(12);
+  expect(it.does("row", null, () => { given = burns.goal(); })).toBe(true); await goes(4000); expect(given).toBe(18);
 });
