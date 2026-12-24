@@ -2,6 +2,7 @@
 // The stage says when he falls and what the ground does then (stage/director.ts `goDown`); whatever way he lies, he is laid
 // on the floor by his own shape (cast.ts).
 
+import type { Knock } from "../../stage/director.ts";
 import { GOES_DOWN } from "../../stage/timing.ts";
 import type { Pose } from "./blows.ts";
 import type { Rise } from "./rises.ts";
@@ -40,7 +41,7 @@ export type Fallen = {
 };
 export type Fall = {
   /** When it knocks on the ground, ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
-  readonly knocks: readonly { readonly at: number; readonly hard: number }[];
+  readonly knocks: readonly Knock[];
   /** How much of what he rests on as he lies is his feet, 0 to 1: all but nothing where they give. */
   readonly feet?: number;
   /** He lies on the doors he wears as well: iron does not give. */
@@ -215,7 +216,7 @@ export const FALLS = {
   },
   /** One too heavy to go over: what he had in his hands is out of them, his knees give, and he sits down on his behind with his legs out before him, and the ground knows it; the lid he held is off on its rim, and falls flat last of all. His head is down by then. */
   sits: {
-    knocks: [{ at: GIVES, hard: 0.5 }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
+    knocks: [{ at: GIVES, hard: 0.5, feet: true }, { at: SITS, hard: 1.9 }, { at: ROLLED, hard: 0.35 }],
     ends: { hips: { ahead: -0.03, down: 0.32, faces: 57 }, trunk: { bent: 16, turned: 0 }, head: { faces: 42, down: 22 }, front: { ahead: 0.2, up: 0.02, heel: 0, out: 0.33, sole: 57 }, back: { ahead: -0.22, up: 0.02, heel: 0, out: 0.33, sole: 57 }, hand: { at: -62, out: 0.86, aside: 0.05, up: 0 }, holds: 0, other: { at: -112, out: 0.86, aside: 0.05, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);

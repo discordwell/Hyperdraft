@@ -89,6 +89,17 @@ describe("whoever ends the fight on one who stands on lower ground", () => {
   });
 });
 
+// Regression (a boss who sits down as he falls, filmed 2026-12-24): a big blow had him in the air for the whole of his fall, so he sat down
+// a head's height over the floor and slid along it sitting.
+it("has one who goes down on his own feet in the air, and on his way, only until they are on the ground", () => {
+  const FEET = 540, m = mount(CAST, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: FEET, hard: 0.5, feet: true }, { at: 930, hard: 1.9 }, { at: 1140, hard: 0.35 }]) } });
+  m.play(blow({ e: "fell", who: "e1", amount: 12, force: 1 }));
+  m.settle();
+  const r = m.driver.director.rigs.get("e1")!, begins = r.fellAt!, up = (ms: number): number => -r.lift.at(begins + ms);
+  expect(up(FEET * 0.4)).toBeGreaterThan(0.1 * r.height);
+  for (const ms of [FEET, 700, 930, 1140]) expect([up(ms), r.knock.at(begins + ms)], `${ms}`).toEqual([expect.closeTo(0, 5), r.knock.final()]);
+});
+
 // Regression (filmed in one game, 2026-12-23): the felled hung over the floor's front edge, and she came to rest in the air
 // over the one she had struck, or on his belly.
 describe("the ground a fight ends on", () => {

@@ -250,7 +250,7 @@ export type Walked = {
 /** How a body that goes on legs of its own is carried (cinema/scene.tsx `Cast.gait`): how long a stride of it is at the most, ms, and how far each jolts the ground, px. */
 export type Gait = { readonly stride: number; readonly jolt: number };
 /** When a body that falls by itself knocks on the ground (cinema/scene.tsx `Cast.falls`), ms from the end of the blow's stop, and how hard, 1 for a man's whole weight. */
-export type Knock = { readonly at: number; readonly hard: number };
+export type Knock = { readonly at: number; readonly hard: number; /** His feet are under him as he goes down, and this is them on the ground: a blow that lifts him has him in the air no longer than till then. */ readonly feet?: true };
 /**
  * What the stage tells a figure (cinema/scene.tsx `Cast`): `struck` and `walked` one whose look answers with its own body;
  * the rest one that goes and falls by itself, in place of the stage's own bob, lean and topple.
@@ -424,8 +424,9 @@ export type Rig = {
   dark: boolean;
   /** With no keyline round it (`StageFigure.bare`). */
   bare: boolean;
-  /** What it will strike with next (StageFigure.ready), or null. */
+  /** What it will strike with next (StageFigure.ready), or null; and the blow it had given last as that was said, for it stands ready only until it has struck. */
   ready: string | null;
+  readyFrom: Rig["swung"];
   /** How it stands in the fight (StageFigure.mood), or null. */
   mood: Readonly<Record<string, number>> | null;
   /** The picture it has up (StageFigure.shows), or null. */
@@ -680,6 +681,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     dark: false,
     bare: false,
     ready: null,
+    readyFrom: null,
     mood: null,
     shows: null,
     rest: "idle",
@@ -1041,6 +1043,7 @@ export class Director {
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
     r.bare = f.bare === true;
+    if (r.ready !== (f.ready ?? null)) r.readyFrom = r.swung;
     r.ready = f.ready ?? null;
     r.mood = f.mood ?? null;
     r.shows = f.shows ?? null;
@@ -2433,7 +2436,8 @@ export class Director {
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
     const over = r.standsOver === null || t <= r.standsOver ? null : ease.inOut(Math.min(1, (t - r.standsOver) / LOOKS_DOWN));
-    const body = r.ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
+    const ready = r.swung !== null && r.swung !== r.readyFrom && t >= r.swung.blow ? null : r.ready;
+    const body = ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(ready === null ? {} : { ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;
     const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, big: s.big, flash: s.flash, ...(s.held ? { held: true as const } : {}), ...(s.on === undefined ? {} : { on: s.on }), ...(s.pulled ? { pulled: true as const } : {}) };
@@ -3556,8 +3560,10 @@ export class Director {
     r.homing = Number.NEGATIVE_INFINITY;
     const force = struck ? (k.force ?? 0) : 0;
     const up = THROWN.up * force * r.height;
+    // One who goes down on his own feet is thrown while they are off the ground, and does the rest of it where they came down.
+    const flies = knocks?.find((k) => k.feet === true)?.at ?? falls;
     for (const c of [r.tilt, r.squash]) c.to(t0, 90, 0, ease.out);
-    if (up > 0) r.lift.to(t0, falls * 0.4, r.lift.at(t0) - up, ease.out).to(t0 + falls * 0.4, falls * 0.6, 0, ease.in);
+    if (up > 0) r.lift.to(t0, flies * 0.4, r.lift.at(t0) - up, ease.out).to(t0 + flies * 0.4, flies * 0.6, 0, ease.in);
     else r.lift.to(t0, 90, 0, ease.out);
     // A figure drawn lying falls into that drawing; any other is turned over whole, and gives a little as it lands.
     if (lies) this.fallInto(r, t0);
@@ -3565,7 +3571,7 @@ export class Director {
     // Its length on the floor stays on the stage.
     const behind = r.side === -1 ? (this.within ?? this.width + this.bleed.right) - r.slot.final() : r.slot.final() + this.bleed.left;
     const back = r.knock.at(t0);
-    r.knock.to(t0, falls, this.upon(r, Math.min(back + THROWN.far * force * r.height, behind - this.tail(r))), up > 0 ? ease.linear : ease.in);
+    r.knock.to(t0, up > 0 ? flies : falls, this.upon(r, Math.min(back + THROWN.far * force * r.height, behind - this.tail(r))), up > 0 ? ease.linear : ease.in);
     const px = CLASS[r.weight].punch;
     for (const { at, hard } of knocks ?? [{ at: falls, hard: 1 }]) {
       this.dust(r, t0 + at, 1.4 * Math.min(1.5, hard));
