@@ -73,7 +73,7 @@ const regularOther = <T extends { readonly hp: number }>(other: T, share: Share)
 
 /** A foe's train data on Regular. */
 function regularData(d: FoeData, share: Share): FoeData {
-  const { town, calls, then, throws, bets } = d;
+  const { town, calls, then, throws, bets, moon } = d;
   return {
     ...d,
     ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp, share), step: regularHp(town.step, share), shell: regularHit(town.shell, share) } }),
@@ -81,6 +81,7 @@ function regularData(d: FoeData, share: Share): FoeData {
     ...(then === undefined ? {} : { then: regularOther(then, share) }),
     ...(bets === undefined ? {} : { bets: { ...bets, first: regularHit(bets.first, share) } }),
     ...(throws === undefined ? {} : { throws: regularOther(throws, share) }),
+    ...(moon === undefined ? {} : { moon: { ...moon, kept: regularHit(moon.kept, share) } }),
   };
 }
 
@@ -121,7 +122,7 @@ export function startOf(key: FoeKey, nth: number): number {
 
 /** A foe's train data at both difficulties: Regular's, with Hard's numbers beside them (mechanics/train/data.ts `foeDataOf` picks). */
 function bothData(f: FoeData, hard: FoeData): FoeData {
-  const { town, calls, then, throws, bets } = f;
+  const { town, calls, then, throws, bets, moon } = f;
   return {
     ...f,
     ...(town === undefined ? {} : { town: { ...town, hard: { hp: hard.town!.hp, step: hard.town!.step, shell: hard.town!.shell } } }),
@@ -129,6 +130,7 @@ function bothData(f: FoeData, hard: FoeData): FoeData {
     ...(then === undefined ? {} : { then: { ...then, hard: hard.then!.hp } }),
     ...(bets === undefined ? {} : { bets: { ...bets, hard: hard.bets!.first } }),
     ...(throws === undefined ? {} : { throws: { ...throws, hard: hard.throws!.hp } }),
+    ...(moon === undefined ? {} : { moon: { ...moon, hard: hard.moon!.kept } }),
   };
 }
 

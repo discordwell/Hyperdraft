@@ -61,6 +61,8 @@ function onBoth(foe: FoeKey, word: FoeWord): string {
 }
 /** The places beside the Devil's table as the fight starts, and what his dinner hits for each of them. */
 const TABLE = FOES.devil_table.data.beside!.n;
+/** What each card kept adds to a hit of the Devil's in the moon. */
+const MOON = FOES.devil_moon.data.moon!.kept;
 const DINNER = onBoth("devil_table", "serve");
 /** What the Copy Works' other hit begins at, before what its copies give. */
 const COPIES = onBoth("copy_works", "copies");
@@ -351,7 +353,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "e:devil_moon": [
     { id: "moon-dark", q: "Why does nothing hurt the Devil?", a: "The moon behind him is dark, and nothing you do can hurt him until it is lit. It is dark on turn 1 and every third turn after that. The turn after a dark one it is half full and your hits count as they are, and the next it is full and they count double.", also: ["why is my damage 0 against the Devil", "why can't I hit the Devil in the Moon", "what does the moon on the Devil mean", "what does x0 on the Devil mean", "what does x2 on the Devil mean"] },
-    { id: "moon-save", q: "What should I do while the moon is dark?", a: `Couple your hitters, play what gives you Block or cards, and save the rest. In this fight you keep the energy and the cards you don't use, however many turns you wait. Your hand holds ${numberWord(eco.handCap)} cards, and once it is full you draw no more, so couple the ones that only fill it.`, also: ["why did I draw no cards", "why did I draw fewer cards against the Devil", "how do I beat the Devil in the Moon", "do I keep my energy against the Devil", "do I lose my cards at the end of the turn in the moon fight", "should I save energy for the full moon"] },
+    { id: "moon-save", q: "What should I do while the moon is dark?", a: `Couple your hitters, play what gives you Block or cards, and save your energy. In this fight you keep the energy and the cards you don't use, however many turns you wait. He hits harder for each card you keep, so hold the few you want for the full moon. Your hand holds ${numberWord(eco.handCap)} cards, and once it is full you draw no more.`, also: ["why did I draw no cards", "why did I draw fewer cards against the Devil", "how do I beat the Devil in the Moon", "do I keep my energy against the Devil", "do I lose my cards at the end of the turn in the moon fight", "should I save energy for the full moon"] },
+    { id: "moon-cards", q: "Why does the Devil hit harder for the cards in my hand?", a: `In this fight you keep the cards you don't use, and each one you keep makes him hit ${MOON} harder, or ${HARD.devil_moon.data.moon!.kept} on Hard. Play or couple one, and the number over him falls by as much. The energy you keep adds nothing, and neither does a Cinder.`, also: ["why is the Devil's hit so big", "how do I make the Devil in the Moon hit less", "do Cinders make the Devil hit harder", "does the energy I keep make the Devil hit harder"] },
     { id: "moon-when", q: "Which moon does my Highball hit him under?", a: "The one you see. The light changes as he moves at the end of your turn, after your Highball. The pass that opens your next turn hits him under the next moon, so what you couple at half moon counts double as the full one opens.", also: ["when does the moon change", "does Highball count double at full moon", "does my opening pass count double"] },
     { id: "moon-marks", q: "Can I put Flagged on him in the dark?", a: "Yes. Flagged and Rattled stick to him in the dark as they do on any other turn. Only damage does nothing.", also: ["does Rattled work while the moon is dark", "do statuses work on the Devil in the dark"] },
   ],
@@ -414,8 +417,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${PER_CINDER} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
   ],
   "c:deja_moo": [
-    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
+    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one, leaving out any ${card("deja_moo")}. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
     { id: "moo-played", q: `Does ${card("deja_moo")} count as playing a card?`, a: `No. Nothing that waits for you to play a card hears it, and the card itself stays where it is. A ${card("holy_cow")} it does uses up that card's once a fight.`, also: ["does Déjà Moo set off Trip Hammer", "does Déjà Moo cost energy"] },
+    { id: "moo-hooves", q: `What if the last card I played was ${card("look_no_hooves")}?`, a: `Then a coupled ${card("deja_moo")} does that each turn: no hand, and your train activates four times. Highball, and you draw your hand in the turn after. Play another card from it to end this.`, also: ["why do I never draw a hand again", "how do I get my hand back from Déjà Moo", "Déjà Moo and Look, No Hooves"] },
     { id: "moo-foe", q: `What does a foe do once ${card("deja_moo")} is over?`, a: "It goes on with the move that would have come next.", also: ["does Déjà Moo skip the foe's next move", "does a foe lose its turn to Déjà Moo"] },
   ],
   "c:youre_hired": [
@@ -424,8 +428,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hired-full", q: "What if I hire a foe and every carriage is full?", a: "He goes to your hand as a card, and you can play it or couple it for its cost.", also: ["where does a hired foe go", "why is there a Hired Hand in my hand"] },
   ],
   "c:look_no_hooves": [
-    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Only those your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
-    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Take its carriage off your train, or let a foe destroy it. From your next turn you draw a hand and make one pass, as before.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
+    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Your hand in the turn after each Highball, and any turn what your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
+    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Highball or pull Wide open, and you draw one in the turn after. To have one every turn again, take its carriage off your train, or let a foe or a fire destroy it.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
   ],
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [

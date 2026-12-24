@@ -8,8 +8,8 @@ import { legalAction, legalActions, observe, step } from "../../../packages/core
 import type { CardKey } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import { turnAhead } from "../mechanics/train/forecast.ts";
-import type { Marks, NextTurn } from "../mechanics/train/marks.ts";
-import { marksAt } from "../mechanics/train/marks.ts";
+import type { Marks } from "../mechanics/train/marks.ts";
+import { AS_EVER, marksAt } from "../mechanics/train/marks.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { Act, Hires } from "../mechanics/types.ts";
 import { flatActs } from "../mechanics/types.ts";
@@ -77,7 +77,6 @@ function didBy(f: Fight, key: string): Marks {
   const starts = key.startsWith("play:") ? (view.view === "encounter" ? (view.mech!["train"] as unknown as TrainView).starts : AS_EVER) : turnAhead(f.game, f.s, key.slice("endTurn:".length))!.starts;
   return { carriages: inOrder(cards!.flatMap((uid) => stood.get(uid) ?? [])), foes: inOrder(foes!), places: inOrder(places!), goes: [...goes].sort((a, b) => a[0] - b[0]).map(([flatcar, card]) => ({ card, flatcar })), better: inOrder(better.flatMap((uid) => stood.get(uid) ?? [])), hires, again, next: starts.hand && starts.passes === 1 ? null : starts };
 }
-const AS_EVER: NextTurn = { hand: true, passes: 1 };
 
 /** Whether a side names carriages it leaves as they are: it copies one, or holds of some. No event tells of those: their own tests are below. */
 const onlyNames = (side: readonly Act[]): boolean => flatActs(side).some((a) => a.do === "copy" || a.do === "carry" || a.do === "sitOut" || (a.do === "while" && ("who" in a || a.what === "mirror")));

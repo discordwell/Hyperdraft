@@ -217,7 +217,7 @@ export const hints = {
     devil: "He makes two moves a turn. On odd turns he hits you and adds Drag, on even turns he destroys your hardest hitter and hits you again. Highball on the even turns to clear the Drag, and fill every carriage.",
     devil_table: "What hits belongs at the front of your train: only your front carriages reach him. Block and Heat can stand at the back. Highball to bring up one more, but think twice when his dinner is served, for it hits for each place beside him. At half his health he drops back along your whole train, so load every carriage by then.",
     devil_aboard: `He climbs on at the back and kicks off one carriage after another on his way to the cab. Every carriage between you and him is time, so couple spares and don't go Wide open early. A ${c("cowlossus")} belongs at the very back: there it takes two kicks. Stand it further forward and he comes aboard there, past every carriage behind it.`,
-    devil_moon: "On turns 1 and 4 nothing can hurt him. Couple your carriages then and save your energy, for you keep what you don't use. Spend it on turns 3 and 6, when everything you hit him with counts double. He hits hardest on those turns too, so leave some of it for Block.",
+    devil_moon: "On turns 1 and 4 nothing can hurt him. Couple your carriages then and save your energy, for you keep what you don't use. Spend it on turns 3 and 6, when everything you hit him with counts double. He hits harder for each card you keep, so hold only the ones you need then, one for Block among them.",
   },
   pairs: {
     buckshot: { cards: ["cattle_car"], line: `Couple ${c("cattle_car")} behind ${c("buckshot")}: a cow climbs onto it every pass, and each cow counts for all ${SHOTS} of its shots.` },
@@ -247,7 +247,7 @@ export const hints = {
     baggage_car: { cards: ["ticket_punch"], line: `With ${c("baggage_car")} coupled you keep your hand from turn to turn, up to ${handCap} cards, and ${c("ticket_punch")} hits for every card in it.` },
     deja_moo: { cards: ["cowlossus"], line: `With ${c("deja_moo")} coupled, play a ${c("cowlossus")} last: each turn starts with that hit again, for no energy, until you play another card.` },
     youre_hired: { cards: ["double_shift"], line: `Couple a ${c("double_shift")} right behind a foe that ${c("youre_hired")} put on your train, and he deals his blow twice each pass.` },
-    look_no_hooves: { cards: ["perpetual_mootion"], line: `${c("look_no_hooves")} gives you no hand, but in its extra passes every carriage repeats, and with ${c("perpetual_mootion")} coupled each repeat draws a card.` },
+    look_no_hooves: { cards: ["perpetual_mootion"], line: `Coupled, ${c("look_no_hooves")} gives you a hand only after a Highball, but in its extra passes every carriage repeats, and with ${c("perpetual_mootion")} coupled each repeat draws a card.` },
     return_ticket: { cards: ["steam_hammer"], line: `Play ${c("return_ticket")}, then a ${c("steam_hammer")}: the Hammer comes back to your hand for a second hit. Have Heat for both.` },
     pressure_cooker: { cards: ["firebox_blast"], line: `${c("pressure_cooker")} costs nothing and turns all your Block into Heat, and ${c("firebox_blast")} turns each Heat into ${played("firebox_blast", "hit")} damage. Do it on a turn no foe hits hard, or when it wins the fight.` },
     runaway_boiler: { cards: ["firebox_blast"], line: `Play ${c("runaway_boiler")} just before a ${c("firebox_blast")}: the Boiler doubles your Heat and the Blast spends it all, so none is left to burn you.` },
