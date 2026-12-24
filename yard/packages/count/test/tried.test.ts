@@ -21,11 +21,18 @@ describe("which of the cards tried together helped", () => {
   const w = worths(trials, boards);
 
   it("finds what was hidden, each where it works", () => {
-    expect(Math.abs(w.by["c1"]!.all.saves - 0.1)).toBeLessThan(0.03);
-    expect(w.by["c2"]!.tiers["boss"]!.saves).toBeGreaterThan(0.17);
+    expect(Math.abs(w.by["c1"]!.all.saves - 0.1)).toBeLessThan(0.04);
+    expect(w.by["c2"]!.tiers["boss"]!.saves).toBeGreaterThan(0.1);
     expect(Math.abs(w.by["c2"]!.tiers["normal"]!.saves)).toBeLessThan(0.05);
-    expect(Math.abs(w.by["c3"]!.all.saves + 0.08)).toBeLessThan(0.03);
+    expect(Math.abs(w.by["c3"]!.all.saves + 0.08)).toBeLessThan(0.04);
     expect(Math.abs(w.stray["1/normal"]! - 0.25)).toBeLessThan(0.04);
+  });
+  it("says so of a game whose cards do nothing", () => {
+    const none = Array.from({ length: 6000 }, (_, i): Trial => ({ board: i % boards.length, changed: Array.from({ length: Math.floor(d() * 5) }, () => [`c${Math.floor(d() * 40)}`, 1] as const).filter(([c], k, all) => all.findIndex(([x]) => x === c) === k), cost: of(i % boards.length) * (1 + 0.25 * bell(d)) }));
+    const flat = worths(none, boards);
+    expect(flat.differ).toBeLessThanOrEqual(0.02);
+    expect(Math.max(...Object.values(flat.by).map((x) => x.all.saves))).toBeLessThan(0.03);
+    expect(w.differ).toBeGreaterThanOrEqual(0.02);
   });
   it("is as sure as it says: about one in twenty of the rest lies outside its interval", () => {
     const rest = Object.entries(w.by).filter(([c]) => !["c1", "c2", "c3"].includes(c));

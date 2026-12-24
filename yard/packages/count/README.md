@@ -14,7 +14,8 @@ sixty of their fights again thirty times each with other cards in the deck, and 
   keeps, read off the state by `stands.ts` without knowing what it means), each number for itself and by how much health the foes have left. Found from turn to turn
   (least-squares temporal differences); kept only where it plays better, act by act (`loop.ts`).
 - *what each card saves* (`tried.ts`): up to four cards more, up to two starters fewer and perhaps an artifact more, by a roll, and by regression which of them helped. In
-  shares of what a fight of that act and kind costs, with an interval. A fight is lent 150 health, so that it is played on past the loss.
+  shares of what a fight of that act and kind costs, with an interval; how far the cards of a game differ at all is found first, from fights on boards the fit has not seen, or every
+  table would be full of strong cards that are none. A fight is lent 150 health, so that it is played on past the loss.
 
 | File | What it is |
 |---|---|
@@ -33,5 +34,6 @@ sixty of their fights again thirty times each with other cards in the deck, and 
 Name its numbers: a count that is hidden in a sentence cannot be learnt. A module of core may copy its own state by name (`Mechanic.copy`).
 
 **What it does badly.** It plans a turn, or two; a deck that lives by what happens three turns later is undervalued. It does not choose its way over the map
-or when to rest (core's quick player does). It is weaker than a player made by hand for one game: Moult's own wins a third of its runs on Hard, this one next to none
-after ten minutes of learning.
+or when to rest (core's quick player does). It weighs a card by itself and not beside the deck it has: told by the words of the deck, worths came out no truer (12-24, three games, 5,000 to
+9,000 fights each), though a card can be worth 21 in any deck and 8 beside its own kind (`--beside`). It is weaker than a player made by hand for one game: Moult's own wins a third of its
+runs on Hard, this one next to none. And in Last Train, where a turn ends by laying cards out, it has not learnt to play.

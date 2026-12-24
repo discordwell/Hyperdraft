@@ -1,6 +1,6 @@
 // Her relics on the Porter's back (mechanics/beasts/hasp.ts `carries`): each hangs there in its own picture and says what it does when it
 // is pointed at. While he owes her one they come up larger, and a press on one takes it back: it goes to its place in the margin, as all
-// that are left do when Perkin Loy's shell of him breaks.
+// that are left do as he falls and when Perkin Loy's shell of him breaks.
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
@@ -10,9 +10,14 @@ import type { RelicId } from "../../../../packages/core/src/index.ts";
 import { INK } from "../inks.ts";
 import { usePace } from "../pages/goes.tsx";
 import type { Placed } from "../table.tsx";
+import { hung } from "./hung.ts";
 
 /** His back, in shares of his height: how far behind his feet its middle is and how high, half its width and half its height; and the pack it makes on Perkin Loy. */
-const BACK = { x: 0.1, y: 0.68, w: 0.36, h: 0.22 }, PACK = { x: 0.26, y: 0.64, w: 0.24, h: 0.24 };
+const BACK = { x: 0.06, y: 0.72, w: 0.36, h: 0.22 }, PACK = { x: 0.26, y: 0.64, w: 0.24, h: 0.24 };
+/** The tips of his hooks, behind his feet and up, in shares of his height (pictures/book/foe/porter/rest.webp), in the order they are hung with: a few are spread over all of him. */
+const HOOKS: readonly (readonly [x: number, y: number])[] = [[-0.12, 0.95], [0.194, 0.907], [-0.073, 0.73], [0.134, 0.785], [0.33, 0.83], [-0.4, 0.828], [0.426, 0.751], [0.067, 0.956], [0.287, 0.697], [-0.193, 0.8], [-0.003, 0.907], [-0.277, 0.893]];
+/** How large one hangs there, a share of his height. */
+const HUNG = 0.13;
 /** A relic on his back, px at the most; and one she may press, at the least: on a phone for a finger. */
 const MOST = 60, PRESSED = { phone: 40, desk: 58 } as const;
 const GOES_MS = 420, MARGIN = '[data-region="relics"]';
@@ -20,8 +25,13 @@ const GOES_MS = 420, MARGIN = '[data-region="relics"]';
 const RIM = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ");
 
 /** One of hers as the page has it. */
-type Hers = { readonly relic: RelicId; readonly name: string; readonly text: string };
+type Hers = { readonly relic: RelicId; readonly name: string; readonly text: string; /** Its place among all she has: it keeps its hook when another goes home. */ readonly place: number };
 type Spot = { readonly x: number; readonly y: number; readonly size: number };
+/** Where the one in that place hangs, from the middle of his back: by its top from a hook's tip, the thirteenth lower on the first. */
+export function onHook(place: number, height: number): Spot {
+  const [x, y] = HOOKS[place % HOOKS.length]!, size = Math.min(MOST, HUNG * height), again = Math.floor(place / HOOKS.length);
+  return { x: (x - BACK.x) * height + size * (0.1 + 0.2 * again), y: (BACK.y - y) * height + size * (0.4 + 0.6 * again), size };
+}
 /** Where `n` of them hang about the middle, in rows that stand half a place aside of one another. `least`: as large as this, and as wide a heap as it takes. */
 export function hangs(n: number, w: number, h: number, least: number): readonly Spot[] {
   const rows = (size: number): number[] => { const wide = Math.max(1, Math.floor(w / size)), out: number[] = []; for (let left = n; left > 0; ) { const now = Math.min(left, Math.max(1, wide - (out.length % 2))); out.push(now); left -= now; } return out; };
@@ -48,11 +58,13 @@ export function Worn({ relics, f: now, loy, owes, keys, phone, held, take }: Pro
   // What one of them says stands clear of all of them, so the next can be pointed at.
   const heap = useRef<HTMLSpanElement>(null);
   if (f === undefined || shown.length === 0) return null;
-  const spots = hangs(relics.length, 2 * back.w * f.height, 2 * back.h * f.height, open ? PRESSED[phone ? "phone" : "desk"] : 0);
+  // Each on a hook of his, but on a phone, while she may press one, in a heap wide enough for a finger; and so on Loy, who has no hooks.
+  const heaped = loy || (open && phone), rows = heaped ? hangs(relics.length, 2 * back.w * f.height, 2 * back.h * f.height, open ? PRESSED[phone ? "phone" : "desk"] : 0) : [];
+  const spots = heaped ? rows : relics.map((r) => ((at) => (open ? { ...at, size: Math.max(at.size, PRESSED.desk) } : at))(onHook(r.place, f.height)));
   const mid = { x: f.feet.x + back.x * f.height, y: f.feet.y - back.y * f.height };
   const reach = (of: (s: Spot) => number): number => Math.max(0, ...spots.map((s) => Math.abs(of(s)) + s.size / 2)), rx = reach((s) => s.x), ry = reach((s) => s.y);
   return (
-    <div data-region="worn" data-owes={owes > 0 ? "" : undefined} style={{ position: "absolute", left: mid.x, top: mid.y, width: 0, height: 0, zIndex: open ? "var(--z-live)" : undefined }}>
+    <div ref={(el) => { hung.on = el === null ? null : { el, who: f.id }; }} data-region="worn" data-owes={owes > 0 ? "" : undefined} style={{ position: "absolute", left: mid.x, top: mid.y, width: 0, height: 0, isolation: "isolate", transformOrigin: `${f.feet.x - mid.x}px ${f.feet.y - mid.y}px`, zIndex: open ? "var(--z-live)" : undefined }}>
       <style>{CSS}</style>
       <span ref={heap} aria-hidden="true" style={{ position: "absolute", left: -rx, top: -ry, width: 2 * rx, height: 2 * ry, pointerEvents: "none" }} />
       {shown.map((r) => <One key={r.relic} of={r} at={spots[relics.findIndex((x) => x.relic === r.relic)] ?? null} actionKey={keys.get(r.relic)} heap={() => heap.current} held={held} take={take} gone={() => show((all) => all.filter((x) => x.relic !== r.relic))} />)}
@@ -67,9 +79,11 @@ function One(props: { readonly of: Hers; /** Null for one that goes back to her.
   const tip = useTip({ title: name, line: key === undefined ? text : `${text} Press it to have it back.` }, { page: `r:${relic}`, acts: key !== undefined, anchor: props.heap });
   useLayoutEffect(() => {
     if (at !== null) return;
-    const it = on.current, home = document.querySelector(`${MARGIN} [aria-label^="${name}"]`)?.getBoundingClientRect() ?? document.querySelector(MARGIN)?.getBoundingClientRect();
+    const it = on.current, place = document.querySelector(`${MARGIN} [aria-label^="${name}"]`), home = (place ?? document.querySelector(MARGIN))?.getBoundingClientRect();
     if (it === null || home === undefined || pace === 0) return props.gone();
     const r = it.getBoundingClientRect();
+    // Its place there is empty until it comes.
+    place?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: GOES_MS * pace });
     it.animate([{ translate: "0 0", scale: 1 }, { translate: `${home.left + home.width / 2 - r.left - r.width / 2}px ${home.top + home.height / 2 - r.top - r.height / 2}px`, scale: 40 / r.width }], { duration: GOES_MS * pace, easing: "ease-in-out", fill: "forwards" }).onfinish = props.gone;
   }, [at === null]);
   return (
