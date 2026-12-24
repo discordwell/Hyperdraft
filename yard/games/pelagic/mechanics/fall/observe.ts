@@ -19,7 +19,7 @@ import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsake
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
-import { countWhat, floorNow, ownBack, ownBrings, ownFeeds, ownShown, swordOf, underInk } from "./own.ts";
+import { countWhat, floorNow, mealGives, ownBack, ownBrings, ownFeeds, ownShown, swordOf, underInk } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { CAST, costFree, costNow, eachRise, laysEach, laysNow, manaNow, nextFree } from "./mana.ts";
@@ -221,7 +221,7 @@ export type BiteView = { readonly foe: number; readonly follower: number; readon
 export type PackView = { readonly foe: number; readonly her: boolean; readonly him: number | null };
 /**
  * A foe that shows Eat, for the orders shown: how much it will get (0: nothing will be left for it), and what it will
- * then be. A kin's `body` is its body after; a hunter has none, and `growth` is what each of its strikes gains in all, `gives` in this turn.
+ * then be. A kin's `body` is its body after; a hunter has none, and `growth` is what each of its strikes has gained in all, `gives` by this meal.
  * `kept`: Blot keeps it from food that is there.
  */
 export type EatView = { readonly foe: number; readonly name: string; readonly n: number; readonly body: Body | null; readonly growth: number; readonly gives: number; readonly kept: boolean };
@@ -674,7 +674,7 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
     const n = a.told.reduce((sum, t) => sum + (t.ev === FALL_EV.huntEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid) ? t.n : 0), 0);
     // One that sinks before its turn, or of a hunt already won, eats nothing; the last meal of one that then swims away is said.
     if (n === 0 && (left === null || then.enc.outcome !== null)) return [];
-    return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0, gives: (after.foes[String(e.uid)]?.growth ?? 0) - (fallOf(es)?.foes[String(e.uid)]?.growth ?? 0), kept: a.told.some((t) => t.ev === FALL_EV.noEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid)) }];
+    return [{ foe: Number(e.uid), name: enemyDef(es.game.content, e.enemy).name, n, body: left !== null && isKin(then, left) ? { power: kinPower(then, after, left), toughness: left.maxHp } : null, growth: after.foes[String(e.uid)]?.growth ?? 0, gives: mealGives(foeOf(es.game, e.enemy)?.own, n), kept: a.told.some((t) => t.ev === FALL_EV.noEats && t.who !== undefined && "e" in t.who && t.who.e === Number(e.uid)) }];
   });
   const hers = (who: Who | undefined): readonly number[] => (who !== undefined && "f" in who ? [who.f] : []);
   const sum = (ev: string, told = a.told): number => told.reduce((n, t) => n + (t.ev === ev ? t.n : 0), 0);

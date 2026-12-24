@@ -658,7 +658,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (n > 0 && blotted(es, s)) return goesWithout(es, s, e);
       if (n > 0) {
         s.fall -= n;
-        foeGrows(es, s, e.uid, Math.floor(n / at.own.per));
+        foeGrows(es, s, e.uid, mealGives(at.own, n));
         tell(es, s, FALL_EV.huntEats, n, { who: { e: e.uid }, cause: ruleCause("own") });
       }
       if (s.fall > 0 || s.flags[TURNED] !== undefined) return;
@@ -702,6 +702,8 @@ const UNDER = "turn.under";
 export const underInk = (es: EncSim, s: FallState): readonly number[] => es.enc.piles.window.filter((uid) => Object.entries(s.flags).some(([k, n]) => k.startsWith(UNDER) && n === (uid as number)));
 /** How much of the whale he eats as the hunt's turn begins, as things stand. */
 const shareOf = ({ s, own }: At<Extract<OwnRule, { readonly word: "whale" }>>): number => Math.min(s.fall, Math.max(0, own.each - s.ledger.turn.eaten - s.ledger.turn.burned));
+/** What `n` food gives each strike of whoever eats it: 1 for each, and of the whale 1 for every `per`. */
+export const mealGives = (own: OwnRule | undefined, n: number): number => (own?.word === "whale" ? Math.floor(n / own.per) : n);
 /** Whether he eats of the whale this turn: his meal is told ahead as any hunter's is. */
 export const ownFeeds = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "whale";
 /**
