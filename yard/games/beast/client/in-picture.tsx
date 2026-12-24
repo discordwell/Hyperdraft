@@ -47,18 +47,19 @@ export type FarEnd = { readonly foot: number; readonly tall: number; readonly di
 /** In a room just won, by where he stands in it, as in its fight (from-far.ts). */
 export const farEndOf = (him: { readonly feet: { readonly y: number }; readonly height: number }): FarEnd => ({ foot: him.feet.y - AWAY.up * him.height, tall: AWAY.tall * him.height, dim: "brightness(0.6) saturate(0.8)" });
 
-/** Air left on every side of it, in its own heights, and the step its places are tried at. */
-const AIR = 0.06, STEP = 4;
+/** Air left on every side of it, and beside it where it stands free, in its own heights; and the step its places are tried at. */
+const AIR = 0.06, FREE = 0.4, STEP = 4;
 
 /**
  * Where its feet are, in the picture's px: at one of the places along the far end where nothing in `taken` is, over it or
- * behind it, or null with no such place.
+ * behind it, or null with no such place. One free all round goes before a gap that it just fits (as asked, 2026-12-24).
  */
 export function standsAt(s: Sighting, end: FarEnd, w: number, taken: readonly Rect[]): { readonly x: number; readonly foot: number; readonly tall: number } | null {
   const tall = end.tall * sizeAt(s.n), air = AIR * tall, left = SKULL.left * tall + air, right = SKULL.right * tall + air;
   const near = taken.filter((r) => r.y < end.foot + air && r.y + r.h > end.foot - tall - air);
-  const free: number[] = [];
-  for (let x = Math.ceil(left); x <= w - right; x += STEP) if (near.every((r) => x + right <= r.x || x - left >= r.x + r.w)) free.push(x);
+  const fits = (x: number, more: number): boolean => near.every((r) => x + right + more <= r.x || x - left - more >= r.x + r.w);
+  const all = Array.from({ length: Math.max(0, Math.floor((w - right - left) / STEP)) }, (_, i) => Math.ceil(left) + i * STEP).filter((x) => fits(x, 0));
+  const roomy = all.filter((x) => fits(x, FREE * tall)), free = roomy.length > 0 ? roomy : all;
   const x = free[Math.floor(s.by * free.length)];
   return x === undefined ? null : { x, foot: end.foot, tall };
 }

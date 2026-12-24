@@ -84,6 +84,16 @@ describe("where it stands", () => {
     expect(standsAt({ n: 0, by: 0.5 }, end, W, [{ x: 0, y: 300, w: W, h: 60 }])).toBeNull();
   });
 
+  it("is free all round where there is such a place, and else in the gap that it just fits", () => {
+    const cage = { x: 400, y: 380, w: 316, h: 200 }, cells = { x: 780, y: 220, w: 300, h: 130 }, cards = { x: 780, y: 353, w: 920, h: 420 };
+    const shut = { x: 0, y: 200, w: 410, h: 380 }, open = { x: 1100, y: 353, w: 600, h: 420 };
+    for (let k = 0; k <= 10; k++) {
+      const by = k / 10.001, gap = standsAt({ n: 2, by }, end, W, [shut, cage, cells, cards])!, free = standsAt({ n: 2, by }, end, W, [shut, cage, open])!;
+      expect([gap.x > 716, gap.x < 780]).toEqual([true, true]);
+      expect(Math.min(free.x - SKULL.left * free.tall - 716, 1100 - free.x - SKULL.right * free.tall)).toBeGreaterThan(0.4 * free.tall);
+    }
+  });
+
   it("is nearer each time by less than is missed, and never nearer than its fight begins", () => {
     const tall = [0, 1, 2, 3, 4].map((n) => standsAt({ n, by: 0 }, end, W, [])!.tall);
     for (const [i, t] of tall.entries()) if (i > 0) expect([t > tall[i - 1]!, t / tall[i - 1]! < 1.08]).toEqual([true, true]);
