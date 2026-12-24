@@ -74,3 +74,18 @@ test("she lies close to her stop at every size, the line to her crosses no stop 
     const end = stops.find((x) => x.kind === "boss")!; if (end.foes.length > 0) expect(covers(her, her.w, nameAt(end, 17, stops, chart, city, size, l, her)), on).toBe(false);
   }
 }, 60_000);
+
+// Which of two ways she is made for has to be seen before the first step (asked for so, 2026-12-24).
+test("what a ship asks for stands under its stop from the first step of the act on, clear of every other stop, every ship beside one, the boss's name and her", () => {
+  for (const [size, phone] of [[{ w: 1728, h: 934 }, false], [{ w: 1440, h: 800 }, false], [{ w: 1280, h: 692 }, false], [{ w: 844, h: 390 }, true]] as const) for (let seed = 1; seed <= 30; seed++) {
+    const drawn = drawChart(loose(seed), book, 2), begun: RunState = { ...run.newRun({ seed, difficulty: "hard" }), act: 2, chart: drawn, at: drawn.stops[0]!.id, been: [drawn.stops[0]!.id], place: { at: "chart" } };
+    const { stops, at } = run.observe(begun).chart, l = layout(size, phone, phone ? 40 : 54), chart = charted(2, stops, size, l), signs = [...chart.signs], on = `${size.w} wide, seed ${seed}`, city = cityRects(2, size, l);
+    expect(signs.map(([, s]) => `${s.icon} ${s.n}`).sort(), on).toEqual(["catch 24", "thick 9"]);
+    const solids = solidsOf(at, stops, chart, phone), end = stops.find((s) => s.kind === "boss")!, name = nameAt(end, 14, stops, chart, city, size, l, null);
+    for (const [id, s] of signs) {
+      const own = chart.spots.get(id)!, meets = (r: { x: number; y: number; w: number; h: number }): boolean => Math.abs(r.x - s.x) < r.w + s.w && Math.abs(r.y - s.y) < r.h + s.h;
+      expect(solids.filter((r) => r !== s && !(r.x === own.x && r.y === own.y) && meets(r)), on).toEqual([]);
+      expect([meets(name), s.y + s.h < size.h, s.x - s.w > 0], on).toEqual([false, true, true]);
+    }
+  }
+});
