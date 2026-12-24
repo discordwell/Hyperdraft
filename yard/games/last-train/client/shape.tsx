@@ -83,8 +83,8 @@ export type StopSeen = { readonly kind: string; readonly marks?: readonly string
 
 /** A carriage of the train as it stands between fights: its card's kind, null for a bare one, and whether the Devil's bill is on it. `stays`: it starts the next fight coupled (Carry On). */
 export type Coupled = { readonly kind: string | null; readonly billed: boolean; readonly stays?: true };
-/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. */
-export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true };
+/** The run's own train between fights (mechanics/road/train.ts): its carriages front to back and who rides on it, in the order they got on. `hauled`: the Hangman has her back carriage behind his own engine. `takesAt`: the row of the chart where he will take it, while that is ahead. */
+export type RunTrain = { readonly cars: readonly Coupled[]; readonly riders: readonly RiderKey[]; readonly hauled?: true; readonly takesAt?: number };
 /** `collected`: the train as it was before the Devil took what his bills were on. `lost`: the Hangman took her back carriage. `healed`: what she healed as an act started. */
 export type RoadDid = { readonly collected?: RunTrain; readonly lost?: true; readonly healed?: number };
 /** A rider aboard: her name and what she does for the train. */

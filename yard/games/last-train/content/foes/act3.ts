@@ -108,11 +108,14 @@ export const ACT3_FOES = {
   // grown: 185; 18, 15, 25
   trestle_foreman: {
     name: "The Foreman", role: "elite", hp: 260, data: { at: "ahead" },
-    cycle: [move("Charge the Sawhorse", "club", [hit(19)], 3), move("Measure Twice", "club", [drag(1), hit(14)], 3), move("Cut Once", "knife", [hit(25)], 3)],
+    cycle: [move("Rough Cut", "club", [hit(19)], 3), move("Measure Twice", "club", [drag(1), hit(14)], 3), move("Cut Once", "knife", [hit(25)], 3)],
   },
-  // The two move together, so a Highball every other turn is enough to keep the back carriage. grown: 80; 9
+  // The saw is for a train that goes round twice in a turn: one that Highballs over the trestle leaves its back carriage
+  // there. The two take turns, so while both stand every Highball costs a carriage, and with one down only a Highball on
+  // the turn the other saws. Until 2026-12-24 a Highball was what saved the carriage, which asked nothing of a train that
+  // meant to throw one anyway. grown: 80; 9
   sawyer: {
-    name: "Sawyer", role: "regular", hp: 102, data: { at: "ahead" }, apart: 0,
+    name: "Sawyer", role: "regular", hp: 102, data: { at: "ahead" },
     cycle: [move("Timber", null, [word("cut")]), move("Tail Slap", "club", [hit(10)], 1)],
   },
   // grown: 225; 18, 14, 24

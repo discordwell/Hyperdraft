@@ -13,6 +13,8 @@ import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import type { StageTokens } from "../../../../packages/shell/src/stage/light.ts";
 import type { Sample } from "../../../../packages/shell/src/stage/rig.ts";
 import { game } from "../../content/index.ts";
+import { FOES } from "../../content/foes.ts";
+import type { FoeKey } from "../../content/keys.ts";
 import { drawnAs } from "../../content/keys.ts";
 import type { FoeData } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
@@ -407,13 +409,14 @@ describe("the first foe on the line, struck", () => {
 // Regression (a player's look, 2026-12-23): the Yard Bull slid 60 px along beside his handcar before he rose at the engine,
 // came down 45 px past its end and glided back onto it: his way there and back was laid as steps, and his leap within it.
 describe("a man on a handcar, striking", () => {
-  const MEN = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).leaps === "springs");
+  // Not the Fence, which strikes nobody.
+  const MEN = AHEAD.filter((k) => stage.looks(`enemy/${drawnAs(k)}`).leaps === "springs" && FOES[k as FoeKey].cycle?.some((m) => m.how !== undefined));
   const swing = (hits: number): Beat => ({ beat: "attack", who: "e1", at: ["hero"], hits, swing: "blow", weight: "heavy" });
   const lands: Beat = { beat: "hit", who: "hero", amount: 9, blocked: false, by: null };
   const LANDS_AT = 900;
   const film = (kind: string, size: readonly [number, number]) => filmed(kind, size, [{ beat: swing(1), t: 400, ms: LANDS_AT - 400 }, { beat: lands, t: LANDS_AT, ms: 300 }], 2200);
 
-  it("is every one the game stands on a handcar", () => {
+  it("is every one the game stands on a handcar who strikes", () => {
     expect(MEN.length).toBeGreaterThan(5);
   });
 

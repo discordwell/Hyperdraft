@@ -38,14 +38,15 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * train and strikes behind itself, so its blow's picture goes that way and not the way it runs. `burst`: its attack is painted as it lands, the burst
  * in it. `star`: a star, at its far end, where the weapon lands or what it throws leaves it: the stage draws none of its own over it. `rope`: it throws the loop it swings over its head (ropes.ts). `foot`: the middle of its foot in that picture, a share of the picture's width, where the burst or the weapon comes
  * down to the ground and would be read as its foot: he stood up to 190 px further back in his blow than before and after it
- * (measured off the finals, by what both pictures have the same near the ground). `lies`: a thing that lies on a corner of
+ * (measured off the finals, by what both pictures have the same near the ground); by pose, for one whose picture at rest
+ * comes down to the ground on one side of it alone. `lies`: a thing that lies on a corner of
  * itself, going nowhere and facing nobody, as the house the Company Town throws does: the middle of its base in each picture,
  * a share of the picture's width, where the stage would take the corner for its foot. `back`: it is painted struck on its
  * back, all its legs up: how high the middle of its body lies there, a share of its height; it rolls over onto its feet (bearing.ts). `throws`: what a machine strikes with, which crosses to the train while it stays on its rail; a bolt where it does not
  * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait?: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number; readonly back?: number; readonly lies?: Readonly<Record<string, number>>; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>>; readonly hat?: Hat };
+type Foe = { readonly gait?: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number | Readonly<Record<string, number>>; readonly back?: number; readonly lies?: Readonly<Record<string, number>>; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>>; readonly hat?: Hat };
 /** Left, top, right and bottom. */
 type Corners = readonly [number, number, number, number];
 /** What a foe wears on its head, in the px of the painting of its rest: the `box` round it, its outline (`cut`), and what of that its head is painted over (`under`), in the colour of the brim there. */
@@ -68,7 +69,10 @@ export const afloat = (art: string): boolean => standsOf(art.replace(/^enemy\//,
 /** Whether a foe strikes with the rope it swings. */
 export const ropes = (art: string): boolean => foeOf(art)?.rope === true;
 /** Where in a picture a foe's foot is, as a share of its width, for one whose picture does not show it: in that of its blow, or in any it lies in. */
-export const footOf = (art: string, pose: string): number | null => foeOf(art)?.lies?.[pose] ?? (pose === "attack" ? (foeOf(art)?.foot ?? null) : null);
+export function footOf(art: string, pose: string): number | null {
+  const { lies, foot } = foeOf(art) ?? {};
+  return lies?.[pose] ?? (typeof foot === "object" ? foot[pose] : pose === "attack" ? foot : null) ?? null;
+}
 /** The hat of one that climbs aboard in place of another, which hangs on the carriage it will take (../claimed.tsx). */
 export const hatOf = (art: string): Hat | null => foeOf(art)?.hat ?? null;
 /** How high the middle of a foe's body lies in the picture of it struck, by its height, where that has it on its back; else null. */

@@ -17,7 +17,7 @@ import { wiki } from "../wiki/store.ts";
 import { closes } from "./click.ts";
 import { Glyph } from "./Glyph.tsx";
 import type { OwnButton } from "./RunBar.tsx";
-import { OPENS_ONLY, RulesButton, SettingsButton } from "./RunBar.tsx";
+import { OPENS_ONLY, PRESSED, RulesButton, SettingsButton } from "./RunBar.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
 import { UndoHere } from "./UndoButton.tsx";
@@ -56,9 +56,6 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
     </button>
   );
 }
-
-/** How the shell's plain sign stands while what it opens is on the page. */
-const PRESSED = { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
 
 /** The deck's sign, with how many cards it holds (`n`); it opens the drawer named `deck` and shuts it. `field`: the engine's field that number shows (page.ts `data-value-of`), where it is not `deck`. */
 export function DeckButton(props: DrawerButton & { readonly n?: number | string; readonly field?: string }) {

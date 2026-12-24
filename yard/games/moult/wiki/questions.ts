@@ -115,7 +115,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "trapjaw-bites-now", q: "Why did the ant bite me in the middle of my own turn?", a: `Your hit set off its jaws. While the ${foe("trapjaw")} shows Jaws, your first hit on it makes it bite at once. Then it does nothing when you end that turn.`, also: ["the foe attacked when I played Cut", "why did I lose an arm on my own turn"] },
   ],
   "e:corpse_carrier": [
-    { id: "corpse-no-damage", q: `Why does my ${card("crusher")} do nothing to the ${foe("corpse_carrier")}?`, a: `A body on its back takes the hit. Every hit knocks one off and does no damage, however hard it is. It starts with ${ruleOf("corpse_carrier", "bodies").n}, and every third turn it sticks on another.`, also: ["my attack did 0 damage", "how do I hurt the bug with the dead ants on it"] },
+    { id: "corpse-no-damage", q: `Why does my ${card("crusher")} do nothing to the ${foe("corpse_carrier")}?`, a: `A body on its back takes the hit. Every hit knocks one off and does no damage, however hard it is. It starts with ${ruleOf("corpse_carrier", "bodies").n}, and every third turn it sticks on another. Once the other foes are dead it drops them all, and every hit counts.`, also: ["my attack did 0 damage", "how do I hurt the bug with the dead ants on it"] },
   ],
   "e:ked": [
     { id: "ked-drinks", q: `Why do I lose ${ruleOf("ked", "stays").n} health every turn although I have Shell on?`, a: `A ${foe("ked")} is on you. Once its bite has reached your health it clings to you and takes ${ruleOf("ked", "stays").n} health a turn, past your Shell. Moult, or kill it.`, also: ["what is the fly on me", "something hits me through my armour each turn", "how do I get the fly off me"] },

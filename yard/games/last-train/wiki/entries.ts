@@ -55,7 +55,7 @@ const FOES: OwnEntries["foes"] = {
   },
   cow_tipper: {
     rule: "He climbs onto your middle carriage, and two turns later he tips it off the train.",
-    looks: "strongman ogre big green man striped moustache muscles",
+    looks: "ogre farm boy straw hat overalls barefoot big hands",
   },
   notice_imp: {
     rule: "He climbs onto your third carriage. Then he bills you 3 for every loaded carriage on one turn, and hits you hard on the next.",
@@ -107,7 +107,7 @@ const FOES: OwnEntries["foes"] = {
   },
   chair: {
     rule: "It goes for your third carriage on even turns and for you on odd ones. The Committee Man takes the other turns, for your front.",
-    looks: "armchair red chair old man seat throne",
+    looks: "tall chair horns old man whiskers hand bell wagon boiler throne",
   },
   wire_stringer: {
     rule: `It puts The Fence in your train's way, and every hit on The Fence costs you ${ACT2_FOES.fence.data.pricks} health, Block or no Block.`,
@@ -115,7 +115,7 @@ const FOES: OwnEntries["foes"] = {
   },
   fence: {
     rule: `It never hits. It stands in the way, and each hit on it costs you ${ACT2_FOES.fence.data.pricks} health that no Block stops. Once every other foe is down, it leaves.`,
-    looks: "scarecrow coat hat barbed wire gate cloak",
+    looks: "barbed wire posts sleeper collar bell gate",
   },
   repo_man: {
     rule: "He climbs onto your third carriage and hits it on turns 2, 4 and 6.",
@@ -139,11 +139,11 @@ const FOES: OwnEntries["foes"] = {
   },
   cold_front: {
     rule: "It halves your Heat, and the carriage you coupled last sits out once.",
-    looks: "snowman ice cold umbrella winter snow",
+    looks: "refrigerator freezer boxcar ice block tongs fur hat snow icicles cold",
   },
   model_two: {
     rule: "On turn 3 and every third turn after it rolls in from the front, through as many carriages as it takes to stop it.",
-    looks: "steamroller rolling pin roller robot",
+    looks: "steamroller rollers press mangle hand wheel butter boiler",
   },
   auditor: {
     rule: "He charges for every loaded carriage: 3 each, then two turns later 5 each.",
@@ -151,7 +151,7 @@ const FOES: OwnEntries["foes"] = {
   },
   turntable: {
     rule: "On turn 2 and every third turn after it turns your train end for end.",
-    looks: "gramophone record player phonograph music",
+    looks: "railway bridge arch steer horns tub pan plank flat cap lever",
   },
   company_town: {
     rule: "It builds models out of its own health until two stand. And every turn, building or not, it hits you and your back carriage.",
@@ -172,7 +172,7 @@ const FOES: OwnEntries["foes"] = {
   },
   town_model: {
     rule: "It stands in your train's way and hits 2 harder every turn it lives, and later more.",
-    looks: "carriage cart buggy bone car",
+    looks: "bone press screw clamp vice stamp",
   },
   outrider: {
     rule: "On turns 2, 4 and 6 it shoots your first blue carriage. If you have none, it shoots you.",
@@ -212,26 +212,26 @@ const FOES: OwnEntries["foes"] = {
   },
   mail_engine: {
     rule: "It hits you every turn and does nothing else. Every second hit is the big one.",
-    looks: "present gift wrapped train ribbon parcel",
+    looks: "postman train big wheel letters envelopes sacks shovel",
   },
   gun_car: {
     rule: "It hits three times, then twice, so any Strength it is given counts on every shot.",
-    looks: "cannon gift ribbon gun present",
+    looks: "cannon gun turret tank postman parcel present",
   },
   mail_van: {
     rule: "It never hits you. On one turn it stops your third carriage, so that it sits out once; on the next it makes every foe 2 stronger. Once every other foe is down, it leaves.",
-    looks: "present box parcel gift wagon",
+    looks: "letter box envelope mail sack crane arm hook",
   },
   drover: {
     rule: "They ride in the smoke: you don't see their next move until something hits them that turn.",
     looks: "three riders skeleton smoke fog horses",
   },
   trestle_foreman: {
-    rule: "He hits you every turn, while his two Sawyers cut off your back carriages every second one.",
-    looks: "saw sawhorse old man carpenter",
+    rule: "He hits you every turn, and while both his Sawyers stand each Highball costs you your back carriage.",
+    looks: "two man saw apron moustache paper hat old man carpenter",
   },
   sawyer: {
-    rule: "On turns 1, 3 and 5 it cuts off your back carriage, unless you Highball that turn.",
+    rule: "Every second turn it cuts off your back carriage, but only if you Highball that turn. The two take turns.",
     looks: "beaver wood teeth",
   },
   hangmans_widow: {
