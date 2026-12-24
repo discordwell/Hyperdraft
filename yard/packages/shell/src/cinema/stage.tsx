@@ -34,6 +34,10 @@ const BEHIND = {far:1.6, dark:.46, small:.09, up:.36, over:150};
 const NEARER = {down:.2, large:.05};
 /** How far before the row one that strikes goes. */
 const BEFORE = 1.6;
+/** Whoever goes down where he stood comes to lie further up the ground, behind whoever stands or steps in there: so far up the floor, so far on a thing raised on it, whose top is narrow (both in fifths of the picture's height), and so far behind. All of him is on the ground after this share of his fall. */
+const LIES = {up:.22, raised:.05, far:1.2, lands:.3};
+/** Whoever has ended the fight and rolls on is out of the blow in so long, ms, and what lit it with him. */
+const ROLLS = 260;
 /** Whoever stands further right in the row stands nearer to the one who plays, by this much of the way between them, so that of two who stand close one is all before the other. */
 const ROW = .25;
 
@@ -58,6 +62,7 @@ export function makeStage(style:Cinema) {
       plays:(who,name)=>scene.plays(who,name),
       gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
       falls:who=>scene.falls(who),
+      lain:who=>{ const rig = director.rigs.get(who), lain = rig === undefined ? null : scene.lain(who); return lain === null ? null : [lain[0]*UNIT*rig!.height,lain[1]*UNIT*rig!.height]; },
       rises:who=>scene.rises(who),
       strikes:who=>scene.strikes(who),
       answers:who=>scene.answers(who),
@@ -148,13 +153,14 @@ export function makeStage(style:Cinema) {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const now = quiet?.alive.includes(rig.who) ? slow : held;
         const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
-        const rise = (pose.body?.rise ?? 0) * rig.height;
+        // One who has rolled to a stop after the last blow stands still on the ground.
+        const rise = rig.rolls === null ? (pose.body?.rise ?? 0) * rig.height : 0;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it. One that
         // comes in by such a move (game.ts `OwnMove`) is built as it is first placed, already in it.
         const move = director.actAt(rig,stamp);
         const act = move && (scene.plays(rig.who,move.name) || !scene.built(rig.who)) ? move : null;
         const lean = act ? 0 : pose.pose === "attack" ? .45 : pose.pose === "play" ? .32 : 0;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean);
+        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp))/(rig.height*.62) + lean) * (rig.rolls === null ? 1 : Math.min(1,Math.max(0,1-(stamp-rig.rolls)/ROLLS)));
         // The blow it took last, held on it whole as long as the blow is.
         const blow = director.bentAt(rig,stamp);
         const force = blow.light > 0 ? rig.took?.force ?? 0 : 0;
@@ -173,10 +179,12 @@ export function makeStage(style:Cinema) {
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
         scene.lens(rig.who,rig.who === pointed && act === null,passed);
+        // One who goes down lies further up the ground he stood on, all of him over it.
+        const lies = director.liesOn(rig,stamp), further = lies === null ? 0 : (lies.raised ? LIES.raised : LIES.up)*lies.down;
         const lane = style.clears ? laneOf(rig,stamp) : 0, past = ease.inOut(Math.max(0,-lane)), before = ease.inOut(Math.max(0,lane));
         const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp),blow.bend);
         if (style.clears) {
-          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.min(1,group.position.z*4) + ROW*Math.max(0,rig.slot.final()-width/2)*unit;
+          group.position.z = past > 0 ? -BEHIND.far : BEFORE*(rig.rolls === null ? Math.min(1,group.position.z*4) : 1) + ROW*Math.max(0,rig.slot.final()-width/2)*unit - LIES.far*(lies?.down ?? 0);
           group.position.y += BEHIND.up*past-NEARER.down*before;
           group.scale.multiplyScalar(1-BEHIND.small*past+NEARER.large*before);
         }
@@ -189,6 +197,10 @@ export function makeStage(style:Cinema) {
           const middle = rig.height*MIDDLE*unit;
           group.position.x += Math.sin(pose.rotation)*middle;
           group.position.y -= (1-Math.cos(pose.rotation))*middle;
+        }
+        if (lies !== null) {
+          group.position.y += further;
+          scene.lies(rig.who,(height/2-lies.y-director.punchDownAt(stamp))*unit+further,Math.min(1,lies.down/LIES.lands),lies.down === 1);
         }
         const [across,aloft] = scene.stands(rig.who);
         const x = pose.x+across*size, y = pose.y-aloft*size;
@@ -211,6 +223,7 @@ export function makeStage(style:Cinema) {
     update.current = () => {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
+      director.ground = current.scene.ground ?? null;
       driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
       // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
       if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();

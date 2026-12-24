@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Bone, Object3D } from "three";
-import { Quaternion, Vector3 } from "three";
+import { Group, Quaternion, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
@@ -15,6 +15,7 @@ import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figu
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { lay } from "../../../../packages/shell/src/cinema/ground.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { PATCHES } from "../../audio/patches.ts";
@@ -448,6 +449,27 @@ describe("the bodies out of files", () => {
   });
 
   // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
+  // Regression (filmed 2026-12-23): soldiers and Sergeants lay a fifth of their height under the front edge of the floor.
+  it("lies on the ground it is laid on with all it wears and holds, whichever body it is, none of it under that and none of it in the air", { timeout: 60_000 }, async () => {
+    for (const [key, row] of Object.entries(WHOSE)) {
+      const body: Body = BODIES[row.body];
+      if (body.posed) continue;
+      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, grown: body.grown, strikes: { ...STRIKES, ...body.strikes } });
+      const group = new Group(), line = 1.7;
+      group.add(cast.root);
+      group.scale.setScalar(2);
+      for (const ms of [120, 240, 360, 480, 600, 5000]) {
+        group.position.set(4, line, -2);
+        cast.animate(1 + ms / 1000, 0, 0, null, { struck: null, walked: null, felled: { ms, left: 1 } });
+        lay(group, line, 1);
+        settle(group);
+        const low = (Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y))) - line) / 2 / row.tall;
+        expect(low, `${key}, ${ms} ms`).toBeGreaterThan(-0.015);
+        if (ms > 600) expect(low, `${key} lies`).toBeLessThan(0.03);
+      }
+    }
+  });
+
   it("keeps every body whole as it falls, lies and gets up again, and does all of it alike wherever on the stage it stands", async () => {
     for (const id of IDS) {
       const row: Body = BODIES[id];

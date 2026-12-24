@@ -18,7 +18,7 @@
 
 import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
-import type { CardFace, CardMark, DesignBox, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { FOES, looksLike } from "../content/keys.ts";
 import { debtHitWords } from "../mechanics/debt/observe.ts";
@@ -684,6 +684,14 @@ export const overFallen = (l: FightLayout, fallen: Fallen | null): { readonly x:
 export const TRAVELS = { after: 120, under: 4 } as const;
 /** How far down the picture's lower edge is once the kerb has come down by `falls`, from the stage's top. */
 const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRAVELS.under - l.stage.y;
+/** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
+const PERCH_HALF = 0.2;
+/** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
+function groundOf(l: FightLayout, place: FightPlace): Ground {
+  const { w, h } = l.stage, { floor, perches, hero } = SET[place];
+  const raised = (p: Share): Ground["raised"][number] => ({ from: p.x * w - PERCH_HALF * h, to: p.x * w + PERCH_HALF * h, top: p.y * h });
+  return { floor: floor * h, raised: [{ ...raised(hero), from: 0 }, ...perches.map(raised)] };
+}
 /** Where her board stood, and how tall she is, in the picture come down (`StageScene.travels`: it grows from its top left corner). */
 export function herPlaceAtTheEnd(l: FightLayout, falls: number): { readonly feet: Point; readonly height: number } {
   const nearer = Math.max(1, footOf(l, falls) / l.stage.h), { feet, height } = l.hero;
@@ -725,6 +733,7 @@ export const sceneOf: SceneOf = (m, box) => {
     ],
     acting: null,
     bandTop: l.bandTop,
+    ground: groundOf(l, placeIn(enc, o.run.act)),
     travels: { foot: footOf(l, kerbFalls(l.kerb, box.size.h, box.form ?? "desk")), after: TRAVELS.after },
   };
 };

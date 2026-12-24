@@ -243,7 +243,7 @@ function endOf(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const of = [...foesIn(at.before), ...foesIn(at.obs)].find((f) => f.uid === uid)?.enemy as string | undefined;
   if (of === undefined || at.level === "off" || !endsItself(of) || !fells(uid, cue)) return [];
   const end = isBelow(of) ? END : WAGON_END;
-  return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: end.after, ms: end.ms }, { beat: "hold", ms: end.after + end.watched, press: "ends" }];
+  return [{ beat: "pose", who: FIG.foe(uid as never), pose: DIE, as: "hit", after: end.after, ms: end.ms, lies: true }, { beat: "hold", ms: end.after + end.watched, press: "ends" }];
 }
 
 /**

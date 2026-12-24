@@ -792,7 +792,7 @@ export type Beat =
    * by itself, many times a turn). `stays`: once done it stays so, through a skip too, until another move or a hit: whoever
    * goes down in it for good is never seen up again.
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean; readonly stays?: true }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean; readonly stays?: true; readonly lies?: true }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /**
@@ -1008,7 +1008,17 @@ export type StageScene = {
    * had laid under it (`Travelled`). Absent: it stands where it is.
    */
   readonly travels?: { readonly foot: number; readonly after: number };
+  /**
+   * The ground they stand on, on a stage drawn in 3D: how far down the stage the floor is, and what stands raised on it,
+   * from where to where and how far down its top is, in stage px. Whoever goes down lies on what he stood on, all of him,
+   * a little further up it than those who stand; and whoever ends the fight (Beat "attack" `past`) comes to rest on the
+   * floor. Absent: a fall is left to the figure, and they come to rest as low as the one they struck last stood.
+   */
+  readonly ground?: Ground;
 };
+
+/** A stage's ground, in stage px from its left and its top (`StageScene.ground`). */
+export type Ground = { readonly floor: number; readonly raised: readonly { readonly from: number; readonly to: number; readonly top: number }[] };
 
 /** What a cut shows: a part of the stage in its own px, of the stage's shape (it may reach past its edge), and who is in it. Nobody else is drawn. */
 export type Shot = { readonly part: Rect; readonly who: readonly FigureId[] };

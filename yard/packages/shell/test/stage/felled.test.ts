@@ -89,6 +89,50 @@ describe("whoever ends the fight on one who stands on lower ground", () => {
   });
 });
 
+// Regression (filmed in one game, 2026-12-23): the felled hung over the floor's front edge, and she came to rest in the air
+// over the one she had struck, or on his belly.
+describe("the ground a fight ends on", () => {
+  const GROUND = { floor: 650, raised: [{ from: 1000, to: 1300, top: 560 }] };
+  /** Her last blow, on `at`, where each lies from so far left of his place to so far right of it. */
+  function ends(cast: readonly Cast[], at: string, lies: readonly [number, number]) {
+    const m = mount(cast, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 500, hard: 1 }]), lain: (who) => (who === "hero" ? null : lies) } }), d = m.driver.director;
+    d.ground = GROUND;
+    m.play([{ block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: [at], hits: 1, swing: "blow", past: true }, { e: "fell", who: at, amount: 12 }] }, { e: "count", ms: 100 }]);
+    m.settle();
+    const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, rig = (who: string) => d.rigs.get(who)!;
+    return { m, d, hit, rig, over: hit + 1200, wide: rig("hero").height };
+  }
+
+  it("has whoever goes down lie on what he stood on, from the first of his fall to the last, and nobody on his feet", () => {
+    const { d, hit, rig, over } = ends([{ ...CAST[0]!, x: 800, y: 660 }, { ...CAST[1]!, y: 570 }], "e2", [-60, 60]);
+    expect(d.liesOn(rig("e2"), hit)).toBeNull();
+    const down = [100, 200, 300, 400, 500].map((ms) => d.liesOn(rig("e2"), hit + 90 + ms)?.down ?? 0);
+    expect(down).toEqual([...down].sort((a, b) => a - b));
+    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, raised: true });
+    for (const who of ["e1", "hero"]) expect(d.liesOn(rig(who), over), who).toBeNull();
+  });
+
+  it("has her come to rest on the floor, beside the one who lies there where there is room and before him where there is none", () => {
+    for (const lies of [[-60, 60], [-200, 90], [-40, 260]] as const) {
+      const { m, rig, over, wide } = ends([{ ...CAST[0]!, y: 660 }], "e1", lies), x = m.look("hero", over)!.x, place = rig("e1").slot.final();
+      expect(Math.min(Math.abs(x - place - lies[0]), Math.abs(x - place - lies[1])) > 0.25 * wide && (x < place + lies[0] || x > place + lies[1]), `${lies}: ${x - place}`).toBe(true);
+    }
+    const { m, d, rig, hit, over } = ends([{ ...CAST[0]!, y: 660 }], "e1", [-900, 2000]);
+    expect(m.look("hero", over)!.x).toBeGreaterThan(m.look("hero", hit)!.x);
+    expect(d.lane(rig("hero"), over)).toBe(0);
+    // Her wheels at the floor, whatever she had set out from.
+    const { feetY } = rig("hero");
+    expect(m.look("hero", over)!.ground - feetY).toBeCloseTo(GROUND.floor - feetY, 0);
+  });
+
+  it("has one who stood on a thing raised on the floor lie all on that, and over its middle where it is too narrow for him", () => {
+    for (const [lies, from] of [[[-30, 170], 1130], [[-200, 60], 1200], [[-250, 250], 1150]] as const) {
+      const { m, over } = ends([{ ...CAST[1]!, y: 570 }], "e2", lies);
+      expect(m.look("e2", over)!.x, `${lies}`).toBeCloseTo(from, 0);
+    }
+  });
+});
+
 /** The last blow of a fight, struck at the last in the row, on a stage whose picture travels, down to `foot` of its height, or stands: read as it runs. */
 function ends(travels: { readonly foot: number; readonly after: number } | null) {
   const m = mount([CAST[0]!, { ...CAST[1]!, x: 1330 }], { motion: "full", prune: false });

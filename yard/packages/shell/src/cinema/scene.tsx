@@ -9,6 +9,7 @@ import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 import { drawFaint } from "./faint.ts";
+import { lay, learn, reachOf } from "./ground.ts";
 import type { Footing, Lighting } from "./keyed.ts";
 import { paintedTexture } from "./painted-texture.ts";
 import { isShared, join, leave } from "./shared.ts";
@@ -267,6 +268,8 @@ export function dimmer(root: THREE.Object3D): (light:number) => void {
 /** What a blow has to end within to have landed on a figure, in its own heights: so far beside its middle, and so high over its feet. */
 const ON_IT = { across: .75, low: .15, high: .9 } as const;
 
+/** One that lies still is asked how low it reaches once in so many pictures. */
+const LIES_STILL = 12;
 /** How long a figure takes to turn to the lens, and back, in ms (2026-12-23, as asked: "within 150 ms"). */
 const TO_THE_LENS = 130;
 
@@ -307,6 +310,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
   let lastLight = 1;
   /** Answers with how far it stands from its place, across and up. `hit`: the light of the blow on it; `bend`: how far that blow has it out of its stance. */
   function animate(time:number, attack:number, hit:number, guard:number, alpha:number, light:number, act:Act|null, away:number, force:number, told:Told|null, bend:number) {
+    asked = time;
     // One on legs of its own leaves no streak of light where it goes, only where it strikes.
     if (model.gait && !told?.swing && !told?.shoots) attack = 0;
     if (light !== lastLight) {
@@ -356,6 +360,14 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     return [across,up] as const;
   }
   const becomes = (next: string): boolean => model.becomes?.(next) ?? false;
+  let asked = 0;
+  /** How far left and right of its middle it will lie once it is down, in its own units, where it falls by itself: it is bent so for the asking, until it is drawn next. */
+  function lain(): readonly [left:number,right:number]|null {
+    if (!model.falls) return null;
+    model.animate(asked,0,0,null,{struck:null,walked:null,felled:{ms:Number.POSITIVE_INFINITY,left:1}});
+    const reach = reachOf(model.root), {position,scale} = group;
+    return reach && [(reach.left-position.x)/scale.x,(reach.right-position.x)/scale.x];
+  }
   const spot = new THREE.Vector3();
   /** Moves the light of the blow on it, as `animate` left that on its middle, to a point of the world. */
   function lightAt(at: THREE.Vector3|null) {
@@ -368,6 +380,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     for (const light of [flash,arc]) light.position.set(spot.x,spot.y,light.position.z);
   }
   const stale = (): boolean => model.stale?.() ?? false;
+  if (style.clears) learn(model.root);
   // On a stage with one lamp a figure stands on the shadows of its own feet.
   shade.visible = !keyed;
   const sees = (at:Sight): void => model.sees?.(at);
@@ -378,7 +391,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, lain, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, ground: null as number|null, laid: null as {readonly from:number; readonly under:number; looks:number}|null, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -675,11 +688,21 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   }
   /** When the figure standing as `id` knocks on the ground as it goes down, where it falls by itself, else null. */
   const falls = (id:string) => cast.get(id)?.falls?.knocks ?? null;
+  const lain = (id:string) => cast.get(id)?.lain() ?? null;
   const rises = (id:string) => cast.get(id)?.rises ?? null;
   /** Has the figure standing as `id` this far off the floor, in the stage's units: its shadows stay on it. */
   function lifted(id:string, up:number) {
     const figure = cast.get(id);
-    if (figure) figure.aloft = up;
+    if (figure) { figure.aloft = up; figure.ground = null; }
+  }
+  /** Lays the figure standing as `id` on the ground, all of it over `line`, `by` of the way (ground.ts): its shadow lies there too. `still`: it has come to lie, and is looked at only now and then. */
+  function lies(id:string, line:number, by:number, still:boolean) {
+    const figure = cast.get(id);
+    if (!figure) return;
+    const {laid,group} = figure, from = group.position.y-line;
+    if (still && laid !== null && laid.looks > 0 && Math.abs(laid.from-from) < .001) { group.position.y += laid.under*by; laid.looks--; }
+    else figure.laid = {from,under:lay(group,line,by),looks:LIES_STILL};
+    figure.ground = line;
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
@@ -692,7 +715,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,lain,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,lies,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
