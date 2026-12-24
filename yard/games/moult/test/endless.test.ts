@@ -6,7 +6,9 @@
 // It walks pairs, by chance and for a few dozen plays: that it finds nothing does not say there is no such turn. Two that
 // need three pieces were found from outside it (2026-12-24) and stand below by name.
 //
-// Here each piece that moults her past the once a turn is walked beside every other piece. All pairs, some minutes:
+// Here each piece that moults her past the once a turn is walked beside every other piece. New pieces beside every other, by
+// their ids, a minute or so each four; and all pairs, half an hour and more:
+//   ENDLESS=loaded,plenty node_modules/.bin/vitest run games/moult/test/endless.test.ts
 //   ENDLESS=all node_modules/.bin/vitest run games/moult/test/endless.test.ts
 
 import { describe, expect, it } from "vitest";
@@ -100,8 +102,8 @@ function endless(pair: readonly Piece[], turns: number, most: number, more = 12)
   return null;
 }
 
-const all = process.env["ENDLESS"] === "all";
-const walked = PIECES.filter((p) => all || AGAIN.includes(nameOf(p)));
+const asked = process.env["ENDLESS"]?.split(",") ?? [], all = asked.length > 0, every = asked.includes("all");
+const walked = PIECES.filter((p) => (all ? every || asked.includes(p.id) : AGAIN.includes(nameOf(p))));
 /** A card's better side can do what the plain one can, but for these. */
 const beside = PIECES.filter((p) => all || p.up !== false || ["pick", "drag"].includes(p.id));
 describe("a turn has an end or a price", () => {
