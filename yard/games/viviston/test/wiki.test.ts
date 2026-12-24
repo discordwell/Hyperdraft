@@ -22,7 +22,11 @@ import { FORMER, formerNow } from "../wiki/former.ts";
 import { BEGIN_RULES, entries, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import type { Door } from "../fight/door.ts";
 import { RULES as LAW } from "../fight/engine.ts";
-import { EXAMPLE, RIBS } from "../wiki/fight.ts";
+import { EXAMPLE, MANY, RIBS, WORDS } from "../wiki/fight.ts";
+import { hints } from "../wiki/hints.ts";
+import { QUESTIONS } from "../wiki/questions.ts";
+import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
+import { GROUPS } from "../content/groups.ts";
 import { nameOf as inFight } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
 import { SIGNED, signsOf } from "../wiki/signs.ts";
@@ -130,6 +134,59 @@ describe("the wiki", () => {
   it("says the siege adds to a ship's numbers where it does, and nowhere else", () => {
     const sum = (id: string, turn: number, lights: number) => board({ hand: [], foes: [id], turn, lights }).foes[0]?.acts.reduce((n, a) => n + (a.n ?? 0), 0) ?? 0;
     for (const id of Object.keys(book.foes)) expect([1, 2, 3, 4, 5, 6].some((turn) => sum(id, turn, 0) > sum(id, turn, 40)), id).toBe(sheetOf(id).fires !== null);
+  });
+
+  // The bar, the yellow line and the chart had said "every blow" (asked for so, 2026-12-24).
+  it("says that only the first blow of a ship in a turn is larger in a darker city, and of whom none is", () => {
+    const acts = (id: string, turn: number, lights: number) => (board({ hand: [], foes: [id], turn, lights }).foes[0]?.acts ?? []).filter((a) => a.t !== "load" && a.rib !== undefined && a.n !== undefined).map((a) => a.n!);
+    let several = 0;
+    for (const id of Object.keys(book.foes)) for (let turn = 1; turn <= 6; turn++) {
+      const plain = acts(id, turn, 40), more = acts(id, turn, 10).map((n, i) => n - plain[i]!);
+      if (sheetOf(id).fires === null) expect(more.filter((n) => n !== 0), id).toEqual([]);
+      else expect(more, `${id}, turn ${turn}`).toEqual(plain.map((_, i) => (i === 0 ? 3 : 0)));
+      if (more.length > 1) several++;
+    }
+    expect(several).toBeGreaterThan(20);
+    const more = at("t:siege").text;
+    expect(more).toContain("the first blow of each ship in a turn");
+    expect(more).toContain(`but not for ${MANY}`);
+    expect(MANY).toBe(nameOf("muster").replace("The", "the"));
+  });
+
+  it("says how many ships are there at once, and of whom there can be more", () => {
+    const most = (group: string): number => { const g = GROUPS[group]!; let s = (book.door as Door).start({ ...meetingOf(book, { ...START, act: g.act }, g.rank, group), blood: 9999, seed: 1 }) as State, n = s.foes.length; for (let i = 0; i < 6 && s.over === null; i++) { s = end(s); n = Math.max(n, s.foes.length); } return n; };
+    const many = Object.keys(GROUPS).filter((g) => most(g) > LAW.foes);
+    expect(many).toEqual(["muster"]);
+    expect(at("t:foe").text).toContain(`At most ${LAW.foes} are there at once, but up to ${most("muster")} of ${MANY}.`);
+  });
+
+  // "On a Lap twice" and "one Boarding Arm" stood on two pages long after both had other names (2026-12-24). Whatever a sentence of the wiki calls by a name
+  // is called so today: a former name stands nowhere but where a part's page says that it was called so (`former.ts`), which is no sentence here.
+  it("calls nobody and nothing by a name that nothing has", () => {
+    const sentences = (x: unknown): string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(sentences) : []);
+    const bare = (name: string): string => name.replace(/^(?:The|An?) /, "");
+    const names = [...Object.values(NAMES), ...Object.values(SIGNAL_NAMES), ...ACT_NAMES, ...entries().map((e) => e.title), ...Object.values(PARTS).flatMap((p) => ("own" in p ? [p.own?.name, p.metal?.name] : [])), ...Object.keys(book.people).flatMap((id) => nameOf(id).split(" ")), "Hard", "Regular", "Viviston", "Mac", "I", "I've", "I'm"].flatMap((x) => (x === undefined ? [] : [bare(x)])).sort((a, b) => b.length - a.length);
+    const known = new RegExp(`(?<!\\w)(?:${names.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?:e?s)?(?!\\w)`, "g");
+    const said = [EXACT_PARTS, EXACT_PEOPLE, EXACT_ARMS, EXACT_FOES, RULED_PARTS, RULED_PEOPLE, RULED_ARMS, WORDS, RULE_LIST, BEGIN_RULES, linesOf, QUESTIONS, hints].flatMap(sentences), left = said.map((line) => line.replace(known, "*"));
+    expect(said.length).toBeGreaterThan(900);
+    const nobody = left.flatMap((line) => [...line.matchAll(/(?<=[a-z,;:)] )[A-Z][\w'-]*(?: [A-Z][\w'-]*)*/g)].map((m) => `${m[0]}: ${line}`));
+    expect(nobody).toEqual([]);
+    for (const former of Object.values(FORMER)) expect(left.filter((line) => new RegExp(`\\b${former}\\b`).test(line)), former).toEqual([]);
+  });
+
+  it("names on the pages of a slip and of letting go those for whom one of them is none", () => {
+    const [slip, letGo] = [at("t:slip").text, at("t:let-go").text];
+    for (const id of ["goodBoots", "sixtieth"]) for (const page of [slip, letGo]) expect(page).toContain(nameOf(id));
+    // Squeeze Engine: a hand that slips drives nothing, one that is opened does, and a Chain Stopper takes both.
+    const on = (grip: number) => board({ hand: ["palm:9", "goodBoots", `palm:${grip}`, "coldHands:3"], foes: [{ hull: 90 }, { hull: 90 }], on: { a0: "f1", a1: "a0", a2: "f2", a3: "f2" } }), hull = (s: State): number => s.foes[0]!.hull, stopper = (s: State): number => s.arms.find((a) => a.id === "a3")!.grip;
+    const slipped = end(on(1)), kept = end(on(2)), opened = press(on(2), "drop:a2");
+    expect([hull(slipped) - hull(kept), stopper(slipped) - stopper(kept)]).toEqual([0, 1]);
+    expect([hull(opened) < 90, stopper(opened)]).toEqual([true, 4]);
+    // The Sixtieth: a ship that a hand is opened from does nothing that turn; one that was thrown and lives strikes.
+    const caught = (s: State) => s.foes.find((f) => f.id === "f1")!, thrown = board({ hand: ["palm:9", "palm:9"], people: ["sixtieth"], foes: [{ hull: 40, pull: 5, acts: [{ t: "shot", rib: 1, n: 5 }] }, { hull: 9 }], on: { a0: "f1" } });
+    expect(caught(press(thrown, "drop:a0")).still).toBeGreaterThan(0);
+    const free = { ...thrown, foes: thrown.foes.map((f) => (f.id === "f1" ? { ...f, tame: true } : f)) };
+    expect(caught(press(free, "throw:f1:f2")).still).toBe(0);
   });
 
   // The Ram's page said "Every turn: Shot for 40"; it comes in every three turns (2026-12-22).

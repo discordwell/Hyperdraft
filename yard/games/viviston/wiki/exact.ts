@@ -8,7 +8,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   // What she sets out with.
   palm: {
     own: "A third Palm on that ship ends it for all of them, until one lets go. Other hands make no difference. A Palm that was made better is still a Palm.",
-    metal: "By the grip it has at that moment, all in one hit. It has then let go.",
+    metal: "By the grip it has at that moment, all in one hit. The hand does nothing more this turn.",
   },
   seam: {
     as: "On anything but a wound it holds with its plain grip.",
@@ -157,7 +157,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "One that can be thrown. It loses hull as in any throw. If it lives it is free again, and if it breaks its wreck drifts.",
   },
   jackInTheBox: {
-    as: "From the deck or from among the spent, whatever broke the container. In your turn it comes at once and can act. If the container breaks as the turn ends, it is there for the next turn. Each container brings one Boarding Arm.",
+    as: "From the deck or from among the spent, whatever broke the container. In your turn it comes at once and can act. If the container breaks as the turn ends, it is there for the next turn. Each container brings one Burst Hatch.",
     own: "The ship that struck the container, or the one the container was thrown at, if it is still there.",
     metal: "Once for each ship.",
   },
@@ -168,7 +168,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "If it lives.",
   },
   longNose: {
-    as: "Each of them is hit for the whole number, also behind a ship that breaks. Ships to the left of the first one are not hit, and one that nothing can reach is passed over. The hand holds it again at once, as large as it was, and can throw it again next turn. A ship it holds is thrown as by any hand: at one ship, not in the turn of the grab, and it does not come back.",
+    as: "Each of them is hit for the whole number, also behind a ship that breaks. Ships to the left of the first one are not hit, and one that nothing can reach is passed over. The hand holds it again at once, as large as it was, and can throw it again next turn. It has thrown all the same: a part that answers a hand that throws answers this one too. A ship it holds is thrown as by any hand: at one ship, not in the turn of the grab, and it does not come back.",
     own: "From the last ship back to the first. A ship that broke on the way out is passed over.",
     metal: "The ships behind are hit for that much more. Those wrecks are gone, and pay nothing.",
   },
