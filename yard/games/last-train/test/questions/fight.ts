@@ -1923,7 +1923,7 @@ export const PROOFS: Proofs = {
   },
   "moon-out": {
     says: "fact",
-    shows: "Under the full moon a Headbutt takes him to half and no further, and the one after it takes nothing. His hit that turn is the full moon's. The next turn a Headbutt deals nothing, the one after its number, and the third twice that.",
+    shows: "Under the full moon a Headbutt takes him to half and no further, and the one after it takes nothing. His hit that turn is the full moon's. The next turn a Headbutt deals nothing, the one after its number, and the third twice that. Where the pass that opens a turn takes him there, a Headbutt deals nothing in that turn, and its number in the next.",
     run: () => {
       const half = Math.floor(MOONS / 2);
       const dark = buildExampleState(game, underMoon(...many("Head", "headbutt", 5)));
@@ -1936,6 +1936,10 @@ export const PROOFS: Proofs = {
       const turns = [1, 2, 3].reduce<GameState[]>((xs) => [...xs, take(butts(xs.at(-1)!, xs.length === 1 ? 0 : 1).state, "endTurn:").state], [out.state]);
       expect([out.takes, turns.slice(1).flatMap((s) => butts(s, 1).takes)]).toEqual([[HEADBUTT, 0], [0, HEADBUTT, 2 * HEADBUTT]]);
       expect(out.state.run.hp - turns[1]!.run.hp).toBeGreaterThan(blow("devil_moon", 3));
+      // Two coupled, the last of them for his bite; then the full moon opens with him a point over half.
+      const [front, back] = Object.values(dark.run.deck).map((x) => x.uid);
+      const opens = take(edit(take(dark, `endTurn:${front}@1,${back}@2`).state, (es) => void (es.enc.enemies[0]!.hp = half + 1), game), "endTurn:").state;
+      expect([him(opens), butts(opens, 1).takes, butts(take(opens, "endTurn:").state, 1).takes]).toEqual([half, [0], [HEADBUTT]]);
     },
   },
   "moon-marks": {
