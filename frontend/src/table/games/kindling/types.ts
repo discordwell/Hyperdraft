@@ -71,6 +71,8 @@ export interface Card {
   powers_left?: number;
   asleep?: boolean;
   held?: boolean;
+  /** Told by a beat and never by the server: somebody has it in his jaws, and its stand is empty until the next thing is told. */
+  swallowed?: boolean;
   burns?: number;
   guard?: number;
   damage_up?: number;
