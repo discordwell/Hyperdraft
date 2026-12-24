@@ -3,9 +3,9 @@
 import type { Way } from '../client/fight/blows.ts';
 import { url } from './art.ts';
 import { COURT } from './court.ts';
-import { BITES, CHOPS, CUTS, DRILLS, DRIVEN_IN, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, POSTS, RAKES, RAMS, RUBS, RUNS_OUT, SAWS, SKIPS, SLAPS, SLICES, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
+import { BITES, CHOPS, CUTS, DRILLS, DRIVEN_IN, DROPS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, POSTS, RAKES, RAMS, RUBS, RUNS_OUT, SAWS, SEALED, SKIPS, SLAPS, SLICES, SLIDES, SPEARS, STABS, STAYS, STOOPS, SWINGS } from './moves.ts';
 import { CRUSHED, HOUSE, LOOSE, SHEET } from './splinter.ts';
-import { heftOf, type Stone } from './stone.ts';
+import { heftOf, slides, type Stone } from './stone.ts';
 
 export type P = readonly [number, number];
 /** Where a pane lies: its left upper corner, how wide and how high it is. */
@@ -80,7 +80,7 @@ export type Ship = {
   /** How thick its hull is where a hand crushes it. */ readonly thick: number; /** Stone: it does not give under her hands. */ readonly stiff?: true;
   /** There is no glass where a hand crushes it, only spars, and here is their middle. */ readonly bare?: number;
   /** Beside the place where a hand crushes it other spars run on, from its bow to behind it: only what is as thick as that breaks off there. */ readonly forks?: true;
-  /** Where the middle of a thing of ours hangs that it has taken, in dots of its tool, or of its hull if it has none; how much smaller than at her ribs, and how far it lies along the hull, 0 to 1. */ readonly hangs?: { readonly at: P; readonly size: number; readonly along: number };
+  /** Where the middle of a thing of ours hangs that it has taken, in dots of its tool, or of its hull if it has none; how much smaller than at her ribs, and how far it lies along the hull, 0 to 1. */ readonly hangs?: { readonly at: P; readonly size: number; readonly along: number; /** It does not hang there but stands, its foot at `at` (asked for so, 2026-12-24). */ readonly stands?: true };
   /** How it hangs, in radians, if not as the others do; it is larger than its room then, stands behind the others and runs out of the picture. And how far the dark has it there, from its stern on, 0 to 1; no part of it is quite out of it. */ readonly great?: { readonly turn: number; readonly dark: number; /** What it shoots out of its bow, and from where. */ readonly tine: string; readonly root: P; /** Where others come out of it. */ readonly gate: P; /** Where hands can push against the back of its bow. */ readonly plates: readonly P[] };
   /** How long it is on the board, for half the room it has: far off, and in her hand. */ readonly long: { readonly far: number; readonly held: number };
   /** What is left of it, painted; or its own bow, torn off here, where it is so thick around these heights. */ readonly left: string | Torn | Beaten;
@@ -204,9 +204,14 @@ export const mouthOf = (kind: string): { readonly x: number; readonly y: number 
 export const isLevel = (kind: string): boolean => OWN[kind]?.level === true || OWN[kind]?.far !== undefined;
 /** How heavy a loose piece of a ship of the Court is, 0 to 1; undefined: it has none. */
 export const heftIn = (kind: string, piece = 0): number | undefined => { const made = OWN[kind]?.made, it = made?.t === 'stone' ? made.pieces[piece] : undefined; return it === undefined ? undefined : heftOf(it); };
+/** How such a piece goes, in seconds: `slides`, so long level to its place; else it falls. `rises`, so long after it came down it goes up again; else it stays there. */
+export const waysIn = (kind: string, piece = 0): { readonly slides?: number; readonly rises?: number } => {
+  const made = OWN[kind]?.made, it = made?.t === 'stone' ? made.pieces[piece] : undefined, along = it === undefined ? undefined : slides(it);
+  return { ...(along === undefined ? {} : { slides: along }), ...(made?.t === 'stone' && made.by !== 'state' ? { rises: SEALED } : {}) };
+};
 /** How far one of the Court goes up, and to the left beside its number and its blow, in radii from its middle (`frame` in client/fight/hulls-types.ts). */
 export function frameOf(kind: string): { readonly top: number; readonly left: number; readonly over: number; readonly brow: number } | null {
-  const s = OWN[kind]; if (s?.made.t !== 'stone') return null; const k = s.long.far / s.w, { body, pieces, by } = s.made, all = [body, ...pieces.map((it) => it.cut)], left = (from: number): number => Math.max(0, ...all.filter(([, top]) => top < s.mid[1] - from / k).map(([x]) => (s.mid[0] - x) * k)); return { top: s.mid[1] * k, left: left(0.25), over: left(0.9), brow: Math.max(...[body, ...(by === 'state' ? [] : pieces.map((it) => it.cut))].filter(([x, , w]) => x < s.mid[0] + 0.3 / k && x + w > s.mid[0] - 0.3 / k).map(([, top]) => (s.mid[1] - top) * k)) };
+  const s = OWN[kind]; if (s?.made.t !== 'stone') return null; const k = s.long.far / s.w, { body, pieces, by } = s.made, all = [body, ...pieces.map((it) => it.cut)], left = (from: number): number => Math.max(0, ...all.filter(([, top]) => top < s.mid[1] - from / k).map(([x]) => (s.mid[0] - x) * k)); return { top: s.mid[1] * k, left: left(0.25), over: left(0.9), brow: Math.max(...[body, ...pieces.map((it) => it.cut).filter(([, , w]) => by !== 'state' || /* a half of its body */ w >= body[2])].filter(([x, , w]) => x < s.mid[0] + 0.3 / k && x + w > s.mid[0] - 0.3 / k).map(([, top]) => (s.mid[1] - top) * k)) };
 }
 export const isGreat = (kind: string): boolean => OWN[kind]?.great !== undefined;
 export const isPainted = (kind: string): boolean => kind in OWN || kind in SEVERAL;
