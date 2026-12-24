@@ -114,7 +114,7 @@ const PRICED = 28;
  * A card for sale on a phone, where the title stands in the foot: a row stands whole with its prices over the strip that
  * says there is more below, wherever its words still have the room, and narrow, so the eyes and the mouth are seen round it.
  */
-const shelfOf = (l: StopLayout): Size => ({ w: 132, h: Math.min(l.card.h, Math.max(176, l.body.h - PHONE_STRIP - l.pad - PRICED)) });
+const shelfOf = (l: StopLayout): Size => ({ w: 132, h: Math.min(l.card.h, Math.max(176, l.list.h - PHONE_STRIP - l.pad - PRICED)) });
 
 /** What she has not the catch for is as plain to read as the rest, and its price is red. */
 const SHORT = `

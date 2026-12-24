@@ -1,13 +1,12 @@
-// The gang's drawer (her cards at the foot of the line open it, or D: corner.ts): the deck's page (going.tsx), where she
+// The gang's drawer (her cards at the page's top right open it, or D: corner.tsx): the deck's page (going.tsx), where she
 // sees her cards and, between fights, chooses which go down with her; in a fight, her piles (piles.tsx), which a press on a
 // pile opens too. The map can be called up over it as over any page, and it stands as it was when that goes.
 
 import { useState } from "react";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
-import { useCornerKeys } from "./corner.ts";
+import { Corner, useCornerKeys } from "./corner.tsx";
 import { DECK_WORDS } from "./deck.tsx";
 import { Going } from "./going.tsx";
-import { Corner, LINE_CSS } from "./line.tsx";
 import { MapOver } from "./map-over.tsx";
 import { Piles } from "./piles.tsx";
 import type { Shape } from "./shape.tsx";
@@ -28,15 +27,10 @@ export function GangDrawer(props: ViewProps<Shape>) {
   );
 }
 
-/** The two signs on it: her cards' puts it away, the map's opens the map over it. */
+/** The run's signs on it: her cards' puts it away, the map's opens the map over it. */
 function GangCorner(props: ViewProps<Shape> & { readonly map: boolean; readonly onMap: () => void }) {
   const shut = (): void => void props.send({ kind: "drawer", open: null });
   const onMap = props.map ? props.onMap : () => undefined;
   useCornerKeys({ deck: shut, map: onMap });
-  return (
-    <div data-line="" className="display" style={{ position: "absolute", inset: 0, zIndex: 4, pointerEvents: "none" }}>
-      <style>{LINE_CSS}</style>
-      <Corner box={props.box} map={props.map ? "opens" : null} onMap={onMap} onDeck={shut} />
-    </div>
-  );
+  return <Corner box={props.box} map={props.map ? "opens" : null} open="deck" asks={props.model.local.asks} send={props.send} onMap={onMap} onDeck={shut} />;
 }

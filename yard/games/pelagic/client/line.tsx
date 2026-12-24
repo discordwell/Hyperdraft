@@ -1,9 +1,8 @@
-// The sounding line: what stands round every page of a run on a desk (the lead's frame, 2026-12-23, in place of the strip on
-// top that five other games have too). A line hangs into the water down the page's left side. On it, from its top: the net
-// with her catch, the largest number of the line, for it is what one looks for (the lead, 2026-12-23: 24 px or so, and the
-// metres 18 or more), the snail and the seahorse that open the settings and the rules, her keepsakes in the order she found
-// them, each on a knot of its own, and at its end a lead that hangs as deep as she is, the metres under it. At its foot, at
-// one place on every page, stand the map and her cards (corner.ts). A phone has the same line, shorter (phone-line.tsx).
+// The sounding line: what she has, down the left side of every page of a run on a desk (the lead's frame, 2026-12-23, in
+// place of the strip on top that five other games have too). On it, from its top: the net with her catch, the largest number
+// of the line, for it is what one looks for (the lead, 2026-12-23: 24 px or so, and the metres 18 or more), her keepsakes in
+// the order she found them, each on a knot of its own, and at its end a lead that hangs as deep as she is, the metres under
+// it. What a run opens over a page stands at the top right (corner.tsx). A phone has the same line, shorter (phone-line.tsx).
 //
 // Everything that was pressed or read on the strip is here under the same labels and marks. What moves is each picture
 // inside its place, by the compositor alone, and never the place: it is pressed where it stands.
@@ -12,32 +11,24 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
-import type { DesignBox, Rect, Send } from "../../../packages/shell/src/game.ts";
+import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { bubbleArt, knotArt, leadArt, lineArt, netArt } from "../skin/line.ts";
 import { KIT_MARK, Kit, SAY, kitLine, spentOf } from "./bar.tsx";
-import type { MapSign } from "./corner.ts";
-import { SIGNS, cornerAt } from "./corner.ts";
 import { DEED_ROW, Deeds } from "./deeds.tsx";
-import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { LINE_W } from "./frame.ts";
 import { depthName, depthNow } from "./run-said.ts";
-import type { Shape } from "./shape.tsx";
-import { saidOf } from "./stirs.ts";
 import { ART, THING, VALUE, keptZone, mechOf } from "./shape.tsx";
 
 // ---- where each thing hangs --------------------------------------------------------------------------------------------------
 
-/** From the top: the net, the snail, the seahorse, and under it the first keepsake; what the lead takes with its metres; a keepsake's picture. */
-const AT = { net: 0, snail: 82, horse: 120, first: 176, lead: 64, foot: 10, picture: 36 } as const;
+/** From the top: the net, and under it the first keepsake; what the lead takes with its metres; a keepsake's picture. */
+const AT = { net: 0, first: 98, lead: 64, foot: 10, picture: 36 } as const;
 /** How large the numbers on it are, in px. */
 const SIZE = { catch: 26, long: 21, metres: 18 } as const;
 /** From one keepsake to the next: as they hang with room, and as close as they come before the lead is held down by them. */
@@ -97,48 +88,6 @@ export function Pressed(props: { readonly w?: number; readonly bubble: readonly 
       <span data-hangs="" aria-hidden="true" style={{ position: "absolute", left: ((props.w ?? LINE_W) - props.bubble[0]) / 2 + (props.bubble[2] ?? 0), top: props.bubble[1] }} dangerouslySetInnerHTML={picture(bubbleArt(props.bubble[0]))} />
       {props.children}
     </button>
-  );
-}
-
-/** The seahorse, who opens RULES. It has stirred for the word `asks` (stirs.ts): it is lit, says that word where it is pointed at, and opens RULES there. */
-export function Seahorse(props: { readonly asks: string | null; readonly send: Send<Shape>; readonly w?: number; readonly bubble: readonly [wide: number, top: number, aside?: number]; readonly at: CSSProperties; readonly style: CSSProperties }) {
-  const { asks, send, w, bubble, at } = props;
-  const { terms } = useStore().game.words;
-  if (terms === undefined) return null;
-  const word = asks === null ? undefined : terms.terms.find((t) => t.id === asks);
-  const open = (): void => {
-    openWiki(word === undefined ? null : THING.term(word.id));
-    if (word !== undefined) send({ kind: "local", msg: { t: "heard" } });
-  };
-  return (
-    <Pressed {...(w === undefined ? {} : { w })} {...(word === undefined ? {} : { stirs: word.id })} bubble={bubble} control="rules" label="Rules" tip={word === undefined ? RULES_TIP : { title: word.name, line: saidOf(word) }} at={at} onClick={open}>
-      <Sways html={SIGNS.wiki} i={4} far={3} style={props.style} />
-    </Pressed>
-  );
-}
-
-/**
- * The map and her cards, each at its one place, on a page's line and over whatever lies on that page. `deck`: what stands in
- * her cards' place, a hunt's piles on a phone. `metres`: how deep she is, on the map's foot where no lead hangs.
- */
-export function Corner(props: { readonly box: DesignBox; readonly map: MapSign; readonly onMap: () => void; readonly onDeck: () => void; readonly deck?: ReactNode; readonly metres?: ReactNode }) {
-  const { box, map } = props, phone = box.form === "phone", at = cornerAt(box);
-  const here = useTip({ title: SAY.map.tip.title, line: SAY.map.here });
-  const lies = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
-  const sheet = <span data-hangs="" aria-hidden="true" style={{ display: "block", width: 46, marginLeft: (at.map.w - 46) / 2, paddingTop: phone ? 0 : 4 * at.k, scale: `${phone ? 0.84 : at.k}`, transformOrigin: "50% 0" }} dangerouslySetInnerHTML={picture(SIGNS.map)} />;
-  const [air, cards] = phone ? [[42, 0], [46, 1]] as const : [[Math.round(52 * at.k), 0], [Math.round(56 * at.k), 0]] as const;
-  return (
-    <div data-region="corner" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, pointerEvents: "none" }}>
-      {map === "opens" && <Pressed w={at.map.w} bubble={air} control="map" label={SAY.map.label} tip={SAY.map.tip} at={lies(at.map)} onClick={props.onMap}>{sheet}{props.metres}</Pressed>}
-      {map === "here" && <span {...here} role="img" aria-label={SAY.map.label} data-map-here="" style={{ position: "absolute", pointerEvents: "auto", ...lies(at.map) }}>{sheet}{props.metres}</span>}
-      {props.deck !== undefined ? <div style={{ position: "absolute", pointerEvents: "auto", ...lies(at.deck) }}>{props.deck}</div> : (
-        <span data-zone="deck">
-          <Pressed w={at.deck.w} bubble={cards} control="gang" label={SAY.gang.label} tip={SAY.gang.tip} at={lies(at.deck)} onClick={props.onDeck}>
-            <span data-hangs="" aria-hidden="true" style={{ display: "block", width: 48, marginLeft: (at.deck.w - 48) / 2, paddingTop: phone ? 0 : 2 * at.k, scale: `${phone ? 0.8 : at.k}`, transformOrigin: phone ? "50% 12%" : "50% 0" }} dangerouslySetInnerHTML={picture(SIGNS.deck)} />
-          </Pressed>
-        </span>
-      )}
-    </div>
   );
 }
 
@@ -210,8 +159,8 @@ export function useLetDown(lead: number, share: number, still: boolean) {
 }
 
 /** `o`: the page's observation; `now`: what she holds, which may be a step ahead of it; `foot`: where the water ends. */
-export function Line(props: { readonly o: Observation; readonly now: Observation; /** What the map's sign does here. */ readonly map: MapSign; readonly box: DesignBox; readonly send: Send<Shape>; readonly foot: number | undefined; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined; /** The word the seahorse has stirred for (stirs.ts). */ readonly asks: string | null }) {
-  const { o, now, box, send } = props;
+export function Line(props: { readonly o: Observation; readonly now: Observation; readonly box: DesignBox; readonly foot: number | undefined; /** Whether each of the fight's deeds is done as this turn would leave it. */ readonly deedsThen?: readonly boolean[] | null | undefined }) {
+  const { o, now, box } = props;
   const store = useStore();
   const { shell } = useSnap();
   const level = levelOf(shell.settings.motion);
@@ -227,9 +176,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   ];
   const { relics } = now.run;
   const { metres, share } = depthNow(o.run);
-  // The map and her cards stand under the lead at its deepest.
-  const at = hung(relics.length + things.length, Math.min(props.foot ?? box.size.h, cornerAt(box).map.y), share, deeds.length);
-  const down = deeds.length * DEED_ROW;
+  const at = hung(relics.length + things.length, props.foot ?? box.size.h, share, deeds.length);
   const { end, line } = useLetDown(at.lead, share, level === "off" || frozen);
   // Each page has a line of its own, and it sways on from where the last one was.
   const whole = useRef<HTMLDivElement>(null);
@@ -252,10 +199,6 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
       </div>
       <Net n={now.run.gold} />
       {deeds.length > 0 && <span style={{ position: "absolute", left: 1, top: AT.net + 84 }}><Deeds deeds={deeds} then={props.deedsThen ?? null} phone={false} level={frozen ? "off" : level} /></span>}
-      <Pressed bubble={[40, -2, -6]} control="settings" label="Settings" tip={SETTINGS_TIP} at={{ left: 0, top: AT.snail + down, width: LINE_W, height: 38 }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })}>
-        <Sways html={SIGNS.menu} i={3} far={0} style={{ marginLeft: LINE_W / 2 - 22, width: 34 }} />
-      </Pressed>
-      <Seahorse asks={props.asks} send={send} bubble={[50, -2, 7]} at={{ left: 0, top: AT.horse + down, width: LINE_W, height: 47 }} style={{ marginLeft: LINE_W / 2 - 4, width: 28 }} />
       {relics.length > 0 && (
         <span data-region="relics">
           {relics.map((r, i) => (
@@ -272,7 +215,6 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
         <Depth name={name}>{lead}</Depth>
         <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, minWidth: LINE_W, top: 44, display: "flex", justifyContent: "center" }}><span className="line-number" style={{ fontSize: SIZE.metres }}>{metres} m</span></span>
       </div>
-      <Corner box={box} map={props.map} onMap={() => send({ kind: "drawer", open: MAP_DRAWER })} onDeck={() => send({ kind: "drawer", open: GANG_DRAWER })} />
       {shell.saveError !== null && <span className="ink small" style={{ position: "absolute", left: LINE_W + 8, bottom: 8, padding: "4px 10px", whiteSpace: "nowrap" }}>Not saving: this browser blocked storage.</span>}
     </div>
   );

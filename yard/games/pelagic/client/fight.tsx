@@ -381,7 +381,7 @@ function Hunt(props: Props) {
   const z = sizesOf(box);
   const phone = box.form === "phone";
   const tap = phone ? PHONE.tap : 40;
-  const u = measureOf(l.stage, phone);
+  const u = measureOf(l.stage, phone, board.hunter?.boss === true);
   const backdrop = backdropOf(o, enc.enemies);
   // The turn the controls set: the newest observation's (the legal actions are its), drawn while it is her turn.
   const t = board.playing ? null : ((m.obs as PgObs | null)?.turn ?? null);

@@ -15,6 +15,7 @@ import { DARK_WATER } from "./ends.ts";
 import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
 import { DRAWINGS, type Drawings } from "./later.tsx";
+import { cornerRoom } from "./frame.ts";
 import { SeaKey, SeaMap, currentsOf, livesOf, thread } from "./map.tsx";
 import { type Point, along, bent, chartOf, highOf, waitsAt } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
@@ -277,7 +278,7 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
             <SeaMap map={map} act={act} chart={chart} open={open} next={next} alive={alive} her={her} pointed={pointed} pressed={pressed} lit={lit} dark={ended !== undefined} />
           </div>
         </div>
-        {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: looked ? 84 : 24, top: 16 }} />}
+        {ended === undefined && <SeaKey map={map} act={act} across={scrolls ? 6 : 2} style={scrolls ? { left: 0, right: 0, top: h, height: KEY_H - 8, justifyContent: "center" } : { right: 24, top: cornerRoom(false).foot + 12 }} />}
         {ended !== undefined && her !== null && (
           <Fell {...ended} road={road.map(chart.at)} winds={road.slice(1).flatMap((id, i) => [0, 0.33, 0.66].map((t) => along(chart.way(road[i]!, id), t))).concat([her])} act={act} view={{ x: 0, y: scrolls ? Math.max(0, Math.min(high - rect.h, her.y - rect.h / 2)) : 0, w: rect.w, h: rect.h }} form={scrolls ? "phone" : "desk"} from={ROAD_AT} lights={ROAD_MS} still={!alive} />
         )}

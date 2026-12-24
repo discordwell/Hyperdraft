@@ -10,7 +10,7 @@ import { SKIN_INKS, Waiting } from "../../../packages/shell/src/app/waiting.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { cornerKeys } from "./corner.ts";
+import { cornerKeys } from "./corner.tsx";
 import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
