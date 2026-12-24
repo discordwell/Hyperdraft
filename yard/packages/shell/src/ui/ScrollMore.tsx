@@ -53,22 +53,30 @@ const PRESSED = 'button, a[href], input, select, textarea, [role="button"], [dat
  * first control it would cut, which then stands wholly below the fold. Regression (shell-mend, 2026-12-20; the phone
  * verifiers): the settings' Names buttons showed 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at
  * 750x340, each pressed there only on that part until the list was scrolled.
+ *
+ * A place is read in px of the window and the room is given in the page's own, which a phone narrower than its form
+ * draws smaller (`scale`). Regression (2026-12-24): the one was added to the other as it was, so at 667 by 331 the foot
+ * lay a few px lower on every other read; a card that ended within those was cut and then not, and the room went round
+ * until React stopped the page (error 185, a blank page: the deck's drawer in a fight).
  */
 function footRoom(el: HTMLElement, given: number): number {
   const box = el.getBoundingClientRect();
-  const full = box.bottom + given;
+  const scale = el.offsetHeight > 0 ? box.height / el.offsetHeight : 1;
+  const full = box.bottom + given * scale;
   let foot = full;
   for (let pass = 0; pass < 4; pass++) {
     let next = foot;
     for (const c of el.querySelectorAll<HTMLElement>(PRESSED)) {
       const r = c.getBoundingClientRect();
       if (r.height < 1 || r.height > box.height) continue;
-      if (r.top < next && r.bottom > next && next - r.top < Math.min(PHONE.tap, r.height) - 0.5) next = r.top;
+      if (r.top < next && r.bottom > next + 0.5 && next - r.top < Math.min(PHONE.tap * scale, r.height) - 0.5) next = r.top;
     }
     if (next === foot) break;
     foot = next;
   }
-  return Math.max(0, Math.ceil(full - foot));
+  // A scaled place is no whole number: the same foot read a hair off is the same foot.
+  const room = Math.max(0, Math.ceil((full - foot) / scale));
+  return given > 0 && Math.abs(room - given) <= 1 ? given : room;
 }
 
 /**

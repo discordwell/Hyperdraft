@@ -238,7 +238,7 @@ export const stepHub = {
       screen.queue = screen.queue.map(more);
       screen.later = screen.later.map(more);
     });
-    // Only the offer goes: what the fight left for the next one (`away`, `better`) and what its page counts by (`mixed`) stay.
+    // Only the offer goes: what the fight left for the next one (`away`, `better`) stays.
     const { owed: _owed, ...rest } = r ?? { cells: [] };
     return { ...rest, extra: [...(rest.extra ?? []), { from: "step", n: stepMoney(sim, step) - back }] };
   },

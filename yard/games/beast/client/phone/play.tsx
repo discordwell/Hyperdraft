@@ -55,7 +55,7 @@ import { OwnDoor } from "../own-door.tsx";
 import { floorOf, litBy } from "../skin/brush.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { goesOn, openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
+import { goesOn, openDoorBox, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, asksWhy, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
 import { Fear } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
@@ -87,7 +87,7 @@ import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
 import type { Tally } from "../pay.tsx";
 import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
-import { Leaving, Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
+import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
 import type { RoomNow } from "../one-hand.tsx";
 import type { Room } from "../aim.ts";
 import { landsAt, plateUnder, roomOf, thingAt } from "../aim.ts";
@@ -156,7 +156,6 @@ export type PhoneFightBits = {
   readonly come: Come;
   readonly heroModel: PlateModel;
   readonly landed: { readonly n: number; readonly line: string } | null;
-  readonly ahead: { readonly n: number; readonly line: string } | null;
   readonly choice: HandChoice | null;
   readonly done: ActionKey | null;
   readonly enemyOf: (uid: number) => string;
@@ -315,7 +314,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   };
   const holdsPicked = opensPage(openSheet, () => setSheet(null));
   // The corner holds the notes (a rest's heal, a dare forfeited) over the dares when both are drawn.
-  const noted = m.rest !== null || b.landed !== null || b.ahead !== null;
+  const noted = m.rest !== null || b.landed !== null;
   const notesR: Rect = noted && b.dare !== null ? { ...l.notes, h: 24 } : l.notes;
   const daresR: Rect = noted ? { ...l.dares, y: l.dares.y + 26, h: Math.max(24, l.dares.h - 26) } : l.dares;
   return (
@@ -355,7 +354,6 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         <div style={{ ...box(notesR), display: "flex", alignItems: "flex-start", justifyContent: "flex-end", flexWrap: "wrap", gap: 4, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <RestedNote heal={m.rest} style={{ fontSize: 13, padding: "0 8px" }} />
           <ForfeitNote landed={b.landed} style={{ fontSize: 13, padding: "0 8px" }} />
-          <AheadNote up={b.ahead} style={{ fontSize: 13, padding: "0 8px" }} />
         </div>
       )}
       <style>{platesRule(m)}</style>
@@ -455,7 +453,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       <Tabs bits={b} aim={aim} reading={reading} tap={tap} read={readHeld} sheet={(h) => setSheet(h.uid)} drag={dragFrom} />
       {b.choice !== null ? (
         <>
-          <ChoicePrompt choice={b.choice} spot={l.choice} giving={b.cage?.giving} oneRow />
+          <ChoicePrompt choice={b.choice} spot={l.choice} oneRow />
           {b.done !== null && (
             <ActionButton actionKey={b.done} moveOn="done" control="done-choosing" style={{ ...box(l.done), fontSize: 18 }}>
               DONE
@@ -464,7 +462,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </>
       ) : (
         b.dealt &&
-        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} waits={awaited(m, b.enc.case.id as string, b.things)} room={b.cage?.oneHand} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
+        b.shownTurn !== null && m.told?.gate !== "leaves" && <PhoneEnds ends={ends} waits={awaited(m, b.enc.case.id as string, b.things)} noHold={b.cage == null ? null : heldOffLine(b.cage.door)} free={holdsOne(gameAt(o)) ? 0 : freeNow(b.held.hand, playsLeft(gameAt(o), encounterOf(o)))} lit={nothingLeft(b.held.hand, b.m.shell.replayKind === "other", ends)} l={l} held={aim !== null} />
       )}
       <ForfeitFlies landed={m.told?.forfeits ?? []} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.45 }} />
       <ComesBack cards={givenBack(m)} from={{ x: l.cage.x + l.cage.w / 2, y: l.cage.y + l.cage.h * 0.55 }} pile={{ x: l.window.x, y: l.window.y + l.window.h, w: 40, h: 10 }} small={b.small} stage={l.stage} rate={levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]} u={0.5} />
@@ -763,7 +761,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
-  const corner = b.dare !== null || m.rest !== null || b.landed !== null || b.ahead !== null ? cornerOf(l, b.done !== null) : null;
+  const corner = b.dare !== null || m.rest !== null || b.landed !== null ? cornerOf(l, b.done !== null) : null;
   if (corner !== null) cols.push({ id: "corner", r: corner, words: { title: "Your dares", line: DARE_LINE }, key: free?.key ?? null, drop: null, page: thingPage("Your dares") });
   return (
     <>
@@ -1197,7 +1195,7 @@ function FightSheet(props: { readonly bits: PhoneFightBits; readonly card: HandC
  * finger finds it; the words of each mark are in its own hold.
  * Regression (2026-12-22): a phone drew END TURN alone at the open door, so SCP-3125's room could not be entered on one.
  */
-function PhoneEnds(props: { readonly ends: CageTurn["ends"]; /** Whom what the end costs waits for (quiet.ts). */ readonly waits: Awaited; readonly room: CageTurn["cage"]["oneHand"]; /** Why the door is not his to hold (cage.tsx `heldOffLine`). */ readonly noHold: string | null; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit: boolean; readonly l: PhoneFightLayout; /** A card is picked: a column's hover stays off these. */ readonly held: boolean }) {
+function PhoneEnds(props: { readonly ends: CageTurn["ends"]; /** Whom what the end costs waits for (quiet.ts). */ readonly waits: Awaited; /** Why the door is not his to hold (cage.tsx `heldOffLine`). */ readonly noHold: string | null; readonly free: number; /** No card of his hand can be played (cage.tsx `nothingLeft`). */ readonly lit: boolean; readonly l: PhoneFightLayout; /** A card is picked: a column's hover stays off these. */ readonly held: boolean }) {
   const press = props.ends.find((x) => x.payload === "press") ?? null;
   const over = props.ends.find((x) => x.payload === "hold") ?? props.ends.find((x) => x.payload === "enter") ?? null;
   const gate = useEndGate();
@@ -1209,15 +1207,15 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; /** Whom what the e
     const h = Math.floor((whole.h - 6) / 2);
     return (
       <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
-        <EndButton o={over} atDoor room={undefined} noHold={null} free={0} r={{ x: 0, y: 0, w: whole.w, h }} />
-        <EndButton o={press} atDoor room={undefined} noHold={null} free={0} r={{ x: 0, y: whole.h - h, w: whole.w, h }} />
+        <EndButton o={over} atDoor noHold={null} free={0} r={{ x: 0, y: 0, w: whole.w, h }} />
+        <EndButton o={press} atDoor noHold={null} free={0} r={{ x: 0, y: whole.h - h, w: whole.w, h }} />
       </div>
     );
   }
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} {...(props.held ? { "data-tip-clear": "" } : {})} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
-      {over !== null && <EndButton o={over} room={undefined} noHold={null} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
-      {press !== null && <EndButton o={press} waits={props.waits} room={props.room} noHold={props.noHold} free={props.free} lit={props.lit} r={over === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
+      {over !== null && <EndButton o={over} noHold={null} free={0} r={{ x: top.x - whole.x, y: top.y - whole.y, w: top.w, h: top.h }} />}
+      {press !== null && <EndButton o={press} waits={props.waits} noHold={props.noHold} free={props.free} lit={props.lit} r={over === null ? { x: 0, y: 0, w: whole.w, h: whole.h } : { x: bottom.x - whole.x, y: bottom.y - whole.y, w: bottom.w, h: bottom.h }} />}
     </div>
   );
 }
@@ -1229,17 +1227,16 @@ const END_FACE = {
   enter: { moveOn: "go-in", control: CONTROL.goIn, word: GO_IN_WORDS, glyph: "gate" },
 } as const;
 
-function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits?: Awaited; /** At the open door of SCP-3125's room: END TURN walks away. */ readonly atDoor?: true; readonly room: CageTurn["cage"]["oneHand"]; readonly noHold: string | null; readonly free: number; readonly lit?: boolean; readonly r: Rect }) {
+function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits?: Awaited; /** At the open door of SCP-3125's room: END TURN walks away. */ readonly atDoor?: true; readonly noHold: string | null; readonly free: number; readonly lit?: boolean; readonly r: Rect }) {
   const o = props.o;
   const face = END_FACE[o.payload];
   const waits = useAwaited(props.waits ?? null);
   const tip = useTip(o.payload === "enter" ? ENTER_TIP : { title: o.name, line: props.atDoor || waits ? "" : endLine(o, undefined, props.noHold) });
   const tall = props.r.h >= 80;
-  // In a room one hand long what he leaves has a line of its own, and the disc makes room for it.
   // END TURN under HOLD DOOR has its marks on a line of the button's whole width: up to four stand there, and beside the
   // disc the price ran out of the button (2026-12-22).
   const under = !tall && face.glyph === null && props.atDoor !== true;
-  const disc = Math.min(tall && props.room === undefined ? 44 : 32, props.r.h - (under ? 20 : 12));
+  const disc = Math.min(tall ? 44 : 32, props.r.h - (under ? 20 : 12));
   const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
   const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} narrow={!tall} />;
   const named = (
@@ -1252,7 +1249,6 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly waits
         </span>
         {!under && marks}
         {!under && sinks}
-        {tall && <Leaving room={props.room} inControl />}
       </span>
     </>
   );

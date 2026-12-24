@@ -212,19 +212,6 @@ describe("the plan on each of the three acts", () => {
     }
   });
 
-  // Regression (the unit run, G2, 2026-12-17): the sheet named its place from a list of its own and counted the pack's
-  // acts, so Act 2 read "SHEET 2 OF 1".
-  it("titles each act's sheet with its place and its sheet of the run's three, by the art key of its plan", () => {
-    for (const board of boards) {
-      const act = board.run.act;
-      const { svg, tag } = sheetIn(renderPage(board, 1024, 768));
-      const place = gameOf(board).content.acts.find((a) => a.act === act)!.name.toUpperCase();
-      expect(svg, `act ${act}`).toContain(`>${place}</text>`);
-      expect(svg, `act ${act}`).toContain(`>SHEET ${act} OF 3</text>`);
-      expect(attrOf(tag, "data-plan-sheet")).toBe(`map/act${act}`);
-    }
-  });
-
   // A4 r3 (2026-12-21, LN696): the page by the gate named SCP-3125 by its number; the Doorman is Act 3's boss now.
   it("draws Act 3's last stop as the front gate, with the Doorman's page pinned beside it", () => {
     const [, , three] = boards.map((b) => ({ b, map: layerAt(b).map!, markup: renderPage(b, 1024, 768) }));
@@ -294,7 +281,7 @@ describe("the plan on each of the three acts", () => {
     const sheet = sheetOf(map, 700, 800, g);
     const room = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
     const drawn = (still: Still): string => {
-      const svg = sheetSvg(sheet, 2, g, { ...bossPage(g, lastCaseOf(g, obsOf(board)), room), still });
+      const svg = sheetSvg(sheet, { ...bossPage(g, lastCaseOf(g, obsOf(board)), room), still });
       return svg.slice(svg.indexOf("data-boss-page"));
     };
     const url = "data:image/png;base64,AAAA";

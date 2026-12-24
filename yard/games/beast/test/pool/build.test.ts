@@ -13,7 +13,6 @@ import { barsPut, holdNowRefusal } from "../../mechanics/cage/ops/build.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, canHold, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
-import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageLine, doorForecast } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -237,8 +236,8 @@ describe("P-build: the words", () => {
       not_you: ["Whatever pushes least gets out, halfway to breaking. Put up 4 bars, plus its push. Quiet.", "Whatever pushes least gets out, 1 short of breaking. Put up 4 bars, plus its push. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
-        "Put up 6 bars. The two that push hardest fight: each loses the smaller push. Gain it as Block. Quiet.",
-        "Put up 6 bars. While two push, the hardest two fight: each loses the smaller push. Gain it as Block. Quiet.",
+        "Put up 6 bars. The two that push hardest fight: each loses the smaller push. Quiet.",
+        "Put up 9 bars. The two that push hardest fight: each loses the smaller push. Quiet.",
       ],
       deluxe_cage: [
         "This fight, cards put up half again as many bars. Put up 4 bars. Used up. Quiet.",
@@ -250,7 +249,7 @@ describe("P-build: the words", () => {
       ],
       scaffolding: [
         "This fight, bars a door does not need stay up. Put up 4 bars. Used up. Quiet.",
-        "This fight, bars a door does not need stay up, and each door puts up 4. Put up 4 bars now. Used up. Quiet.",
+        "This fight, bars a door does not need stay up. Put up 10 bars. Used up. Quiet.",
       ],
       double_up: ["Put up 3 bars. Double your bars. Quiet.", "Put up 6 bars. Double your bars. Quiet."],
     });
@@ -258,8 +257,7 @@ describe("P-build: the words", () => {
 
   it("Final Round's word says the door shuts now and the hold's price", () => {
     // A3 r2 (judge-true-text, minor): the hold's price a bar, as Brace Yourself and Spare Key print theirs.
-    const hold = (n: number): string => `Shut the door. Each bar short costs ${n} health. Draw 2 cards. Loud 1.`;
-    expect([textOf("final_round", 0), textOf("final_round", 1)]).toEqual([hold(CAGE_TUNING.doorPrice), hold(1)]);
+    expect([textOf("final_round", 0), textOf("final_round", 1)]).toEqual(["Shut the door. Each bar short costs 1 health. Loud 1.", "Shut the door. Every 2 bars short cost 1 health. Loud 1."]);
   });
 
   it("each event the family tells has a line", () => {

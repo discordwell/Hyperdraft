@@ -16,7 +16,6 @@ import { CAGE } from "../types.ts";
 import type { Family, PointCtx, Points } from "./ops/family.ts";
 import { giveCreeped } from "./ops/dread.ts";
 import { famOf } from "./ops/index.ts";
-import { giveJittery } from "./ops/marks.ts";
 import { PUTS_BARS } from "./now.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "./value.ts";
 
@@ -34,15 +33,13 @@ const heldOn = (r: RuleCtx["r"], on: PlainUse["on"]): typeof USES => USES.filter
 /** The loose thing with the most nerve, the first on the board on a tie. */
 const hardest = (all: readonly ThingView[]): readonly ThingView[] => all.reduce<readonly ThingView[]>((best, th) => (best[0] === undefined || th.nerve > best[0].nerve ? [th] : best), []);
 
-/** Whom a use reaches: the thing it is about, one loose thing, every one, or every one but the thing it is about. */
+/** Whom a use reaches: the thing it is about, one loose thing, or every one. */
 function reached(u: PlainUse, p: PointCtx, it: ThingView | undefined): readonly ThingView[] {
   switch (u.to) {
     case "it":
       return it === undefined ? [] : [it];
     case "one":
       return hardest(p.kit.loose());
-    case "others":
-      return p.kit.loose().filter((th) => th.uid !== it?.uid);
     default:
       return p.kit.loose();
   }
@@ -87,13 +84,14 @@ function give(k: TrophyKey, u: PlainUse, p: PointCtx, it?: ThingView): void {
     for (const th of to) kit.frighten(th.uid, u.fright);
   }
   if (u.loud !== undefined) {
-    tell(u.loud);
-    s.noise += u.loud;
-    kit.noise({ landed: u.loud, rough: u.loud });
+    // The Bullhorn says every Loud.
+    const loud = u.loud + (p.ctx.r.bullhorn ? p.ctx.t.bullhorn : 0);
+    tell(loud);
+    s.noise += loud;
+    kit.noise({ landed: loud, rough: loud });
   }
-  for (const th of u.creep === undefined && u.spook === undefined && u.jitter === undefined ? [] : reached(u, p, it)) {
+  for (const th of u.creep === undefined && u.spook === undefined ? [] : reached(u, p, it)) {
     if (u.creep !== undefined) giveCreeped(p, th.uid, u.creep, k);
-    if (u.jitter !== undefined) giveJittery(s, port, th.uid, u.jitter);
     if (u.spook !== undefined) {
       for (let i = 0; i < u.spook; i++) s.spooked.push(th.uid);
       tell(u.spook, th.uid);
@@ -127,9 +125,8 @@ const at: Points = {
     if (st !== undefined && st.turn.length > 0) st.turn = [];
     if (turn === 1) giveAll("fight", p);
     if (turn === 2) giveAll("second", p);
-    giveAll("turn", p);
-    // What a turn's start frightened out of its last nerve runs in at once, as it does after a card.
-    if (USES.some(([k, u]) => ctx.r[k] && (u.fright !== undefined || u.loud !== undefined) && (u.on === "turn" || (turn === 1 && u.on === "fight")))) kit.runIn();
+    // What a fight's start frightened out of its last nerve runs in at once, as it does after a card.
+    if (turn === 1 && heldOn(ctx.r, "fight").some(([, u]) => u.loud !== undefined)) kit.runIn();
   },
   aim: (p) => giveAll("aim", p, p.th),
   ran: (p) => giveAll("runIn", p, p.th),
@@ -167,16 +164,12 @@ export function plainSaid(k: keyof typeof PLAIN): string {
   switch (u.on) {
     case "fight":
       if (u.loud !== undefined) return `Each fight starts with Loud ${u.loud}.`;
-      if (u.fright !== undefined) return `As each fight starts, every loose thing takes ${u.fright} Fright.`;
       if (u.spook !== undefined) return "Each fight starts with one thing Spooked.";
       if (u.creep !== undefined) return `Each fight starts with ${u.creep} ${u.creep === 1 ? "Chill" : "Chills"} on every thing.`;
       if (u.hype !== undefined) return `Each fight starts with ${u.block} Block, ${u.bars} bars and ${u.hype} Hype.`;
-      if (u.jitter !== undefined) return `Each fight's first things take ${u.jitter} more Fright when aimed at.`;
       return `Each fight starts with ${u.block} Block${u.each === "loose" ? " for each loose thing" : ""}.`;
     case "second":
       return `As each fight's second turn starts, draw ${cards(u.draw!)}.`;
-    case "turn":
-      return `As each turn starts, every loose thing takes ${u.fright} Fright.`;
     case "runIn":
       if (u.calm !== undefined) return `The first thing to run in ${first} runs in calm.`;
       if (u.draw !== undefined) return `The first thing to run in ${first} draws you ${cards(u.draw)}.`;
@@ -184,8 +177,7 @@ export function plainSaid(k: keyof typeof PLAIN): string {
     case "caught":
       return `Each thing a door shuts in heals ${u.heal} health.`;
     case "aim":
-      if (u.draw !== undefined) return `The first card you aim ${first} draws you ${cards(u.draw)}.`;
-      return u.to === "others" ? `Each turn's first aimed card gives other loose things ${u.fright} Fright.` : `Each turn's first aimed card frightens ${u.fright} more.`;
+      return `Each turn's first aimed card frightens ${u.fright} more.`;
     case "quiet":
       return `Each turn's first Quiet card gives every loose thing ${u.fright} Fright.`;
     case "won":
@@ -215,12 +207,12 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   if (u.money !== undefined) return `${name}: ${n} prize money more.`;
   if (u.spook !== undefined) return `${name}: ${it} is Spooked.`;
   if (u.loud !== undefined) return `${name}: Loud ${n}.`;
-  if (u.fright !== undefined) return u.to === "it" ? `${name}: ${it} takes ${n} Fright more.` : `${name}: every ${u.to === "others" ? "other " : ""}loose thing takes ${n} Fright.`;
+  if (u.fright !== undefined) return u.to === "it" ? `${name}: ${it} takes ${n} Fright more.` : `${name}: every loose thing takes ${n} Fright.`;
   return null;
 }
 
 /** How often each comes in the fight the trophies' worths are sized on (value.ts `A_FIGHT`: three turns, two doors, 1.5 things loose, 2.5 run-ins). */
-const TIMES: Readonly<Record<PlainUse["on"], number>> = { fight: 1, second: 0.9, turn: 3, runIn: 2.5, door: 2, caught: 2.5, aim: 6, card: 1, noise: 1, quiet: 3, bars: 3, won: 1, unhurt: 0.5, found: 1.2 };
+const TIMES: Readonly<Record<PlainUse["on"], number>> = { fight: 1, second: 0.9, runIn: 2.5, door: 2, caught: 2.5, aim: 6, card: 1, noise: 1, quiet: 3, bars: 3, won: 1, unhurt: 0.5, found: 1.2 };
 const LOOSE = 1.5;
 /** A drawn card stands for the starter's Surprise!. */
 const DRAWN = 5;
@@ -235,10 +227,10 @@ export function plainWorth(game: Game, k: TrophyKey): number {
   const u = useOf(k);
   if (u === undefined) return 0;
   const times = u.once === "fight" ? 1 : u.once === "turn" ? Math.min(3, TIMES[u.on]) : TIMES[u.on];
-  const reach = u.to === "it" || u.to === "one" ? 1 : u.to === "others" ? 0.7 : LOOSE;
+  const reach = u.to === "it" || u.to === "one" ? 1 : LOOSE;
   const each =
     (u.block ?? 0) * (u.each === "loose" ? LOOSE + 0.5 : 1) * BLOCK + (u.bars ?? 0) * BAR + (u.hype ?? 0) * HYPE * FOE_HP + (u.draw ?? 0) * DRAWN * FOE_HP + (u.heal ?? 0) + (u.calm === undefined ? 0 : PANIC * BAR) + (u.money ?? 0) * moneyWorth(game) +
-    ((u.fright ?? 0) + (u.loud ?? 0) + (u.creep ?? 0) * 1.5 + (u.jitter ?? 0) * 3 + (u.spook ?? 0) * 2) * reach * FOE_HP;
+    ((u.fright ?? 0) + (u.loud ?? 0) + (u.creep ?? 0) * 1.5 + (u.spook ?? 0) * 2) * reach * FOE_HP;
   return each * times;
 }
 

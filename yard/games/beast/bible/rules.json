@@ -301,13 +301,11 @@
     {
       "id": "dare.won",
       "by": "dare",
-      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on a calm cage. Some also put 14 bars up as your next fight starts.",
+      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on a calm cage.",
       "kind": "exact",
       "examples": [
         "dare-met",
-        "dare-tight",
-        "dare-ahead",
-        "dare-ahead-up"
+        "dare-tight"
       ]
     },
     {
@@ -346,7 +344,7 @@
     {
       "id": "dare.cage",
       "by": "dare",
-      "text": "A dare never touches the cage. It costs you health, or pays you prize money, and some also leave bars for your next fight.",
+      "text": "A dare never touches the cage. It costs you health, or pays you prize money.",
       "kind": "behaviour",
       "examples": [
         "forfeit-bars"
@@ -577,9 +575,7 @@
         "dare-owed-lands",
         "dare-last-fight",
         "dare-tight",
-        "dare-loose",
-        "dare-ahead",
-        "dare-ahead-up"
+        "dare-loose"
       ]
     },
     {
