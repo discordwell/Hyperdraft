@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, laneOf, left, load, lose, mines, onward, rails, rel, restand, rounds, run, scraps, settled, shipIn, shutBy, trail, work, worksOn } from './ships.mjs'
+import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, laneOf, left, load, lose, mines, onward, rails, rel, restand, rounds, run, scraps, settled, shipIn, shutBy, sidesOf, trail, work, worksOn } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
 import { rule } from './ends/index.mjs'
@@ -249,11 +249,11 @@ const away = (s, f) => { const hers = B.cells(her(s)); let d = 99; for (const [x
 const between = (s) => { const [ax, ay] = [s.him.x - s.x, s.him.y - s.y]; if (Math.max(Math.abs(ax), Math.abs(ay)) > 12) return 99; const his = B.cells(her(s.him)); let d = 99; for (const [x, y] of B.cells(her(s))) for (const [a, b] of his) d = Math.min(d, Math.abs(a - x) + Math.abs(b - y)); return d }
 /** The flights that can be called out of the deck, and then those among the spent: the heaviest first, and never by the order they lie in, for nobody knows that. (23 December: a captain counted on Fighters and Bombers came.) */
 const flights = (s) => [s.deck, s.pile].flatMap((l) => l.filter((id) => CARDS[id].fly).sort((a, b) => CARDS[b].cost - CARDS[a].cost || (a < b ? -1 : 1)))
-/** Where an order card can go: a foe by its id, 'me', the way she should swing, `w-1` or `w1`, or the side of her out of which things fly, `off` and that side against her face: 0 ahead, 1 starboard, 2 astern, 3 port. Orders are not counted here. */
+/** Where an order card can go: a foe by its id, 'me', the way she should swing, `w-1` or `w1`, or the side of her out of which things fly, `off` and that side against her face: 0 ahead, 1 starboard, 2 astern, 3 port, and `off` alone for every side. Orders are not counted here. */
 export function marksOf(s, id) {
   const K = CARDS[id], now = plain(id)
   if (K.order === 'foe') return [...(s.him && !s.him.grip && between(s) <= K.within && hangs(s) ? ['him'] : []), ...s.foes.filter((f) => FOES[f.kind].go && f.held < K.turns && !f.hook && away(s, f) <= K.within).map(fid), ...(s.him?.ships ?? []).filter((q) => (q.held ?? 0) < K.turns && !q.hook && !inRubble(s, q.x, q.y) && away(s, q) <= K.within).map((q) => `s${q.id}`)]
-  if (K.order === 'lanes') return s.hand.length > 1 ? [2, 0, 3, 1].filter((way) => laneOf(s, way)).map((way) => `off${way}`) : []
+  if (K.order === 'lanes') { const ways = s.hand.length > 1 ? sidesOf({ way: null }).filter((way) => laneOf(s, way)) : []; return K.every ? (ways.length ? ['off'] : []) : ways.map((way) => `off${way}`) }
   if (K.order === 'wheel') return s.helm ? [] : ['w-1', 'w1'].filter((w) => swings(s, Number(w.slice(1))))
   if (now === 'scramble') return flights(s).length ? ['me'] : []
   if (now === 'aboard') return s.ships.some((p) => CARDS[p.card].fly && !CARDS[p.card].stays) ? ['me'] : []
@@ -295,7 +295,7 @@ export function lay(s, i, b, at, far = 1) {
   else if (now === 'again') { s.again = 1; for (const p of s.ships) if (p.twice) { p.twice = 0; s.orders += RULES.twice } } // now all of them do, and none rests: the single orders come back
   else if (now === 'rerun') s.rerun = 1
   else if (now === 'seam') s.seam = K.open
-  else if (now === 'jettison') { s.thrown = { way: Number(at.slice(3)), n: s.hand.length }; (K.back ? s.pile : s.gone).push(...s.hand.filter((q) => !q.part).map((q) => q.id)); s.hand = [] }
+  else if (now === 'jettison') { s.thrown = { way: K.every ? null : Number(at.slice(3)), n: s.hand.length }; s.pile.push(...s.hand.filter((q) => !q.part).map((q) => q.id)); s.hand = [] }
   else if (now === 'seal') s.seal = K.opens ? 2 : 1 // 2: her bays open all the same
   else if (now === 'roll') rolls(s, K)
   else if (now === 'hold') s.aim = K.stays ? 2 : 1 // 2: what fires next turn stays loaded

@@ -406,7 +406,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
       else if (a.do === 'roll' && p) { if (a.id !== 'me') ship.rolls(p) /* she has begun with the press that ordered it: table.js */; while (p.rolls && live()) await wait(0.05) }
       else if (a.do === 'scrap' && p) { // she throws her hand overboard: one piece close behind the other, and each number stands where its own piece lands
         const [from, to] = [flat(a.from), flat(a.at)], hit = a.does.find((d) => d.t === 'hit'), q = on.get(hit?.to ?? a.does[0]?.id), way = [Math.cos(face(a.face)), Math.sin(face(a.face))], ice = !hit && ridges.next([to[0] - way[0] * S, to[1] - way[1] * S], way), end = hit && ship.has(q?.kind) ? goesIn(hit) : q ? [q.at0.x, q.at0.z] : to
-        const span = scrap.throws(from, end, { n: a.i, spaces: Math.hypot(end[0] - from[0], end[1] - from[1]) / S, met: !!q || !!ice || a.stopped }); sound('scrap', p); does(span); if (ice) void wait(span).then(() => live() && ridges.bored(ice, way)); await wait(list[i + 1]?.do === 'scrap' ? scrap.NEXT : a.stopped ? span : span + 0.3)
+        const span = scrap.throws(from, end, { n: a.i + a.face, spaces: Math.hypot(end[0] - from[0], end[1] - from[1]) / S, met: !!q || !!ice || a.stopped }); sound('scrap', p); does(span); if (ice) void wait(span).then(() => live() && ridges.bored(ice, way)); await wait(list[i + 1]?.do === 'scrap' ? list[i + 1].i === a.i ? 0.05 : scrap.NEXT : a.stopped ? span : span + 0.3)
       }
       else if (a.do === 'order') { say('order', a); if (a.is !== 'given') await wait(B.open ? 0.03 : 0.18) }
       await goes

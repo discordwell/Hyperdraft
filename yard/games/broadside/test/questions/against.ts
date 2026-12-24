@@ -306,11 +306,18 @@ export const PROOFS: Proofs = {
     },
   },
   "jettison-back": {
-    says: "no", shows: "Jettison and Jettison+ with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
+    says: "yes", shows: "Jettison with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
     run() {
-      const lays = (id: string) => { const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = []; return press(s, "his:", "card:j:off2"); }, next = (s: State) => turn(s).hand.map((c) => c.id).sort();
-      const plain = lays("jettison"), better = lays("jettison2"); expect([plain.hand, plain.pile, plain.gone]).toEqual([[], ["jettison"], ["torpedo"]]); expect(next(plain)).toEqual(["jettison"]);
-      expect([[...better.pile].sort(), better.gone]).toEqual([["jettison2", "torpedo"], []]); expect(next(better)).toEqual(["jettison2", "torpedo"]);
+      const s = duel([0, -7, 0]); s.hand = [{ uid: "j", id: "jettison" }, { uid: "t", id: "torpedo" }, { uid: "p", id: "mine", part: 1 }] as State["hand"]; s.deck = []; s.pile = [];
+      const thrown = press(s, "his:", "card:j:off2"); expect(thrown.hand).toEqual([]); expect([...thrown.pile].sort()).toEqual(["jettison", "torpedo"]); expect(turn(thrown).hand.map((c) => c.id).sort()).toEqual(["jettison", "torpedo"]);
+    },
+  },
+  "jettison-ships": {
+    says: "yes", shows: "Jettison with a Corvette out and a loaded gun: the Corvette sent after it and before it, and the turn after Fire",
+    run() {
+      const s = duel([0, -7, 0]); s.waits = 0; s.hand = [{ uid: "j", id: "jettison" }, { uid: "t", id: "torpedo" }] as State["hand"]; s.bays[0] = gun(); const id = out(s, s, "corvette", at(s, 0, 3)), sends = (q: State): string | undefined => rules.legal(q).find((k) => k.key.startsWith(`send:${id}:`))?.key;
+      const thrown = press(s, "card:j:off2"); expect(rules.legal(thrown).filter((k) => !/^(end|send)/.test(k.key))).toEqual([]); expect(sends(thrown)).toBeTruthy(); expect(can(press(s, sends(s)!), "card:j:off2")).toBe(true);
+      expect(can(s, "fire")).toBe(true); expect(can(press(s, "fire"), "card:j:off2")).toBe(false);
     },
   },
   "seam-one-turn-off": {
