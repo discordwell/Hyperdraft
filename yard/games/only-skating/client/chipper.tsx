@@ -25,6 +25,7 @@ import { CONTROL, DRAWN_SHARE, DROP, FEET_DROP, ZONE } from "./shape.tsx";
 import type { PartPop } from "./pops.tsx";
 import { KIND_INK } from "./skin.tsx";
 import { faceOf, type HandCard } from "./table.tsx";
+import { TakesRing, type Takes } from "./takes.tsx";
 
 const PART = "wood_chipper";
 /** The pictures (client/skin/render/parts.ts): each `wide` times the machine's own width, for the heap under its neck, and `high` of its own; `mouth`: where the machine's neck ends, as shares of its place. */
@@ -39,6 +40,9 @@ const MOUTH = { x: 0.54, lip: 0.07, card: 0.44 } as const;
 const LID = 0.45;
 /** The size a card is drawn at before it is made as small as the mouth. */
 const MEAL = { w: 150, h: 210 } as const;
+
+/** On the machine while a card is up that it won't have: a press there is no press on the stage behind it. */
+export const REFUSES = "data-refuses";
 
 /** The act that feeds it this card now, or null: the card is not one it takes, or it has had its card. */
 export function feedOf(legal: readonly Legal<Shape>[], uid: number): ActionKey | null {
@@ -95,16 +99,18 @@ function Eaten(props: { readonly face: CardFace; readonly w: number; readonly h:
 const restLine = (fed: boolean): string => (fed ? "It has had its card. It's hungry again next fight." : partWords(PART, lineTuning(game)));
 
 /**
- * The machine. `takes`: the act that feeds it the card held now, by a drag or picked up, or null; `picked`: the name of a
+ * The machine. `takes`: the act that feeds it the card held now, by a drag or picked up, or null; `mark`: how it is marked for that; `picked`: the name of a
  * card picked up, whose next click may be on it; `over`: a card is held over it; `meal`: the face of the card held.
  */
-export function Chipper(props: { readonly view: ChipperView; readonly layout: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly pops: readonly PartPop[]; readonly takes: ActionKey | null; readonly picked: string | null; readonly over: boolean; readonly meal: CardFace | null; readonly touch?: boolean }): ReactNode {
+export function Chipper(props: { readonly view: ChipperView; readonly layout: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly pops: readonly PartPop[]; readonly takes: ActionKey | null; readonly mark: Takes | null; readonly picked: string | null; readonly over: boolean; readonly meal: CardFace | null; readonly touch?: boolean }): ReactNode {
   const { view, takes, picked, over, touch = false } = props;
   const r = placeOf(props.layout);
   // What a card can be let go on: the machine, its open lid, and the air over its mouth.
   const reach = { ...r, y: Math.round(r.y - r.h * LID), h: Math.round(r.h * (1 + LID)) };
   const chew = props.pops.filter((p) => p.relic === PART).at(-1);
   const lit = takes !== null;
+  // A card is up that it won't have: it stands over the stage, which waits for that card.
+  const refuses = !lit && picked !== null && !view.fed;
   // The last card it could have had: it is in no pile by the time it is chewed.
   const meal = useRef<CardFace | null>(null);
   if (lit && props.meal !== null) meal.current = props.meal;
@@ -126,6 +132,7 @@ export function Chipper(props: { readonly view: ChipperView; readonly layout: Pi
         <style>{FRAMES}</style>
         {/* Where a card flies to, and what comes out flies from: its mouth. */}
         <div data-zone={ZONE.chipper} style={{ position: "absolute", left: r.w * (MOUTH.x - MOUTH.card / 2), top: r.h * MOUTH.lip - r.w * MOUTH.card, width: r.w * MOUTH.card, height: r.w * MOUTH.card }} />
+        {props.mark !== null && <TakesRing place={DROP.chipper} at={{ x: r.w * 0.5, y: r.h * 0.96 }} wide={r.w * 1.1} takes={props.mark} phone={touch} />}
         {!drawn && (
           <>
             {/* What it stands on is dark under it. */}
@@ -147,11 +154,11 @@ export function Chipper(props: { readonly view: ChipperView; readonly layout: Pi
       </div>
       {!view.fed && <div data-drop={DROP.chipper} aria-hidden="true" style={{ ...at(reach), pointerEvents: "none" }} />}
       {lit && picked !== null ? (
-        <ActionButton actionKey={takes} tip={tip} control={CONTROL.feed} style={{ ...at(reach), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", borderRadius: 10, cursor: "pointer", zIndex: "calc(var(--z-live) + 1)", outline: "3px solid var(--hot)", outlineOffset: 2 }}>
+        <ActionButton actionKey={takes} tip={tip} control={CONTROL.feed} style={{ ...at(reach), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", borderRadius: 10, cursor: "pointer", zIndex: "calc(var(--z-live) + 1)", outline: `3px ${over ? "solid" : "dashed"} var(--hot)`, outlineOffset: 2 }}>
           {null}
         </ActionButton>
       ) : (
-        <span {...tip} role="img" aria-label={`${PARTS[PART].name}. ${restLine(view.fed)}`} style={{ ...at(r), cursor: "help" }} />
+        <span {...tip} {...(refuses ? { [REFUSES]: "" } : {})} role="img" aria-label={`${PARTS[PART].name}. ${restLine(view.fed)}`} style={{ ...at(refuses ? reach : r), cursor: "help", ...(refuses ? { zIndex: "calc(var(--z-live) + 1)" } : {}) }} />
       )}
     </>
   );

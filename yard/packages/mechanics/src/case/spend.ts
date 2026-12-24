@@ -1,12 +1,13 @@
 // End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { callWave, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
-import { holdable, holdsNow, planPlacement, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
+import type { CardSymbol, CardUid, EncSim, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
+import { callWave, canPractise, choosable, defeatEnemy, effectiveSymbols, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import { holdable, holdsNow, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
+import type { RoomRule } from "./rooms/rule.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
 /**
@@ -49,7 +50,7 @@ export function hunchRule(es: EncSim): Tuning["hunch"] {
 
 /**
  * Rule 29 as in force for a turn that spent `spent` cards: the wilds the Floor
- * gives, or 0 when it does not apply by count (it still needs nothing placed).
+ * gives, or 0 when it does not apply by count (it still needs none of them to fit).
  * No Floor in the tuning, no Floor. floorRule statics (V30): the smallest
  * minSpent, and the largest wilds on a turn that spent the tuning's minimum.
  * A spend limit under the minimum lowers it to the limit, so one spend at a
@@ -110,7 +111,7 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dea
  *
  * Returns the symbols that were spent, as they counted.
  */
-export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}): readonly CardSymbol[] {
+export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, sent: SentTo = {}, put: readonly CardUid[] = spend): readonly CardSymbol[] {
   const { enc, log } = es;
   const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, dead: h.dead === true }));
   const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, dead: false }));
@@ -118,11 +119,12 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   // Rosa's Tab spends a card with dead symbols as 1 wild (V34c).
   const deadWild = hasStatic(es, "deadSpendWild");
   const both: SpentCard[] = enc.turnState.bothPlayed
-    .filter((uid) => deadWild || !enc.turnState.bothDead.includes(uid))
-    .map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), dead: enc.turnState.bothDead.includes(uid) }));
+    .map((uid, place) => ({ uid, paired: enc.turnState.bothPaired.includes(place), dead: enc.turnState.bothDead.includes(place) }))
+    .filter((c) => deadWild || !c.dead);
   const spent = [...fromHand, ...fromWindow];
   const cards = [...spent, ...both].map((c) => c.uid);
-  if (spend.length > 0) enc.closer = spend.at(-1)!;
+  // The last one put in closes it; one that can get no better (a coffee, a card with its plus) leaves that to the one before.
+  if (put.length > 0) enc.closer = put.findLast((uid) => canPractise(es.game, es.run, uid)) ?? put.at(-1)!;
 
   // Step 2. A trigger may count what is being spent, so it is noted first.
   noteSpent(es, cards);
@@ -135,13 +137,14 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   // V34c (Rosa's Tab, 2026-12-04): from step 1 a spent card with dead symbols shows 1 wild, so Hunch reads no kind from it.
   const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (deadWild && c.dead ? ["wild"] : effectiveSymbols(es, c.uid)));
   // F2: each spent card's `cardSpent` triggers read the symbols it was spent with.
-  const shows = new Map([...spent, ...both].map((c, i) => [c.uid, perCard[i]!]));
+  const shows = new Map([...spent, ...both].map((c, i) => [c, perCard[i]!]));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) putAway(es, c.uid);
 
-  // Step 3.
-  const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
+  // Step 3. What was spent in the middle of the turn over the limit counts here and for the Floor as if it were spent now.
+  const early = enc.turnState.early ?? [];
+  const hunch = hunchWilds([...perCard, ...early], hunchRule(es), staticTotal(es, "hunchBonus"));
   if (hunch > 0) haveHunch(es, hunch);
   const pooled = enc.turnState.pooledWilds ?? 0;
   enc.turnState.pooledWilds = null;
@@ -150,16 +153,17 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const shown = all.filter((s): s is Sym => s !== "wild");
   const pool: Pool = { symbols: shown, wilds: all.length - shown.length + hunch + pooled };
   const some = enc.outcome === null && shown.length + pool.wilds > 0;
-  const goes: Pool & { readonly over?: Pool } = some ? (ruleOf(es)?.tries?.(es, ruleState(es), pool) ?? pool) : pool;
-  if (goes.over !== undefined) putOnOptional(es, spareTake(es.enc.progress, goes.over));
-  const showsOf = (uid: CardUid): readonly CardSymbol[] => shows.get(uid) ?? [];
-  if (some && goes.symbols.length + goes.wilds > 0) placePool(es, goes, optionalFirst, all.length, wishesOf(es, sent, showsOf, hunchWish(es, sent, showsOf, hunch)));
+  const goes: ReturnType<typeof triedOn> = some ? triedOn(es, pool) : pool;
+  const showsOf = (uid: CardUid): readonly CardSymbol[] => shows.get(spent.find((c) => c.uid === uid)!) ?? [];
+  const went = some && goes.symbols.length + goes.wilds > 0 ? placePool(es, goes, optionalFirst, all.length, wishesOf(es, sent, showsOf, hunchWish(es, sent, showsOf, hunch))) : NONE;
 
-  // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule
-  // 28), and not what the optional step took of symbols the case had no use for.
-  const floor = floorWilds(es, cards.length);
-  const none = !enc.turnState.placed;
-  if (enc.outcome === null && floor > 0 && (none || floorOnFit(es, cards.length)) && payFloorEnergy(es)) {
+  // Step 5. "None fits" is said of the cards, those spent earlier in the turn too: nothing they showed went onto the case,
+  // was held for it (rule 28) or was tried on a room's door. What a Fill placed, this turn or as it ends (`pooled`), is not
+  // theirs, and neither is what the optional step took of symbols the case had no use for.
+  const spentInAll = cards.length + early.length;
+  const floor = floorWilds(es, spentInAll);
+  const none = goes.tried !== true && enc.turnState.earlyFit !== true && went.symbols === 0 && (went.wilds === 0 || pool.wilds === pooled);
+  if (enc.outcome === null && floor > 0 && (none || floorOnFit(es, spentInAll)) && payFloorEnergy(es)) {
     log.emit({ e: "floor", wilds: floor });
     // Made by the cards spent, so where they were all put, it goes too.
     const [to, ...others] = new Set(spent.map((c) => sent[c.uid]));
@@ -172,11 +176,19 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
     if (enc.outcome !== null) break;
     const text = faceOf(es.game, es.run, c.uid)?.spent ?? [];
     runAtOnce(es, text, { source: { src: "card", card: c.uid, attack: false }, target: null, subject: { subj: "card", uid: c.uid }, paired: c.paired });
-    fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired, shows: shows.get(c.uid) ?? [] });
-    fireFirsts(es, shows.get(c.uid) ?? []);
+    fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired, shows: shows.get(c)! });
+    fireFirsts(es, shows.get(c)!);
   }
   if (block) log.close();
   return all;
+}
+
+/** What of a spend goes on the case, by the room's rule: a door the symbols are tried on, a lot that takes no more than it asks. */
+function triedOn(es: EncSim, pool: Pool): ReturnType<NonNullable<RoomRule["tries"]>> {
+  const goes: ReturnType<NonNullable<RoomRule["tries"]>> = ruleOf(es)?.tries?.(es, ruleState(es), pool) ?? pool;
+  if (goes.tried === true) es.enc.turnState.placed = true;
+  if (goes.over !== undefined) putOnOptional(es, spareTake(es.enc.progress, goes.over));
+  return goes;
 }
 
 /** What the cards put on a step by hand ask for it: as many as each has symbols the step takes, and `made`, what they make together. */
@@ -207,20 +219,62 @@ function fireFirsts(es: EncSim, shows: readonly CardSymbol[]): void {
   for (const waited of firstSeen(es, shows)) fireAtOnce(es, { on: "symbolSpent" }, waited);
 }
 
+/** The symbols a card of the hand goes on the case with: 1 wild for one with dead symbols, where those may be spent (V34c). */
+const spentShows = (es: EncSim, held: HandCard): readonly CardSymbol[] => (held.dead === true && hasStatic(es, "deadSpendWild") ? ["wild"] : effectiveSymbols(es, held.uid));
+
+/** The word of a card that has you spend one now, over the limit (core `Mechanic.handChoice`; ops/spendBeside.ts). */
+export const SPEND_NOW = "spend";
+
+/** The open steps a card of the hand can go on, the optional one too: those that take a symbol it shows. */
+export function stepsFor(es: EncSim, uid: CardUid): readonly StepKey[] {
+  const held = es.enc.piles.hand.find((h) => h.uid === uid);
+  if (held === undefined) return [];
+  const shows = spentShows(es, held);
+  const takes = (accepts: readonly Sym[]): boolean => shows.some((s) => s === "wild" || accepts.includes(s));
+  const { optional } = es.enc.progress;
+  return [
+    ...openSteps(es.enc.progress).filter((s) => takes(symbolGoalOf(s.def)?.accepts ?? [])).map((s) => s.key),
+    ...(optional !== null && !optional.filled && takes(optional.def.goal.accepts) ? [optional.def.key] : []),
+  ];
+}
+
+/** The test players' answer to SPEND_NOW: of the cards asked for, the one with most the steps still want, unless there is energy enough to play it and all the rest. */
+export function pickToSpend(es: EncSim): CardUid | null {
+  const asked = choosable(es.enc);
+  const fits = (uid: CardUid): number => {
+    const open = openSteps(es.enc.progress).flatMap((s) => { const g = symbolGoalOf(s.def); return g === null ? [] : [{ accepts: g.accepts, room: g.count - s.placed }]; });
+    return spentShows(es, es.enc.piles.hand.find((h) => h.uid === uid)!).filter((x) => open.some((o) => o.room > 0 && (x === "wild" || o.accepts.includes(x)))).length;
+  };
+  const best = [...asked].sort((a, b) => fits(b) - fits(a) || a - b)[0];
+  return best !== undefined && fits(best) > 0 && es.enc.piles.hand.length > es.enc.player.energy ? best : null;
+}
+
 /**
- * Pitches one card of the hand now, in the middle of a turn, as a room's rule has it: its symbols go on the case like a
- * spend's and its Spent: text happens. It is no spend of the turn's end, so it counts for neither Hunch nor the Floor.
+ * Pitches one card of the hand now, in the middle of a turn: its symbols go on the case like a spend's and its Spent:
+ * text happens. As a room's rule has it, it is no spend of the turn's end, so it counts for neither Hunch nor the Floor.
+ * `own`: you spend it, over the limit, `on` a step or where the rule puts it (null), and it counts for all a spend does.
  */
-export function pitchNow(es: EncSim, uid: CardUid): void {
+export function pitchNow(es: EncSim, uid: CardUid, own?: { readonly on: StepKey | null }): void {
   const held = es.enc.piles.hand.find((h) => h.uid === uid);
   if (held === undefined || es.enc.outcome !== null) return;
-  const shows: readonly CardSymbol[] = held.dead === true && hasStatic(es, "deadSpendWild") ? ["wild"] : effectiveSymbols(es, uid);
+  const shows = spentShows(es, held);
   es.log.open("spend", "spend");
   es.log.emit({ e: "spent", cards: [uid], symbols: inSymbolOrder([...shows]) });
   putAway(es, uid);
-  es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), uid];
   const symbols = shows.filter((s): s is Sym => s !== "wild");
-  if (shows.length > 0) placePool(es, { symbols, wilds: shows.length - symbols.length }, false, shows.length);
+  const pool: Pool = { symbols, wilds: shows.length - symbols.length };
+  if (own === undefined) {
+    es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), uid];
+    if (shows.length > 0) placePool(es, pool, false, shows.length);
+  } else {
+    noteSpent(es, [uid]);
+    es.enc.turnState.early = [...(es.enc.turnState.early ?? []), shows];
+    if (canPractise(es.game, es.run, uid)) es.enc.closer = uid;
+    const goes: ReturnType<typeof triedOn> = shows.length > 0 ? triedOn(es, pool) : pool;
+    const wishes = own.on === null ? [] : wishesOf(es, { [uid]: own.on }, () => shows, null);
+    const went = goes.symbols.length + goes.wilds > 0 ? placePool(es, goes, own.on !== null && own.on === es.enc.progress.optional?.def.key, shows.length, wishes) : NONE;
+    if (goes.tried === true || went.symbols + went.wilds > 0) es.enc.turnState.earlyFit = true;
+  }
   if (es.enc.outcome === null) {
     runAtOnce(es, faceOf(es.game, es.run, uid)?.spent ?? [], { source: { src: "card", card: uid, attack: false }, target: null, subject: { subj: "card", uid }, paired: held.paired });
     fireAtOnce(es, { on: "cardSpent", card: uid, paired: held.paired, shows });
@@ -244,8 +298,27 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" | "open
     ts.pooledWilds += n;
     return;
   }
-  const takes = ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
-  if (takes > 0) placePool(es, { symbols: [], wilds: takes }, false);
+  const takes = roomLets(es, n);
+  if (takes <= 0) return;
+  ruleOf(es)?.hasFilled?.(es, ruleState(es), takes);
+  placePool(es, { symbols: [], wilds: takes }, false);
+}
+
+/** How many of so many wilds the room lets on to the case (one knock a turn, Knock Three Times). */
+const roomLets = (es: EncSim, n: number): number => ruleOf(es)?.fills?.(es, ruleState(es), n) ?? n;
+
+/** How many of `n` wilds filled now go anywhere: on a step, held for a later one or on the optional step. The rest the room stops, or nothing here can take (rule 28). */
+export function fillsNow(es: EncSim, n: number): number {
+  const wilds = roomLets(es, n);
+  if (wilds <= 0) return 0;
+  const { progress } = es.enc;
+  const done = defeatDoneKeys(es);
+  const hold = holdsNow(progress, done);
+  const { steps } = planPlacementDetail(progress, { symbols: [], wilds }, false, done, hold);
+  const onSteps = steps.reduce((sum, s) => sum + takeSize(s.take), 0);
+  const { symbols, wilds: waiting } = progress.held;
+  const held = hold ? takeSize(holdable(progress, { symbols, wilds: waiting + wilds - onSteps }, done)) - symbols.length - waiting : 0;
+  return onSteps + held + takeSize(spareTake(progress, { symbols: [], wilds: wilds - onSteps - held }));
 }
 
 /** How many symbols the steps open now still ask. */
@@ -285,6 +358,11 @@ export function placeHeld(es: EncSim): void {
   turnState.placed = counted;
 }
 
+/** How many of a pool's symbols and wilds went onto the case: on its steps, held for the later ones, or on the optional step first where the case could use them (rule 29). */
+type Went = { readonly symbols: number; readonly wilds: number };
+const NONE: Went = { symbols: 0, wilds: 0 };
+const plus = (a: Went, t: Take): Went => ({ symbols: a.symbols + t.symbols.length, wilds: a.wilds + t.wilds });
+
 /**
  * Places a pool (rules 27, 33, 42, 183): plan, then put the plan's placements
  * on the open beat's steps left to right until one fills a step; its on-fill
@@ -295,18 +373,18 @@ export function placeHeld(es: EncSim): void {
  * need, and the optional step takes what it can of the rest, unless it went
  * first (rule 42); what is left then is lost (rule 28): `held` and
  * `symbolsLost`. `spent` is how many of the pool are symbols of cards spent, whose loss the `symbolLost` hook tells of.
- * `wishes`: what was put on a step by hand. Returns how many symbols went onto the case's steps.
+ * `wishes`: what was put on a step by hand. Returns what went onto the case.
  */
-function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wishes: readonly Wish[] = []): number {
+function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wishes: readonly Wish[] = []): Went {
   let rest: Pool = pool;
   let asked = wishes;
-  let placed = 0;
+  let went = NONE;
   let optionalTurn = optionalFirst;
   settle(es);
   // Put on the optional step instead of the case, a symbol the case could use counts as placed (rule 29).
   if (optionalFirst && es.enc.outcome === null) {
-    const plain = planPlacement(es.enc.progress, pool, false, defeatDoneKeys(es));
-    if (plain.steps.length + plain.held > 0) es.enc.turnState.placed = true;
+    const plain = planPlacementDetail(es.enc.progress, pool, false, defeatDoneKeys(es));
+    went = [...plain.steps.map((s) => s.take), plain.held].reduce(plus, went);
   }
   // Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat
   // has only its Defeat left)", read once as the placement starts, so a spend that fills a symbol step holds nothing.
@@ -338,7 +416,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
         break;
       }
       s.placed = pays === undefined ? s.placed + worth : Math.min(stepSize(s.def) ?? 0, s.placed + worth);
-      placed += n;
+      went = plus(went, take);
       rest = without(rest, take);
       asked = asked.map((w) => (w.key === s.key ? { ...w, n: Math.max(0, w.n - n) } : w)).filter((w) => w.n > 0);
       es.log.emit({ e: "placed", step: s.key, optional: false, n: s.placed - had, after: s.placed });
@@ -356,7 +434,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
     }
     if (!again) break;
   }
-  if (placed > 0) es.enc.turnState.placed = true;
+  if (went.symbols + went.wilds > 0) es.enc.turnState.placed = true;
   // Fork 4's draft A substitution (tuning.substitution): every n symbols the case could not use become 1 wild
   // for an open symbol step. It shows as a Floor, the rule it replaces.
   const n = es.game.content.tuning.substitution ?? 0;
@@ -364,9 +442,10 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
   const subs = n > 0 && es.enc.outcome === null && symbolStepOpen ? Math.floor(rest.symbols.length / n) : 0;
   if (subs > 0) {
     es.log.emit({ e: "floor", wilds: subs });
-    return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false, spent);
+    const more = placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false, spent);
+    return { symbols: went.symbols + more.symbols, wilds: went.wilds + more.wilds };
   }
-  if (es.enc.outcome !== null) return placed;
+  if (es.enc.outcome !== null) return went;
   // Rule 28: on a placement that holds, the held symbols and the rest together, as many as the later steps still need,
   // are held; the rest is lost. On any other the held stay as they were and the whole rest is lost (ruling 16).
   const progress = es.enc.progress;
@@ -379,7 +458,10 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
     progress.held = { symbols: [...keep.symbols], wilds: keep.wilds };
     es.log.emit({ e: "held", added, symbols: [...keep.symbols], wilds: keep.wilds });
   }
-  if (added > 0) es.enc.turnState.placed = true;
+  if (added > 0) {
+    es.enc.turnState.placed = true;
+    went = { symbols: went.symbols + keep.symbols.length - before.symbols.length, wilds: went.wilds + keep.wilds - before.wilds };
+  }
   const waste = without(all, keep);
   const spare = spareTake(progress, waste);
   putOnOptional(es, spare);
@@ -390,7 +472,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
     ruleOf(es)?.wasted?.(es, ruleState(es), lostN);
     for (let i = 0; i < Math.min(lostN, spent); i++) fireAtOnce(es, { on: "symbolLost" });
   }
-  return placed;
+  return went;
 }
 
 /** Symbols and wilds on the optional step; filled, it gives its reward at once (rule 43). */

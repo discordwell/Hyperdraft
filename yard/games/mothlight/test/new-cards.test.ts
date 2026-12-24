@@ -5,7 +5,7 @@ import { newRun, seed } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { carriedWords, roadOf } from "../mechanics/road.ts";
 import { lanternOf, wickOf } from "../mechanics/wick.ts";
-import { begin, enc, fight, flame, hand, legal, lost, marks, page, play, quiet, says, withEnergy } from "./table.ts";
+import { begin, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
 /** Flame on each foe, in the board's order. */
@@ -82,6 +82,25 @@ describe("Look Over There", () => {
   it("turns nothing where no foe moves", () => {
     const s = quiet(turned(0));
     expect(lost(play(s, "endTurn:"))).toEqual([0, 0]);
+  });
+  // Played before a foe with spines, any one hit felled it from full health, and Kingfisher stopped the game (test players, 2026-12-24).
+  it.each(["beam", "swoop", "diver", "diver+", "firefly"])("takes one prick of a foe's spines for each hit of %s, and no prick for a prick", (card) => {
+    const struck = (first: string) => {
+      const s = play(withEnergy(fight([first, card, ...FILL], { room: "3_trench", foes: [112, 90] }), 3), first === "lookthere" ? "play:1:e1" : "play:1");
+      enc(s).player.block = 0;
+      const t = play(withEnergy(s, 3), "play:2:e1");
+      return { foe: lost(t)[0]!, you: s.run.hp - t.run.hp };
+    };
+    const plain = struck("fold"), turned = struck("lookthere");
+    expect(plain.you).toBeGreaterThan(0);
+    expect(turned).toEqual({ foe: plain.foe + plain.you, you: 0 });
+  });
+  it("lets a prick thrown back by Turn the Wave be the end of it", () => {
+    const laid = play(withEnergy(fight(["wave", "firefly", ...FILL], { room: "3_trench", foes: [112, 90] }), 3), "play:1");
+    enc(laid).player.block = 20;
+    const t = play(laid, "play:2:e1");
+    expect([page(t).block, t.run.hp]).toEqual([17, laid.run.hp]);
+    expect(lost(t)[0]! - lost(laid)[0]! - nums("firefly")[0]!).toBeLessThanOrEqual(6);
   });
 });
 
@@ -204,26 +223,18 @@ describe("Moth-Eaten", () => {
     enc(s).enemies.forEach((e, i) => void (e.block = blocks[i] ?? 0));
     return s;
   };
-  it("goes only to a foe with Block, and takes it all over", () => {
+  const after = (s: ReturnType<typeof fight>) => [page(s).block, enc(s).enemies.map((e) => e.block), [0, 1].map((i) => marks(s, i)["exposed"] ?? 0)];
+  it("takes over all of a foe's Block, and leaves one with none Exposed", () => {
     const s = walls("eaten", 0, 30);
-    expect(legal(s).filter((k) => k.startsWith("play:1"))).toEqual(["play:1:e2"]);
-    const eaten = play(s, "play:1:e2");
-    expect([page(eaten).block, enc(eaten).enemies.map((e) => e.block)]).toEqual([30, [0, 0]]);
+    expect(after(play(s, "play:1:e2"))).toEqual([30, [0, 0], [0, 0]]);
+    expect(after(play(s, "play:1:e1"))).toEqual([0, [0, 30], [1, 0]]);
   });
   it("is a card's Block, which Spray hears", () => {
     expect(lost(play(withEnergy(walls("eaten", 30), 3), "play:2", "play:1:e1"))[1]).toBeGreaterThan(0);
   });
-  it("upgraded, eats every foe's", () => {
-    const eaten = play(walls("eaten+", 12, 30), "play:1");
-    expect([page(eaten).block, enc(eaten).enemies.map((e) => e.block)]).toEqual([42, [0, 0]]);
-  });
-  it("says why where nobody has any, or a guard stands before those who have", () => {
-    const why = (s: ReturnType<typeof fight>) => page(s).hand.find((c) => c.name.startsWith("Moth-Eaten"))!.why;
-    expect(why(walls("eaten"))).toBe("No foe has any Block.");
-    expect(why(walls("eaten+"))).toBe("No foe has any Block.");
-    const s = fight(["eaten", ...FILL], { room: "1_dock" }), guard = page(s).enemies.findIndex((e) => e.name === "Bollard");
-    enc(s).enemies.forEach((e, i) => void (e.block = i === guard ? 0 : 9));
-    expect(why(s)).toBe("Bollard stands in front, and has no Block.");
+  it("upgraded, does to each foe what is true of that foe", () => {
+    expect(after(play(walls("eaten+", 12, 30), "play:1"))).toEqual([42, [0, 0], [0, 0]]);
+    expect(after(play(walls("eaten+", 0, 30), "play:1"))).toEqual([30, [0, 0], [1, 0]]);
   });
 });
 

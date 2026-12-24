@@ -1177,14 +1177,17 @@ export const awayWords = (turn: CourseTurn | null, uid: number): string => laysN
  * Watches the page's drag for a hand card let go away from every block and outside the hand, which the shell flies back
  * without asking the page (drag.ts `startDrag`: a drop on no target never reaches `onDrop`), and calls `say` with the card
  * and the point it was let go at. A drop a block refused (its `onDrop` said why) and a card put back on the hand say
- * nothing here. Returns its unsubscribe.
+ * nothing here. `picked` is called as a card, any card, is picked up: the words of the one before go then, as on a phone
+ * they lie over the hand (2026-12-24, seen at 667x331). Returns its unsubscribe.
  */
-export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: number, point: { readonly x: number; readonly y: number }) => void): () => void {
-  let last: DragState | null = null;
+export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: number, point: { readonly x: number; readonly y: number }) => void, picked: () => void): () => void {
+  let last: DragState | null = null, held = store.get() !== null;
   let seen = store.getBack()?.id ?? 0;
   return store.subscribe(() => {
-    const s = store.get();
+    const s = store.get(), before = held;
+    held = s !== null;
     if (s !== null) {
+      if (!before) picked();
       last = s;
       return;
     }
@@ -1440,6 +1443,7 @@ export function Fight(props: Props) {
         drags,
         () => designRect(document.querySelector(`[data-zone="${ZONE.hand}"]`)),
         (uid, point) => refuser(setRefusal)(awayWords(latest.current.obs?.turn ?? null, uid), 0, point),
+        () => setRefusal(null),
       ),
     [],
   );
@@ -1666,7 +1670,7 @@ export function Fight(props: Props) {
       {course?.behind !== undefined && <HoleTip stage={l.stage} hero={hero} says={course.behind.says} />}
       {/* Wren's plate, her Guard, and her health as her next turn starts with the row as laid (ADDENDUM-13 item 1). */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
-      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, wrenU, { next: <NextHealth on={heroNext} hp={hp} dark={dark} u={wrenU} />, whole: heroNext === null || holdsWhole(hero.plate.w, wrenU, hp, wren.maxHp, heroNext.hero.next, wren.block) })} name="Wren" rect={hero.plate} clear {...(phone !== null ? { u: PHONE.u, ...plateLists(heroRows), style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
+      <Plate plate={moving(phone !== null ? { ...wren, statuses: [] } : wren, wrenU, { next: <NextHealth on={heroNext} hp={hp} dark={dark} u={wrenU} />, whole: heroNext === null || holdsWhole(hero.plate.w, wrenU, hp, wren.maxHp, heroNext.hero.next, wren.block) })} name="Wren" rect={hero.plate} clear tall {...(phone !== null ? { u: PHONE.u, ...plateLists(heroRows), style: { ...plateStyle, ...shieldRoom(wren.block, PHONE.u) } } : { style: plateStyle })} />
       {phone !== null && <WrenLine chips={wren.statuses} plate={hero.plate} />}
       {heroNext !== null && <NextTag hero={heroNext.hero} dark={dark} won={heroNext.won} r={hero.plate} />}
       {foes.map((e, i) => {
@@ -1699,7 +1703,7 @@ export function Fight(props: Props) {
         const grows = own?.ask === "geode" ? growsOf(m, o, e, plate.hp) : null;
         // On a phone no larger than hers: a lone foe's row was, and its foot stood under the sign of its rule (2026-12-24).
         const u = Math.min(phone === null ? 1 : PHONE.u, plateScale(f.plate.w, plate.maxHp, plate.maxHp, phone === null ? READ : 0));
-        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
+        const drawn = <Plate plate={{ ...moving(plate, u), statuses: [], ...((next?.bite ?? 0) > 0 && next !== null ? { soon: { hp: next.hp, loses: next.bite! } } : {}), ...cut }} name={called} rect={f.plate} clear tall u={u} {...(phone === null ? {} : plateLists(rows))} style={phone === null ? plateStyle : { ...plateStyle, ...shieldRoom(plate.block, u) }} />;
         return (
           <FoeParts key={uid} figure={fig} plate={f.plate}>
             {phone !== null ? (

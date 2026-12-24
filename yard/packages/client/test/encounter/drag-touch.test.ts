@@ -1,5 +1,5 @@
 // A drag by touch (DESIGN 1.1 rule 3): a drag the browser or the page takes away (a turned phone, a hidden page, a
-// press of another finger) springs the card back and drops nothing, and a card lifted closes what a hold opened.
+// press of another finger, Escape, the mouse's other button) springs the card back and drops nothing, and a card lifted closes what a hold opened.
 // Regression (hermark-phone, 2026-12-19): a phone turned mid-drag left the card lifted and following no finger, and
 // the next touch anywhere dropped it where that finger lifted.
 
@@ -76,6 +76,22 @@ describe("a drag by touch", () => {
     win.dispatchEvent(pointer("pointerup", b.stage));
     b.store.timeline.finish();
     expect(enc(b.store).hand.length).toBe(b.hand);
+  });
+
+  // Regression (2026-12-24): a card carried by the mouse stayed in the air at Escape and at the other button, and was played as it was let go.
+  it.each([
+    ["Escape", () => Object.assign(new Event("keydown", { cancelable: true }), { key: "Escape" })],
+    ["the mouse's other button", (at: { x: number; y: number }) => Object.assign(pointer("pointermove", at), { pointerType: "mouse", buttons: 3 })],
+    ["the focus lost", () => new Event("blur")],
+  ] as const)("springs back at %s, and its release plays nothing", (_, happens) => {
+    const { store, drag, stage, hand } = lift();
+    win.dispatchEvent(happens(stage));
+    expect(drag.get()).toBeNull();
+    expect(drag.getBack()).not.toBeNull();
+    win.dispatchEvent(pointer("pointermove", stage));
+    win.dispatchEvent(pointer("pointerup", stage));
+    store.timeline.finish();
+    expect(enc(store).hand.length).toBe(hand);
   });
 
   it("still plays the card a finger lifts on the stage", () => {
@@ -187,13 +203,13 @@ describe("a press on a card's symbols", () => {
     await assets();
     const { store } = s1();
     const model = () => encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content);
-    const lit = () => tagsWith(render(store), { "data-lit": "true" }).map((tag) => /data-slot="(\d)"/.exec(tag)?.[1]);
+    const lit = () => tagsWith(render(store), { "data-lit": "true" }).flatMap((tag) => /data-slot="(\d)"/.exec(tag)?.[1] ?? []);
     const press = (name: string, band: boolean) => {
       const uid = uidOf(store, name);
       const card = model()!.layout.handCards[enc(store).hand.findIndex((h) => h.uid === uid)]!;
       const at = (type: string, x: number, when: number) => Object.defineProperty(pointer(type, { x, y: card.y + card.h - 10 }), "timeStamp", { value: when }) as PointerEvent;
       const on = part(band);
-      expect(pressCard(store, uid, on, false, on)).toBe(true);
+      expect(pressCard(store, uid, on, false)).toBe(true);
       startPress(store, model, uid, "hand", at("pointerdown", card.x + 20, 0), card);
       win.dispatchEvent(at("pointermove", card.x + 30, 30));
       win.dispatchEvent(at("pointerup", card.x + 30, 60));
@@ -208,9 +224,9 @@ describe("a press on a card's symbols", () => {
     expect(lit()).toEqual([]);
     press("Case File", true);
     expect(lit()).toEqual(["1"]);
-    // On its picture or its words it is lifted to be read or played.
+    // So does a press on its picture or its words: whatever part of it he took, the slot takes the card.
     press("Shot of Rye", false);
-    expect(lit()).toEqual([]);
+    expect(lit()).toEqual(["1"]);
   });
 
   it("finds no control there: nothing on a card that lies in the hand is a button", async () => {

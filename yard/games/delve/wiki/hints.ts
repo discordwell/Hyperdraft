@@ -145,7 +145,7 @@ export const hints: Hints = {
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
     delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too: each knocks one ore out, which takes as much of its health as an ore you dig. Spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
-    delve_toad: "Lay Guard and walls first, then the card that sets off the gas. Walls and Cairns are safe in the gas, so build there while it grows. Once its breath costs you more than the blast would, set the gas off.",
+    delve_toad: "Behind a good wall you can let the gas grow. Walls and Cairns are safe in it, so build there. Then lay Guard first, and the card that sets off the gas after it: no wall stops the blast.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",
@@ -160,7 +160,7 @@ export const hints: Hints = {
     delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
-    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over and loses its next turn.",
+    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over, and next turn only the other foot kicks.",
     delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole.",
   },
 

@@ -266,8 +266,9 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       box.push(...Array.from({ length: hero.hand }, (_, i) => (900 + i) as unknown as CardUid));
       hero.hand = 0;
     },
-    fromBox: (uids) => {
+    fromBox: (uids, kept) => {
       hero.hand += uids.length;
+      s.drawn += uids.length - kept;
     },
     showMove: () => undefined,
     showAgain: () => undefined,
@@ -280,6 +281,10 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     biggestOn: () => 0,
     give: (cards) => void (hero.hand += cards.length),
     letOut: () => [],
+    playedOut: () => [],
+    purse: () => 0,
+    pay: () => undefined,
+    layEgg: () => undefined,
   };
   const hits = (uid: number): number => {
     const x = thing(uid);

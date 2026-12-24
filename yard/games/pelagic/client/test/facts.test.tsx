@@ -110,7 +110,9 @@ describe("each figure the facts hold", () => {
         for (const [status, n] of Object.entries(h.statuses)) {
           compared++;
           const chips = els.filter((e) => e.attrs["data-status-of"] === h.figure && e.attrs["data-status"] === status);
-          const counts = chips.map((e) => (e.attrs["data-status-count"] === "none" ? null : firstNumber(e.text)));
+          // A Tiger Shark that has grown says first what it eats, then what its strikes are stronger by.
+          const said = (e: El): string => els.find((x) => x.attrs["data-part"] === "strike" && within(x, e))?.text ?? e.text;
+          const counts = chips.map((e) => (e.attrs["data-status-count"] === "none" ? null : firstNumber(said(e))));
           if (chips.length === 0) faults.push(`${f.id}: ${h.figure} holds ${status} ${n}, not drawn`);
           else if (counts.every((c) => c !== null && c !== Math.abs(n))) faults.push(`${f.id}: ${h.figure}'s ${status} drawn ${counts.join("/")}, held ${n}`);
         }

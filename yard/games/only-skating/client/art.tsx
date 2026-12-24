@@ -18,7 +18,8 @@
 
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { looksLike } from "../content/keys.ts";
+import type { CardKey } from "../content/keys.ts";
+import { LIES_ON, looksLike } from "../content/keys.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY, flatPlate, heroGodsOf } from "./shape.tsx";
@@ -138,6 +139,11 @@ function figureUrl(key: string, pose: string): string | null {
   return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`person/${id}`] ?? null) : null);
 }
 
+/** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. On a phone the signs at the page's corner lie over what is highest, and the words over its foot. */
+const SCENE_MIDDLE = [0.5, 0] as const;
+/** The pictures with air above the heads and the point of it low down: a board on a rail, an old woman's wheels, a name under a drawing. The two states of one picture have one middle. */
+const LOWER: Record<string, readonly [number, number]> = { "panel/intro_city": [0.5, 0.3], "scene/a1-close": [0.5, 0.3], "scene/a1-close-any": [0.5, 0.3], "scene/a3-open": [0.5, 0.5], "scene/a4-page": [0.5, 0.2] };
+export const sceneMiddle = (key: string): readonly [number, number] => LOWER[key] ?? SCENE_MIDDLE;
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
 
 export const art: ArtTable = {
@@ -150,8 +156,8 @@ export const art: ArtTable = {
     const none = figureId(key) !== null || ((FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined && standIn(key) === null);
     return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
-  // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
-  middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
+  // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
+  middle: (key) => (/^(scene|panel)\//.test(key) ? sceneMiddle(key) : null),
 };
 
 /**
@@ -181,6 +187,8 @@ export const stage: StageTable = {
   looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BUILT.has(key) ? { enters: "stands" as const } : BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
+  // The run's last page has the fight's stage: who won stands there, or who felled her (stood.ts).
+  pages: ["fight", "ending"],
   pool: "rings",
 };
 
@@ -190,5 +198,8 @@ export const look: Look = {
   figureArt: (enemy) => ART.foe(looksLike(enemy)),
   // A fight stands in its place (shape.tsx `placeOfFight`), drawn by the place's plate; the Theatre's world by its key.
   backdrop: (caseId, act) => ART.plate(act, caseId),
-  cardArt: (card) => (FINALS[`card.${card}`] === undefined ? null : ART.card(card)),
+  cardArt: (card) => {
+    const drawn = FINALS[`card.${card}`] === undefined ? LIES_ON[card as CardKey] : card;
+    return drawn === undefined ? null : ART.card(drawn);
+  },
 };

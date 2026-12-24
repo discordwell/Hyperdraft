@@ -5,17 +5,20 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
-import { foldEvents, playerEvents, playerView, statusTableOf } from "../../../../packages/core/src/index.ts";
+import type { EnemyUid, EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
+import { NEW_PROFILE, createLog, foldEvents, newRun, playerEvents, playerView, seed, startEncounter, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
+import { pieceCaseId } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { edit, frighten, putIn } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
-import { foeFight, press } from "../../test/helpers/foe-fight.ts";
+import { opened, press } from "../../test/helpers/foe-fight.ts";
+import { cues } from "../beats.tsx";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { cageNow } from "../fight.tsx";
@@ -28,7 +31,9 @@ import { enemyShown, fightLayout, sceneWith, standing, thingNow } from "../table
 import { READ } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 
-const seen = (f: FoeFight): BeastObs => engine.observe(f.s as unknown as BeastState) as BeastObs;
+type S = FoeFight["s"];
+const observed = (s: S): BeastObs => engine.observe(s as unknown as BeastState) as BeastObs;
+const seen = (f: FoeFight): BeastObs => observed(f.s);
 const flat = (xs: readonly (GameEvent | EventBlock)[]): GameEvent[] => xs.flatMap((x) => ("children" in x ? flat(x.children as never) : [x]));
 const boxOf = (w: number, h: number) => {
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk", client.fillsWindow);
@@ -36,9 +41,10 @@ const boxOf = (w: number, h: number) => {
   return b.box;
 };
 const SIZES = [["a desk", 1728, 934], ["a phone", 844, 390]] as const;
-/** The fight after so many turns with nothing played, 45 Fright on it at first. */
-function after(turns: number): FoeFight {
-  let f = foeFight([{ key: "scp_3199", fright: 45 }], [], { hp: 200, hard: true, room: "a2_boss_3199" });
+/** Its fight after so many turns with nothing played, 45 Fright on it at first, shared as its egg would have it: on Hard two of them are there from the start. */
+function after(turns: number, hard = true): FoeFight {
+  let f = opened("a2_boss_3199", { hp: 200, hard });
+  f = { ...f, s: edit(f.s, (es) => f.things.forEach((uid, i) => frighten(es, uid as EnemyUid, Math.floor((45 + i) / f.things.length))), f.game) };
   for (let t = 0; t < turns; t++) f = press(f).after;
   return f;
 }
@@ -50,37 +56,55 @@ function storeOf(f: FoeFight): Store<Shape> {
   return store;
 }
 
-/** The page after each event of the turn that ends `f`: what stands under each one's feet, and how tall it is. */
-function replayed(f: FoeFight, size: readonly [number, number]) {
-  const [before, next] = [seen(f), press(f)];
-  const now = seen(next.after), base = storeOf(f).getSnapshot().model;
-  let told: CageTold | null = null, view = playerView(f.s);
-  return flat(playerEvents(next.events, before as never, now as never)).map((event) => {
+type Step = { readonly from: S; readonly to: FoeFight; readonly events: readonly EventBlock[]; readonly shown: BeastObs };
+const flatOf = ({ from, to, events }: Step) => flat(playerEvents(events, observed(from) as never, seen(to) as never));
+/** The page after each event of a step: what stands under each one's feet, and how tall it is. */
+function replayed(step: Step, size: readonly [number, number]) {
+  const { from, to, shown } = step, now = seen(to), base = storeOf(to).getSnapshot().model;
+  let told: CageTold | null = null, view = playerView(from);
+  return flatOf(step).map((event) => {
     told = toldAfter(told, { cue: { t: "event", event: event as BeastEvent, within: [] } as never });
-    view = foldEvents(view, [{ block: "turn", label: "", children: [event] } as never], statusTableOf(f.game));
-    const m = { ...base, obs: now, shown: before, view, told } as unknown as Model;
-    const cage = cageNow(m)!, scene = sceneWith(DRESS)(m, boxOf(...size))!;
+    view = foldEvents(view, [{ block: "turn", label: "", children: [event] } as never], statusTableOf(to.game));
+    const m = { ...base, obs: now, shown, view, told } as unknown as Model;
+    const cage = cageNow(m)!, scene = sceneWith(DRESS)(m, boxOf(...size));
     return {
       event,
       row: standing(m).map((e) => {
         const uid = e.uid as unknown as number, x = thingNow(cage.things.find((t) => t.uid === uid)!, enemyShown(e, m.view?.encounter ?? null));
-        return { uid, fright: x.fright, breaks: x.nerve, push: x.push, egg: x.foe?.egg === true, tall: scene.figures.find((g) => g.id === thingFigure(uid))!.height };
+        return { uid, fright: x.fright, breaks: x.nerve, push: x.push, egg: x.foe?.egg === true, tall: scene!.figures.find((g) => g.id === thingFigure(uid))!.height };
       }),
     };
   });
+}
+/** The turn that ends `f`, with nothing played in it. */
+function ended(f: FoeFight): Step {
+  const { after: to, events } = press(f);
+  return { from: f.s, to, events, shown: seen(f) };
+}
+/** Its room as he goes in on Hard. */
+function goesIn(): Step {
+  const from = newRun(game, { seed: seed(1), difficulty: "hard", profile: NEW_PROFILE });
+  delete from.run.map;
+  from.run.act = 2;
+  from.screen = { screen: "board" };
+  const s = structuredClone(from), log = createLog(true);
+  startEncounter({ game, state: s, log }, { caseId: pieceCaseId({ key: "a2_boss_3199" }), soured: false, street: null });
+  const to: FoeFight = { game, s, things: [], hand: [] };
+  return { from, to, events: log.take(), shown: seen(to) };
 }
 
 describe.each(SIZES)("SCP-3199's laying, told on %s", (_, w, h) => {
   // Asked for (2026-12-24): half of the number goes over to the egg, and the body gets smaller in the same moment.
   it("has half of the number under the egg as it stands there, and its mother smaller by then", () => {
-    for (const turns of [0, 1, 2]) {
-      const told = replayed(after(turns), [w, h]);
+    // Regular's one lays one; on Hard the two there are lay two, and then the four lay four.
+    for (const [f, lay] of [[after(0, false), 1], [after(0), 2], [after(1), 4]] as const) {
+      const step = ended(f), told = replayed(step, [w, h]);
       const sum = (row: (typeof told)[number]["row"], of: "breaks" | "push"): number => row.reduce((n, x) => n + x[of], 0);
       // No number under any feet is ever one that none of them has.
-      for (const { event, row } of told) for (const x of row) expect([x.fright >= 0, x.fright <= x.breaks], `turn ${turns + 1}, ${event.e}`).toEqual([true, true]);
+      for (const { event, row } of told) for (const x of row) expect([x.fright >= 0, x.fright <= x.breaks], `${lay} laid, ${event.e}`).toEqual([true, true]);
       const whole = told[0]!.row;
       const laid = told.flatMap(({ event }, i) => (event.e === "arrived" ? [i] : []));
-      expect(laid).toHaveLength(2 ** turns);
+      expect(laid).toHaveLength(lay);
       for (const i of laid) {
         // Its own half goes in the event right behind the egg, which shows nothing of its own.
         const [was, is] = [told[i - 1]!.row, told[i + 1]!.row];
@@ -91,22 +115,33 @@ describe.each(SIZES)("SCP-3199's laying, told on %s", (_, w, h) => {
         expect([sum(is, "breaks"), sum(is, "push")]).toEqual([sum(whole, "breaks"), sum(whole, "push")]);
       }
       // Nothing under any feet changes as the replay ends.
-      const end = press(after(turns)).after, o = seen(end);
+      const o = seen(step.to);
       expect(told.at(-1)!.row.map((x) => [x.uid, x.fright, x.breaks, x.push, x.egg])).toEqual(o.turn!.cage.things.map((x) => [x.uid, x.fright, x.nerve, x.push, x.foe?.egg === true]));
     }
+  });
+
+  // Asked for (2026-12-24): on Hard its first egg is laid before he comes, so it is never told as whole, nor laid before him.
+  it("has it half its size with its egg at its feet as the fight opens on Hard, and none of its numbers was ever another", () => {
+    const step = goesIn(), told = replayed(step, [w, h]).filter(({ row }) => row.length > 0);
+    const mother = { uid: 1, fright: 0, breaks: 120, push: 20, egg: false }, egg = { ...mother, uid: 2, egg: true };
+    expect(new Set(told.map(({ row }) => JSON.stringify(row.map(({ tall: _, ...x }) => x))))).toEqual(new Set([JSON.stringify([mother]), JSON.stringify([mother, egg])]));
+    expect(new Set(told.map(({ row }) => row[0]!.tall)).size).toBe(1);
+    const block = { block: "encounterStart", label: "", children: flatOf(step) } as unknown as EventBlock;
+    const comes = flatOf(step).filter((e) => e.e === "arrived").map((event) => cues.beats({ t: "event", event, within: [block] } as never, { obs: step.shown, before: null, level: "lively" } as never).filter((x) => x.beat === "arrive"));
+    expect(comes).toEqual([[{ beat: "arrive", who: thingFigure(1), from: "right" }], [{ beat: "arrive", who: thingFigure(2), from: "right", out: { of: thingFigure(1), laid: true } }]]);
   });
 });
 
 describe("SCP-3199's brood", () => {
   it("says of a body what it does and of an egg what happens next, in two sentences at most", () => {
-    const said = [0, 1, 3, 4].map((t) => [...new Set(seen(after(t)).turn!.cage.things.map((x) => x.foe!.says))]);
+    const said = [after(0, false), after(0), after(2), after(3)].map((f) => [...new Set(seen(f).turn!.cage.things.map((x) => x.foe!.says))]);
     expect(said.map((x) => x.map((s) => s.startsWith("This is an egg. When you end your turn it hatches")))).toEqual([[false], [false, true], [false, true], [false]]);
     for (const s of said.flat()) expect(s.split(/[.] /).length, s).toBeLessThanOrEqual(2);
   });
 
   // Asked for (2026-12-24): "No number under 15.5 px on 844 by 390", each its Fright, and its fist where it has hatched.
   it("has every number on a phone at the size one reads, with eight of them there too", () => {
-    for (const turns of [0, 1, 2, 3, 4]) {
+    for (const turns of [0, 1, 2, 3]) {
       const f = after(turns), page = createElement(Page, { box: boxOf(844, 390) });
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(f) as unknown as Store<GameShape> }, page));
       const lines = markup.split(' data-thing-line="').slice(1).map((x) => x.slice(0, x.indexOf("</div>")));
@@ -135,6 +170,6 @@ describe("SCP-3199's brood", () => {
   });
 
   it("has all its pecks together on END TURN", () => {
-    expect([0, 1, 2, 3, 4].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([8, 10, 16, 20, 40]);
+    expect([0, 1, 2, 3].map((t) => turnOf(after(t).game, after(t).s)!.ends[0]!.hits.total)).toEqual([8, 16, 20, 40]);
   });
 });

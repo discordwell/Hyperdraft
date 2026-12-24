@@ -40,7 +40,7 @@ export const fullDrawer = (box: Size, phone: boolean): Size =>
   phone ? { w: box.w - 2 * 12, h: box.h - PHONE.tap - 4 } : { w: box.w - 2 * FULL.side - 2 * 12 - 8, h: box.h - FULL.top - FULL.side - 2 * 12 - 8 };
 
 /** How a drawer that takes the page stands: in the shell's frame, or alone at the game's own place. */
-type Full = "framed" | Rect;
+export type Full = "framed" | Rect;
 const byName = (full: NonNullable<Views<GameShape>["full"]>): full is readonly string[] => Array.isArray(full);
 /** How the game has that drawer take the page (`Views.full`); null for one that does not. */
 export function fullOf(full: Views<GameShape>["full"], name: string, box: DesignBox): Full | null {
@@ -48,6 +48,10 @@ export function fullOf(full: Views<GameShape>["full"], name: string, box: Design
   if (byName(full)) return full.includes(name) ? "framed" : null;
   return full[name]?.(box) ?? null;
 }
+
+/** From where to where a column at the page's left stands with a drawer: beside one of a game's own place as tall as it, beside the shell's frame as tall as that, and on a phone under the page's first row. */
+export const besideDrawer = (full: Full | null, box: Size, phone: boolean): { readonly y: number; readonly h: number } =>
+  full !== null && full !== "framed" ? { y: full.y, h: full.h } : phone ? { y: PHONE.tap, h: box.h - PHONE.tap } : { y: FULL.top, h: box.h - FULL.top - FULL.side };
 
 /** How fast a drawer that takes the page comes up, ms: there with its first frame, and whole well before one has begun to read it. */
 const COMES_MS = 120;
@@ -64,18 +68,20 @@ function CloseButton() {
 /**
  * `rules` false: the drawer holds its own Rules control (the settings), so its head draws none. `wide`: on a desk, as wide
  * as `wideDrawer` says. `width`: px of the page, where what it holds asks for a width of its own (game.ts `Views.drawerRoom`).
- * `full`: over the whole page, as the act's map (game.ts `Views.full`; the owner, 2026-12-24).
+ * `full`: over the whole page, as the act's map (game.ts `Views.full`; the owner, 2026-12-24). `beside`: what stands at the
+ * page's left with it, `w` px wide, which one that takes the page gives up to it (ui/Offered.tsx).
  *
  * Under a game's corner (ui/Corner.tsx), which stays live over it: on a desk the drawer hangs under it, on a phone, where
  * height is short, its title stands in one row with it. The corner has the wiki's sign, so the drawer's head has none; one
  * that takes a desk's page has no head at all, for the sign that opened it shuts it.
  */
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; readonly wide?: boolean; readonly full?: Full | null; readonly width?: number | null; readonly children: ReactNode }) {
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; readonly wide?: boolean; readonly full?: Full | null; readonly width?: number | null; readonly beside?: { readonly w: number; readonly drawn: ReactNode } | null; readonly children: ReactNode }) {
   const store = useStore();
   const snap = useSnap();
   const phone = useForm() === "phone";
   const corner = hasCorner(store.game.views, snap);
   const full = props.full ?? null;
+  const past = props.beside?.w ?? 0;
   const ref = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   // The second of two quick presses on what opened it falls beside it, and does not shut it.
@@ -93,9 +99,10 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
     return (
       <>
         {beside}
-        <div {...names} style={{ ...stands, left: full.x, top: full.y, width: full.w, height: full.h }}>
+        <div {...names} style={{ ...stands, left: past + full.x, top: full.y, width: full.w, height: full.h }}>
           {props.children}
         </div>
+        {props.beside?.drawn}
       </>
     );
   const edge = "var(--stroke) solid var(--paper)";
@@ -103,8 +110,8 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
     full === null
       ? { top: corner && !phone ? "var(--corner-h, 0px)" : 0, right: 0, bottom: 0, width: props.width ?? (props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone)), borderLeft: edge }
       : phone
-        ? { inset: 0 }
-        : { top: FULL.top, right: FULL.side, bottom: FULL.side, left: FULL.side, border: edge };
+        ? { inset: 0, left: past }
+        : { top: FULL.top, right: FULL.side, bottom: FULL.side, left: past + FULL.side, border: edge };
   return (
     <>
       {beside}
@@ -135,6 +142,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
         </div>
         <ScrollMore list={body} name={`drawer-${props.kind}`} foot />
       </div>
+      {props.beside?.drawn}
     </>
   );
 }

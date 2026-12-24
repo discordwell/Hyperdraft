@@ -22,7 +22,7 @@ import { foeId } from "../../content/foes.ts";
 import { game as pack } from "../../content/index.ts";
 import { CRACKS, RAVENOUS, RISE, UNDERMINED } from "../../content/statuses.ts";
 import { SHOCK } from "../../mechanics/course/foes/eel.ts";
-import { TWICE, blastOf } from "../../mechanics/course/foes/toad.ts";
+import { TIMES, blastOf } from "../../mechanics/course/foes/toad.ts";
 import { canTake, choicePayload, eventHere } from "../../mechanics/course/events.ts";
 import { KEEP } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
@@ -52,8 +52,8 @@ const wallHealth = (tier: number): number => fight([["wall", tier]], LONG).work(
 
 // ---- the run between the fights ----------------------------------------------------------------------------------------
 
-const keysOf = (s: GameState): string[] => legalActions(pack, s).map((l) => actionKey(l.action));
-function take(s: GameState, key: string): GameState {
+export const keysOf = (s: GameState): string[] => legalActions(pack, s).map((l) => actionKey(l.action));
+export function take(s: GameState, key: string): GameState {
   const l = legalAction(pack, s, key);
   if (l === null) throw new Error(`${key} is not legal here: ${keysOf(s).join(", ")}`);
   const r = step(pack, s, l.action);
@@ -65,7 +65,7 @@ const course = (s: GameState): CourseRun => s.run.mech![COURSE] as unknown as Co
 const deckWith = (cards: readonly Card[]) => cards.map((c) => (typeof c === "string" ? ([c, 1] as const) : c)).map(([k, tier]) => ({ card: kindId(k), upgraded: tier > 1, tier }));
 
 /** A run with this deck on the map of an act, on the board, `at` the stop it has just left. */
-function onMap(act: ActNo, at: (stops: readonly MapStop[]) => MapStop | undefined, o: { readonly deck?: readonly Card[]; readonly n?: number } = {}): GameState | null {
+export function onMap(act: ActNo, at: (stops: readonly MapStop[]) => MapStop | undefined, o: { readonly deck?: readonly Card[]; readonly n?: number } = {}): GameState | null {
   const s = cloneState(newRun(pack, { seed: seed(o.n ?? 5), difficulty: "regular", ...(o.deck === undefined ? {} : { deck: deckWith(o.deck) }) }));
   s.screen = { screen: "board" };
   s.run.act = act;
@@ -89,7 +89,7 @@ function atStall(deck: readonly Card[], gold: number, removals = 0): GameState {
   return s;
 }
 /** A run come to this event in this act, with this deck and as much gold and health as it is given. */
-function atEvent(id: string, act: ActNo, o: { readonly deck?: readonly Card[]; readonly gold?: number; readonly hp?: number } = {}): GameState {
+export function atEvent(id: string, act: ActNo, o: { readonly deck?: readonly Card[]; readonly gold?: number; readonly hp?: number } = {}): GameState {
   for (let n = 1; n <= 400; n++) {
     const s = onMap(act, (stops) => stops.find((x) => x.kind === "bench" && x.row > 0), { n, ...(o.deck === undefined ? {} : { deck: o.deck }) });
     if (s === null) continue;
@@ -99,7 +99,7 @@ function atEvent(id: string, act: ActNo, o: { readonly deck?: readonly Card[]; r
   }
   throw new Error(`no run of 400 comes to ${id} in act ${act}`);
 }
-const optionOf = (event: string, label: string): string => {
+export const optionOf = (event: string, label: string): string => {
   const def = EVENTS.find((e) => e.id === event)!;
   return `mech:${COURSE}:${choicePayload(def, def.choices.findIndex((c) => c.label === label))}`;
 };
@@ -112,6 +112,8 @@ type PageRun = {
   act(key: string): { readonly ok: boolean };
   undo(): boolean;
   undoDepth(): number;
+  /** The fight the run was lost in, which "Why did I lose?" is asked about; null while it goes on. */
+  lostFight(): unknown;
   obs(): unknown;
 };
 type Sessions = {
@@ -134,9 +136,10 @@ const SESSION = join(import.meta.dirname, "../../../../packages/shell/src/sessio
 const loadPage = () => loadClientWith<Sessions, Awaited<ReturnType<typeof loadClientWith>>["client"], Saves>(readManifest("delve"), join(SESSION, "session.ts"), join(SESSION, "save.ts"), [noPictures]);
 let loaded: ReturnType<typeof loadPage> | undefined;
 /** The page's engine and its saves; the client takes seconds to load, so every proof reads one load of it. */
-async function page() {
+export async function page() {
   const { client, other, also } = await (loaded ??= loadPage());
-  const own = { id: client.id, ns: client.ns, engine: client.engine }, { fresh } = client.engine.profiles;
+  // It keeps the fight a run was lost in as the page does: for a game that can look back at one (game.ts `lookback`).
+  const own = { id: client.id, ns: client.ns, engine: client.engine, lookback: (client as { readonly lookback?: unknown }).lookback }, { fresh } = client.engine.profiles;
   return {
     /** A run begun on the page, its first choice taken: the first fight, with nothing laid. `first`: its first page, `took`: what undo had to take back once the card was taken. */
     begun(difficulty: Difficulty) {
@@ -156,11 +159,11 @@ async function page() {
     at: (s: GameState): PageRun => other.Session.fixture(own, { inner: s, row: [] }, fresh),
   };
 }
-function press(run: PageRun, key: string): void {
+export function press(run: PageRun, key: string): void {
   if (!run.act(key).ok) throw new Error(`${key} was refused`);
 }
 /** Lays one more card, or lifts one where no more goes on; false where neither can be done. */
-function layOne(run: PageRun): boolean {
+export function layOne(run: PageRun): boolean {
   const next = run.legal().find((l) => l.action.t === "lay") ?? run.legal().find((l) => l.action.t === "lift");
   if (next !== undefined) press(run, next.key);
   return next !== undefined;
@@ -397,25 +400,30 @@ export const PROOFS: Proofs = {
   },
   "toad-left-alone": {
     says: "fact",
-    shows: "left alone for five turns on both difficulties: its breath costs more each turn past a wall, and on the turn after the gas has the fifth block all of it goes off by itself, for the number in the answer, twice that from the toad, and the air is clear",
+    shows: "left alone for five turns on both difficulties: its breath costs more each turn, and nothing while a wall stands; on the turn after the gas has the fifth block all of it goes off by itself, wall or no wall, for the number in the answer, three times that from the toad, and the air is clear",
     play: () => {
       for (const hard of [false, true]) {
-        const f = fight([["wall", 4]], { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
-        const gas = () => (f.own(f.foes[0]!).gas ?? []).length;
-        const len = f.course.blocks.length, breaths: number[] = [];
-        f.work("wall@1");
-        while (gas() < len) {
-          expect(f.next()).toBe("Breathe Out");
-          breaths.push(f.costs());
+        const meets = (deck: readonly Card[]) => fight(deck, { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
+        const gas = (f: Fight) => (f.own(f.foes[0]!).gas ?? []).length;
+        const bare = meets(["brace"]), len = bare.course.blocks.length, breaths: number[] = [];
+        bare.work();
+        while (gas(bare) < len) {
+          expect(bare.next()).toBe("Breathe Out");
+          breaths.push(bare.costs());
         }
         expect(breaths.length).toBeGreaterThan(1);
         expect([...breaths].sort((a, b) => a - b), "harder each turn").toEqual(breaths);
         expect(new Set(breaths).size).toBe(breaths.length);
-        const bare = fight(["brace"], { ...LONG, place: "salt", foes: [{ is: "toad" }], tier: "boss", ...(hard ? { hard: true as const } : {}) });
-        while ((bare.own(bare.foes[0]!).gas ?? []).length < len) bare.work();
-        const was = bare.hurt();
-        expect([bare.costs(), bare.hurt() - was, bare.signs("blows").length]).toEqual([blastOf(hard, len), TWICE * blastOf(hard, len), 1]);
-        expect((bare.own(bare.foes[0]!).gas ?? []).length).toBeLessThan(2);
+        const walled = meets([["wall", 4]]);
+        walled.work("wall@1");
+        expect([walled.next(), walled.costs()], "a wall stops its breath").toEqual(["Breathe Out", 0]);
+        const late = meets([["wall", 4]]);
+        while (gas(late) < len) late.work();
+        for (const [f, row] of [[bare, ""], [late, "wall@1"]] as const) {
+          const was = f.hurt();
+          expect([f.costs(row), f.hurt() - was, f.signs("blows").length]).toEqual([blastOf(hard, len), TIMES * blastOf(hard, len), 1]);
+          expect(gas(f)).toBeLessThan(2);
+        }
       }
     },
   },
@@ -526,6 +534,31 @@ export const PROOFS: Proofs = {
       expect(under(n)).toEqual({ cost: n, over: 0, stands: false });
       expect(under(n + 1)).toEqual({ cost: n, over: 1, stands: true });
       expect(under(n - 5)).toEqual({ cost: n + 5, over: 0, stands: false });
+    },
+  },
+  "house-kicks": {
+    says: "fact",
+    shows: "a wall under one foot: the other foot's block is kicked in its next turn; a wall under both: the left foot's; a wall there with more health than the kick's takes all of it and the house does not fall over again, a smaller one lets the rest through to her",
+    play: () => {
+      const n = stepOf(false, 1), grows = fight([["wall", 4]], LONG).work("wall@1").work().on(1)!.health - wallHealth(4);
+      /** The turn it lies in: the block it kicks, as a foot's, what that costs her, and whether it falls over again. `wall` is the health of a wall there once the Work is done. */
+      const kicked = (held: "left" | "right" | "both", wall: number | null = null) => {
+        const f = fight([["wall", 4], ["wall", 4]], { ...LONG, room: act3FightId(308) }).work("wall@5 wall2@6"), { at, next } = f.own(f.foes[0]!), [one, two] = f.state.built, free = held === "left" ? next! : at!;
+        Object.assign(one!, { at: held === "right" ? next : at, health: 500 });
+        if (held === "both") Object.assign(two!, { at: next, health: 500 });
+        else f.state.built.splice(1, 1);
+        f.work();
+        expect([f.signs("falls").length, f.next()]).toEqual([1, "Kick"]);
+        if (held === "both") f.state.built.splice(0, 2);
+        if (wall !== null) f.state.built.push({ ...two!, at: free, health: wall - grows });
+        const cost = f.costs();
+        return { foot: f.signs("kicks").map((s) => ("block" in s.on ? (s.on.block === at ? "left" : s.on.block === next ? "right" : null) : null)), cost, again: f.signs("falls").length };
+      };
+      expect(kicked("left")).toEqual({ foot: ["right"], cost: n, again: 0 });
+      expect(kicked("right")).toEqual({ foot: ["left"], cost: n, again: 0 });
+      expect(kicked("both")).toEqual({ foot: ["left"], cost: n, again: 0 });
+      expect(kicked("left", n + 1)).toEqual({ foot: ["right"], cost: 0, again: 0 });
+      expect(kicked("left", n - 5)).toEqual({ foot: ["right"], cost: 5, again: 0 });
     },
   },
   "same-boss": {

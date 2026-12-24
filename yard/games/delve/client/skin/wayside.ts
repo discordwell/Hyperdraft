@@ -195,18 +195,24 @@ export function tin(put: Put, open: boolean) {
 /** The heaps are set back so far, and in the second the tin lies there, and stands there once it is open. */
 const BACK = 12, SHUT = [9,3.5,0] as const, OPEN = [9,0,-5] as const;
 
-/** Where things are dug there, on a page `w` by `h`, in texels from its left and its top: the stones before the anvil, the tin's foot in the heap and where it is set down, and her feet before the heap `i` as she stands at `x`. */
-export function digSpots(w: number, h: number, rooms: Rooms) {
-  const u = unit(h,rooms), at = stands("cottage",w,h,rooms);
+/** Where a point of a stop's things is seen on a page `w` by `h`, in texels from its left and its top: `seen`, by its spot and its place there; and `floor`, her feet as she stands at `x`, `c` units into the spot `i`. */
+function seenOn(stop: Stop, w: number, h: number, rooms: Rooms) {
+  const u = unit(h,rooms), at = stands(stop,w,h,rooms);
   const seen = (i: number, a: number, b: number, c: number) => {
     const along = at[i]!.x+a*u, deep = at[i]!.z+c*u;
     return { x: Math.floor(w/2)+along+deep*5/8, y: h-(b*u-along/4+deep/2) };
   };
-  const floor = (i: number, x: number) => {
-    const deep = at[i]!.z+7*u;
+  const floor = (i: number, x: number, c: number) => {
+    const deep = at[i]!.z+c*u;
     return h-(deep/2-(x-Math.floor(w/2)-deep*5/8)/4);
   };
-  return { unit: u, anvil: seen(0,14,7,BACK-2), tin: seen(1,SHUT[0]+6,SHUT[1],BACK+SHUT[2]), sets: seen(1,OPEN[0]+6,OPEN[1],BACK+OPEN[2]), floor };
+  return { unit: u, seen, floor };
+}
+
+/** Where things are dug there, on a page `w` by `h`: the stones before the anvil, the tin's foot in the heap and where it is set down, and her feet before the heap `i` as she stands at `x`. */
+export function digSpots(w: number, h: number, rooms: Rooms) {
+  const { unit: u, seen, floor } = seenOn("cottage",w,h,rooms);
+  return { unit: u, anvil: seen(0,14,7,BACK-2), tin: seen(1,SHUT[0]+6,SHUT[1],BACK+SHUT[2]), sets: seen(1,OPEN[0]+6,OPEN[1],BACK+OPEN[2]), floor: (i: number, x: number) => floor(i,x,7) };
 }
 
 /** The cottage's two heaps: what it stood on and had over it, and in each the thing that can be had. `how` it went with the one she tried. */
@@ -466,6 +472,26 @@ function leanTo(put: Put, glow: Glow, slept: boolean, ill: boolean) {
   put(19.5,17,-2.25,4,1,4,I.brass,"steel");
 }
 
+/** The pan on its hook: its face is to the page, a rim, the bottom it has inside, where the light is on it, and its long handle. */
+export function pan(put: Put) {
+  const across = (r: number, b: number): number => Math.round(Math.sqrt(Math.max(0,r*r-(b+.5)**2))*2)/2;
+  for (let b=-7;b<7;b++) {
+    const rim = across(7.25,b), floor = across(5.5,b);
+    put(13-rim,10+b,2,2*rim,1,2.5,I.stone,"rock",b > 3 ? 1 : b < -4 ? -3 : -1);
+    if (floor > 0) put(13-floor,10+b,1.75,2*floor,1,.25,I.soot,"rock",b > 1 ? -7 : -5);
+    if (floor > 3 && b > -4 && b < 3) put(13-floor+1,10+b,1.5,1,1,.25,I.stone,"rock",-3);
+  }
+  put(12,17,2.25,2,6,1.25,I.stone,"rock");
+}
+
+/** The camp's fire stands so far left of its spot. */
+const FIRE_AT = -1;
+/** Where she takes things at the camp, on a page `w` by `h`: the top of the pan's handle on its hook, the middle of the bedroll, and her feet before the spot `i` as she stands at `x`. */
+export function campSpots(w: number, h: number, rooms: Rooms) {
+  const { unit: u, seen, floor } = seenOn("camp",w,h,rooms);
+  return { unit: u, hook: seen(1,13+FIRE_AT,23,2+SET_BACK), bed: seen(0,14,4,SET_BACK-1), floor: (i: number, x: number) => floor(i,x,i === 0 ? SET_BACK-8 : SET_BACK-3) };
+}
+
 /** The ash of a fire long cold in its ring, the pan hung over it, and the lamp with no light in it. `gone`: she carries the pan. */
 function coldFire(put: Put, gone: boolean) {
   for (const [a,c] of [[1,-2],[4,-6],[9,-8],[15,-8],[20,-5],[22,-1],[3,3],[9,5],[15,5],[20,3]] as const) stone(put,a,0,c,4.5,2+noise(a,c,5)%3*.5,4,I.stone,-1-a%2);
@@ -481,17 +507,7 @@ function coldFire(put: Put, gone: boolean) {
   put(-3,26,3.25,33,1.5,1.5,I.oak,"grain",1);
   put(12.5,23,2.5,1,4.5,1,I.iron,"steel",1);
   put(12.5,22.5,1.5,1,1,1.75,I.iron,"steel",2);
-  if (!gone) {
-    // Its face is to the page: a rim, the bottom it has inside, where the light is on it, and its long handle.
-    const across = (r: number, b: number): number => Math.round(Math.sqrt(Math.max(0,r*r-(b+.5)**2))*2)/2;
-    for (let b=-7;b<7;b++) {
-      const rim = across(7.25,b), floor = across(5.5,b);
-      put(13-rim,10+b,2,2*rim,1,2.5,I.stone,"rock",b > 3 ? 1 : b < -4 ? -3 : -1);
-      if (floor > 0) put(13-floor,10+b,1.75,2*floor,1,.25,I.soot,"rock",b > 1 ? -7 : -5);
-      if (floor > 3 && b > -4 && b < 3) put(13-floor+1,10+b,1.5,1,1,.25,I.stone,"rock",-3);
-    }
-    put(12,17,2.25,2,6,1.25,I.stone,"rock");
-  }
+  if (!gone) pan(put);
   put(28,0,-6,5,1.5,5,I.brass,"steel",-1);
   put(28.5,1.5,-5.5,4,5,4,I.wine,"glass",-3);
   put(28,6.5,-6,5,1.25,5,I.brass,"steel",-1);
@@ -557,7 +573,7 @@ export function wayside(stop: Stop, place: Place, w: number, h: number, rooms: R
     else if (stop === "melt") melt(puts,lives,glow,took);
     else if (stop === "camp") {
       leanTo(from(first,0,0,SET_BACK),glow[0],took === 0,how === "ill");
-      coldFire(from(second,-1,0,SET_BACK),took === 1);
+      coldFire(from(second,FIRE_AT,0,SET_BACK),took === 1);
     } else bench(puts,glow,took);
   };
   road(on(r,() => true)[2],(12*(deep+1)-at[2]!.z+at[2]!.x/2)/u,place);

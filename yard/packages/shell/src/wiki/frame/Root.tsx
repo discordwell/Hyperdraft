@@ -197,7 +197,14 @@ export function WikiRoot(props: WikiRootProps) {
     const i = sought.current;
     sought.current = null;
     if (i !== null && table) pointAt(i);
-  }, [page, box.w, box.h, lit]);
+  }, [page, box.w, box.h]);
+  // The page under it may have changed: what is pointed at there stays, by its number, while that is the same thing still.
+  const things = useRef(lit.things);
+  useEffect(() => {
+    const was = things.current;
+    things.current = lit.things;
+    if (on >= 0 && was[on]?.to !== lit.things[on]?.to) clear();
+  }, [lit.things]);
   // Opened again, the wiki is as hard as the run is.
   useEffect(() => () => reading.set({ hard: null }), []);
 
@@ -348,6 +355,11 @@ export function WikiRoot(props: WikiRootProps) {
     }
     if (nav.looking()) return e.key.length === 1 ? e.preventDefault() : undefined;
     const typed = at === input.current;
+    // The key that opened it shuts it, where it begins no question: W does begin one ("what does…").
+    if (e.key === "?" && line === "" && (typed || at?.closest("select, input, textarea") == null)) {
+      e.preventDefault();
+      return nav.close();
+    }
     if (!typed && at?.closest("select, input, textarea") != null) return;
     // Back a page, where nothing is typed that it could take a letter from.
     if (e.key === "Backspace" && !lists && !e.repeat && (!typed || line === "")) {
@@ -592,10 +604,11 @@ function useSlides(on: SectionId | null, anew: readonly unknown[]) {
   return { row, look };
 }
 
-/** A section's tab. A card stands for the cards as the first of a pile; any other picture as it is. */
 function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high its picture is; null: it has its word alone. */ readonly pic: number | null }) {
   const { w } = useFrame();
-  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null, cards = own?.startsWith("c:") === true && (s === "cards" || s === "decks");
+  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null;
+  // A card stands for the cards as the first of a pile; any other picture as it is.
+  const cards = own?.startsWith("c:") === true && (s === "cards" || s === "decks");
   return (
     <To to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", props.on && "wk-on")}>
       {pic !== null && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}

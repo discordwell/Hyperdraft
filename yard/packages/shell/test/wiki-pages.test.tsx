@@ -7,11 +7,13 @@ import type { Entries, FoeEntry } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
 import type { Draw } from "../src/wiki/frame/draw.ts";
 import { Found, resultsOf } from "../src/wiki/frame/Found.tsx";
+import { Short } from "../src/wiki/frame/Peek.tsx";
 import { cap, madeOf, placeFrom } from "../src/wiki/frame/made.ts";
+import { EventsPage } from "../src/wiki/frame/pages/events.tsx";
 import { FoesPage } from "../src/wiki/frame/pages/foes.tsx";
 import { HintsPage } from "../src/wiki/frame/pages/hints.tsx";
 import { HowPage } from "../src/wiki/frame/pages/how.tsx";
-import { NowPage, gathered } from "../src/wiki/frame/pages/now.tsx";
+import { NowPage, gathered, wornBy } from "../src/wiki/frame/pages/now.tsx";
 import type { LitPage } from "../src/wiki/frame/state.ts";
 import { FrameContext } from "../src/wiki/frame/state.ts";
 import type { LitThing } from "../src/wiki/lit-thing.ts";
@@ -44,6 +46,18 @@ describe("the wiki's pages", () => {
   it("tell two of one name apart among all the foes by more than the act they stand under", () => {
     const foes = [squid(2), { ...squid(2), id: "old_squid", health: { regular: "90" } }, squid(3)];
     expect(words(drawn({ foes }, <FoesPage />))).toContain("Squid 20 health Squid 90 health Act 3 Squid");
+  });
+
+  // Pelagic's lead, 2026-12-24: "the wiki's frame has no place for an event's ways".
+  it("give an event's ways with what each asks and gives in an answer, and by name under a tile that has no text", () => {
+    const ways = [{ name: "Reach in", asks: "lose 5 health", gives: "get 2 pearls" }, { name: "Swim on", gives: "nothing happens" }];
+    const e: Partial<Entries> = { events: [{ id: "net", name: "The Net", kind: "", pic: "panel/net", ways }, { id: "well", name: "The Well", kind: "", pic: "panel/well", text: "It is deep.", ways }] };
+    const each = "Reach in Lose 5 health Get 2 pearls Swim on Nothing happens";
+    expect(words(drawn(e, <Short to="v:net" thing={null} lit={LIT} go={false} />))).toContain(`The Net ${each}`);
+    expect(words(drawn(e, <Found found={resultsOf(wikiOf(e), "net", ALL_SEEN, new Set())} chosen={0} lit={LIT} line="net" />))).toContain(`The Net ${each}`);
+    const tiles = words(drawn(e, <EventsPage />));
+    expect(tiles).toContain("The Net Reach in · Swim on");
+    expect(tiles).toContain("The Well It is deep.");
   });
 
   it("light the hint that was found, among the others", () => {
@@ -88,6 +102,11 @@ describe("what stands on the page now, as a list", () => {
     const html = drawn(entries, <NowPage lit={lit} />);
     expect(words(html)).toBe("The Pack Turn 1 Wolf 7 / 20 Now 6 Next 7 Burn 3 It burns off next turn. Wolf ×2 20 / 20 Now 6 Next 7 Your hand 3 ×2 Brace Gain 8. In play Bite It bites as the turn ends. Everything else here Energy 3 Pays for cards.");
     for (const to of ["e:wolf", "c:brace", "c:bite", "t:burn", "t:energy"]) expect(html).toContain(`data-wk-to="${to}"`);
+  });
+
+  // Regression (2026-12-24, seen in a build): "You 6" stood over "Health 47 of 64", the number of his Block.
+  it("says of a thing the pair of numbers it wears, whatever number stands before it", () => {
+    expect([wornBy({ wears: "6 47 / 64" }, "You"), wornBy({ wears: "You 47/64" }, "You"), wornBy({ wears: "+3" }, "Strong"), wornBy({ wears: "Turn 3" }, "Energy")]).toEqual(["47 / 64", "47 / 64", "+3", null]);
   });
 
   it("has every card there is as a card where nobody fights", () => {

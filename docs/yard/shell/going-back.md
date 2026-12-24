@@ -9,7 +9,7 @@ boss! It should also let you undo shopping decisions and choices when you haven'
 | --- | --- | --- |
 | UNDO goes back over | everything: plays, draws, the foes' turns, whole fights, rewards, shops, events, the map, and a run just lost | plays, and what was chosen at a stop, until he moves on |
 | It stops at | the act's start: the moment after the last act's boss fell | the first step that showed something nobody could have known |
-| The button | stands on every page of a run, grey only at the act's start, where its words say why | is there while something can go back |
+| The button | stands on every page of a run, grey only at the act's start, where its words say why | is there while something can go back, or forward again |
 
 - **One press is one step.** The button's words say where it leads: "Back to turn 3: before you played Brace."
 - **Held for a third of a second, right-clicked, or pressed on its small arrow, it opens the way back**: on Regular a line for each turn of this
@@ -34,6 +34,8 @@ Most of it needs nothing. Look at these five:
    spread its `button` on yours and draw its `arrow()` last in it, and it has the press, the hold, the right click, the small arrow, the keys and the words (Pelagic's `client/undo.tsx`).
    In the game's corner (`Views.corner`) the shell hides it over an open drawer and over the wiki, so the game need not. What the game draws
    around the button, a stone or a plate, it hides itself.
+   Under a panel that leaves the bar in sight (`Views.over` with `bar: true`, a picture of the story) the page is inert, and an UNDO of the game's own on
+   it answers nothing there. Draw it once more in the panel's view, at the same place: there it goes back, and says why where it is grey.
 3. **`snap.shell.back`** is true on a page he came to by going back, and on today's page after a look at an earlier one. What a game plays by itself as a page opens (a film, an arrival, a sum that counts) asks it
    and stands at its end. CSS animations that end are finished by the shell; those that run for ever are left alone.
 4. **A stage that remembers.** One who is dead, gone or on the move in the game's own scenery has to come back when the scene says so, on the same page and in the
@@ -55,6 +57,11 @@ on the `GameClient` says it, for this and for the shared look at the draw pile a
 **The words.** What stands after "before" is a step told as what was done. The shell turns the engine's name into it (`session/did.ts`): "Play Brace" is "you played Brace",
 "The Tinker: Walk on" is "you walked on", and a name that begins with no verb is quoted ("you chose "A warm bed""). A game that names its steps otherwise gives `Engine.did(obs, key)`,
 the step in three forms, and null for every other: Last Train's lever, Pelagic's followers, a stop on Delve!'s map. "Why did I lose?" has its words from the same place.
+
+`GameClient.wayBack.Line` draws the lines of the list in the game's own hand: `Line` gets the `line` (its few words alone are `line.name`,
+the whole of them stays what a screen reader hears), the page it leads to (`obs`) and the step taken from there (`step`), and stands in each
+row in place of the sign and the words. The list's ground is your sheet's: `[data-region="way-back"]`, `[data-way]`, `[data-way-where="here"]`. Your sheet may also move the small arrow on UNDO
+(`[data-way-arrow]`): a press on it, wherever it stands, opens the list. Only Skating's is `client/way-back.tsx`.
 
 ## What the save holds
 

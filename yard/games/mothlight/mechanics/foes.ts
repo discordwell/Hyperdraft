@@ -805,7 +805,8 @@ const mechanic: Mechanic<Fight & Json> = {
     if (e === null || s.rising.includes(e.uid)) return;
     const mine = own(es, s, e);
     // What lands by itself as a turn starts is no choice of yours, and nothing answers it.
-    const yours = es.enc.piles.resolving !== null;
+    // Nor is a foe's own blow that the light sent here (Look Over There).
+    const yours = es.enc.piles.resolving !== null && hit.source.src !== "enemy";
     if (yours) mine.hits += 1;
     for (const t of traitsOf(es, e.enemy)) {
       if ((t.is === "crust" || t.is === "arms" || t.is === "heavy") && mine.n > 0) mine.n -= 1;
@@ -820,7 +821,8 @@ const mechanic: Mechanic<Fight & Json> = {
       }
       if (t.is === "splits") breaks(es, s, e);
       if (t.is === "swallows") comeUp(es, s, e);
-      if (t.is === "spines" && yours) dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
+      // The card's own hits alone, as its words say. The prick itself may land here, sent to the brightest or thrown back by Turn the Wave, and one that pricked for that went on until the foe fell (test players, 2026-12-24).
+      if (t.is === "spines" && yours && hit.source.src === "card") dealHit(es, { src: "enemy", enemy: e.uid }, { unit: "enemy", uid: e.uid }, { unit: "player" }, t.n, false);
     }
     show(es, s);
   },

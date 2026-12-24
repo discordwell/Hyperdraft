@@ -35,6 +35,12 @@ export const scp3199: Foe = {
     "An egg breaks at its number, runs in and counts as one in a cell, like the rest.",
     "Take its move and it lays no egg. An egg that loses its move hatches a turn later.",
   ],
+  onHard: "Its first egg is there as the fight opens, so there are two of them on turn one.",
+  // Asked for so, 2026-12-24: on Hard it comes in with its first egg laid, so all that follows comes a turn sooner. What it
+  // breaks at in all is the same, and turn one hurts no more: an egg pecks nobody. That egg has come in too, and lays none.
+  enters: (x) => {
+    if (x.hard && x.nth === 0) x.port.layEgg(x.uid);
+  },
   picks: ({ me }) => {
     const halved = halvedOf(me), small = halved >= HALVES;
     if (me.egg === true) return small ? BROOD.hatches : BROOD.hatchesAndLays;

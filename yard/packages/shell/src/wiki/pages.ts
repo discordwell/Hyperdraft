@@ -29,7 +29,7 @@ export type Pages = {
    * stop, a fight (its foremost foe's). A name two of them share is none of them's.
    */
   readonly named: ReadonlyMap<string, string>;
-  /** Of the run's map: a stop's page by its kind's id, and the foe an act ends with by its fight's id. */
+  /** Of the run's map: a stop's page by its kind's id and by its name with no article before it, and the foe an act ends with by its fight's id. */
   readonly stops: ReadonlyMap<string, string>;
   readonly cases: ReadonlyMap<string, string>;
 };
@@ -37,6 +37,8 @@ export type Pages = {
 const NONE: Pages = { ids: new Set(), cards: new Map(), named: new Map(), stops: new Map(), cases: new Map() };
 
 const low = (name: string): string => name.trim().toLowerCase();
+/** A name without its article: a map says "Undercity" on the stop the wiki calls "The undercity". */
+const plain = (name: string): string => low(name).replace(/^(the|an?) /, "");
 
 /**
  * A line of a foe's page as a player on Hard needs it: Hard's own numbers and no others, where the file gives both
@@ -126,7 +128,7 @@ export function entryPages(e: Entries, at: Reached): Pages {
     ids,
     cards: new Map(e.cards.map((c) => [low(c.name), `c:${c.id}`])),
     named: new Map([...named].flatMap(([name, to]) => (to === null ? [] : [[name, to] as const]))),
-    stops: new Map(e.stops.map((s) => [s.id, `s:${s.id}`])),
+    stops: new Map([...e.stops.map((s) => [plain(s.name), `s:${s.id}`] as const), ...e.stops.map((s) => [s.id, `s:${s.id}`] as const)]),
     cases: new Map(fights.map((f) => [f.id, f.to])),
   };
 }
@@ -244,7 +246,7 @@ export const thingPageNamed = (word: string): string | null => termPageNamed(wor
  * The owner's Mac, 2026-12-24: "whatever says a name on the page can be looked up from there, the map included."
  */
 export function stopPage(stop: Pick<MapStopFacts, "kind" | "name" | "case">, word: string, pages: Pages = now): string | null {
-  const ways = [pages.cases.get(stop.case ?? ""), pages.named.get(low(stop.name ?? "")), pages.stops.get(stop.kind), pages.named.get(low(word)), thingPageNamed(word)];
+  const ways = [pages.cases.get(stop.case ?? ""), pages.named.get(low(stop.name ?? "")), pages.stops.get(stop.kind), pages.stops.get(plain(word)), thingPageNamed(word)];
   return ways.find((to) => to != null && pages.ids.has(to)) ?? null;
 }
 

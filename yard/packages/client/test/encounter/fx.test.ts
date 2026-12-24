@@ -9,7 +9,7 @@ import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, STANDS, acceptsOf, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { DISC, EncounterFx, STANDS, acceptsOf, lossBox, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -176,7 +176,7 @@ describe("the effects layer", () => {
     fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
     const jab = uidOf(store, "Jab");
     const drag = dragOf(store);
-    drag.drawn = { r: { x: 700, y: 300, w: 161, h: 225 }, rot: 5, k: 1.06, grab: { x: 20, y: 20 } };
+    drag.drawn = { r: { x: 700, y: 300, w: 161, h: 225 }, rot: 5, k: 1.06 };
     drag.throws(jab);
     expect(drag.holds(jab)).toBe(true);
     store.press(legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === jab)!.key);
@@ -239,6 +239,56 @@ describe("the effects layer", () => {
     if (loss?.kind !== "loss") throw new Error("no loss told");
     expect(loss.at.x + loss.size / 2).toBeGreaterThan(warning.x);
     expect(loss.at.y - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
+  });
+
+  // Regression (2026-12-24): the numbers of a Flurry lay over each other, and nobody could tell how many blows there were.
+  it("fans out the numbers of one play, on a man who is driven back under them, so each can be read", async () => {
+    await assets();
+    for (const [w, h] of [[1440, 778], [844, 390]] as const) {
+      const { store, clock } = testStore();
+      store.setSettings({ speed: "normal" });
+      store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, cards: ["flurry", "flurry", "flurry", "flurry", "flurry"] }));
+      clock.advance(1000);
+      store.timeline.finish();
+      let back = 0;
+      const fx = new EncounterFx(store, (q) => (q === '[data-enemy-uid="1"]' ? { x: 0.35 * w + back, y: 0.5 * h, w: 100, h: 40 } : null));
+      fx.setScene(enc(store), () => null, { x: 0.3 * w, y: 0.5 * h }, { w: 152, h: 212 }, { w, h });
+      store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key.endsWith(":e1"))!.key);
+      let most = 0;
+      for (let t = 0; t < 3000; t += 20) {
+        clock.advance(20);
+        back += 1;
+        const boxes = fx.active().flatMap((it) => (it.kind === "loss" ? [lossBox(it)] : []));
+        most = Math.max(most, boxes.length);
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h, `${w}: ${JSON.stringify([a, b])}`).toBe(true)));
+      }
+      expect(most).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // Regression (2026-12-24): on a phone the number of a blow stood on the struck man's own intent, and neither could be read.
+  it("keeps the numbers of a play under what the man they are struck from is about to do, on a phone too", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "the_jungle_under_the_viaduct", { hard: true, seed: 5, cards: ["flurry", "flurry", "flurry", "flurry", "flurry"] }));
+    clock.advance(1000);
+    store.timeline.finish();
+    // As the page has them at 844 x 390: he crouches, and his chips are close over his head.
+    const says = { x: 476, y: 131, w: 100, h: 28 };
+    const at: Record<string, Rect> = { '[data-enemy-uid="1"]': { x: 470, y: 350, w: 100, h: 14 }, '[data-intent-of="1"]': says };
+    const fx = new EncounterFx(store, (q) => at[q] ?? null);
+    fx.setScene(enc(store), () => null, { x: 260, y: 250 }, { w: 152, h: 212 }, { w: 844, h: 390 });
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.key.endsWith(":e1"))!.key);
+    let most = 0;
+    for (let t = 0; t < 3000; t += 20) {
+      clock.advance(20);
+      const boxes = fx.active().flatMap((it) => (it.kind === "loss" && it.who === 1 ? [lossBox(it)] : []));
+      most = Math.max(most, boxes.length);
+      for (const b of boxes) expect(b.x >= says.x + says.w || b.x + b.w <= says.x || b.y >= says.y + says.h || b.y + b.h <= says.y, JSON.stringify(b)).toBe(true);
+      boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h, JSON.stringify([a, b])).toBe(true)));
+    }
+    expect(most).toBeGreaterThanOrEqual(3);
   });
 
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.

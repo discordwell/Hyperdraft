@@ -21,4 +21,5 @@ export const ACT1_FIGHTS = {
   a1_crossing: { kind: "hard", trouble: "ahead", scene: "a1-crossing", room: ["milk_train"] },
   // The engine first, so the train's hits land on it and breaking the hook takes played attacks.
   a1_hangman: { kind: "boss", trouble: "alongside", scene: "a1-boss", room: ["hangman", "hook_car"], bringsBackCar: true },
+  a1_queen: { kind: "boss", trouble: "alongside", scene: "a1-boat", room: ["riverboat_queen"] },
 } as const satisfies FightRows;

@@ -13,22 +13,24 @@ import { LEANS, PAN, inTheAir, onPan, topOf } from "./pan.tsx";
 import { FIG, ZONE } from "./shape.tsx";
 import { DRAW } from "./skin.tsx";
 
-/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the pan; so many are poured out of it; one is taken out, to `who`, or for Daisy's own card, over the pan; one is thrown away, to the discard pile. */
-export const COAL = { falls: "cinder", pours: "cinder:pours", out: "cinder:out", tossed: "cinder:tossed" } as const;
+/** What a lump in the air is doing, as the glyph of the sign the replay lays (`status`): so many fall into the pan; so many are poured out of it; one is taken out, to `who`, or for Daisy's own card, over the pan; one is thrown away, to the discard pile; all of them go into the furnace `who`. */
+export const COAL = { falls: "cinder", pours: "cinder:pours", out: "cinder:out", tossed: "cinder:tossed", fed: "cinder:fed" } as const;
 export const isCoal = (glyph: string): boolean => (Object.values(COAL) as readonly string[]).includes(glyph);
 
 /**
  * Ms at Normal. How long one lump `falls`, how long after it the next goes, how long after the first the last one goes at
  * most (many go closer together), and how long the pan `gives` under each; the same for those it `pours`, once it has
- * `leaned`; and how long one is on its way `out` to what burns it.
+ * `leaned`; how long one is on its way `out` to what burns it; and one that is `fed` to a furnace.
  */
-export const COAL_MS = { falls: 520, each: 85, all: 425, gives: 130, leaned: 120, pours: 300, pourEach: 60, pourAll: 330, out: 220 } as const;
+export const COAL_MS = { falls: 520, each: 85, all: 425, gives: 130, leaned: 120, pours: 300, pourEach: 60, pourAll: 330, out: 220, fed: 340, fedEach: 55, fedAll: 440 } as const;
 /** How long a sign of coal is drawn at the most. */
 export const COAL_STANDS = COAL_MS.falls + COAL_MS.all + COAL_MS.gives;
 
 const gapOf = (lumps: number, each: number, all: number): number => Math.min(each, all / Math.max(1, lumps - 1));
 /** How long the pan takes to be emptied of `n`, the last of them lying on the draw pile. */
 export const poursFor = (n: number): number => COAL_MS.leaned + COAL_MS.pours + gapOf(Math.min(MOST, n), COAL_MS.pourEach, COAL_MS.pourAll) * (Math.min(MOST, n) - 1);
+/** How long a furnace takes to be fed `n`. */
+export const fedFor = (n: number): number => COAL_MS.fed + gapOf(Math.min(MOST, n), COAL_MS.fedEach, COAL_MS.fedAll) * (Math.min(MOST, n) - 1);
 
 /** The firebox's door, as shares of the engine and tender's length and height. */
 const DOOR = { x: 0.755, y: 0.93 } as const;
@@ -132,6 +134,30 @@ function Pours({ delta, age }: Pick<StampDrawn, "delta" | "age">) {
   );
 }
 
+/** The mouth of Old Bessemer's pot, as shares of its picture's length and height. */
+const MOUTH = { x: 0.31, y: 0.07 } as const;
+
+/** The pan's lumps go to a furnace alight, one behind another. The count of the pan is nothing by then, and those still in it are shown there (`falling` under 0). */
+function Fed({ who, delta, age }: Pick<StampDrawn, "who" | "delta" | "age">) {
+  const lumps = Math.min(MOST, delta), each = gapOf(lumps, COAL_MS.fedEach, COAL_MS.fedAll);
+  const since = Array.from({ length: lumps }, (_, i) => age - each * i);
+  const left = delta - Math.ceil((delta * since.filter((t) => t >= 0).length) / lumps);
+  useFlight(left > 0 ? { falling: -left } : null);
+  const pan = panOnPage(), to = boxOf(`[data-over="${CSS.escape(who)}"]`), k = scaleOf();
+  if (age >= fedFor(delta) || pan === null || to === null) return null;
+  const from = pan.at(0, -pan.s.lump), into = { x: to.x + MOUTH.x * to.w, y: to.y + MOUTH.y * to.h };
+  const up = Math.max(0, from.y - into.y) + UP.burns * k;
+  return (
+    <Over name="fed">
+      {since.map((t, i) => {
+        if (t < 0 || t >= COAL_MS.fed) return null;
+        const u = t / COAL_MS.fed, at = lumpAt(from, into, up, u), was = lumpAt(from, into, up, Math.max(0, u - 0.02));
+        return <Burning key={i} {...at} size={SIZE * k * (0.7 + 0.2 * u)} turn={TURNS[i % TURNS.length]! + 300 * u} deg={u < 0.02 ? 0 : (Math.atan2(at.y - was.y, at.x - was.x) * 180) / Math.PI + 90} />;
+      })}
+    </Over>
+  );
+}
+
 /** Where a lump of the pan was let go by hand, for as long as the replay takes to take it from there. */
 let letGo: (At & { readonly when: number }) | null = null;
 export const letGoAt = (at: At): void => void (letGo = { x: at.x, y: at.y, when: performance.now() });
@@ -172,5 +198,5 @@ function Out({ who, glyph, age }: Pick<StampDrawn, "who" | "glyph" | "age">) {
 
 /** A sign of coal (`COAL`), as old as it is. */
 export function CoalThrown(props: Pick<StampDrawn, "who" | "glyph" | "delta" | "age">) {
-  return props.glyph === COAL.pours ? <Pours {...props} /> : props.glyph === COAL.falls ? <Falls {...props} /> : <Out {...props} />;
+  return props.glyph === COAL.pours ? <Pours {...props} /> : props.glyph === COAL.falls ? <Falls {...props} /> : props.glyph === COAL.fed ? <Fed {...props} /> : <Out {...props} />;
 }

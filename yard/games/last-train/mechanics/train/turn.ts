@@ -1,7 +1,7 @@
 // The start of a fight (`freshTrain`), and the start of a turn, in the two halves core calls it in. Its end is whistle.ts.
 //
 // `turnStarts`, once your Block has gone or been kept and before the draw:
-// 1. The turn's tally is fresh. What a card left until now is over.
+// 1. The places of boxcars gone in the foes' turn leave the train. The turn's tally is fresh. What a card left until now is over.
 // 2. Block a `blockToHeat` kept becomes Heat. The cards a `handBack` names, and those promised back (a carriage that burned
 //    up as the last turn ended among them), come to the hand, as many as it has room for; those that will couple again leave
 //    the piles, so the draw takes none of them.
@@ -12,17 +12,19 @@
 // 1. What was promised comes: energy and Block, then the cards that couple again. On the fight's first turn the Berth's
 //    card couples before them. A card that couples now does not activate: the pass is about to come to it.
 // 2. Each card drawn is heard, then the turn's start is.
-// 3. The train makes its pass, unless that was promised away, and the foes are settled.
+// 3. The train makes its pass, unless that was promised away, and the foes are settled. Then what the Town threw comes down.
 
 import type { Drew, HandCard, Lay, Promised, TrainCtx, TrainState } from "../types.ts";
 import { at } from "../types.ts";
 import { couple, settleIn, stand } from "./couple.ts";
 import { hearFirstHand, inPile, nobodyKnows } from "./family/hand.ts";
-import { settleFoes } from "./foes.ts";
+import { betsOpen } from "./foe-words/bets.ts";
+import { comesDown, settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { blockToHeat } from "./hits.ts";
 import { holding } from "./holds.ts";
 import { isBack } from "./lays.ts";
+import { closeUp, emptyPlaces } from "./places.ts";
 import { flatcarOf, freshRun, freshTurn, giveBlock, newChain, runTrain, startChain } from "./run.ts";
 
 export const nothingNext = (): Promised => ({ draw: 0, energy: 0, block: 0, hand: [], back: [], noPass: false });
@@ -76,6 +78,7 @@ export function copyTrain(s: TrainState): TrainState {
     alight: { ...s.alight },
     cows: { ...s.cows },
     lasting: each(s.lasting),
+    ...(s.shut === undefined ? {} : { shut: [...s.shut] }),
     next: { ...next, hand: [...next.hand], back: each(next.back) },
     run: { fired: { ...run.fired }, heatBy: { ...run.heatBy }, damage: { ...run.damage }, blockBy: { ...run.blockBy } },
     turn: {
@@ -95,6 +98,7 @@ export function copyTrain(s: TrainState): TrainState {
       lineup: turn.lineup === null ? null : [...turn.lineup],
       landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
       ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),
+      ...(turn.copied === undefined ? {} : { copied: { ...turn.copied } }),
     },
     fight: {
       ...fight,
@@ -110,6 +114,7 @@ export function copyTrain(s: TrainState): TrainState {
       ...(fight.blockLeft === undefined ? {} : { blockLeft: { ...fight.blockLeft } }),
     },
     lastRun: { ...s.lastRun },
+    ...(s.thrown === undefined ? {} : { thrown: { ...s.thrown } }),
     ...(s.lastBlock === undefined ? {} : { lastBlock: { ...s.lastBlock } }),
     ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
   };
@@ -120,6 +125,7 @@ export const drawNow = (ctx: TrainCtx, chassis: number): number => Math.max(0, c
 
 export function turnStarts(ctx: TrainCtx): void {
   const { s, port } = ctx;
+  closeUp(ctx);
   const { cards: played, returned: late } = s.turn;
   s.turn = freshTurn();
   s.fight.lately = s.fight.ended;
@@ -140,6 +146,7 @@ export function turnStarts(ctx: TrainCtx): void {
   for (const b of s.next.back) port.couple(b.card);
   s.turn.kept = port.hand().map((c) => c.uid);
   if (port.turn() === 1) {
+    betsOpen(ctx);
     // The run's own cows stood in the cab before a word was told of the fight: a page that follows what it is told has them now.
     if (s.cab > 0) port.emit("cab", s.cab);
     happens(ctx, "fight", {}, newChain("hand"));
@@ -174,12 +181,12 @@ export function handDrawn(ctx: TrainCtx, berths: readonly Lay[], drew?: Drew): v
   if (noPass) port.emit("still", 0);
   else runTrain(ctx, "run");
   settleFoes(ctx);
+  comesDown(ctx);
 }
 
 /** A card promised back couples on the carriage it stood on, or on the first empty one; with none empty it goes to the discard pile. */
 function comeBack(ctx: TrainCtx, lay: Lay): void {
-  const { s } = ctx;
-  const empty = Array.from({ length: s.flatcars }, (_, i) => i + 1).filter((f) => s.cars[at(f)] === undefined);
+  const empty = emptyPlaces(ctx.s);
   const flatcar = empty.includes(lay.flatcar) ? lay.flatcar : empty[0];
   if (flatcar === undefined) return ctx.port.toDiscard(lay.card);
   stand(ctx, { card: lay.card, flatcar });

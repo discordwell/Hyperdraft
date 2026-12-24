@@ -70,8 +70,8 @@ export type FoeCtx = {
   readonly wounds: (n: number, card: number) => void;
   /** As it falls it goes over onto another foe, and says so: one hit of all the health it came in with, no status in it, the other's Guard first. */
   readonly topple: (onto: FoeRef) => void;
-  /** One hit on itself, and if it still stands one on Wren. Both are the numbers given, whatever statuses anybody has; hers meets her Guard, then her walls. */
-  readonly blast: (it: number, her: number) => void;
+  /** One hit on itself, and if it still stands one on Wren. Both are the numbers given, whatever statuses anybody has; hers meets her Guard, then her walls, by its `flags` as a move's. */
+  readonly blast: (it: number, her: number, flags?: readonly string[]) => void;
   /** Leaves a stone on a block where nothing of hers stands and no foe holds, and says so; false where it cannot. */
   readonly stone: (block: number) => boolean;
 };

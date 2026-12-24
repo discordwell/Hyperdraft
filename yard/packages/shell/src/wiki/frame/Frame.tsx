@@ -4,8 +4,8 @@
 
 import type { ComponentType } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { Entries, TurnSign } from "../../../../wiki/src/entries.ts";
-import type { Meant } from "../../../../wiki/src/registry.ts";
+import type { Entries } from "../../../../wiki/src/entries.ts";
+import { signOf } from "../../../../wiki/src/meant.ts";
 import { useDesignBox, useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { hasCorner } from "../../app/corner.ts";
@@ -24,7 +24,7 @@ import type { ExplainAt } from "../../ui/explain.ts";
 import { ExplainContext } from "../../ui/explain.ts";
 import { chassisOf } from "../../ui/sort.ts";
 import { hostedPage } from "../ask-site.ts";
-import { litNow } from "../Framed.tsx";
+import { litNow, onLit } from "../Framed.tsx";
 import { isLooking } from "../glance.ts";
 import type { LitThing } from "../lit-thing.ts";
 import { standsAt } from "../lit.ts";
@@ -35,6 +35,7 @@ import type { WikiState } from "../store.ts";
 import { wiki } from "../store.ts";
 import type { CardLook, Draw, PicLook, SignLook } from "./draw.ts";
 import { madeOf, nowAt, untold } from "./made.ts";
+import { Plan } from "../Planned.tsx";
 import type { Nav } from "./Root.tsx";
 import { WikiRoot } from "./Root.tsx";
 import type { LitPage } from "./state.ts";
@@ -58,7 +59,7 @@ function facesOf(store: Store<GameShape>, id: string): readonly CardFace[] {
 }
 
 /**
- * Which of its faces a card on the page has, 0 as found. Regression (Delve!, 2026-12-24): a game may count its tiers from 1 (core
+ * Which of its faces a card on the page has, 0 as found. Regression (2026-12-24): a game may count its tiers from 1 (core
  * `Tuning.starterTier`), and the list of what stands on the page had each card of the hand a level higher than it was.
  */
 export function stepAmong(faces: readonly Pick<CardFace, "tier">[], has: NonNullable<LitThing["face"]>): number {
@@ -70,12 +71,18 @@ export function stepAmong(faces: readonly Pick<CardFace, "tier">[], has: NonNull
 const TALL = 1.4;
 /** From this width on a card says its kind: on a phone's smallest its picture is a strip, and the kind's word lay over the name. */
 const KIND_FROM = 110;
+/**
+ * The least a card's name goes down to, px, by how wide the card stands: as its words, less on a small one, and on the
+ * smallest, which is a phone's, as on every small card there. Regression (2026-12-24, one game's lead): it was told nothing,
+ * and on the small cards of a desk the names went down to 9 px.
+ */
+const nameLeast = (w: number): number => (w >= 160 ? 15 : w >= 136 ? 13 : 11);
 
 /** The card of the game's pages: its own, where its dress has one. */
 const cardBy = ({ Card: Own = Card }: WikiFrame): ComponentType<CardLook> => (props) => {
   const faces = facesOf(useStore(), props.id), face = faces[Math.min(props.tier, faces.length - 1)];
   // Its words lead to their pages by the frame's own listener, and open no explanation of the page's.
-  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
+  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} nameLeast={nameLeast(props.w)} wordsFirst kindWord={props.w >= KIND_FROM} />;
 };
 
 /** A foe as it stands: on the floor of its box, and as large as the box lets it be. */
@@ -128,31 +135,8 @@ type Seen = {
   readonly screen?: { readonly view?: string; readonly turn?: number; readonly case?: { readonly id: string } };
 };
 
-/** The signs over a foe as the wiki's table draws them. */
-const signOf = (m: Meant): TurnSign => ({
-  sign: m.glyph,
-  say: m.say,
-  ...(m.n === null ? {} : { n: String(m.n) }),
-  ...(m.times > 1 ? { times: m.times } : {}),
-  ...(m.at === undefined ? {} : { at: m.at }),
-  ...(m.tone === undefined ? {} : { tone: m.tone }),
-});
-
 /** The button that asks why the last fight was lost, on that fight's page: what it shows is on the stage, so the wiki shuts first. */
 const WhyButton = () => <WhyLost onShow={() => wiki.close()} />;
-
-/** The page a run is planned on, a page of its own beside this one (packages/wiki/src/plan/). */
-const Plan = () => (
-  <div className="wk-planned">
-    <iframe
-      data-wiki-page="plan"
-      title="Plan a run"
-      src="plan.html?in"
-      // It lies on the wiki's own ground.
-      onLoad={(e) => e.currentTarget.contentDocument?.body.style.setProperty("--pl-paper", getComputedStyle(e.currentTarget).getPropertyValue("--w-leaf"))}
-    />
-  </div>
-);
 
 /**
  * What stands in the wiki is the wiki's to press, and opens no explanation of the page's own. Regression (by finger at 844x390,
@@ -183,11 +167,12 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const seen = (obs === null ? null : chassisOf(game, obs)) as Seen | null;
   const { view, turn, case: at } = seen?.screen ?? {};
   const fight = view === "encounter" && at !== undefined && turn !== undefined ? at.id : null;
-  // What was lit as it opened stands for as long as it is open; the entries may have come after it.
+  // Read before anybody knew what has an entry, it may be, and more may come to the page while the wiki stands over it.
+  const read = useSyncExternalStore(onLit, litNow, litNow);
   const things = useMemo(() => {
     const faced = (t: LitThing): LitThing => (t.face === undefined || !t.to.startsWith("c:") ? t : { ...t, face: { ...t.face, tier: stepAmong(facesOf(store, t.to.slice(2)), t.face) } });
-    return litNow().map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)).map(faced);
-  }, [w]);
+    return read.map((t) => ({ ...t, to: nowAt(w, t.to) })).filter((t) => w.at.has(t.to) && !untold(w.at.get(t.to), reached)).map(faced);
+  }, [w, read]);
   const lit = useMemo(
     (): LitPage => ({
       things,
