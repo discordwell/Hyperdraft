@@ -9,7 +9,7 @@ open        a small creature in hand    ``front``
 lay         a small creature in hand    ``bench`` (``front`` if it is bare)  what it asks for
 feed        a card in hand, or a ghost  ``mouth_<creature>``
 grow        a creature                  ``form_<card>``
-play        a charm or place in hand    ``place`` for a place                what it asks for
+play        a charm or place in hand                                         what it asks for
 power       a creature                                                       what it asks for
             the ghost fed to it         ``mouth_<creature>``
 step        the one who comes forward   ``front``
@@ -203,9 +203,7 @@ def action(st: State, m: Move, chance: bool) -> Action:
         if C.traits(st, st.find(m.source)[1]).once[m.n].does[0].op == "eat ghost":  # brought to it, as when it is fed one
             source, placement, targets = m.targets[0], f"mouth_{m.source}", ()
     elif m.kind == "play":
-        if next(c for i, c in st.sides[me].hand if i == m.source).kind == C.PLACE:
-            placement = "place"
-        if m.form:
+        if m.form:  # a place asks for nothing either: there is one for both sides, and it hangs where it hangs
             modes = (list(BOOK.cards).index(m.form),)
         elif m.light:
             modes = (C.LIGHTS.index(m.light),)
