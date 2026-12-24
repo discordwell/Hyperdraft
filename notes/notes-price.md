@@ -6,3 +6,7 @@ Worktree ~/wt/price, branch pelagic/price. Tools in ~/play/price: build.sh [dir]
 ## Decided
 - A coloured mana is a whole pearl of its colour, the sign in ink on it, 3 px apart: everywhere the mark stands (one mark one thing). Either: ONE pearl parted, a half (or third) for each colour.
 - packages/shell/test/first-script.test.ts is red on the base too (ways.made.ts is run by the build; the test does not know *.made.ts). Shell's, not mine: tell the lead.
+## Landed 08:29, 2c2ba4a268
+- LEVEL in client/skin.tsx: price row, name row, picture = what six lines of 16 px leave (56 px at 234 high). Words under 16: 51 of 322 faces in a hand of seven (5 at 13), 26 of 320 in one of five.
+- deck.browser.ts (line 210) and letters.browser.ts ("new run" button) are red on the old build too.
+- her-still.ts is run again when Maren's title model changes: from yard/, `node games/pelagic/skin/her-still.ts`.
