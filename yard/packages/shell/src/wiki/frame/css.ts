@@ -47,6 +47,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-prose { max-width: 880px; }
 .wk-prose > p { margin: 0 0 12px; font-size: 19px; }
 .wk-prose > .wk-big { font-size: 24px; }
+.wk-pictured > .wk-pic { float: right; margin: 0 0 12px 28px; max-width: 46%; }
 .wk-smalls { margin: 0 0 26px; }
 .wk-prose .wk-smalls { margin-top: 26px; }
 .wk-smalls > p { margin: 0 0 8px; font-size: 19px; }
@@ -336,6 +337,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-tc { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding: 9px 6px 8px 10px; border-left: 1.5px solid var(--w-faint); }
 .wk-tc > i { flex-basis: 100%; padding-top: 2px; font-style: normal; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
 .wk-tc .wk-sg { gap: 3px; padding: 0 6px; }
+.wk-any { align-items: center; gap: 4px 20px; } .wk-any > p { flex-basis: 100%; margin: 0; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
+.wk-any > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; } .wk-any > span > b { font-size: 16px; color: var(--w-ink-2); }
 .wk-tc.wk-nowt { background: color-mix(in srgb, var(--w-hot) 20%, transparent); }
 .wk-tsum span { padding: 6px 8px; font-size: 16px; color: var(--w-ink-2); }
 .wk-tsum b { padding: 4px 10px; font-size: 24px; line-height: 1.1; }

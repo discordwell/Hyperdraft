@@ -10,7 +10,8 @@ import { Screen } from "../../src/shared/app/App.tsx";
 import { beatOf } from "../../src/shared/app/seam.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
-import { firstTurnSession, seamSession } from "../../src/shared/hooks/fixtures.ts";
+import { leaves } from "../../src/shared/app/air.ts";
+import { exampleSession, firstTurnSession, seamSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
 import { hisPlaces } from "../../src/shared/layout/his.ts";
@@ -32,7 +33,7 @@ function page(store: Store, frame: Frame = frameAt(1728, 934)): string {
   const layers = [
     createElement(Screen, { key: "screen", frame }),
     createElement(Beats, { key: "beats", beat: beatOf(s.seam, s.cutscene), next: () => undefined }),
-    createElement(Corner, { key: "corner" }),
+    createElement(Corner, { key: "corner", over: null }),
     createElement(Drawers, { key: "drawers", kind: s.drawer }),
   ];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frame }, ...layers)));
@@ -163,5 +164,42 @@ describe("the corner of every page of a run", () => {
     expect(corner(page(store, phoneFrame()))).toEqual(FOUR);
     store.openDrawer("settings");
     expect(tagsWith(page(store, phoneFrame()), { "data-control": "casebook" })).toHaveLength(1);
+  });
+
+  // Regression (somebody with a phone who opened the map over every page, 2026-12-24): the deck's paper, the casebook's
+  // and the menu's lay over all four, so the press that brought them did not take them away and no map could be reached.
+  it("lies over whatever is open, on a phone as on a desk, and what is open leaves it room", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "the_tin_derby"));
+    const z = (markup: string): string => /z-index:([^;"]+)/.exec(tagsWith(markup, { "data-region": "corner" })[0]!)![1]!;
+    for (const frame of [frameAt(1728, 934), phoneFrame()]) {
+      expect(z(page(store, frame))).not.toContain("--z-dialog");
+      for (const kind of ["deck", "draw", "discard", "casebook", "log", "help", "relics", "settings", "credits", "map"] as const) {
+        store.openDrawer(kind);
+        const up = page(store, frame);
+        expect(z(up), `${kind} (${frame.form})`).toBe("calc(var(--z-dialog) + 1)");
+        if (kind !== "map") expect(up, `${kind} (${frame.form}): room at its head`).toMatch(/padding-right:calc\([^;]*var\(--his-(signs|tabs)\)/);
+        const own = kind === "deck" || kind === "map" || kind === "settings" ? tagsWith(up, { class: "paper-tab", "data-control": kind }) : [];
+        for (const sign of own) expect(sign, `${kind} (${frame.form})`).toContain('data-open="true"');
+        store.openDrawer(null);
+      }
+    }
+  });
+});
+
+// Regression: the leaf had a night's whole rest at once, while the large bar beside it still filled.
+describe("his health on the leaf", () => {
+  it("leaves out what is still on its way to it, and has it as it lands", () => {
+    const t = testStore();
+    t.store.load(exampleSession(noir, "a-full-board", 0));
+    const says = (): number => Number(/class="leaf-hp" data-hp="(\d+)"/.exec(page(t.store))?.[1]);
+    const whole = says();
+    expect(whole).toBeGreaterThan(18);
+    const lands = leaves("heart", 18);
+    expect(says()).toBe(whole - 18);
+    lands(10);
+    expect(says()).toBe(whole - 8);
+    lands();
+    expect(says()).toBe(whole);
   });
 });

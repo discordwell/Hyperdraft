@@ -37,8 +37,10 @@ import { useTip } from "./Tip.tsx";
  * (Tip.tsx `tapWhilePinned`). What it opens is shut again at no cost, so nothing is pressed that cannot be taken back.
  * 2026-12-23, as asked: the deck, this run, the rules and the settings; a fight's own acts and the end of a turn are not.
  * Regression (a run played by finger, 2026-12-23): with a mark's words open, the first tap on the deck did nothing to be seen.
+ *
+ * Nor does a press on it hurry a replay on: what plays waits under what it opens (app/App.tsx `PageStands`).
  */
-export const OPENS_ONLY = { "data-tip-through": "" } as const;
+export const OPENS_ONLY = { "data-tip-through": "", "data-opens-over": "" } as const;
 
 /**
  * A glyph and its number on the bar, its words a tooltip; a button when it opens something. `valueOf` names the

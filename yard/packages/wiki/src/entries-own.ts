@@ -9,7 +9,7 @@
 // Browser-safe: it imports types only.
 
 import type { GameState } from "@yard/core";
-import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, Pic, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
+import type { Address, DeckEntry, Entries, EventEntry, EventKind, Group, Mistake, PageEntry, Pic, Plan, Row, Section, SectionId, Side, Say, SignEntry, StopEntry } from "./entries.ts";
 
 /** A foe as a person tells it. */
 export type OwnFoe = {
@@ -37,6 +37,8 @@ export type OwnEntries = {
   readonly plain?: Readonly<Record<string, string>>;
   /** What a word is called on its page, by its id, where its term's name has a number's place in it ("Stung N") or is another word's too. */
   readonly called?: Readonly<Record<string, string>>;
+  /** Of those, the ones everybody knows once a fight or two is over (entries.ts `WordEntry.known`). */
+  readonly known?: readonly string[];
   /** By a word's id, the thing whose picture says best what it means: a card, a foe, a relic, an event or a stop. One that still waits is not shown with a word that does not. */
   readonly shows?: Readonly<Record<string, Address>>;
   /** The words that are needed first, in their order. */
@@ -103,6 +105,8 @@ export type OwnEntries = {
   readonly eventKinds?: readonly EventKind[];
   readonly stops?: readonly StopEntry[];
 
+  /** Pages beside those of its terms: the people one meets who are no foes, or not yet. */
+  readonly pages?: readonly PageEntry[];
   readonly plans?: readonly Plan[];
   readonly mistakes?: readonly Mistake[];
   /** Questions beside those of the game's terms. */

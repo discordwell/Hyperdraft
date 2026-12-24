@@ -256,7 +256,7 @@ Its numbers are Regular's. Its section "On Hard" says what Hard changes, read fr
 foe's own page says the same of that foe. What only a shop sells reads "For sale only" and is counted by how often it is seen.
 An address may name a card or a section: `plan.html#c%3Apick`, `plan.html#on-hard`.
 Opened inside the wiki (`?in`) it takes the wiki's inks: its paper is the leaf, its letters are the ink, and so on (`PLAN_INKS` in
-`frame/Frame.tsx`). A game that wants it otherwise says so in its plan's `css`, under `:root.pl-in`, and that is what counts.
+`wiki/Planned.tsx`). A game that wants it otherwise says so in its plan's `css`, under `:root.pl-in`, and that is what counts.
 Each fight's row names its foes and what each can take there, on Hard too where that is another number (`cases.ts` `foesOf`),
 as its tile does on the page of fights. In an act the wiki holds back they stay behind that act's press.
 Over each list stands how many of those he has found in it a run meets by the end of each act, and how often at least one: of

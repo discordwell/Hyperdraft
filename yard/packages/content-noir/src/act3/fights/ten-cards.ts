@@ -40,7 +40,7 @@ export const tenCards: Fight = {
       together(
         step("the_nails", "The nails", [symbols(4, ...SYMBOLS)], { at: 0.3, pose: "force", subject: { thing: "the nails in the lid", at: 0.38 } }),
         step("get_an_arm_loose", "Get an arm loose", [symbols(4, ...SYMBOLS)], { at: 0.2, pose: "boot" }),
-        step("which_way_is_up", "Which way is up", [symbols(3, ...SYMBOLS)], { at: 0.4, pose: "lens" }),
+        step("which_way_is_up", "Which way is up", [symbols(3, ...SYMBOLS)], { at: 0.4, pose: "lens", subject: { thing: "the crack of light", at: { x: 0.49, lift: 0.2 } } }),
       ),
     ],
     optional: null, rival: null, onClose: [{ op: "reward", grant: { grant: "deck", does: "upgrade", n: 1, held: true } }], followUps: [],

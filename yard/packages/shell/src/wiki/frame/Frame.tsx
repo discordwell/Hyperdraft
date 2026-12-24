@@ -4,8 +4,8 @@
 
 import type { ComponentType } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { Entries, TurnSign } from "../../../../wiki/src/entries.ts";
-import type { Meant } from "../../../../wiki/src/registry.ts";
+import type { Entries } from "../../../../wiki/src/entries.ts";
+import { signOf } from "../../../../wiki/src/meant.ts";
 import { useDesignBox, useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { hasCorner } from "../../app/corner.ts";
@@ -34,6 +34,7 @@ import type { WikiState } from "../store.ts";
 import { wiki } from "../store.ts";
 import type { CardLook, Draw, PicLook, SignLook } from "./draw.ts";
 import { madeOf, nowAt, untold } from "./made.ts";
+import { Plan } from "../Planned.tsx";
 import type { Nav } from "./Root.tsx";
 import { WikiRoot } from "./Root.tsx";
 import type { LitPage } from "./state.ts";
@@ -123,45 +124,8 @@ type Seen = {
   readonly screen?: { readonly view?: string; readonly turn?: number; readonly case?: { readonly id: string } };
 };
 
-/** The signs over a foe as the wiki's table draws them. */
-const signOf = (m: Meant): TurnSign => ({
-  sign: m.glyph,
-  say: m.say,
-  ...(m.n === null ? {} : { n: String(m.n) }),
-  ...(m.times > 1 ? { times: m.times } : {}),
-  ...(m.at === undefined ? {} : { at: m.at }),
-  ...(m.tone === undefined ? {} : { tone: m.tone }),
-});
-
 /** The button that asks why the last fight was lost, on that fight's page: what it shows is on the stage, so the wiki shuts first. */
 const WhyButton = () => <WhyLost onShow={() => wiki.close()} />;
-
-/**
- * The plan lies on the wiki's own ground, so it is read in the wiki's own letters: each of its colours
- * (packages/wiki/src/plan/look.ts) with the wiki's for the same. A game that dresses it for the wiki by itself has the last
- * word: `:root.pl-in` in its plan's `css`. Regression (2026-12-24, one game's lead): it took the ground alone, and a plan
- * with pale letters had them on pale paper.
- */
-const PLAN_INKS = { paper: "leaf", panel: "raise", ink: "ink", soft: "ink-2", line: "line", hard: "bad", bar: "hot" } as const;
-/** `ink`: what the wiki's own `--w-<name>` is where the plan stands. */
-export const planSheet = (ink: (name: string) => string): string => `:root { ${Object.entries(PLAN_INKS).map(([of, by]) => `--pl-${of}: ${ink(by)};`).join(" ")} }`;
-
-/** The page a run is planned on, a page of its own beside this one (packages/wiki/src/plan/). */
-const Plan = () => (
-  <div className="wk-planned">
-    <iframe
-      data-wiki-page="plan"
-      title="Plan a run"
-      src="plan.html?in"
-      onLoad={(e) => {
-        const at = getComputedStyle(e.currentTarget), doc = e.currentTarget.contentDocument, sheet = doc?.createElement("style");
-        if (sheet === undefined) return;
-        sheet.textContent = planSheet((name) => at.getPropertyValue(`--w-${name}`));
-        doc!.head.append(sheet);
-      }}
-    />
-  </div>
-);
 
 /**
  * What stands in the wiki is the wiki's to press, and opens no explanation of the page's own. Regression (by finger at 844x390,
