@@ -17,7 +17,10 @@ export function bellMove({ yours, moves, page, steps, step, lookingBack }: Pick<
 
 export function endWord(move: Move, board: FinanceBoard): string {
   if (move.kind === 'fight') return 'Attack';
-  if (move.kind === 'done') return 'Let it come'; // as the move is called everywhere
+  if (move.kind === 'done') {
+    const n = Object.keys(board.attack?.blocks ?? {}).length;
+    return n > 1 ? `Block with ${n}` : n ? 'Block' : 'Let it come';
+  }
   if (move.kind === 'keep') return board.swapping.length ? `Swap ${board.swapping.length}` : 'Keep all';
   return 'End turn';
 }
