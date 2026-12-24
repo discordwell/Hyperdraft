@@ -1,8 +1,9 @@
-// The lanterns a new run is offered stand on the sea as bodies (skin/lanterns.ts, skin/wares.ts).
+// What a run is offered to carry stands on the sea as bodies (skin/lanterns.ts, skin/finds/, skin/wares.ts).
 
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { lanterns } from "../../content/relics.ts";
-import { lanternOf, makeLantern } from "../skin/lanterns.ts";
+import { lanterns, relics } from "../../content/relics.ts";
+import { bodyOf, makeBody } from "../skin/finds/all.ts";
+import { lanternOf } from "../skin/lanterns.ts";
 import { makePip } from "../skin/pip.ts";
 import { comesUp } from "../skin/wares.ts";
 
@@ -14,16 +15,17 @@ beforeAll(() => {
 });
 afterAll(() => void vi.unstubAllGlobals());
 
-test("every lantern a run can begin with has a body, and each its own", () => {
-  const sizes = lanterns.map((r) => {
+test("every relic has a body, and each its own; Pip holds only a lantern", () => {
+  const sizes = relics.map((r) => {
     const art = `relic/${r.id}`;
-    expect(lanternOf(art), art).not.toBeNull();
+    expect(bodyOf(art), art).not.toBeNull();
+    expect(lanternOf(art) !== null, art).toBe(lanterns.some((l) => l.id === r.id));
     let meshes = 0;
-    makeLantern(art).root.traverse((x) => { if ("isMesh" in x) meshes++; });
+    makeBody(art).root.traverse((x) => { if ("isMesh" in x) meshes++; });
     expect(meshes, art).toBeGreaterThan(0);
-    return lanternOf(art)!.build;
+    return bodyOf(art)!.build;
   });
-  expect(new Set(sizes).size).toBe(lanterns.length);
+  expect(new Set(sizes).size).toBe(relics.length);
 });
 
 test("they come up one after another, and none burns while it is under the water", () => {
@@ -37,7 +39,7 @@ test("they come up one after another, and none burns while it is under the water
 
 test("Pip holds the one the run began with, and its own where it began with none", () => {
   const pip = makePip(), its = pip.joints.lantern, shown = () => its.children.filter((x) => x.visible && x !== pip.lamp).map((x) => x.name), own = shown(), fire = pip.lamp.position.clone();
-  const { root } = makeLantern("relic/moth_port");
+  const { root } = makeBody("relic/moth_port");
   root.name = "other";
   pip.hold({ root, fire: [0, 0], burns: () => {} });
   expect(shown()).toEqual(["other"]);
