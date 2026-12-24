@@ -306,6 +306,11 @@ export const HUB_CSS = `
 .go-on { position: absolute; right: 18px; top: calc(50% - 22px); width: 44px; height: 44px; color: var(--paper); filter: drop-shadow(0 0 3px var(--ink)); pointer-events: none; animation: yard-go-on 1.4s ease-in-out 700ms infinite alternate both; }
 @keyframes yard-go-on { from { opacity: 0.25; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .go-on { animation: none; } }
+.comes-on { position: absolute; right: 18px; top: calc(50% - 4px); width: 44px; height: 8px; overflow: hidden; background: color-mix(in srgb, var(--spot) 16%, transparent); pointer-events: none; animation: yard-comes-on 200ms 300ms both; }
+.comes-on i { display: block; width: 40%; height: 100%; background: color-mix(in srgb, var(--spot) 60%, transparent); animation: yard-comes 1.3s ease-in-out infinite alternate; }
+@keyframes yard-comes-on { from { opacity: 0; } }
+@keyframes yard-comes { to { transform: translateX(150%); } }
+@media (prefers-reduced-motion: reduce) { .comes-on i { animation-duration: 6s; } }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
 /* On a phone two who speak stand side by side, so the picture keeps the height. */
 [data-form="phone"] .prologue .panel-lines { flex-direction: row; gap: 20px; padding: 0 36px; max-width: none; }
