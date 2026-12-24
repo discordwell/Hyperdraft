@@ -10,13 +10,14 @@
 // - Its `fire` looks one whole turn's end further, for the carriages that burn up in it: the next turn ended with nothing
 //   done in it, to the player's choice after that. The foes' moves then are public: each plate tells their order.
 // - `movesAfter`: the move each foe makes after the one it shows, as it stands once the turn is only ended.
+// - `movesAgain`: the next turns' moves of each foe that does again what it does.
 // - `layAhead`, `liftAhead`, `moveAhead`, `aimAhead` and `playAhead`: the same reading after a card is laid, taken back,
 //   after a carriage or the sight moves, or after a card is played.
 //
 // What the copy cannot know is given as far as it is known and marked not sure: a foe's intent hidden in smoke is left
 // out, and a pass that turns on which cards come up (it reads the hand's Cinders) is played on several draws.
 
-import type { CardUid, EncSim, EnemyUid, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, EnemyView, EventBlock, EventLog, Game, GameEvent, GameState, IntentView, LogEntry } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, intentNow, legalAction, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Hires, Landing, Lay, TrainState } from "../types.ts";
@@ -853,14 +854,46 @@ export const turnAhead = (game: Game, state: GameState, payload: string): TurnAh
 export function movesAfter(game: Game, state: GameState): Readonly<Record<string, IntentView>> {
   if (state.screen.screen !== "encounter") return {};
   const here = new Set(state.screen.enc.enemies.map((e) => e.uid));
+  const [then] = turnsOn(game, state, 1);
+  return Object.fromEntries((then ?? []).flatMap((e) => (e.intent === null || !here.has(e.uid) ? [] : [[String(e.uid), e.intent]])));
+}
+
+/** The foes as each of the next turns starts, every one only ended: none past the fight's end. Daisy is kept standing. */
+function turnsOn(game: Game, state: GameState, turns: number): (readonly EnemyView[])[] {
   const copy = cloneState(state);
   redrawPiles(copy, SCREEN_SEED);
   copy.run.hp += UNHURT;
   copy.run.maxHp += UNHURT;
-  endTurn(encSim({ game, state: copy, log: createLog(false) }), "");
-  const then = observe(game, copy).screen;
-  if (then.view !== "encounter") return {};
-  return Object.fromEntries(then.enemies.flatMap((e) => (e.intent === null || !here.has(e.uid) ? [] : [[String(e.uid), e.intent]])));
+  const out: (readonly EnemyView[])[] = [];
+  for (let i = 0; i < turns; i++) {
+    endTurn(encSim({ game, state: copy, log: createLog(false) }), "");
+    const then = observe(game, copy).screen;
+    if (then.view !== "encounter") break;
+    out.push(then.enemies);
+  }
+  return out;
+}
+
+/**
+ * The moves of the next turns of each foe that does again what it does (language.ts `again`), by its uid, its numbers as
+ * they stand then; null for one nobody can read: in smoke then, or now, when the move it does again is not known. `act`:
+ * once a card is played, by core's own key of it.
+ */
+export function movesAgain(game: Game, state: GameState, act: string | null = null): Readonly<Record<string, readonly (IntentView | null)[]>> {
+  const at = act === null ? state : actAhead(game, state, act);
+  if (at === null || at.screen.screen !== "encounter") return {};
+  const asked = trainOn(at)?.again ?? {};
+  const turns = new Map(at.screen.enc.enemies.flatMap((e): readonly (readonly [EnemyUid, number])[] => {
+    // What was asked of it before, and is still to come, stands before its order (core `showsNext`).
+    const left = Math.floor((e.cursor.first?.length ?? 0) / (foeDataOf(game, e.enemy)?.twice === true ? 2 : 1));
+    const n = Math.max(asked[String(e.uid)] ?? 0, left);
+    return n === 0 || e.hp <= 0 ? [] : [[e.uid, n]];
+  }));
+  if (turns.size === 0) return {};
+  const now = observe(game, at).screen;
+  const read = new Set(now.view === "encounter" ? now.enemies.filter((e) => e.intent !== null).map((e) => e.uid) : []);
+  const then = turnsOn(game, at, Math.max(...turns.values()));
+  return Object.fromEntries([...turns].map(([uid, n]) => [String(uid), then.slice(0, n).flatMap((foes) => foes.filter((e) => e.uid === uid).map((e) => (read.has(uid) ? e.intent : null)))]));
 }
 
 function aheadOf(game: Game, state: GameState, payload: string, before: Before): TurnAhead | null {

@@ -365,8 +365,8 @@ describe("the signs on a card in the hand", () => {
     expect(gives("cowlossus")).toBe("(hit 1) / +");
     expect(gives("barn_dance")).toBe("fire, + / (cows 1)");
     expect(gives("cut_loose")).toBe("hand 1, (energy 1) / for 1, hand 1, +");
-    const names: Readonly<Record<string, RegExp>> = { hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you couple/, upgrade: /upgraded/, "play-line": /Play lines?/, move: /move/ };
-    const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this|the carriage|back carriage)\b/, "2": /\b(?:2|two|twice|either side)\b/, "3": /\b(?:3|three)\b/ };
+    const names: Readonly<Record<string, RegExp>> = { passes: /passes/, "no-hand": /draw no hand/, hire: /joins your train/, hit: /damage|\d back/, guard: /Block|hit/, heat: /Heat/, draw: /draw/i, hand: /to your hand|in your hand|comes back|get back/, energy: /energy/, cows: /cow/, fire: /activate/i, highball: /Highball/, exposed: /Flag/, shaken: /Rattle/, light: /alight/i, couple: /couple/i, flatcar: /you couple/, upgrade: /upgraded/, "play-line": /Play lines?/, move: /move/ };
+    const counts: Readonly<Record<string, RegExp>> = { "1": /\b(?:1|a|an|each|first|next|this|the carriage|back carriage)\b/, "2": /\b(?:2|two|twice|either side)\b/, "3": /\b(?:3|three)\b/, "4": /\b(?:4|four)\b/, "6": /\b(?:6|six)\b/ };
     const faults = playable.flatMap((d) =>
       [0, 1].flatMap((tier) =>
         givesOf(words(String(d.id), tier)).flatMap(({ signs }, half) => {

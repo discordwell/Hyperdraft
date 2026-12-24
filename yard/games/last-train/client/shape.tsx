@@ -583,7 +583,7 @@ export const GLYPHS = [
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move",
+  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart

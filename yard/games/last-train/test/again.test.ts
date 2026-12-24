@@ -7,7 +7,8 @@ import type { CardUid, EnemyUid } from "../../../packages/core/src/index.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 import type { Scene } from "./helpers/scene.ts";
 import { foe, hits, idle, scene } from "./helpers/scene.ts";
-import { drag, hit, onCar } from "../content/foes/rows.ts";
+import { drag, hit, move, onCar } from "../content/foes/rows.ts";
+import { movesAgain } from "../mechanics/train/forecast.ts";
 import { linesNow } from "../mechanics/train/lines-now.ts";
 import { marksAt } from "../mechanics/train/marks.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
@@ -57,6 +58,15 @@ describe("Déjà Moo, played", () => {
     const at = foeAt(s, 1);
     expect(marksAt(s.game, s.s, uidIn(s, "deja_moo"), null, at).again).toEqual([{ foe: at, turns: 2 }]);
     expect(viewOf(s.play("deja_moo+", 1)).again).toEqual({ [String(at)]: 2 });
+  });
+
+  it("says its next moves with the numbers they will have, held over it and played; and nothing of one in smoke, though the smoke is gone by then", () => {
+    const moves = (s: Scene, act?: string) => Object.values(movesAgain(s.game, s.s, act)).map((ms) => ms.map((m) => (m === null ? null : Number(/(\d+) damage/.exec(m.text)![1]))));
+    const grows = scene({ hand: ["deja_moo+"], foes: [{ ...foe([]), cycle: [move("Swing", "fist", [hit(5)], 2), move("Stamp", "fist", [hit(9)])] }] });
+    const over = (s: Scene): string => `play:${uidIn(s, "deja_moo")}:e${foeAt(s, 0)}`;
+    expect([moves(grows), moves(grows, over(grows)), moves(grows.play("deja_moo+"))]).toEqual([[], [[7, 9]], [[7, 9]]]);
+    const smoke = scene({ hand: ["deja_moo+"], cars: ["headbutt"], foes: [foe([[hit(5)], [hit(9)]], 200, { smoke: true })] });
+    expect(moves(smoke, over(smoke))).toEqual([[null, null]]);
   });
 });
 

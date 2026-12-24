@@ -92,8 +92,9 @@ describe("a run an earlier build saved", () => {
     const { state } = o.envelope;
     const { uid } = o.envelope.state.inner.screen.enc.piles.hand[0]!;
     expect([game.content.cards[card(key)]!.rarity, state.inner.run.deck[uid]!.card]).toEqual(["special", card(key)]);
-    expect(engine.legal(engine.observe(state)).map((l) => String(l.key))).toContain(`play:${uid}`);
-    expect(engine.step(state, `play:${uid}` as never).ok).toBe(true);
+    const play = engine.legal(engine.observe(state)).find((l) => new RegExp(`^play:${uid}(:|$)`).test(String(l.key)));
+    expect(play).toBeDefined();
+    expect(engine.step(state, play!.key).ok).toBe(true);
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(state));
   });
 

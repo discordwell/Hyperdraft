@@ -30,7 +30,7 @@ import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { IntentRow, chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { IntentRow, UNREAD_GLYPH, UNREAD_TIP, chipNumber } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { PresenceContext } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -43,9 +43,10 @@ import { CarriageCard, StageWords, foePage, placed, refusal, whyNot } from "./wi
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
-import type { EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, EnemyView, IntentView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
+import { HIRED } from "../content/keys.ts";
 import { cindersThrown } from "../mechanics/ash/tuning.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
@@ -53,13 +54,13 @@ import type { Marks } from "../mechanics/train/marks.ts";
 import type { LineNow } from "../mechanics/train/lines-now.ts";
 import { NO_MARKS } from "../mechanics/train/marks.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import type { Act } from "../mechanics/types.ts";
+import type { Act, Hires } from "../mechanics/types.ts";
 import type { ComesRow, Held as HeldOver, LeverThen, Rest } from "./ahead.tsx";
 import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, HalfMark, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, neverActs, nowHitRect, playsIn, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf, leverWith, linesWith } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, HalfMark, LineMark, NextTurn, StartsWith, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, neverActs, nowHitRect, playsIn, shownAhead, shutBy, strikesFirst, sightOn, sightX, workLine, workOf, leverWith, linesWith, movesWith } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
@@ -98,7 +99,7 @@ import { NameBoard } from "./board.tsx";
 import { BOSSES, openingOf } from "./said.ts";
 import { SaidOver, useOpeningOver } from "./said-over.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
-import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
+import type { FightObs, FoePlace, FoeSpot, GlyphName, Lever as Notch, Lost, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Points } from "./taught.tsx";
 import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey, takesNone } from "./touch.ts";
@@ -106,7 +107,7 @@ import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, PAN_LINE, PAN_TIPS,
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, isHouse, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, StaysFor, TrainCard } from "./table.tsx";
 import type { PhoneTrainLayout } from "./phone/fight.tsx";
-import { PAN_LUMP, aimsOf, badgeOf, becomes, carsNumbered, deadCar, encounterOf, endsOf, enemyPlate, fellsOf, flatcarCards, foesOf, halfOf, heroPlate, holdsFor, hookedBy, hookedLine, houseCalls, laidAs, intentOf, isUp, laysOf, layoutOfModel, movesOf, placesOf, playsOf, presentedHand, stageAim, takenBy, waysOf } from "./table.tsx";
+import { PAN_LUMP, aimsOf, badgeOf, becomes, carsNumbered, madeFace, deadCar, encounterOf, endsOf, enemyPlate, fellsOf, flatcarCards, foesOf, halfOf, heroPlate, holdsFor, hookedBy, hookedLine, houseCalls, laidAs, intentOf, isUp, laysOf, layoutOfModel, movesOf, placesOf, playsOf, presentedHand, stageAim, takenBy, waysOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -606,8 +607,8 @@ function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; re
   );
 }
 
-/** Whether its car has no picture, so that its load is drawn on a bare one (`CarLoad`). */
-const isCrate = (card: TrainCard): boolean => card.kind !== null && !hasOwnCar(card.kind);
+/** Whether its car has no picture, so that its load is drawn on a bare one (`CarLoad`): a hired foe stands there itself (hired.ts). */
+const isCrate = (card: TrainCard): boolean => card.kind !== null && card.kind !== HIRED && !hasOwnCar(card.kind);
 /**
  * All that is drawn of a carriage with this card on it. Regression (a player's look, 2026-12-24): the crate of a boxcar
  * stands over its car's own box, and said nothing when it was pointed at; the wheels under it did.
@@ -644,14 +645,33 @@ const BECOMES_H = 22;
  */
 function Becomes(props: { readonly comes: TurnAhead["arrives"][number]; readonly works: boolean; readonly rect: Rect; readonly clear: Rect | null }) {
   const { comes, rect, clear } = props;
+  const says = isHouse(comes.key) ? `With ${comes.came} health. ${houseCalls(true)}` : `It climbs aboard ${comes.on === null ? "your train" : `carriage ${comes.on}, which ${props.works ? "still activates" : "then sits out"}`}, with ${comes.came} health. It makes its first move at the end of your next turn.`;
+  return <UnderFalls name={nameOf(comes.key)} says={says} first="then" signs={[...(comes.on === null ? [] : [["board", String(comes.on)] as const]), ["health", String(comes.came)]]} rect={rect} clear={clear} mark={{ "data-becomes": comes.on ?? 0 }} />;
+}
+
+const nameOf = (key: string): string => String((game.content.enemies[key as never] as { readonly name: string } | undefined)?.name ?? key);
+
+/**
+ * On a foe that will fall by You're Hired: the carriage it takes on your train and what it will deal there each pass, "?"
+ * where nobody can read its hit. With every carriage full it is a card for the hand.
+ */
+function HiredMark(props: { readonly hired: Hires; readonly name: string; readonly rect: Rect; readonly clear: Rect | null }) {
+  const { flatcar, blow } = props.hired;
+  const deals = `it deals ${blow === null ? "the damage it was about to deal" : `${blow} damage`} each time it activates`;
+  const says = flatcar === null ? `It joins your train. Every carriage is full, so it goes to your hand; coupled, ${deals}.` : `It joins your train on carriage ${flatcar}, where ${deals}.`;
+  return <UnderFalls name={props.name} says={says} first="hire" signs={[flatcar === null ? ["hand", ""] : ["board", String(flatcar)], ["hit", blow === null ? "?" : String(blow)]]} rect={props.rect} clear={props.clear} mark={{ "data-hired": flatcar ?? 0 }} />;
+}
+
+/** A small plate under the mark of a foe that falls: a sign for what comes of it, and its numbers. `clear` as `Becomes` says. */
+function UnderFalls(props: { readonly name: string; readonly says: string; readonly first: GlyphName; readonly signs: readonly (readonly [GlyphName, string])[]; readonly rect: Rect; readonly clear: Rect | null; readonly mark: Readonly<Record<`data-${string}`, number>> }) {
+  const { says, rect, clear } = props;
   const [x, y] = [rect.x + rect.w / 2, rect.y + rect.h * 0.4 + Math.min(FALLS_MARK, rect.h * 0.5) / 2 + 4];
   const from = clear !== null && clear.y < y + BECOMES_H && clear.y + clear.h > y ? clear.x + clear.w + 5 - x : null;
-  const says = isHouse(comes.key) ? `With ${comes.came} health. ${houseCalls(true)}` : `It climbs aboard ${comes.on === null ? "your train" : `carriage ${comes.on}, which ${props.works ? "still activates" : "then sits out"}`}, with ${comes.came} health. It makes its first move at the end of your next turn.`;
-  const tip = useTip({ title: String((game.content.enemies[comes.key as never] as { readonly name: string } | undefined)?.name ?? comes.key), line: says }, { focusable: false });
+  const tip = useTip({ title: props.name, line: says }, { focusable: false });
   return (
-    <span {...tip} data-becomes={comes.on ?? 0} role="img" aria-label={says} style={{ position: "absolute", left: x, top: y, transform: from === null ? "translateX(-50%)" : `translateX(max(-50%, ${from}px))`, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, lineHeight: `${BECOMES_H}px`, padding: "0 8px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", zIndex: "var(--z-live)" }}>
-      <Glyph name="then" size={15} />
-      {[...(comes.on === null ? [] : [["board", comes.on] as const]), ["health", comes.came] as const].map(([glyph, n]) => (
+    <span {...tip} {...props.mark} role="img" aria-label={says} style={{ position: "absolute", left: x, top: y, transform: from === null ? "translateX(-50%)" : `translateX(max(-50%, ${from}px))`, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, lineHeight: `${BECOMES_H}px`, padding: "0 8px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", zIndex: "calc(var(--z-flight) + 1)" }}>
+      <Glyph name={props.first} size={15} />
+      {props.signs.map(([glyph, n]) => (
         <span key={glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           <Glyph name={glyph} size={15} />
           {n}
@@ -924,6 +944,12 @@ export function Fight(props: Props) {
     : playsOf(m.legal, heldUid).length > 0 ? marksWith(ahead, { card: heldUid, on: null, foe: over }) : NO_MARKS;
   /** The Play lines carriages do before the next turn, or would if a foe destroys them, with what is held let go where it is. */
   const playLines = !newest || choice !== null || m.shell.busy ? [] : linesWith(ahead, heldOver);
+  /** The foes that will fall and join her train: with the card held that hires them, or as the turn is shown. */
+  const hires = [...about.hires, ...(turn?.hires ?? [])];
+  /** How her next turn starts: with the card held that changes it, or as the turn is shown. */
+  const starts = about.next ?? (m.shell.busy ? null : (turn?.starts ?? null));
+  /** The next turns' moves of the foes that do again what they do: with the card held that asks it of them, or as it was asked. */
+  const nextMoves = about.again.length > 0 ? movesWith(ahead, playsOf(m.legal, heldUid!)[0]!.key) : movesWith(fight, null);
   /** The energy the card held would leave, over a place that takes it. */
   const left = energy === null || asks === null || asks === 0 ? null : energy - asks;
   const nameOfFoe = (uid: number): string => foeNames.get(uid) ?? (turn?.arrives.some((x) => x.foe === uid) === true ? (game.content.enemies[turn.arrives.find((x) => x.foe === uid)!.key as never] as { readonly name: string } | undefined)?.name ?? "a foe" : "a foe");
@@ -945,7 +971,7 @@ export function Fight(props: Props) {
     return c === undefined ? "Its card" : cardLabel(c);
   };
   /** A card's words, as its owner's deck has them. */
-  const cardText = (uid: number): string => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.text ?? "";
+  const faceByUid = (uid: number): CardFaceView | undefined => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid) ?? madeFace(m.made?.[String(uid)]);
   /** What a carriage the last step took off says of it; null for any other. */
   const lostSays = (flatcar: number): TipWords | null => {
     const lost = lostNow.get(flatcar);
@@ -1170,7 +1196,7 @@ export function Fight(props: Props) {
       {/* What the card held is about, under every small card, plate and sign: round a carriage, a foe, and where the small card
           of an empty place will stand. Each ring stays as it is while the card goes from one of its places to the next. */}
       <div data-region="about" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-        {[...about.carriages.map((n) => [`carriage:${n}`, l.cars[n - 1]?.box] as const), ...about.places.map((n) => [`place:${n}`, l.cars[n - 1]?.chip] as const), ...about.foes.map((uid) => [`foe:${uid}`, l.foes.find((f) => f.uid === uid)?.box] as const)].map(([of, rect]) => (rect === undefined ? null : <AboutMark key={of} of={of} rect={rect} form={form} />))}
+        {[...about.carriages.map((n) => [`carriage:${n}`, l.cars[n - 1]?.box] as const), ...[...new Set([...about.places, ...about.hires.flatMap((h) => h.flatcar ?? [])])].map((n) => [`place:${n}`, l.cars[n - 1]?.chip] as const), ...about.foes.map((uid) => [`foe:${uid}`, l.foes.find((f) => f.uid === uid)?.box] as const)].map(([of, rect]) => (rect === undefined ? null : <AboutMark key={of} of={of} rect={rect} form={form} />))}
       </div>
       <div ref={setArrowIn} data-arrow-in="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       {/* What the turn leaves everyone with is on their plates: no tooltip stands over one (ui/Tip.tsx `placeTip`), nor, but for its own, over the hand and UNDO. Regression (2026-12-23): kept off the hand it stands in, a card's word had its explanation cards away. */}
@@ -1205,9 +1231,12 @@ export function Fight(props: Props) {
         const never = neverActs(turn, f.uid);
         // Its second move in the turn as it is shown (foes.ts `movesAgain`), or the move of its next turn, where something lets the player see that.
         const again = turn?.acts.filter((a) => a.foe === f.uid)[1]?.move ?? null;
+        const after = fight?.after?.[String(f.uid)];
+        const coming = nextMoves[String(f.uid)] ?? (again !== null || after === undefined ? [] : [after]);
         // One that is gone by then has no next turn to show.
-        const then = again ?? (turn?.foes[String(f.uid)]?.falls != null ? null : (fight?.after?.[String(f.uid)] ?? null));
+        const then: readonly NextMove[] = [...(again === null ? [] : [{ turns: 0, move: again }]), ...(turn?.foes[String(f.uid)]?.falls != null ? [] : coming.map((move, i) => ({ turns: i + 1, move })))];
         const comes = becomes(turn, f.uid, String(e.enemy));
+        const hired = hires.find((h) => h.foe === f.uid);
         const struck = meant.get(f.uid)!;
         const struckNow = now?.foes[String(f.uid)];
         const hooked = fight === null || holdsFor(String(e.enemy)) === null ? [] : hookedBy(fight.train, f.uid, String(e.enemy));
@@ -1223,9 +1252,10 @@ export function Fight(props: Props) {
             <span {...{ [NUMBERS_OF]: plate.figure }} aria-hidden="true" style={{ ...at(numbersOn(f.box)), pointerEvents: "none" }} />
             {never && !m.shell.busy && stands(f.uid) && struckNow === undefined && <FallsMark uid={f.uid} rect={f.box} />}
             {comes !== null && !m.shell.busy && stands(f.uid) && <Becomes comes={comes} works={turn?.worksBoarded === true} rect={f.box} clear={onPlate(f) ? badgeRect(plateAt, badge?.signs ?? []) : null} />}
-            {!beaten && !never && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} then={then} now={again !== null} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h, struckOn)} />}
+            {hired !== undefined && !m.shell.busy && stands(f.uid) && <HiredMark hired={hired} name={e.name} rect={f.box} clear={onPlate(f) ? badgeRect(plateAt, badge?.signs ?? []) : null} />}
+            {!beaten && !never && <Meant later={e.justIn} name={e.name} figure={plate.figure} intent={plate.intent} at={pointOf(f)} u={phone === null ? 1 : PHONE.u} then={then} words={phone === null ? null : (w, h) => wordsBy(phone, f.uid, struck.w, w, h, struckOn)} />}
             {!beaten && (eyed || sighted === f.uid) && several && stands(f.uid) && <Sight fell={sighted !== fight?.aim} plate={plateAt} x={sightX(plateAt, [...meant.values(), ...l.foes.flatMap((x) => (x.uid === f.uid || !stands(x.uid) || !onPlate(x) ? [] : (badgeRect(x.plate, badgeOf(fight?.foes[String(foes.get(x.uid)?.enemy)])?.signs ?? []) ?? [])))], onPlate(f) ? badgeWide(badge?.signs ?? []) : 0)} line={SIGHT_LINE[phone === null ? "mouse" : "touch"]} ghost={eyed ? "to" : rests?.on === "foe" && rests.sight === true ? "from" : null} press={phone === null ? SIGHT : PHONE.tap} />}
-            {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: f.intent, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then !== null })} />}
+            {!beaten && badge !== null && stands(f.uid) && <FoeBadge plate={plateAt} badge={badge} page={foePage(String(e.enemy))} press={phone === null ? SIGHT : PHONE.tap} {...(onPlate(f) ? {} : { over: f.intent, tail: f.place.at === "ahead" ? "left" : "right", worded: e.justIn || then.length > 0 })} />}
             {!m.shell.busy && <BurntAfter uid={f.uid} plate={plateAt} a={turn} u={phone === null ? 1 : PHONE.u} />}
             {struckNow !== undefined && <NowHit n={struckNow.took} sure={struckNow.sure} falls={fells(turn, f.uid)} over={f.box} mark={markOf(l, { name: DROP.foe(f.uid) })!} aimed={over === f.uid} wide={l.stage.w} u={hitU} />}
             {/* Its press moves the sight as the figure's does, so a rest on it says what the figure's does. */}
@@ -1253,8 +1283,8 @@ export function Fight(props: Props) {
         /** What the carriage does stands over its small card, and over a hat on that. */
         const workGap = phone !== null || hatAt === null ? 10 : Math.max(10, raised.y - hatAt.y + 4);
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
-        const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : x.card === card));
-        const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={x.when} line={x} words={cardText(x.card)} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
+        const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
+        const lineMarks = (card: number | undefined): ReactNode => lineOf(card).map((x, i) => <LineMark key={`${x.when}:${x.card}`} line={x} face={faceByUid(x.card)} chip={raised} most={spot.drop.w - 4} under={i + (gone === null ? 0 : 1)} />);
         const marks = (
           <>
             {moveKey === null && lineMarks(top?.uid)}
@@ -1292,6 +1322,7 @@ export function Fight(props: Props) {
           </div>
         );
       })}
+      {starts !== null && <StartsWith starts={starts} l={l} />}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={v.turn === 0 ? 0 : fight.train.heat} valueOf={VALUE.heat} rect={l.heat} style={trainIn} after={turn === null ? null : countAfter(fight.train.heat, turn.heat)} ink="var(--game-heat)" title="Heat" line={HEAT_LINE} />}
       {phone !== null && aim !== null && aimPlays.some((x) => x.target !== null) && <style>{HELD_AT_RULE}</style>}
       {fight !== null && v !== null && (fight.train.drag > 0 || (turn !== null && turn.drag > 0)) && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} style={trainIn} after={turn === null ? null : countAfter(fight.train.drag, { n: turn.drag, sure: !turn.daisy.unseen })} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
@@ -1509,29 +1540,29 @@ export function workLines(turn: TurnAhead, rest: Rest | null, cars: readonly Fla
 type EnemyPlate = ReturnType<typeof enemyPlate>;
 /** How wide what stands over a foe's chips is drawn: the hourglass, and the move after it with its chips. */
 const LATER_W = 25;
-const thenWide = (move: IntentView): number => intentOf(move, false)!.chips.reduce((w, c) => w + 21 + 7 * chipNumber(c).length, 32);
+const thenWide = (moves: readonly NextMove[]): number => moves.reduce((sum, { move }) => sum + (move === null ? 48 : intentOf(move, false)!.chips.reduce((w, c) => w + 21 + 7 * chipNumber(c).length, 32)), THEN_GAP * (moves.length - 1));
+const THEN_GAP = 3;
 /** A line of them, with the room under it. */
 const WORDS_H = 20;
 
 /**
  * What a foe means to do: its chips over their point; or, where the layout gives it a room of its own, one joined plate, a
  * press on it saying them all. `later`: it came in this turn and does it next turn. Regression: the Devil, felled by a card,
- * came back showing a hit that never came that turn. `then`: the move after it, small over it: one it makes this turn too
- * (`now`), or its next turn's, where the player sees two. On a phone those words stand where it is clear (`words`: the
- * place of theirs `w` by `h` px).
+ * came back showing a hit that never came that turn. `then`: the moves after it, small over it. On a phone those words stand
+ * where it is clear (`words`: the place of theirs `w` by `h` px).
  */
-function Meant(props: { readonly then: IntentView | null; readonly now: boolean; readonly later: boolean; readonly name: string; readonly figure: EnemyPlate["figure"]; readonly intent: EnemyPlate["intent"]; readonly at: FoeSpot["intent"]; readonly u: number; readonly words: ((w: number, h: number) => Point) | null }) {
+function Meant(props: { readonly then: readonly NextMove[]; readonly later: boolean; readonly name: string; readonly figure: EnemyPlate["figure"]; readonly intent: EnemyPlate["intent"]; readonly at: FoeSpot["intent"]; readonly u: number; readonly words: ((w: number, h: number) => Point) | null }) {
   const { intent, at: point, then } = props;
   const tip = useTip({ title: props.name, line: (intent?.chips ?? []).map((c) => c.tip).join("\n") }, { focusable: false });
   const column: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 2 };
-  const worded = props.later || then !== null;
+  const worded = props.later || then.length > 0;
   const words = (
     <>
-      {then !== null && <ThenMeant move={then} now={props.now} u={props.u} />}
+      {then.length > 0 && <span style={{ display: "flex", gap: THEN_GAP }}>{then.map((x, i) => <ThenMeant key={i} then={x} u={props.u} />)}</span>}
       {props.later && <Later u={props.u} />}
     </>
   );
-  const own = worded && props.words !== null ? { w: Math.max(props.later ? LATER_W : 0, then === null ? 0 : thenWide(then)), h: (props.later ? WORDS_H : 0) + (then === null ? 0 : WORDS_H) } : null;
+  const own = worded && props.words !== null ? { w: Math.max(props.later ? LATER_W : 0, then.length === 0 ? 0 : thenWide(then)), h: (props.later ? WORDS_H : 0) + (then.length === 0 ? 0 : WORDS_H) } : null;
   const place = own === null ? null : props.words!(own.w, own.h);
   return (
     <>
@@ -1556,13 +1587,19 @@ function Later(props: { readonly u: number }) {
   );
 }
 
-/** The move a foe makes after the one it shows, as one small plate: a plus before one it makes the same turn, the hourglass before next turn's (the Lookout sees it). */
-function ThenMeant(props: { readonly move: IntentView; readonly now: boolean; readonly u: number }) {
-  const chips = intentOf(props.move, false)!.chips;
-  const tip = useTip({ title: `${props.now ? "This turn too" : "Next turn"}: ${props.move.name}`, line: chips.map((c) => c.tip).join("\n") }, { focusable: false });
+/** A move a foe makes after the one it shows: one it makes this turn too (`now`), or a coming turn's, `turns` from now; null for one nobody can read. */
+type NextMove = { readonly turns: number; readonly move: IntentView | null };
+const thenWhen = (turns: number): string => (turns === 0 ? "This turn too" : turns === 1 ? "Next turn" : `In ${turns} turns`);
+/** Such a move as one small plate: a plus before one it makes the same turn, the hourglass before a coming turn's; the smoke in place of one nobody can read. */
+function ThenMeant(props: { readonly then: NextMove; readonly u: number }) {
+  const { turns, move } = props.then;
+  const chips = move === null ? [] : intentOf(move, false)!.chips;
+  const when = thenWhen(turns);
+  const tip = useTip({ title: move === null ? when : `${when}: ${move.name}`, line: move === null ? UNREAD_TIP.line : chips.map((c) => c.tip).join("\n") }, { focusable: false });
   return (
-    <span {...tip} data-then-act="" role="img" aria-label={`${props.now ? "This turn too" : "Next turn"}: ${props.move.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.u === 1 ? 15.5 : 12, lineHeight: props.u === 1 ? "21px" : "18px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", opacity: 0.85 }}>
-      {props.now ? "+" : <Glyph name="later" size={13} />}
+    <span {...tip} data-then-act={turns} role="img" aria-label={`${when}: ${move === null ? UNREAD_TIP.title : move.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.u === 1 ? 15.5 : 12, lineHeight: props.u === 1 ? "21px" : "18px", padding: "0 6px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", whiteSpace: "nowrap", opacity: 0.85 }}>
+      {turns === 0 ? "+" : <Glyph name="later" size={13} />}
+      {move === null && <Glyph name={UNREAD_GLYPH} size={13} />}
       {chips.map((c, i) => (
         <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           <Glyph name={c.glyph} size={13} />

@@ -9,6 +9,7 @@ import { cardLabel, cardTextAt, tierMark } from "../../../packages/core/src/inde
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { PRESS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
+import { HIRED } from "../content/keys.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
 import { flungAt } from "../mechanics/train/fling.ts";
 import { dataOf } from "../mechanics/train/data.ts";
@@ -86,7 +87,8 @@ export function viewAt(def: CardDef, tier: number): CardFaceView {
   const text = cardTextAt({ game, combat: null }, def, tier);
   return { card: def.id, name: def.name, type: def.type, rarity: def.rarity, cost: at?.cost ?? null, symbols: [], upgraded: tier > 0, tier, tierMark: tierMark(game, def, tier), text, upgrade: null };
 }
-function madeFace(made: Made[string] | undefined): CardFaceView | undefined {
+/** The face of a card made in this fight. */
+export function madeFace(made: Made[string] | undefined): CardFaceView | undefined {
   const def = made === undefined ? undefined : CARDS[made.card];
   return def === undefined ? undefined : viewAt(def, made!.tier);
 }
@@ -134,7 +136,7 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   for (let f = 1; f <= n; f++) {
     const uid = m.view?.cars[String(f)];
     const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
-    cars[String(f)] = kind === null ? ART.empty : ART.car(kind);
+    cars[String(f)] = kind === null ? ART.empty : kind === HIRED ? ART.flat : ART.car(kind);
   }
   const all = standingFoes(m).map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy), place: placeOf(e, m.view) }));
   // A house on its way has no place until the model that makes room for it has gone.
@@ -153,7 +155,7 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
   const foes = fallen.length === 0 ? [...standing, ...coming] : [...standing, ...gone].sort((a, b) => seat(a.uid) - seat(b.uid));
   const laden = Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => {
     const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
-    return kind !== null && !hasOwnCar(kind) && Number(f) <= n ? [Number(f)] : [];
+    return kind !== null && kind !== HIRED && !hasOwnCar(kind) && Number(f) <= n ? [Number(f)] : [];
   });
   // A carriage that burns up leaves its place as it was until the step has played: a train that drew in at each of eight
   // would have the rest, and the cards over them, on the move the whole time.
