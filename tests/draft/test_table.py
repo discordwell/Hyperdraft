@@ -441,3 +441,15 @@ def test_what_is_shown_of_a_fight_is_what_comes():
             fights += 1
             wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
     assert fights > 500 and [w for w in wrong if "killed" in w[2]] == [] and len(wrong) <= fights // 200, wrong
+
+
+def test_a_vehicle_that_came_this_turn_says_so_and_a_tapped_one_asks_for_no_crew():
+    """A Copter played and crewed in one turn stood there bright and would not attack; one that had attacked wore the green
+    edge in their turn, for a crew that could do nothing (2026-12-24)."""
+    t = Table(Scene(hand=("Smuggler's Copter",), mine=("Attended Knight",)))
+    t.do("Cast Smuggler's Copter")
+    copter = t.named("Smuggler's Copter")
+    crew = "Smuggler's Copter: Crew"
+    assert t.board["cards"][copter]["sick"] and any(m.label == crew for m in t.moves().values())
+    t.game.g.obj[copter].tapped = True
+    assert not any(m.label == crew for m in t.moves().values())

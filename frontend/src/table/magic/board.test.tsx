@@ -1,5 +1,5 @@
 /** A match by Magic's rules in the page, in both of its dresses: the drafted one and the eight decks'. */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import MatchPage from '../Match';
@@ -128,6 +128,19 @@ it('who falls beside the fight, of what it sets off, is seen in the row', async 
     combat: { by: 'foe', stage: 'attacked', lanes, result: { you: 14, foe: 20, dies: ['seer'], maybe: ['hawk'] }, could: [] } }), [PASS]);
   expect(document.querySelector('.mx-row [data-thing=seer][data-doom]')).not.toBeNull();
   expect(document.querySelector('.mx-row [data-thing=hawk] .mx-skull')).not.toBeNull();
+});
+
+// The critic, 2026-12-24: a Copter played and crewed in one turn stood there bright, would not attack, and nothing said why.
+it('what came this turn wears the snail, a Vehicle too, and only yours in your own turn', async () => {
+  const cards = { ...board().cards, hawk: card('Hawk', { power: 1, toughness: 1, sick: true }), copter: { ...card('Copter', { power: 3, toughness: 3, sick: true }), types: ['Artifact'] }, titan: card('Grave Titan', { power: 6, toughness: 6, sick: true }) };
+  const laid = board({ active: 'you', stack: [], ask: null, you: side('p1', { creatures: ['seer', 'hawk'], others: ['copter'] }), foe: side('p2', { creatures: ['titan'] }), cards });
+  const slow = () => [...document.querySelectorAll('[data-thing]:has(.mx-snail)')].map((e) => (e as HTMLElement).dataset.thing).sort();
+  await sit('draft', laid, [PASS]);
+  expect(slow()).toEqual(['copter', 'hawk']);
+  expect(document.querySelector('.mx-snail')?.getAttribute('data-say')).toBe('It cannot attack yet.');
+  cleanup();
+  await sit('draft', { ...laid, active: 'foe' }, [PASS]);
+  expect(slow()).toEqual([]);
 });
 
 // The critic, 2026-12-23: a card cracked 650 ms before the blow that broke it, in a block that was theirs to choose.

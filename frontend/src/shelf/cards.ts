@@ -34,7 +34,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'Point at any sign: it says what it means', at: '2026-12-24T00:34:18Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'A fight shows how it truly ends', at: '2026-12-24T02:33:50Z' } },
+    news: { said: 'A snail marks who cannot attack yet', at: '2026-12-24T02:42:19Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'Draw a spell straight up to play it', at: '2026-12-24T02:27:14Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',

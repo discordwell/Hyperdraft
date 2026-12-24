@@ -155,6 +155,7 @@
 .mx-signs { position: absolute; left: 2.5cqw; top: 2.5cqw; display: flex; flex-wrap: wrap; gap: 1.5cqw; max-width: 70cqw; }
 .mx-signs i { display: grid; place-items: center; width: max(17px, 12.5cqw); height: max(17px, 12.5cqw); border-radius: 50%; background: rgb(255 253 246 / .94); color: var(--mx-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .mx-signs svg { width: 72%; height: 72%; }
+.mx-signs > .mx-snail { width: max(25px, 19cqw); height: max(17px, 13cqw); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgb(0 0 0 / .5)); pointer-events: auto; } .mx-other .mx-signs > .mx-snail { width: max(25px, 30cqw); height: max(17px, 20cqw); }
 .mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); } .mx-unit[data-tapped] > .mx-unit-in::after { content: ''; position: absolute; inset: 0; background: rgb(64 60 78 / .42); } /* a veil, and not a filter: that is worked out again whenever anything moves */
 .mx-unit[data-sick]:not([data-tapped]) > .mx-unit-in > .t-painting { filter: saturate(.6) brightness(1.06) contrast(.92); }
 .mx-worn { position: absolute; left: 8%; top: -15%; z-index: 0; display: flex; gap: 4px; }

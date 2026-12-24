@@ -136,6 +136,8 @@ export function weighed(now: Combat | null, then: Combat | null): Combat | null 
   return { ...then, lanes: [...lanes, ...fresh] };
 }
 export const has = (card: Card | undefined, type: string): boolean => !!card?.types?.includes(type);
+/** It is your turn, and this came in it: it cannot attack before the next. */
+export const waits = (board: MagicBoard, id: string): boolean => !!board.cards[id]?.sick && board.active === 'you' && [...board.you.creatures, ...board.you.others].includes(id);
 /** The picture's address under `/api/pic/`, which can be had at a width. */
 export const drawn = (address: string): string => decodeURIComponent(address.replace(/^\/api\/pic\//, ''));
 /** Of a row at home, who is drawn there while a move is weighed. Whoever is out in the fight, or would come to be, is drawn

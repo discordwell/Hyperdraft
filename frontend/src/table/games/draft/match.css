@@ -135,5 +135,6 @@
 .dc-told-wound { min-width: 26px; height: 24px; padding: 0 4px; border-radius: 99px; background: var(--t-bad, #c22a25); color: #fff; font-weight: 800; }
 .dc-told-tag { --dot: #d9453a; padding: 5px 8px 5px 21px; background: radial-gradient(circle at 11px 50%, #6d5b86 0 2.6px, var(--dot) 3px 5px, transparent 5.4px), #ffc4b2; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 68%, 0 32%); transform: rotate(-4deg); } .dc-told-tag[data-to=foe] { --dot: #0f8a55; background-color: #c9f2d2; }
 .dc-told-card { width: 32px; height: 38px; border-radius: 6px; background: linear-gradient(#8d8fb4, #55587e); box-shadow: 0 0 0 2px var(--mx-paper), 0 0 0 3px var(--mx-ink); } .dc-told-card .mx-rip-edge { stroke-width: 2.5px; } .dc-told-card > svg:not(.mx-rip) { width: 24px; height: 24px; color: #fff3cf; }
+.dc-told-snail svg { width: 38px; height: 26px; }
 .dc-told-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--t-aim, #d5302c); color: #fff; } .dc-told-tick svg { width: 16px; height: 16px; }
 .dc-told-crossed { width: 28px; height: 28px; border-radius: 50%; background: var(--t-bad, #c22a25); color: #fff; box-shadow: 0 0 0 2px var(--mx-ink); } .dc-told-crossed svg { width: 58%; }

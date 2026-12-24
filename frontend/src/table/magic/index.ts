@@ -11,7 +11,7 @@ export { fit } from './fit';
 export { countersSay, lifeSays, marksSay, speedSays, throughSays } from './says';
 export { printed, signsWith, wordsAs, type Draw } from './told';
 export { magic, outOf } from './rules';
-export { MOON, Moon, SignOf, TERMS, meaning, signsOf } from './signs';
+export { MOON, Moon, SignOf, Snail, TERMS, meaning, signsOf } from './signs';
 export { Cost, Pip, frameOf, ground, withSigns, landColour, NAMES } from './mana';
 export { CROSS, Undone, comesToNothing } from './countered';
 export { OUT, buriedIn, cardAt, COLOURS, drawn, has, type Card, type Colour, type Combat, type Item, type Lane, type MagicBoard, type Side } from './shape';
