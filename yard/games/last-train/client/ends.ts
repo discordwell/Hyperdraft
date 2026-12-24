@@ -143,8 +143,8 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
   const t = Math.min(d, s);
   const at = (px: number): number => px * t;
   const least = desk ? 16 : 11;
-  const choose: Rect = desk ? { x: d * 48, y: H - d * 88, w: d * 262, h: d * 54 } : { x: 14, y: H - 54, w: 148, h: 44 };
-  const back: Rect = desk ? { x: d * 330, y: H - d * 88, w: d * 118, h: d * 54 } : { x: 172, y: H - 54, w: 66, h: 44 };
+  const choose: Rect = desk ? { x: d * 48, y: H - d * 88, w: d * 262, h: d * 54 } : { x: 14, y: H - 54, w: 92, h: 44 };
+  const back: Rect = desk ? { x: d * 330, y: H - d * 88, w: d * 118, h: d * 54 } : { x: 116, y: H - 54, w: 66, h: 44 };
   const tall = Math.min(76, H * 0.2);
   const fresh: Rect = desk ? { x: W - d * 444, y: H - d * 192, w: d * 396, h: d * 160 } : { x: W - 204, y: H - 8 - tall, w: 188, h: tall };
   const edge = d * (desk ? 44 : 22);
@@ -242,6 +242,6 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
     why,
     told: { right: why.x + why.w, foot: keep.y - 6, w: desk ? 580 : why.x + why.w - 14, h: keep.y - BAR[form] - 12, px: tx(desk ? 18 : 13) },
     fresh,
-    px: desk ? { choose: d * 29, keep: Math.max(14, d * 25), why: Math.max(14, d * 25), again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: fitPx("TITLE".length, 17, back.w - 4, tx, "display"), keep: fitPx("KEEP".length, 13, keep.w - 4, tx, "display"), why: fitPx("WHY DID".length, 13, whyW - 4, tx, "display"), again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
+    px: desk ? { choose: d * 29, keep: Math.max(14, d * 25), why: Math.max(14, d * 25), again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: Math.min(fitPx("TITLE".length, 17, back.w - 4, tx, "display"), fitPx("REGULAR".length, 17, choose.w - 12, tx, "display")), keep: fitPx("KEEP".length, 13, keep.w - 4, tx, "display"), why: fitPx("WHY DID".length, 13, whyW - 4, tx, "display"), again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
   };
 }

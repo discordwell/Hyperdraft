@@ -105,6 +105,7 @@ describe("a run's last page", () => {
               expect(l.ran.w * (form === "phone" ? 2 : 1), `room for what it did to his row at ${where}`).toBeGreaterThanOrEqual(textW(34, l.ran.px));
               for (const word of form === "phone" ? ["WHY DID", "I LOSE?"] : ["WHY DID I LOSE?"]) expect(textW(word.length, l.px.why, "display") + 6, `${word} at ${where}`).toBeLessThanOrEqual(l.why.w);
               for (const word of KEEPS[form]) expect(textW(word.length, l.px.keep, "display"), `${word} at ${where}`).toBeLessThanOrEqual(l.keep.w);
+              for (const [word, r] of [["REGULAR", l.choose], ["TITLE", l.back]] as const) expect(textW(word.length, l.px.choose, "display"), `${word} at ${where}`).toBeLessThanOrEqual(r.w);
               expect(l.told.w, `what the game says to it at ${where}`).toBeLessThanOrEqual(l.why.x + l.why.w);
               expect(l.ticket.y, where).toBeGreaterThan(rail);
               if (form === "phone") for (const r of Object.values(presses)) expect(least(r), where).toBeGreaterThanOrEqual(TAP);
