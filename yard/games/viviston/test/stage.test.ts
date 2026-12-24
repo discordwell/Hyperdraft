@@ -2828,6 +2828,8 @@ test("a fight begins with its ships flying in: what is written on them waits unt
     await opens(stage);
     let now = 1000; for (let i = 0; i < 3; i++) frame?.((now += 16));
     expect([off() > 100, ...has("17", "8", `${s.blood}`), written.filter((q) => q.s === "6").length], `turn ${turn}`).toEqual([arrives, !arrives, true, true, /* the blow, and what it opens */ arrives ? 0 : 2]);
+    // Nothing is pointed at before they are there, wherever the pointer rests: it opened the text of one that passed, and the others went pale (asked for so, 2026-12-24).
+    const hot = (): string | null => (stage as unknown as { hot: string | null }).hot; stage.move({ ...(seen.pos.get("f1") as Spot) }); frame?.((now += 16)); expect(hot(), `turn ${turn}`).toBe(arrives ? null : "f1");
     // It can be taken up in the first picture already.
     stage.move({ ...(seen.home.get("a0") as Spot) }); expect(stage.canTake).toBe(true); stage.leave();
     for (let i = 0; i < 80; i++) frame?.((now += 16));
@@ -3101,6 +3103,16 @@ test("in the new look a wound of two figures is written as large as one of one, 
   expect(most[0], "the wound answers").toBeGreaterThan(1.2 * wound); expect(most[1], "and the arrow").toBeGreaterThan(1.2 * arrow);
   for (let i = 0; i < 60; i++) frame?.((t += 40)); expect([Math.round(big("13", 1)), Math.round(big("→40"))]).toEqual([Math.round(wound), Math.round(arrow)]);
   stage.dispose();
+});
+
+// Beginners caught a ship and let the blow of the next one go by it (asked for so, 2026-12-24).
+test("in the new look a ship she holds hangs loose and swings while a blow gets into her that it could stand before, and is still where it stands before that, and where nothing gets in", async () => {
+  const swings = async (blow: number, rib: number | null): Promise<number> => {
+    rests = painted = whole = true; const stage = up(1728, 934, false, false), s = board({ hand: ["palm:4", "palm:4"], foes: [{ kind: "picket", acts: [] }, { kind: "picket", acts: blow > 0 ? [{ t: "shot", rib: 2, n: blow }] : [] }], on: { a0: "f1", a1: "f1" }, turn: 2 }), at = stage as unknown as { p(id: string): Spot }; if (rib !== null) { s.foes[0]!.rib = rib; Object.assign(s.foes[0] as object, { stands: true }); }
+    await lies(stage, s); let t = 1000; const xs: number[] = []; for (let i = 0; i < 200; i++) { frame?.((t += 40)); if (i > 40) xs.push(at.p("f1").x); } stage.dispose(); return Math.max(...xs) - Math.min(...xs);
+  };
+  const [still, loose, stands, elsewhere] = [await swings(0, null), await swings(9, null), await swings(9, 2), await swings(9, 0)];
+  expect(still).toBeLessThan(2); expect(loose).toBeGreaterThan(25); expect(stands).toBeLessThan(2); expect(elsewhere, "before a bay that nothing strikes, a little").toBeGreaterThan(12);
 });
 
 // "Hammers rain, edges stab" (asked for so, 2026-12-23): many small blows are one sign at the ship and one number at each bay, and fall one after the other while one blow would.

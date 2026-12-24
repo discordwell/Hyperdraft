@@ -42,6 +42,7 @@ import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import { WIDE } from "./row.ts";
 import { partIn } from "./parts.ts";
+import { shipOf } from "./ships.ts";
 import { pictureOf } from "./station.tsx";
 import { standsOf } from "./stand.ts";
 import { Stowed, inCubicle, useStands } from "./stowed.tsx";
@@ -198,7 +199,7 @@ const SHUTS = 360;
 
 /** The picture of her hand with this very thing in it, where there is one. */
 const wholeOf = (t: HandSpot): InHand["whole"] => (t.card === null ? null : partIn(t.card.id));
-const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm, waits: t.waits, dot: t.dot, leans: t.leans, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const }) });
+const inHand = (t: HandSpot): InHand => ({ id: t.id, thing: t.thing, arm: t.arm, waits: t.waits, dot: t.dot, leans: t.leans, whole: wholeOf(t), find: t.card?.id ?? null, looks: <Picture t={t} />, ...(t.card === null && shipOf(t.foe, 0)?.level === true ? { block: true as const } : {}), ...(t.card !== null ? {} : t.waits ? { more: WRECK } : /* the last of the row: her hand has it by its far end, and it is clear of what the others hold (asked for so, 2026-12-23) */ { more: WRECK, outer: true as const }) });
 
 /** How wide the words over one may be: over a broad thing no broader than over the others, and they may reach into the gap beside them. */
 const wordsOf = (t: HandSpot, phone: boolean): number => Math.min(t.all.w, WIDE[phone ? "phone" : "desktop"] + (phone ? 0 : 16));
