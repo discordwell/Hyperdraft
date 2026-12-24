@@ -49,13 +49,15 @@ const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-1
  * across the page reaches what hangs over her, or 0 (hung.tsx `looseEnd`); on a phone they stand right of all that.
  * Regression (2026-12-24): her parts' names came up over the red 25 of a piece by the very card that brought it loose.
  * `foot`: how far down what is over them reaches, the Styles in play; those that have no room under that stand beside the
- * lowest. Regression (2026-12-24, somebody's
- * whole evening): three over her head reached up into the Styles in play, and the name of the topmost could not be read.
+ * lowest, and with none for even that one they stand beside her, too. Regression (2026-12-24, somebody's whole evening):
+ * three over her head reached up into the Styles in play, and the name of the topmost could not be read.
  */
 export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false, past = 0, foot = 0): PopsAt {
-  if (phone || past > 0) return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y: hero.feet.y - POP[phone ? "phone" : "desk"].h + 4, high: POPS };
-  const y = hero.feet.y - hero.height * 1.02 - POP.desk.h, room = Math.floor((y - foot) / (POP.desk.h + POP.desk.gap)) + 1;
-  return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y, high: Math.min(POPS, Math.max(1, room)) };
+  const { h, gap } = POP[phone ? "phone" : "desk"], over = hero.feet.y - hero.height * 1.02 - h;
+  const high = (y: number): number => Math.min(POPS, Math.max(1, Math.floor((y - foot) / (h + gap)) + 1));
+  if (!phone && past === 0 && over >= foot) return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y: over, high: high(over) };
+  const y = hero.feet.y - h + 4;
+  return { x: Math.max(phone ? past : 0, hero.feet.x + hero.height * 0.56), y, high: high(y) };
 }
 /** The lowest's place, and how many stand one over the other from there. */
 export type PopsAt = { readonly x: number; readonly y: number; readonly high: number };
@@ -135,15 +137,15 @@ export function FixNotes(props: { readonly o: Observation; readonly phone?: bool
   );
 }
 
-/** With a foe's signs, what it owes her in the Hit List: left of the row it is drawn in, on a phone hung under it, where the next foe's row leaves no room beside. It covers none of them. */
-export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly phone?: true; /** What his debt asks is drawn there first (asks.tsx): it hangs under that, at its far end, as a crowd's next foe has his signs on that row. */ readonly under?: boolean }) {
-  const phone = props.phone === true;
+/** With a foe's signs, what it owes her in the Hit List: left of the row it is drawn in, on a phone on top of it, so far up as what stands there already is high (`over`), where the next foe's row leaves no room beside; and hung under it (null) where there is none over it either. */
+export function OwesMark(props: { readonly line: LineView; readonly foe: number; readonly relics: Observation["run"]["relics"]; readonly phone?: { readonly over: number | null } }) {
+  const { phone } = props;
   const n = props.line.owes.find((x) => x.foe === props.foe)?.n ?? 0;
   const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
   if (n === 0 || held === undefined) return null;
   return (
-    <span data-owes={n} style={{ position: "absolute", ...(phone ? { ...(props.under === true ? { right: 0 } : { left: 0 }), top: "100%", marginTop: props.under === true ? 22 : 2 } : { right: "100%", bottom: 0, marginRight: 4 }), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 3, paddingRight: 6, borderRadius: 6, background: "var(--ink)", color: "var(--game-hero)", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1 }}>
-      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `It has hit you for ${n}. Your next landing on it deals that much more.` }} size={phone ? 24 : 34} />
+    <span data-owes={n} style={{ position: "absolute", ...(phone !== undefined ? { left: 0, ...(phone.over === null ? { top: "100%", marginTop: 2 } : { bottom: "100%", marginBottom: phone.over + 2 }) } : { right: "100%", bottom: 0, marginRight: 4 }), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: 3, paddingRight: 6, borderRadius: 6, background: "var(--ink)", color: "var(--game-hero)", fontSize: phone !== undefined ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1 }}>
+      <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `It has hit you for ${n}. Your next landing on it deals that much more.` }} size={phone !== undefined ? 24 : 34} />
       <span className="display">{n}</span>
     </span>
   );

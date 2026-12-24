@@ -93,7 +93,7 @@ import { BlowMarks, FourLit, LandingCount, WillHit, chestIn } from "./sum.tsx";
 import { KIND_NAME, asksFirst, landingAt, landings, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
 import { NextIn, nextAt, nextFrom } from "./next-in.tsx";
 import type { Stamp } from "./line.tsx";
-import { HandStamp, NOTHING } from "./line.tsx";
+import { HandStamp, NOTHING, scoresNothing } from "./line.tsx";
 import type { HeldTo } from "./takes.tsx";
 import { CarriedSays, TakesRing, landingMatters, marksOf, placeMatters, sizeOver, styleLies, takesPlate } from "./takes.tsx";
 import { countingLess, pinnedOf, scoringNothing } from "./signs.tsx";
@@ -460,27 +460,35 @@ const framerOf = (o: SkateObs, uid: number): string => (o.screen.view === "encou
  * often it goes off for having waited, that it will wait if she ends her turn now, eaten for good if she plays it now, or made out again by the Inspector. And what came out of the Wood Chipper: free, once.
  */
 export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, mech: FightMech | null, locals = false): Stamp | null {
-  // Blood Tape: what it takes of her health, since her energy is short.
-  if (h.health !== undefined) return { glyph: "health", says: `\u2212${h.health}`, line: `You are short of energy: it costs you ${h.health} health.` };
+  const stamp = stampBesides(h, mech, locals);
+  if (h.health === undefined || stamp?.barred === true) return stamp;
+  // Blood Tape: what it takes of her health, since her energy is short; whatever else is so of the card is said after it.
+  const costs = `You are short of energy: it costs you ${h.health} health.`;
+  return { glyph: "health", says: `\u2212${h.health}`, line: stamp === null ? costs : `${costs} ${stamp.line}`, ...(scoresNothing(stamp) ? { nothing: true } : {}) };
+}
+function stampBesides(h: Pick<HandCard, "card" | "tier" | "uid">, mech: FightMech | null, locals: boolean): Stamp | null {
   if (mech === null) return null;
   const { stale, management: m } = mech.line;
   const def = game.content.cards[h.card as keyof typeof game.content.cards];
   const d = def === undefined ? null : cardLineOf(game, def);
   // The kind it is a trick of here: a plain card is one of the spot's under Locals Only.
   const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
+  // Done so often that no symbol of it is left, it is no trick to a sign, to the room or to the place; only No. still refuses it (cardop.ts `join`).
+  const bare = mech.line.brings[String(h.uid)]?.bare === true;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
     const { roped, ropedOff = "grind" } = mech.line.marks;
     if (roped && (kind === ropedOff || (d.symbols[h.tier > 0 ? 1 : 0]?.[ropedOff] ?? 0) > 0)) return { glyph: `no-${ropedOff}`, says: null, line: `${KIND_NAME[ropedOff].title}s are roped off this turn.`, barred: true };
-    const ban = m.bans.find((b) => b.kind === kind);
+    const ban = bare ? undefined : m.bans.find((b) => b.kind === kind);
     if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}`, line: `A sign here says no ${KIND_NAME[ban.kind].many}: play it and you are hit for ${ban.hits}.` };
-    if (m.hush?.next === true) return { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." };
-    if (m.long?.left === 0) return { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` };
+    // Done twice, it is only the first time that scores nothing (`brings.ts`).
+    if (!bare && m.hush?.next === true && (mech.line.brings[String(h.uid)]?.goes ?? 1) === 1) return { glyph: "hush", says: NOTHING, line: "Your next trick scores nothing." };
+    if (!bare && m.long?.left === 0) return { glyph: "penance", says: `\u2212${m.long.hits}`, line: `Each trick more this turn hits you for ${m.long.hits}.` };
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: NOTHING, line: `This fight takes no ${KIND_NAME[kind].many}: they score nothing.` };
-    if (stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: NOTHING, line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
+    if (!bare && stale !== null && kind === stale) return { glyph: mech.line.marks.heckled ? "heckled" : `no-${kind}`, says: NOTHING, line: mech.line.marks.heckled ? `Your last trick was a ${KIND_NAME[kind].one} too: right after it this one scores nothing.` : `Your next ${KIND_NAME[kind].one} scores nothing here.` };
   }
   const now = mech.line.brings[String(h.uid)];
   if (now?.times === 0) return { glyph: "no-trick", says: NOTHING, line: now.from ?? "" };
-  const falls = d === null ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
+  const falls = d === null || bare ? null : dropsStamp(mech.line.spot.trick, isPlain(d, h.tier) && kind !== null ? { [kind]: 1 } : (d.symbols[h.tier > 0 ? 1 : 0] ?? {}));
   if (falls !== null) return falls;
   if (mech.line.worn[String(h.uid)] === 0) return { glyph: "stale", says: NOTHING, line: againOf(h, mech)! };
   if (m.eats === (h.uid as number)) return { glyph: "eaten", says: null, line: "In your hand as your turn ends, it is eaten." };
@@ -499,7 +507,7 @@ export function againOf(h: Pick<HandCard, "uid">, mech: FightMech | null): strin
 }
 
 /** A card's face as its stamp has it: one that would score nothing says so where its points are, and those of one that counts for less (`again`, `againOf`) are paler. */
-export const stamped = (face: CardFace, stamp: Stamp | null, again: string | null = null): CardFace => (stamp?.says === NOTHING ? redrawn(face, scoringNothing(face)) : again !== null ? redrawn(face, countingLess(face, again)) : face);
+export const stamped = (face: CardFace, stamp: Stamp | null, again: string | null = null): CardFace => (scoresNothing(stamp) ? redrawn(face, scoringNothing(face)) : again !== null ? redrawn(face, countingLess(face, again)) : face);
 
 /**
  * What is said of a card of her hand under the pointer: what its stamp means, how often it happens, why it counts for less,
@@ -509,7 +517,8 @@ export const stamped = (face: CardFace, stamp: Stamp | null, again: string | nul
 export function handNote(h: Pick<HandCard, "uid">, mech: FightMech | null, stamp: Stamp | null): string | undefined {
   const now = mech?.line.brings[String(h.uid)];
   const again = againOf(h, mech);
-  const says = [stamp?.line, again === stamp?.line ? null : again, stamp?.says === NOTHING || now?.again === stamp?.line ? null : now?.again, stamp?.says === NOTHING || now?.times === 0 ? null : now?.from].filter((x) => x != null && x !== "");
+  const more = [again, ...(scoresNothing(stamp) ? [] : [now?.again, now?.times === 0 ? null : now?.from])].filter((x) => x != null && x !== "" && stamp?.line.includes(x) !== true);
+  const says = [...(stamp === null || stamp.line === "" ? [] : [stamp.line]), ...more];
   return says.length === 0 ? undefined : says.join(" ");
 }
 
@@ -792,7 +801,6 @@ export function Fight(props: Props) {
   const mech = lessOff(mechOf(o), m.crumpled);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
-  const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const name = (uid: number): string => ((e) => e?.cast ?? e?.name ?? "one of them")(laid.enemies.find((e) => (e.uid as number) === uid));
   const act = (key: ActionKey) => send({ kind: "act", key });
   const openPile = (drawer: string) => send({ kind: "drawer", open: drawer });
@@ -802,6 +810,8 @@ export function Fight(props: Props) {
   const lands = landings(o.turn);
   const skate = skateEnd(o.turn);
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
+  // Gone as they set out: whoever comes over to her passes where it hangs.
+  const opening = theirs ? [] : openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const aim = m.aim;
   const { asked, costs, moves, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: onWhom } });
   const back = litTricks(o, would, asked);
