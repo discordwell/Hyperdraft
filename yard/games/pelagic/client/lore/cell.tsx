@@ -10,7 +10,7 @@ import { THING } from "../shape.tsx";
 import { bodyTag, costMarks } from "../skin.tsx";
 import { Figure } from "../stays.tsx";
 
-type Thing = { readonly name: string; readonly tip: TipProps; readonly page: string; readonly kind: "sign" | "foe" | "kin" | "card" | "keepsake"; readonly children: ReactNode };
+type Thing = { readonly name: string; readonly tip: TipProps; readonly page: string; readonly kind: "sign" | "foe" | "kin" | "card" | "keepsake" | "unknown"; readonly children: ReactNode };
 /** One thing of a drawer. */
 export const Cell = (props: Thing) => (
   <button type="button" {...props.tip} data-lore-cell={props.kind} aria-label={props.name} onClick={() => openWiki(props.page)}>

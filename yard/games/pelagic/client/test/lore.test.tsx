@@ -19,10 +19,12 @@ import { foe } from "../../wiki/foes.ts";
 import { helps } from "../../wiki/helps.ts";
 import { KEEPSAKE_WITH } from "../../wiki/keepsakes.ts";
 import { terms } from "../../wiki/terms.ts";
+import { UNKNOWNS } from "../../wiki/unknowns.ts";
 import client from "../index.tsx";
 import { Cards, Hunters, Keepsakes, Signs } from "../lore/front.tsx";
 import { FoePage } from "../lore/page.tsx";
 import { CardPage, GIVE, KeepsakePage } from "../lore/thing.tsx";
+import { Unknowns } from "../lore/unknown.tsx";
 import type { Sign } from "../lore/signs.ts";
 import { GROUPS } from "../lore/signs.ts";
 import type { Shape } from "../shape.tsx";
@@ -56,11 +58,13 @@ it("names no foe before it has been met, nor a sign that is its alone", () => {
   expect(pagesIn(drawn(Signs, { ...ALL, stood: new Set<string>() })).filter((id) => id.startsWith("e:"))).toEqual([]);
 });
 
-it("holds every hunter, every card on offer and every keepsake once", () => {
+it("holds every hunter, every card on offer, every keepsake and every Unknown once", () => {
   expect(pagesIn(drawn(Hunters, ALL)).sort()).toEqual(FOES.map((id) => `e:${id}`).sort());
   const offered = Object.values(game.content.cards).filter((c) => c.rarity !== "special" && PAGES.has(`c:${c.id}`)).map((c) => `c:${c.id}`);
   expect(pagesIn(drawn(Cards, ALL)).sort()).toEqual(offered.sort());
   expect(pagesIn(drawn(Keepsakes, ALL)).sort()).toEqual(Object.keys(game.content.relics).map((id) => `r:${id}`).sort());
+  expect(pagesIn(drawn(Unknowns, {}))).toEqual(UNKNOWNS.map((u) => `u:${u.id}`));
+  expect(UNKNOWNS.filter((u) => !PAGES.has(`u:${u.id}`))).toEqual([]);
 });
 
 it("says of each boss that a run meets one of those its act has, and of the last that every run ends with him", () => {
