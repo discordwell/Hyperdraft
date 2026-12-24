@@ -535,7 +535,8 @@ describe("what an offer says before the press is what comes of it", () => {
   const STANDS = [[0, 0, 0], [1, 5, 1], [2, 30, 8], [6, 60, 12]] as const;
   const sum = (text: string, what: RegExp): number => [...text.matchAll(what)].reduce((n, m) => n + Number(m[1]), 0);
   /** What the words promise, read as a player reads them. */
-  const promised = (text: string) => ({
+  // What a hand brings when it is back comes on that day, and not with this press.
+  const promised = (whole: string, text = whole.replace(/When it is back: .*$/, "").replace(/away for \d+ days?/, "away")) => ({
     containers: sum(text, /[Tt]ake on (\d+)(?: of \d+)? container/g) - sum(text, /Give (\d+) container/g),
     blood: sum(text, /Get (\d+) blood back/g) + sum(text, /and get (\d+) now/g) - sum(text, /Lose (\d+) blood/g) - sum(text, /and (\d+) blood, for no light/g),
     lights: sum(text, /(\d+) lights? of the city (?:is|are) lit/g) - sum(text, /(\d+) lights? of the city goe?s? out/g) - sum(text, /(\d+) days?/g),

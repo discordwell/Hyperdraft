@@ -39,7 +39,7 @@ export const HAPPENS: Readonly<Record<SignalId, Told>> = {
   asleep: lies("picket", { does: "drifts", calls: false }), tableLaid: lies("court2", { calls: false }),
   blanketBack: lies("picket"), directions: lies("porter"), fairExchange: lies("start"), afloat: lies("pigeon", { does: "drifts" }),
   // The new ones, each whole in itself.
-  bet: lies("picket"), gangs: lies("greaser", { calls: false }), hisPiece: { happens: { is: "hands", does: "stops short" }, calls: true }, sprout: { happens: { is: "container", does: "falls open" }, calls: false },
+  bet: lies("picket"), gangs: lies("greaser", { calls: false }), hisPiece: lies("passenger"), sprout: { happens: { is: "container", does: "falls open" }, calls: false },
   bait: { happens: { is: "container", does: "knocks" }, calls: false }, baitOne: { happens: { is: "container", does: "falls open" }, calls: false }, baitTwo: { happens: { is: "container", does: "falls open" }, calls: false }, baitAll: { happens: { is: "container", does: "falls open" }, calls: false }, baitBlast: { happens: { is: "hands", does: "stops short", with: "missile" }, calls: false },
   sister: comes("maud"), maudBack: comes("maud"), wilfBack: comes("wilf"), usherAgain: comes("usher"), usherLast: comes("usher"),
 };
