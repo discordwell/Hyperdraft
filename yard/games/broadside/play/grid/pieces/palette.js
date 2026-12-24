@@ -13,6 +13,7 @@ export const INK = {
   bay: '#4d4c49', himBay: '#4a3230', himWay: '#6b4742', lamp: '#fff4dc', fire: '#fff2d2', // the floor of an open bay, of one of his, of a lit way on his deck, and the lamps round it; an engine that burns, a shot
   hersShot: '#cfeaff', foeShot: '#ff8d79', // what they fire: the color of the side it comes from
   coal: '#332e30', coalToo: '#1f1c20', track: '#1c2029', // the dark mass of act 3: its two lit steps, and the dust it has caught
+  haul: '#ffdf3d', // the one lamp of a freighter, and of a foundry, which builds them: a yellow that nothing else has, and nothing of the fleet ever, so that one knows them for the same people wherever they are (the lead, 2026-12-24)
   ice: '#64808f', rock: '#746754', // rubble, and what drifts far off. Two steps darker than it was: it outshone the foes in it (the list of 2026-12-23, 16)
 }
 /** how much of its color a face keeps: in a shadow, where it does not look up, where it looks at the sun, and where it slopes away from it; and where the sun stands, for the eye: right, up, near */
