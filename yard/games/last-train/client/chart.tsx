@@ -67,6 +67,7 @@ import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
 import { kindOf, useGoings, useOpens, useShown } from "./going.ts";
+import { picturesOver } from "./pages.tsx";
 import { pageLate } from "./arrive.ts";
 import { useKeysGoOn } from "./keys.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
@@ -952,7 +953,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   const chart = useRef<HTMLDivElement>(null);
   // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
   useOpenedByPress();
-  useOpens(chart, m, "strip");
+  useOpens(chart, m, "strip", picturesOver(m).length > 0);
   const tx = useTextPx();
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
