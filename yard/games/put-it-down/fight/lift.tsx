@@ -48,6 +48,8 @@ export function Cabin({ l, f, under = 0, still = false }: { readonly l: Lay; rea
   );
 }
 
+/** How often it still goes. None is left while whoever was on the lid at its last trip goes home: the page asked for the trip after the last then and stopped, with the act won (a stranger, 12-24). */
+const staysDown = (more: number): string => (more < 1 ? "It stays down now" : more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`);
 const trips = (lift: Lift): string => ((n) => `${n} ${n === 1 ? "trip" : "trips"} left`)(TRIPS.length - lift.gone);
 /** What the sign says over its squares: a small cabin for each trip it makes, the ones it has made empty. */
 const Trips = ({ lift, size = 20 }: { readonly lift: Lift; readonly size?: number }) => <span style={{ display: "flex", gap: 6 }}>{TRIPS.map((_, i) => <svg key={i} width={size} height={size} viewBox="0 0 20 20" opacity={i < lift.gone ? 0.35 : 1}><path d="M2 2h16v16H2zM10 2v16" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinejoin="round" /></svg>)}</span>;
@@ -63,8 +65,8 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
   const opens = f.turn === 1 && lift.gone === 0;
   const squares = Math.min(24, Math.floor((w - 22) / n) - 4);
   const more = TRIPS.length - shows.lift!.gone;
-  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. Nothing else wins here. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down: the next one takes ${TRIPS[shows.lift!.gone + 1]!.takes}`}. Every ${risesOf(f)} turns one more of them gets out of it, and at once when somebody goes home by himself.` }, { page: "e:lift" });
-  const away = useTip({ title: "The lift is away", line: `It is back when this turn ends, with others in it. ${more === 1 ? "Once more, and it stays down" : `${more} trips, and it stays down`}.` }, { page: "e:lift" });
+  const tip = useTip({ title: "The lift", line: `Everything on the floor at her end stands in it, and each weight lights a square. When all ${n} are lit it goes down with them, and they are home. Nothing else wins here. ${staysDown(more)}${more > 1 ? `: the next one takes ${TRIPS[shows.lift!.gone + 1]!.takes}` : ""}. Every ${risesOf(f)} turns one more of them gets out of it, and at once when somebody goes home by himself.` }, { page: "e:lift" });
+  const away = useTip({ title: "The lift is away", line: `It is back when this turn ends, with others in it. ${staysDown(more)}.` }, { page: "e:lift" });
   return (
     <>
       {opens && <style>{`@keyframes pid-square { 0%, 45%, 100% { box-shadow: none; } 12%, 30% { background: ${INK.lamp}; border-color: ${INK.ivory}; box-shadow: 0 0 14px 3px ${INK.lamp}; transform: scale(1.22); } }
