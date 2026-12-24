@@ -110,10 +110,14 @@ export function Head({ k, u, className = '', style }: { k: string; u: number; cl
   );
 }
 
+/** How far a cat reaches past its body (`bodyOf`) at each side: the tip of a tail, a whisker. */
+const FRINGE = 14;
+export const fringeOf = (k: string, pose: PoseName, u: number): number => FRINGE * u * frameOf(k, pose).size;
+
 /** The part of the page a cat covers, from its feet: x, y, width, height. */
 export function bodyOf(k: string, pose: PoseName, u: number, flip = false): Box {
   const f = frameOf(k, pose), z = u * f.size, up = pose === 'sit' ? 26 : 12;
-  const x = (f.box[0] + 14) * z, w = (f.box[2] - 28) * z;
+  const x = (f.box[0] + FRINGE) * z, w = (f.box[2] - 2 * FRINGE) * z;
   return [flip ? -x - w : x, (f.box[1] - up + 8) * z, w, (-f.box[1] + up - 4) * z];
 }
 
