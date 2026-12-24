@@ -352,7 +352,7 @@ export const SPIKES = {
   show: { count: "your Hype", scalers: ["unboxing", "crowd_barrier"], partners: ["turn_it_up", "hype_man", "go_viral", "megaphone"], trophies: ["biscuit", "ring_light"], part: "P-show" },
   volume: { count: "this turn's Loud", scalers: ["air_horn", "wall_of_sound"], partners: ["make_noise", "lights_out", "encore", "jump_scare", "stage_dive"], trophies: ["popper", "whistle"], part: "P-volume" },
   dread: { count: "Chills on what is loose", scalers: ["flicker"], partners: ["under_bed", "overnight", "night_terrors", "cold_spot", "double_feature"], trophies: ["creepy_doll", "bedtime"], part: "P-dread" },
-  crowd: { count: "things in the cage", scalers: ["group_photo", "head_count"], partners: ["pile_in", "bump", "plus_one", "last_one", "help_me_out", "squeeze_in"], trophies: ["clicker", "name_tags"], part: "P-crowd" },
+  crowd: { count: "things in the cage", scalers: ["head_count"], partners: ["group_photo", "pile_in", "bump", "plus_one", "last_one", "help_me_out", "squeeze_in"], trophies: ["clicker", "name_tags"], part: "P-crowd" },
   build: { count: "your bars", scalers: ["double_up", "rattle"], partners: ["scaffolding", "foot_in_the_door", "measure", "cage_match"], trophies: ["toolbox", "padlock"], part: "P-build" },
   giveaway: { count: "cards used up this fight", scalers: ["bargain_bin", "warehouse"], partners: ["give_away", "prize", "free_samples", "last_to_leave", "giveaway"], trophies: ["gift_bag", "prize_wheel", "must_go"], part: "P-giveaway" },
 } as const satisfies Readonly<Record<Route, SpikeSkel>>;

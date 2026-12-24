@@ -537,8 +537,8 @@ export const PROOFS: Proofs = {
     plays: [
       { setup: EYES([card("Hype", "hype_man"), card("Guards", "front_row"), card("Viral", "go_viral"), ...rest(3)]), script: [...plays("Hype", "Guards"), now(seen("hype", HYPE), block(0)), ...plays("Viral"), now(seen("hype", 2 * HYPE), block(HYPE))] },
       {
-        setup: EYES([card("Fan", "superfan"), card("Shot", "reaction_shot"), card("Viral", "go_viral"), ...rest(3)]),
-        script: [...plays("Fan", "Shot"), now(seen("hype", HYPE), ...fright(loud("superfan") + HYPE, loud("superfan") + HYPE)), ...plays("Viral"), now(seen("hype", 2 * HYPE), ...thing(0, { fright: loud("superfan") + HYPE + loud("go_viral") + HYPE }))],
+        setup: WALL([card("Fan", "superfan"), card("Hype", "hype_man"), card("Viral", "go_viral"), ...rest(3)]),
+        script: [...plays("Fan", "Hype"), now(seen("hype", HYPE), ...fright(loud("superfan") + loud("hype_man") + HYPE)), ...plays("Viral"), now(seen("hype", 2 * HYPE), ...fright(loud("superfan") + loud("hype_man") + HYPE + loud("go_viral") + HYPE))],
       },
       { setup: EYES([card("Hype", "hype_man"), card("Viral", "go_viral"), ...rest(3)]), script: [...plays("Hype", "Viral"), now(seen("hype", 2 * HYPE), block(0), ...thing(0, { fright: 3 + loud("go_viral") }))] },
     ],
