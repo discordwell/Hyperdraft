@@ -118,7 +118,7 @@ thing: is this fight long enough? At a boss the answer is yes.
 | Sticky Feet | common | 0, flip, 3 | Land: put this on top of your draw pile. | back in your hand | the same trick every turn |
 | Switch Up | common | 1, flip, 5 | Swap your hand for as many new cards. | costs 0 | a new hand when this one is wrong |
 | Quick Feet | common | Style 1 | Every third trick you play in a turn, up to the ninth, draw 2 cards and gain 1 energy. | costs 0 | pays a long turn |
-| Flip Out | uncommon | 0, flip | +3 to the line for each trick you have played this turn. | for each trick in the line | the storm card |
+| Flip Out | uncommon | 0, flip | +3 to the line for each trick this turn. | for each trick in the line | the storm card |
 | Double Take | uncommon | 1, flip | Do the trick before it again. | costs 0 | copies anything |
 | Clean Catch | uncommon | Style 1 | Each flip on the bar adds 0.5 more to the multiplier. | 1 | makes flips a multiplier |
 | Ghost Ride | uncommon | 1, flip, 2 | Ride: do the trick before it again. | costs 0 | a copy every ride |

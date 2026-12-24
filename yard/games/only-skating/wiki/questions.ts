@@ -282,12 +282,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "take-it-back",
       q: "Can I take a card back?",
-      a: "Yes. Undo takes back what you just played. Between fights it takes back whatever you bought, took or fixed, until you set out for the next stop. On Hard it can't undo a turn you've ended, or a card that showed you something new, such as one you drew.",
+      a: "Yes. Undo takes back the last thing you did: a card you played, or what you bought, took or fixed at a stop. On Regular a whole turn goes back too. On Hard a turn you've ended doesn't, nor a card that showed you something new, such as one you drew.",
       also: [
-        "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo my turn?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?",
+        "Can I undo?", "Can I undo a card?", "Can I undo a move?", "Can I undo a play?", "Can I take back a card?", "Can I take back a move?", "How do I undo?", "How do I undo a card?", "How do I take back a card?", "Why can't I undo?", "Is there an undo?",
         "I played the wrong card, can I take it back?", "Misclicked, can I go back?", "I misclicked, can I go back?", "I misclicked, can I undo?", "I misclicked", "Can I go back?", "Can I go back a step?", "I played the wrong card, can I undo it?", "I played the wrong card", "I clicked the wrong card",
-        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?", "How far back does undo go?",
+        "Can I undo a purchase?", "Can I undo in the shop?", "I bought the wrong card", "I took the wrong card", "Can I give back what I bought?", "Can I return a card to the shop?", "Can I undo a debt?", "Can I undo a rest?",
       ],
+    },
+    {
+      id: "undo-how-far",
+      q: "How far back does Undo go?",
+      a: "On Regular, to the start of the run, or to the last act's boss you beat. That's back over turns, whole fights and stops. Hold Undo to pick a moment from a list. On Hard it stays in the turn or the stop you're at.",
+      also: ["Can I go back to an earlier turn?", "Can I undo a whole fight?", "Can I start the fight again?", "Can I undo a turn?", "Can I undo my turn?", "Can I undo more than one thing?", "How many times can I undo?", "Can I play a fight again?", "I took the wrong road, can I undo it?", "Can I undo a boss?"],
+    },
+    {
+      id: "undo-a-lost-run",
+      q: "I died. Can I go back a turn?",
+      a: "Yes, on Regular. Undo puts you back in the fight, one turn before or as many as you like. On Hard a lost run stays lost.",
+      also: ["Can I undo dying?", "Can I undo a lost run?", "I lost, can I undo?", "Can I go back after I lose?", "Can I take back the turn that killed me?", "Is a lost run over for good?", "I died, can I undo?"],
+    },
+    {
+      id: "undo-on-hard",
+      q: "Is Undo different on Hard?",
+      a: "Yes. On Regular you can take back anything since the last act's boss. On Hard you can take back a card that showed you nothing new, and what you did at a stop until you go on to the next. A turn you've ended stands.",
+      also: ["Does Undo work on Hard?", "Can I undo on Hard?", "Is there an undo on Hard?", "What can I undo on Hard?", "Why does Undo do less on Hard?", "Can I go back a turn on Hard?"],
     },
     {
       id: "order-of-cards",
@@ -341,7 +359,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hits-after-landing",
       q: "Do they still hit me after I land?",
-      a: "Yes. Everybody you leave standing does what he shows. But they don't close in on a turn you land, and you can't wipe out.",
+      a: `Yes. Everybody you leave standing does what he shows. But on a turn you land you can't wipe out, and before turn ${t.closing.enough} they don't close in.`,
       also: ["Why did I lose health after landing?", "Do I need Block on the turn I land?", "Do they get a turn after I land?", "Do I take damage when I land?", "Should I block before I land?"],
     },
     {
@@ -403,7 +421,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "cannot-land",
       q: "Why can't I land?",
-      a: "There's nothing in your line. Play a card first, or ride on to end your turn. If somebody has grabbed you, he is the only one you can land on.",
+      a: "There's nothing in your line. Put a card in it first, or ride on to end your turn. If somebody has grabbed you, he is the only one you can land on.",
       also: [
         "Why can't I land on him?", "Why can't I land on the other one?", "Why can't I land on anyone else?", "Why is land greyed out?", "Why can't I hit the other foe?", "Why can't I pick another foe?", "Can I land with nothing in the line?",
         "It won't let me land", "I can't land", "Why won't it let me land?",
@@ -881,7 +899,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "stomp-then-ride",
       q: `If I ${card("stomp")} and then ride on, do they still close in?`,
-      a: "No. You've landed this turn, so the closing-in hit doesn't come. The foes still make their own moves.",
+      a: `No. You've landed this turn, so the closing-in hit doesn't come. The foes still make their own moves. From turn ${t.closing.enough} of a fight they close in every turn, landed or not.`,
       also: ["Do they close in after a landing in the middle of my turn?", "Do I have to land again at the end of the turn after Stomp?", "Do they close in after Cannonball?"],
     },
     {
@@ -1067,7 +1085,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "land-what-stayed",
       q: "Can I land a card that stayed in the line without playing another?",
       a: "No. With only what stayed in the line, riding on is the one way to end your turn. Put another card in the line, and it all lands together.",
-      also: ["Why does it say Play a card first?", "Hung Up is still in my line, why can't I land?", "Can I land every turn with only Broken Record?", "Can I land what Run It Back kept?"],
+      also: ["Why does it say Put a card in the line first?", "Hung Up is still in my line, why can't I land?", "Can I land every turn with only Broken Record?", "Can I land what Run It Back kept?"],
     },
   ],
   "c:kick_out": [
@@ -1076,6 +1094,20 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: `If ${card("kick_out")} lands my line in their turn, can I still wipe out?`,
       a: "No. The line has landed and there is nothing left to fall off, even if the closing-in hit got through before it. It costs you no Grip either.",
       also: ["If Kick Out goes off, do I need a Grip?", "What happens to my line when Kick Out goes off?", "Does Kick Out land once for every hit?"],
+    },
+    {
+      id: "kick-out-pays",
+      q: `Can ${card("kick_out")} pay a debt?`,
+      a: "Yes. A landing in their turn pays like any other. If what the god asks is on the bar as you're hit, the debt is paid there and then, and his Bailiff leaves.",
+      also: ["Does a landing in their turn pay a debt?", "Do the gods see what Kick Out lands?", "Does Kick Out count for a feat?"],
+    },
+  ],
+  "c:duck": [
+    {
+      id: "what-is-coming",
+      q: `What does ${card("duck")} count as coming at me?`,
+      a: `Every hit you'd take if you rode on now: the foes' own and the closing-in hit. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
+      also: ["What is coming at me this turn?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
     },
   ],
   "c:lunch_money": [
@@ -1228,7 +1260,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "penance-counts",
       q: `Do ${card("ollie")}s make the ${foeName("sister").split(" ")[0]!}'s ${moveOf("sister", 0)} hit harder?`,
-      a: `No. It hits you ${penance} more for each trick you played that turn, and an ${card("ollie")} is no trick. Nor is a ${card("brace")}.`,
+      a: `No. It hits you ${penance} more for each trick that turn, and an ${card("ollie")} is no trick. Nor is a ${card("brace")}.`,
       also: ["Why does her hit go up when I play cards?", `Does ${card("brace")} count for ${moveOf("sister", 0)}?`, "Why did the nun hit me for more than it said?", `What counts for ${moveOf("sister", 0)}?`, `How does ${moveOf("sister", 0)} work?`],
     },
   ],
@@ -1378,7 +1410,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "no-way-back",
       q: "Can I go back to a stop I passed?",
-      a: "No. Every road on the map goes one way, and you visit one stop of a row. What you passed is shut for good, and the next act has a map of its own.",
+      a: "No. Every road on the map goes one way, and you visit one stop of a row. Only Undo takes you back, on Regular. The next act has a map of its own.",
       also: ["Can I go back on the map?", "Can I visit every stop?", "Can I turn around on the map?", "Can I do both stops?", "I took the wrong road", "Can I change to another road on the map?", "Can I go to every stop?"],
     },
     {
@@ -1517,8 +1549,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "halo-three-spins",
       q: `With ${PARTS.grip_tape_halo.name}, are ${numberWord(t.seven20 - t.parts.halo)} spins a ${GOD_TRICK_NAME.seven20}?`,
-      a: `Yes. A landing counts each kind you have up as one more, so ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
-      also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?"],
+      a: `Yes. Each kind you have up counts as one more, in a landing, on a ride and for a card that counts the bar. So ${numberWord(t.seven20 - t.parts.halo)} spins hit at ${times(lands(t.seven20))} and pay a debt, as ${numberWord(t.seven20)} do.`,
+      also: ["Does Grip Tape Halo help me pay a debt?", "Does Grip Tape Halo count for an Ultimate?", "Does Grip Tape Halo work on a ride?", "Does Grip Tape Halo count for Carve?"],
     },
   ],
   "r:twin_tail": [

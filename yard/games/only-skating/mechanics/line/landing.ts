@@ -17,7 +17,7 @@ import { computeHit, dealHit, defOf, enemyByUid, hitFactors, statusTableOf } fro
 import { blessingsCounted, blessingWorks } from "../state.ts";
 import type { Bar, BlessingId, Landing, LandingItem, LineCard, LineState, LineTuning, TallyStep, TimesPart } from "../types.ts";
 import { KINDS, LINE, emptyBar, kindsOn } from "../types.ts";
-import { barLanded, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
+import { barCounted, blessingSize, holds, ridesOf, spotPays, timesOf, timesParts } from "./bar.ts";
 import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { GODS, loseHealth, plainCounts, spinsCounted, timesMore } from "./effects.ts";
@@ -100,7 +100,7 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
       tricks += all ? c.points : (c.into ?? 0);
     } else tricks += c.points * line.times(c);
     const last = i === s.cards.length - 1;
-    const read = barLanded(es, bar);
+    const read = barCounted(es, bar);
     const spins = spinsCounted(es, s, read);
     const parts = last ? whole : timesParts(t, read, spins, spot, timesMore(es, s, read, spins, s.cards.slice(0, i + 1)));
     return { uid: c.uid, key: c.key, points: last ? line.tricks : tricks, times: timesOf(parts), parts, plain: last ? line.plain : plain };
@@ -110,7 +110,7 @@ export function tallyOf(es: EncSim, s: LineState, whole: readonly TimesPart[], l
 /** What the line's multiplier is made of as the bar stands, its line empty or not. */
 export function timesNow(es: EncSim, s: LineState): readonly TimesPart[] {
   const t = lineTuning(es.game);
-  const bar = barLanded(es, s.bar);
+  const bar = barCounted(es, s.bar);
   const spins = spinsCounted(es, s, bar);
   return timesParts(t, bar, spins, spotPays(s, "spin"), timesMore(es, s, bar, spins));
 }
@@ -132,7 +132,7 @@ export const landingUntold = (es: EncSim, s: LineState, foe: number | null, on: 
 function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | null, told: boolean): Landing {
   const t = lineTuning(es.game);
   const items: LandingItem[] = [];
-  const bar = barLanded(es, s.bar);
+  const bar = barCounted(es, s.bar);
   const spins = spinsCounted(es, s, bar);
   const parts = timesNow(es, s);
   const times = timesOf(parts);

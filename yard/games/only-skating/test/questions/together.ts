@@ -6,8 +6,9 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { hesitate } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
-import { card, fight } from "../../content/keys.ts";
+import { card, fight, foe } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
+import { lineTuning } from "../../mechanics/line/tuning.ts";
 import { figure } from "../../mechanics/line/say.ts";
 import { numberWord } from "../../mechanics/line/words.ts";
 import type { Bar, BlessingId, DebtRun, Kind, LineCard } from "../../mechanics/types.ts";
@@ -128,14 +129,18 @@ export const PROOFS: Proofs = {
   },
   "stomp-then-ride": {
     says: "no",
-    shows: "a ride after a Stomp or a Cannonball brings the foe's own hit alone, with a card played after it too; a ride without one brings the closing-in hit before it",
-    run: () => {
+    shows: "a ride after a Stomp or a Cannonball brings the foe's own hit alone, with a card played after it too; a ride without one brings the closing-in hit before it; from the turn in the answer it comes after a Stomp as well",
+    run: (a) => {
       const s = hold(["kickflip", "stomp", "cannonball", "kickflip"]);
       const [closing, ...own] = hitsOn(plays(s, ["kickflip"]));
       expect(closing).toBe(viewOf(s).closing.next);
       expect(own.length).toBeGreaterThan(0);
       for (const keys of [["kickflip", "stomp"], ["cannonball"], ["kickflip", "stomp", "kickflip"]] as const) expect(hitsOn(plays(s, keys)), keys.join()).toEqual(own);
       expect(legal(plays(s, ["kickflip", "stomp"]))).toContain("endTurn:ride");
+      const { enough } = lineTuning(game).closing;
+      expect(a).toContain(`From turn ${enough} `);
+      const closes = (turn: number): boolean => viewOf(edit(game, plays(s, ["kickflip", "stomp"]), (es) => void (es.enc.turn = turn))).ride.closingHit > 0;
+      expect([closes(enough - 1), closes(enough)]).toEqual([false, true]);
     },
   },
   // ---- a trick that happens again -------------------------------------------------------------------------------------------
@@ -323,7 +328,7 @@ export const PROOFS: Proofs = {
   },
   "halo-three-spins": {
     says: "yes",
-    shows: "three spins under Grip Tape Halo are a 720 at the figure four have without it, and pay the Carver's debt; without it they are none and pay nothing",
+    shows: "three spins under Grip Tape Halo are a 720 at the figure four have without it, and pay the Carver's debt; without it they are none and pay nothing; three grinds ride as four, and a Carve on two spins has the points of one on three",
     run: (a) => {
       const at = (spin: number, parts: readonly PartKey[]): GameState => lined(hold(["ollie"], { parts, owes: ["spin"] }), 9, { spin });
       const [three, bare, four] = [at(3, ["grip_tape_halo"]), at(3, []), at(4, [])];
@@ -332,6 +337,11 @@ export const PROOFS: Proofs = {
       expect(timesOf(three)).toBe(timesOf(four));
       expect(a).toContain(`three spins hit at ×${figure(timesOf(three))}`);
       expect([debts(lands(three)), debts(lands(bare)), debts(lands(four))]).toEqual([[], ["spin"], []]);
+      const rail = (grind: number, parts: readonly PartKey[]) => viewOf(lined(hold(["ollie"], { parts }), 9, { grind })).ride.godTrick;
+      expect([rail(3, ["grip_tape_halo"]), rail(3, []), rail(4, [])]).toEqual(["lastRail", null, "lastRail"]);
+      const carve = (spin: number, parts: readonly PartKey[]): number => pointsOf(plays(lined(hold(["carve"], { parts }), 9, { spin }), ["carve"]), "carve")[0]!;
+      expect(carve(2, ["grip_tape_halo"])).toBe(carve(3, []));
+      expect(carve(3, [])).toBeGreaterThan(carve(2, []));
     },
   },
   "same-style-twice": {
@@ -547,6 +557,37 @@ export const PROOFS: Proofs = {
       expect([lineIn(game, after).landings, cards(after).length, falls(out)]).toEqual([1, 0, false]);
       expect(grip(rides(withGrip(out, 2)))).toBe(2);
       expect([falls(plays(s, ["kickflip"])), falls(still(out))]).toEqual([true, true]);
+    },
+  },
+  "kick-out-pays": {
+    says: "yes",
+    shows: "Kick Out and Hang On up as she is hit: four hand tricks land in their turn, the Catch is owed nothing and his Bailiff is gone; with three it is owed still",
+    run: () => {
+      const s = hold(["kick_out", "hang_on", "nose_grab"], { owes: ["hands"], foes: 9 });
+      const bailiffs = (x: GameState): number => read(game, x).enc.enemies.filter((e) => e.enemy === foe("bailiff_hands")).length;
+      const [four, three] = [plays(s, ["kick_out", "hang_on"]), plays(s, ["kick_out", "nose_grab"])];
+      expect([barOf(four).hands, barOf(three).hands]).toEqual([4, 3]);
+      expect([debts(four), bailiffs(four)]).toEqual([["hands"], 1]);
+      expect([debts(rides(four)), bailiffs(rides(four))]).toEqual([[], 0]);
+      expect([debts(rides(three)), bailiffs(rides(three))]).toEqual([["hands"], 1]);
+    },
+  },
+  "what-is-coming": {
+    says: "fact",
+    shows: "over a line with the closing-in hit and a foe's about to come: the Block Duck! gives is the sum of the ride's hits, and the ride behind it takes nothing; Come At Me adds as much; from the turn in the answer both leave the closing-in hit out",
+    run: (a) => {
+      const s = plays(hold(["kickflip", "duck", "come_at_me"]), ["kickflip"]);
+      const sum = (x: GameState): number => hitsOn(x).reduce((n, h) => n + h, 0);
+      const gives = (x: GameState): number => block(plays(x, ["duck"])) - block(x);
+      expect(hitsOn(s)).toHaveLength(2);
+      expect([gives(s), last(plays(s, ["come_at_me"])).points]).toEqual([sum(s), sum(s)]);
+      expect(hp(s) - hp(rides(plays(s, ["duck"])))).toBe(0);
+      const { enough } = lineTuning(game).closing;
+      expect(a).toContain(`From turn ${enough} `);
+      const late = edit(game, s, (es) => void (es.enc.turn = enough));
+      expect(hitsOn(late)).toEqual(hitsOn(s).slice(1));
+      expect([gives(late), last(plays(late, ["come_at_me"])).points]).toEqual([sum(late), sum(late)]);
+      expect(hp(late) - hp(rides(plays(late, ["duck"])))).toBeGreaterThan(0);
     },
   },
   "coin-for-each-foe": {
