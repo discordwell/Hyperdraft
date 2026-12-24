@@ -11,7 +11,7 @@ const read = (n: number): string => `max(14px, ${u(n)})`;
 export const STALL_CSS = `
 .m-stall { position: relative; width: 100%; }
 .m-stall > * { position: absolute; }
-.m-pask { width: auto; max-width: none; }
+.m-pask > i { position: absolute; left: 9%; width: 13%; top: 55%; height: 4%; }
 .m-board { background-size: auto 100%; }
 .m-cord, .m-peg { pointer-events: none; overflow: visible; } .m-cord { left: 0; top: 0; }
 .m-peg path { fill: #cf9a57; stroke: ${INK.iron}; stroke-width: 1.8; stroke-linejoin: round; }

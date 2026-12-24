@@ -529,11 +529,12 @@ export class Tips {
    * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
    * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (another
    * game by finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
-   * was spent.
+   * was spent. Regression (2026-12-24): a control round a card says what the card says too, and a card laid in a slot, held to
+   * read it, was taken back unread.
    */
   private slowPress(p: Press): boolean {
     const key = p.acts ? (p.from.getAttribute?.("data-action-key") ?? null) : null;
-    return key !== null && isNameOnly(p.words()) && this.putsDown(key);
+    return key !== null && isNameOnly(p.words()) && cardFaceOf(p.from) === null && this.putsDown(key);
   }
   /**
    * A finger came down on an anchor (`ev`, the press's event). The press bubbles from the innermost anchor out, so the
