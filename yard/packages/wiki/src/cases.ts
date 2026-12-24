@@ -382,7 +382,12 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
   if (act !== undefined && bossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
-    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`);
+    const n = bossesOf(act).length;
+    out.push(
+      n === 1
+        ? `Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`
+        : `One of ${n} at the last stop of Act ${c.act}'s map. Each run is dealt one of them as it starts: the one you have not met for longest.`,
+    );
   }
   const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
   const through = rules.spacing?.through ?? {};
