@@ -43,5 +43,5 @@ export const COURT: Readonly<Record<string, Ship>> = {
   lightsOutAtNine: court('curfew', [737, 554], {
     over: 'curfew-over', dark: 'curfew-dark', at: [70.1, 212], body: [1.9, 217, 733.5, 335.4], door: [357.1, 498.5, 22.3, 32.2], by: 'order', lights: [[75, 217, 113.5, 94.2], [547.5, 217.6, 113.5, 94.2]],
     pieces: [{ cut: [44.6, 1.9, 170.5, 182.9], goes: [[6.2, 160]], puts: [0] }, { cut: [521.4, 1.9, 170.5, 182.9], goes: [[-4.3, 160]], puts: [1] }],
-  }, 3.5, { bow: ['curfew-left', 0.6, 215.8, 283, 329] }, STANDS),
+  }, 3, { bow: ['curfew-left', 0.6, 215.8, 283, 329] }, STANDS),
 };

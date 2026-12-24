@@ -315,7 +315,10 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     breaks(id, wreck) { const p = leaves(id, false, wreck !== null); if (p !== null && wreck !== null) { born.set(wreck, p); which.set(wreck, which.get(id) ?? 0); } all.breaks(id, wreck); if (p === null) return undefined; const { mid } = leftOf(p.s), [x, y] = turnedBy(bentTo(p, mid, -1).map((c, i) => (c - p.s.mid[i]!) * p.k) as unknown as P, p.turn); return { tears: p.holds, hauls: isBeaten(p.s.left) ? 1.7 * HAULS : HAULS, off: { x, y } }; },
     goesOff: (id) => leaves(id, true) !== null || (all.goesOff?.(id) ?? false),
     heft(kind, piece) { const made = shipOf(kind, 0)?.made, it = made?.t === 'stone' ? made.pieces[piece ?? 0] : undefined; return it === undefined ? undefined : heftOf(it); },
-    tops(kind) { const s = shipOf(kind, 0); return s?.made.t === 'stone' ? (s.mid[1] * s.long.far) / s.w : 0; },
+    frame(kind) {
+      const s = shipOf(kind, 0); if (s?.made.t !== 'stone') return null; const k = s.long.far / s.w, [, y, , h] = s.made.body, /* what is lower than its number and its blow is not beside them */ low = s.mid[1] - 0.25 / k;
+      return { top: s.mid[1] * k, foot: (y + h - s.mid[1]) * k, left: Math.max(0, ...[s.made.body, ...s.made.pieces.map((it) => it.cut)].filter(([, top]) => top < low).map(([x]) => (s.mid[0] - x) * k)) };
+    },
     block(id) {
       const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q === undefined || s?.made.t !== 'stone') return null; const [x, y, w, h] = s.made.body, k = size(q), from = ([a, b]: P): Spot => ({ x: (a - s.mid[0]) * k, y: (b - s.mid[1]) * k }), mid = from([x, y + h / 2]);
       return { left: mid.x, right: mid.x + w * k, y: mid.y, thick: (h / 2) * k, hollows: (s.made.holds ?? []).map(from) };
