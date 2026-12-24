@@ -1908,8 +1908,9 @@ function RestedOver(props: Dressed) {
       <RestBehind model={model} at={rect} radius={radius} />
       {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
-      under this panel, and stood on its inert page until it timed out. */}
-      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen", ...MAIN_KEY }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", ...HOLDS }}>
+      under this panel, and stood on its inert page until it timed out. It is only read, so any press takes it away as soon
+      as it is drawn (ui/settle.ts). Regression (2026-12-24, on a phone): the first presses on it went nowhere. */}
+      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen", "data-only-read": "", ...MAIN_KEY }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", ...HOLDS }}>
         <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
           <Glyph name={words.glyph} size={64} />
           <span>+{heal}</span>

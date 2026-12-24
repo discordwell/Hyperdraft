@@ -60,6 +60,8 @@ describe("a rest the run went straight on from", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(over.view as never, { model, send: () => {}, box: b.box } as never)));
     expect(markup).toMatch(/<button[^>]*data-move-on="rest-seen"[^>]*data-control="go-on"|<button[^>]*data-control="go-on"[^>]*data-move-on="rest-seen"/);
+    // Regression (2026-12-24, on a phone): a press on it was lost while it had only just come (ui/settle.ts).
+    expect(markup).toMatch(/<button[^>]*data-only-read[^>]*data-control="go-on"/);
   });
 });
 
