@@ -26,6 +26,6 @@ Good: the Borrowed Lock, the Volunteer Bell, the Debt Chapel. The Broken Curfew 
 
 ## Against the sites
 
-The Long Corridor is your best match, 56 wins in 100: go for the cell with the fewest doors. The Night Shift is even. The Black Files and the Second Chance are the hard ones, four wins in ten. What the Files burn pays you, but four crews in ten burn out there: count your hand before the third break-in of a turn.
+All four matches are even. Against the Long Corridor go for the cell with the fewest doors. What the Files burn pays you, but four crews in ten burn out there: count your hand before the third break-in of a turn.
 
 The Second Chance takes two monsters back. What a Report brings back lies face up behind the doors they can still pay for: take it again before the next lock-up, and keep the Borrowed Lock for that turn.

@@ -77,14 +77,15 @@ def render(name: str, template: str, constants: object) -> str:
 
 
 def section(constants: object, id: str, heading: str, paragraphs: Iterable[str], proof: str,
-            questions: Iterable[tuple[str, str]] = ()) -> ManualSection:
+            questions: Iterable[tuple[str, ...]] = ()) -> ManualSection:
+    """`questions`: each a question, its answer, and behind them other words for the question (`Question.also`)."""
     return ManualSection(
         id=id,
         heading=render(f"{id}.heading", heading, constants),
         paragraphs=[render(f"{id}.p{i}", p, constants) for i, p in enumerate(paragraphs, 1)],
         proof=proof,
-        questions=[Question(ask=render(f"{id}.q{i}", ask, constants), answer=render(f"{id}.a{i}", answer, constants))
-                   for i, (ask, answer) in enumerate(questions, 1)],
+        questions=[Question(ask=render(f"{id}.q{i}", ask, constants), answer=render(f"{id}.a{i}", answer, constants), also=also)
+                   for i, (ask, answer, *also) in enumerate(questions, 1)],
     )
 
 

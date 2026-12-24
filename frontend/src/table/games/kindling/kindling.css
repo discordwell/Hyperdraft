@@ -1,5 +1,6 @@
 /* Kindling. A child's room at night: cut paper on a cloth, candles, and shadows on the wall. One unit of the plan is --u. */
 @property --u { syntax: '<length>'; inherits: true; initial-value: 1px; }
+@property --kin-lit { syntax: '<length>'; inherits: false; initial-value: 0px; }
 
 .t-table[data-game=kindling] .t-strip { background: linear-gradient(#4b615d, #3d5350 62%, #6d837b 66%, #475d59 74%, #2f4341); box-shadow: 0 3px 9px #1c26304d; }
 
@@ -103,15 +104,16 @@
 .kin-candles { position: absolute; inset: 0; pointer-events: none; }
 .kin-candle { position: absolute; transform: translate(-50%, -100%); }
 .kin-candle .kin-wax { display: block; width: 100%; height: 100%; overflow: visible; }
-.kin-flame { position: absolute; left: 50%; bottom: 92%; width: 54%; overflow: visible; transform-origin: 50% 92%; animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite; transition: opacity .5s; }
-/* Flames and breath go in steps, as in a film of paper figures; and all flames step together, so the page is drawn eight times a second and not sixty. */
-@keyframes kin-lick { 0%, 100% { transform: translateX(-50%) rotate(-.6deg); } 25% { transform: translateX(-50%) scale(.95, 1.05) rotate(1.4deg); } 50% { transform: translateX(-50%) scale(1.03, .96) rotate(-1.8deg); } 75% { transform: translateX(-50%) scale(.97, 1.04) rotate(.8deg); } }
-.kin-halo { position: absolute; left: 50%; top: 0; width: 620%; aspect-ratio: 1; transform: translate(-50%, -52%); border-radius: 50%; background: radial-gradient(closest-side, #ffefb8b0, #ffdf944d 30%, #ffe0a018 62%, transparent); transition: opacity .5s; }
+.kin-flame { position: absolute; left: 50%; bottom: 92%; translate: -50%; width: 54%; overflow: visible; transform-origin: 50% 92%; animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite; transition: opacity .5s; }
+/* Flames and breath go in steps, as in a film of paper figures; and all flames step together, so the page is drawn eight times a second and not sixty.
+   Where they stand is `translate`: what flares by `scale` flares about its wick. */
+@keyframes kin-lick { 0%, 100% { transform: rotate(-.6deg); } 25% { transform: scale(.95, 1.05) rotate(1.4deg); } 50% { transform: scale(1.03, .96) rotate(-1.8deg); } 75% { transform: scale(.97, 1.04) rotate(.8deg); } }
+.kin-halo { position: absolute; left: 50%; top: 0; width: 620%; aspect-ratio: 1; translate: -50% -52%; border-radius: 50%; background: radial-gradient(closest-side, #ffefb8b0, #ffdf944d 30%, #ffe0a018 62%, transparent); transition: opacity .5s; }
 .kin-candle[data-state=out] :is(.kin-flame, .kin-halo, .kin-wax-glow) { opacity: 0; }
 .kin-candle[data-state=goes] .kin-flame { animation: kin-gutter .5s infinite; }
 .kin-candle[data-state=goes] .kin-halo { opacity: .25; }
 .kin-candle[data-state=comes] :is(.kin-flame, .kin-halo) { opacity: .5; }
-@keyframes kin-gutter { 0%, 100% { transform: translateX(-50%) scale(.62, .5) rotate(10deg); opacity: .9; } 50% { transform: translateX(-50%) scale(.42, .34) rotate(-14deg); opacity: .55; } }
+@keyframes kin-gutter { 0%, 100% { transform: scale(.62, .5) rotate(10deg); opacity: .9; } 50% { transform: scale(.42, .34) rotate(-14deg); opacity: .55; } }
 .kin-wisp { position: absolute; left: 50%; bottom: 96%; width: 150%; transform: translateX(-50%); overflow: visible; opacity: .8; animation: kin-drift 5s ease-in-out infinite; }
 
 /* ---- ghosts */
@@ -418,6 +420,23 @@
 @keyframes kin-flares { 35% { scale: 1.5; } }
 @keyframes kin-flares-2 { 35% { scale: 1.5; } }
 
+/* ---- the last candle: a side without one has a dark half of the room, with all that stands in it, and no shadow on its wall (`lastFlames` in Fx.tsx puts it out).
+   Your own half goes darker, with your hand, and the dark of it reaches further into the room. */
+.kin-night { position: absolute; inset: 0; z-index: 8; pointer-events: none; --dark: rgb(12 20 48 / .68); --side: to left; --mask: linear-gradient(var(--side), #000 46%, #0000 66%);
+  background: radial-gradient(circle at var(--x) var(--y), rgb(255 208 124 / .34), rgb(255 208 124 / .14) calc(var(--kin-lit) * .3), #0000 calc(var(--kin-lit) * .62)), radial-gradient(circle at var(--x) var(--y), #0000 calc(var(--kin-lit) * .24), rgb(12 20 48 / .4) calc(var(--kin-lit) * .64), var(--dark) var(--kin-lit)); -webkit-mask-image: var(--mask); mask-image: var(--mask); }
+.kin-night[data-who=you] { z-index: 10; --dark: rgb(9 14 38 / .76); --side: to right; --mask: linear-gradient(var(--side), #000 50%, #0004 74%, #0004); }
+.kin:not([data-wide]) .kin-night { --mask: linear-gradient(#000 36.5%, #0000 39.5%); }
+.kin:not([data-wide]) .kin-night[data-who=you] { --mask: linear-gradient(#0004 35%, #000 39.5%); }
+.kin[data-dark~=you] .kin-wall[data-who=you], .kin[data-dark~=foe] .kin-wall[data-who=foe] { opacity: 0; transition: none; }
+.kin[data-holds] *, .kin[data-holds] ::before, .kin[data-holds] ::after { animation-play-state: paused !important; }
+.kin[data-holds] .kin-last * { animation-play-state: running !important; }
+/* From the last blow on there is nothing to go on to: "Next" is not said, though a press there still does it. */
+@media (prefers-reduced-motion: no-preference) {
+  .kin[data-last] .t-end[data-next] { position: relative; visibility: hidden; }
+  .kin[data-last] .t-end[data-next]::before { content: ''; visibility: visible; position: absolute; inset: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .kin-night { display: none; } .kin[data-dark] .kin-wall { opacity: 1; } }
+
 /* ---- a match ends: a breath, then whoever lost falls flat on the cloth, and the light is all on the other side */
 .kin[data-won=you] .kin-spot:has([data-who=foe]) .kin-body, .kin[data-won=foe] .kin-spot:has([data-who=you]) .kin-body { animation: kin-topples .5s var(--late, .5s) both; }
 .kin-spot[data-front] { --late: .38s; }
@@ -428,6 +447,7 @@
 .kin[data-won=you] .kin-candles[data-who=you] .kin-halo, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-halo { opacity: 1; animation: kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 .kin[data-won=you] .kin-candles[data-who=you] .kin-flame, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-flame { animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite, kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 @keyframes kin-leaps { 40% { scale: 1.7; } 100% { scale: 1.25; } }
+@media (prefers-reduced-motion: no-preference) { .kin[data-won=you] .kin-glow:not([data-who]) { opacity: 1; } .kin[data-won=you] .kin-glow:not([data-who]) img { opacity: .92 !important; transition: opacity .5s .45s; } } /* few of yours may be left: they light your wall as they leap */
 /* Behind the last page the room goes dark, and not black. */
 .t-table[data-game=kindling] .t-end-shade { background: color-mix(in srgb, #14202c 58%, transparent); }
 /* On the door whoever is chosen stands up out of the table, and its shadow grows on the wall behind it. */
@@ -621,7 +641,7 @@
 .kin-being[data-swallowed] { visibility: hidden; } /* the jaws have it, and its stand is empty */
 .kin-lighter { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50% 50% 50% 50% / 70% 70% 40% 40%; background: radial-gradient(closest-side, #fffbe0, #ffd23a 45%, #ff7a2a99 70%, transparent); animation: kin-lighter .24s both cubic-bezier(.4, 0, .5, 1); }
 @keyframes kin-lighter { from { translate: var(--dx) var(--dy); scale: .3; } 25% { scale: 1.1; } 70% { opacity: 1; } to { opacity: 0; scale: 1.5; } }
-.kin-wick { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #ffe08a, #ff6b2c 50%, transparent); opacity: 0; animation: kin-wick 1.3s both; }
+.kin-wick { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #ffe08a, #ff6b2c 50%, transparent); opacity: 0; animation: kin-wick 1.3s forwards; }
 @keyframes kin-wick { 0% { opacity: 1; scale: 1.8; } 25% { opacity: .9; scale: 1; } 50% { opacity: .5; } 65% { opacity: .8; } 100% { opacity: 0; scale: .6; } }
 .kin-puff { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; background: radial-gradient(closest-side, #f3f5fac0, #c9d3e870 50%, transparent); opacity: 0; animation: kin-puff 1.1s both cubic-bezier(.2, .5, .4, 1); }
 @keyframes kin-puff { 0% { opacity: 0; transform: scale(.3); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1.5); } }
