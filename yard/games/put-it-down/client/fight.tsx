@@ -209,9 +209,9 @@ function useSeenEnough(/** The last of them goes home now. */ won: { readonly cu
 
 /** What several of them are called as one place, in the order they stand in: `who-w1+w3`. */
 const together = (f: Fight, names: readonly string[]): string => `who-${f.who.map((w) => w.uid).filter((uid) => names.includes(`who-${uid}`)).join("+")}`;
-/** Said by the hand of a key that goes to nobody yet: which one it is, and whom it is over or has marked. A press on one who is marked takes his mark away. */
+/** Said by the hand of a key that goes to nobody yet: which one it is, and whom it is over or has marked: over one who was marked just now all of them are still seen. */
 const MARKS = "marks:";
-const marksOf = (n: HandNow): string | null => ((names) => (names.length === 0 ? null : `${MARKS}${n.uid}:${names.join(" ")}`))(n.over !== null && n.over !== TABLE && n.marked.includes(n.over) ? n.marked.filter((m) => m !== n.over) : [...n.marked, ...(n.over !== null && n.over.startsWith("who-") ? [n.over] : [])]);
+const marksOf = (n: HandNow): string | null => ((names) => (names.length === 0 ? null : `${MARKS}${n.uid}:${names.join(" ")}`))([...new Set([...n.marked, ...(n.over !== null && n.over.startsWith("who-") ? [n.over] : [])])]);
 
 export function FightPage(props: Props) {
   const won = useRef(false);
