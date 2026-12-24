@@ -357,9 +357,9 @@ describe("what the turn promises", () => {
     const laid = act(s, lay.key);
     const lifted = act(laid.state, KEY.lift(card));
     const worked = act(act(s, lay.key).state, KEY.work);
-    expect(engine.undoable(lay.action, laid.log)).toBe(true);
-    expect(engine.undoable({ t: "lift", card }, lifted.log)).toBe(true);
-    expect(engine.undoable({ t: "work" }, worked.log)).toBe(false);
+    expect(engine.undoable(lay.action, laid.log, s)).toBe(true);
+    expect(engine.undoable({ t: "lift", card }, lifted.log, laid.state)).toBe(true);
+    expect(engine.undoable({ t: "work" }, worked.log, laid.state)).toBe(false);
   });
 
   it("gives each hand card the width its own words say (M15)", () => {

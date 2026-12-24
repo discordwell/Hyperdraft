@@ -64,7 +64,7 @@ describe("the chart of the line", () => {
     expect(v.examined).toBe(1500);
   });
 
-  it("holds the story's shape on every sheet: eleven rows, the cold open first, one Water every line runs through before the boss", () => {
+  it("holds the story's shape on every sheet: eleven rows, the cold open first, one station every line runs through before the boss", () => {
     expect([CHART.rows, CHART.width]).toEqual([11, [2, 4]]);
     for (const runSeed of SEEDS)
       for (const act of [1, 2, 3] as const) {
@@ -74,7 +74,7 @@ describe("the chart of the line", () => {
         expect(row(0).map((s) => [s.kind, game.content.acts[act - 1]!.coldOpens.includes(s.case!)])).toEqual([["open", true]]);
         expect(row(10).map((s) => s.kind)).toEqual(["water"]);
         expect(row(11).map((s) => s.kind)).toEqual([LAST_STOP]);
-        // No Hard fight before the story's row 5, no Water before its row 3.
+        // No Hard fight before the story's row 5, no station before its row 3.
         expect(m.stops.filter((s) => (s.kind === "hard" && s.row < 4) || (s.kind === "water" && s.row < 2)).map((s) => s.id)).toEqual([]);
       }
   });
@@ -178,12 +178,13 @@ const deckOf = (s: GameState): string[] => Object.values(s.run.deck).sort((a, b)
 const keysOf = (s: GameState): string[] => observe(game, s).legal.map((l) => l.key);
 
 describe("the train between fights, on the chart through step", () => {
-  it("shows The First Switch as the run opens, before the first fight, Buck's words under his name", () => {
+  it("shows The First Switch as the run opens, before the first fight, what is said there under who says it", () => {
     const s = atSwitch(SEEDS[0]!);
     const shown = observe(game, s).run.map?.scenes?.map((x) => x.id);
     expect(shown).toEqual(["a1-switch"]);
     const text = renderObservation(observe(game, s));
-    for (const l of story.scenes.find((x) => x.key === "a1-switch")!.lines!) expect(text).toContain(`Buck: “${l.text}”`);
+    const { lines } = story.scenes.find((x) => x.key === "a1-switch")!;
+    for (const l of lines!) expect(text).toContain(`${l.by === "ox" ? "Buck" : "Clinker"}: “${l.text}”`);
   });
 
   it("promise 22: Buck climbs aboard at the first switch on every run, so the first fight has his carriage", () => {

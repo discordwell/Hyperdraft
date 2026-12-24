@@ -19,15 +19,15 @@ for (const size of ["", "narrow", "column", "phone"])
         expect(all).toHaveLength(of);
         expect(all.filter((q) => q.is === "on")).toHaveLength(hull);
         for (const [i, q] of all.entries()) {
-          expect(q.width).toBeGreaterThan(5);
+          expect(q.width).toBeGreaterThan(size === "phone" ? 4 : 5); // the corner with its four signs took the hulls some room on a phone
           if (i > 0) expect(q.left).toBeCloseTo((all[i - 1]?.left ?? 0) + (all[i - 1]?.width ?? 0), 0);
         }
         expect((all.at(-1)?.left ?? 0) + (all.at(-1)?.width ?? 0)).toBeLessThan(Number(/class="rooms" style="width:(\d+)px/.exec(html)?.[1]));
       }
   });
 
-it("between the ships stands a notch for every turn, and none where no turn is the last", () => {
+it("between the ships stands a notch for every turn, and where no turn is the last one for each that has begun", () => {
   expect(notches(4, 12).match(/<u /g)).toHaveLength(12);
   expect(notches(4, 12).match(/class="gone"/g)).toHaveLength(3);
-  expect(notches(3, undefined)).toBe("");
+  expect(notches(3, undefined).match(/<u /g)).toHaveLength(3);
 });

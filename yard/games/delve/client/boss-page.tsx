@@ -29,6 +29,9 @@ const MOST = game.content.economy.maxHp;
 /** How much of the page's width the packs take from its left; he stands in the rest. */
 const ROOM = 0.77;
 
+/** The most of the page's width he takes: a long one stands smaller, and nobody goes past the page's side. */
+const WIDEST = 0.34;
+
 /** How a card of the three lies, by its place: fanned, and further apart while the pack is pointed at. */
 const lies = (i: number, held: boolean, w: number): CSSProperties => ({
   position: "absolute",
@@ -94,14 +97,14 @@ export function BossPacks(props: Pick<ViewProps<Shape>, "box" | "send"> & { read
   const phone = props.box.form === "phone", { w, h } = props.box.size;
   const pad = phone ? 10 : 36, gap = phone ? 6 : 14, room = (phone ? 1 : ROOM) * w - 2 * pad, each = Math.floor(Math.min(phone ? 260 : 440, (room - 2 * gap) / 3));
   const { boss } = props, ground = GROUND[bedrockOf(groundOf(boss.place, boss.hour))];
-  const art = look.figureArt(boss.foe), tall = Math.round(h * 0.62), wide = Math.round(tall * figureAspect(art));
+  const art = look.figureArt(boss.foe), wide = Math.round(Math.min(h * 0.62 * figureAspect(art), w * WIDEST)), tall = Math.round(wide / figureAspect(art));
   const stone: CSSProperties = { background: ground.under, borderTop: `${phone ? 6 : 12}px solid ${ground.course}`, boxShadow: `inset 0 ${phone ? 4 : 8}px 0 ${ground.lip}` };
   return (
     <div data-region="boss-packs" style={{ position: "absolute", inset: 0, isolation: "isolate", color: "var(--paper)", overflow: "hidden" }}>
       <style>{STILL_CSS}</style>
       <BossRoom place={boss.place} hour={boss.hour} />
       {!phone && (
-        <span aria-hidden="true" style={{ position: "absolute", left: Math.round(w * (1 + ROOM) / 2 - wide / 2), top: Math.round(h * 0.86 - tall), width: wide, height: tall }}>
+        <span aria-hidden="true" style={{ position: "absolute", left: Math.round(Math.min(w * (1 + ROOM) / 2 - wide / 2, w - wide)), top: Math.round(h * 0.86 - tall), width: wide, height: tall }}>
           <Art artKey={art} w={wide} h={tall} fit="contain" />
         </span>
       )}

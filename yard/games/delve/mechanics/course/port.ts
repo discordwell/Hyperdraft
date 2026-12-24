@@ -97,7 +97,7 @@ function leaveHand(es: EncSim, card: number): void {
 export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
-  readonly hitting: (card: number, foe: number, deal: () => void) => void;
+  readonly hitting: (card: number, foe: number, deal: () => void, piece?: number) => void;
   readonly stopped: (card: number, foe: number, amount: number) => void;
   readonly lifts: NonNullable<WorkPort["lifts"]>;
   readonly guarded: (gained: number, by?: number) => void;
@@ -148,7 +148,7 @@ export function coursePort(es: EncSim): WorkPort {
       else emitAbout(es, "snapped", amount, { foe });
       dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, null, { unit: "player" }, amount, true, [SNAP]);
     },
-    hit: (card, foe, dealt, most) => {
+    hit: (card, foe, dealt, most, piece) => {
       // Keepsake point `hit` (Stonemason's Gloves: more for each Cairn standing), before the foe's statuses.
       const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
       const e = enemyByUid(es, foe as EnemyUid);
@@ -159,7 +159,7 @@ export function coursePort(es: EncSim): WorkPort {
         out.lost = dealHit(es, card === OF_THE_COURSE ? { src: "module", id: COURSE } : { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true, [], most);
       };
       if (watch === null) deal();
-      else watch.hitting(card, foe, deal);
+      else watch.hitting(card, foe, deal, piece);
       out.guard = Math.max(0, guard - e.block);
       return out satisfies Dealt;
     },
@@ -226,9 +226,13 @@ export const OF_THE_COURSE = 0;
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
   const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);
-  const most = amount <= 0 ? 0 : port.foesAsk!.most(foe, hit);
-  const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most);
-  if (dealt !== null) port.foesAsk!.landed(foe, hit, dealt);
+  if (amount <= 0) return;
+  for (const piece of port.foesAsk!.pieces(foe, hit.block, hit.block < 0 ? hit.block : hit.block + hit.width - 1, false) ?? [undefined]) {
+    const one = piece === undefined ? hit : { ...hit, piece };
+    const most = port.foesAsk!.most(foe, one);
+    const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
+    if (dealt !== null) port.foesAsk!.landed(foe, one, dealt);
+  }
 }
 
 /** Get Behind the Wall (2026-12-22): as Wren's next turn starts, the Guard the foes left her hits the front foe (ops/row.ts `behindHits`). The foes' turn shown before Work ends with the same hits (forecast.ts `foesTurn`). */

@@ -49,6 +49,8 @@ export const WATER = {
   cell: "#fff0a8",
   hers: "#ffd9ea",
   theirs: "#d8fff4",
+  /** What Carmine's ink leaves. */
+  murk: "#0d0a1a",
   /** The hunter's own loss, as its bar is coloured. */
   foeLoss: "#a6e6d6",
   /** Food that burns as it is vented, and light that mends. */
@@ -895,7 +897,30 @@ export function crossed(g: G, x: number, y: number, r: number, alpha: number): v
   g.restore();
 }
 
-/** A shut eye, on one that is tapped. */
+/** Lids half down, on one that is tired: `down`, 0 to 1 of that. */
+export function heavy(g: G, x: number, y: number, r: number, rot: number, down: number): void {
+  if (down < 0.02) return;
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  const edge = lerp(-r * 1.1, r * 0.12, down);
+  const half = Math.sqrt(Math.max(0, (r * 1.16) ** 2 - edge ** 2));
+  g.beginPath();
+  g.arc(0, 0, r * 1.16, Math.atan2(edge, -half), Math.atan2(edge, half));
+  g.quadraticCurveTo(0, edge + r * 0.22, -half, edge);
+  g.fillStyle = "#c9bfd1";
+  g.fill();
+  g.strokeStyle = C.pupil;
+  g.lineWidth = Math.max(2, r * 0.3);
+  g.lineCap = "round";
+  g.beginPath();
+  g.moveTo(-half, edge);
+  g.quadraticCurveTo(0, edge + r * 0.22, half, edge);
+  g.stroke();
+  g.restore();
+}
+
+/** A shut eye, on one that sleeps. */
 export function shut(g: G, x: number, y: number, r: number, rot: number, alpha: number): void {
   if (alpha < 0.02) return;
   g.save();

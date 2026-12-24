@@ -53,7 +53,7 @@ const kinds: readonly JobDef[] = [
     inKind: [{ grant: "rest" }, { grant: "deck", does: "upgrade", n: 1 }, { grant: "maxHp", amount: 4 }],
   },
   {
-    id: EVIDENCE, name: "Evidence", says: "What you find counts in the last act.",
+    id: EVIDENCE, name: "Evidence", says: "What you find is proof. In the last act each piece you have fills 1 of a step, up to 3.",
     pays: always(way("What he had on him", { min: 5, max: 10 })),
     inKind: KIND_EXHIBITS.map((flag) => ({ grant: "exhibit" as const, flag })),
   },

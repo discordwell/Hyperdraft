@@ -39,6 +39,8 @@ export type Here = {
   readonly reading: string | null;
   /** The painting whoever calls tomorrow is met in; absent when nobody does (core run/callers.ts `callerTomorrow`). */
   readonly tomorrow?: string;
+  /** The pictures of what the shop has out next: `card/<id>` and `relic/<id>`. */
+  readonly stock?: readonly string[];
 };
 
 /**
@@ -200,6 +202,9 @@ export function nextFrom(game: Game, here: Here): Next {
     };
   }
   const evening = here.tomorrow === undefined ? [] : [here.tomorrow];
+  const stock = here.stock ?? [];
+  /** A shelf stands whole: the small copies of its cards come first (small-copy.ts), and go before any fight's paintings. */
+  const shelf = stock.map((k) => (k.startsWith("card/") ? `small/${k}` : k));
   if (here.encounter !== null) {
     const scene = sceneKeys(content, here.encounter.case.id);
     const intro = here.prologue === null ? [] : opening();
@@ -214,7 +219,7 @@ export function nextFrom(game: Game, here: Here): Next {
     const close = [...(head === null ? [] : [head]), ...closeKeys(here.encounter.case.id)];
     // Its last blow plays, and the page after it is what he takes: a card with no picture yet was an empty frame.
     if (here.offered.length > 0) return { now: [], near: [...here.offered, ...close], soon: [], far: [...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act)] };
-    return { now: who, near: [...inHand(here.deck), ...light], soon: close, far: [...intro, ...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...cards(here.deck)] };
+    return { now: who, near: [...inHand(here.deck), ...light], soon: close, far: [...intro, ...scene.later, ...evening, ...actEnd(content, here.act, here.encounter.case.id), ...home(here.act), ...shelf, ...cards(here.deck)] };
   }
   const leads = here.leads.map((l) => ({ id: l, ...leadKeys(content, l) }));
   // Each lead's fight, the one he is reading about first: its place and whoever stands in it are here before he goes.
@@ -223,8 +228,8 @@ export function nextFrom(game: Game, here: Here): Next {
   return {
     now: [],
     near: [...here.seam, ...here.offered, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
-    soon: scenes.flatMap((s) => s.opens),
-    far: [...evening, ...shop, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
+    soon: [...shelf, ...scenes.flatMap((s) => s.opens)],
+    far: [...evening, ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
   };
 }
 

@@ -5,7 +5,7 @@
 import { p as C } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import type { End } from "./end.ts";
-import { BEFORE, darkOf, lampOf } from "./end.ts";
+import { BEFORE, lampOf } from "./end.ts";
 import { TOUCHES, hard } from "../ends.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
@@ -160,28 +160,34 @@ export const groundAt = (m: Measure): number => m.food.y + 24;
 /** How long the sand is in the water: longer than an ordinary body takes to lie still, and gone before the page turns from a boss. */
 const settles = (e: End): number => Math.min(1.5 * e.rest, Math.max(0.6, 0.8 * e.rest));
 
+/** The dark she falls in: all but the water she is in, down to its foot, where the floor of the hand has gone into the same (fight.tsx). */
+function hersDark(g: G, s: Scene, at: Pt, k: number): void {
+  const { m, down } = s;
+  const f = g.createRadialGradient(at.x, at.y, 40, at.x, at.y, lerp(m.W * 0.8, m.W * 0.42, down));
+  f.addColorStop(0, WATER.dim(0.1 * k));
+  f.addColorStop(0.45, WATER.dim(0.66 * k));
+  f.addColorStop(1, WATER.dim(0.93 * k));
+  g.fillStyle = f;
+  g.fillRect(-20, -20, m.W + 40, m.H + 40);
+  const foot = g.createLinearGradient(0, groundAt(m) - 60, 0, m.H);
+  foot.addColorStop(0, WATER.dim(0));
+  foot.addColorStop(1, WATER.dim(down));
+  g.fillStyle = foot;
+  g.fillRect(-20, groundAt(m) - 60, m.W + 40, m.H - groundAt(m) + 80);
+}
+
 /** Under the animals: the water dark about the blow, the ink it lets go of, its shadow on the bed and the sand behind it. */
 export function paintEndUnder(g: G, s: Scene): void {
-  const q = ended(s);
+  const q = ended(s), her = s.actor(FIG.hero);
+  // In the next try of the lesson it lifts from her as she gets up.
+  if (her !== undefined && her.end === null && s.down > 0.01) hersDark(g, s, her, s.down);
   if (q === null) return;
   const { a, e, t } = q;
   const { m } = s;
   const held = 1 - smooth(e.hold, e.hold + 0.16, t);
   if (e.hers === true) {
-    // It goes dark and stays so, but for the water she is in.
-    const k = Math.max(0.7 * (t < e.hold ? 1 : 0), darkOf(e, s.clock));
-    const f = g.createRadialGradient(a.x, a.y, 40, a.x, a.y, lerp(m.W * 0.8, m.W * 0.42, darkOf(e, s.clock)));
-    f.addColorStop(0, WATER.dim(0.1 * k));
-    f.addColorStop(0.45, WATER.dim(0.66 * k));
-    f.addColorStop(1, WATER.dim(0.93 * k));
-    g.fillStyle = f;
-    g.fillRect(-20, -20, m.W + 40, m.H + 40);
-    // Down to its foot, where the floor of the hand has gone into the same dark (fight.tsx).
-    const down = darkOf(e, s.clock), foot = g.createLinearGradient(0, groundAt(m) - 60, 0, m.H);
-    foot.addColorStop(0, WATER.dim(0));
-    foot.addColorStop(1, WATER.dim(down));
-    g.fillStyle = foot;
-    g.fillRect(-20, groundAt(m) - 60, m.W + 40, m.H - groundAt(m) + 80);
+    // It goes dark and stays so.
+    hersDark(g, s, a, Math.max(0.7 * (t < e.hold ? 1 : 0), s.down));
   } else if (e.goes === "dims" && e.dark === undefined && t > e.hold) {
     // The water is as dark as it is without that light, but for what it gives as it catches.
     const { lamp, dark } = lampOf(e, s.clock);

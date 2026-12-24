@@ -1,0 +1,147 @@
+// A card that needs a foe is aimed from its place (`HandCard.aims`, ui/AimLayer.tsx). The owner, 2026-12-24: it "stays in the
+// hand, raised, where it was taken up", and one drawn arrow goes from it to the pointer; let go over a foe it is the blow,
+// and anywhere else the card lies as before.
+//
+// Regression (a player's film, 2026-12-24): the card held over a foe was stood beside it, over no number, and so leapt from
+// one side of the page to the other as the pointer went from foe to foe.
+//
+// The arrow is a plain one (the owner, 2026-12-24, of a rope: "the leash look is a bit too annoying"): its point is where the
+// pointer is, and it takes hold of nothing.
+
+import { createElement } from "react";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { ActionKey, CardFace } from "../src/game.ts";
+import { StoreContext } from "../src/app/context.tsx";
+import { arrowOf, besideArrow } from "../src/ui/AimLayer.tsx";
+import { FINGER_UP, drags } from "../src/ui/drag.ts";
+import { Hand } from "../src/ui/hand/Hand.tsx";
+import { layHand } from "../src/ui/hand/lay.ts";
+import type { HandCard } from "../src/ui/hand/plays.ts";
+import { mounted } from "./mounted.ts";
+
+const snap = { shell: { settings: { labels: false }, replayKind: "none" }, legal: [], offered: [] };
+const store = {
+  fx: { subscribe: () => () => {}, flying: () => false },
+  skin: { card: { band: () => "tall" }, fonts: { faces: {} } },
+  game: { words: { keywords: {} }, glyphs: {}, art: {} },
+  subscribe: () => () => {},
+  getSnapshot: () => snap,
+  send: vi.fn(),
+};
+const face = (uid: number) => ({ uid, title: `Card ${uid}`, text: "", kind: "a kind", rarity: "common", art: null, glyph: "star", cost: 1, upgraded: false }) as unknown as CardFace;
+const row = { x: 0, y: 600, w: 700, h: 190 };
+const FOES = [{ name: "left", rect: { x: 60, y: 200, w: 160, h: 200 } }, { name: "right", rect: { x: 460, y: 200, w: 160, h: 200 } }];
+const PRESSED = { x: 350, y: 700 };
+
+beforeEach(() => void store.send.mockClear());
+
+/** A hand of three on a page with these foes, its second card taken up by a pointer that has gone to `at` by some steps. */
+async function takenUp(how: { readonly aims?: boolean; readonly foes?: readonly (typeof FOES)[number][]; readonly by?: "mouse" | "touch" } = {}) {
+  const { aims = true, foes = FOES, by = "mouse" } = how;
+  const cards: HandCard[] = [1, 2, 3].map((uid) => ({ uid, face: face(uid), aims, ways: foes.map((f) => ({ key: `play:${uid}:${f.name}` as ActionKey, at: f.name })) }));
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(Hand, { cards, up: null, onUp: () => {}, row, spots: layHand(3, row.w, { h: 186, w: 156, whole: 140 }), table: { rect: { x: 0, y: 0, w: 700, h: 590 }, says: "the table" }, places: foes.map((f) => ({ ...f, says: f.name })) } as never)));
+  const pointer = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: by, button: 0, buttons: 1, clientX: x, clientY: y, timeStamp: 100, ...more });
+  await page.press("data-hand-card", "2", pointer(PRESSED.x, PRESSED.y, { timeStamp: 0 }));
+  /** Everything of the card that is seen: in its place, raised, and under the pointer. */
+  const seen = () => JSON.stringify([page.styles("data-hand-card")[1], page.styles("data-raised"), page.styles("data-drag-ghost")].map((s) => JSON.stringify(s, (k, v) => (k === "" || /^\d+$/.test(k) || ["left", "top", "width", "height", "translate", "transform", "opacity"].includes(k) ? v : undefined))));
+  return {
+    page, seen,
+    to: async (x: number, y: number) => {
+      await page.tells("pointermove", pointer(x, y));
+      const [arrow] = page.of("svg").filter((a) => a["data-arrow"] !== undefined);
+      return { seen: seen(), arrow: arrow?.["data-arrow"], holds: arrow?.["data-holds"] !== undefined, head: drags.get() === null ? null : { x: drags.get()!.x, y: drags.get()!.y }, over: drags.get()?.over ?? null };
+    },
+    letGo: (x: number, y: number) => page.tells("pointerup", pointer(x, y, { buttons: 0, timeStamp: 1000 })),
+  };
+}
+
+/** Across the page at the height of both foes, in steps of 20 px, there and back. */
+const ACROSS = [...Array.from({ length: 34 }, (_, i) => 20 + 20 * i), ...Array.from({ length: 34 }, (_, i) => 680 - 20 * i)];
+
+it("stands still while it is dragged over two foes, and its arrow says over which it is", async () => {
+  const card = await takenUp();
+  const steps = [];
+  for (const x of ACROSS) steps.push(await card.to(x, 300));
+  expect(new Set(steps.map((s) => s.seen)).size).toBe(1);
+  expect(card.page.styles("data-drag-ghost")).toEqual([]);
+  expect(new Set(steps.map((s) => s.arrow))).toEqual(new Set(["2"]));
+  steps.forEach((s, i) => expect([ACROSS[i], s.holds]).toEqual([ACROSS[i], FOES.some((f) => ACROSS[i]! >= f.rect.x && ACROSS[i]! <= f.rect.x + f.rect.w)]));
+  await card.letGo(20, 300);
+  // The same film of a card that goes with the pointer does see it move.
+  const carried = await takenUp({ aims: false });
+  const went = new Set<string>();
+  for (const x of ACROSS.slice(0, 6)) went.add((await carried.to(x, 300)).seen);
+  expect(went.size).toBe(6);
+  await carried.letGo(350, 700);
+  await vi.waitFor(() => expect(drags.getBack()).toBeNull());
+});
+
+it("is the blow where it is let go over a foe, and no play anywhere else, though one foe stands alone", async () => {
+  for (const foes of [FOES, FOES.slice(0, 1)]) {
+    const open = await takenUp({ foes });
+    await open.to(340, 300);
+    await open.letGo(340, 300);
+    expect(store.send).not.toHaveBeenCalled();
+    // Nothing of it flies home: it never left.
+    expect([drags.get(), drags.getBack()]).toEqual([null, null]);
+    expect(open.page.of("svg").filter((a) => a["data-arrow"] !== undefined)).toEqual([]);
+  }
+  const card = await takenUp();
+  await card.to(500, 300);
+  await card.letGo(500, 300);
+  expect(store.send.mock.calls).toEqual([[{ kind: "act", key: "play:2:right" }]]);
+});
+
+it("is aimed by a finger that stands under what it is for, or on it", async () => {
+  const card = await takenUp({ by: "touch" });
+  const under = await card.to(140, 440);
+  expect(under).toMatchObject({ head: { x: 140, y: 440 - FINGER_UP }, over: "left", holds: true });
+  // On its upper part the head is over the foe already, and the finger is what is on it.
+  expect(await card.to(140, 230)).toMatchObject({ head: { x: 140, y: 230 - FINGER_UP }, over: "left", holds: true });
+  expect(await card.to(340, 440)).toMatchObject({ over: null, holds: false });
+  await card.letGo(340, 440);
+});
+
+/** The numbers of a path, as points. */
+const pointsOf = (d: string): readonly { readonly x: number; readonly y: number }[] => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+const FROM = { x: 400, y: 600 };
+
+it("has its point where the pointer is, over a foe and over the ground alike", async () => {
+  const card = await takenUp();
+  for (const [x, y] of [[140, 300], [340, 300], [500, 380], [612, 90]] as const) {
+    await card.to(x, y);
+    const [edge] = card.page.of("path").filter((p) => p["data-edge"] !== undefined);
+    const near = Math.min(...pointsOf(String(edge!["d"])).map((p) => Math.hypot(p.x - x, p.y - y)));
+    expect([x, y, near < 0.02]).toEqual([x, y, true]);
+  }
+  await card.letGo(340, 300);
+});
+
+it("goes up out of its card and then over, across no other card of the hand, and turns smoothly as the pointer goes", () => {
+  // Across the page over the card's edge, high and low: a step of 5 px turns the head by a few degrees, never over.
+  for (const y of [60, 300, 500, 556]) {
+    const all = Array.from({ length: 161 }, (_, i) => arrowOf(FROM, { x: 5 * i, y }));
+    all.slice(1).forEach(({ turn: t }, i) => expect(Math.abs(Math.atan2(Math.sin(t - all[i]!.turn), Math.cos(t - all[i]!.turn)))).toBeLessThan(0.25));
+    for (const { shape } of all) expect(Math.max(...pointsOf(shape).map((p) => p.y))).toBeLessThan(FROM.y + 3);
+    // One bend: along its line it never turns back. (One 44 px high is too short to tell.)
+    if (y < 550) for (const [i, { shape }] of all.entries()) {
+      const round = pointsOf(shape), line = round.slice(0, 40).map((p, k) => ({ x: (p.x + round.at(-1 - k)!.x) / 2, y: (p.y + round.at(-1 - k)!.y) / 2 })), ways = line.slice(1).map((p, k) => Math.atan2(p.y - line[k]!.y, p.x - line[k]!.x));
+      const bends = ways.slice(1).map((w, k) => Math.sin(w - ways[k]!)).filter((b) => Math.abs(b) > 0.01);
+      expect([5 * i, y, new Set(bends.map(Math.sign)).size <= 1]).toEqual([5 * i, y, true]);
+    }
+  }
+});
+
+it("keeps what is said of the blow beside its point, clear of its line and head and on the page", () => {
+  const wide = 1600, bad: string[] = [];
+  for (const small of [false, true])
+    for (const size of [{ w: 65, h: 36 }, { w: 124, h: 36 }])
+      for (const from of [{ x: 200, y: 700 }, { x: 800, y: 700 }, { x: 1400, y: 700 }])
+        for (let x = 10; x < wide; x += 30)
+          for (let y = 52; y < 640; y += 30) {
+            const at = besideArrow({ x, y }, size, wide), r = { x0: at.x - size.w / 2, x1: at.x + size.w / 2, y0: at.y - size.h / 2, y1: at.y + size.h / 2 };
+            if (r.x0 < 0 || r.x1 > wide || r.y0 < 0) bad.push(`off the page at ${x},${y}`);
+            if (pointsOf(arrowOf(from, { x, y }, small).edge).some((p) => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1)) bad.push(`${size.w} wide, from ${from.x} to ${x},${y}${small ? ", small" : ""}`);
+          }
+  expect({ bad: bad.length, some: bad.slice(0, 12) }).toEqual({ bad: 0, some: [] });
+});

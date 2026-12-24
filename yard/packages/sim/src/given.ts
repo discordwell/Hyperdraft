@@ -37,8 +37,11 @@ export function thingsOf(text: string): Given[] {
   return things;
 }
 
-/** The run's fight of this number, from 0, as it came to it, or with `given`. `is`: which one its row says that is. */
-export type AtFight = { readonly id: string; readonly fight: number; readonly is: Pick<KitFight, "act" | "day" | "case">; readonly given?: Given };
+/**
+ * The run's fight of this number, from 0, as it came to it, or with `given`. `is`: which one its row says that is; `bosses`:
+ * the cases of the bosses its row met, by act.
+ */
+export type AtFight = { readonly id: string; readonly fight: number; readonly is: Pick<KitFight, "act" | "day" | "case">; readonly bosses?: Readonly<Record<number, string>>; readonly given?: Given };
 
 /**
  * One who had it already plays the fight without it: `had` says so, and the fight as it came is then the one with it. A
@@ -48,7 +51,8 @@ export type AtFight = { readonly id: string; readonly fight: number; readonly is
 export type Began = { readonly state: GameState; readonly had?: true; readonly gave?: number };
 
 /** Goes through the run's actions to the fight and begins it. */
-export function fightOf(game: Game, start: GameState, keys: readonly string[], at: AtFight): Began {
+export function fightOf(game: Game, from: GameState, keys: readonly string[], at: AtFight): Began {
+  const start = dealtAgain(game, from, at.bosses ?? {});
   let state = start;
   let begun = 0;
   // Some runs open in their first fight, before any action.
@@ -75,6 +79,22 @@ export function fightOf(game: Game, start: GameState, keys: readonly string[], a
   throw new Error(`${at.id}: the run has ${begun} fights`);
 }
 
+/**
+ * The run dealt the bosses its row met. A build that lists one boss more for an act deals the same seed another one, and the
+ * run could not be gone through past it (The Beast and Pelagic, 2026-12-24). A boss the build no longer has stays as dealt.
+ */
+function dealtAgain(game: Game, start: GameState, met: Readonly<Record<number, string>>): GameState {
+  const deal = start.run.deal;
+  if (deal === undefined) return start;
+  const places = { ...deal.places };
+  for (const act of game.content.acts) {
+    const place = places[act.act];
+    const boss = [act.boss, ...(act.others?.bosses ?? [])].find((b) => [...b.variants.map((v) => v.case), b.fallback].includes(met[act.act] as CaseId));
+    if (place?.boss !== undefined && boss !== undefined) places[act.act] = { ...place, boss: boss.fallback };
+  }
+  return { ...start, run: { ...start.run, deal: { ...deal, places } } };
+}
+
 /** The state, if the fight in it is the one asked for: a fight under another's name would be told as that one. */
 function asked(state: GameState, { id, fight, is }: AtFight): GameState {
   const { run, screen } = state;
@@ -91,18 +111,34 @@ function step(game: Game, state: GameState, key: string): { readonly next: GameS
   return { next: next.state, begins: flatten(next.events).some((e) => e.e === "encounterStarted") };
 }
 
-/** The fight that `key` begins from `state` with this case at the stop it goes to; `next` is what came of going there. */
+/**
+ * The fight that `key` begins from `state` with this case at the stop it goes to; `next` is what came of going there. The
+ * act's last stop names no fight: its boss stands in the act (ActDef.boss, or one dealt to the run), so there the act is
+ * given this one alone. That way each of an act's bosses is met by the same decks (Last Train's three an act, 2026-12-24).
+ */
 function otherRoom(game: Game, state: GameState, next: GameState, key: string, room: string, id: string): GameState {
   if (!Object.hasOwn(game.content.cases, room)) throw new Error(`${id}: this build has no room ${room}`);
   const to = next.run.map?.at;
   if (to === undefined || to === state.run.map?.at) throw new Error(`${id}: the fight begins at no stop of a map, so no other can stand there`);
+  const boss = (kase: string): boolean => game.content.cases[kase as CaseId]?.tier === "boss";
+  const last = next.screen.screen === "encounter" && boss(next.screen.enc.caseId);
+  if (last !== boss(room)) throw new Error(`${id}: ${room} is ${boss(room) ? "a boss" : "no boss"}, and the fight there is ${last ? "the act's boss" : "none"}`);
   const its = structuredClone(state);
   const map = its.run.map!;
   its.run.map = { ...map, stops: map.stops.map((s) => (s.id === to ? { ...s, case: room as CaseId } : s)) };
-  const there = step(game, its, key).next;
+  const there = step(last ? withBoss(game, state.run.act, room as CaseId) : game, last ? state : its, key).next;
   const begun = there.screen.screen === "encounter" ? there.screen.enc.caseId : "over as it begins";
   if (begun !== room) throw new Error(`${id}: the fight there is ${begun}, whatever its stop says`);
   return there;
+}
+
+/** The game with this boss at the act's end for every run. */
+function withBoss(game: Game, act: number, kase: CaseId): Game {
+  const only = (a: Game["content"]["acts"][number]): typeof a => {
+    const { bosses: _, ...others } = a.others ?? {};
+    return { ...a, boss: { variants: [], fallback: kase }, others };
+  };
+  return { ...game, content: { ...game.content, acts: game.content.acts.map((a) => (a.act === act ? only(a) : a)) as unknown as Game["content"]["acts"] } };
 }
 
 type Mech = Record<string, Record<string, readonly string[] | undefined> | undefined>;
@@ -148,7 +184,7 @@ function taken(sim: Sim, relic: RelicId, id: string): void {
 
 type Fought = Pick<KitRow, "seed" | "salt" | "fights">;
 
-type Of<R> = { readonly row: R; readonly fight: number; readonly is: AtFight["is"]; readonly id: string };
+type Of<R> = { readonly row: R; readonly fight: number; readonly is: AtFight["is"]; readonly bosses: Readonly<Record<number, string>>; readonly id: string };
 
 /** What a fight is called: the run it is of, and which one it is there. */
 export const fightName = (r: Pick<KitRow, "seed" | "salt">, f: AtFight["is"]): string => `${r.seed}.${r.salt} act ${f.act} day ${f.day} ${f.case}`;
@@ -159,7 +195,10 @@ export const fightName = (r: Pick<KitRow, "seed" | "salt">, f: AtFight["is"]): s
  * far is next. Ten fights of one run say little more of a thing than one does: they are all of one deck.
  */
 export function fightsFor<R extends Fought>(rows: readonly R[], tiers: readonly string[], each: number): Of<R>[] {
-  const all = rows.flatMap((row) => row.fights.map((f, fight) => ({ row, fight, is: { act: f.act, day: f.day, case: f.case }, tier: f.tier, id: fightName(row, f) })));
+  const all = rows.flatMap((row) => {
+    const bosses = Object.fromEntries(row.fights.filter((f) => f.tier === "boss").map((f) => [f.act, f.case]));
+    return row.fights.map((f, fight) => ({ row, fight, is: { act: f.act, day: f.day, case: f.case }, bosses, tier: f.tier, id: fightName(row, f) }));
+  });
   const kinds = [...new Set(all.map((f) => f.is.act))].sort((x, y) => x - y).flatMap((act) =>
     tiers.map((tier) => {
       const nth = new Map<R, number>();
@@ -173,13 +212,13 @@ export function fightsFor<R extends Fought>(rows: readonly R[], tiers: readonly 
     const next = left.reduce((x, y) => (y.n < x.n || (y.n === x.n && uses(y.f.row) < uses(x.f.row)) ? y : x));
     left.splice(left.indexOf(next), 1);
     used.set(next.f.row, uses(next.f.row) + 1);
-    const { row, fight, is, id } = next.f;
-    return [{ row, fight, is, id }];
+    const { row, fight, is, bosses, id } = next.f;
+    return [{ row, fight, is, bosses, id }];
   })).flat();
 }
 
 /** Each fight as it came to be, and with each thing that can be had by then. */
-export const askedOf = ({ id, fight, is }: Pick<Of<unknown>, "id" | "fight" | "is">, things: readonly Given[]): AtFight[] => [
-  { id, fight, is },
-  ...things.filter((g) => g.acts === undefined || g.acts.includes(is.act)).map((g) => ({ id: `${id} | ${g.id}`, fight, is, given: g })),
+export const askedOf = ({ id, fight, is, bosses }: Pick<Of<unknown>, "id" | "fight" | "is" | "bosses">, things: readonly Given[]): AtFight[] => [
+  { id, fight, is, bosses },
+  ...things.filter((g) => g.acts === undefined || g.acts.includes(is.act)).map((g) => ({ id: `${id} | ${g.id}`, fight, is, bosses, given: g })),
 ];

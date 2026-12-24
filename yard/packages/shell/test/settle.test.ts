@@ -3,7 +3,7 @@
 // pressing DONE, and the press ended his turn: 22 health.
 
 import { describe, expect, it } from "vitest";
-import { Settling, type Standing } from "../src/ui/settle.ts";
+import { Settling, type Standing, watchKeys } from "../src/ui/settle.ts";
 
 const MS = 500;
 const inside = (parentElement: Standing | null): Standing => ({ parentElement });
@@ -106,5 +106,29 @@ describe("a control that has just come up", () => {
     s.came(end, 1900);
     expect(s.clicks(end, 2000)).toBe(false);
     expect(s.clicks(end, 2400)).toBe(true);
+  });
+
+  // Regression (2026-12-24, by mouse in a first fight): a card played, then the map opened and put away by its key, and a
+  // click on the button that ends the turn did nothing for half a second.
+  it("but takes one at once where a key put away what lay over the page, and not where a key did something else", async () => {
+    const [on, s, end] = [new EventTarget(), new Settling(MS), inside(inside(null))];
+    let over: string | null = "drawer";
+    const stop = watchKeys(on, () => over, s);
+    on.addEventListener("keydown", (e) => void ((e as Event & { key?: string }).key === "m" && (over = null)));
+    /** The key goes down, and the page under comes up by it; how it stands a tenth of a second later. */
+    const after = async (key: string) => {
+      const e = Object.assign(new Event("keydown"), { key });
+      s.pressed(e.timeStamp - 1000, true);
+      on.dispatchEvent(e);
+      s.came(end.parentElement!, e.timeStamp + 30, e.timeStamp + 5);
+      await new Promise((r) => setTimeout(r, 1));
+      return s.settled(end, e.timeStamp + 130);
+    };
+    expect(await after("1"), "a card picked by its number").toBe(false);
+    expect(await after("m"), "the map put away").toBe(true);
+    s.pressed(performance.now(), true);
+    s.came(end, performance.now() + 1);
+    expect(s.settled(end, performance.now() + 100), "a card of his hand pressed since").toBe(false);
+    stop();
   });
 });

@@ -25,8 +25,8 @@ import { useReading } from "../phone/sheet.tsx";
 import { HERO, faceOf, upgradesOf } from "../table.tsx";
 import type { Sum } from "../sums.ts";
 import { pour } from "../taken.ts";
-import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
-import type { Pointed } from "./beside.tsx";
+import { PHONE_SIDE, otherOf, sideOf } from "../water.ts";
+import type { PlaceFit, Pointed } from "./beside.tsx";
 import { Place, byPlace, placeFit, usePointed } from "./beside.tsx";
 import { Pile, pilesOf } from "./deck.tsx";
 import { FACE, LIST_LEAST } from "./face.ts";
@@ -65,13 +65,16 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
   const gap = phone ? Math.max(10, Math.min(roomy, n <= 4 ? (room.w - n * face.w) / Math.max(1, n - 1) : roomy)) : Math.max(14, roomy);
   const most = phone ? 1.25 : DRAWN.most * u;
   const least = phone ? 1 : Math.min(most, DRAWN.least);
-  let best = { size: 0, cols: 1 };
-  for (let cols = 1; cols <= n; cols++) {
-    const rows = Math.ceil(n / cols);
-    const size = Math.min((room.w - (cols - 1) * gap) / cols / face.w, ((room.h - (rows - 1) * gap) / rows - under) / face.h);
-    if (size > best.size) best = { size, cols };
+  // Closer together before they are more than the room shows.
+  for (const between of phone ? [gap] : [gap, 14]) {
+    let best = { size: 0, cols: 1 };
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      const size = Math.min((room.w - (cols - 1) * between) / cols / face.w, ((room.h - (rows - 1) * between) / rows - under) / face.h);
+      if (size > best.size) best = { size, cols };
+    }
+    if (best.size >= least) return { face, gap: between, cols: best.cols, size: Math.min(most, best.size), scrolls: false };
   }
-  if (best.size >= least) return { face, gap, cols: best.cols, size: Math.min(most, best.size), scrolls: false };
   const cols = Math.max(1, Math.min(n, Math.floor((room.w - 14 + gap) / (face.w * least + gap))));
   return { face, gap, cols, size: least, scrolls: Math.ceil(n / cols) * (face.h * least + under + gap) - gap > room.h };
 }
@@ -204,6 +207,7 @@ function Paid({ model }: { readonly model: Model }) {
     // Once for a fight: the next choice of the same reward stands on a page of its own.
     if (paid === null || paid === poured) return;
     poured = paid;
+    if (model.shell.back === true) return;
     const { gold, hp } = pageObs(model)!.run;
     for (const [value, of, now, n] of [["gold", "gold", gold, paid.gold], [valueField.hp(HERO), "health", model.view?.hp ?? hp, paid.health]] as const) {
       const row = ref.current?.querySelector<HTMLElement>(`[data-pours="${of}"]`);
@@ -260,7 +264,6 @@ function Things(props: PageProps & { readonly choice: Choice }) {
       strip={phone && roomOf(props.box, true, false).h < THING_H}
       open
       stand="quay"
-      goes={lanterns && sea ? lampOn(props.box) : undefined}
       wide={lanterns && !sea}
       // Not "Choose your lantern": the lantern a win lights is another, and two strangers took them for one (2026-12-23).
       head={!lanterns && one ? "Something on the shore" : "Take one with you"}
@@ -337,10 +340,21 @@ export function Study(props: PageProps) {
   return <Studied key={left} {...props} {...{ left, cards, phone, room, u }} back={back === true} />;
 }
 
-/** The widest share of the window that the card pointed at and what it becomes take beside the list. */
-const BESIDE_W = 0.325;
+/** The widest share of the window that the card pointed at and what it becomes take beside the list, and what is between the two and it. */
+const BESIDE_W = 0.325, ASIDE = 56;
+/**
+ * The pair beside a list of `n`, and the list: the two side by side, or one over the other where only that leaves room for
+ * every card of the list at once. Regression (from film, 2026-12-24): the ninth card of an upgrade was cut off at the foot.
+ */
+export function studyFit(n: number, room: { readonly w: number; readonly h: number }, wide: number, u: number): { readonly place: PlaceFit; readonly aside: number; readonly fit: Fit } {
+  const laid = (place: PlaceFit, aside: number) => ({ place, aside, fit: fitCards(Math.max(1, n), { ...room, w: room.w - place.w - aside }, u, false) });
+  const beside = laid(placeFit({ w: wide * BESIDE_W, h: room.h }, true), ASIDE * u);
+  if (!beside.fit.scrolls) return beside;
+  const over = laid(placeFit({ w: FACE.desk.w * 1.3, h: room.h }, true), 0.6 * ASIDE * u);
+  return over.place.h > room.h ? beside : over;
+}
 function Studied({ left, cards, phone, room, u, back, ...props }: PageProps & { readonly left: number; readonly cards: readonly Dealt[]; readonly phone: boolean; readonly room: { readonly w: number; readonly h: number }; readonly u: number; readonly back: boolean }) {
-  const pointed = usePointed(cards[0]?.face.uid ?? null), place = placeFit({ w: props.box.size.w * BESIDE_W, h: room.h }, true), gap = 56 * u;
+  const pointed = usePointed(cards[0]?.face.uid ?? null), { place, aside, fit } = studyFit(cards.length, room, props.box.size.w, u);
   const shown = cards.find((c) => c.face.uid === pointed.uid) ?? cards[0];
   return (
     // With more than one to be made better, each is a page of its own: the card goes, and what is left is laid out again.
@@ -359,8 +373,8 @@ function Studied({ left, cards, phone, room, u, back, ...props }: PageProps & { 
           </OnButton>
         ))}
     >
-      {!phone && shown !== undefined && <Place of={{ now: shown.now ?? shown.face, next: shown.now === undefined ? undefined : shown.face, struck: true }} fit={place} box={pointed.box} style={{ marginRight: gap }} />}
-      <Deal zone="study" cards={cards} {...(phone ? {} : { beside: pointed })} fit={fitCards(Math.max(1, cards.length), phone ? room : { ...room, w: room.w - place.w - gap }, u, phone)} />
+      {!phone && shown !== undefined && <Place of={{ now: shown.now ?? shown.face, next: shown.now === undefined ? undefined : shown.face, struck: true }} fit={place} box={pointed.box} style={{ marginRight: aside }} />}
+      <Deal zone="study" cards={cards} {...(phone ? {} : { beside: pointed })} fit={phone ? fitCards(Math.max(1, cards.length), room, u, true) : fit} />
     </Shore>
   );
 }

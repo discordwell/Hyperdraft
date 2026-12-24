@@ -40,7 +40,7 @@ export const lotThirtyOne: Fight = {
     id: LOT_THIRTY_ONE, name: "Lot Thirty-One", act: 3, tier: "normal", street: false,
     // With both of them on the floor she is still for sale.
     shut: true,
-    mech: says(`A card you spend pays what it costs, and $${PRICE} pays 1. They go 1 higher, ${BIDS} times between them.`, "A card pays what it costs", { gold: { price: PRICE, steps: [LOT] }, rule: { id: "lot", lot: LOT, bid: raises.id, bids: BIDS, instead: { [VAN_ALST]: glasses.id, [THORNE]: paddle.id } } }),
+    mech: says(`A card you spend pays what it costs, and $${PRICE} pays 1. They go 1 higher, ${BIDS} times between them.`, "A card pays what it costs", { pic: "gavel" }, { gold: { price: PRICE, steps: [LOT] }, rule: { id: "lot", lot: LOT, bid: raises.id, bids: BIDS, instead: { [VAN_ALST]: glasses.id, [THORNE]: paddle.id } } }),
     place: { plate: "bg/case/lot_thirty_one", mirror: false, ways: [] },
     opening: null,
     people: [{ who: DOT, at: 0.08 }, { who: PRYCE, at: { x: 0.93, lift: 0.08 } }],

@@ -1,7 +1,10 @@
 // No turn goes on for ever at no price. A player found one with two pieces (2026-12-23): Already Split, to moult for
-// nothing as often as she likes, and Stomach Stone, 8 Shell after every moult. So the turn is played with every pair of a
+// nothing as often as she likes, and Spare Shell, 8 Shell after every moult. So the turn is played with every pair of a
 // card, a relic and a jar, and none may come back to where it was, or better, with nothing spent on the way: from there it
 // could be done again and again. Damage to foes is not asked about: it is what such a turn would be for.
+//
+// It walks pairs, by chance and for a few dozen plays: that it finds nothing does not say there is no such turn. Two that
+// need three pieces were found from outside it (2026-12-24) and stand below by name.
 //
 // Here each piece that moults her past the once a turn is walked beside every other piece. All pairs, some minutes:
 //   ENDLESS=all node_modules/.bin/vitest run games/moult/test/endless.test.ts
@@ -62,10 +65,10 @@ type Stand = { readonly goods: readonly number[]; readonly hand: ReadonlyMap<Car
 function standOf(s: GameState): Stand | null {
   const enc = encOf(s)!, { screen } = observe(game, s);
   if (enc.pending !== null || screen.view !== "encounter") return null;
-  const v = viewOf(screen)!, m = enc.mech!["moult"] as unknown as { raps: Record<number, number>; again: number; twice: number; milk: readonly unknown[]; dropped: number }, { statuses: on } = enc.player;
+  const v = viewOf(screen)!, m = enc.mech!["moult"] as unknown as { raps: Record<number, number>; again: number; twice: number; milk: readonly unknown[]; dropped: number; things: { shod?: number } }, { statuses: on } = enc.player;
   const goods = [
     s.run.hp, s.run.favors?.length ?? 0, enc.player.energy, v.shell, on.grit, v.holds, v.limbs, v.cast, v.stand?.hp ?? 0, v.eyes, v.slip, Math.min(MOST_OWN, v.moult.left), m.again, m.twice, m.milk.length, m.dropped,
-    -on.exposed, -on.shaken, -on.bleeding, -v.owed, -v.due, -screen.incoming.total, -enc.piles.exhausted.length,
+    -on.exposed, -on.shaken, -on.bleeding, -v.owed, -v.due, -screen.incoming.total, -enc.piles.exhausted.length, -(m.things.shod ?? 0),
   ];
   return { goods, hand: new Map(enc.piles.hand.map((h) => [h.uid, m.raps[h.uid] ?? 0])), can: new Set(legalActions(game, s).map((l) => l.key)) };
 }
@@ -117,6 +120,15 @@ describe("a turn has an end or a price", () => {
     expect(draws.length).toBeGreaterThan(5);
     expect(draws.flatMap((p, k) => draws.slice(k).flatMap((q) => endless([p, q], 4, 20, 0) ?? []))).toEqual([]);
   }, 600_000);
+  // Three pieces, where no two of them are enough (a count from outside and a search over threes and fours, 2026-12-24). Every
+  // moult of a turn grew back the limb that the next lap spent, and every one through the Shoehorn was for nothing.
+  it.each([
+    [["split", "eatone+", "miss"]], [["split", "eatone", "miss+"]], [["split", "eatone+", "miss", "buckram"]],
+    [["split", "miss", "shoehorn"]], [["split+", "miss+", "shoehorn"]], [["split", "miss+", "shoehorn", "trap"]],
+  ])("three or four together: %s", (names) => {
+    const pieces = names.map((name) => PIECES.find((p) => nameOf(p) === name)!);
+    for (const more of [0, 2, 4]) expect(endless(pieces, 12, 40, more), `${more} more to draw`).toBeNull();
+  }, 120_000);
   // Of two in a thin deck each brought the other back into her hand, by what it played, and played it: thirty cards for one
   // press (the search for turns without end, 2026-12-23).
   it("Clear the Slab plays another, and that one does not play the first again", () => {
@@ -131,7 +143,7 @@ describe("a turn has an end or a price", () => {
   });
   // Each hit gave Shell, each Shell hit everybody, and nothing held the Shell down: one Cut did 367 to Number Nine (a run
   // by hand, 2026-12-23).
-  it.each([["Rivets Going", false], ["Rivets Going+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
+  it.each([["Flying Rivets", false], ["Flying Rivets+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
     const start = begin([{ is: "card", id: "rivets", up }, { is: "card", id: "bigger", up }, { is: "relic", id: "rasp" }], 4)!;
     const cut = legalActions(game, start).find(({ action: a }) => a.t === "play" && start.run.deck[a.card]!.card === "cut")!;
     const done = step(game, start, cut.action);

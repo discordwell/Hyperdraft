@@ -43,7 +43,8 @@ export class WikiStore {
       cancelDrags();
       tips.clear();
       this.state = { stack: [page], why };
-    } else this.state = { stack: [...this.state.stack, page], why: why ?? this.state.why };
+    } else if (page === this.state.stack.at(-1) && why === null) return; // The page that stands there, asked for by its own words: the way back led to it again.
+    else this.state = { stack: [...this.state.stack, page], why: why ?? this.state.why };
     this.emit();
   }
   /**

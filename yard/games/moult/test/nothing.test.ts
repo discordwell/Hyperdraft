@@ -1,5 +1,5 @@
 // "Costs nothing" wins over whatever makes a thing dearer. A player who won Act 1 paid 1 for Crusher+ after a moult, with
-// Tilting Oil and the Long Sledge on her (2026-12-23). Every relic, jar and card that says it is met here with
+// Oil for New Joints and the Sledgehammer on her (2026-12-23). Every relic, jar and card that says it is met here with
 // everything that adds to a cost; one that is new and says it goes into WAYS or MOULTS.
 
 import { describe, expect, it } from "vitest";
@@ -33,14 +33,14 @@ const costOf = (state: GameState, card: string): number | null => {
 type Way = { readonly relics?: readonly string[]; readonly jars?: readonly string[]; readonly hand?: string; readonly rest?: string; readonly does: readonly string[] };
 /** Each way a card comes to cost nothing. `it` is the card. */
 const WAYS: Readonly<Record<string, (it: string) => Way>> = {
-  "Tilting Oil": (it) => ({ relics: ["oil"], hand: it, does: ["moult"] }),
+  "Oil for New Joints": (it) => ({ relics: ["oil"], hand: it, does: ["moult"] }),
   "Nothing in the Way+": (it) => ({ hand: `${it} teneral+`, does: ["play teneral", "moult"] }),
   "Ammonia Rag": (it) => ({ jars: ["ammonia"], hand: "plate", rest: `${it} ${it} ${it} ${it} ${it} ${it}`, does: ["play jar_ammonia"] }),
   "The Robber's Thumb": (it) => ({ relics: ["thumb"], hand: `${it} plate`, rest: "plate plate plate plate plate plate plate plate", does: [`play ${it}`, "end"] }),
 };
 /** Each thing that makes a card dearer: the card, what it costs then, and how it comes to it. */
 const DEARER = [
-  { by: "the Long Sledge", card: "crusher", relics: ["sledge"], first: [], costs: 3 },
+  { by: "the Sledgehammer", card: "crusher", relics: ["sledge"], first: [], costs: 3 },
   { by: "having been played this turn", card: "rap", relics: [], first: ["play rap"], costs: 1 },
 ];
 const CUTS = "cut cut plate plate cut cut plate plate";
@@ -65,11 +65,11 @@ describe("a card that costs nothing", () => {
 
 /** Each way a moult comes to cost nothing. */
 const MOULTS: Readonly<Record<string, Way>> = {
-  "Boot-jack": { relics: ["jack"], does: [] },
+  "Shell Puller": { relics: ["jack"], does: [] },
   "The Key to Your Room": { relics: ["key"], does: [] },
   "Horn of the Stag": { relics: ["horn"], does: [] },
-  "Horn of the Stag and Boot-jack": { relics: ["horn", "jack"], does: [] },
-  Papershell: { hand: "paper", does: ["play paper"] },
+  "Horn of the Stag and Shell Puller": { relics: ["horn", "jack"], does: [] },
+  "One After Another": { hand: "paper", does: ["play paper"] },
   "Already Split": { hand: "already", does: [] },
 };
 describe("a moult that costs nothing", () => {
@@ -77,7 +77,7 @@ describe("a moult that costs nothing", () => {
     for (const dear of [false, true]) {
       it(`${name}${dear ? " wins over Made for a Bigger Woman" : ""}`, () => {
         const state = [...(dear ? ["play bigger"] : []), ...way.does].reduce(act, begin("t_post", `${way.hand ?? "cut"}${dear ? " bigger" : ""} plate`, way.relics ?? [], [], 70));
-        // Little enough for the Boot-jack.
+        // Little enough for the Shell Puller.
         enc(state).player.block = 10;
         const obs = observe(game, state);
         expect(viewOf(obs.screen as never)!.moult.cost).toBe(0);

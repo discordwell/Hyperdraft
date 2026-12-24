@@ -8,12 +8,18 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { step } from "../../../../packages/core/src/index.ts";
 import type { Envelope } from "../../../../packages/shell/src/game.ts";
 import { openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src/session/save.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { game } from "../../content/index.ts";
+import { card, fight } from "../../content/keys.ts";
 import type { Lay, TrainRun, TrainState } from "../../mechanics/types.ts";
-import { TRAIN } from "../../mechanics/types.ts";
+import { TRAIN, at } from "../../mechanics/types.ts";
+import { fightStart, trainOf } from "../../players/record.ts";
+import { edit } from "../../test/helpers/train-fixture.ts";
 import { client } from "../index.tsx";
 import type { LtState, Shape } from "../shape.tsx";
 
@@ -70,6 +76,34 @@ describe("a run an earlier build saved", () => {
     const o = openEnvelope<Shape>(left(name), now);
     if (o.kind !== "ok") throw new Error(o.kind);
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(o.envelope.state));
+  });
+
+  // A fight with the Vultures saved before what each carriage gained in the last pass was kept (2026-12-23), one of them
+  // holding a carriage: the next bag takes the back one, the one after it what the pass between has said, and it goes on.
+  it("goes on in a fight with the Vultures that knows nothing of the last pass's Block", () => {
+    const next = (s: GameState): GameState => {
+      const r = step(game, s, { t: "endTurn", payload: "" }, { events: false });
+      if (!r.ok) throw new Error(r.rejected.reason);
+      return r.state;
+    };
+    const deck = ["brace" as const, ...Array.from({ length: 11 }, () => "headbutt" as const)].map((k) => ({ card: card(k), tier: 0 as const }));
+    const begun = edit(fightStart(game, { caseId: fight("a3_birds"), deck, hp: 300, maxHp: 300, flatcars: 5, seed: 1 }), (es, t) => {
+      const cars = Object.values(es.run.deck).slice(0, 4).map((c) => c.uid);
+      Object.assign(es.enc.piles, { hand: [], exhausted: [...cars], discard: [], unseen: [], window: Object.values(es.run.deck).slice(4).map((c) => c.uid) });
+      t.cars = Object.fromEntries(cars.map((c, i) => [at(i + 1), c]));
+      t.order = [...cars];
+    }, game);
+    const held = next(next(begun));
+    expect([Object.keys(trainOf(held)!.cars), trainOf(held)!.hook.length]).toEqual([["2", "3", "4"], 1]);
+    const old = left("map", (s) => ({ ...s, inner: { ...edit(held, (_es, t) => void delete t.lastBlock, game), contentHash: "an-earlier-build" } }));
+    const o = openEnvelope<Shape>(old, now);
+    if (o.kind !== "ok") throw new Error(o.kind);
+    const { state } = o.envelope;
+    expect(trainOf(state.inner)!.lastBlock).toBeUndefined();
+    const after = next(state.inner);
+    expect([Object.keys(trainOf(after)!.cars), trainOf(after)!.hook.length]).toEqual([["2", "3"], 2]);
+    expect(trainOf(after)!.lastBlock).toEqual({});
+    expect(["reward", "ended", "over"]).toContain(foughtOut(state));
   });
 
   // Three Berths are one fitting now, and a rider does what the Headlamp did; the Devil's offer is an Unknown stop.

@@ -50,6 +50,6 @@ export const cageRule: RoomRule = {
   value: (es, s) => POINT * dataOf(es).each * home(es, s),
   observe: (es, s) => {
     const n = home(es, s);
-    return { short: n === 0 ? "Nobody to bring up" : `${n} ${n === 1 ? "man" : "men"} to bring up` };
+    return { short: n === 0 ? "Nobody to bring up" : `${n} ${n === 1 ? "man" : "men"} to bring up`, sign: { n } };
   },
 };

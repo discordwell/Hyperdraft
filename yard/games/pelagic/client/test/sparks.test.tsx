@@ -28,13 +28,17 @@ const strikes: Send = () => "s";
 
 /** The turns of a hunt, each with its orders given and not yet ended, and as it is after. */
 function ends(given: Given, count: number, send: Send): readonly (Told & { readonly board: Board; readonly events: readonly { readonly ev: string; readonly n: number }[] })[] {
-  let state: PgState = { inner: new Water(given).state, draft: NO_DRAFT, spending: false };
+  const w = new Water(given);
+  // She outlasts the turns asked for, whatever the hunt strikes for.
+  (w.state.run as { hp: number }).hp = 400;
+  let state: PgState = { inner: w.state, draft: NO_DRAFT, spending: false };
   const out = [];
   for (let i = 0; i < count; i++) {
     const fall = mechOf(engine.observe(state))!.fall;
     const orders = fall.followers.filter((f) => f.ready).flatMap((f, n) => (send(f.id, n) === "w" ? [] : [{ follower: f.id, kind: send(f.id, n) }]));
     const draft: FallPayload = { orders, spend: fall.hand.map((c) => c.card as number).slice(0, Math.max(0, fall.hand.length - 8)) };
-    const before: PgState = { ...state, draft };
+    // A hand over its limit is ended from the spend step, as END TURN has it on the page.
+    const before: PgState = { ...state, draft, spending: draft.spend.length > 0 };
     const key = `endTurn:${payloadText(draft)}` as unknown as ActionKey;
     const r = engine.step(before, key);
     if (!r.ok) throw new Error(r.reason);

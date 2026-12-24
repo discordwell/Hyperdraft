@@ -9,6 +9,7 @@
 // there (signs.tsx `SIGN`). What each says is the foe's own sentence (course/foes `brief`), so no word of a rule is written here.
 
 import { BADGER } from "../content/act1/foes.ts";
+import { BREATH } from "../content/act2/foes.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { SPLITS } from "../mechanics/course/foes/stone.ts";
@@ -45,6 +46,8 @@ const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", tit
 
 /** Each foe's rule by its key (course/foes `FOES`); null where it asks nothing now. */
 const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | undefined } = {
+  // How often it bites stands over its head, and what each piece has left on the piece.
+  adder: () => ({ glyph: "over", title: "Lies over your blocks" }),
   badger: () => ({ glyph: "wakes", n: BADGER.angrier, title: `Woken, hits ${BADGER.angrier} harder` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
@@ -82,6 +85,8 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   thaw: () => ({ glyph: "frozen", title: "Freezes blocks" }),
   // The number he asks now stands on his sack, so it is read without words (2026-12-22, as asked). With none in it there is nothing to shake loose.
   thief: (f) => ((f.n ?? 0) > 0 && f.asks !== undefined ? { glyph: "sack", n: f.asks, title: `One card for ${f.asks}` } : { glyph: "sack", title: "His sack" }),
+  // What waiting costs her a turn. What the blast does stands at the two flames (gas.tsx), and how far the gas has come on her blocks.
+  toad: (_f, at) => ((n) => ({ glyph: "gas" as const, n, title: `Breath, ${n} a block` }))(BREATH[at.hard ? 1 : 0]),
   toll: () => ({ glyph: "tolls", title: "Takes from your hand" }),
   watch: (_f, at) => ((n) => ({ glyph: "spear" as const, n, title: `Spear ${n}` }))(SPEAR[at.hard ? 1 : 0]),
 };

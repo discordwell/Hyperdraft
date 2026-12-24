@@ -1,5 +1,5 @@
 // What says "as your turn ends" happens once. The core had begun to fire it for every game, and Moult still fired its own,
-// so Rivet It Shut and the Brass Gauge paid twice (three people who played by hand, 2026-12-23).
+// so Rivet It Shut and the Thickness Gauge paid twice (three people who played by hand, 2026-12-23).
 
 import { expect, it } from "vitest";
 import type { CaseId } from "../../../packages/core/src/index.ts";
@@ -26,6 +26,6 @@ it("Rivet It Shut gives 1 Might for every 5 Shell worn, once", () => {
   expect(next("rivet", [], "play").statuses.grit).toBe(6);
 });
 
-it("the Brass Gauge gives 1 energy for the next turn, once", () => {
+it("the Thickness Gauge gives 1 energy for the next turn, once", () => {
   expect(next("cut", ["gauge"]).energy - next("cut", []).energy).toBe(1);
 });

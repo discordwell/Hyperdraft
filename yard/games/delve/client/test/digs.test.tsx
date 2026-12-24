@@ -38,7 +38,7 @@ describe("the room a fight was won in", () => {
 
   // Found 2026-12-23 on both sizes: the third slab cut the one she felled in two, and the bar cut the crown off a phone's dark way.
   it.each([[1024, 768], [1280, 720], [1440, 900]])("on %i by %i has the one she felled lie clear of the slabs, of the hole and of him who waits by it", (w, h) => {
-    for (const enemy of ["delve_wolf", "delve_noonman", "delve_thaw", "delve_tor", "delve_eel"]) {
+    for (const enemy of ["delve_wolf", "delve_noonman", "delve_thaw", "delve_tor", "delve_badger", "delve_eel"]) {
       const p = placesOf(w, h, 3, enemy), body = liesAcross(look.figureArt(enemy), Math.round(p.lies.tall / p.unit)), wide = body.w * p.unit, tall = body.h * p.unit;
       expect(p.lies.y - tall, enemy).toBeGreaterThanOrEqual(p.offers[0]!.y + p.offers[0]!.h);
       expect(apart({ x: p.lies.x - wide / 2, y: p.lies.y - tall, w: wide, h: tall }, p.pit!), enemy).toBe(true);

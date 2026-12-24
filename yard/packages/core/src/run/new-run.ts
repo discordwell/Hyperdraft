@@ -14,8 +14,9 @@ import { createLog } from "../engine/log.ts";
 import type { EventBlock } from "../events.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
+import { midway } from "../math.ts";
 import type { MetCases } from "./deal.ts";
-import { dealFor, metIn } from "./deal.ts";
+import { bossesShown, dealFor, metIn } from "./deal.ts";
 import { cardsToCarve, drawStartRelics, foundTier, openDraft, openFirstChoice } from "./rewards.ts";
 import { economyFaults } from "./economy.ts";
 import type { DealBook } from "../deals.ts";
@@ -48,10 +49,15 @@ export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
 /** How many of a run's first fights the next run does not deal in the same days. */
 export const OPENED = 3;
 
-/** The profile once this run is over or left for another: what it opened with. */
+/**
+ * The profile once this run is over or left for another: what it opened with, and the bosses its maps showed, met later
+ * than everything before and earlier than the next run finished, so a run given up does not deal the same one again.
+ */
 export function withOpened<P extends Profile>(profile: P, state: GameState): P {
   const now = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
-  return { ...profile, opened: [...new Set([...state.run.closed, ...(now === undefined ? [] : [now])])].slice(0, OPENED) };
+  const shown = bossesShown(state.run);
+  const at = midway(Math.max(profile.runsPlayed, ...Object.values(profile.met ?? {})), profile.runsPlayed + 1);
+  return { ...profile, ...(shown.length === 0 ? {} : { met: { ...profile.met, ...Object.fromEntries(shown.map((c) => [c, at])) } }), opened: [...new Set([...state.run.closed, ...(now === undefined ? [] : [now])])].slice(0, OPENED) };
 }
 
 /** The profile once a run has started on this cold open, played to its end or not: it is the last of those seen. */

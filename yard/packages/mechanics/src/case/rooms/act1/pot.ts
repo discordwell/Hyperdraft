@@ -38,7 +38,7 @@ export const potRule: RoomRule<Table | null> = {
     keep(es, { pot });
     emitMech(es, "case", "pot", pot, () => `The pot: $${pot}.`);
   }, text: (n) => `put ${n} more in the pot` } },
-  observe: (es, s) => (s === null ? null : { inThePot: s.pot, ...(rolling(es) ? {} : { short: "The pot stays as it is" }) }),
+  observe: (es, s) => (s === null ? null : { inThePot: s.pot, sign: { n: s.pot }, ...(rolling(es) ? {} : { short: "The pot stays as it is" }) }),
   narrate: (now) => (now === null ? [] : [`The pot: $${(now as { readonly inThePot: number }).inThePot}.`]),
   carries: true,
   value: (_es, s) => GOLD * (s?.pot ?? 0),

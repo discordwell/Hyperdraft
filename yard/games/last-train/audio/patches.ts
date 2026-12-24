@@ -1,7 +1,8 @@
 // Last Train's own sounds, each a seeded patch drawn by the shell's synth: the lever and its whistle, the fire, the train
-// at work, the cows and a Cinder, money and the act's chart. A card, a plain blow, Block and a button keep the shell's (packages/shell/src/audio/
-// patches.ts). client/beats.tsx and client/audio.ts say when each is heard; `node games/last-train/audio/listen.ts`
-// writes each as a file, and whole turns of them over the music.
+// at work, the cows and a Cinder, money and the act's chart. A card in play, a plain blow and Block keep the shell's
+// (packages/shell/src/audio/patches.ts), and the player's own hand has its own (hand.ts). client/beats.tsx and
+// client/audio.ts say when each is heard; `node games/last-train/audio/listen.ts` writes each as a file, and whole turns
+// of them over the music.
 //
 // A phone's speaker plays nothing under about 200 Hz, so each is told from the others by what lies above that, and has its
 // weight below. The whistle is tuned to the track, "Drunken Saloon": A at 440 Hz, C sharp minor, half of it over G#7 and a
@@ -19,7 +20,7 @@ import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
 // ---- strokes ----------------------------------------------------------------------------------------------------------
 
 /** The modes of a free bar (a latch, a pin, a plank) and of a heavy casting (the quadrant, a coupler), as ratios to the lowest. */
-const BAR = [1, 2.756, 5.404] as const;
+export const BAR = [1, 2.756, 5.404] as const;
 const CASTING = [1, 1.52, 2.17, 2.83, 3.94, 5.3] as const;
 
 type Struck = {
@@ -34,7 +35,7 @@ type Struck = {
 };
 
 /** Something struck: its modes, each a little off from one take to the next. */
-function struck(s: Synth, o: Struck): void {
+export function struck(s: Synth, o: Struck): void {
   s.modal(
     o.at,
     (o.modes ?? CASTING).map((r) => ({ f: s.vary(o.f * r, 0.025), decay: o.ring * r ** -0.55, amp: o.peak * r ** -(o.dull ?? 1.1) })),
@@ -42,20 +43,20 @@ function struck(s: Synth, o: Struck): void {
 }
 
 /** What says iron: high partials that belong to no chord, thin over the body and ringing on after it. A plank has none. */
-const iron = (s: Synth, at: number, partials: readonly number[], ring: number, peak: number): void =>
+export const iron = (s: Synth, at: number, partials: readonly number[], ring: number, peak: number): void =>
   s.modal(
     at,
     partials.map((f, i) => ({ f: s.vary(f, 0.02), decay: ring * (1 - 0.13 * i), amp: peak * (1 - 0.15 * i) })),
   );
 
 /** The knock of the contact itself. */
-const knock = (s: Synth, at: number, freq: number, peak: number, dur = 0.012): void => s.burst({ at, dur, type: "bandpass", freq: s.vary(freq, 0.06), q: 0.9, attack: 0.0005, peak });
+export const knock = (s: Synth, at: number, freq: number, peak: number, dur = 0.012): void => s.burst({ at, dur, type: "bandpass", freq: s.vary(freq, 0.06), q: 0.9, attack: 0.0005, peak });
 
 /** Weight: a low push that falls. */
-const push = (s: Synth, at: number, from: number, to: number, dur: number, peak: number): void => s.tone({ type: "sine", freq: s.vary(from, 0.04), to, at, dur, peak, attack: 0.002 });
+export const push = (s: Synth, at: number, from: number, to: number, dur: number, peak: number): void => s.tone({ type: "sine", freq: s.vary(from, 0.04), to, at, dur, peak, attack: 0.002 });
 
 /** A gain that wavers about `level` by `depth` of it, as fast as `hz`: the unsteadiness of steam and of fire. */
-function wavering(s: Synth, at: number, dur: number, level: number, hz: number, depth: number): GainNode {
+export function wavering(s: Synth, at: number, dur: number, level: number, hz: number, depth: number): GainNode {
   const g = s.ctx.createGain();
   g.gain.value = level;
   const n = s.noise(at, dur);
@@ -70,7 +71,7 @@ function wavering(s: Synth, at: number, dur: number, level: number, hz: number, 
 type Points = readonly (readonly [t: number, v: number])[];
 
 /** A value over time, from its first point on: eased from each to the next, as a voice, a hand and steam go. */
-function along(p: AudioParam, points: Points): void {
+export function along(p: AudioParam, points: Points): void {
   const from = points[0]![0];
   const long = points.at(-1)![0] - from;
   const n = Math.max(2, Math.ceil(long / 0.004));
@@ -87,6 +88,12 @@ function along(p: AudioParam, points: Points): void {
   p.value = curve[0]!;
   if (from > 0) p.setValueAtTime(curve[0]!, 0);
   p.setValueCurveAtTime(curve, from, long);
+}
+
+/** One leaf of a station's board falls onto the next. */
+function leaf(s: Synth, at: number, peak: number): void {
+  knock(s, at, 2100, 0.7 * peak, 0.007);
+  struck(s, { at, f: s.between(680, 860), peak: 0.5 * peak, ring: 0.018, modes: BAR, dull: 1.2 });
 }
 
 // ---- the whistle ------------------------------------------------------------------------------------------------------
@@ -275,12 +282,29 @@ export const PATCHES = {
     struck(s, { at: again, f: 232, peak: 0.36, ring: 0.5, dull: 0.85 });
   }, 2),
 
+  // A station's board: tin leaves that fall over each other. A name that comes on it, its letters turning till each is
+  // there, the last ones by themselves; and one row that changes.
+  "board.flap": fx(440, -8, (s) => {
+    for (let i = 0; i < 17; i++) leaf(s, i < 14 ? 0.0225 * i + s.between(0, 0.009) : [0.322, 0.352, 0.396][i - 14]!, i === 0 ? 1.1 : i > 13 ? 0.95 : s.between(0.4, 0.75));
+  }),
+  "board.row": fx(90, -10, (s) => {
+    leaf(s, 0, 1);
+    leaf(s, s.between(0.026, 0.032), 0.4);
+  }),
+
   // The whistle. Highball: two short hoots, the second let fall.
   "whistle.short": fx(980, -5.5, (s) => {
     whistle(s, [
       { at: 0, loud: [[0.03, 1], [0.1, 0.95], [0.15, 0]], bend: [[0, -1.6], [0.045, 0], [0.1, 0], [0.15, -0.8]] },
       { at: 0.225, loud: [[0.03, 1], [0.17, 0.95], [0.32, 0]], bend: [[0, -1.6], [0.05, 0.1], [0.17, 0], [0.32, -2.2]] },
     ]);
+  }, 2),
+  // The same cord pulled near her end: more steam than note, and what note there is sinks.
+  "whistle.spent": fx(820, -9, (s) => {
+    whistle(s, [{ at: 0.02, loud: [[0.07, 0.42], [0.16, 0.3], [0.24, 0.34], [0.46, 0]], bend: [[0, -4], [0.1, -1.7], [0.2, -2.4], [0.46, -8]] }]);
+    const out = s.ctx.createGain();
+    along(out.gain, [[0, 0], [0.03, 1], [0.12, 0.6], [0.3, 0.45], [0.62, 0]]);
+    s.chain(s.noise(0, 0.64), s.filter("bandpass", 1900, 0.7, { to: 900, at: 0.1, until: 0.6 }), out);
   }, 2),
   // Wide open: the same whistle long: let in slowly and leaned on. The first third of a second is the loudest; then she eases
   // the cord, and the fire and the train that sets off are heard under it.
@@ -376,23 +400,30 @@ export const PATCHES = {
     struck(s, { at: opens, f: 1660, peak: 0.24, ring: 0.05, modes: BAR, dull: 0.9 });
   }),
 
-  // The train at work. A card laid on a carriage: the pin dropped in the coupler.
-  "train.lay": fx(150, -8, (s) => {
-    knock(s, 0, 1500, 0.5, 0.01);
-    struck(s, { at: 0, f: 505, peak: 0.6, ring: 0.05, modes: BAR, dull: 1.1 });
-    push(s, 0, 165, 110, 0.05, 0.4);
-    struck(s, { at: s.between(0.04, 0.052), f: 830, peak: 0.26, ring: 0.045, modes: BAR });
+  // The train at work. A card laid on a carriage: the pin dropped in the coupler, and the deck takes the weight.
+  "train.lay": fx(210, -5, (s) => {
+    knock(s, 0, 1500, 0.6, 0.011);
+    struck(s, { at: 0, f: 505, peak: 0.6, ring: 0.06, modes: BAR, dull: 1 });
+    s.modal(0, [{ f: s.vary(372, 0.04), decay: 0.07, amp: 0.55 }, { f: s.vary(822, 0.04), decay: 0.04, amp: 0.3 }]);
+    push(s, 0, 190, 96, 0.08, 0.55);
+    struck(s, { at: s.between(0.046, 0.058), f: 830, peak: 0.34, ring: 0.05, modes: BAR });
   }),
-  // It couples: the knuckle meets, the slack runs out, and the weight comes on.
-  "train.couple": fx(330, -4, (s) => {
-    knock(s, 0, 1700, 0.4, 0.008);
-    struck(s, { at: 0, f: 690, peak: 0.38, ring: 0.06, modes: BAR });
-    for (const t of [0.034, 0.061]) struck(s, { at: s.vary(t, 0.12), f: s.vary(560, 0.12), peak: 0.16, ring: 0.03, modes: BAR });
-    const taut = s.between(0.092, 0.108);
-    knock(s, taut, 1050, 0.7, 0.018);
-    struck(s, { at: taut, f: 204, peak: 0.9, ring: 0.15, dull: 0.95 });
-    iron(s, taut, [1180, 1770, 2590, 3480], 0.38, 0.18);
-    push(s, taut, 105, 56, 0.12, 0.75);
+  // An empty carriage knocks as the turn ends with nothing on the train: planks over nothing, and no iron rings with them.
+  "train.hollow": fx(190, -4, (s) => {
+    knock(s, 0, 820, 0.55, 0.012);
+    struck(s, { at: 0, f: 236, peak: 0.8, ring: 0.055, modes: [1, 2.32, 3.9], dull: 1.5 });
+    push(s, 0, 150, 92, 0.09, 0.5);
+  }),
+  // It couples: she is down on her flatcar and the knuckle has her, both at once, and that is the front of the sound; then
+  // the slack runs out down the train. (The clank was 100 ms into it, and the carriage stood five frames before it was heard.)
+  "train.couple": fx(420, -1.5, (s) => {
+    knock(s, 0, 1050, 0.8, 0.018);
+    knock(s, 0, 1900, 0.4, 0.008);
+    struck(s, { at: 0, f: 204, peak: 0.9, ring: 0.17, dull: 0.85 });
+    struck(s, { at: 0, f: 560, peak: 0.4, ring: 0.07, modes: BAR });
+    iron(s, 0, [1180, 1770, 2590, 3480], 0.42, 0.2);
+    push(s, 0, 150, 58, 0.14, 0.8);
+    for (const [at, k] of [[0.085, 1], [0.142, 0.7], [0.195, 0.45]] as const) struck(s, { at: s.vary(at, 0.08), f: s.vary(560, 0.12), peak: 0.24 * k, ring: 0.035, modes: BAR });
   }),
   // A pass sets off: one beat of the exhaust, steep at its front and wet behind.
   "train.chuff": fx(330, -7, (s) => {
@@ -415,6 +446,18 @@ export const PATCHES = {
     struck(s, { at: falls, f: 1480, peak: 0.42, ring: 0.05, modes: BAR, dull: 1 });
     struck(s, { at: falls, f: 470, peak: 0.3, ring: 0.04, modes: BAR });
   }),
+  // She comes in to a stop: the shoes bite and sing on the wheels, lower as they slow, and what steam is left is let go.
+  "train.brake": fx(700, -9, (s) => {
+    const long = 0.4;
+    const sings = s.ctx.createGain();
+    along(sings.gain, [[0, 0], [0.05, 0.75], [0.27, 1], [long, 0]]);
+    s.chain(sings);
+    for (const [f, level] of [[1480, 1.1], [2230, 1.5], [3010, 0.8]] as const)
+      s.noise(0, long).connect(s.filter("bandpass", s.vary(f, 0.03), 22, { to: f * 0.84, at: 0, until: long })).connect(wavering(s, 0, long, level * 3, 24, 0.6)).connect(sings);
+    s.burst({ at: 0, dur: long, type: "bandpass", freq: 520, to: 260, q: 0.8, attack: 0.08, peak: 0.5 });
+    push(s, long - 0.05, 104, 58, 0.12, 0.5);
+    hiss(s, long - 0.03, 0.28, 0.55);
+  }, 2),
   // The act's chart is unrolled: stiff paper drawn out in one go, and its edge let down.
   "chart.open": fx(480, -12, (s) => {
     s.burst({ at: 0, dur: 0.36, type: "bandpass", freq: s.vary(850, 0.06), to: s.vary(2300, 0.06), q: 0.7, attack: 0.09, peak: 0.8 });
@@ -460,7 +503,7 @@ export const PATCHES = {
     }
   }, 2),
 
-  // A Cinder on the draw pile: a clinker, and the heat going out of it.
+  // Cinders into the ash pan: a clinker, and the heat going out of it.
   "ash.cinder": fx(430, -9, (s) => {
     const f = s.vary(1720, 0.05);
     for (const [at, k] of [
@@ -479,4 +522,3 @@ export const PATCHES = {
   }),
 } as const satisfies Readonly<Record<string, Patch>>;
 
-export type TrainSound = keyof typeof PATCHES;

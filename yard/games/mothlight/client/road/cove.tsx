@@ -8,25 +8,28 @@ import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
 import { boatOn } from "../shore.tsx";
 import { Plank, Posts } from "../plank.tsx";
-import { Sums } from "../token.tsx";
+import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
+import type { Stands } from "./stands.ts";
+import { useStands } from "./stands.ts";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle } from "./skin/look.ts";
 
-/** The bed as the page offers it: what it does, or why it cannot be had now. */
-export type Bed = { readonly key: ActionKey | null; readonly does: string; readonly sums: readonly Sum[] };
+/** The bed as the page offers it: what it does, or why it cannot be had now. `slept`: it was, and its board is gone. */
+export type Bed = { readonly key: ActionKey | null; readonly slept: boolean; readonly does: string; readonly gold: number; readonly heals: number };
 /** Of a cove, with the Anchor Chain. */
-const NO_REST = "You cannot rest";
+const NO_REST = "You cannot rest", SLEPT = "You have slept";
 export const restSaid = ({ rest, heals, hp, most }: { readonly rest: ActionKey | null; readonly heals: number; readonly hp: number; readonly most: number }): string =>
   heals === 0 ? "You are not hurt" : rest === null ? NO_REST : `Heal ${heals}, to ${hp + heals} of ${most}`;
 export function bedShown(legal: readonly { readonly key: ActionKey; readonly action: Action }[], run: Parameters<typeof bedOf>[0], rest: number): Bed {
   const key = legal.find((l) => l.action.t === "mech" && l.action.payload === "bed")?.key ?? null;
-  const { hp, gold } = bedOf(run, rest);
-  return { key, sums: [["gold", `−${gold}`], ["health", `+${hp}`]], does: key !== null ? `Pay ${buttons(gold)}, heal ${hp}, then choose` : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : "You have slept" };
+  const { hp, gold } = bedOf(run, rest), why = key !== null ? null : rest === 0 ? "You are not hurt" : !legal.some((l) => l.action.t === "offDuty" && l.action.what === "rest") ? NO_REST : hp === 0 ? "You have too few buttons" : SLEPT;
+  return { key, slept: why === SLEPT, gold, heals: hp, does: why ?? `Pay ${buttons(gold)} and heal ${hp}. You still rest or practise after it` };
 }
 
 /** How far the dark comes up over the foot of its picture: in the last act the light on the water shows through it. */
 export const coveShade = (act: number): string => (act === 3 ? `linear-gradient(0deg, ${night(0.7)}, transparent 24%)` : `linear-gradient(0deg, ${night(0.85)}, transparent 42%)`);
+export const useCove = (act: number): Stands => useStands(`cove-${act}`, () => pictureOf("cove", act), { painted: coveShade(act), open: `linear-gradient(0deg, ${night(0.6)}, transparent 26%)` });
 /** The hole in the last act's cliff (skin/pictures/coves.ts), and the height its bed and its bench are at. */
 const HOLE = { left: 545, middle: 830, right: 1096, y: 446 };
 
@@ -41,16 +44,34 @@ function places(box: DesignBox, act: number): readonly [bed: At, rest: At, study
 }
 
 export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
-  const [bed, rest, study] = places(props.box, props.act);
+  const [bed, rest, study] = places(props.box, props.act), ground = useCove(props.act);
   return (
-    <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={coveShade(props.act)}>
+    <Place box={props.box} region="cove" {...ground}>
       <style>{roadStyle}</style>
-      <Do n={3} at={bed} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} sums={props.bed.sums} />
+      {!props.bed.slept && <ForSale at={bed} bed={props.bed} />}
       <Do n={4} at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} sums={[["health", `+${props.heals}`]]} />
       <Do n={5} at={study} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} sums={[["better", `${props.upgrades}`]]} />
     </Place>
   );
 }
+
+/**
+ * The bed is bought, as things are on the trading boat, and is no third choice beside the two: a small board with a price
+ * hangs from its boat (nailed up beside it, in the last act), and is gone once it was slept in. As a third board of
+ * their size, "10 buttons, +23" beside "Rest, +23", it was read as the same for more (a stranger, 2026-12-23).
+ */
+function ForSale({ at, bed }: { readonly at: At; readonly bed: Bed }) {
+  const w = Math.min(272, at.width), cliff = at.top === HOLE.y, tip = useTip({ title: BED, line: `${bed.does}.` });
+  return (
+    <ActionButton actionKey={bed.key} control="bed" tip={tip} className="road-bed planked" short={bed.key === null ? bed.does : null} label={`${BED}. ${bed.does}`} moveOn="bed" style={{ position: "absolute", left: at.left + at.width - (cliff ? w : (at.width + w) / 2), top: at.top + 8, width: w }}>
+      <Plank n={3} off={bed.key === null} loose k={0.8} from={[0.5, 0]} />
+      {BED}
+      <span className="tokens"><Money n={bed.gold} size={27} /><Sums of={[["health", `+${bed.heals}`]]} size={27} /></span>
+      {!cliff && [0.12, 0.88].map((x) => <i key={x} aria-hidden="true" className="road-ropes" style={{ left: `${100 * x}%` }} />)}
+    </ActionButton>
+  );
+}
+export const BED = "A warm bed";
 
 /** In the last act a board may be nailed to the cliff itself; every other stands in the water. */
 function Do(props: { readonly n: number; readonly at: At; readonly actionKey: ActionKey | null; readonly control: string; readonly name: string; readonly does: string; readonly sums: readonly Sum[] }) {

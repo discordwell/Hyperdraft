@@ -162,6 +162,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stopped: { svg: `<path d="M12 1.2L22.2 4.8V12C22.2 17.4 18 21 12 22.8C6 21 1.8 17.4 1.8 12V4.8ZM5.4 9.6V13.8H18.6V9.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stopped" },
   // An arrow against a bar: a hit goes no further than the coil's end.
   coil: { svg: line("M1.8 12H11.4", 3.6) + solid("M9.6 5.4L17.4 12L9.6 18.6Z") + line("M20.4 1.8V22.2", 3.6), title: "No further" },
+  // A body in three pieces, thin at the tail, and an arrow up into the one straight over it: The Adder's.
+  over: { svg: solid("M0.6 5.4H6.6V9H0.6Z") + solid("M8.1 3H15.9V9H8.1Z") + solid("M17.4 0.6H23.4V9H17.4Z") + solid("M12 11.1L19.2 17.7H14.1V23.4H9.9V17.7H4.8Z"), title: "Straight over it" },
   // A ring grown on a shell, and one with a piece struck out of it.
   ring: { svg: `<path d="M12 1.2A10.8 10.8 0 1 0 12 22.8A10.8 10.8 0 1 0 12 1.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Ring" },
   "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },
@@ -182,6 +184,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   foot: { svg: solid("M9.6 0.6H14.4V9.6H9.6Z") + solid("M7.2 10.8H16.8L22.8 17.4V22.8H1.2V17.4Z"), title: "Foot" },
   // A post going over.
   topples: { svg: `<g transform="rotate(34 8 19)">${solid("M4.8 1.2H11.4V19.2H4.8Z")}</g>` + solid("M1.2 19.8H22.8V23.4H1.2Z"), title: "Falls onto him" },
+  // The Gas Toad's gas over a block; and the blast it goes off in, a flame with its heart cut out (2026-12-24, as asked: one sign for both its numbers, nowhere else in the game).
+  gas: { svg: line("M1.8 6.6C5.2 3 8.4 10.2 12 6.6C15.6 3 18.8 10.2 22.2 6.6M1.8 12.6C5.2 9 8.4 16.2 12 12.6C15.6 9 18.8 16.2 22.2 12.6M1.8 18.6C5.2 15 8.4 22.2 12 18.6C15.6 15 18.8 22.2 22.2 18.6", 2.6), title: "Gas" },
+  blast: { svg: `<path d="M12.6 0.6L17.4 6.6L17 10.2L19.6 7.8L22.2 14.4L19.2 20.4L12 23.4L4.8 20.4L1.8 14.4L4.8 7.8L7 11.4L8.4 5.4ZM12.4 11.4L8.4 16.8L9.6 20.4H14.4L15.6 16.8Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Blast" },
   // Sleep struck through.
   wakes: { svg: line("M2.4 9.6H12.6L2.4 21.6H12.6", 3) + line("M14.4 2.4H21.6L14.4 10.8H21.6", 2.6) + line("M1.8 2.4L22.2 21.6", 2.8), title: "Wakes him" },
   thrown: { svg: `<g transform="rotate(-20 12 7)">${solid("M4.8 2.4H19.2V11.4H4.8Z")}</g>` + solid("M12 23.4L4.2 16.2H9V13.2H15V16.2H19.8Z"), title: "Thrown down" },

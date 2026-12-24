@@ -75,6 +75,9 @@ export type ActTwoFoe = {
 
 // ---- the act's foes ------------------------------------------------------------------------------------------------
 
+/** What the Gas Toad's breath hits for, for each block its gas lies over (mechanics/course/foes/toad.ts). */
+export const BREATH = [5, 8] as const;
+
 /** The Foreman's blow at her walls, which two of his ids name (below). */
 const DRIVE = move("Drive", "club", batter([14, 22]));
 
@@ -122,6 +125,18 @@ export const FOES_TWO = {
       move("Break", "club", batter(BREAKS_FOR)),
     ],
     order: [3, 0, 1, 2],
+  },
+  // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts). Its blows come only while that
+  // lies over one block, so setting it off every turn has her Guard meet a blow and a blast in the same turn. With more
+  // of it out it Breathes Out in their place, which its order leaves to the rule: the number for each block of gas, past
+  // her walls, so waiting costs her too. It has no Guard: what the blast would take from it is what it loses.
+  // Twenty meetings of the strongest player on Hard, the packs that stood before the Mason: winners lost 21.1 health, two of
+  // the twenty ended, 4.3 turns. A player who does not know the gas sets it off nearly every turn, and lost 24.6.
+  toad: {
+    name: "The Gas Toad", hp: [540, 950], night: false, role: "boss",
+    opener: move("Lick", "reach", hit([19, 30])),
+    moves: [move("Tongue Lash", "reach", hit([30, 48])), move("Slap", "fist", hit([14, 24], 2)), move("Belly Flop", "earth", hit([37, 60])), move("Breathe Out", "reach", reach(BREATH))],
+    order: [0, 1, 2],
   },
   // The Geode (boss, 2026-12-24): how often it throws is the ore left in it, and its Snap grows (mechanics/course/foes/geode.ts).
   geode: { name: "The Geode", hp: [430, 820], night: false, role: "boss", moves: [move(GEODE_MOVES.throws, "earth", reach(GEODE.throws), batter(GEODE.snaps)), move(GEODE_MOVES.shuts, "bite", batter(GEODE.snaps))], order: [0] },

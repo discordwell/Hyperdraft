@@ -8,8 +8,9 @@ export const FALL_TUNING: FallTuning = {
   floor: 6,
   // Six on turn one, that turn's draw in it; eight kept as a turn ends, seven from Act 3.
   hand: { limit: 8, late: 7, lateAct: 3, opening: 6 },
-  // Two a turn after it, and two or three sources among the first six.
-  draw: { perTurn: 2, sources: [2, 3] },
+  // Three a turn after it, so that turns 3 to 5 hold a choice and not one card and its cost (2026-12-23); and two or three
+  // sources among the first six.
+  draw: { perTurn: 3, sources: [2, 3] },
   // Six, and seven from the twelfth card on.
   sources: { few: 6, more: 7, from: 12 },
   // Two on turn 1, so that her first two turns hold a choice and not one source and the cheapest fish (2026-12-23).

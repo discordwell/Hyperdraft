@@ -27,9 +27,14 @@ const knot = round(45, ...LOOP) + round(-45, ...LOOP) + round(45, -26, -14, 0, -
 const over0 = (s: string): string => `<g transform="scale(-1 1)">${s}</g>`;
 const SHELL = [10, 40, 10, 40, 18, 18, 48, 6, 78, 18, 86, 40, 86, 40] as const, UNDER = [12, 54, 12, 54, 84, 54, 84, 54, 74, 78, 48, 91, 22, 78] as const;
 
-const PLATE_EATEN = drop("green", 28, 26, 0.68) + drop("green", 66, 26, 0.68) + k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90);
 const WHOLE = m("blue", 48, 5, 74, 14, 89, 48, 74, 82, 48, 92, 22, 82, 7, 48, 22, 14) + l(48, 6, 48, 90);
 const TAIL = (paint: Paint): string => w(paint, 11, 58, 68, 78, 52, 82, 30, 72, 9) + m(paint, 36, 91, 36, 91, 42, 70, 58, 58, 78, 62, 90, 76, 91, 91, 91, 91);
+
+/** A piece of leaf, cut clean to its size: what she names, and what she has named. */
+const LEAF = sign(m("green", 48, 4, 74, 18, 86, 46, 76, 76, 48, 92, 20, 76, 10, 46, 22, 18), z("ochre", 7, 48, 14, 48, 84), z("ochre", 5, 48, 40, 60, 34, 70, 24), z("ochre", 5, 48, 40, 36, 34, 26, 24), z("ochre", 5, 48, 62, 62, 56, 74, 46), z("ochre", 5, 48, 62, 34, 56, 22, 46));
+
+/** A hook, and a ring of hers hung on it. */
+const HOOK = sign(w("umber", 11, 46, 3, 46, 26), w("umber", 11, 46, 24, 66, 28, 66, 46, 48, 50, 34, 44, 33, 36), `<circle cx="50" cy="68" r="19" fill="none" stroke="#20282b" stroke-width="17"/><circle cx="50" cy="68" r="19" fill="none" stroke="#d9a441" stroke-width="9"/>`, dot("blue", 50, 88, 9));
 
 /** The quiet moves (glyphs.tsx `MOVES`). */
 const MOVES: Readonly<Record<string, string>> = {
@@ -42,6 +47,11 @@ const MOVES: Readonly<Record<string, string>> = {
   spent: sign(both(m("slate", 44, 90, 44, 90, 18, 80, 6, 58, 7, 34, 20, 14, 44, 5, 44, 5, 44, 5)), z("ink", 8, 48, 6, 40, 20, 56, 32, 40, 46, 56, 60, 40, 74, 48, 90)),
   // One, and one behind it.
   body: sign(at(26, -2, 1, 0, egg(38, "slate")), egg(30)),
+  names: LEAF,
+  // One ring, and what grows on it.
+  regrows: sign(L(8, 48, 36, 36, 20, 48, 5), L(8, 48, 60, 36, 76, 48, 91), m("umber", 26, 48, 32, 32, 54, 30, 68, 48, 54, 66, 32, 64), z("green", 11, 66, 18, 90, 18), z("green", 11, 78, 6, 78, 30)),
+  // The ball, and which way it goes.
+  rolls: sign(o("umber", 60, 60, 31), z("ochre", 6, 46, 48, 58, 44, 70, 50), z("ochre", 6, 48, 74, 62, 78, 74, 70), L(9, 74, 14, 46, 8, 20, 26), k("ochre", 26, 6, 26, 6, 32, 34, 5, 34)),
   // Eyes on their stalks.
   feelers: sign(L(7, 40, 56, 34, 28, 5, 8), L(7, 56, 56, 62, 28, 91, 8), m("umber", 14, 91, 14, 91, 20, 70, 34, 58, 48, 55, 62, 58, 76, 70, 82, 91, 82, 91), l(48, 58, 48, 88)),
   watches: sign(both(w("umber", 15, 34, 90, 30, 62, 28, 44) + m("slate", 27, 10, 40, 18, 42, 32, 28, 46, 14, 32, 16, 18) + dot("ink", 28, 26, 7, 9)), w("umber", 15, 20, 84, 76, 84)),
@@ -78,6 +88,12 @@ const RULES: Readonly<Record<string, string>> = {
   bodies: sign(...[[48, 24], [26, 68], [70, 68]].map(([x, y]) => at(x!, y!, 1, 0, m("umber", 0, -20, 16, -12, 20, 4, 12, 18, 0, 21, -12, 18, -20, 4, -16, -12) + l(0, -18, 0, 20) + l(-16, -7, 0, -10, 16, -7)))),
   // A pot on the boil.
   heats: sign(L(8, 26, 38, 20, 28, 30, 18, 24, 6), L(8, 48, 38, 42, 28, 54, 18, 48, 6), L(8, 70, 38, 64, 28, 76, 18, 70, 6), m("red", 7, 48, 7, 48, 89, 48, 89, 48, 82, 74, 62, 90, 34, 90, 14, 74)),
+  measures: LEAF,
+  carries: HOOK, loosens: HOOK,
+  // Four rings of a long body from above, and the legs of each.
+  pairs: sign(...[17, 38, 59, 80].map((x) => L(7, x, 40, x - 7, 24, x - 1, 7) + L(7, x, 56, x - 7, 72, x - 1, 89)), ...[80, 59, 38, 17].map((x) => m("umber", x - 12, 48, x - 9, 35, x + 4, 33, x + 12, 48, x + 4, 63, x - 9, 61))),
+  // A great ball with straw in it.
+  ball: sign(o("umber", 48, 48, 42), z("ochre", 7, 24, 32, 40, 26, 54, 34), z("ochre", 7, 58, 58, 72, 54, 80, 44), z("ochre", 7, 26, 62, 40, 70, 56, 74)),
   // A grave.
   buries: sign(k("ochre", 41, 5, 55, 5, 55, 18, 70, 18, 70, 32, 55, 32, 55, 66, 41, 66, 41, 32, 26, 32, 26, 18, 41, 18), m("green", 5, 91, 5, 91, 18, 66, 48, 54, 78, 66, 91, 91, 91, 91)),
   // Six legs and a hold.
@@ -134,8 +150,9 @@ const RULES: Readonly<Record<string, string>> = {
   // The copper, and the fire under it.
   cooks: sign(...[22, 48, 74].map((x) => m("red", x, 58, x + 11, 76, x + 7, 91, x - 7, 91, x - 11, 76)), m("ochre", 14, 20, 14, 20, 82, 20, 82, 20, 80, 46, 64, 58, 32, 58, 16, 46), k("umber", 6, 8, 90, 8, 90, 24, 6, 24)),
   // Drops, and what they do to a plate.
-  sours: sign(PLATE_EATEN),
-  squirts: sign(PLATE_EATEN),
+  sours: sign(drop("green", 28, 26, 0.68), drop("green", 66, 26, 0.68), k("blue", 6, 54, 6, 54, 16, 54, 22, 68, 34, 68, 40, 54, 54, 54, 60, 68, 72, 68, 78, 54, 90, 54, 90, 90, 6, 90)),
+  // Struck on the back, and what comes out of its tail.
+  squirts: sign(at(6, 4, 0.94, 0, TAIL("umber")), star("red", 34, 72, 23), drop("green", 48, 28, 0.6), drop("green", 18, 24, 0.6)),
   // A drop, and what drinks it.
   drinks: sign(drop("green", 38, 56, 1.1), w("umber", 13, 90, 8, 46, 60)),
   // An eye, and then on.
@@ -177,6 +194,14 @@ const RULES: Readonly<Record<string, string>> = {
   // A hare.
   runs: sign(m("ochre", 6, 58, 6, 50, 14, 48, 24, 40, 46, 40, 62, 44, 72, 34, 70, 20, 60, 4, 60, 4, 74, 12, 80, 26, 92, 36, 91, 46, 78, 52, 72, 58, 86, 68, 94, 80, 94, 80, 82, 78, 66, 68, 46, 66, 30, 72, 20, 88, 20, 88, 6, 88, 6, 88, 16, 74, 18, 62), dot("ink", 80, 38, 3.6), l(24, 60, 32, 52, 42, 54)),
   copies: sign(...[26, 70].map((x) => m("blue", x - 20, 91, x - 20, 91, x - 16, 58, x, 46, x + 16, 58, x + 20, 91, x + 20, 91) + head(x, 25, 17))),
+  // A card, and the card that answers it.
+  follows: sign(k("bone", 6, 22, 40, 10, 58, 66, 24, 78), l(18, 32, 38, 25), l(23, 46, 43, 39), k("red", 42, 34, 78, 26, 90, 82, 54, 90), l(54, 46, 74, 42), l(57, 60, 77, 56)),
+  // A hand held out, and the shell that goes into it.
+  offers: sign(at(24, 0, 0.5, 0, WHOLE), m("bone", 8, 60, 8, 60, 30, 58, 44, 66, 62, 64, 70, 62, 84, 50, 92, 56, 86, 70, 64, 88, 32, 90, 8, 86, 8, 86) + l(40, 76, 56, 76, 68, 66), k("umber", 2, 56, 18, 56, 18, 90, 2, 90)),
+  // The boathook, in at the one place where her shell is open.
+  knows: sign(WHOLE, m("ink", 40, 34, 40, 34, 56, 24, 64, 38, 52, 54, 52, 54), w("umber", 10, 3, 93, 30, 62, 50, 40), star("red", 52, 38, 17), w("bone", 8, 38, 54, 53, 37)),
+  // The sand has still to run down.
+  inTurns: sign(m("bone", 24, 16, 24, 16, 72, 16, 72, 16, 68, 34, 53, 48, 68, 62, 72, 80, 72, 80, 24, 80, 24, 80, 28, 62, 43, 48, 28, 34), fold("ochre", 28, 24, 28, 24, 68, 24, 68, 24, 64, 34, 48, 47, 32, 34), z("ochre", 4, 48, 46, 48, 66), k("umber", 14, 5, 82, 5, 82, 18, 14, 18), k("umber", 14, 78, 82, 78, 82, 91, 14, 91)),
   // A break, and the stitches over it.
   mended: sign(m("blue", 10, 8, 10, 8, 86, 8, 86, 8, 86, 88, 86, 88, 10, 88, 10, 88), l(50, 10, 40, 34, 54, 56, 44, 86), L(7, 30, 26, 64, 26), L(7, 30, 48, 64, 48), L(7, 30, 70, 64, 70)),
 };
@@ -224,6 +249,8 @@ const STATES: Readonly<Record<string, string>> = {
   knees: sign(w("umber", 16, 40, 62, 68, 64, 72, 90), w("umber", 16, 40, 62, 36, 84, 10, 87), w("green", 26, 40, 34, 40, 64), w("bone", 11, 46, 42, 68, 38, 78, 26), head(40, 16, 13)),
   toCast: sign(at(19, 2, 0.8, 0, both(husk())), at(27, 72, 0.7, 0, nudge("umber"))),
   toNext: sign(at(-8, -3, 1.06, 0, egg(68)), at(27, 72, 0.7, 0, nudge("umber"))),
+  // So many shells one behind the other.
+  shellsLeft: sign(at(-16, 12, 0.8, 0, egg(40)), at(46, 12, 0.8, 0, egg(40)), egg(48, "bone")),
   // A shell, and the line no blow gets under.
   strikesFirst: sign(egg(48, "bone"), m("umber", 28, 62, 28, 62, 48, 60, 68, 62, 68, 62, 62, 76, 48, 87, 34, 76), L(9, 8, 62, 88, 62)),
   // Parted down the middle.

@@ -473,7 +473,7 @@ describe("The Geode's fight", () => {
 
 // 2026-12-22, the coordinator: "give it its own few seconds (at most three, a press skips it)"; "and his fall", of the others.
 describe("A boss's fall", () => {
-  it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
+  it.each([["stowe", "hallminer"], ["maren", "watch"], ["tor", "wolf"], ["badger", "wolf"]] as const)("is %s's own, takes three seconds at most, and a press goes past it", (key, other) => {
     const f = foeFight([{ key, hp: 2 }, { key: other }], [null, null, null, null, "pick"], { lit: true, len: 5 }), boss = foeFigure(f.foes[0]!);
     let down = false;
     // His fight's music ends with the blow that fells him, once, and not before.

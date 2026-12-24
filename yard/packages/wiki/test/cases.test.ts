@@ -194,6 +194,15 @@ describe("case facts", () => {
   });
 });
 
+describe("a boss's page in a game with a map", () => {
+  it("says that a run meets one of several, where its act has several, and nothing of it where the act has one", () => {
+    const [first, second] = delve.content.acts, reached = (g: Game, id: CaseId): readonly string[] => caseFacts(g).find((c) => c.def.id === id)!.reachedBy;
+    const [, ...later] = delve.content.acts, two: Game = { ...delve, content: { ...delve.content, acts: [{ ...first!, others: { ...first!.others, bosses: [second!.boss] } }, ...later] } };
+    expect(reached(delve, first!.boss.fallback).join(" ")).not.toContain("a run meets one of them");
+    expect(reached(two, first!.boss.fallback).join(" ")).toContain("every path ends there. The act has 2, and a run meets one of them: one you have not met yet, or the one you met longest ago.");
+  });
+});
+
 describe("the late case's page (rule 107; Her Mark 4b, R2)", () => {
   it("says it is reached as Act 2's late case on day 11, and by no lead", () => {
     const late = noir.content.acts.find((a) => a.act === 2)?.lateCase;
