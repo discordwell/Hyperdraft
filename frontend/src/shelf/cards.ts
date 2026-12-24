@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'The last page says why you lost', at: '2026-12-24T02:41:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'Point at any sign: it says what it means', at: '2026-12-24T00:34:18Z' } },
+    news: { said: 'An exiled card says who holds it', at: '2026-12-24T02:58:12Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'A snail marks who cannot attack yet', at: '2026-12-24T02:42:19Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
