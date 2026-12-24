@@ -32,6 +32,10 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return `${foe} bites at ${at}${for_}.`;
     case "snaps":
       return s.n === 0 ? `${foe} snaps back at ${at}. Your Guard takes it.` : `${foe} snaps back at ${at}, and ${n} gets past your Guard.`;
+    case "chips":
+      return "card" in on ? `${at} knocks a piece of gold off ${foe}: ${n} now.` : `A piece of gold comes off ${foe}: ${n} now.`;
+    case "hangs":
+      return `${foe} hangs more gold on: ${n} now.`;
     case "pick":
       return `${foe}'s pick activates on ${at}${for_}.`;
     case "stops":

@@ -10,8 +10,9 @@ import { RISE } from "../../../content/statuses.ts";
 import { comesForward, drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
-import { caseData, dataFn, workRules } from "../data.ts";
+import { caseData, courseOf, dataFn, workRules } from "../data.ts";
 import { oreWonBy } from "../ops/dig.ts";
+import { atPoint } from "../keepsakes.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
@@ -31,6 +32,7 @@ import { hornblower } from "./hornblower.ts";
 import { hound } from "./hound.ts";
 import { household } from "./household.ts";
 import { hungry } from "./hungry.ts";
+import { kinggold } from "./kinggold.ts";
 import { maren } from "./maren.ts";
 import { noonman } from "./noonman.ts";
 import { pebble } from "./pebble.ts";
@@ -65,6 +67,7 @@ export const FOES: { readonly [key: string]: Foe } = {
   hound,
   household,
   hungry,
+  kinggold,
   maren,
   noonman,
   pebble,
@@ -176,6 +179,17 @@ export function saysSnap(es: EncSim, foe: FoeRef, card: number, amount: number):
 /** Whether the fight's own list set a foe. Core's origins: `s` a slot of it, `w` one of a wave's. */
 const fromList = (e: EnemyState): boolean => /^[sw]\d/.test(e.origin);
 
+/** What a hit of hers of `n` comes to on a foe, as core deals it: her keepsakes, her Rise and its statuses in it, its Guard still to meet. */
+export function meets(es: EncSim, c: CourseState | null, e: EnemyState, n: number): number {
+  return computeHit(atPoint("hit", { es, c, n }), es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+}
+
+/** How much of `n` health that is no hit of hers a foe loses by its own rule (foe.ts `loses`): its Cracks, all at once, or one who falls on it. */
+function losesOf(es: EncSim, foe: FoeRef, n: number): number {
+  const a = n <= 0 ? null : asked(es, courseOf(es), foe);
+  return a?.foe.loses === undefined ? n : a.foe.loses(a.x, n);
+}
+
 /** What a hook is given; `was` is the foe as it stood, for one that has just fallen and is off the board. */
 function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: EnemyState | null = null): FoeCtx {
   const line = es.enc.enemies;
@@ -249,9 +263,11 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     topple: (onto) => {
       if (e === null || enemyByUid(es, onto as EnemyUid) === null) return;
       sign("topples", { foe: onto }, e.maxHp);
-      dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, e.maxHp, false);
+      const n = losesOf(es, onto, e.maxHp);
+      if (n > 0) dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, n, false);
     },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
+    meets: (amount) => (e === null ? amount : meets(es, c, e, amount)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
     show: (name) => {
@@ -352,6 +368,7 @@ export const FOE_RULES: FoeRules = {
     const flags = a?.foe.past?.(a.x) === true ? as.flags : withBehind(es, as.flags);
     return flags === as.flags ? own : { ...(own ?? { amount: as.amount, times: as.times }), flags };
   },
+  bleeds: (es, _s, foe, n) => losesOf(es, foe, n),
   acts: (es, s, foe) => {
     const a = asked(es, stateOf(s), foe);
     return a !== null && a.x.move !== null && a.foe.acts?.(a.x) === true;
@@ -454,8 +471,9 @@ export function hearsCracks(es: EncSim, port: WorkPort): { readonly port: WorkPo
         if (status === "cracks" && unit !== "wren") cracked.push({ foe: unit, card, n });
       },
       lose: (foe, n, card) => {
-        cracked.push({ foe, card, n: Math.min(n, enemyByUid(es, foe as EnemyUid)?.hp ?? 0), now: true });
+        const hp = (): number => enemyByUid(es, foe as EnemyUid)?.hp ?? 0, was = hp();
         port.lose(foe, n, card);
+        cracked.push({ foe, card, n: was - hp(), now: true });
       },
     },
   };

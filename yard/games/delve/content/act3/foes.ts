@@ -46,7 +46,7 @@ import { slotOn } from "../turn-one.ts";
 // ---- the parts of a move -------------------------------------------------------------------------------------------
 
 /** The Old Country's foes, by key: `delve_<key>` is each one's content id. */
-export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe";
+export type Act3Key = "household" | "tender" | "tender2" | "hungry" | "hound" | "hornblower" | "thief" | "bearer" | "hallminer" | "toll" | "delver2" | "stowe" | "kinggold";
 /** A foe an act-three fight holds: one of the act's, or the Mason's hod-carrier, whom act two states (content/act2/foes.ts). */
 export type InActThree = Act3Key | "hod";
 
@@ -130,6 +130,12 @@ export const KING = {
   deeper: [8, 15],
   held: 10,
 } as const;
+
+/**
+ * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after each of his
+ * moves, and what his menders hang on him at each notch of his health bar, which is cut in `parts`. Regular and Hard.
+ */
+export const GOLD: { readonly [k in "hp" | "starts" | "each" | "patch"]: readonly [number, number] } & { readonly parts: number } = { hp: [700, 2000], starts: [16, 20], each: [4, 6], patch: [10, 10], parts: 4 };
 
 const CALL_THE_ROWS = "Call the Rows";
 /** His one move of two unlike hits: the first of them reaches past her walls. */
@@ -234,11 +240,21 @@ const FOES = {
     // In his order until 2026-12-22: a fight saved then may be on it.
     asides: [STANDS_IN_THE_DARK],
   },
+  // The King in gold (2026-12-24). Every blow of his is as hard as the number on his breastplate, whatever is written here:
+  // no blow on turn one, and the shield she carries takes the first one.
+  kinggold: {
+    name: "The King", hp: GOLD.hp, role: "boss",
+    opener: [move("Put On the Gold", null), move("First Blow", "fist", unless("warmth", hit(GOLD.starts)))],
+    moves: [move("Two Blows", "fist", hit(GOLD.starts, 2)), move(GREAT_BLOW, "reach", reach(GOLD.starts)), move("Blow", "fist", hit(GOLD.starts))],
+  },
 } as const satisfies Record<Act3Key, Foe>;
 export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 
 /** An Act 3 foe's content id: `delve_<key>`, as foes.ts names every foe. */
 export const act3FoeId = (key: InActThree): EnemyId => enemyId(`delve_${key}`);
+
+/** The King, by the ways he fights at the end: whom his Hall Miners stand in front of and fall on. */
+export const KINGS: readonly EnemyId[] = [act3FoeId("stowe"), act3FoeId("kinggold")];
 
 /** The foes of one wave, front first, each on the move it opens on. */
 export function act3Slots(keys: readonly InActThree[], turnOne: TurnOne = {}): readonly EnemySlot[] {
@@ -326,4 +342,5 @@ export const ACT3_CAST: readonly { readonly id: string; readonly name: string; r
   { id: "delve_hallminer", name: "Hall Miner", looks: "A miner of the King's own hall, in his colours, a pick held across the chest.", isNew: true },
   { id: "delve_delver2", name: "Great Digger", looks: "The Great Digger of the meadow, bigger, with the King's cloth on a pole at his back.", isNew: true },
   { id: "delve_stowe", name: "The King", looks: "The King under the stone sky: tall, crowned, slow, and much bigger than his folk.", isNew: false },
+  { id: "delve_kinggold", name: "The King", looks: "The King in gold from head to foot, plate over plate, with a small old man inside it.", isNew: true },
 ];

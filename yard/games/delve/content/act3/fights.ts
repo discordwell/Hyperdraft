@@ -134,6 +134,8 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
   // The boss: his rank of Hall Miners in front of him.
   { n: 20, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: [...Array.from({ length: KING.rankAtStart }, () => "hallminer" as const), "stowe"] },
+  // The King in gold, alone (2026-12-24).
+  { n: 309, slot: "boss", kind: "boss", name: "The King", scene: "a3.boss", foes: ["kinggold"] },
 ];
 
 /** A fight's content id, as fights.ts `fightId` makes one: `delve_fight_<n>`. */
