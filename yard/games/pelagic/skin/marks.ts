@@ -6,9 +6,6 @@ const line = (d: string, weight = 2.8, ink = 'currentColor') =>
   `<path fill="none" stroke="${ink}" stroke-width="${weight}" ` +
   `stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`
 
-/** The arrow of a strike that goes on through a guard, right through the shield it passes: here, by a strike's number, and large where a guard may stand before it (client/board/skin-paint.ts `sign`). */
-export const THROUGH = 'M0 10.1H14.6V5.4L24 12L14.6 18.6V13.9H0Z'
-
 function bead(x: number, y: number, r: number) {
   return `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0Z`
 }
@@ -111,7 +108,7 @@ export const marks = {
   grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),
   // An arrow right through a guard. A bar with an arrow over it was read as "6 to the right" (a stranger, 2026-12-23), and a
   // shield cut in two by it as "three lines and an arrow" (another, 2026-12-24): the shield is whole, and paler than what goes through it.
-  through: faint('M10 .6L18 4.2Q18.4 17.6 10 23.4Q1.6 17.6 2 4.2Z') + fill(THROUGH),
+  through: faint('M10 .6L18 4.2Q18.4 17.6 10 23.4Q1.6 17.6 2 4.2Z') + fill('M0 10.1H14.6V5.4L24 12L14.6 18.6V13.9H0Z'),
   tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
   // Up to the top of the water, and the bubbles it lets go on the way.
   air: line('M2 4.6Q7 1 12 4.6T22 4.6', 2.6) + line('M12 22V11M7 15L12 10L17 15', 3) + fill(bead(19.4, 12.6, 2.1) + bead(4.6, 18, 1.7) + bead(18.6, 20, 1.3)),

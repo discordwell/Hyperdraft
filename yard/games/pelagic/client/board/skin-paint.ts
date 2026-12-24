@@ -5,7 +5,6 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C, hers } from "../../skin/palette.ts";
-import { THROUGH } from "../../skin/marks.ts";
 import { FACE } from "../../skin/type.ts";
 import { LIFE_BAR } from "../frame.ts";
 import type { Pt, Way } from "./measure.ts";
@@ -804,11 +803,9 @@ export function sign(g: G, kind: "attack" | "wait" | "bed" | "guard" | "through"
     // Regression (two strangers, 2026-12-24): by the number alone the sign was understood in the ninth fight, when a guard was about to die for 2 less.
     // It goes the way the strike does, to her.
     if (kind === "through") {
-      g.scale(-1 / 8.4, 1 / 8.4);
-      g.translate(-10, -12);
+      const arrow = new Path2D("M1.55 -.17H-.72V-.52L-1.66 0L-.72 .52V.17H1.55Z");
       g.shadowBlur = 0;
-      const arrow = new Path2D(THROUGH);
-      g.lineWidth = 3.6;
+      g.lineWidth = 0.34;
       g.strokeStyle = C.ink;
       g.stroke(arrow);
       g.fillStyle = LOSS;
