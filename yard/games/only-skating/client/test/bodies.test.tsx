@@ -159,7 +159,7 @@ describe("the bodies out of files", () => {
         };
         for (let t = 0; t < 4; t += 0.8) (cast.animate(1 + t, 0, 0, null, { struck: null, walked: null }), look());
         // And in every stance by which he tells what he will do.
-        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!].waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
+        for (const ready of new Set(Object.keys({ ...body.strikes, ...as.strikes }).filter((how) => BLOWS[strikes[how]!]!.waits !== undefined))) (cast.animate(4, 0, 0, null, { struck: null, walked: null, ready }), cast.animate(5, 0, 0, null, { struck: null, walked: null, ready }), look());
         const stood = top;
         (cast.animate(6, 0, 0, null, { struck: null, walked: null, swing: { at: 1, left: 1, by: "blow", with: "guard", held: 1 } }), look());
         if (strikes["guard"] === "bow") expect(top, `${foe} bows`).toBe(stood);
@@ -462,7 +462,7 @@ describe("the bodies out of files", () => {
 
   it("has the Picture Framer tell his three moves by how he has his frame, over the floor and in his hand, with a trick of hers in it wherever it goes, until he falls", async () => {
     const load = vi.spyOn(TextureLoader.prototype, "load").mockImplementation((_, then) => {
-      const map = new Texture({ width: 640, height: 320 });
+      const map = new Texture({ width: 640, height: 320 } as HTMLImageElement);
       then?.(map);
       return map as ReturnType<TextureLoader["load"]>;
     });
@@ -471,7 +471,7 @@ describe("the bodies out of files", () => {
       for (const runs of [1, 0]) {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        const goesOn = (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told });
+        const goesOn = (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told });
         const frame = (): readonly Vector3[] => {
           settle(cast.root);
           return meshesOf(cast.root).filter((m) => m.name !== "picture" && m.name !== "pane").flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => i).filter((i) => holderOf(m, i).startsWith("second")).map((i) => cornerOf(m, i, new Vector3())));
@@ -528,7 +528,7 @@ describe("the bodies out of files", () => {
       const stood = () => {
         const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
         let time = 1;
-        return { cast, goesOn: (told: Partial<Told>): void => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
+        return { cast, goesOn: (told: Partial<Told>): unknown => cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }) };
       };
       const cornersOf = (cast: Cast, of: (holder: string) => boolean): readonly Vector3[] => {
         settle(cast.root);

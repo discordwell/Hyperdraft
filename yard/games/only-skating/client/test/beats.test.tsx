@@ -608,7 +608,7 @@ describe("a ride and their turn", () => {
       return scene.figures.slice(1).map((f) => f.shows);
     };
     const { state, laid } = take(riding, "endTurn:ride");
-    const taken = lineIn(game, state).cards.find((c) => c.framed !== undefined)!, his = fightIn(riding).enemies.findIndex((e) => (e.uid as number) === taken.framed), up = art.picture(look.cardArt(state.run.deck[taken.uid]!.card as string)!)!;
+    const taken = lineIn(game, state).cards.find((c) => c.framed !== undefined)!, his = fightIn(riding).enemies.findIndex((e) => (e.uid as number) === taken.framed), up = art.picture(look.cardArt(state.run.deck[taken.uid as never]!.card as string)!)!;
     let local = slice.init();
     const seen = laid.map((d) => {
       local = slice.onCue!({ ...d, replay: 1 } as never, local);

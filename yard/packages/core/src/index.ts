@@ -49,7 +49,6 @@ export * from "./engine/enemy-turn.ts";
 export * from "./engine/damage.ts";
 export * from "./engine/statuses.ts";
 export * from "./engine/intents.ts";
-export { blowsOf } from "./engine/blows.ts";
 export { swingAt } from "./ops/turnAround.ts";
 export { turned } from "./ops/playsYours.ts";
 export { nextToTag, tieTag } from "./ops/tag.ts";
