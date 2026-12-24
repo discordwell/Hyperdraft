@@ -415,6 +415,12 @@ What the crab's plate said when the Sponge was gone, what the Rattails had "Grow
 
 **They're Not Waving, the same day.** Fourteen decks of whole runs that met it lost 20 health to it, twice what the act's other plain hunts take, and the runs it ended went on to turn 8 and beyond. The crab strikes about a quarter softer from turn 4 on. The Wavers, its health and its first two hunting turns are as they were.
 
+**Mended a fifth time on 2026-12-23: the hard ones made even, after forty whole runs on Hard.** With three cards a turn Four Ribbons cost those runs 8 health and One Breath 31, and One Breath ended 3 of the 12 that met it. Only strikes changed, and how many arms hang at the start.
+
+- **Four Ribbons.** Three arms are down as the hunt begins. A deck that inks on every turn kept two of them up for the whole hunt; now it keeps the last one up, and one turn without ink brings that down for good. The first two strike 9 and 8.
+- **One Breath.** The strike added to its third and its fifth turn is gone.
+- **The One That Hasn't Eaten.** It strikes three times a turn and not four.
+
 ### They Can Smell It (`a3-rattails`, plain)
 
 **Rattails**, health 88, family slime. **Its strikes are 1 stronger for each food in the fall.**
@@ -522,7 +528,7 @@ The giant phantom jelly has no stinging threads, only four arms like ribbons, ea
 - **Kin.** None.
 - **Turns.** grow(1) / heavy(7) / heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7) / heavy(7), heavy(7), heavy(7), heavy(7)
 - **Frenzy.** From turn 7: heavy(7), heavy(7), heavy(7), heavy(7), all Through as in every frenzy; grows 1.
-- **Since.** The four arms differ, see above; the lines below are of four alike. And on a turn she inks no arm comes down, so the ink has something to say here.
+- **Since.** The four arms differ, see above; the lines below are of four alike. Three of them are down as the hunt begins. And on a turn she inks no arm comes down, so the ink has something to say here.
 - **What it asks.** She counts bodies, not size: each arm wants one guard, and any guard will do. Turn 4 shows three arms of 8. Bosun 4/5, Herring Ball 4/7, Wreckfish 4/4 and two Coelacanths 7/6 strike for 26, a ghost stops one arm as well as a Coelacanth would, and 16 gets through; and turn 5 brings four arms, 32. So from turn 3 on she casts the cheapest bodies she has and gives them up, and the great ones strike.
 - **Who shines.** Lifts Shoal, Bones and the ghosts of Drift ink: four 1/1 stop four arms. A floor of two or three great bodies is the wrong floor for once: two arms stopped, two land.
 - **What is seen.** Under a dark bell as wide as the water hang four ribbons, rolled up. Each turn one more comes down and stays down, and each one down is one strike, all with the same number.

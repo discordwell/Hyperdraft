@@ -594,7 +594,7 @@ describe("where everyone stands", () => {
   it("shows a tired kin lower than it stands, and one that will strike all the same tense", () => {
     // Regression (Pelagic's screen, 2026-12-22): a dark squid read as out of the fight, and struck.
     let strikes = 0;
-    for (const s of withKin.filter((_, i) => i % 6 === 0)) {
+    for (const s of withKin.filter((_, i) => i % 3 === 0)) {
       const inner = structuredClone(s.inner) as unknown as { screen: { enc: { mech: { fall: { foes: Record<string, object> } }; enemies: { uid: number; enemy: string }[] } } };
       for (const e of inner.screen.enc.enemies) if (e.enemy.startsWith("kin")) inner.screen.enc.mech.fall.foes[e.uid] = { growth: 0, blocked: false, stung: 0, dazzled: 0, ...inner.screen.enc.mech.fall.foes[e.uid], tapped: true };
       const q = { ...s, inner: inner as unknown as PgState["inner"] };
@@ -756,6 +756,7 @@ describe("where everyone stands", () => {
   it("counts the turns under the hunter's life: a bead for each up to its frenzy, and what its strikes have grown by beside them", () => {
     // Two strangers, 2026-12-23, read the three stages with their turns that stood here as its strengths.
     const w = new Water({ hunt: "a1-shark" });
+    (w.state.run as { hp: number }).hp = 400;
     for (const turn of [2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       expect(w.es.enc.turn).toBe(turn);
       const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false });
