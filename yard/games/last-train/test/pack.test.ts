@@ -182,10 +182,10 @@ describe("the probe pack", () => {
       return screen.view === "encounter" ? screen.enemies[0]!.intent?.text : undefined;
     };
     const rattled = (x: GameState): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.statuses[RATTLED] : -1);
-    // The Rail Gang's 9 is 6.
-    expect([over(opened("a2_gang", "regular")), over(s)]).toEqual([expect.stringMatching(/ 9 damage$/), expect.stringMatching(/ 6 damage$/)]);
+    // The Rail Gang's 10 is 7.
+    expect([over(opened("a2_gang", "regular")), over(s)]).toEqual([expect.stringMatching(/ 10 damage$/), expect.stringMatching(/ 7 damage$/)]);
     const next = turnOn(s);
-    expect(s.run.hp - next.run.hp).toBe(6);
+    expect(s.run.hp - next.run.hp).toBe(7);
     expect([rattled(s), rattled(next), rattled(turnOn(next))]).toEqual([2, 1, 0]);
   });
 
