@@ -24,7 +24,7 @@ import gothic from "./fonts/league-gothic-400.woff2";
 import { SHEET } from "./sheet.ts";
 import { CardSigns } from "./signs.tsx";
 import { DISPLAY, PALETTE, RULE } from "./skin/inks.ts";
-import { SIGN_RED } from "./skin/palette.ts";
+import { THEIRS } from "./skin/palette.ts";
 
 export { PALETTE };
 
@@ -107,6 +107,8 @@ export const vigil: Skin = {
   sheet: SHEET,
   // The kinds of trick a card lays on the line, by their signs, and the points it adds.
   card: { pinned: (pinned, h) => <CardSigns pinned={pinned} h={h} /> },
+  // The owner's sheet, 2026-12-24: "It never lies on what it explains. No line about right-click."
+  tips: { sayHold: false, cardWord: "beside" },
   tokens: {
     ink: PALETTE.ink,
     // The words on the page are bone on its dark; a light thing's words are its dark.
@@ -130,7 +132,7 @@ export const vigil: Skin = {
       frame: PALETTE.line,
       trough: PALETTE.trough,
       back: PALETTE.ink,
-      health: { hero: PALETTE.verdigrisDeep, enemy: SIGN_RED, boss: SIGN_RED },
+      health: { hero: PALETTE.verdigrisDeep, enemy: THEIRS, boss: THEIRS },
     },
     // A card is slate in a worn frame; its rarity is a shape set in the frame and its ink (pearl, verdigris, brass).
     card: {

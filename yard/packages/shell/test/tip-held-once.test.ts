@@ -4,6 +4,7 @@
 
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Skin } from "../src/game.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
 
 const el = (): HTMLElement =>
@@ -21,7 +22,7 @@ const refuses: KeyValueStore = {
 
 let leave = (): void => {};
 /** The page loaded in a browser that keeps `storage`: what a hover's tooltip says there, and a right click or a finger on it. */
-async function load(storage: KeyValueStore) {
+async function load(storage: KeyValueStore, tipsOf?: Skin["tips"]) {
   leave();
   vi.resetModules();
   const { TipLayer, rememberHeld, tips } = await import("../src/ui/Tip.tsx");
@@ -29,7 +30,8 @@ async function load(storage: KeyValueStore) {
   const { render, tagsWith, testStore } = await import("./helpers.ts");
   const { tiny } = await import("./fixture/game.tsx");
   setInputKind("mouse");
-  const { store } = testStore({ storage, game: { ...tiny, words: { ...tiny.words, terms: { game: "tiny", terms: [{ id: "block", name: "Block", kind: "term", short: "Hits take it before health.", page: [], rules: [], makes: [], reads: [] }] } } } });
+  const skin = { ...tiny.skin.skins[0], ...(tipsOf === undefined ? {} : { tips: tipsOf }) };
+  const { store } = testStore({ storage, game: { ...tiny, skin: { skins: [skin], pick: () => skin }, words: { ...tiny.words, terms: { game: "tiny", terms: [{ id: "block", name: "Block", kind: "term", short: "Hits take it before health.", page: [], rules: [], makes: [], reads: [] }] } } } });
   leave = rememberHeld(store);
   const words = { title: "Guard", line: "Gain 5 Block." };
   return {
@@ -60,6 +62,10 @@ describe("the line that says a right click keeps a tooltip open", () => {
     expect(first.says()).toBe(false);
     expect((await load(kept)).says()).toBe(false);
     expect((await load(browser())).says(), "another browser").toBe(true);
+  });
+
+  it("never stands in a game that says so", async () => {
+    expect((await load(browser(), { sayHold: false })).says()).toBe(false);
   });
 
   it("is not learnt by a finger's hold", async () => {

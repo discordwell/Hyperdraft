@@ -26,10 +26,13 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
     const l = (phone ? phoneLayoutOf : layoutOf)(box, FOES.slice(0, n), "holy-ground");
     for (const f of l.foes) expect(f.plate.x + f.plate.w, `foe ${f.uid}`).toBeLessThanOrEqual(W - margin);
     const rules = phone ? { ...phoneRow(phoneCard(box), 150), middle: W / 2 - l.hand.x } : handRules(l);
-    const { spots } = rowOf(5, l.hand.w, rules), first = spots[0]!, last = spots.at(-1)!;
-    expect(Math.abs(l.hand.x + (first.x + last.x + last.w) / 2 - W / 2)).toBeLessThanOrEqual(1);
-    expect(first.x).toBeGreaterThanOrEqual(0);
-    expect(last.x + last.w).toBeLessThanOrEqual(l.hand.w);
+    // The owner's sheet, 2026-12-24: two cards left stood at the left of an empty row laid for five.
+    for (const cards of [1, 2, 3, 4, 5]) {
+      const { spots } = rowOf(cards, l.hand.w, rules), first = spots[0]!, last = spots.at(-1)!;
+      expect(Math.abs(l.hand.x + (first.x + last.x + last.w) / 2 - W / 2), `${cards} cards`).toBeLessThanOrEqual(1);
+      expect(first.x).toBeGreaterThanOrEqual(0);
+      expect(last.x + last.w).toBeLessThanOrEqual(l.hand.w);
+    }
   });
 
   // Three men before the Pay Wagon with a Bailiff behind it had their numbers 51 to 78 px beside them (2026-12-23).
@@ -44,7 +47,7 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
   });
 
   // The first of three Bailiffs stood so near the end of the stone that is hers that his marks were two thirds of the others' (2026-12-23).
-  it.skipIf(phone)("has room beside each of three Bailiffs' health for his two marks", () => {
+  it.skipIf(phone)("has room beside each of three Bailiffs' number, over his bar, for his two marks", () => {
     const marks = besideHealth({ statuses: [0, 1], block: 0 });
     for (const f of layoutOf(box, ["bailiff_grind", "bailiff_hands", "bailiff_flip"].map((enemy, i) => ({ uid: i + 1, enemy })), "holy-ground").foes) {
       const r = healthRect(f.plate, f.feet.x, marks);
