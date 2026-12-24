@@ -116,9 +116,13 @@ class Clankers(TableGame):
                 told["cost_by"] = [[card.name, side_of[1 - i if "their_prices" in card.on else i], n] for card, n in by]
             return told | {"cost": n}
 
+        def number(c: C.Card, i: int) -> dict[str, int]:
+            """How large what a program does is now, where that grows with those run before it this turn."""
+            return {"number_now": c.on["number"](s.seats[i].programs + 1)} if "number" in c.on else {}
+
         def in_hand(x: str, i: int) -> str:
             c = s.names[x]
-            cards[x] = printed(c, i) | costs(c, i) | ({"power": c.power, "body": c.body} if c.kind in (C.CHASSIS, *C.PARTS) else {})
+            cards[x] = printed(c, i) | costs(c, i) | ({"power": c.power, "body": c.body} if c.kind in (C.CHASSIS, *C.PARTS) else {}) | number(c, i)
             return x
 
         def acts(c: C.Card, r: Optional[C.Robot], p: Optional[C.Piece], i: int) -> list[dict[str, Any]]:
@@ -167,7 +171,7 @@ class Clankers(TableGame):
             for p in x.spent:
                 cards[p] = printed(c := s.names[p], i)
                 if again:  # somebody can run it once more: what that costs, and how large what it does is by now
-                    cards[p] |= {"cost_again": again.price(s, i, p)} | ({"number_now": c.on["number"](x.programs + 1)} if "number" in c.on else {})
+                    cards[p] |= {"cost_again": again.price(s, i, p)} | number(c, i)
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
             coming = s.turn + 1 if s.active != i else s.turn + 2
             return {

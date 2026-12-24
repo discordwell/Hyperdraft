@@ -30,10 +30,21 @@ it('the words of a part stand behind the sign it carries on a robot, and under t
   expect(html).not.toContain('[');
 });
 
+// Affection-Bot and Hum-Swarm Alpha wore one sign side by side (a critic, 2026-12-24).
+it('what does it only at some time says when on the corner of its sign, and a program has a sign too', () => {
+  const card = (name: string, kind: string, more = {}) => ({ name, kind, art: '/x/x.png', text: 'Words.', ...more }) as unknown as Card;
+  const mark = (c: Card) => aboutOf(clankers, c, 'it', { cards: { it: c }, you: { programs_run: [] }, foe: { programs_run: [] } } as unknown as Clankers).text!;
+  expect(['Affection-Bot', 'Hum-Swarm Alpha'].map((n) => mark(card(n, 'chassis')))).toEqual(['[part:others +1] Words.', '[others +1] Words.']);
+  expect(mark(card('Reroute Power', 'program'))).toBe('[surge +2] Words.');
+  expect(mark(card('Heuristic Loop', 'program', { number_now: 3 }))).toBe('[card 3] Words.'); // by now
+  const html = renderToStaticMarkup(createElement('p', null, clankers.signs!('[part:others +1] Words, and [at part] when.')));
+  expect([html.match(/data-does="others"/g)?.length, html.match(/data-when="part"/g)?.length, html.includes('[')]).toEqual([1, 2, false]);
+});
+
 // Of the ten robots across the yard every "yours" was theirs: "each other robot of yours" on Hum-Swarm Alpha (the critic, 2026-12-23).
 it('a card of theirs speaks to who reads it, behind the same sign', () => {
   const card = { name: 'Riot Mortar', kind: 'weapon', art: '/x/riot_mortar.png', text: 'Their workshop loses 2.', across: 'Your workshop loses 2.' } as unknown as Card;
-  expect(aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers).text).toBe('[shop -2] Your workshop loses 2.');
+  expect(aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers).text).toBe('[end:shop -2] Your workshop loses 2.');
 });
 
 // Four photographs to choose from with neither a price nor what they do, and four presses for one program (the critic, 2026-12-24).

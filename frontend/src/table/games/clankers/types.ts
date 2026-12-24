@@ -60,8 +60,9 @@ export interface Card {
   sent?: boolean;
   hits_smaller_by?: number;
   hits_the_chassis_first?: boolean;
-  /** Of a program that has been run, while somebody can run it once more: what that costs, and how large what it does is by now, where that grows. */
+  /** Of a program that has been run, while somebody can run it once more: what that costs. */
   cost_again?: number;
+  /** Of a program: how large what it does is by now, where that grows with those run before it. */
   number_now?: number;
   /** Of a program that changes a whole side, and is no trifle: the whole hall stirs (`whole.ts`). */
   for_all?: boolean;
