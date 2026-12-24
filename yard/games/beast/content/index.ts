@@ -237,7 +237,7 @@ const words: Partial<Words> = {
   // LN161 (ask T7-junk-words): the hard setting's junk says it stays; that Hard puts it in, the new-run page says (client/hard.ts).
   hardJunk: "It stays for good.",
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
-  // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
+  // Starstruck stacks, read by Meet and Greet and counted by One More Thing, so its count is said as the chassis
   // says a count.
   statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): what a thing loses to a scare, where its row's label is "Fright left to break".

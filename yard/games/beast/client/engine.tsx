@@ -131,7 +131,7 @@ function cageIn(state: GameState): CageState | null {
 
 /**
  * The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere, and on the
- * Stores' trophy, which follows no fight. Regression (photographs of a whole run, 2026-12-22): the Stores' page said
+ * Lockers' trophy, which follows no fight. Regression (photographs of a whole run, 2026-12-22): the Lockers' page said
  * "BONUS -5 = +-5", the prize money given back at the fight before them.
  */
 function wonLastOf(state: GameState, o: Observation): string | null {

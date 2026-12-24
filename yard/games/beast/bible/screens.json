@@ -16,7 +16,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Map",
       "mark": "changed",
-      "why": "The plan of the floor, off the wall of its guard post (synthesis 6.1; LN21, LN22, LN23): the Site's own drawing seen from above, marked in grease pencil by the guards who were on duty, with his route chalked on it. Every affordance of the reference's map is kept: the whole floor shown and scrolled; every room's kind before choosing, by a mark and a key of plain words (Fight, Hard fight, Unknown, Stores, Rest, Shop, Boss); the boss's page pinned by the stair at the top; drawing on it, in his chalk; opened from any screen. Changed: every path runs through the middle room (row 6) and the last guard post (row 10), where the act's story plays; a row of Rest rooms lies under the stair; a Hard fight left behind gets a chalk arrow up the sheet, and its thing is at the gate in the last fight (6.2). The player picks one room at a time, and only entering a room commits the path."
+      "why": "The plan of the floor, off the wall of its guard post (synthesis 6.1; LN21, LN22, LN23): the Site's own drawing seen from above, marked in grease pencil by the guards who were on duty, with his route chalked on it. Every affordance of the reference's map is kept: the whole floor shown and scrolled; every room's kind before choosing, by a mark and a key of plain words (Fight, Hard fight, Unknown, Lockers, Rest, Shop, Boss); the boss's page pinned by the stair at the top; drawing on it, in his chalk; opened from any screen. Changed: every path runs through the middle room (row 6) and the last guard post (row 10), where the act's story plays; a row of Rest rooms lies under the stair; a Hard fight left behind gets a chalk arrow up the sheet, and its thing is at the gate in the last fight (6.2). The player picks one room at a time, and only entering a room commits the path."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -64,7 +64,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Treasure",
       "mark": "changed",
-      "why": "A Stores room on the plan: a cupboard, a shed or a locker nobody got into. One trophy, taken or left. No chest and no scene of its own."
+      "why": "A Lockers room on the plan: a cupboard, a shed or a locker nobody got into. One trophy, taken or left. No chest and no scene of its own."
     },
     {
       "table": "yard/harness/reference/parity.json",
