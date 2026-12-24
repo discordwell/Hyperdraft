@@ -103,6 +103,24 @@ describe("a press made while the page turns", () => {
   });
 });
 
+// Regression (2026-12-24, walked): a press on the map's sign as a won fight turned into its three cards was lost for a third of a second.
+it("as a page turns by itself, a press on a sign that opens something over any page is kept, and no other", () => {
+  const map = () => new Thing({ "data-control": "map", "data-opens-over": "" });
+  const pressed = (goes: Thing, comes: Thing, more = {}) => {
+    const page = turning(goes, comes, { turnedBy: null, ...more });
+    page.down();
+    page.up();
+    page.comes();
+    return page.clicks;
+  };
+  expect(pressed(ground(), map()), "over the picture of the page that goes").toEqual(["kept"]);
+  expect(pressed(map(), map())).toEqual(["kept"]);
+  expect(pressed(ground(), map(), { interceptsInput: () => true }), "what plays there waits under the map").toEqual(["kept"]);
+  expect(pressed(control("end-turn"), map()), "it was another control's").toEqual([]);
+  expect(pressed(ground(), action("takeCard:1"))).toEqual([]);
+  expect(pressed(ground(), control("skip"))).toEqual([]);
+});
+
 it("a page turns by the last press where that was just now", () => {
   const press = { x: 1, y: 1, at: 1000 };
   expect([byHand(press, 1010), byHand(press, 1500), byHand(press, 1700), byHand(null, 10)]).toEqual([press, press, null, null]);

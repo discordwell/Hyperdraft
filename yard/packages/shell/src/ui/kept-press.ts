@@ -3,7 +3,8 @@
 // (a game's lead, 2026-12-23). It is kept, and is a press of the page that comes, once that page stands on the glass.
 //
 // Only a press that is sure to be meant for it:
-// - He turned the page himself, just now (`byHand`). One that turned as a replay came to its end took him by surprise.
+// - He turned the page himself, just now (`byHand`). One that turned as a replay came to its end took him by surprise: of a
+//   press made then only one on a sign that stands in one place on every page and opens something over it is kept.
 // - It is not the second of two quick ones: made where he turned the page, it was meant for what stood there (again.ts).
 // - It came down on no other control of the page that goes, which he had before his eyes. The same control on both is.
 // - The page that comes does not begin with a replay that a press hurries on.
@@ -48,13 +49,14 @@ export const isKept = (click: Event): boolean => given.has(click);
 
 /** Keeps the presses made while a page turns for the page that comes. Installed once the store's pages turn (`installTurns`). Returns the uninstall. */
 export function keepPresses(store: Pages, win: Window = window, world: PressWorld = BROWSER): () => void {
-  let kept: { readonly id: number; readonly at: PressAt; readonly on: string | null; up: boolean } | null = null;
+  let kept: { readonly id: number; readonly at: PressAt; readonly on: string | null; /** Only for a sign that opens something over any page. */ readonly sign: boolean; up: boolean } | null = null;
   const give = (): void => {
     const k = kept;
     if (k === null || !k.up || store.turning === "goes") return;
     kept = null;
-    if (store.interceptsInput()) return;
     const el = world.under(k.at.x, k.at.y);
+    // What the page that comes begins with waits under what a sign opens (app/App.tsx `PageStands`).
+    if (el?.closest("[data-opens-over]") == null && (k.sign || store.interceptsInput())) return;
     const on = nameOf(el);
     if (el === null || on === null || (k.on !== null && (on === "" || k.on !== on))) return;
     clickFor(el, { clientX: k.at.x, clientY: k.at.y }, (click) => given.add(click));
@@ -63,11 +65,11 @@ export function keepPresses(store: Pages, win: Window = window, world: PressWorl
     const at = { x: e.clientX, y: e.clientY, at: e.timeStamp }, by = store.turnedBy;
     const last = kept;
     kept = null;
-    if (store.turning !== "goes" || store.waits || by === null || e.button !== 0 || !e.isPrimary) return;
-    if (isAgain(by, at, at.at)) return;
+    if (store.turning !== "goes" || store.waits || e.button !== 0 || !e.isPrimary) return;
+    if (by !== null && isAgain(by, at, at.at)) return;
     // The second of two quick ones is the first's.
     if (last !== null && isAgain(last.at, at)) return void (kept = { ...last, id: e.pointerId, up: false });
-    kept = { id: e.pointerId, at, on: nameOf(e.target instanceof Element ? e.target : null), up: false };
+    kept = { id: e.pointerId, at, on: nameOf(e.target instanceof Element ? e.target : null), sign: by === null, up: false };
   };
   const up = (e: PointerEvent): void => {
     if (kept === null || kept.id !== e.pointerId) return;
