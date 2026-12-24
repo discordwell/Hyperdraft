@@ -23,15 +23,15 @@ function seen(step: number, change: (f: Fight) => void, key: string, level: Way 
   const { cues, total } = layoutReplay(engine.present(state), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues: { panels: () => [], beats: (c: Cue<PageEvent>, at: { readonly level?: Way }) => (c.t === "event" ? cueOf(c.event, before, at.level) : []) }, obs: after, before, timing: { level, reach: () => 0 } } as never, "normal");
   return { total, cues: cues.flatMap((c) => (c.cue.t === "event" ? [{ e: c.cue.event as PageEvent, at: c.at, heard: c.beats.flatMap((b) => (b.beat === "sound" ? [b] : [])) }] : [])) };
 }
-const heavy = (f: Fight): void => void ((f.who[0]!.weight = 9), (f.h = [2, 5]));
+const heavy = (f: Fight): void => void ((f.who[0]!.weight = 9), (f.reach = [2, 0]));
 
 // The page as it stands afterwards was laid over the last moment as that began, so the last slide of a step, and the piano coming down, were never seen (12-23).
 test("the last moment of a step has its whole time before the page after it", () => {
-  for (const [step, change, key] of [[0, () => {}, "lift:0=2"], [3, heavy, "end"]] as const) {
+  for (const [step, change, key] of [[0, () => {}, "lift:0=4"], [3, heavy, "end"]] as const) {
     const { cues, total } = seen(step, change, key);
     const last = cues.findLast((c) => c.e.e === "moment")!, shown = (last.e as unknown as { shown: Shown }).shown;
     const next = cues.slice(cues.indexOf(last) + 1);
-    expect(shown.ms).toBeGreaterThan(300);
+    expect(shown.ms).toBeGreaterThan(250);
     expect(next.length).toBeGreaterThan(0);
     for (const c of next) expect(c.at).toBeGreaterThanOrEqual(last.at + shown.ms);
     expect(total).toBeGreaterThanOrEqual(last.at + shown.ms);
@@ -70,10 +70,10 @@ test("a key that has them do something sounds its own note, and not the pedal of
 
 // Sending the last one home in a step ended its fight, the page went on to the reward, and the lesson waited for ever (12-23).
 test("every step of the lesson goes on once it is played, its fight won or lost or neither", () => {
-  const right = ["lift:1=2", "lift:1=1", "lift:0=6", "play:c1", "end", "end"];
+  const right = [["lift:1=4"], ["lift:1=4"], ["play:c1@w1", "lift:1=4"], ["play:c1", "end"]];
   lesson.steps().forEach((step, i) => {
     let state = lesson.run(step.state);
-    for (const key of [right[i]!, ...(right[i] === "end" ? [] : step.then.map(() => "end"))]) {
+    for (const key of right[i]!) {
       const r = engine.step(state, `f:${key}` as never);
       if (!r.ok) throw new Error(`${step.over}: ${r.reason}`);
       state = r.state;

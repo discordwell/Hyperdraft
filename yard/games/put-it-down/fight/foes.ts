@@ -3,12 +3,12 @@
 import type { Group } from "../../../packages/run/src/index.ts";
 
 /**
- * What one does at the end of a turn. `settle`: gets on, sits, and is heavier each turn. `put`: stays on the floor, puts a crate on at one
- * end, then at the other. `climb`: gets on and goes to the higher end. `jump`: runs to the other end, jumps there. `tug`: stays on the
- * floor, goes to the end that hung lower when the turn began, and pulls at it; left alone,
- * he gets on. `tie`: stays on the floor, ties the end he stands at when the turn is over, and goes to the other one; left alone, he gets on. `sleep`: gets on, goes to the middle and sleeps there, a wall: whoever runs into him takes from him and does not wake him. `lift`: it is no body on the board, it stands at her end (beam.ts `Lift`).
+ * What one does at the end of a turn, each on the lid as it begins. `settle`: sits, and is heavier each turn. `put`: a crate comes on at the other end,
+ * also when she gets on again. `play`: plays, and everybody else wants it more. `jump`: runs to the other end, and jumps there; fallen off he runs round, and
+ * gets on at the other end. `tug`: hangs from the end he is nearer to, on the floor, and pulls. `tie`: ties the end he is nearer to. `sleep`: goes to the middle
+ * and sleeps there, a wall: whoever runs into him takes from him and does not wake him. `lift`: it is no body on the board, it stands at her end (beam.ts `Lift`).
  */
-export type Way = "settle" | "put" | "climb" | "jump" | "tug" | "tie" | "sleep" | "lift" | "none";
+export type Way = "settle" | "put" | "play" | "jump" | "tug" | "tie" | "sleep" | "lift" | "none";
 export type Kind = {
   readonly name: string;
   readonly want: number;
@@ -20,13 +20,13 @@ export type Kind = {
 };
 
 export const KINDS: Readonly<Record<string, Kind>> = {
-  sitter: { name: "The man with his lunch", want: 105, weight: 2, grip: 2, way: "settle" },
+  sitter: { name: "The man with his lunch", want: 105, weight: 3, grip: 2, way: "settle" },
   aunt: { name: "The aunt with the crates", want: 106, weight: 2, grip: 2, way: "put" },
   boy: { name: "The boy", want: 72, weight: 2, grip: 1, way: "jump" },
-  widow: { name: "The widow who played", want: 112, weight: 2, grip: 3, way: "climb" },
-  keeper: { name: "The caretaker", want: 72, weight: 2, grip: 3, way: "tug" },
-  sailor: { name: "The sailor", want: 78, weight: 2, grip: 3, way: "tie" },
-  night: { name: "The man off the night shift", want: 80, weight: 2, grip: 4, way: "sleep" },
+  widow: { name: "The widow who played", want: 112, weight: 3, grip: 3, way: "play" },
+  keeper: { name: "The caretaker", want: 72, weight: 3, grip: 3, way: "tug" },
+  sailor: { name: "The sailor", want: 78, weight: 3, grip: 3, way: "tie" },
+  night: { name: "The man off the night shift", want: 80, weight: 3, grip: 4, way: "sleep" },
   lift: { name: "The lift", want: 0, weight: 0, grip: 9, way: "lift" },
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
@@ -57,21 +57,17 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 5.6, 3.0
 };
 
-/** One trip of the lift: how many squares its sign has, one for each weight, and who comes with it. */
-export type Trip = { readonly takes: number; readonly lets: readonly string[] };
+/** One trip of the lift: how many squares its sign has, one for each weight, who comes with it, and who gets out of it later, one after the other. */
+export type Trip = { readonly takes: number; readonly lets: readonly string[]; readonly then: readonly string[] };
 /**
- * The first is full once the man has sat for one turn. The second wants both the aunts, who are never on the lid to be thrown, and the boy, and a crate.
- * They were 6 and 8: of 100 runs of the test player `looks` that met it 41 came past it on Regular and 32 on Hard, and now about 90 and 80.
+ * Whoever comes with it is too light to fill it: it takes one more who got out, a man who has sat long enough, or crates. So one lets them come, and
+ * carries them, or throws what there is at once with something heavy behind it.
  */
 export const TRIPS: readonly Trip[] = [
-  { takes: 5, lets: ["sitter", "boy"] },
-  { takes: 7, lets: ["boy", "aunt", "aunt"] },
+  { takes: 8, lets: ["sitter", "boy"], then: ["widow", "boy"] },
+  { takes: 10, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
 ];
-/** After so many turns here its floor comes up 1 more under her end: on Hard, and on Regular. */
-export const RISES = { hard: 2, regular: 4 } as const;
-/**
- * So many rungs up its floor is when it is back, for each trip it has made. On Regular none: most newcomers who were stopped by it were stopped
- * after its first trip, their end hanging at 1 to 3. Of 603 of them who came to it 545 came past, and without that rung 568; for the player who
- * knows nothing changed (213 of 213 either way, 0.6 rungs lost, 3.6 turns). Two weights more on its second sign stop 243 of the 603 (12-24).
- */
-export const BACK_UP = { hard: 1, regular: 0 } as const;
+/** After so many turns each time one more gets out: on Hard, and on Regular. */
+export const RISES = { hard: 2, regular: 3 } as const;
+/** So many of them it lets out at most. */
+export const MOST = 5;

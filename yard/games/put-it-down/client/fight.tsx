@@ -21,7 +21,7 @@ import { ENDS, over } from "../fight/beam.ts";
 import type { End } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { landingOf } from "../fight/landings.ts";
-import { BREATH, cardOf, costNow, saysNow, whyNot } from "../fight/door.ts";
+import { BREATH, cardOf, costNow, whyNot } from "../fight/door.ts";
 import { pitch } from "../fight/cards.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
@@ -167,8 +167,7 @@ export function FightPage(props: Props) {
     const { id, level } = cardOf(f, uid);
     // A key that came back in this turn costs more, and shows it.
     const cost = costNow(f, uid);
-    const printed = faceOf(id, level, uidOf(uid)), says = saysNow(f, uid);
-    const face = { ...printed, cost: cost === null ? null : cost[0] + cost[1], ...(says === null ? {} : { text: says.now, was: { text: says.printed, cost: printed.cost } }) };
+    const face = { ...faceOf(id, level, uidOf(uid)), cost: cost === null ? null : cost[0] + cost[1] };
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : (whyNot(f, uid) ?? "It can't be played.") };
   });
@@ -212,8 +211,6 @@ export function FightPage(props: Props) {
           </ActionButton>
         </span>
       </div>
-      {/* Fewer rungs than are printed on it: the number in red, as every number that is lost. */}
-      <style>{'.card-new { background: none !important; box-shadow: none !important; color: var(--hot) !important; }'}</style>
       <Hand
         cards={cards}
         up={m.local.up}

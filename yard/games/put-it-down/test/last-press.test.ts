@@ -4,7 +4,6 @@
 import { expect, test } from "vitest";
 import { Session } from "../../../packages/shell/src/session/session.ts";
 import { type Shape, endsAt, engine, losesRun } from "../client/engine.ts";
-import { lesson } from "../client/lesson.ts";
 import type { Fight } from "../fight/beam.ts";
 
 type State = Shape["state"];
@@ -15,17 +14,13 @@ const step = (s: State, key: string): State => {
 };
 const shown = (s: State): Fight => engine.present(s).moment!.fight;
 const keys = (s: State): readonly string[] => engine.legal(engine.observe(s)).map((l) => l.key as string);
-/** The first floor of a run, in its first turn, and an end let down there for nothing so far that ending the turn would lose the run. */
+/** The first floor of a run, in its first turn, and the same with one rung left, where the turn's end breaks it. */
 function atTheEdge(): { readonly level: State; readonly low: State } {
-  for (let seed = 1; seed < 40; seed++) {
-    const run = engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
-    const level = step(run, keys(run)[0]!);
-    for (const down of ["f:lift:0=1", "f:lift:1=1"]) {
-      const low = step(level, down);
-      if (losesRun(shown(low))) return { level, low };
-    }
-  }
-  throw new Error("no first floor is lost by one end let down");
+  const run = engine.newRun({ seed: 1, difficulty: "hard", variant: null }, engine.profiles.fresh);
+  const level = step(run, keys(run)[0]!), low = structuredClone(level) as State;
+  (low.place as unknown as { fight: Fight }).fight.reach = [1, 0];
+  expect([losesRun(shown(level)), losesRun(shown(low))]).toEqual([false, true]);
+  return { level, low };
 }
 
 // Regression (12-23): on the first floor, in the first turn, one free drag and one press on END TURN ended the whole run.
@@ -52,7 +47,3 @@ test("an act takes the question back, and so does one that was made and undone",
   expect(ends(asked)).toBe(false);
 });
 
-test("the lesson's last step, which has one end the turn to see the piano put down, asks nothing", () => {
-  const f = shown(lesson.run(lesson.steps().at(-1)!.state) as State);
-  expect(endsAt(null, 0, f)).toBe(true);
-});

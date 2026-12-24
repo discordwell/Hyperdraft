@@ -1,44 +1,33 @@
 // The sailor: an end he has tied moves neither up nor down for a turn, and one sees a turn ahead which it will be.
 
 import { expect, test } from "vitest";
-import { heldBy } from "../fight/beam.ts";
-import { door, whyNot } from "../fight/door.ts";
-import { GROUPS, KINDS } from "../fight/foes.ts";
+import { door } from "../fight/door.ts";
+import { GROUPS } from "../fight/foes.ts";
 import { act, landing } from "./landing.ts";
 
-const ON = [["sailor", -1, 90, 0], ["widow", 4, 100]] as const;
+const ON = [["sailor", 1, 90], ["night", 4, 100]] as const;
+const lifts = (f: Parameters<typeof door.legal>[0]): readonly string[] => door.legal(f).filter((a) => a.kind === "lift").map((a) => a.key);
 
-test("he ties the end he stands at as it hangs when all else is over, and goes to the other one", () => {
-  const f = landing([5, 5], ON);
-  f.hold = [0, -2];
-  expect([f.tied, door.forecast(f).tied, door.forecast(f).h]).toEqual([null, 0, [5, 3]]);
-  const g = act(f, "end");
-  expect([g.tied, g.who[0]!.side]).toEqual([0, 1]);
-  const next = act({ ...g, hold: [9, 9] }, "end");
-  expect([next.tied, next.who[0]!.side]).toEqual([1, 0]);
+test("on the lid as the turn ends, he ties the end he is nearer to; thrown off he ties nothing", () => {
+  const f = { ...landing([5, 5], ON), hold: [9, 9] as [number, number] };
+  expect([f.tied, door.forecast(f).tied, act(f, "end").tied]).toEqual([null, 0, 0]);
+  const thrown = act(f, "lift:0=8");
+  expect([door.forecast(thrown).tied, act(thrown, "end").tied]).toEqual([null, null]);
 });
 
-test("a tied end is moved by no hand and by no key, and what nobody holds on it breaks no rung", () => {
-  const f = landing([5, 5], [...ON, ["crate", 0], ["crate", 1]], ["heave", "three", "seesaw", "hoist"]);
-  f.tied = 0;
-  f.arms = [9, 9];
-  expect(door.legal(f).filter((a) => a.key.startsWith("lift:0"))).toEqual([]);
-  expect([whyNot(f, "c1"), whyNot(f, "c3"), whyNot(f, "c4")]).toEqual(["That end is tied.", "An end is tied.", null]);
-  expect(act(f, "play:c2").h).toEqual([5, 8]);
-  f.arms = [0, 9];
-  expect(heldBy(f, 0)).toBe(0);
-  const g = act(f, "end");
-  expect([g.h[0], g.reach[0], g.tied]).toEqual([5, 8, 0]);
+test("a tied end is moved by no hand, the other one moves by itself, and nobody has to carry it", () => {
+  const f = { ...landing([5, 5], [["night", 4, 100], ["sitter", 0, 90], ["aunt", 1, 90]]), tied: 0 as const };
+  expect(lifts(f).every((k) => k.startsWith("lift:1"))).toBe(true);
+  expect(act(f, "lift:1=4").h).toEqual([5, 4]);
+  expect(act(f, "lift:1=7").h).toEqual([5, 7]);
+  expect(act(f, "end").reach[0]).toBe(8);
 });
 
-test("left alone he gets on, and his last knot comes off when the turn is over", () => {
-  const f = landing([5, 5], [["sailor", -1, 90, 0]]);
-  f.tied = 1;
-  expect(f.who[0]!.plan).toEqual({ do: "on", end: 0 });
-  const g = act({ ...f, hold: [9, 9] }, "end");
-  expect([g.tied, g.who[0]!.place]).toEqual([null, 0]);
+test("his last knot comes off when the turn is over", () => {
+  const f = { ...landing([5, 5], [["night", 4, 90]]), tied: 1 as const };
+  expect(act(f, "end").tied).toBeNull();
 });
 
-test("he is in no group with the caretaker, and in every one of his somebody gets on to be thrown", () => {
-  for (const { foes } of Object.values(GROUPS)) if (foes.includes("sailor")) expect(foes.some((id) => !["tie", "tug", "put"].includes(KINDS[id]!.way)) && !foes.includes("keeper")).toBe(true);
+test("he is in no group with the caretaker, who would hang from what he ties", () => {
+  for (const { foes } of Object.values(GROUPS)) if (foes.includes("sailor")) expect(foes).not.toContain("keeper");
 });

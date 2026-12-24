@@ -9,7 +9,7 @@ import { book } from "../content/index.ts";
 import type { CardInDeck, FightAct } from "../../../packages/run/src/index.ts";
 
 type Line = { readonly keys: readonly FightAct[]; readonly f: Fight; readonly worth: number };
-const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.prop, f.laid, f.tied, f.lift, f.lid, f.skate, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slid, w.plays, w.plan])]);
+const sig = (f: Fight): string => JSON.stringify([f.h, f.tips, f.breath, f.reach, f.arms, f.hold, f.shut, f.stay, f.just, f.owe, f.winded, f.prop, f.lean, f.tied, f.lift, f.lid, f.skate, f.hand, f.who.map((w) => [w.uid, w.place, w.side, w.want, w.loose, w.slick, w.slid, w.plan])]);
 
 /** Won is won, and the better for every rung that is left, and for a cake that still stands. */
 const won = (g: Fight): number => 1000 + door.health(g).you + (g.lid.includes("cake") ? 2 : 0);
@@ -33,9 +33,7 @@ export function turns(f: Fight, wide: number, long = 6, worth = eye): readonly L
         all.push(line);
         if (over(g) === null) next.push(line);
       }
-    // An end laid on the floor on purpose loses as it lies there, and is worth another thought before it is given up.
-    const good = next.sort((a, b) => b.worth - a.worth).slice(0, wide);
-    front = [...good, ...next.slice(wide).filter((l) => ENDS.some((e) => l.f.laid[e])).slice(0, 3)];
+    front = next.sort((a, b) => b.worth - a.worth).slice(0, wide);
   }
   return all.sort((a, b) => b.worth - a.worth);
 }
@@ -112,9 +110,11 @@ export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, 
 /** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {
   plain: book.starter,
-  rock: [...book.starter, "again", "drop", "again", "rock", "drop", "seesaw"],
-  crates: [...book.starter, "upstairs", "through", "upstairs", "longway", "round", "through"],
-  music: [...book.starter, "three", "play", "tune", "three", "play", "straps"],
+  rock: [...book.starter, "andup", "overto", "rock", "again", "seesaw", "aswere"],
+  crates: [...book.starter, "upstairs", "through", "upstairs", "longway", "counter", "round"],
+  music: [...book.starter, "three", "play", "tune", "quiet", "play", "three"],
+  one: [...book.starter, "heave", "drop", "foot", "hoist", "startle", "straps"],
+  low: [...book.starter, "myback", "ease", "worn", "allgot", "second", "myback"],
 };
 /** `deck`: the keys by id, a `+` behind one that is tuned. */
 export function fight(group: string, deck: readonly string[], who: Player, seed: number, health = book.numbers.health, hard = 1, things: readonly string[] = []): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {

@@ -1,4 +1,4 @@
-// A landing to try a rule on: the piano hanging so, these people on it or beside it, these keys in the hand.
+// A landing to try a rule on: the piano hanging so (a tip begins level whatever it hangs like), these people on it or beside it, these keys in the hand.
 
 import { expect } from "vitest";
 import type { FightAct } from "../../../packages/run/src/index.ts";
@@ -12,8 +12,8 @@ export function landing(h: readonly [number, number], who: readonly One[], keys:
   const f = door.start({ seed: 3, act: 1, rank: "fight", group: "lunch", foes: [], deck: keys.map((id, i) => ({ uid: `c${i + 1}`, id: id.replace("+", ""), level: id.endsWith("+") ? 1 : 0 })), artifacts: [], health: 16, healthMax: 16, rules: { mends: 0, price: 1, rest: 1, foeHits: 1, ...book.numbers.rules } as never });
   for (const [id, place, want, side] of who) add(f, id, side ?? 1, want).place = place;
   f.h = [...h];
-  f.began = [...h];
   f.reach = [...reach];
+  f.stood = Object.fromEntries(f.who.map((w) => [w.uid, w.place]));
   plan(f);
   return f;
 }

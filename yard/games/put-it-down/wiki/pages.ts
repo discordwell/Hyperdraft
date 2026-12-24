@@ -7,6 +7,7 @@ import { NAMES, STOPS, WAY, words } from "../content/words.ts";
 import { CARDS } from "../fight/cards.ts";
 import type { Way } from "../fight/foes.ts";
 import { KINDS, RISES, TRIPS } from "../fight/foes.ts";
+import { PLAYS } from "../fight/beam.ts";
 import { terms } from "./terms.ts";
 
 const page = (kind: AskKind, id: string, title: string, lines: readonly string[]): AskPage => {
@@ -16,11 +17,12 @@ const page = (kind: AskKind, id: string, title: string, lines: readonly string[]
 };
 
 const DOES: Readonly<Record<Way, string>> = {
-  settle: "Gets on, sits, and weighs 1 more each turn, twice.", put: "Puts a crate on when the turn ends, at one end and then at the other.", climb: "Gets on and goes 3 places towards the higher end each turn.",
-  jump: "Gets on, runs to the other end, and jumps there: 2 more weight that turn.", tug: "Gets off when the turn ends, hangs from the end he is nearer to and pulls: 1 more than he weighs. Lift that end and he is pulled up onto the lid, or throw somebody off there: he is hit.",
-  tie: "When the turn is over he ties the end he stands at, as it hangs then, and goes to the other one. A tied end moves neither up nor down for a turn, whatever weighs on it.",
+  settle: "Sits, and weighs 1 more each turn, twice. Fallen off, he is as light as he came.", put: "Puts a crate on at the other end each time a turn ends, also when she fell off and gets on again.",
+  play: `Plays each time a turn ends that finds her on it: everybody else on the floor wants it ${PLAYS} more. Throw her off and she does not.`,
+  jump: "Runs to the other end, and jumps there: 2 more weight that turn. Fallen off, he runs round and gets on at the other end.", tug: "Hangs from the end he is nearer to when the turn ends, and pulls: 1 more than he weighs. Lift that end and he is pulled up onto the lid, or throw somebody off there: he is hit. Alone he gets on like everybody.",
+  tie: "Ties the end he is nearer to when a turn is over. A tied end moves neither up nor down for a turn, and nobody has to carry it. Then he goes to the other end. Thrown off, he ties nothing.",
   sleep: "Gets on, goes 3 places towards the middle each turn, and sleeps there. Whoever runs into him stops there and takes as much off him as off himself, and he does not wake. In the middle he weighs on neither end.",
-  lift: `Stands at her end. Everything on the floor there stands in it, and each weight lights a square of its sign. When all are lit it goes down with them, and they are home. Whoever is in it when the turn ends gets out again. It makes ${TRIPS.length} trips and takes ${TRIPS.map((t) => t.takes).join(", then ")}, and each time it is away for a turn. Every ${RISES.hard} turns its floor comes up 1 under her end, on Regular every ${RISES.regular}. If somebody goes home by himself, another gets out of it.`, none: "Wants nothing.",
+  lift: `Stands at her end. Everything on the floor there stands in it, and each weight lights a square of its sign. When all are lit it goes down with them, and they are home. Whoever is in it when the turn ends gets out again. It makes ${TRIPS.length} trips and takes ${TRIPS.map((t) => t.takes).join(", then ")}, and each time it is away for a turn. Every ${RISES.hard} turns one more gets out of it, on Regular every ${RISES.regular}. If somebody goes home by himself, another gets out.`, none: "Wants nothing.",
 };
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost}, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
