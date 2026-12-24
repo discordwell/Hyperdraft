@@ -195,12 +195,11 @@ export type Reads = { readonly name: number; readonly words: number; readonly fi
  * cards of a hand and every name on one line, as asked (2026-12-24). The words' is the largest at which all but a few of the
  * cards keep their picture (test/face-room.test.tsx). A card with more to say gives up picture and not letters.
  *
- * The name's goes by the face's width: the largest at which all but the longest two or three stand, and never under what a name
- * stood at before. All pictures stand on one level, over the first thing a card does and two lines of its words.
+ * The name's goes by the face's width: the largest at which all but the few longest stand. All pictures stand on one level, over the first thing a card does and two lines of its words.
  */
 export function readsAt(w: number, h: number): Reads {
   const words = h < 130 ? 13 : h < 150 ? 15.5 : h < 180 ? 14 : h < 200 ? 15.5 : w < 140 ? 16 : 17, first = Math.round(2.8 * words) / 2;
-  const name = h < 130 ? 14 : h < 180 ? 15.5 : Math.min(19, Math.max(15.5, Math.floor(w / 4.4) / 2));
+  const name = h < 180 ? (w < 120 ? 14 : 15.5) : Math.min(19, Math.max(15.5, Math.floor(w / 4.4) / 2));
   return { name, words, first, level: Math.ceil(FIRST_HIGH * first + 2.2 * words), one: true };
 }
 /** How high the line of the first thing a card does stands, its number in it, in sizes of its letters (the shell's `.card-first`). */

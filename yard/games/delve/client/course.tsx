@@ -7,7 +7,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
-import { starterTier } from "../../../packages/core/src/index.ts";
+import { cardLabel, starterTier } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, Drawn, Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -47,7 +47,7 @@ import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark,
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
-import { HAND_WIDEST, READ, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { HAND_WIDEST, READ, NOBODY, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PHONE_MARKS_CSS, PhoneLaid, anchorOf, marksSide, phoneMarksScales } from "./phone/course.tsx";
@@ -750,7 +750,7 @@ function scaleSaid(o: DelveObs, uid: number, s: Scale, tier?: number): Said {
   const data = card === undefined ? null : cardData(played, card.card);
   const t = courseTuning(played);
   const bar = edgeBarWords(t, starterTier(played));
-  return scaleWords(card?.name ?? "", s, scaleSize(data, tier ?? card?.tier ?? 1, t), bar === null ? "" : `${bar}.`);
+  return scaleWords(card === undefined ? "" : cardLabel(card), s, scaleSize(data, tier ?? card?.tier ?? 1, t), bar === null ? "" : `${bar}.`);
 }
 
 /**
@@ -1201,10 +1201,10 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     if (now === undefined || now.at < 0) return null;
     const op = dataOf(now.uid)?.ops.find((x) => x.op === "loose");
     const card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === now.uid);
-    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: card.name, blast: blastName(o) };
+    return op === undefined || op.op !== "loose" || card === undefined ? null : { at: now.at, n: stepsAt(op.n, card.tier), name: cardLabel(card), blast: blastName(o) };
   })();
   // An empty block's own marks (2026-12-22; left.tsx): counted by Leave a Gap, and sanded once the Work is done.
-  const counts = (uid: number): string => o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.name ?? "A card";
+  const counts = (uid: number): string => labelOf(o.inner, uid) ?? "A card";
   const empties = new Map(fired === 0 ? course.blocks.map((b) => [b.at, emptyChips(shownTurn, b.at, counts)] as const).filter(([, c]) => c.length > 0) : []);
   const told = signsOf(m), signs = signsOn(told), digs = seamTaken(signs, course.len - 1);
   const crawlers = isPhone(l) ? overStanding(course, under, told) : NO_CRAWLERS;
@@ -1291,11 +1291,11 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const width = turn?.widths[x.uid] ?? o.turn?.widths[x.uid] ?? 1;
     return course.blocks.filter((b) => b.at >= x.at && b.at < x.at + width).flatMap((b) => [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...builtListed(b.stands === null ? null : builtSaid(b.stands, null, won, pastWalls(o))), ...marksListed(b.at)]);
   };
-  const nameOf = (uid: number): string => o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "the card laid here";
+  const nameOf = (uid: number): string => labelOf(o.inner, uid) ?? "the card laid here";
   // The card laid over a block, by name: a covered block's list is titled with it.
   const coverName = (at: number): string | null => {
     const x = row.laid.find((y) => y.at <= at && at < y.at + (turn?.widths[y.uid] ?? o.turn?.widths[y.uid] ?? 1));
-    return x === undefined ? null : (o.inner.run.deck.find((c) => (c.uid as unknown as number) === x.uid)?.name ?? null);
+    return x === undefined ? null : labelOf(o.inner, x.uid);
   };
   /** A block's signs in words, those of a stretch that runs over it too, and what stands on it. */
   const blockSigns = (at: number, uid: number | null, width = 1): readonly Listed[] => signsListed(signsAt(signs, at, uid, width), names);

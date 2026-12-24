@@ -7,7 +7,7 @@
 // `step` are deterministic.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -195,7 +195,7 @@ function stepOf(s: DelveState, a: DelveAction): Stepped<Shape> | { readonly ok: 
 // ---- the names and lines -------------------------------------------------------------------------------------------
 
 const handName = (o: DelveObs, uid: number): string =>
-  (o.inner.screen.view === "encounter" ? o.inner.screen.hand.find((h) => h.uid === uid)?.name : undefined) ?? "a card";
+  (o.inner.screen.view === "encounter" ? o.inner.screen.hand.flatMap((h) => (h.uid === uid ? [cardLabel(h)] : []))[0] : undefined) ?? "a card";
 
 /** An action's name, read from its key, so a key no longer offered is still named (a step's, after it). */
 function nameOf(o: DelveObs, key: ActionKey): string {
@@ -210,8 +210,8 @@ function nameOf(o: DelveObs, key: ActionKey): string {
 }
 
 /**
- * A pack's action by its name in the game's words: a card by its name, never its number or a "+" for any tier above
- * the first (WORDS.md rule 7; the pages unit's open item 2: "take Sledge+", "Raise Mattock #3 to level 2"); the way
+ * A pack's action by its name in the game's words: a card by its name and its pluses, never its number (WORDS.md rule 7;
+ * the pages unit's open item 2: "Raise Mattock #3 to level 2"); the way
  * on by the grid's own words (T7 integrator, 2026-12-09). Each control's name is its aria-label and the live region's.
  */
 function innerName(o: Observation, key: ActionKey): string {
@@ -222,7 +222,7 @@ function innerName(o: Observation, key: ActionKey): string {
   switch (a.t) {
     case "takeCard": {
       const offer = screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options.find((c) => c.card === a.card) : undefined;
-      return offer === undefined ? "Take the card" : `Take ${offer.name}${offer.partner === undefined ? "" : ` and ${offer.partner.name}`}`;
+      return offer === undefined ? "Take the card" : `Take ${cardLabel(offer)}${offer.partner === undefined ? "" : ` and ${cardLabel(offer.partner)}`}`;
     }
     case "skipCard":
       return "Skip the card";
@@ -249,9 +249,9 @@ function innerName(o: Observation, key: ActionKey): string {
   }
 }
 
-/** A protocol name with its numbers and tier marks taken out: "Raise Pick (level 1) #2 to level 2" is "Raise Pick (level 1) to level 2". */
+/** A protocol name with its numbers taken out: "Raise Pick+ #2 to level 3" is "Raise Pick+ to level 3". */
 const plain = (name: string): string => {
-  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/\+? #\d+/g, "").replace(/(\w)\+(?=[\s,)]|$)/g, "$1");
+  const s = name.replace(/ \[[^\]]*\]$/, "").replace(/ #\d+/g, "");
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 

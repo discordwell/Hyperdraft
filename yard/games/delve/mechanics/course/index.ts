@@ -11,7 +11,7 @@ import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffe
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, Place, Tier, WallStruck } from "../types.ts";
 import { NOISE_TUNING } from "../noise/tuning.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
-import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, metalOf, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
+import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, inLamplight, isNight, laidCards, placeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { drawnTo, handTopple, handWaits, layFelled, layLent, lookBeforeWork, markLent, returnLent, sendBack } from "./deals.ts";
 import { joinsView } from "./joins.ts";
 import { BEHIND, behindRule, behindView, behindWords, fromBehind, partBehind } from "./behind.ts";
@@ -318,8 +318,8 @@ function example(es: EncSim, c: CourseState): string | null {
   const row = grown(v, one)[0] ?? one;
   const named = (uid: number) => {
     const inst = es.run.deck[uid as CardUid]!;
-    // Core's card name as the action list says it, its tier by the game's word (X4c's signature: the game and the card).
-    return cardOnScreen(es.game, es.game.content.cards[inst.card]!, metalOf(es, inst.uid), uid as CardUid);
+    // Core's card name as the action list says it, with the raises of its own.
+    return cardOnScreen(es.game, es.game.content.cards[inst.card]!, inst.tier, uid as CardUid);
   };
   return rowName(row, named);
 }
@@ -341,7 +341,6 @@ function observe(es: EncSim, s: Json): Json {
   const face = faceOf(c);
   const at: (Built | null)[] = Array.from({ length: c.len }, () => null);
   for (const b of c.built) for (let i = b.at; i >= 0 && i < b.at + b.width && i < c.len; i++) at[i] = b;
-  const name = (card: string) => es.game.content.cards[card as never]?.name ?? card;
   const grows = (b: Built) => r.data(b.card).spike?.grows ?? 0;
   // The hand's diggers against the face (T5 r6, findings F1 and F2): a digger fits where the blocks from its first to the
   // face are free, and digs where the tier it would fire at there reaches the seam, with what stands to its left or
@@ -390,7 +389,7 @@ function observe(es: EncSim, s: Json): Json {
     return undefined;
   };
   const digsThere = (h: (typeof diggers)[number]) => liftFor(h) !== undefined;
-  const nameOf = (uid: number) => name(es.run.deck[uid as CardUid]?.card ?? "");
+  const nameOf = (uid: number) => cardName(es, uid);
   // A block a foe holds is shut and not frozen (2026-12-22, the King's Miner: the page drew frost under his pick).
   const holder = (i: number): string | null => {
     const by = shutBy(c, i);
@@ -398,7 +397,7 @@ function observe(es: EncSim, s: Json): Json {
   };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: cardName(es, b.uid), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -412,7 +411,7 @@ function observe(es: EncSim, s: Json): Json {
     // What stands beside the course (standing.ts `goesBeside`), in the course's order (T4 round 4; LN87).
     beside: c.built.filter((b) => b.at < 0).map((b) => {
       const d = r.data(b.card);
-      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...edgesUpBy(d, b), ...standsAt(d, b) };
+      return { uid: b.uid, name: cardName(es, b.uid), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...edgesUpBy(d, b), ...standsAt(d, b) };
     }),
     seam: { ...c.seam },
     dug: c.dug,
@@ -429,12 +428,12 @@ function observe(es: EncSim, s: Json): Json {
     reach: open
       ? diggers.flatMap((h) => {
           const lift = fits(h) ? liftFor(h) : undefined;
-          return lift === undefined ? [] : [{ uid: h.uid, name: name(h.card), at: firstOf(h), ...(lift.length > 0 ? { after: lift.map(nameOf) } : {}) }];
+          return lift === undefined ? [] : [{ uid: h.uid, name: cardName(es, h.uid), at: firstOf(h), ...(lift.length > 0 ? { after: lift.map(nameOf) } : {}) }];
         })
       : [],
-    blocked: open ? diggers.filter((h) => !fits(h)).map((h) => ({ name: name(h.card), from: Math.max(0, firstOf(h)), to: face ?? 0 })) : [],
+    blocked: open ? diggers.filter((h) => !fits(h)).map((h) => ({ name: cardName(es, h.uid), from: Math.max(0, firstOf(h)), to: face ?? 0 })) : [],
     // The hand's cards, then what stands on the course, each named once.
-    fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map(name))],
+    fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map((k) => es.game.content.cards[k as never]?.name ?? k))],
     diggers: diggers.length,
     lit: lit(c, r.data),
     // A4 r2 (LN444): the one count of light, as the cards read it.
@@ -837,8 +836,8 @@ export const course: Mechanic = {
   cardText: (game, card, tier, held) => cardText(game, card, tier, held),
   // What each card it fires grows with, for the routes measure and the gate's mechanic.scales (LN57; scales.ts).
   scales: courseScales,
-  // A card reads by its level (the contract's tierWord, X4c; as asked, 2026-12-23): "Pick (level 2)".
-  tierWord: levelName,
+  // No `tierWord`: a card reads by its name and a + for each raise, "Pick++" (as asked, 2026-12-24: "cards should show if they
+  // have an upgrade or not. Little + next to the card title!"). "level 2" stays the word in sentences (words.ts `levelName`).
   // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
   hub: courseHub,
   foePuts: (game, enemy) => {

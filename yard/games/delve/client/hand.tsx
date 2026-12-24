@@ -10,6 +10,7 @@ import type { CardFaceView, Observation } from "../../../packages/core/src/index
 import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { plusesOf, titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
 import { goAside, inSight, placeAt } from "../../../packages/shell/src/ui/hand/row.ts";
@@ -72,8 +73,8 @@ const WIDENS = { by: 2, most: 2 } as const;
 const raisedBy = (place: Pick<Rect, "w" | "h">): number => (place.w / handFull(place).w) * HAND_RAISES;
 
 /** The narrowest a raised card may be laid out for its words: no wider than its place where that is enough, and they stand as large at every width from there to its own. Without `gives`, as wide as its own or wider. */
-export function raisedWidth(face: Pick<CardFace, "title" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">, gives = true, reads?: Reads): number {
-  const full = handFull(place), k = raisedBy(place), says = { title: face.title, rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") };
+export function raisedWidth(face: Pick<CardFace, "title" | "upgraded" | "plus" | "rarity" | "first" | "text">, place: Pick<Rect, "w" | "h">, gives = true, reads?: Reads): number {
+  const full = handFull(place), k = raisedBy(place), says = { title: face.title, plus: plusesOf(face), rarity: face.rarity, first: face.first ?? "", rest: face.text === "" ? [] : face.text.split("\n") };
   const least = Math.round(raisedWords(place) * 10) / 10;
   const stands = (w: number): boolean => {
     const at = shared(says, { w, h: full.h }, undefined, reads);
@@ -230,7 +231,7 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
       {...tip}
       {...(item.says === null ? {} : saysAttrs(item.says))}
       role="button"
-      aria-label={faced.face.title}
+      aria-label={titleOf(faced.face)}
       aria-pressed={aimed}
       data-hand-card={uid}
       data-raised={raised ? "" : undefined}

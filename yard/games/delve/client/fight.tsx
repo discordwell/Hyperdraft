@@ -24,6 +24,7 @@ import { designPoint, designRect, drags, startDrag } from "../../../packages/she
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphTitle } from "./glyphs.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
@@ -1696,7 +1697,7 @@ export function Fight(props: Props) {
         />
         </>
       )}
-      {phone !== null && <HandFeet place={ground} l={l} feet={feetOf(l.hand, phoneHandSlots(phone, hand.map((h) => h.faced.face.title), takes).slots, takes)} />}
+      {phone !== null && <HandFeet place={ground} l={l} feet={feetOf(l.hand, phoneHandSlots(phone, hand.map((h) => titleOf(h.faced.face)), takes).slots, takes)} />}
       <UndoButton style={{ ...at(l.undo), fontSize: "var(--fs-xs)", ...(l.undo.w > 2 * l.undo.h ? { flexDirection: "row", gap: 6 } : {}) }} />
       {others.length > 0 && (
         <div className="row" style={{ position: "absolute", right: 16, top: l.bandTop - 56, gap: 8, zIndex: "var(--z-live)" }}>

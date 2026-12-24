@@ -1034,7 +1034,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     const offers = forgeMenu(fixture, run(), { ore: { 2: 3 } });
     expect(offers.map((o) => o.payload)).toEqual(["raise:4", "raise:1", "raise:6", "raise:5"]);
     // LN36 (1): the offer names its card as every screen does, its tier by the game's word.
-    expect(offers[1]).toEqual({ payload: "raise:1", name: "Raise Pick (level 1) #1 to level 2", price: "3 bluesilver ore", gives: "Hit 8 or dig 3." });
+    expect(offers[1]).toEqual({ payload: "raise:1", name: "Raise Pick #1 to level 2", price: "3 bluesilver ore", gives: "Hit 8 or dig 3." });
   });
 
   it("promise 23: a bluesilver Pick is at bluesilver ore's metal and is not offered, and two bluesilver ore buy nothing", () => {
@@ -1075,14 +1075,14 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
     expect([close("wolf"), close("salttor"), close("halltor")]).toEqual([{ ore: { 2: 5 } }, { ore: { 2: 1, 3: 4 } }, { ore: { 2: 1, 4: 4 } }]);
     const hall = cloneState(fightOf("halltor", [["pick", 3], ["mattock", 2], ["brace", 1]])).run;
     hall.act = 3 as never;
-    expect(names(forgeMenu(fixture, hall, { ore: { 2: 8 } }))).toEqual(["Raise Brace (level 1) to level 2"]);
-    expect(names(forgeMenu(fixture, hall, { ore: { 4: 8 } }))).toEqual(["Raise Mattock (level 2) to level 3", "Raise Pick (level 3) to level 4", "Raise Brace (level 1) to level 2"]);
+    expect(names(forgeMenu(fixture, hall, { ore: { 2: 8 } }))).toEqual(["Raise Brace to level 2"]);
+    expect(names(forgeMenu(fixture, hall, { ore: { 4: 8 } }))).toEqual(["Raise Mattock+ to level 3", "Raise Pick++ to level 4", "Raise Brace to level 2"]);
   });
 
   it("promise 23: a tier costs less than one plain seam of its metal's place: three bluesilver, four lake-iron or six roots-metal ore, paid in the lowest metal that reaches it", () => {
     const r = fightOf("salttor", [["pick", 2], ["brace", 1]]).run;
     expect(forgeMenu(fixture, r, { ore: { 3: 3 } })).toEqual([]);
-    expect(forgeMenu(fixture, r, { ore: { 3: 4 } }).map((o) => [o.name.replace(/ #\d+/, ""), o.price])).toEqual([["Raise Pick (level 2) to level 3", "4 lake-iron ore"], ["Raise Brace (level 1) to level 2", "4 lake-iron ore"]]);
+    expect(forgeMenu(fixture, r, { ore: { 3: 4 } }).map((o) => [o.name.replace(/ #\d+/, ""), o.price])).toEqual([["Raise Pick+ to level 3", "4 lake-iron ore"], ["Raise Brace to level 2", "4 lake-iron ore"]]);
     expect(forgeMenu(fixture, r, { ore: { 4: 5 } })).toEqual([]);
     expect(forgeMenu(fixture, r, { ore: { 2: 3, 4: 6 } }).map((o) => o.price)).toEqual(["6 roots-metal ore", "3 bluesilver ore"]);
     const s = cloneState(fightOf("salttor", [["pick", 2], ["brace", 1]]));
@@ -1093,7 +1093,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
 
   it("promise 23: no card past the top tier is offered, and a payload the menu would not offer is refused", () => {
     const r = fightOf("halltor", [["pick", 4], "brace"]).run;
-    expect(names(forgeMenu(fixture, r, { ore: { 4: 99 } }))).toEqual(["Raise Brace (level 1) to level 2"]);
+    expect(names(forgeMenu(fixture, r, { ore: { 4: 99 } }))).toEqual(["Raise Brace to level 2"]);
     const s = cloneState(fightOf("halltor", [["pick", 4], "brace"]));
     const sim = { game: fixture, state: s, log: createLog(false) };
     expect(() => forgeApply(sim, { ore: { 4: 99 } }, `raise:${deckOf(s, "pick")[0]}`)).toThrow(/does not take/);

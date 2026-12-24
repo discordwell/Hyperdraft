@@ -16,6 +16,7 @@ import type { TipExtra, TipWords } from "../../../../packages/shell/src/ui/Tip.t
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { titleOf } from "../../../../packages/shell/src/ui/card/name.ts";
 import { CardOf } from "../../../../packages/shell/src/ui/card/page.tsx";
 import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
@@ -24,7 +25,7 @@ import { holdPress } from "../../../../packages/shell/src/ui/hold.ts";
 import { glyphs as glyphTable } from "../glyphs.tsx";
 import { CONTROL, VALUE, ZONE } from "../shape.tsx";
 import { MORE_COMES } from "../found.tsx";
-import { useStillsAhead } from "../card.tsx";
+import { Pluses, useStillsAhead } from "../card.tsx";
 import { useDragged } from "../course.tsx";
 import { useMoves } from "../refused.tsx";
 import { cardFrame } from "../skin.tsx";
@@ -86,12 +87,13 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
       {...tip}
       {...(props.says === null ? {} : saysAttrs(props.says))}
       role="button"
-      aria-label={item.faced.face.title}
+      aria-label={titleOf(item.faced.face)}
       aria-pressed={props.aimed}
       data-hand-card={item.uid}
       data-card-uid={item.uid}
       data-card-zone={ZONE.hand}
       data-tab=""
+      data-tier={item.faced.face.tier}
       // With words open, a press on it closes them and is its own press too. Regression (a fight by finger, 2026-12-23): once
       // a card had been read, eight drags of another did nothing.
       data-tip-through=""
@@ -118,6 +120,7 @@ function Tab(props: { readonly onPress: (e: PointerEvent<HTMLDivElement>) => voi
     >
       <span className="display" data-tab-name="" style={{ fontSize: props.px, lineHeight: `${props.lh}px`, whiteSpace: "nowrap" }}>
         {item.faced.face.title}
+        <Pluses of={item.faced.face} />
       </span>
       {first !== "" && (
         <span data-tab-first="" aria-hidden="true" style={{ position: "absolute", left: props.pad, bottom: TAB_PAD_Y - 1, fontFamily: "var(--font-display)", letterSpacing: "-0.01em", fontSize: firstPx(first, r.w - 2 * props.pad - 4, props.first), lineHeight: 1, whiteSpace: "nowrap" }}>
@@ -160,7 +163,7 @@ const CHIPS_OVER = 14;
  * how far left the foes reach. `onHold`: a finger held on a card. `onLift`: a card of the hand or the course is in the air.
  */
 export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: readonly HandItem[]; readonly aim: number | null; readonly reads: boolean; readonly foes: number; readonly can: (uid: number) => boolean; readonly says: (uid: number) => Says | null; readonly onDown: ((uid: number) => (e: PointerEvent<HTMLDivElement>, ghost: Rect) => void) | undefined; readonly onPick: (uid: number) => void; readonly onHold: (uid: number) => void; readonly onLift: () => void }) {
-  const tabs = phoneHandSlots(props.l, props.hand.map((h) => h.faced.face.title), props.hand.map((h) => h.width));
+  const tabs = phoneHandSlots(props.l, props.hand.map((h) => titleOf(h.faced.face)), props.hand.map((h) => h.width));
   // The card a finger is on says its words from the press on, where they stand once it is picked up, until it lifts or goes on.
   const [pressed, setPressed] = useState<{ readonly uid: number; readonly x: number; readonly y: number } | null>(null);
   const sheet = readFace(props.l.phone.sheet), dragged = useDragged();

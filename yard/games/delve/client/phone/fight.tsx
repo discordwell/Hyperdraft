@@ -393,7 +393,7 @@ export const AWAY_OVER = TAP;
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 
 /** A card's name on its tab: on one line, as asked (2026-12-24), as large as the row has room for, one size on all of it. */
-export const TAB_NAME = { most: 16, least: 12, line: 1.15 } as const;
+export const TAB_NAME = { most: 16, least: TEXT_LEAST, line: 1.15 } as const;
 export const TAB_PAD = 4;
 /** Over and under them. */
 export const TAB_PAD_Y = 3;
@@ -423,8 +423,7 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
   const set = (px: number, pad: number): Setting => ({ px, pad, lh: Math.ceil(px * TAB_NAME.line), first: Math.min(TAB_FIRST.most, high - Math.ceil(px * TAB_NAME.line)) });
   if (names.length === 0) return { slots: [], ...set(TAB_NAME.most, TAB_PAD), scrolls: false, span: 0 };
   const all: Setting[] = [];
-  for (let px: number = TAB_NAME.most; px >= TAB_NAME.least; px -= 0.5) all.push(set(px, TAB_PAD));
-  all.push(set(TAB_NAME.least, TAB_PAD / 2));
+  for (let px: number = TAB_NAME.most; px >= TAB_NAME.least; px -= 0.5) all.push(set(px, px > 12 ? TAB_PAD : TAB_PAD / 2));
   const wide = (n: number, one: number): number => n * (one + TAB_GAP) - TAB_GAP;
   const widths = (t: Setting, one: number): readonly number[] => takes.map((n, i) => Math.max(wide(n, one), nameNeed(names[i]!, t)));
   const sum = (w: readonly number[]): number => w.reduce((a, b) => a + b, 0);

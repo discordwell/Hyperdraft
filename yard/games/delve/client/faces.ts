@@ -36,7 +36,7 @@ const FACES: readonly (readonly [family: string, url: string, how: Cut])[] = [
 type Late = { readonly family: string; readonly weight: string; readonly like: readonly string[]; readonly wide: number; readonly line: readonly [number, number] };
 const REGULAR = ["Arial", "Liberation Sans", "Roboto"], BOLD = ["Arial Bold", "Arial-BoldMT", "Liberation Sans Bold", "Roboto Bold"];
 const LATE: readonly Late[] = [
-  { family: `${NAMES} Late`, weight: "100 900", like: BOLD, wide: 0.775, line: [0.86, 0.14] },
+  { family: `${NAMES} Late`, weight: "100 900", like: BOLD, wide: 0.808, line: [0.86, 0.14] },
   { family: `${WORDS} Late`, weight: "100 640", like: REGULAR, wide: 0.93, line: [0.935, 0.265] },
   { family: `${WORDS} Late`, weight: "650 900", like: BOLD, wide: 0.867, line: [0.935, 0.265] },
 ];

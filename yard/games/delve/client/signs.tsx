@@ -19,7 +19,7 @@ import { KING } from "../content/act3/index.ts";
 import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
-import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from "./table.tsx";
+import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, labelOf, pageObs, rosterOf } from "./table.tsx";
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
@@ -133,7 +133,7 @@ export function namesOn(m: Pick<Model, "obs" | "shown">): Names {
       // One that comes in during the Work as laid is in no roster yet.
       return e !== undefined ? foeNameIn(m, e) : (foeNamed(o?.turn?.after.came.find((x) => x.uid === uid)?.enemy ?? "") ?? "A foe");
     },
-    thing: (uid) => o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "this card",
+    thing: (uid) => (o === null || o === undefined ? null : labelOf(o.inner, uid)) ?? "this card",
   };
 }
 

@@ -241,7 +241,7 @@ describe("a raised card on a phone", () => {
 // ---- the hand --------------------------------------------------------------------------------------------------------
 
 /** Every card as its face says it, at the levels a forge gives it. */
-const SAID = CARDS.flatMap((c) => ((data) => (data === null ? [] : [1, 2, 3].map((tier) => (({ first, rest }) => ({ title: c.name, first, text: rest.join("\n") }))(faceWords(data, tier, courseTuning(played))))))(cardData(played, c.id)));
+const SAID = CARDS.flatMap((c) => ((data) => (data === null ? [] : [1, 2, 3].map((tier) => (({ first, rest }) => ({ title: c.name, upgraded: tier > 1, plus: tier - 1, first, text: rest.join("\n") }))(faceWords(data, tier, courseTuning(played))))))(cardData(played, c.id)));
 
 // As asked, 2026-12-23: a card picked up shows its name and all its words, small, in one fixed place over her side of the
 // stage, never over a foe, a next move, a plate or a block; it grows upward, never the letters smaller.
@@ -269,7 +269,7 @@ describe("the small card of a card picked up", () => {
   });
 
   it("has every name whole on one line, at 11 px or more, there and over a finger", () => {
-    for (const w of [SMALL.held, HERO_PLATE_W]) for (const name of NAMES) expect(nameEms(name) * smallName(name, w), `${name} at ${w}`).toBeLessThanOrEqual(w - 2 * (SMALL.frame + SMALL.pad.x));
+    for (const w of [SMALL.held, HERO_PLATE_W]) for (const name of NAMES) expect(nameEms(name) * smallName({ title: name, upgraded: false }, w), `${name} at ${w}`).toBeLessThanOrEqual(w - 2 * (SMALL.frame + SMALL.pad.x));
   });
 });
 
@@ -305,10 +305,12 @@ describe("the hand on a phone", () => {
 
   it("shows a dealt hand of nine blocks whole in sight with every card's sign, on a phone 340 tall and more", () => {
     for (const s of SIZES.filter((x) => x.w >= 746 && x.h >= 340)) {
-      for (let from = 0; from + 9 <= ONES.length; from += 9) {
-        const tabs = check(s, ONES.slice(from, from + 9));
-        expect(tabs.scrolls, `${at(s)} from ${ONES[from]}`).toBe(false);
-        expect(tabs.first, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(TAB_FIRST.least);
+      const step = Math.floor(ONES.length / 9);
+      for (let from = 0; from < step; from++) {
+        // Nine of the pool, long names and short ones; the nine longest of all scroll.
+        const hand = Array.from({ length: 9 }, (_, i) => ONES[from + i * step]!), tabs = check(s, hand);
+        expect(tabs.scrolls, `${at(s)} from ${hand[0]}`).toBe(false);
+        expect(tabs.first, `${at(s)} from ${hand[0]}`).toBeGreaterThanOrEqual(TAB_FIRST.least);
       }
     }
   });

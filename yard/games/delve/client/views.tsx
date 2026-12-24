@@ -22,7 +22,7 @@
 import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement, memo, useMemo, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -1334,9 +1334,9 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
   const size = props.size ?? SMALL;
   const f = faceOf(c, c.uid, props.o);
   const layout = props.size ?? SMALL_LAYOUT;
-  const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
+  const tip = useTip(props.says ?? goneWords(cardLabel(c)), { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
+    <span {...tip} role="img" aria-label={`${cardLabel(c)} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
         <SmallCard layout={layout} size={size}>
           <Card face={f.face} w={layout.w} h={layout.h} zone="removed" kindWord={false} short="sentences" />

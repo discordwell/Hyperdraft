@@ -13,7 +13,7 @@ import { edgesApart, firesRule, harmless, harmsNone, oneCard, passedDown, passes
 import { keptData } from "./keepsakes.ts";
 import { is, isSteps } from "./ops/family.ts";
 import { poolFields } from "./ops/index.ts";
-import { foeNow } from "./port.ts";
+import { cardName, foeNow } from "./port.ts";
 import type { RowWords, Span } from "./row.ts";
 import { courseTuning } from "./tuning.ts";
 import { faceOf, freeBlocks } from "./work.ts";
@@ -333,18 +333,14 @@ export function fitWords(fits: readonly Span[]): string {
 export function rowWords(es: EncSim, c: CourseState): RowWords {
   const t = courseTuning(es.game);
   const held = (uid: number) => es.enc.piles.hand.some((h) => h.uid === uid);
-  const named = (uid: number): string => {
-    const id = es.run.deck[uid as CardUid]?.card;
-    return id === undefined ? `card #${uid}` : (es.game.content.cards[id]?.name ?? id);
-  };
   return {
-    name: (uid) => (held(uid) || es.run.deck[uid as CardUid] === undefined ? named(uid) : `${named(uid)} #${uid}`),
+    name: (uid) => (held(uid) || es.run.deck[uid as CardUid] === undefined ? cardName(es, uid) : `${cardName(es, uid)} #${uid}`),
     never: (uid) => {
       const id = es.run.deck[uid as CardUid]?.card;
       if (id === undefined || !held(uid)) return null;
       const def = es.game.content.cards[id];
-      if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${named(uid)} is never laid`;
-      return t.dead.includes(id) || cardData(es.game, id) === null ? `${named(uid)} is never laid` : null;
+      if (def?.type === "junk") return wordsOf(es.game).junkRefused ?? `${cardName(es, uid)} is never laid`;
+      return t.dead.includes(id) || cardData(es.game, id) === null ? `${cardName(es, uid)} is never laid` : null;
     },
     // T5 r8 F7 (player-model-a, player-first-timer-a: "Light the Room stands on block 5" with a block free): a thing that
     // stands is laid over only on a full course (rule course.full, promise 26), so a refusal while blocks are free names
@@ -356,8 +352,8 @@ export function rowWords(es: EncSim, c: CourseState): RowWords {
       const by = shutBy(c, b);
       if (by !== null) return `${foeNow(es, by)} holds block ${b + 1}`;
       if (s === undefined) return `block ${b + 1} is frozen`;
-      const there = `${named(s.uid)} is on block ${b + 1}`;
-      return fits.length === 0 ? `${there}, so ${named(uid)} fits on no block now` : `${there}, so lay ${named(uid)} on ${fitWords(fits)}`;
+      const there = `${cardName(es, s.uid)} is on block ${b + 1}`;
+      return fits.length === 0 ? `${there}, so ${cardName(es, uid)} fits on no block now` : `${there}, so lay ${cardName(es, uid)} on ${fitWords(fits)}`;
     },
   };
 }

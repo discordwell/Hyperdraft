@@ -1,8 +1,8 @@
 // The Work's port onto the fight (types.ts WorkPort), over core's exported verbs: the one way the Work reads and
 // writes the encounter. Owned by the T4 unit "course".
 
-import type { CardUid, EncSim, EnemyUid, Json, MechAbout } from "../../../../packages/core/src/index.ts";
-import { addBlock, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, Game, Json, MechAbout, RunState } from "../../../../packages/core/src/index.ts";
+import { addBlock, cardLabel, computeHit, dealHit, emitMech, enemyByUid, hesitate, hitFactors, removeFromHand, statusTableOf, tierMark, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { About, CourseEvent, CourseState, Dealt, FoeHit, WorkPort } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
@@ -15,11 +15,12 @@ import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
 
-/** A card by its name, as the Work's lines say it ("Drive Home"). */
-export function cardName(es: EncSim, card: number): string {
-  const id = es.run.deck[card as CardUid]?.card;
-  return id === undefined ? `card #${card}` : (es.game.content.cards[id]?.name ?? id);
+/** A card of the run by its name, with a + for each raise of its own ("Drive Home+"; core `cardLabel`), whatever level a Work lifts it to. */
+export function ownName(game: Game, deck: RunState["deck"], card: number): string {
+  const own = deck[card as CardUid], def = own === undefined ? undefined : game.content.cards[own.card];
+  return own === undefined ? `card #${card}` : def === undefined ? own.card : cardLabel({ name: def.name, tierMark: tierMark(game, def, own.tier) });
 }
+export const cardName = (es: EncSim, card: number): string => ownName(es.game, es.run.deck, card);
 
 /** Whether a card's numbers come from its tier, so its lines say the tier. */
 function byTier(es: EncSim, card: number): boolean {

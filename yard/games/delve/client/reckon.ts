@@ -19,11 +19,11 @@ const TERMS = compileTerms(terms);
 
 type Size = { readonly w: number; readonly h: number };
 /** What a face says: its name, the first thing it does, and its sentences after that. */
-export type Printed = { readonly title: string; readonly rarity: Rarity; readonly first: string; readonly rest: readonly string[] };
+export type Printed = { readonly title: string; /** Behind it, as large as the name was asked for (the shell's `plusesOf`). */ readonly plus?: string; readonly rarity: Rarity; readonly first: string; readonly rest: readonly string[] };
 
-/** The size a title stands at on a face, on one line: the largest of its steps that holds it. */
-export function titleOn(title: string, rarity: Rarity, { w, h }: Size, reads: Pick<Reads, "name"> = readsAt(w, h)): NameStep {
-  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, w);
+/** The size a title stands at on a face, on one line and with its pluses behind it: the largest of its steps that holds it. */
+export function titleOn({ title, plus = "", rarity }: Pick<Printed, "title" | "plus" | "rarity">, { w, h }: Size, reads: Pick<Reads, "name"> = readsAt(w, h)): NameStep {
+  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, w) - ems(plus, "names", TRACK) * reads.name;
   const step = lineNameSteps(reads.name).find((s) => ems(title, "names", s.track === undefined ? TRACK : Number.parseFloat(s.track)) * s.px <= across);
   if (step === undefined) throw new Error(`${title} fits at no size on ${w} by ${h}`);
   return step;
@@ -71,8 +71,8 @@ function wordsOn({ first, rest }: Pick<Printed, "first" | "rest">, across: numbe
 
 /** A card on a face of this size, as the shell shares its height out (Card.tsx `shareFace`), its letters at `reads`. `past`: how far its words stand past the face's foot, in px. */
 export function shared(c: Printed, size: Size, short?: "first" | "sentences", reads: Reads = readsAt(size.w, size.h)) {
-  const { w, h } = size, pad = padOf(w), narrow = w < 136, bar = Math.max(narrow ? 22 : 26, (NAME_LINE + 2 * NAME_INK) * titleOn(c.title, c.rarity, size, reads).px);
+  const { w, h } = size, pad = padOf(w), narrow = w < 136, bar = Math.max(narrow ? 22 : 26, (NAME_LINE + 2 * NAME_INK) * titleOn(c, size, reads).px);
   const room = h - 2 * pad - bar - 2 * (narrow ? 2 : 3), words = wordsOn(c, w - 2 * pad, reads.first / reads.words);
-  const at = shareFace(words, h, room, pictureMost(w, h), reads.words, short, () => reads.level, true);
+  const at = shareFace(words, h, room, pictureMost(w, h), reads.words, short, reads.level, true);
   return { ...at, past: Math.round((words.at(at.px, at.lines)?.tall ?? 0) + at.high - room) };
 }

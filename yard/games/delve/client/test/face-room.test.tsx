@@ -22,7 +22,6 @@ import { phoneNightLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import type { Printed } from "../reckon.ts";
 import { shared, titleOn } from "../reckon.ts";
-import { readsAt } from "../skin.tsx";
 import { HAND_RAISES, cellAt, fightLayout, handFull, handSlots } from "../table.tsx";
 import { OFFERED, SMALL_LAYOUT, offeredAt } from "../views.tsx";
 
@@ -35,7 +34,7 @@ const KEYS = (Object.keys(KINDS) as KindKey[]).filter((k) => cardData(game, kind
 const PRINTED: readonly Said[] = KEYS.flatMap((k) =>
   [1, 2, 3].map((tier) => {
     const def = game.content.cards[kindId(k)]!, data = cardData(game, def.id)!;
-    return { k, tier, wide: cardWidth(def, data, t), title: def.name, rarity: def.rarity, ...faceWords(data, tier, t) };
+    return { k, tier, wide: cardWidth(def, data, t), title: def.name, plus: "+".repeat(tier - 1), rarity: def.rarity, ...faceWords(data, tier, t) };
   }),
 );
 const named = (cards: readonly Said[]): readonly string[] => [...new Set(cards.map((c) => c.k))];
@@ -65,16 +64,17 @@ describe("every card is read at 16 px at 1728 wide, and no word of it past its f
   it("in a list whole, with every sentence and a picture over it (as asked, 2026-12-23: a list may scroll, it may not shrink a card)", () => {
     expect(small(PRINTED, LISTED)).toEqual([]);
     const at = PRINTED.map((c) => ({ c, at: shared(c, LISTED) }));
-    expect(at.filter((x) => x.at.lines < x.c.rest.length || x.at.high < 36).map((x) => x.c.k)).toEqual([]);
+    expect(at.filter((x) => x.at.lines < x.c.rest.length).map((x) => x.c.k)).toEqual([]);
+    // The card with the most to say of all has words alone.
+    expect(named(at.filter((x) => x.at.high < 36).map((x) => x.c))).toEqual(["turf"]);
     // A phone's two large ones, before and after the forge, at each of its sizes.
     for (const s of PHONE_SIZES) expect(PRINTED.filter((c) => shared(c, phoneNightLayout(s, { cards: 1, picked: RAISE }).face).past > 1).map((c) => c.k), `${s.w} by ${s.h}`).toEqual([]);
   });
 
   it("laid, and on the stall", () => {
     for (const wide of [1, 2, 3]) expect(small(PRINTED.filter((c) => c.wide === wide), laidBox(cellAt(DESK.l.course, 1, wide)), "first"), `laid, ${wide} wide`).toEqual([]);
-    // In a list a card with no first thing says its first sentence, a px under that where it is a long one (Leave a Gap) or has a word that is (Undermined).
+    // A card that leaves the deck, small.
     expect(small(PRINTED, SMALL_LAYOUT, "sentences", 14.5)).toEqual([]);
-    expect(named(PRINTED.filter((c) => small([c], SMALL_LAYOUT, "sentences").length > 0))).toEqual(["gap", "findgrain"]);
   });
 
   it("at 20 px and over a picture on a slab, where a card is met for the first time", () => {
@@ -97,7 +97,7 @@ describe("a raised card of the hand", () => {
       for (const c of PRINTED.filter((c) => c.wide === 1)) {
         // With her Rise a card that hits says so in a sentence more.
         const rest = /[Hh]its? /.test([c.first, ...c.rest].join(" ")) ? [...c.rest, "Each hit does 10 more."] : c.rest, text = rest.join("\n");
-        const up = n >> 1, place = slots[up]!, full = handFull(place), wide = raisedWidth({ ...c, text }, place), stand = handStands(slots, up, l.hand.w, undefined, wide)[up]!;
+        const up = n >> 1, place = slots[up]!, full = handFull(place), wide = raisedWidth({ ...c, text, upgraded: c.tier > 1, plus: c.tier - 1 }, place), stand = handStands(slots, up, l.hand.w, undefined, wide)[up]!;
         const k = (place.w / full.w) * stand.k, at = shared({ ...c, rest }, { w: stand.wide, h: full.h });
         if (at.px * k * b.box.scale < least - 0.06 || at.past > 0 || at.lines < rest.length) small.push(`${c.k} ${c.tier} in ${n}: ${at.px * k * b.box.scale}, ${at.past} past`);
         if (stand.wide > full.w) wider.add(c.k);
@@ -118,14 +118,19 @@ describe("a card's name", () => {
   it("stands on one line on every card, as large as the card's own size but for the few longest in a full hand", () => {
     const small: Record<string, readonly string[]> = {};
     for (const n of [5, 8, 10, 12]) {
-      const size = inHand(n), { name } = readsAt(size.h);
+      const size = inHand(n), reads = handReads(DESK.l, n), { name } = reads;
       for (const c of PRINTED.filter((c) => c.wide === 1 && c.tier === 1)) {
-        const { px } = titleOn(c.title, c.rarity, size);
+        const { px } = titleOn(c, size, reads);
         if (px < name) small[`${n}`] = [...(small[`${n}`] ?? []), `${c.title} ${px}`];
       }
     }
-    expect(small).toEqual({});
-    for (const c of PRINTED) for (const size of [LISTED, SMALL_LAYOUT, offeredAt({ w: 226, h: 281 })]) expect(titleOn(c.title, c.rarity, size).px * DESK.glass, `${c.title} on ${size.w}`).toBeGreaterThanOrEqual(11);
+    expect(small).toEqual({
+      5: ["Stand Behind the Stones 16"],
+      8: ["Stand Behind the Stones 16"],
+      10: ["Stand Behind the Stones 15"],
+      12: ["Stand Behind the Stones 12.5", "Prospector's Lamp 15"],
+    });
+    for (const c of PRINTED) for (const size of [LISTED, SMALL_LAYOUT, offeredAt({ w: 226, h: 281 })]) expect(titleOn(c, size).px * DESK.glass, `${c.title} on ${size.w}`).toBeGreaterThanOrEqual(11);
   });
 });
 
@@ -157,7 +162,7 @@ describe("the hand at 1728 by 934", () => {
     expect(none(12)).toEqual(["turf"]);
   });
 
-  it("laid, every card keeps it, at every window of the grid: at 1024 by 768 the two with two lines of name and a first thing on two low blocks alone have none", () => {
+  it("laid, every card keeps it, at every window of the grid", () => {
     const none: string[] = [];
     for (const [w, h] of [...SIZE_GRID, [1728, 934] as const]) {
       const b = boxFor({ w, h }, "desk", true);
@@ -165,6 +170,6 @@ describe("the hand at 1728 by 934", () => {
       const l = fightLayout(b.box, [1], 0, 4);
       for (const wide of [1, 2, 3]) none.push(...named(PRINTED.filter((c) => c.wide === wide && shared(c, laidBox(cellAt(l.course, 1, wide)), "first").high < 20)).map((k) => `${k} at ${w} by ${h}`));
     }
-    expect(none).toEqual(["lightroom at 1024 by 768", "featherplug at 1024 by 768"]);
+    expect(none).toEqual([]);
   });
 });

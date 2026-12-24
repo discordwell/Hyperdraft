@@ -16,6 +16,7 @@
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -147,7 +148,7 @@ export const LIST_LINE = "Pick the card you raise.";
 export const pickWords = ({ card: c, to }: RaisedCard): { readonly title: string; readonly line: string } => ({ title: raiseName(c.name, to.tier), line: "It costs no ore. You get no sleep." });
 
 /** What a night spent on a card did, once it is done; `n`: how many copies burned. */
-export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${c.name}.` : `You burned ${c.name}.`);
+export const spentWords = (work: NightWork, c: CardView, n = 1): string => (work === "sit" ? `You raised ${c.name} to level ${c.tier}.` : n > 1 ? `You burned ${numberWord(n)} copies of ${cardLabel(c)}.` : `You burned ${cardLabel(c)}.`);
 
 /** The messages that open a night's list, pick a card to raise, and shut a list with the night still to spend. */
 export const openNight = (work: NightWork): Msg => ({ t: "night", open: work });
@@ -293,7 +294,7 @@ export function NightPick(props: AsListed & { readonly pick: RaisedCard; readonl
   return (
     <span data-night-card={String(uid)} onClickCapture={once} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
       <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: words.title, line: `${words.line} It will read: ${pick.to.text}` }}>
-        <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${c.name}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "", ...LISTS }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
+        <UiButton control={TAKE_OUT.pick(uid)} label={`Pick ${cardLabel(c)}`} selected={props.picked} onClick={() => props.send({ kind: "local", msg: pickNight(uid) })} attrs={{ [TAP_WHOLE]: "", ...LISTS }} style={strip === undefined ? CARD_BUTTON : { ...CARD_BUTTON, display: "block", width: "100%", height: "100%" }}>
           {strip === undefined ? <Card face={faceOf(c, uid, props.o.inner).face} {...LISTED} zone="sit" tips={false} kindWord={false} /> : <Strip card={c} o={props.o.inner} alike={pick.alike} />}
         </UiButton>
       </Peekable>
@@ -313,8 +314,8 @@ export function NightKept(props: AsListed & { readonly kept: KeptCard; readonly 
   const uid = c.uid as unknown as number;
   return (
     <span data-night-kept={String(uid)} style={{ ...LISTED_IN, ...cardFrame(c.tier) }}>
-      <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: c.name, line }}>
-        <span role="img" aria-label={`${c.name}. ${line}`} style={LISTED_IN}>
+      <Peekable card={c} uid={uid} o={props.o.inner} {...(strip ?? LISTED)} grows={strip !== undefined} face={CARD} frame={false} note={{ title: cardLabel(c), line }}>
+        <span role="img" aria-label={`${cardLabel(c)}. ${line}`} style={LISTED_IN}>
           {strip !== undefined ? (
             <Strip card={c} o={props.o.inner} alike={alike} dim>
               <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{why}</span>

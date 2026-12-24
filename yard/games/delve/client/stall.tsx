@@ -26,7 +26,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
-import { cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -40,7 +40,7 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
-import { cardText, levelName } from "../mechanics/course/words.ts";
+import { cardText } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
 import { useDragged, useDropUnder } from "./course.tsx";
@@ -263,7 +263,7 @@ export const WHY = {
 
 /** Why a card of the pack pays for no ware. */
 export function whyNot(s: Stall, c: PackCard, o: Observation): string {
-  if (c.worth === null) return WHY.nothing(c.card.name);
+  if (c.worth === null) return WHY.nothing(cardLabel(c.card));
   const { rarity, gold } = c.worth;
   if (!s.first.some((x) => !x.slot.sold && x.slot.card.rarity === rarity && x.slot.card.card !== c.card.card)) return WHY.noWare(rarity);
   return gold > s.gold ? WHY.takes(gold, s.gold) : staysWhy(c.card, playedGame(o));
@@ -348,7 +348,7 @@ export function inMetal(c: CardFaceView, tier: number, o: Observation): CardFace
   const g = playedGame(o);
   const def = g.content.cards[c.card];
   const text = def === undefined || tier === c.tier ? null : cardText(g, def, tier, o.run.relics.map((r) => r.relic));
-  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : levelName(tier), plus: c.tierMark.plus + tier - c.tier } };
+  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: null, plus: c.tierMark.plus + tier - c.tier } };
 }
 
 /** How one of hers stands: at rest, lit for the card held, dark for it, or traded. `gold`: what the card held needs on top for it. */
@@ -508,7 +508,7 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   const line = removalLine(s.removal, price, s.gold);
   // Used on this page, all of it says which card went: the card's own picture in it is narrower than a finger on a phone.
   const gone = s.removal === "used" ? props.gone : null;
-  const says = gone === null ? { title: "Take a card out", line } : { title: goneWords(gone.name).title, line: `${goneWords(gone.name).line} ${line}` };
+  const says = gone === null ? { title: "Take a card out", line } : { title: goneWords(cardLabel(gone)).title, line: `${goneWords(cardLabel(gone)).line} ${line}` };
   const tip = useTip({ ...says, ...whyMore(s.removal === "short", line, says.title) }, { focusable: false });
   const as: Lit["as"] = held === null ? "rest" : s.takeOut(held.uid) !== null ? "lit" : "dark";
   const stock: Stock = s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open";

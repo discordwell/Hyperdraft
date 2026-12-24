@@ -53,6 +53,7 @@ describe("the hand in a wide window", () => {
   });
 
   it("draws its words no smaller than 16 px of the window", () => {
+    const card = handCardOf(w, h);
     expect(readsAt(card.w, card.h).words * box.scale).toBeGreaterThanOrEqual(16);
   });
 
