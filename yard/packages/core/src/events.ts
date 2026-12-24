@@ -95,7 +95,7 @@ export type GameEvent =
    * `was`: its uid when a module caged it this fight, of one the module lets out again: it is among the caged no more.
    * `name`: its kind's, since no screen shows one that falls in the step it came in (absent in a log from before 2026-12-23).
    */
-  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly name?: string; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid }
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly name?: string; readonly hp: number; readonly cast: string | null; readonly from: Mark | null; readonly at?: number; readonly was?: EnemyUid; /** A card of yours called him in, and the page said who would come before it was played (ops/call.ts). */ readonly told?: true }
   /**
    * Rule 58: an enemy leaves the fight. `how` is what the chassis draws: "killed", down where it stood; "fled", gone off
    * the edge. `caged` (ask T3-caged): a module took it alive and holds it (`defeatEnemies(es, uids, "caged")`); it is
@@ -128,8 +128,12 @@ export type GameEvent =
   /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
   | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
-  /** One the player has seen: `again`, a move it had lost this turn and has back (changeIntent.ts `resume`); `second`, the one that stood beside the first (engine/second.ts), unless his moves are hidden. */
-  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true }
+  /** One the player has seen: `again`, a move it had lost this turn and has back (changeIntent.ts `resume`); `second`, the one that stood beside the first (engine/second.ts); `goaded`, the next blow of his own order, which his pattern shows (ops/goad.ts); these two unless his moves are hidden. */
+  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true; readonly goaded?: true }
+  /** Pin It on Him: `n` wilds go to the case when it falls or you make it flee, `total` with what was on it already. */
+  | { readonly e: "pinned"; readonly enemy: EnemyUid; readonly n: number; readonly total: number }
+  /** It is gone, and its wilds go to the case now: the `placed` after it. */
+  | { readonly e: "pinPaid"; readonly enemy: EnemyUid; readonly n: number }
   // The case (rules 21-45, 60-62)
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }

@@ -1,6 +1,7 @@
 // How the pages between fights look (shore.tsx, pages/). Sizes are in `--u`, a design px of a page 900 high, with a floor
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { fires } from "../skin-sprites.ts";
 import { FLOAT_CSS } from "./float.ts";
 import { cornerStyle } from "./harbour.ts";
@@ -37,7 +38,7 @@ body .deal-card .card-kind { font-size: 11.6px; height: 14px; line-height: 14px;
 /* A long text leaves its picture a lower window: it shows the picture's middle, where the thing itself stands (card-art/kit.ts). */
 body .card-window { border-radius: 4px !important; border-color: var(--kind, var(--card-frame)); grid-template-rows: minmax(0, 1fr); }
 /* What an explanation says: a card's upgrade stands beside the card, whose own words are there to read. */
-body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 16px; }
+body .tip { padding: 10px 14px !important; --fs-sm: ${asText(16)}; --fs-xs: ${asText(16)}; }
 body .tip :is([data-tip-hold-key], [data-tip-hold-mouse]) { font-size: 16px !important; }
 body .tip .display:not(.card *) { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
 body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 16px !important; font-weight: 700; }
@@ -152,8 +153,15 @@ ${cornerStyle}
 .thing-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 17)}; line-height: 1.1; }
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
 [data-leaving] [data-chosen] .thing-picture::after { opacity: 1; }
+/* A new run's lanterns are bodies on the sea itself (skin/wares.ts): the picture only keeps their place. */
+[data-modelled] .thing-picture > img, [data-modelled] .thing-picture::before, [data-modelled] .thing-picture::after { visibility: hidden; }
+/* The one taken flies over the map that comes, so there it is its picture again. */
+[data-leaving] [data-modelled] [data-chosen] .thing-picture > img, [data-leaving] [data-modelled] [data-chosen] .thing-picture::after { visibility: visible; animation: thing-drawn 130ms linear both; }
+@keyframes thing-drawn { from { opacity: 0; } }
+[data-modelled] .thing-words { position: relative; isolation: isolate; }
+[data-modelled] .thing-words::before { content: ""; position: absolute; z-index: -1; inset: ${u(-14, -8)} ${u(-34, -12)}; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.6) 55%, transparent); pointer-events: none; }
 @media (hover: hover) {
-  .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
+  .shore:not([data-unmoved]) .things:not([data-modelled]):has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
   .shore:not([data-unmoved]) .thing:hover .thing-picture { transform: translateY(${u(-8)}) scale(1.03); }
   .shore:not([data-unmoved]) .thing:hover .thing-picture::after { opacity: 1.6; }
 }

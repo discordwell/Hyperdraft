@@ -32,10 +32,11 @@ import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
 import { changeEnergy, paysGold } from "./energy.ts";
-import { checkCleared, initWaves, wayOf } from "./waves.ts";
+import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
 import { progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
+import { comesDue, pinnable } from "./pins.ts";
 import { sentTo, withMore } from "../run/jobs.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
@@ -129,7 +130,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   };
   es.enc.enemies.splice(arrival.at ?? es.enc.enemies.length, 0, state);
   if (arrival.was !== undefined) es.enc.defeated = es.enc.defeated.filter((d) => d.caged !== arrival.was);
-  es.log.emit({ e: "arrived", enemy: uid, def: enemy, name: def.name, hp: left, cast: arrival.cast, from: arrival.from, ...(arrival.at === undefined ? {} : { at: arrival.at }), ...(arrival.was === undefined ? {} : { was: arrival.was }) });
+  es.log.emit({ e: "arrived", enemy: uid, def: enemy, name: def.name, hp: left, cast: arrival.cast, from: arrival.from, ...(arrival.at === undefined ? {} : { at: arrival.at }), ...(arrival.was === undefined ? {} : { was: arrival.was }), ...(arrival.told === undefined ? {} : { told: arrival.told }) });
   return state;
 }
 
@@ -299,8 +300,10 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
     if (favor) return "there is nobody here he can take";
     // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
+    if (face.effect.some((op) => op.op === "pin") && aimable(es, uid).length > 0) return "nobody here has enough health to pin it on";
     return mechRefusal(es, uid, face) ?? "it needs a target, and none can be aimed at now";
   }
+  if (nobodyToCall(es, face.effect)) return "nobody is left to come in";
   if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";
   return mechRefusal(es, uid, face);
 }
@@ -479,8 +482,8 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const def = defOf(es.game, es.run, uid);
   const face = faceNow(es, uid);
   const comes = es.enc.turnState.comesBack;
-  if (comes !== undefined || es.enc.turnState.torn !== undefined) {
-    const { comesBack: _comes, torn: _torn, ...rest } = es.enc.turnState;
+  if (comes !== undefined || es.enc.turnState.torn !== undefined || es.enc.turnState.goaded !== undefined || es.enc.turnState.cameIn !== undefined) {
+    const { comesBack: _comes, torn: _torn, goaded: _goaded, cameIn: _cameIn, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
   }
   const to = mechPlayedTo(es, uid) ?? (comes === undefined || usedUpAsPlayed(es, uid) ? null : comes === "drawTop" ? "top" : "hand");
@@ -580,12 +583,13 @@ function fleeWithBoss(es: EncSim): EnemyUid[] {
 
 /**
  * Rule 58: removes the enemy now; fleeing and a module's cage count as defeated (ask T3-caged). Emits `defeated`. Does
- * not settle. Nothing for an enemy no longer on the board.
+ * not settle. Nothing for an enemy no longer on the board. `yours`: he fell, or something of yours sent him off.
  */
-export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
+export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow, yours = how === "killed"): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  if (yours) comesDue(es, gone!);
   const heir = heldBy(es, uid).length === 0 ? null : mechHeir(es, uid);
   if (heir === null) giveBack(es, uid);
   else handOn(es, uid, heir);
@@ -606,15 +610,15 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
  * A fallen enemy stands on the board again (delve's Mender, 2026-12-22), the same one: its uid and its name, with `hp`
  * health (all of its own where none is said), no Block and no status, in front of the first foe standing that was behind
  * it when it fell. It takes no part in the enemy turn it gets up in and shows its intent with the others at that turn's
- * end, or with `acts` it makes the move it was about to; its moves run on from where they were. It still counts among the
- * defeated, once for each fall.
+ * end, or with `acts` it makes the move it was about to, and one only just in still sits that turn out; its moves run on
+ * from where they were. It still counts among the defeated, once for each fall.
  */
 export function raiseFallen(es: EncSim, fallen: FallenFoe, how: { readonly hp?: number; readonly acts?: true } = {}): void {
   const { was, behind } = fallen;
   if (enemyByUid(es, was.uid) !== null) throw new Error(`enemy ${was.uid} is on the board`);
   const place = es.enc.enemies.findIndex((e) => behind.includes(e.uid));
   const at = place === -1 ? es.enc.enemies.length : place;
-  const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: false, exposedFresh: false };
+  const up: EnemyState = { ...was, hp: how.hp ?? was.maxHp, block: 0, statuses: noStatuses(statusTableOf(es.game)), cursor: { ...was.cursor }, intent: how.acts === true ? was.intent : null, justIn: how.acts === true && was.justIn, exposedFresh: false };
   es.enc.enemies.splice(at, 0, up);
   es.log.emit({ e: "arrived", enemy: up.uid, def: up.enemy, name: enemyDef(es.game.content, up.enemy).name, hp: up.hp, cast: up.cast, from: null, at });
   if (up.intent !== null) es.log.emit({ e: "intent", actor: up.uid, action: up.intent.action, hesitate: up.intent.hesitate });
@@ -655,9 +659,9 @@ export function aimable(es: EncSim, card: CardUid): EnemyState[] {
   return staysAtZero(es.game) ? open.filter((e) => e.hp > 0) : open;
 }
 
-/** The people this card can be thrown at now: whoever it may take away (engine/favors.ts), or anyone a card can aim at. */
+/** The people this card can be thrown at now: whoever it may take away (engine/favors.ts) or is worth pinning it on (engine/pins.ts), or anyone a card can aim at. */
 export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly EnemyUid[] {
-  return takeAwayTargets(es, face.effect) ?? aimable(es, card).map((e) => e.uid);
+  return takeAwayTargets(es, face.effect) ?? pinnable(aimable(es, card), face.effect) ?? aimable(es, card).map((e) => e.uid);
 }
 
 /**
@@ -667,7 +671,7 @@ export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly E
  * the module lets out again (the Beast's burned cell, 2026-12-22): it is among the caged no more. `skip`: the moves into
  * its pattern it starts (content `EnemySlot.skip`). `opensWith`: the moves it makes before its order (`EnemySlot.opensWith`).
  */
-export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null; readonly from: Mark | null; readonly hp?: number; readonly left?: number; readonly opensOn?: ActionId; readonly skip?: number; readonly opensWith?: readonly ActionId[]; readonly at?: number; readonly was?: EnemyUid; readonly told?: true };
 
 /** The moves the one a slot stands for makes before his order, on this run's difficulty (content `EnemySlot.opensWith`, `hardOpensWith`, `hardAtIt`). */
 export function opensWithOf(run: Pick<RunState, "difficulty">, slot: EnemySlot): Pick<Arrival, "opensWith"> {

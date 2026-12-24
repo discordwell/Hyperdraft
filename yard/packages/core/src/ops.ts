@@ -62,6 +62,10 @@ export type Count =
   | { readonly count: "taken" }
   /** The symbols this card has just taken off the case (`takeSymbols`). */
   | { readonly count: "torn" }
+  /** The enemies this card has just made attack you (`goad`). */
+  | { readonly count: "goaded" }
+  /** Whoever the card being played has called in (`call`), still standing or not. */
+  | { readonly count: "cameIn" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies on the board who will not (`aboutToAttack`). */
@@ -135,6 +139,8 @@ export type Sel =
   | { readonly sel: "leftOfSelf" }
   /** The unit the triggering event touched ("deal 3 damage to it"). */
   | { readonly sel: "subject" }
+  /** Whoever the card being played has called in (`call`), those still standing. */
+  | { readonly sel: "cameIn" }
   /** Every enemy of this type, left to right; with `cast`, only the one shown under that fixed cast name (rule 146), as Stanley Kowalczyk is one Pickpocket of the School on Cable Street. */
   | { readonly sel: "named"; readonly enemy: EnemyId; readonly cast?: string };
 
@@ -253,7 +259,7 @@ export type DamageOp = {
   /** Hits, each worked out separately (rule 67). A count (V10) is read once, as the operation starts. */
   readonly times: number | Amount;
   /** `self`: an enemy's own action costs him health (a man bitten as he reaches). */
-  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self">;
+  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self" | "cameIn">;
 };
 export type BlockOp = { readonly op: "block"; readonly amount: Amount };
 /** `free`: what it draws costs nothing and stays in your hand until you use it (HandCard.free). */
@@ -302,6 +308,10 @@ export type TwiceOp = { readonly op: "twice" };
 export type SpreadOp = { readonly op: "spread" };
 /** The chosen enemy's attack, if he is about to make one, lands on every other enemy, and he Hesitates (rule 57). */
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
+/** Every enemy about to do something else attacks you instead, with the next blow of his own order; one who has none, is just in or Hesitates keeps what he shows. The `goaded` count is how many did. */
+export type GoadOp = { readonly op: "goad" };
+/** The next time the target is defeated, or you make it flee, the case gets a wild for each `per` health it has now. Only one with that much can be named. */
+export type PinOp = { readonly op: "pin"; readonly target: SelOf<"chosen">; readonly per: number };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
@@ -428,7 +438,7 @@ export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
- * come at once, one that brings nobody not counted.
+ * come at once, one that brings nobody not counted. A card with one (Come On In) cannot be played with nobody left to come.
  */
 export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number };
 /**
@@ -467,6 +477,8 @@ export type Op =
   | TwiceOp
   | SpreadOp
   | TurnAroundOp
+  | GoadOp
+  | PinOp
   | DrawUntilOp
   | HunchOp
   | TurnUpOp
@@ -543,7 +555,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "pin", "call", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
     "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "spendBeside", "takeSymbols", "putSymbolsBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */

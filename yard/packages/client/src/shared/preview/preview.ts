@@ -7,8 +7,8 @@
 // Ending the turn is core's own plan (session.ts `plan`, core's endTurnPlan),
 // not a preview cut here.
 
-import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepResult } from "@yard/core";
-import { clearedBy, observe, publicSample, seed, step, supposeHidden, waysHidden } from "@yard/core";
+import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepKey, StepResult } from "@yard/core";
+import { clearedBy, createLog, defeatEnemy, encSim, observe, publicSample, seed, settle, step, supposeHidden, waysHidden } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
 
@@ -49,9 +49,10 @@ export function revealOf(e: GameEvent): Reveal | null {
     case "intent":
       // A move that stood on the page already is no news. Regression (played on Hard, 2026-12-24): a card of several hits over a
       // mourner at the Funeral said what its first hit leaves him, for with that one the room's moves change.
-      return e.second === true || e.again === true ? null : "intent";
+      return e.second === true || e.again === true || e.goaded === true ? null : "intent";
     case "arrived":
-      return "arrival";
+      // Whom a card calls in it names beforehand, at the door.
+      return e.told === true ? null : "arrival";
     default:
       return null;
   }
@@ -133,6 +134,27 @@ export function previewAction(game: Game, state: GameState, action: Action): Pre
     if (other !== null) said = inBoth(said, other);
   }
   return said;
+}
+
+/**
+ * How many symbols lie on each step once the man this play pins it on has fallen, were he to fall now (Pin It on Him): on
+ * those his fall opens too, and nowhere where it closes the case.
+ */
+export function pinPays(game: Game, state: GameState, action: Extract<Action, { readonly t: "play" }>): ReadonlyMap<StepKey, number> {
+  const out = new Map<StepKey, number>();
+  const r = step(game, publicSample(game, state, PREVIEW_SEED), action);
+  if (!r.ok || r.state.screen.screen !== "encounter" || action.target === null) return out;
+  const es = encSim({ game, state: r.state, log: createLog(true) });
+  es.log.open("play", "");
+  defeatEnemy(es, action.target, "killed");
+  settle(es);
+  es.log.close();
+  let paid = false;
+  for (const { e } of eventsOf(es.log.take())) {
+    if (e.e === "pinPaid") paid = true;
+    else if (paid && e.e === "placed" && !e.optional) out.set(e.step, e.after);
+  }
+  return out;
 }
 
 /** What two ways it could go let the page say. */

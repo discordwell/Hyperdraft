@@ -29,6 +29,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | WHY DID I LOSE? on a lost run: the turn that lost it, and the one change that wins | `lookback`, one line, and a worker file of a few; `<WhyLost>` on an ending the game draws itself | [looking-back.md](looking-back.md) |
 | Where the run he left stands, under CONTINUE | nothing, or `goesOn`; `<GoesOn>` in the button of a title the game draws itself | [pages.md](pages.md) |
 | A bar, an ending or a map of the game's own, with the shell's buttons in it | `<SettingsButton>`, `<RulesButton>` and `<AgainButton>` with its drawing inside, `useCourse` for the plotted way | `src/ui/RunBar.tsx`, `Again.tsx`, `RunMap.tsx` |
+| Words as large as he needs them: TEXT, normal, large, largest | nothing where the game writes its sizes as `var(--fs-…)`; `asText(13)` for one of its own; `useTextFactor()` or `textFactor` for a canvas or a window of its own | [pages.md](pages.md) |
 | The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
 | The credits and the rules on it as well | `views.credits`, `views.rules`, `wiki.lettered` | [pages.md](pages.md), [wiki.md](wiki.md) |
 | The title before the script has come | nothing, while it can be drawn in Node | [pages.md](pages.md) |

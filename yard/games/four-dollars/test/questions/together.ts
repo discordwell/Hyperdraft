@@ -42,6 +42,11 @@ const SOLVED: Deck = [card("Cross", "cross_reference"), card("Index", "index_car
 const cart = (deck: Deck, more: Partial<InCase> = {}): Play["setup"] => inCase("the_ragmans_cart_act1", { deck, shuffles: [order(deck)], enemies: { Ragpicker: 1, Debtor: 2 }, ...more });
 /** The water tower, whose optional step takes one book. */
 const tower = (deck: Deck): Play["setup"] => inCase("chalk_on_the_water_tower", { deck, shuffles: [order(deck)], enemies: { Bull: 1, Ragpicker: 2, Goon: 3 } });
+/** Crack Wise in hand on turn 1, as the Yard Bull lifts his lantern. */
+const wise = tower([card("Wise", "crack_wise"), card("Fooled", "bluff"), ...ducks(3)]);
+const CLUB = hitOf("yard_bull", "club");
+const club = (n: number) => ({ check: "intent", actor: "Bull", is: `Club: ${n} damage and 2 Shaken on you` }) as const;
+const bullBlock = (is: number) => ({ check: "enemyBlock", enemy: "Bull", is }) as const;
 const relics = (...ids: string[]): Partial<InCase> => ({ relics: ids.map(relicId) });
 
 const mugger = (is: number) => ({ check: "enemyHp", enemy: "Mugger", is }) as const;
@@ -375,6 +380,55 @@ export const TOGETHER: Proofs = {
       setup: ninth([card("Two", "the_old_one_two"), card("File", "case_file"), card("Talk", "sweet_talk"), ...jabs(2)]),
       script: [play("Two", "Mugger"), act(does === "choose" ? { do: "choose", card: "File" } : { do: "doneChoosing" }), endTurn("Talk", "J1"), check({ check: "case", steps: does === "choose" ? ["done", [on, 5]] : [[on, 2], [0, 5]] })],
     })),
+  },
+  "come-act": {
+    says: "no",
+    shows: "Mack and a Mugger, due on Ninth Street later, are let in on turn 1. As it ends the two who were there hit you, and those two don't.",
+    plays: [
+      { setup: ninth([card("Door", "come_on_in"), ...jabs(4)]), script: [play("Door"), endTurn(), after(hp(HP - SWING - JOSTLE))] },
+      { setup: ninth([card("Door", "come_on_in"), ...jabs(4)]), script: [endTurn(), after(hp(HP - SWING - JOSTLE))] },
+    ],
+  },
+  "come-none": {
+    says: "fact",
+    shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in; the second cannot be played, and can be spent.",
+    plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), ...jabs(3)]), script: [check({ check: "canPlay", card: "Again", is: true }), play("Door"), check({ check: "canPlay", card: "Again", is: false }, { check: "canSpend", card: "Again", is: true })] }],
+  },
+  "pin-when": {
+    says: "yes",
+    shows: "The Mugger on Ninth Street with Pin It on Him before a Jab and after two: a wild less, though he falls no later.",
+    plays: [],
+    pack: () => {
+      const worth = (first: readonly string[]) => eventsOf({ setup: ninth([card("Pin", "pin_it_on_him"), ...jabs(4)]), script: [...first.map((j) => play(j, "Mugger")), play("Pin", "Mugger")] }).flatMap((e) => (e.e === "pinned" ? [e.n] : []));
+      expect([worth([]), worth(["J1", "J2"])]).toEqual([[3], [2]]);
+    },
+  },
+  "pin-leaves": {
+    says: "no",
+    shows: "In the jungle the road kid is pinned, and two Sweet Talks send him off: nothing lies on the next steps. Beaten instead, he pays.",
+    plays: [],
+    pack: () => {
+      const jungle = (deck: Deck) => inCase("the_jungle_under_the_viaduct", { deck, shuffles: [order(deck)], enemies: { Buzzard: 1, Kid: 2 } });
+      const pays = (p: Play) => eventsOf(p).some((e) => e.e === "pinPaid");
+      const talk = jungle([card("Pin", "pin_it_on_him"), card("T1", "sweet_talk"), card("T2", "sweet_talk"), ...jabs(2)]);
+      const beat = jungle([card("Pin", "pin_it_on_him"), card("Hard", "haymaker", true), ...jabs(3)]);
+      expect(pays({ setup: talk, script: [play("Pin", "Kid"), endTurn("T1", "T2")] })).toBe(false);
+      expect(pays({ setup: beat, script: [play("Pin", "Kid"), play("Hard", "Kid")] })).toBe(true);
+    },
+  },
+  "crack-who": {
+    says: "fact",
+    shows: "The Yard Bull lifts his lantern for 8 Block. After Crack Wise he shows his Club and has no Block; with a Bluff on him first he does nothing at all.",
+    plays: [
+      { setup: wise, script: [endTurn(), after(bullBlock(8))] },
+      { setup: wise, ...bothWays((d) => [play("Wise"), check(club(CLUB[d])), endTurn(), after(bullBlock(0))]) },
+      { setup: wise, script: [play("Fooled", "Bull"), play("Wise"), check({ check: "intent", actor: "Bull", is: "Hesitate" }), endTurn(), after(bullBlock(0))] },
+    ],
+  },
+  "crack-next": {
+    says: "fact",
+    shows: "The Yard Bull clubs you for the lantern he would have lifted, and the turn after he clubs you again, as he would have without it.",
+    plays: [true, false].map((said) => ({ setup: wise, script: [...(said ? [play("Wise")] : []), endTurn(), after(bullBlock(said ? 0 : 8)), endTurn(), after(bullBlock(0))] })),
   },
   "disorderly-miss": {
     says: "yes",

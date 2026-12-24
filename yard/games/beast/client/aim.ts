@@ -4,7 +4,8 @@
 // went to the tall one beside it, whose body was nearer than the small one's head.
 
 import type { Game } from "../../../packages/core/src/index.ts";
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { FigureId, Rect, StageScene } from "../../../packages/shell/src/game.ts";
+import { figureDrawn } from "./art.tsx";
 import { HEAD } from "./corners.ts";
 import { figureBox, ringAround } from "./fight.tsx";
 import { BAR_H } from "./phone/rect.tsx";
@@ -25,13 +26,32 @@ type Standing = { readonly uid: number; readonly loose: boolean; readonly says: 
 /** The room as a press reads it: whoever stands in it, how far beside one a press is still on it, and where the room ends over his hand. */
 export type Room = { readonly standing: readonly Standing[]; readonly beside: number; readonly stage: Rect; readonly foot: number };
 
+/**
+ * Each figure's own box on the page: what its ring goes round, and where a hover, a press or an arrow's point is on it. All
+ * that is drawn of a loose thing as it stands now (`scene`, the 3D stage's; skin/cast-drawn.ts), and never narrower than a
+ * standing figure. By its size at rest in the cage, on a flat stage (no `scene`), where nobody has measured it, and his own:
+ * nothing is aimed at him, and his arm lies over the cage.
+ */
+export function bodies(l: Pick<FightLayout, "stage" | "stands" | "things">, scene: Pick<StageScene, "figures"> | null, enemyOf: (uid: number) => string, g: Game): ReadonlyMap<FigureId, Rect> {
+  const box = (id: FigureId, enemy: string, loose: boolean): readonly [FigureId, Rect][] => {
+    const s = l.stands.get(id), f = loose ? scene?.figures.find((x) => x.id === id) : undefined, round = f === undefined ? null : figureDrawn(f.art);
+    if (s === undefined) return [];
+    if (f === undefined || round === null) return [[id, figureBox(s, enemy, g)]];
+    const [left, right, up] = round, more = Math.max(0, STANDS - left - right) / 2;
+    return [[id, { x: l.stage.x + f.feet.x - (left + more) * f.height, y: l.stage.y + f.feet.y - up * f.height, w: (left + right + 2 * more) * f.height, h: up * f.height }]];
+  };
+  return new Map([...box(HERO, "", false), ...l.things.flatMap((t) => box(t.figure, enemyOf(t.uid), t.stand === "loose"))]);
+}
+/** How wide a standing figure is at the least, in its own heights. */
+const STANDS = 0.6;
+
 /** `foot`: the top of the hand's own strip. A loose thing comes after the rest, so where two meet the press is on one a card can go to. */
-export function roomOf(l: FightLayout & { readonly phone?: { readonly intents: ReadonlyMap<number, Rect>; readonly columns: readonly { readonly id: string; readonly r: Rect }[] } }, foot: number, enemyOf: (uid: number) => string, g: Game): Room {
+export function roomOf(l: FightLayout & { readonly phone?: { readonly intents: ReadonlyMap<number, Rect>; readonly columns: readonly { readonly id: string; readonly r: Rect }[] } }, foot: number, body: ReadonlyMap<FigureId, Rect>): Room {
   const things = l.things.flatMap((t) => {
     const s = l.stands.get(t.figure);
     if (s === undefined) return [];
     const there = (...of: readonly (Rect | undefined)[]) => of.filter((r) => r !== undefined);
-    const plate = l.lines.get(t.uid), box = figureBox(s, enemyOf(t.uid), g), column = l.phone?.columns.find((c) => c.id === t.figure)?.r;
+    const plate = l.lines.get(t.uid), box = body.get(t.figure), column = l.phone?.columns.find((c) => c.id === t.figure)?.r;
     if (t.stand !== "loose") return [{ uid: t.uid, loose: false, says: [], boxes: there(box, plate, column) }];
     const sign = l.phone === undefined ? { x: s.intent.x - INTENT_REACH, y: s.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM } : l.phone.intents.get(t.uid);
     return [{ uid: t.uid, loose: true, says: there(sign, plate), boxes: there(box, column) }];
@@ -39,7 +59,7 @@ export function roomOf(l: FightLayout & { readonly phone?: { readonly intents: R
   // Under the bar, whose controls take no card, and at a desk down to the hand.
   const top = l.stage.y + (l.phone === undefined ? HEAD : BAR_H);
   return {
-    standing: [{ uid: HIM, loose: false, says: [], boxes: [figureBox(l.stands.get(HERO)!, "")] }, ...things.filter((t) => !t.loose), ...things.filter((t) => t.loose)],
+    standing: [{ uid: HIM, loose: false, says: [], boxes: [body.get(HERO)!] }, ...things.filter((t) => !t.loose), ...things.filter((t) => t.loose)],
     beside: Math.max(BESIDE.least, l.size.w * BESIDE.share),
     stage: { ...l.stage, y: top, h: (l.phone === undefined ? foot : l.stage.y + l.stage.h) - top },
     foot,
@@ -58,7 +78,10 @@ const standsAt = (room: Room, p: Point): Standing | null => {
   const on = (r: Rect): boolean => off(r, p) === 0;
   const from = (rs: readonly Rect[]): number => Math.min(...rs.map((r) => off(r, p)));
   const signed = nearest(room.standing.filter((t) => t.says.some(on)), (t) => Math.min(...t.says.filter(on).map((r) => Math.abs(r.x + r.w / 2 - p.x))));
-  return signed ?? nearest(room.standing.filter((t) => t.boxes.some(on)), () => 0) ?? nearest(room.standing.filter((t) => from([...t.boxes, ...t.says]) <= room.beside), (t) => from([...t.boxes, ...t.says]));
+  // Where two are drawn over one another it is on the loose one whose middle it is nearer to, for how wide each is.
+  const here = room.standing.filter((t) => t.boxes.some(on)), loose = here.filter((t) => t.loose);
+  const across = (t: Standing): number => Math.min(...t.boxes.filter(on).map((r) => Math.abs(r.x + r.w / 2 - p.x) / r.w));
+  return signed ?? nearest(loose.length > 0 ? loose : here, across) ?? nearest(room.standing.filter((t) => from([...t.boxes, ...t.says]) <= room.beside), (t) => from([...t.boxes, ...t.says]));
 };
 
 /** The same, by uid. */

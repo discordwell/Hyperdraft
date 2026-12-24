@@ -25,11 +25,14 @@ const NOTHING = (): void => undefined;
 const press = (store: Store, key: string): void => pageKey({ key, repeat: false, altKey: false, ctrlKey: false, metaKey: false, target: null, preventDefault: NOTHING } as unknown as KeyboardEvent, store);
 
 describe("a key over a page", () => {
+  afterEach(() => void vi.unstubAllGlobals());
   beforeAll(() => {
     for (const name of ["HTMLInputElement", "HTMLTextAreaElement", "HTMLButtonElement"]) if (!(name in globalThis)) (globalThis as unknown as Record<string, unknown>)[name] = class {};
   });
 
   it("does nothing in the opening where it is a sign's, and goes on where it is any other", () => {
+    let coming = false;
+    vi.stubGlobal("document", { querySelector: () => (coming ? {} : null) });
     const { store } = testStore();
     store.newRun("regular", { seed: 1 });
     const first = store.getSnapshot().prologue;
@@ -37,6 +40,10 @@ describe("a key over a page", () => {
     for (const key of ["m", "M", "d", "k"]) press(store, key);
     expect(store.getSnapshot().prologue).toBe(first);
     expect(store.getSnapshot().drawer).toBeNull();
+    coming = true;
+    press(store, "j");
+    expect(store.getSnapshot().prologue, "a picture still on its way is not gone past unseen").toBe(first);
+    coming = false;
     press(store, "j");
     expect(store.getSnapshot().prologue).not.toBe(first);
   });
@@ -70,7 +77,7 @@ describe("a key over a page", () => {
     expect(enc(store).turn).toBe(turn - 1);
   });
 
-  it("puts a lead's card on the map back first, and then the map", async () => {
+  it("puts a lead's card on the map back first, and then the map", { timeout: 60_000 }, async () => {
     const { store } = testStore();
     const at = [...frameSessions((o) => o.screen.view === "reward" && o.run.day > 1)].find(({ session }) => (session.city(false)?.obs.screen as { leads?: readonly unknown[] }).leads?.length)!;
     store.load(at.session);

@@ -28,8 +28,8 @@ export type MechanicId = string;
 
 export type MechanicRole = "defining" | "risk";
 
-/** A counted amount as it stands: `n`, said right after the words `after` of the card's text. */
-export type AmountNow = { readonly n: number; readonly after: string };
+/** A counted amount as it stands: `n`, said right after the words `after` of the card's text; null where what it counts is hidden from her now, which is written "?". */
+export type AmountNow = { readonly n: number | null; readonly after: string };
 
 /**
  * What a module's public event is about, each part where the module knows it (HG; ask T7-mech-about): the card that did
@@ -1767,7 +1767,7 @@ export function mechTextNow(es: EncSim, card: CardUid, text: string): string {
     const now = m.amountNow;
     const said = now === undefined ? null : ask(es, m, "amountNow", now, card);
     const at = said === null ? -1 : out.indexOf(said.after);
-    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n} now)${out.slice(at + said.after.length)}`;
+    if (said !== null && at >= 0) out = `${out.slice(0, at + said.after.length)} (${said.n ?? "?"} now)${out.slice(at + said.after.length)}`;
   }
   return out;
 }

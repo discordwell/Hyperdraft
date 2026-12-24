@@ -25,7 +25,7 @@ export type FxRequest =
   /** A spent card, its symbols gone, leaves the clip for the discard pile. */
   | { readonly fx: "spentLeaves"; readonly uid: CardUid }
   /** Wilds the spend is given (rules 26 and 29): a stamp in the clip, and wild tokens join the pool. */
-  | { readonly fx: "wilds"; readonly label: string; readonly n: number }
+  | { readonly fx: "wilds"; readonly label: string; readonly n: number; /** Out of whom you pinned it on, as he falls. */ readonly from?: EnemyUid }
   /** Tokens leave the pool for a step's rings. */
   | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** What the case could not take drops off and crumbles. */
@@ -102,6 +102,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
         : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
+  pinned: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: "PINNED ON HIM", dir: "up" }),
+  pinPaid: (e) => ({ fx: "wilds", label: `+${e.n} WILD`, n: e.n, from: e.enemy }),
   answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),

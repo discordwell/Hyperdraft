@@ -242,3 +242,28 @@ it("five who come in stand side by side on a phone where the men who stand there
   expect(rows.flatMap((a, i) => rows.slice(i + 1).filter((b) => overlaps(a, b)))).toEqual([]);
   expect(bareOf(m, { ...plan, staged: false })).not.toContain(true);
 });
+
+// Regression (seen on the page, 2026-12-24): the slip that says any symbol goes on Captain Royce now came out under the
+// names of the Habits in play, and one read "goes on him too, is health".
+it.each([[1728, 934], [1440, 900]])("the line said as a man's own step opens lies on no Habit in play (%i by %i)", (w, h) => {
+  const line = "Now any symbol goes on him too, each worth 6 of his health.";
+  for (const id of ["captain_royce", "the_ledger_cage", "sorkins_vault", "the_roofs", "the_school_on_cable_street", "three_minutes_with_victor", "soldier_dace"]) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    // From turn 2 on the names stand right under the file.
+    store.press(store.endTurnKey()!);
+    store.timeline.finish();
+    const at = encounterModel(store.getSnapshot(), frameAt(w, h), noir.content)!;
+    expect(at.enc.turn).toBe(2);
+    for (const n of [1, 2, 4]) {
+      const m = { ...at, pv: { ...at.pv, habits: ([9001, 9002, 9003, 9004] as CardUid[]).slice(0, n) } };
+      const { layout } = m;
+      const [size, top] = [SLIP.size * layout.u, 1.6 * PAYS.bare * layout.u];
+      const file = { w: 458 * layout.u, h: 100 * layout.u };
+      const lies = slipAt(m, [], line.length, size, file, top);
+      const slip = { x: layout.band.x + lies.x, y: layout.band.y + lies.y + (lies.beside ? 0 : lies.top), w: lies.w, h: slipTall(line.length, lies.w, size, 0) };
+      expect(habitsAt(m).filter((r) => overlaps(slip, r)), `${id}, ${n}`).toEqual([]);
+    }
+  }
+});

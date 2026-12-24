@@ -686,6 +686,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
         break;
+      case "pinned":
+        lines.push(`You pin it on ${n.enemy(e.enemy)}: Fill ${e.total} when ${n.enemy(e.enemy)} is defeated or you make it flee.`);
+        break;
+      case "pinPaid":
+        lines.push(`You had pinned it on ${n.enemy(e.enemy)}: Fill ${e.n}.`);
+        break;
       case "hunch":
         pool = "spentHunch";
         lines.push(`Hunch: ${e.wilds} wild.`);

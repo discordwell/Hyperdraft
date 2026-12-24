@@ -74,15 +74,16 @@ function spendMenu(es: EncSim): string[] {
 /**
  * The spend options the turn search scores at its leaf. With `all`, every legal spend, as the menu lists them.
  * Otherwise one per signature: a plain card is its symbols; a card whose spending does more than place them (a
- * Spent: text, Pocket, the window's front card under V34a) is itself; and any cardSpent trigger or endOfTurnKeep
- * static in force, or a room rule that keeps the hand, makes every card itself.
+ * Spent: text, Pocket, the window's front card under V34a) is itself; and any cardSpent trigger, a static that keeps or
+ * exhausts what is left of the hand (endOfTurnKeep, endOfTurnExhaust), or a room rule that keeps the hand, makes every
+ * card itself.
  */
 export function spendOptions(es: EncSim, all = false): string[] {
   if (all) return spendMenu(es);
   const sets = spendSets(es);
   const optional = hasOpenOptional(es);
   const out: string[] = [];
-  const everyCard = activeTriggers(es).some((t) => t.trigger.on === "cardSpent") || staticsOf(es, "endOfTurnKeep").length > 0 || ruleOf(es)?.keepsHand !== undefined;
+  const everyCard = activeTriggers(es).some((t) => t.trigger.on === "cardSpent") || staticsOf(es, "endOfTurnKeep").length > 0 || staticsOf(es, "endOfTurnExhaust").length > 0 || ruleOf(es)?.keepsHand !== undefined;
   const inHand = new Set(es.enc.piles.hand.map((h) => h.uid));
   const sig = new Map<CardUid, string>();
   const signatureOf = (uid: CardUid): string => {

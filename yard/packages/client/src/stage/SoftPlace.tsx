@@ -2,10 +2,11 @@
 // stage will draw it. It stands under the stage's canvas while the stage comes (StageCanvas.tsx), and by itself while the
 // fight's whole screen is still on its way (`ComingFight`).
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useSnap } from "../shared/app/context.tsx";
 import { plateOf, resolveAsset } from "../shared/assets/resolve.ts";
 import { tinyOf } from "../shared/assets/tiny.ts";
+import { useWhole } from "../shared/assets/whole.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
 import type { Frame, Rect } from "../shared/layout/screens.ts";
 import { shadeCss, shadeStops } from "./shade.ts";
@@ -21,10 +22,12 @@ export function SoftPlace(props: { readonly place: Place; readonly painted: bool
   useEffect(() => {
     if (none) props.onHere();
   }, [none]);
+  const at = useRef<HTMLImageElement>(null);
+  useWhole(at, props.painted ? url : null);
   if (tiny === null && !props.painted) return null;
   return (
     <div data-soft-place={s.plateKey} style={{ position: "absolute", left: s.picture.x, top: s.picture.y, width: s.picture.w, height: s.picture.h, background: tiny === null ? undefined : `center / 100% 100% no-repeat url(${tiny})`, transform: s.mirror ? "scaleX(-1)" : undefined }}>
-      {props.painted && url !== null && <img src={url} alt="" draggable={false} fetchPriority="high" decoding="sync" onLoad={props.onHere} onError={props.onHere} style={{ display: "block", width: "100%", height: "100%" }} />}
+      {props.painted && url !== null && <img ref={at} src={url} alt="" draggable={false} fetchPriority="high" decoding="sync" onLoad={props.onHere} onError={props.onHere} style={{ display: "block", width: "100%", height: "100%" }} />}
     </div>
   );
 }
