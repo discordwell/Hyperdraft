@@ -17,6 +17,8 @@ import { DAY_ONE } from "../whole.ts";
 
 /** The picture's own place on each page, as the page lays it out (measured in the browser, 2026-12-23): on a desk of 1728 by 934, on one of 1440 by 900, and on a phone of 844 by 390 lying down. */
 const STORY: readonly Size[] = [{ w: 1705, h: 677 }, { w: 1418, h: 652 }, { w: 488, h: 340 }, { w: 421, h: 340 }];
+/** The opening's, which has no bar over it: the same windows (measured on 2026-12-24). */
+const FIRST: readonly Size[] = [{ w: 1728, h: 776 }, { w: 421, h: 390 }];
 const ENDING: readonly Size[] = [{ w: 1705, h: 639 }, { w: 1705, h: 601 }, { w: 1418, h: 614 }, { w: 1418, h: 576 }, { w: 488, h: 340 }];
 /** And every shape between a square and one more than three times as wide as it is tall. */
 const SHAPES: readonly Size[] = Array.from({ length: 23 }, (_, i) => ({ w: 1200, h: Math.round(1200 / (1 + i * 0.1)) }));
@@ -51,7 +53,11 @@ function holds(key: string, size: Size): void {
 }
 
 describe("what a story page names stays in its picture", () => {
-  it.each(OPENING)("the opening's %s", (key) => [...STORY, ...SHAPES].forEach((size) => holds(key, size)));
+  it.each(OPENING)("the opening's %s", (key) => {
+    [...STORY, ...FIRST, ...SHAPES].forEach((size) => holds(key, size));
+    // Regression (looked at, 2026-12-24): what must stay was too far apart for a phone, and a horn and a shoe came once more past the painting's edge.
+    for (const size of FIRST) expect(art.standIn(key)(size), `${key} at ${size.w} by ${size.h}`).not.toContain("data-carried-on");
+  });
   it.each(ACTS)("an act's %s", (key) => [...STORY, ...SHAPES].forEach((size) => holds(key, size)));
   it.each(ENDINGS)("the ending's %s", (key) => [...ENDING, ...SHAPES].forEach((size) => holds(key, size)));
 

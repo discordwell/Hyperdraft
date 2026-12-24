@@ -262,8 +262,11 @@ function hopped(d: Drawing): Drawing {
   return { box: d.box, body: `<g opacity="0.45">${flat(ellipse(x + w / 2, y + h * 0.95, w * 0.3, h * 0.04), PALETTE.ink)}</g><g transform="translate(${n(x + w * 0.14)} ${n(y)}) scale(0.72)">${d.body}</g>` };
 }
 
-/** SCP-3125's five arms, clockwise from the top, no two alike: how long each is, how far it bends over at its end, and how far off its fifth it starts. */
-const ARMS: readonly (readonly [long: number, bend: number, off: number])[] = [[1, 1, -0.14], [0.97, 1.15, 0.1], [0.86, 0.8, -0.06], [0.93, 1.2, 0.12], [0.9, 0.95, -0.1]];
+/**
+ * SCP-3125's five arms, clockwise from the top, no two alike: how long each is, how far it bends over at its end, and how
+ * far off its fifth it starts. They bend to either side (2026-12-24: all to one, they made a hooked wheel on the dark pages).
+ */
+const ARMS: readonly (readonly [long: number, bend: number, off: number])[] = [[1, 0.7, -0.14], [0.97, -0.75, 0.16], [0.86, 0.6, -0.1], [0.93, -0.8, 0.02], [0.9, 0.35, -0.12]];
 
 /** One arm as an outline, thick at its middle and thin at its end; `grown` as `smudge` has it. */
 function arm(k: number, grown: number): string {

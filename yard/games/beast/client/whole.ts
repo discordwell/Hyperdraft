@@ -24,7 +24,7 @@ export const DAY_ONE = "panel/day_one";
  * 2026-12-24): what the game draws on a page stood on black, a moment before the room it is drawn over.
  */
 const GROUND: Readonly<Record<string, string | undefined>> = {
-  "panel/intro_1": "#655956", "panel/intro_2": "#40454b", "panel/intro_3": "#575753", "panel/together": "#615856",
+  "panel/intro_1": "#655956", "panel/intro_2": "#40454b", "panel/intro_3": "#585855", "panel/together": "#615856",
   "scene/a1-close": "#525257", "scene/a1-close-939": "#515156", "scene/a1-close-2006": "#525257", "panel/loss": "#5b575e",
   "panel/reading": "#635b5e", "scene/a2-close": "#4f4c51", "scene/a2-close-1471": "#4f4d51", "scene/a2-close-1471-lens": "#575758",
   "scene/a2-close-3199": "#4f4c4f", "scene/a2-close-book": "#453a45", "scene/a3-open": "#52525a", "scene/a3-home": "#4b4952",

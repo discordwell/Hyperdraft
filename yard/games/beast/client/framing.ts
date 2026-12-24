@@ -22,9 +22,9 @@ export const AIR = 30;
 
 /** What each page keeps, by its picture's key, measured on its painting (whole.ts; 2026-12-24, the furry Beast's). */
 export const PAGE_KEPT: Readonly<Record<string, Kept | undefined>> = {
-  "panel/intro_1": { "Ruth's head": [210, 105, 375, 330], "his head": [765, 115, 1085, 440], "his count in chalk": [1118, 32, 1300, 300] },
+  "panel/intro_1": { "Ruth's head": [210, 105, 375, 330], "his head": [765, 115, 1085, 440], "his count in chalk": [1118, 32, 1164, 300] },
   "panel/intro_2": { "the Doorman under his cap": [576, 164, 704, 314], "his hand on the door": [764, 316, 820, 398], "the two hands they offer": [604, 528, 912, 620], "his head": [916, 128, 1114, 368] },
-  "panel/intro_3": { "the lens he speaks into": [432, 186, 514, 350], "his face": [440, 150, 860, 552], "the Doorman under his cap": [1296, 280, 1360, 352], "the Grey Man's head": [1450, 300, 1546, 376] },
+  "panel/intro_3": { "the lens he speaks into": [444, 204, 504, 340], "his face": [560, 150, 860, 552], "the Doorman under his cap": [1194, 282, 1254, 352], "the Grey Man's head": [1350, 304, 1398, 372] },
   "panel/together": { "his thumb": [484, 288, 600, 556], "his head": [602, 68, 890, 440], "his hand with the camera": [994, 46, 1240, 262], "the two in the cage": [896, 458, 1392, 640], "the cage's upper rail": [805, 348, 1490, 392] },
   "scene/a1-close": { "the Grey Man's head": [228, 262, 345, 352], "his camera": [285, 165, 364, 230], "Ruth's head": [294, 482, 430, 640], "his head": [676, 230, 888, 456], "his first stroke": [1052, 498, 1074, 606], "the prize in his hand": [1100, 326, 1238, 460], "SCP-2662's face": [1424, 176, 1520, 322] },
   "scene/a1-close-939": { "SCP-939's ears": [228, 275, 346, 520], "his camera": [285, 165, 364, 230], "Ruth's head": [294, 482, 430, 640], "his head": [676, 230, 888, 456], "his first stroke": [1052, 498, 1074, 606], "the prize in his hand": [1100, 326, 1238, 460], "SCP-2662's face": [1424, 176, 1520, 322] },
