@@ -119,7 +119,8 @@ export async function followOn(page: Page, copy: Copy, capture: (kind: string) =
   }
   // Between cases the board's leads are read in the case file: home past the close and the walk to the office (Esc),
   // then the case file open (W4: the office draws its arrivals and opens no page; the leads stand in the file).
-  if (copy.obs().screen.view === "board") await toCaseFile(page);
+  const { screen } = copy.obs();
+  if (screen.view === "board") await toCaseFile(page, screen.caller !== undefined);
 }
 
 /** Plays the copy's actions through the real controls until the run or the script ends. */
@@ -138,13 +139,15 @@ export async function playThrough(page: Page, copy: Copy, errors: string[], labe
  * From the close or the walk home to the office, then its case file open (the board's leads, each with FOLLOW); or to
  * whoever calls at the office that morning, who is answered first.
  */
-async function toCaseFile(page: Page): Promise<void> {
+async function toCaseFile(page: Page, calls: boolean): Promise<void> {
   const caller = page.locator("[data-region=caller]");
+  // Somebody who has his answer goes out of the door for a moment yet.
+  if (!calls) await expect(caller).toHaveCount(0);
   for (let i = 0; i < 4 && (await page.locator("[data-region=office]").count()) === 0 && (await caller.count()) === 0; i++) {
     await goBack(page);
     await waitIdle(page);
   }
-  if ((await caller.count()) > 0) return;
+  if (calls) return;
   // Asked again if it did not open: a key pressed while the calendar still turns is taken as "go on".
   const file = page.locator("[data-region=case-file]");
   for (let i = 0; i < 3 && (await file.count()) === 0; i++) {

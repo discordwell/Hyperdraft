@@ -50,7 +50,8 @@ export async function goBack(page: Page): Promise<void> {
   if (!fingers.has(page)) return page.keyboard.press("Escape");
   for (const css of BACK) {
     const at = page.locator(css).first();
-    if (await at.isVisible()) return at.tap();
+    // A walk home goes on under the finger, and it is taken wherever it is touched.
+    if (await at.isVisible()) return at.tap({ force: true, timeout: 2000 }).catch(() => undefined);
   }
 }
 
@@ -276,7 +277,16 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
+    case "chooseCard": {
+      // On a phone a card of the hand is chosen by its tab, which is no button of its own.
+      const tab = page.locator(`[data-hand-uid="${action.card}"]`);
+      if (fingers.has(page) && !(await visible(page, sel(key))) && (await tab.count()) > 0) await press(page, tab);
+      else await pressKey(page, key);
+      return;
+    }
     default:
+      // A step that a case sells for money, health or a card: its coin.
+      if (key.startsWith("mech:case:buy:")) return press(page, page.locator(`[data-coin-of="${key.slice("mech:case:buy:".length)}"]`));
       // What somebody at the office door has: he is seen once the case file is shut, his tag opens it, and the press that
       // buys it is on it.
       if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await goBack(page);
