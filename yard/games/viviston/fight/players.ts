@@ -542,7 +542,7 @@ export const strong = ahead({ first: 7, random: 6, trim: 2, few: 8, deals: 2, de
 /** An ordinary, attentive player: each time it thinks, it does as QUICK would or as PLAIN would, one as often as the other. */
 export const fair: Player = (k, s, d) => (d() < 0.5 ? plain : quick)(k, s, d);
 
-export const PLAYERS = { QUICK: quick, TWO: two, STRONG: strong, PLAIN: plain } as const;
+export const PLAYERS = { QUICK: quick, TWO: two, STRONG: strong, PLAIN: plain, FAIR: fair } as const;
 export type Who = keyof typeof PLAYERS;
 
 /** Gives the next key each time it is asked. It keeps to the turn it has thought out until a card is drawn. Give each fight its own. */
