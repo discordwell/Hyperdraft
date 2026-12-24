@@ -254,8 +254,14 @@ class BedLayer {
   }
 }
 
+/** Whether a context made before any press may wait for one with nothing said of it: the browser that tells beforehand what it lets sound (Firefox) is the one that warns of it. */
+const mayWait = (): boolean => (navigator as { getAutoplayPolicy?: (kind: "audiocontext") => string }).getAutoplayPolicy?.("audiocontext") !== "disallowed";
+
 export class AudioEngine {
+  /** What sound comes out of, from the first press on: null is how everything here knows that nobody has pressed yet. */
   private ctx: AudioContext | null = null;
+  /** The same before the press that wakes it (`wait`). */
+  private made: AudioContext | null = null;
   private buses: Partial<Record<Bus, GainNode>> = {};
   private dips: { readonly music: GainNode; readonly air: GainNode; readonly dull: BiquadFilterNode } | null = null;
   private analyser: AnalyserNode | null = null;
@@ -307,20 +313,28 @@ export class AudioEngine {
     else void ctx.suspend?.();
   }
 
-  /** Starts the context on the first press (SPEC §7.9). Safe to call on every press. */
-  unlock(): void {
-    if (this.ctx !== null) {
-      // Until a press has counted as a gesture (iOS Safari takes a touch's end, not its start), each press tries again.
-      if (this.ctx.state !== "running") {
-        void this.ctx.resume();
-        for (const el of this.elements) el.load();
-      }
-      return;
+  /**
+   * Makes the context before any press, asleep, with everything that hangs on it. The browser asks the machine for its
+   * sound as the first one is made, and the page stands still until the answer comes. Regression (2026-12-24, measured on a
+   * person's own kind of machine): made in the first press, it held the first card he lifted for 117 to 233 ms. The press
+   * only wakes it, and nothing is started on it before that.
+   */
+  async wait(): Promise<void> {
+    if (typeof AudioContext === "undefined" || !mayWait()) return;
+    await spare();
+    if (this.ctx !== null || this.made !== null) return;
+    try {
+      this.made = this.build();
+      // Where the browser lets a page sound before any press, it would run from here on.
+      void this.made.suspend();
+    } catch {
+      // The press makes it, and says what is wrong.
     }
-    if (typeof AudioContext === "undefined") return;
+  }
+
+  /** The context, and all that every sound goes through on its way out. */
+  private build(): AudioContext {
     const ctx = new AudioContext({ latencyHint: "interactive" });
-    this.ctx = ctx;
-    this.applySession();
     const hold = ctx.createDynamicsCompressor();
     hold.threshold.value = MIX.hold;
     hold.knee.value = 3;
@@ -353,6 +367,23 @@ export class AudioEngine {
     this.ambience = new BedLayer(this, air, MIX.crossfade.air);
     this.rain = new BedLayer(this, air, MIX.crossfade.air);
     this.applyVolumes(this.settings.volumes, 0);
+    return ctx;
+  }
+
+  /** Wakes the context on the first press, or makes it there (SPEC §7.9). Safe to call on every press. */
+  unlock(): void {
+    if (this.ctx !== null) {
+      // Until a press has counted as a gesture (iOS Safari takes a touch's end, not its start), each press tries again.
+      if (this.ctx.state !== "running") {
+        void this.ctx.resume();
+        for (const el of this.elements) el.load();
+      }
+      return;
+    }
+    if (typeof AudioContext === "undefined") return;
+    const ctx = this.made ?? this.build();
+    this.ctx = ctx;
+    this.applySession();
     // One element per streamed bed, unlocked now, inside the press.
     for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length; i++) {
       const el = new Audio();
@@ -395,14 +426,13 @@ export class AudioEngine {
   }
 
   private applyVolumes(v: Volumes, tc: number): void {
-    const ctx = this.ctx;
-    if (ctx === null) return;
-    const g = MIX.gain;
+    const { ctx } = this, g = MIX.gain;
     for (const b of ["master", "music", "ambience", "effects", "ui"] as const) {
       const node = this.buses[b];
       if (node === undefined) continue;
       const target = dbToGain(g[b]) * v[b];
-      if (tc === 0) node.gain.value = target;
+      // While it sleeps nothing is heard to jump.
+      if (tc === 0 || ctx === null) node.gain.value = target;
       else node.gain.setTargetAtTime(target, ctx.currentTime, tc);
     }
   }
