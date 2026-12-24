@@ -17,7 +17,7 @@ import picture from "./her.webp?inline";
 import at from "./her.json";
 
 /** What of the game's style sheets the title is drawn with. */
-const WORN = /\.hf-(?:title|name|hook|ways|new|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first)(?![\w-])|#hf-under/;
+const WORN = /\.hf-(?:title|name|hook|ways|new|go|plain|corner|which|notice|open|sky|place|light|fog|water|her|first|mark)(?![\w-])|#hf-under/;
 const MOVES = /^@keyframes hf-(?:sail|drift|first)\b/;
 /** The rules of a sheet, each whole. */
 function* rules(sheet: string): Iterable<string> {
@@ -41,7 +41,8 @@ html, body, #hf-under, .hf-water[data-place="title"] { background: ${GROUND}; }
 [data-early] > [role="status"]:not(:has([data-lost])) { display: none !important; } [data-early] > [role="status"] { bottom: 62% !important; }
 [data-early] .hf button { opacity: 1; cursor: pointer; }
 [data-early] .hf button[data-kept-press] { scale: .965; filter: brightness(1.16); }
-[data-early] .hf button small { visibility: hidden; }
+[data-early] .hf button small { visibility: hidden; } [data-early] .hf .hf-open { opacity: .86; }
+/* Nothing is drawn in these before the script. */ [data-early] :is(.hf-sheet, .hf-hold, .hf-front) { display: none; }
 [data-early] :is(.hf-water, .hf-her) { animation: hf-first .5s ease-out both; } @keyframes hf-first { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { [data-early] * { animation: none !important; } }`;
 let sheet = "";
@@ -49,7 +50,7 @@ const css = (): string => (sheet ||= [CSS, MOVE_CSS, ...(wanted ? [TITLE_CSS, LO
 
 /** `other`: the run that goes on has made another of her, so she is only seen as a shape in the dark until she comes. */
 export function First({ stand, other }: { readonly size: DesignBox; readonly stand: Stand; readonly other: boolean }): ReactNode {
-  const sky = painted("sky/title"), still = sky === null ? null : stillOf(sky, 1800);
+  const sky = wanted ? null : painted("sky/title"), still = sky === null ? null : stillOf(sky, 1800);
   return (
     <>
       <style>{css()}</style>

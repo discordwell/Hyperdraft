@@ -1029,6 +1029,21 @@ test("two ships that are caught and come free next turn say so at once, and the 
   }
 });
 
+// The board stopped for good, for a finger as for a mouse, and the page had to be opened anew (found with a finger on a phone, 2026-12-24).
+test("a caught ship that comes free next turn can be taken up itself, and the board goes on", async () => {
+  rests = whole = true;
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const s = board({ hand: ["greatArm:7", "palm:3"], deck: ["palm", "palm"], foes: [{ kind: "wrecker", acts: [{ t: "shot", n: 8, rib: 1 }] }], crates: 4, on: { a0: "f1" }, turn: 1 }), stage = up(w, h, phone);
+    await lies(stage, s);
+    expect(rules.next(s as unknown as Fight)?.free.has("f1"), "it is free next turn").toBe(true);
+    const seam = stage as unknown as { p(id: string): Spot; readonly grab: { readonly id: string } | null }, at = seam.p("f1");
+    stage.finger = phone; stage.down({ x: at.x, y: at.y }); stage.move({ x: at.x + 30, y: at.y + 60 });
+    expect(seam.grab?.id).toBe("f1");
+    for (let i = 0; i < 3; i++) await lies(stage, s);
+    stage.dispose();
+  }
+});
+
 test("without the long ship its windows are dark, and when nothing can come of them any more they are gone", async () => {
   const last = (more: object): Fight => ({ ...board({ hand: ["palm:3", "palm:3"], foes: [{ kind: "station", acts: [{ t: "shot", n: 13, rib: 1 }] }, { kind: "station", acts: [{ t: "load", in: 1 }] }], turn: 6, city: 5, ...more }), act: 3, rank: "boss" }) as unknown as Fight;
   // Also when the wounds of that turn are more than her blood: they hung there, and nobody knew that it was over (2026-12-22).
