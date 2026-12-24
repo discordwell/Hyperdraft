@@ -423,6 +423,16 @@ open one, `act(key)` plays. Browser tests are `gfx/input/*.spec.ts` for the mous
 engines. A script that drags asks `holding(page, to)` (`gfx/holding.ts`) where the pointer has to be for what it holds to lie over the
 point `to`: a card taken by its corner has its middle elsewhere.
 
+`pnpm yard slow --game <id>` opens the game with Chrome's own brake, 130 KB a second and 350 ms there and back, as the site serves
+it. It presses the first way into a run as soon as that is there and says two numbers: the seconds to the title, and from the press to
+the first page that is **whole**, the story a run opens with too. Whole means that no picture in sight is on its way, no frame shows a
+stand-in (`data-art-coming`, or `data-art-waits` for a drawing that still lacks a file) and no page says it is loading. What goes on
+loading under a story that covers it is not half. Then it says what the numbers are made of, the longest time something was seen half,
+and the music: what it weighs, when it came and when it was heard. `--site DIR` takes a finished build, `--at URL` a page served
+somewhere, the live one too; `--warm` adds a second visit, `--after 3000` looks at the title for three seconds first, `--music` watches
+until the music is here, `--out DIR` keeps a picture of each second. The weak place: a picture that code fetches and draws on a canvas
+is known by its request alone, so a game that fetches ahead by code should give that `fetchPriority = "low"`.
+
 `pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
 minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there
 gives the same lines. What it could not read (the hand of a game whose fight is no engine's here) is a line of its own, `not
