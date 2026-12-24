@@ -72,7 +72,7 @@ function Under(props: Lies & { readonly phone: boolean; readonly live: boolean; 
   const tip = useTip(
     {
       title: card.name,
-      line: clear ? "It comes clear as this turn ends, and stays on your draw pile." : `The next of your draw pile. As this turn ends his ink takes it for this fight. ${card.lacks} more damage to him clears it, or draw it now.`,
+      line: clear ? "It comes clear as this turn ends, and stays on your draw pile." : `As this turn ends his ink takes it for this fight. ${card.lacks} more damage to him clears it, or draw it now.`,
       ...(face === null ? {} : { extra: { key: `${card.kind}${card.tier}`, node: <Card face={face} w={168} h={234} />, wide: 230 } }),
     },
     { page: THING.card(idOf(card.kind)) },

@@ -97,7 +97,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
 // ---- the hunt's ----------------------------------------------------------------------------------------------------------
 
 const mealSaid = (e: NonNullable<Kin["eats"]>, hunter: boolean): string =>
-  e.kept ? "goes to eat, and Blot keeps it from the food" : e.n === 0 ? "goes to eat, and finds no food" : `eats ${e.n} food${hunter ? (e.gives > 0 ? `, and each of its strikes is ${e.gives} harder for it` : "") : e.body === null ? "" : ` and is ${bodyWord(e.body)}`}`;
+  e.kept ? "goes to eat, and Blot keeps it from the food" : e.n === 0 ? "goes to eat, and finds no food" : `eats ${e.n} food${hunter ? (e.gives > 0 ? ` and is ${e.gives} stronger for it` : "") : e.body === null ? "" : ` and is ${bodyWord(e.body)}`}`;
 
 /**
  * Whom a kin's strike lands on, and for how much. One of a pack that goes by blood may bite its own hunter, or nobody.
