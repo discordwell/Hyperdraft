@@ -603,8 +603,8 @@ Each asks a deck something no other fight asks. The rules in full are in `rules.
 
 - **What it asks.** When to strike with everything. All that the turn of the break takes off it is taken off both halves, so 30 more in that turn are 60 less to do after. A deck with one great turn holds it until the hunter is a little over half. A deck that takes a few off it each turn gets nearly the whole hunter twice.
 - **What she can do every turn.** Stop short of half, or go far past it. With two of her strikers at home the hunter stays at 63 and she guards well; with all of them out it is at 31, and so are both halves.
-- **How it turns.** The break is the turn. Both bodies strike from then on, and it frenzies. To be rid of one half first is to be rid of its strikes.
-- **What it does besides.** Strikes in twos and threes. No kin but its own half.
+- **How it turns.** The break is the turn. From the next turn on both bodies strike, and it frenzies; in the turn that breaks it, it strikes as it showed and no more. To be rid of one half first is to be rid of its strikes.
+- **What it does besides.** Strikes three times every turn from turn 2 on. No kin but its own half.
 - **Why the turn and not the one blow.** By the one blow a Nip at the wrong moment broke it at 59, and nobody would have meant that. With the turn it is the same choice, and all of a deck can share in it.
 
 ## What the numbers rest on
