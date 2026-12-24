@@ -17,6 +17,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { Board } from "./board/board.ts";
 import { boardOf, playingOf } from "./board/board.ts";
+import { live } from "./board/live.ts";
 import type { CardHeld } from "./hand.tsx";
 import { heldNow } from "./hand.tsx";
 import { jumps } from "./jumps.ts";
@@ -36,7 +37,7 @@ const INK = ['[data-control^="pearl:"]', '[data-control^="whose:"]', "[data-hand
 /** The places of a card that is up. */
 const PLACES = ["[data-spot]:not([data-exact], [data-control=play-here])"];
 
-/** What is begun now, or null. A card that is up and shows nothing, marks nothing and waits for nothing is only looked at. */
+/** What is begun now, or null. A card that is up, and was neither let go in the water nor told anything, is only looked at: a phone's is read so. */
 export function unmadeOf(m: Model, card: CardHeld | null): Unmade | null {
   const fall = mechOf(m.obs)?.fall;
   if (playingOf(m) || fall === undefined || (m.obs as PgObs | null)?.turn == null) return null;
@@ -46,7 +47,7 @@ export function unmadeOf(m: Model, card: CardHeld | null): Unmade | null {
   const acts = act === null ? undefined : fall.followers.find((f) => f.id === act);
   if (acts !== undefined) return { id: `act:${act}`, line: `${acts.name} has not acted yet.`, once: `once ${acts.name} acts`, card: null, asked: ["[data-home-card]"], real };
   const inked = JSON.stringify(arms);
-  const up = card !== null && card.now.by === "up" && (card.key !== null || card.now.marked.length > 0 || waits(card)) ? card.view : null;
+  const up = card !== null && card.now.by === "up" && (card.key !== null || card.now.marked.length > 0 || waits(card) || live.tried === card.view.card) ? card.view : null;
   // A card carried over a colour is seen in the ink already, and that ink may still want more.
   if (up === null) return arms.length === 0 && card?.soFar !== true ? null : { id: inked, line: "The ink is not made yet.", once: "once the ink is made", card: null, asked: INK, real };
   const name = called(up);
@@ -60,6 +61,7 @@ export function unmadeOf(m: Model, card: CardHeld | null): Unmade | null {
 export function ends(m: Model, send: Send<Shape>, unmade: Unmade | null, sure: boolean): boolean {
   if (unmade === null || sure || unmade.real.verdict === "wins") {
     if (m.local.arms.length > 0) send({ kind: "local", msg: { t: "arms", arms: [] } });
+    live.tried = null;
     return true;
   }
   // The hand lays a card back at a press on the page: it is up again, with its places.
@@ -99,13 +101,13 @@ export function Pencil(props: { readonly rect: Rect; readonly wins: boolean; rea
   const more = 18;
   return (
     <div data-region="verdict" data-pencil={props.wins ? "wins" : ""} role="status" onClick={props.onClick} className="display" style={{ cursor: "pointer", ...at({ ...rect, y: rect.y - more, h: rect.h + more }), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, boxSizing: "border-box", border: "2.5px dashed var(--ink)", borderRadius: 12, background: "color-mix(in srgb, var(--paper) 55%, transparent)", color: "var(--ink)", fontWeight: 850, lineHeight: 1, whiteSpace: "nowrap" }}>
-      {props.wins && (
+      {props.wins && !sure && (
         <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 23, letterSpacing: 0.6 }}>
           <Glyph name="strike" size={21} />
           YOU WIN
         </span>
       )}
-      <span style={{ fontSize: 17, whiteSpace: "normal", textAlign: "center", padding: "0 8px" }}>{sure ? unmade.line : unmade.once}</span>
+      <span style={{ fontSize: sure ? 20 : 17, whiteSpace: "normal", textAlign: "center", padding: "0 8px" }}>{sure ? unmade.line : unmade.once}</span>
     </div>
   );
 }

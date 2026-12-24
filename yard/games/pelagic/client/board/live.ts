@@ -272,6 +272,8 @@ class Live {
   said = (): Word | null => this.word;
   /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */
   letGo: Point | null = null;
+  /** The card let go in the open water while it still wants something named: END TURN says that it has not been played (unmade.tsx). */
+  tried: number | null = null;
   private under: readonly Laying[] = [];
   laying = (): readonly Laying[] => this.under;
   /** The source `to` says sets out (beats.tsx `lays`): from where its card was let go, or from the pile it comes out of. */

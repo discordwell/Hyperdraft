@@ -15,6 +15,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { Water } from "../../test/helpers/water.ts";
+import { live } from "../board/live.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -76,6 +77,23 @@ describe("a card that is up and still asks", () => {
       }
       handNow.set(null);
     }
+  });
+});
+
+describe("a card that is up and was told nothing", () => {
+  it("is only read, unless it was let go in the open water: then END TURN says it has not been played", () => {
+    const s = stateOf(new Water({ hunt: "a1-shark", hand: ["nip"] }));
+    const { card } = mechOf(engine.observe(s))!.fall.hand[0]!;
+    for (const tried of [null, card]) {
+      const store = storeOf(s);
+      up(store, card);
+      live.tried = tried;
+      expect(press(store)).toBe(tried === null);
+      expect(drawn(store).includes("Nip is not played yet.")).toBe(tried !== null);
+      expect(live.tried).toBe(tried);
+      handNow.set(null);
+    }
+    live.tried = null;
   });
 });
 

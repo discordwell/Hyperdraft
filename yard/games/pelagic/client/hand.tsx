@@ -124,6 +124,7 @@ export function useEnterFrom(stage: Rect | null, phone: boolean, waits: boolean,
         if (wantsPlace(latest.current.card)) live.scene.refused = live.scene.clock;
         else if (latest.current.moves) jumps(document.querySelectorAll("[data-spot]:not([data-exact], [data-control=play-here])"), 10);
         sayTouch("refused", { kind: "card", id: `${now.uid}`, zone: "hand" });
+        live.tried = now.uid;
       }
       live.letGo = p;
       // Let go on an empty place it is there already, where its pale picture stood.

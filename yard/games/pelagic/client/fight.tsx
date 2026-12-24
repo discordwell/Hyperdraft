@@ -250,7 +250,7 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
     <span style={{ position: "relative", display: "flex", width: "100%", height: "100%", alignItems: "flex-end", justifyContent: "center" }}>
       <style>{END_TURN_CSS}</style>
       <svg aria-hidden="true" data-shell="" viewBox="-58 -58 116 116" style={{ position: "absolute", left: 0, right: 0, marginInline: "auto", top: 0, height: phone ? "100%" : "92%", aspectRatio: "1", borderRadius: "50%", ...(doomed ? { filter: "hue-rotate(228deg) saturate(1.1) brightness(.78)" } : {}) }} dangerouslySetInnerHTML={{ __html: SHELL_SVG }} />
-      <span className="display" data-words="end-turn" style={{ position: "relative", width: "100%", padding: phone ? "3px 0" : "6px 0", borderRadius: phone && v !== null ? 10 : 999, background: doomed ? DOOM : "var(--ink)", color: "var(--paper)", fontSize: (phone ? 14 : 20) * Math.min(1, 9 / props.words.length), lineHeight: 1.05, textAlign: "center", whiteSpace: "nowrap", border: `var(--stroke-hair) solid ${doomed ? LOSS : "var(--line)"}` }}>
+      <span className="display" data-words="end-turn" style={{ position: "relative", width: "100%", padding: phone ? "3px 0" : "6px 0", borderRadius: phone && v !== null ? 10 : 999, background: doomed ? DOOM : "var(--ink)", color: "var(--paper)", fontSize: (phone ? 14 : 20) * Math.min(1, 8.6 / props.words.length), lineHeight: 1.05, textAlign: "center", whiteSpace: "nowrap", border: `var(--stroke-hair) solid ${doomed ? LOSS : "var(--line)"}` }}>
         {phone && v !== null && (
           <span data-region="verdict" data-verdict={verdict!} style={{ display: "block", fontSize: 18, fontWeight: 850, color: doomed ? LOSS : "var(--game-glow)" }}>
             {v.words}
