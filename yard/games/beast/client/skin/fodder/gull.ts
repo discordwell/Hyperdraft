@@ -115,11 +115,11 @@ export const gull: Build = kit => {
   let last = 0, was = 0, since = -9, pecks = true, goes = 0, walked = 0, before = 0, rises = false;
 
   kit.move((time, attack, hit) => {
-    const { down, flees, eyes, across } = kit.mood, still = time === 0, dt = max(0, min(.05, time - last)); last = time;
+    const { down, flees, eyes, across, own } = kit.mood, still = time === 0, dt = max(0, min(.05, time - last)); last = time;
     const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), inside = max(down, penned) > .3, first = kit.stands('braced', time), second = kit.stands('braced_2', time), ready = min(1, first + second), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, abs(flees)), fright = min(1, max(0, eyes - 1) * 2.2);
-    if (ready > .3) pecks = first >= second; if (attack > before + .002) rises = true; else if (attack < before - .002) rises = false; before = attack;
+    if (ready > .3) pecks = first >= second; if (own > before + .002) rises = true; else if (own < before - .002) rises = false; before = own;
     if (hit > .05 && was <= .05 && !still) since = time; was = hit;
-    const blow = inside ? 0 : max(0, attack), brings = inside ? max(0, attack) : 0, peck = pecks ? blow : 0, beats = pecks ? 0 : blow, at = time * pace + late, calm = (1 - ready) * (1 - blow) * (1 - fright) * (1 - runs) * (1 - sleeps) * (still ? 0 : 1);
+    const blow = max(0, attack), brings = own, peck = pecks ? blow : 0, beats = pecks ? 0 : blow, at = time * pace + late, calm = (1 - ready) * (1 - blow) * (1 - fright) * (1 - runs) * (1 - sleeps) * (still ? 0 : 1);
     // It walks up and down before him, stops, and looks at what he holds with one eye.
     const round = at % 7, walks = calm * (1 - penned) * (1 - down) * max(trip(round, .3, .5, 1.7, 1.9), trip(round, 3.8, 4, 5.2, 5.4)), here = still ? 0 : 4 * (ease(round, .4, 1.8) - ease(round, 3.9, 5.3)) * calm * (1 - penned), stride = at * 9.5, step = walks * sin(stride);
     goes += (max(runs, abs(across) > .02 ? .6 : 0) - goes) * min(1, dt * 14); walked = here;
@@ -159,7 +159,7 @@ export const gull: Build = kit => {
       const a = (THIGH * THIGH - SHANK * SHANK + l * l) / (2 * l), h = sqrt(max(0, THIGH * THIGH - a * a)); knee.set(1, 0, side * .1).addScaledVector(way, -way.x - side * .1 * way.z).normalize().multiplyScalar(h).addScaledVector(way, a).add(hip);
       lies(thigh, hip, knee); lies(shank, knee, toe); foot.position.copy(toe); foot.rotation.set(0, side * -.2, .9 * max(lift / 3.6, 0) + 1.1 * air + 1.2 * one);
       for (const bone of [thigh, shank, foot]) bone.scale.set(one > .55 ? .0001 : 1, one > .55 ? .0001 : 1, one > .55 ? .0001 : bone === foot ? 1 - .5 * max(air, one, lift / 3.6) : 1);
-      ring.position.copy(knee).lerp(toe, .74); ring.quaternion.copy(shank.quaternion); ring.scale.setScalar(who === 0 && kit.wears('no_tag', time) < .5 ? 1 : .0001);
+      ring.position.copy(knee).lerp(toe, .74); ring.quaternion.copy(shank.quaternion); ring.scale.setScalar(kit.wears('no_tag', time) > .01 ? .0001 : 1);
     });
     // What it is after: a crumb he let fall, till it is frightened.
     crumb.scale.setScalar(inside || runs > .05 || blow > .12 ? .0001 : 1); crumb.position.set(-29 - 1.2 * who, .9, 11);

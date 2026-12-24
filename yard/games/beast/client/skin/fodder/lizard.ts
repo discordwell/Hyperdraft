@@ -30,7 +30,7 @@ const GNAWS: Back = [[-19, 17.5, 5], [-14.4, 13, 2.6], [-6.6, 9, .4], [4.6, 7.8,
 const RUNS: Back = [[-26, 8.4, 2], [-19, 8, 1.6], [-10, 7.4, 1], [2, 7.2, 0], [14, 7, 0], [28, 6, 0], [43.8, 5, 0], [59.6, 4.4, 0]];
 
 const SKIN = coat(0xfffffe, -.12, .05), FEATHERS = [coat(0xeab545, .16, .17), coat(0xdb8a58, .16, .14), coat(0xcfd6d8, .16, .14)] as const, DARKER = [coat(0xb98329, .16, .08), coat(0xa55a38, .16, .07), coat(0x93a0aa, .16, .07)] as const;
-const GOLD = coat(0xd9ae58, .55, .1), SILVER = coat(0xc3c6bd, .55, .07), PENNY = coat(0xb67a4a, .55, .07), GUM = cloth(0x7d2f3c, .12), TONGUE = cloth(0x39528f, .16), TOOTH = coat(0xe6c98a, .6, .2), CLAW = hard(0x3b3a34, .45), HORN = hard(0x15130f, .5);
+const GOLD = coat(0xe3b558, .4, .3), SILVER = coat(0xc9ccc4, .4, .2), PENNY = coat(0xc08150, .4, .22), GUM = cloth(0x7d2f3c, .12), TONGUE = cloth(0x39528f, .16), TOOTH = coat(0xe6c98a, .6, .2), CLAW = hard(0x3b3a34, .45), HORN = hard(0x15130f, .5);
 /** Each one's copper, the fresh metal under it, and how big it is. */
 const COPPERS = [[0x76804f, 0xa8683a, 1], [0x6f8268, 0x9c6844, .84], [0x8f8a4c, 0xb0743c, .68]] as const;
 const HEAP: Point = [-27, 0, 18];
@@ -105,10 +105,10 @@ export const lizard: Build = kit => {
   let last_ = 0, was = 0, rises = false, before = 0, since = -9, spat = 0, dropped = -9, fat = 0;
 
   kit.move((time, attack, hit) => {
-    const { down, flees, eyes, across } = kit.mood, still = time === 0, dt = max(0, min(.05, time - last_)); last_ = time;
+    const { down, flees, eyes, across, own } = kit.mood, still = time === 0, dt = max(0, min(.05, time - last_)); last_ = time;
     const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), inside = max(down, penned) > .3, ready = min(1, kit.stands('braced', time) + kit.stands('braced_2', time) + kit.stands('braced_3', time)), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, abs(flees)), fright = min(1, max(0, eyes - 1) * 2.2);
-    const bites = inside ? 0 : max(0, attack), coughs = inside ? max(0, attack) : 0, eats = max(0, -attack), at = time * pace + late, breath = still ? 0 : sin(at * 1.5);
-    if (attack > before + .002) rises = true; else if (attack < before - .002) rises = false; before = attack;
+    const bites = max(0, attack), coughs = own * down, eats = own * (1 - down), does = max(bites, coughs), at = time * pace + late, breath = still ? 0 : sin(at * 1.5);
+    if (does > before + .002) rises = true; else if (does < before - .002) rises = false; before = does;
     if (hit > .05 && was <= .05 && !still) { since = time; spat++; } was = hit;
     const fed = ([1, 2, 3] as const).reduce((n, k) => n + kit.wears(`fed_${k}`, time), 0), full = fed * (1 - ease(down, .5, 1)); fat = still ? full : fat + (full - fat) * min(1, dt * 6);
     const gnaws = penned * (1 - down) * (1 - sleeps) * (1 - coughs), curls = max(sleeps, down * (1 - coughs)), calm = (1 - ready) * (1 - bites) * (1 - runs) * (1 - curls) * (1 - gnaws) * (1 - eats) * (1 - fright) * (1 - hit);

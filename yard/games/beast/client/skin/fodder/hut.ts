@@ -67,9 +67,9 @@ export const hut: Build = kit => {
   let last = 0, was = 0, lost = 0, kicks = true, slams = true, since = -9, before = 0, pulls = false, whips = 0, swing = 0;
 
   kit.move((time, attack, hit) => {
-    const { down, flees, eyes } = kit.mood, still = time === 0, dt = max(0, min(.05, time - last)); last = time;
-    const kick = kit.stands('braced', time), slam = kit.stands('braced_2', time), both = kit.stands('braced_3', time), ready = min(1, kick + slam + both), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, abs(flees)), fright = min(1, max(0, eyes - 1) * 2.4);
-    const penned = max(kit.wears('penned', time), kit.wears('shoves', time)), inside = max(down, penned) > .3, blow = inside ? 0 : max(0, attack), eats = inside ? max(0, attack) : 0;
+    const { down, flees, eyes, own } = kit.mood, still = time === 0, dt = max(0, min(.05, time - last)); last = time;
+    const kick = kit.stands('braced', time), slam = kit.stands('braced_2', time), both = kit.stands('braced_3', time), ready = min(1, kick + slam + both) * (1 - .6 * max(kit.wears('penned', time), kit.wears('shoves', time))), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * heave(time * 1000), runs = min(1, abs(flees)), fright = min(1, max(0, eyes - 1) * 2.4);
+    const blow = max(0, attack), eats = own;
     if (ready > .1) { kicks = kick + both >= slam; slams = slam + both >= kick; }
     const calm = (1 - ready) * (1 - blow) * (1 - sleeps) * (1 - fright) * (1 - runs) * (still ? 0 : 1), at = time * pace + late, u = at % ROUND, n = floor(at / ROUND);
     if (hit > .05 && was <= .05 && !still) { since = time; lost++; }
