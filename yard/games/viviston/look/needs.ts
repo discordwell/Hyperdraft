@@ -12,6 +12,7 @@ import { SKY } from './corrigan.ts';
 import { FLANK } from './flank.ts';
 import { gripPicture, ownPictures } from './grips.ts';
 import { theArms, theShips } from './late.ts';
+import { FACES } from './people.ts';
 import { machinesOn, pieceFile } from './pieces.ts';
 import { handNames } from './plain-hands.ts';
 import { isPainted, smallShip, wholeOf } from './ships.ts';
@@ -22,11 +23,11 @@ export type Need = string | Promise<unknown>;
 export type Drawn = Pick<Fight, 'foes' | 'arms'>;
 export const at = (names: readonly string[]): readonly string[] => names.map(url), one = <T>(all: readonly T[]): readonly T[] => [...new Set(all)], some = <T>(...all: readonly (T | null | undefined)[]): readonly T[] => all.filter((x) => x != null);
 
-/** She herself, as she lies on every page: her hide, her doors, her cranes, and what she carries: her containers, and what her parts have left in her. */
+/** She herself, as she lies on every page: her hide, her doors, her cranes, and what she carries: her containers, what her parts have left in her, and who is aboard. */
 const HERSELF = at([...some(FLANK.picture, FLANK.postless, FLANK.closed?.picture, FLANK.doors?.picture), ...[1, 2, 3, 4, 5].flatMap((n) => [`jib-${n}`, `jib-hand-${n}`])]);
 export function herself({ deck, people, arms, containers, racks }: Pick<Observation, 'deck' | 'people' | 'arms' | 'containers' | 'racks'>): readonly string[] {
   const body: Body = { deck, people, arms, containers, racks: racks.all }, finds = partsOf(body).filter((q) => q.seat !== undefined).sort((a, b) => a.seat! - b.seat!).map((q) => q.what ?? '');
-  return [...HERSELF, ...at(one(Array.from({ length: containers }, (_, i) => `box-${paintNumber(boxPaint(i, racks.all))}`))), ...at(machinesOn(racks.all, finds).map((m) => m.picture)), ...finds.flatMap((f) => pieceFile(f) ?? [])];
+  return [...HERSELF, ...at(one(Array.from({ length: containers }, (_, i) => `box-${paintNumber(boxPaint(i, racks.all))}`))), ...at(machinesOn(racks.all, finds).map((m) => m.picture)), ...finds.flatMap((f) => pieceFile(f) ?? []), ...at(people.flatMap((p) => (p.id in FACES ? [`face-${p.id}`] : [])))];
 }
 /** Of three great ones a wall is drawn that is no part of the ship (`client/fight/blocks.ts`, `niches.ts`, `gates.ts`). */
 const WALLS: Readonly<Record<string, RegExp>> = { sentence: /^sentence-blocks$/, appeal: /^appeal(-wall)?(-broken)?$/, everythingInItsPlace: /^absolute-(wall|gate)/ };

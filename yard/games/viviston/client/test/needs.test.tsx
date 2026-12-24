@@ -49,8 +49,8 @@ describe("the list of a page", () => {
     for (const name of ["corrigan", "corrigan-rings", "city-far", ...obs.chart.stops.filter((s) => s.kind === "port" || s.kind === "signal").map((s) => `stop-${s.kind}`)]) expect(all).toContain(name);
     expect(all.some((name) => name.startsWith(wholeOf(end.foes[0]!.id)[0]!.split("-")[0]!))).toBe(true);
   });
-  it("is on the sheets of small copies, but for what comes with her by itself: every ship, every hand, and what her bays become", () => {
-    const wanting = new Set([...names(needsFirst(fights(Object.keys(KINDS), Object.keys(PARTS)))), ...NAMES.filter((name) => name.startsWith("machine-"))].filter((name) => copy(name) === null && !LITTLE.test(name)));
+  it("is on the sheets of small copies, but for what comes with her by itself: every ship, every hand, what her bays become, and who is aboard", () => {
+    const wanting = new Set([...names(needsFirst(fights(Object.keys(KINDS), Object.keys(PARTS)))), ...NAMES.filter((name) => /^(machine|face)-/.test(name))].filter((name) => copy(name) === null && !LITTLE.test(name)));
     for (let seed = 1; seed <= 60; seed++) {
       const obs = begun(seed), kinds = [...new Set(obs.chart.stops.flatMap((s) => s.foes.map((f) => f.id)))];
       for (const name of [...names(needsFirst(obs)), ...names(needsFirst(fights(kinds)))]) if (copy(name) === null && !LITTLE.test(name)) wanting.add(name);

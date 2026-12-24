@@ -18,6 +18,8 @@ const SIZES: readonly (readonly [RegExp, Size])[] = [
   [/^(absolute|adjutant|albatross|appeal|court-over|eider|first|fourth|fruit|garden|glass|lapwing|lyrebird|magpie|mirror|orchard|oxpecker|peregrine|planter|pod$|rank|rook|runner|second|sentence|sentry|shrike|tether|third|usher|winter)/, [3, 42, 4]], [/^(fire-blue|pieces-glass)$/, [3, 24, 6]],
   // What she took from others: the hands that hold with it, and what three of them make of her bays.
   [/^part-/, [4, 64, 2]], [/^machine-/, [4, 44, 3]],
+  // Who is aboard, as they stand in the bar.
+  [/^face-/, [5, 40, 1]],
 ];
 export const copy = (name: string): Size | null => SIZES.find(([is]) => is.test(name))?.[1] ?? null;
 export default { from: "../look/art", copy };
