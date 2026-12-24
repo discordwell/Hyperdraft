@@ -396,7 +396,7 @@ export const terms: GameTerms = {
         "Wide open drops them there too, and so do the cards that say so.",
         "The Cinders in it are in no pile. You don't draw them, and they don't burn you.",
         "When your draw pile runs out and your discard pile is shuffled into it, every Cinder in your ash pan goes in too. With nothing in your discard pile there is no shuffle, and they stay.",
-        "The pan tips when you will shuffle to draw your next hand.",
+        "The pan tips when your next hand needs a shuffle.",
         "What burns, counts or discards Cinders takes those in your hand first, then those in your ash pan.",
         `With ${card("slingshot")} or ${fit("asbestos_gloves")} you can throw one out of your ash pan at a foe, for free.`,
         "It is empty when the fight ends.",
