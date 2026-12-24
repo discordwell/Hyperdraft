@@ -252,6 +252,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const alone = (at: string): Outcome | null => outcomeOf(m.obs, every.find((w) => w.at === at)?.key ?? null);
   const onFoe = (uid: number): Outcome | null => tried ?? (dragged || shown === m.aim ? alone(enemyId(uid)) : null);
   const falls = (at: string): boolean => enemies.some((e) => enemyId(e.uid) === at && alone(at)?.foes[e.uid]?.falls === true);
+  // One that would go to every foe lights them as one place.
+  const wide = shown !== null && wickOf(enc)?.beams.includes(shown) === true;
   // The turn's end as it would leave it: said on the button that ends it, before the card is let go of.
   const goes = heldKey !== null ? [heldKey] : shown === m.aim || ways.some((w) => w.at === TABLE) ? ways.map((w) => w.key) : [];
   const then = heldKey === null && goes.length > 1 ? null : afterAll(m.obs, goes), lured = luredBy(enc, then);
@@ -350,7 +352,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={[...places, { name: HERO, says: "Pip", rect: hero.plate }]}
-        ring={(place, lit) => lightOn(place, lit, falls(place))}
+        ring={(place, lit) => lightOn(place, lit || (wide && place !== TABLE && aimedAt !== null), falls(place))}
         heldOver={(place) => (place === TABLE && tried !== null && Object.keys(tried.foes).length > 0 ? { w: CARRIED * card.w, h: CARRIED * card.h } : null)}
         arrow={{ ...ARROW, in: under }}
         kindWord={(c) => c.face.kind === "power"}

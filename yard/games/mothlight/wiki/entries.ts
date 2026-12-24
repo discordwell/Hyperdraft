@@ -78,6 +78,29 @@ const PLAIN: OwnEntries["plain"] = {
   junk: "A card you can't play. It only takes up room in your hand.",
   soot: "A card you can't play. It stays in your deck, and no shop takes it out.",
   shadow: "A card you can't play. It is gone when the fight is over.",
+  attack: "A card that hits. Drag it onto the foe you want to hurt.",
+  skill: "A card that hits nobody as you play it. It protects you, gets you more cards, or changes something in the fight.",
+  "played-this-turn": "Every card you have used since your turn began, the free ones too. Each turn counts from 0 again.",
+  "start-of-turn": "You can pay for cards again and get new ones. What protected you last turn is gone.",
+  "end-of-turn": "You press End turn. Then every foe does what the sign over its head shows.",
+  intent: "The sign over a foe's head. It shows what that foe will do when you end your turn, and how hard it hits.",
+  hand: "The cards in front of you. These are the ones you can play now.",
+  "draw-pile": "The cards you haven't had yet in this fight. When there are none left, the ones you have used are shuffled and come round again.",
+  "discard-pile": "Where a card lies once you have used it. It comes back when you run out of new ones.",
+  deck: "All the cards you own. You go into every fight with all of them.",
+  upgrade: "The same card, made better for good. It then has a + after its name.",
+  relic: "A thing you own that works by itself in every fight, until the run is over.",
+  health: "How much you can still take. At 0 the run is over.",
+  buttons: "The money here. You win it in fights, and buy cards and other things with it.",
+  chart: "The map of where you can sail. You choose the way, one stop at a time.",
+  fight: "You against whoever is there. You win when all of them are gone.",
+  "hard-fight": "Somebody much stronger is waiting there. Beat them and you get something that helps you for the rest of the run.",
+  cove: "A quiet place where nobody attacks you. Get some health back, or make one card better.",
+  shop: "You can buy cards and other things there, or pay to get rid of a card.",
+  wreck: "A sunken ship, and nobody to fight. Take one thing from it.",
+  "dark-water": "You don't know what is there until you arrive, unless your light is on.",
+  beacon: "The last stop of each map. A boss is waiting there, the strongest foe you have met so far.",
+  hard: "The harder way to play. Foes are tougher, and you get less health back.",
 };
 const WORD_SIGNS: OwnEntries["wordSigns"] = { fight: "fights", "happens-twice": "twice", "start-of-turn": "turn", "end-of-turn": "turn", intent: "foe" };
 
@@ -121,7 +144,7 @@ const SIDES: readonly Side[] = [
   ["These give Flame", "These hit many times, and Flame counts every time", (_, says) => /\bgain[^.]*Flame/i.test(says), (_, says) => /damage twice|Block twice|damage, (and again|once) for each|Fireflies in your hand/.test(says)],
   ["These cost nothing, so you play more of them", "These count the cards you play", (c, says) => c.type !== "junk" && c.base.cost === 0 && c.rarity !== "special" && !/Spend all/.test(says), (_, says) => /for each card you (play|played)/.test(says)],
 ];
-const pool = Object.values(content.cards).filter((c) => c.type !== "junk");
+const pool = Object.values(content.cards).filter((c) => c.type !== "junk" && !GONE.includes(c.id));
 const goesToo: OwnEntries["goesToo"] = (to) => {
   const card = pool.find((c) => to === `c:${c.id}`);
   if (card === undefined) return [];
