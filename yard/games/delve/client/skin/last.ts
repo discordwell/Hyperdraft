@@ -19,11 +19,13 @@ export type Last = {
   readonly lands: number;
   /** Where the foe stands whom it comes down on; absent, it is Wren. */
   readonly onto?: Her & { readonly who: string };
+  /** The last of the fight: he goes over to there, so far across and down the stage from where he stood, and lies there (last-fell.tsx). */
+  readonly stays?: { readonly x: number; readonly y: number; /** So much of his height. */ readonly size: number };
 };
 /** Where Wren is now, her foot, and how tall she stands. */
 export type Her = { readonly x: number; readonly y: number; readonly tall: number };
 /** How it is drawn: where, in what pose, and how faint. */
-export type Falling = { readonly art: string; readonly x: number; readonly y: number; readonly body: Blow; readonly alpha: number; /** With nothing in its hands. */ readonly empty: boolean };
+export type Falling = { readonly art: string; readonly x: number; readonly y: number; readonly body: Blow; readonly alpha: number; /** With nothing in its hands. */ readonly empty: boolean; /** How tall, of its height. */ readonly size: number };
 
 /** From its blow to its end. */
 const AFTER = 640;
@@ -40,10 +42,15 @@ const THROWN = .3;
 export const overAt = (l: Last): number => l.lands+AFTER;
 const atOf = (l: Last, now: number): number => now < l.lands ? .5*Math.max(0, (now-l.t0)/(l.lands-l.t0)) : Math.min(1, .5+.5*(now-l.lands)/AFTER);
 const part = (at: number, a: number, b: number) => Math.min(1, Math.max(0, (at-a)/(b-a)));
+/** He is on his back and still, so much of it over. */
+const STILL_AT = .68;
+export const stillAt = (l: Pick<Last, "lands">): number => l.lands+(STILL_AT-.5)*2*AFTER;
+/** The body he lies there in. */
+export const lyingAs = (move: string): Blow => poseAt(FALLS[move]!, 1, 0, STILL);
 
 export function fallingAt(l: Last, her: Her, now: number): Falling {
   const at = atOf(l, now), body = poseAt(FALLS[l.move]!, at, 0, STILL), alpha = 1-part(at, .82, 1);
-  const drawn = { art: l.art, x: l.x, y: l.y, body, alpha, empty: false };
+  const drawn = { art: l.art, x: l.x, y: l.y, body, alpha, empty: false, size: 1 };
   switch (l.move) {
     case TOPPLES: {
       // Off his feet, over the heads of any who stand between, and against the other's breast; then down the front of him to the floor.
@@ -51,7 +58,10 @@ export function fallingAt(l: Last, her: Her, now: number): Falling {
       const to = her.x-side*her.tall*.2, over = l.height*(.12+.3*Math.min(1, Math.max(0, Math.abs(to-l.x)/(l.height*.62)-.6)));
       return { ...drawn, x: l.x+(to-l.x)*goes, y: l.y+(her.y-breast-l.y)*goes**1.6-over*Math.sin(Math.PI*goes)+(l.y-her.y+breast)*slides };
     }
-    default: return { ...drawn, x: l.x+l.height*.16*part(at, .3, .56), empty: at >= THROWN };
+    default: {
+      const over = part(at, .3, .56), { stays } = l;
+      return { ...drawn, x: l.x+(stays?.x ?? l.height*.16)*over, y: l.y+(stays?.y ?? 0)*over**2, alpha: stays === undefined ? alpha : 1, empty: at >= THROWN, size: 1-(1-(stays?.size ?? 1))*Math.ceil(over*4)/4 };
+    }
   }
 }
 

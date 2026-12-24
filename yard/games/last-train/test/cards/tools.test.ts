@@ -31,7 +31,7 @@ const [HAND, ENERGY] = [5, 3];
 describe("the tools", () => {
   theCards(TOOLS_CARDS, {
     rivet_gun: {
-      says: "Play: Deal # damage, and again for each card you've laid this turn. Couple: Deal # damage. Whenever you couple another card, this carriage activates again.",
+      says: "Play: Deal # damage, and again for each card coupled this turn. Couple: Deal # damage. Whenever you couple another card, this carriage activates again.",
       grows: [SCALE_COUNTS.laid],
     },
     semaphore: { says: "Play: Flag a foe for # turns. Couple for #: Flag the foe your train aims at for # turn.", plus: "Play: Flag a foe for # turns. Couple for #: Flag every foe for # turn." },
@@ -48,11 +48,11 @@ describe("the tools", () => {
     cow_pie: { says: "Play: Deal # damage and Rattle the foe for # turn. Couple for #: The foes' first hit each turn deals # less." },
     full_freight: { says: "Play: Deal # damage; # if every carriage is loaded. Couple: Deal # damage; # if every carriage is loaded." },
     axle_grease: {
-      says: "Play: The next two cards you lay this turn cost nothing. Couple for #: The first card you lay each turn costs nothing.",
-      plus: "Play: The next three cards you lay this turn cost nothing. Couple for #: The first two cards you lay each turn cost nothing.",
+      says: "Play: The next two cards you couple this turn cost nothing. Couple for #: The first card you couple each turn costs nothing.",
+      plus: "Play: The next three cards you couple this turn cost nothing. Couple for #: The first two cards you couple each turn cost nothing.",
     },
     get_off_my_train: { says: "Play: Deal # damage and throw the foe off your carriage. Couple: Deal # damage to every foe aboard. Carriages with a foe aboard still activate." },
-    buffalo_gun: { says: "Play: Deal # damage and Flag the foe for # turn. Couple: Deal # damage. It sits out the next pass." },
+    buffalo_gun: { says: "Play: Deal # damage and Flag the foe for # turn. Couple: Deal # damage. It activates every other time." },
     buffalo_wings: { says: "Play: Deal # damage to every foe. Couple: Deal # damage to every foe. Whenever a foe falls, deal # damage to every other." },
     raise_the_steaks: {
       says: "Play: Gain # energy. Every foe gains # Strength. Couple for #: Gain # energy. Every foe gains # Strength.",
@@ -72,8 +72,8 @@ describe("the tools", () => {
       plus: "Play: Couple the top # cards of your draw pile on empty carriages. Couple: As your turn starts, couple the top # cards of your draw pile on empty carriages.",
     },
     loading_dock: {
-      says: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you lay activate three times as they couple.",
-      plus: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you lay activate four times as they couple.",
+      says: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you couple activate three times as that turn ends.",
+      plus: "Play: Couple the rest of your hand on empty carriages. Each activates twice as it couples. Couple: Cards you couple activate four times as that turn ends.",
     },
     golden_calf: { says: "Play: Pay # money to deal # damage. Couple: Deal # damage for every # money you have.", grows: [SCALE_COUNTS.money] },
     high_steaks: {
@@ -213,7 +213,7 @@ describe("the tools", () => {
   });
 
   it("Train Robbery: money for the foe this hit fells and for no other; coupled, for any foe that falls", () => {
-    for (const [card, [hit, pays, each]] of [["train_robbery", [11, 12, 5]], ["train_robbery+", [15, 18, 8]]] as const) {
+    for (const [card, [hit, pays, each]] of [["train_robbery", [11, 3, 1]], ["train_robbery+", [15, 4, 2]]] as const) {
       const { s, hand } = stand({ hand: [card, "headbutt"], foes: "pair" });
       const whole = playsAsSaid(still, s, at(hand[0]!, foe(s)));
       expect([foe(s).hp - foe(whole).hp, whole.run.gold - s.run.gold]).toEqual([hit, 0]);
@@ -270,13 +270,13 @@ describe("the tools", () => {
     }
   });
 
-  it("Golden Calf: played, 30 money for 30 damage (45), and nothing for less; coupled, 1 damage for every 25 (15) she has", () => {
-    for (const [card, [hit, every]] of tiers("golden_calf", [30, 25], [45, 15])) {
+  it("Golden Calf: played, 6 money for 30 damage (45), and nothing for less; coupled, 1 damage for every 5 (3) she has", () => {
+    for (const [card, [hit, every]] of tiers("golden_calf", [30, 5], [45, 3])) {
       const { s, hand } = stand({ hand: [card], cars: [card], energy: 2 });
-      const rich = withMoney(s, 130);
+      const rich = withMoney(s, 26);
       const after = playsAsSaid(still, rich, at(hand[0]!, foe(rich)));
-      expect([foe(rich).hp - foe(after).hp, after.run.gold, energy(after)]).toEqual([hit, 100, 1]);
-      expect([takes(rich), takes(after), takes(withMoney(s, every - 1))]).toEqual([Math.floor(130 / every), Math.floor(100 / every), 0]);
+      expect([foe(rich).hp - foe(after).hp, after.run.gold, energy(after)]).toEqual([hit, 20, 1]);
+      expect([takes(rich), takes(after), takes(withMoney(s, every - 1))]).toEqual([Math.floor(26 / every), Math.floor(20 / every), 0]);
     }
   });
 

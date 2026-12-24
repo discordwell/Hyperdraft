@@ -1,6 +1,7 @@
 // A card upgraded: the one in his hand comes to the middle, the stamp falls on it, its words are the new ones from that
-// frame, and it goes back to its place in the grid. One layer over the page, like the flights (Flights.tsx): it takes no
-// press, so another card can be picked up under it.
+// frame, and it goes back to its place in the grid, or to his deck where the page it was picked on shows it no more (work
+// a case paid, PaidWork.tsx). One layer over the page, like the flights (Flights.tsx): it takes no press, so another card
+// can be picked up under it.
 
 import type { CardView } from "@yard/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -10,6 +11,7 @@ import { paced } from "../shared/app/pace.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { placeOf } from "./Flights.tsx";
 
 /** From the press, in ms at Normal: the card is at the middle, the stamp begins to fall and lands, and the card leaves for its place and is there. */
 const T = { middle: 150, falls: 80, lands: 190, leaves: 430, back: 590 } as const;
@@ -63,10 +65,12 @@ function Stamping(props: { readonly job: Job; readonly onBack: () => void }) {
     }, paced(T.lands));
     const leaves = setTimeout(() => {
       const slot = document.querySelector(`[data-region=study] [data-card-uid="${now.uid}"] > :first-child`)?.getBoundingClientRect();
-      if (slot === undefined) return props.onBack();
+      const b = slot ?? placeOf("deck");
+      if (b === null) return props.onBack();
       const o = page.getBoundingClientRect();
       const zoom = o.width / page.offsetWidth || 1;
-      const to = { translate: `${(slot.left - o.left) / zoom - at.x}px ${(slot.top - o.top) / zoom - at.y}px`, scale: String(slot.width / zoom / at.w) };
+      const scale = slot === undefined ? (b.height * 0.9) / zoom / at.h : b.width / zoom / at.w;
+      const to = { translate: `${(b.left + b.width / 2 - o.left) / zoom - (at.w * scale) / 2 - at.x}px ${(b.top + b.height / 2 - o.top) / zoom - (at.h * scale) / 2 - at.y}px`, scale: String(scale) };
       el.animate([{ translate: middle, scale: "1" }, to], { duration: paced(T.back - T.leaves), easing: "cubic-bezier(0.4, 0, 0.7, 0.6)", fill: "both" }).finished.then(props.onBack, () => undefined);
     }, paced(T.leaves));
     return () => {

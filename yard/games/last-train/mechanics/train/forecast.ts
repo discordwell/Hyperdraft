@@ -25,11 +25,15 @@ import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
 import { ashIn, panOf } from "../ash/pan.ts";
 import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
+import type { Bet } from "./foe-words/bets.ts";
+import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
-import { cardData } from "./data.ts";
+import { cardData, foeDataOf } from "./data.ts";
+import { holdsNow } from "./holds.ts";
 import { layPayload, liftPayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
-import { tierOf } from "./side.ts";
+import { ctxOf } from "./port.ts";
+import { dataOfCard, tierOf } from "./side.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
   if (state.screen.screen !== "encounter") return null;
@@ -82,9 +86,14 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * pass; the one that stands where it would have taken it off, with the damage that one took (`wears`); the money and the Heat it takes; whether it turns the train round. A foe that moves again in the turn has an act
  * for each move, and `move` is the one it shows only then, as it stands as it makes it; null for the move its plate shows.
  * `gained`: the Block the one its hook takes gained in the last pass, absent for none.
+ * `bet`: the bet it settles, as it stood then. Absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
+ * `bursts`: it bursts in place of its move, and the health it loses by it; absent for one that makes its move.
+ * `casts`: the cards it casts a copy of. `gives`: what each copy adds to its hit, by the card it is of.
+ * `grows`: the status its move ends by giving it (content/foes.ts `effectOf`) and how much of it that is, which turns on
+ * what it has by then; null for a move that gives it none.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly casts: readonly number[]; readonly gives: Readonly<Record<string, number>>; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -93,11 +102,19 @@ export type CowsClimb = { readonly when: When; readonly card: number | null; rea
 export type Left = { readonly n: number; readonly sure: boolean };
 
 /**
- * What a turn's end has come to as the foes begin to act (or the fight is over): the health it took of the foes, all of
- * them together, the Block Daisy meets them with, and the cards, the energy and the Heat it leaves her. Not sure: so much
- * or more.
+ * What a turn's end comes to by a moment of it: the damage her side has dealt the foes who stand now, all of them
+ * together, the Block and the Heat Daisy has then, and the cards and the energy it brings her.
  */
-export type ByFoes = Readonly<Record<"damage" | "block" | "draw" | "energy" | "heat", Left>>;
+export type Came = Readonly<Record<"damage" | "block" | "draw" | "energy" | "heat", number>>;
+type Had = Pick<Came, "block" | "heat">;
+
+/**
+ * What a turn's end comes to on each draw it was played on (one, where nothing turns on what comes up), as the foes begin
+ * to act (`foes`; or the fight is over) and as the player next acts, past the pass her next turn opens with (`next`; its
+ * Block is still what she met them with). `had`: the Block and the Heat she had as it began. `sure`: whether nothing
+ * nobody can know comes into it by then; `foes` not sure holds so much of it as is known.
+ */
+export type Gains = { readonly on: readonly { readonly had: Had; readonly foes: Came; readonly next: Came }[]; readonly sure: { readonly foes: boolean; readonly next: boolean } };
 
 /** A carriage that burns up, as this turn ends or as the next one does, where it stands then, the foes that fall as it goes, and whether its card comes `back` to the hand as the turn after starts. */
 export type Gone = { readonly at: "this" | "next"; readonly card: number; readonly flatcar: number; readonly fells: readonly number[]; readonly back: boolean; readonly sure: boolean };
@@ -111,12 +128,15 @@ export type Gone = { readonly at: "this" | "next"; readonly card: number; readon
  */
 export type FireAhead = { readonly gone: readonly Gone[]; readonly foes: Readonly<Record<string, Left & { readonly falls: boolean }>> | null };
 
+/** How a foe goes in a turn: felled before it acts or after, or gone once it has acted with nobody's blow, as the house her train runs into is. */
+export type Falls = "before" | "after" | "leaves";
+
 export type TurnAhead = {
-  readonly byFoes: ByFoes;
+  readonly gains: Gains;
   /** How many carriages the lever sets alight, pulled all the way. */
   readonly lit: number;
-  /** Each foe standing now: its health when the player next acts, and whether it falls, before it acts or after. */
-  readonly foes: Readonly<Record<string, Left & { readonly falls: "before" | "after" | null }>>;
+  /** Each foe standing now: its health when the player next acts, and whether it is gone by then (`Falls`). */
+  readonly foes: Readonly<Record<string, Left & { readonly falls: Falls | null }>>;
   /**
    * Daisy's health when the player next acts, and what took it: the foes' hits (of which `none` came to nothing, Block
    * took `blocked` and the carriages `byCars`), the Boiler's burn (`boiler`), the Cinders that burned in her hand
@@ -129,7 +149,9 @@ export type TurnAhead = {
   /** The Cinders in the hand that burn as the turn ends. */
   readonly burned: number;
   /** The Cinders the turn's end throws, and those a carriage throws in the foes' turn and the pass. */
-  readonly cinders: number;
+  readonly cinders: Left;
+  /** Those of them that the lever's Highball drops: a carriage gone by then drops none. */
+  readonly drops: number;
   /** The Cinders in the ash pan then. `tips`: a draw by then shuffles, and what is in the pan goes into the draw pile with it. */
   readonly pan: Left & { readonly tips: boolean };
   /**
@@ -151,6 +173,8 @@ export type TurnAhead = {
   readonly cows: readonly CowsClimb[];
   /** Foes that come in by then (the Company Town's next model, the one a felled foe becomes), each with the health it comes with (`came`), what the next pass leaves it (`hp`) and the flatcar it stands on (`on`), null for none. */
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly on: number | null }[];
+  /** A carriage a foe stands on activates all the same then (language.ts `worksBoarded`). */
+  readonly worksBoarded: boolean;
   /** The carriages that burn up as this turn ends or as the next one does, or null when none does. */
   readonly fire: FireAhead | null;
 };
@@ -213,9 +237,6 @@ type Healths = ReadonlyMap<number, number>;
 /** Everyone's health at one moment: past the last thing a reading knows, no one has more. */
 type Moment = { readonly hp: Healths; readonly daisy: number };
 
-/** `ByFoes` on one copy. */
-type Came = Readonly<Record<keyof ByFoes, number>>;
-
 /**
  * The next turn's end on one copy, nothing done in the turn: the foes' health when the player acts after it.
  * - `guessed`: their health at the first thing nobody can know by then (a card off the draw pile couples, a foe acts out of
@@ -229,13 +250,17 @@ type Later = { readonly hp: Healths; readonly guessed: Healths | null; readonly 
 type Read = {
   /** `known`: what of it is sure from the first card nobody knows on, where one coupled by then: the damage, the cards and the energy it had come to; Block and Heat can be spent again. `mixed`: as below, by then. */
   readonly byFoes: Came & { readonly known: Came | null; readonly mixed: boolean };
+  /** The same as the player next acts. */
+  readonly byNext: Came;
+  readonly had: Had;
   readonly lit: number;
   readonly hp: Healths;
-  readonly felled: ReadonlyMap<number, "before" | "after">;
+  readonly felled: ReadonlyMap<number, Falls>;
   readonly daisy: Omit<TurnAhead["daisy"], "sure" | "unseen">;
   readonly heat: number;
   readonly burned: number;
   readonly cinders: number;
+  readonly drops: number;
   readonly pan: number;
   readonly tips: boolean;
   readonly next: TurnAhead["next"];
@@ -248,6 +273,7 @@ type Read = {
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly on: number | null }[];
+  readonly worksBoarded: boolean;
   readonly beforeActs: Moment;
   readonly beforeDraw: Moment;
   /** The next hand was drawn: the fight was not over by then. */
@@ -299,7 +325,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   s.blind ??= [];
 
   const hp = new Map(now.map((e) => [e.uid, e.hp]));
-  const felled = new Map<number, "before" | "after">();
+  const felled = new Map<number, Falls>();
   const daisy = { n: state.run.hp, falls: false, stands: null as TurnAhead["daisy"]["stands"], hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 };
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
@@ -308,8 +334,12 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const gone: Write<Omit<Gone, "sure">>[] = [];
   const rests: number[] = [];
   const next = { draw: 0, energy: 0, block: 0 };
-  let damage = 0;
+  /** The cards and the energy the pass at the next turn's start brings. */
+  const passes = { draw: 0, energy: 0 };
   let lit = 0;
+  /** What the lever's Highball drops into the pan, and whether the last event told of that Highball: its Cinders are the next. */
+  let drops = 0;
+  let pulled = false;
   let burned = 0;
   let when: When = "laid";
   /** The step of the turn's end the last event fell in. */
@@ -329,6 +359,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   let unseen = false;
   let { mixed } = before;
   let blinded: Read["blinded"] = before.guess === null ? null : { ...before.guess, acted: false };
+  /** The damage her side has dealt the foes who stood: not what one pays of its own health, nor what one that leaves takes with it, and no less for what another gives back. */
+  let damage = 0;
+  const had: Had = { block: es.enc.player.block, heat: s.heat };
   const cameNow = (): Came => ({ damage, block: es.enc.player.block, draw: s.next.draw, energy: s.next.energy, heat: s.heat });
   const sureOf = (): Came => ({ ...cameNow(), block: 0, heat: 0 });
   let guessed: Came | null = before.guess === null ? null : { ...sureOf(), draw: 0, energy: 0 };
@@ -346,6 +379,12 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const heldNow = (): number[] => (s.drag <= 0 ? [] : coupledNow().slice(-s.drag));
   const moment = (): Moment => ({ hp: new Map(hp), daisy: daisy.n });
   const work = (flatcar: number, card: number, alight: boolean): Write<CarWork> => ({ when, flatcar, card, alight, deals: [], heat: 0, block: 0, draws: 0, energy: 0 });
+
+  /** Whether a carriage's work counts the carriages the foes go for. */
+  const countsMoves = (card: number): boolean => {
+    const c = dataOfCard(ctxOf(es, s), card);
+    return c !== null && flatActs(c.data.coupled[c.tier]).some((a) => countsOf(a).some((of) => of === "named" || of === "goesForTrain"));
+  };
 
   /** The carriages that burn up as a turn ends, and the foes that fall as each does. */
   const onBurn = (e: GameEvent, at: Gone["at"]): void => {
@@ -366,6 +405,11 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         return;
       case "firing": {
         if (flatcar === null || card === null) return;
+        // A carriage's hit lifts the smoke at once, and a carriage that counts what the foes go for counts a move nobody saw.
+        if (countsMoves(card) && [...hidden].some((uid) => s.turn.hitFoes.includes(uid))) {
+          blinded ??= { ...moment(), acted: beforeDraw !== null };
+          guessed ??= sureOf();
+        }
         const w = work(flatcar, card, e.n === 1);
         cars.push(w);
         firing.push(w);
@@ -451,6 +495,19 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "turned":
         if (act !== null) act.turns = true;
         return;
+      case "cast":
+        act?.casts.push(card!);
+        return;
+      case "gives":
+        if (act !== null) act.gives = { ...act.gives, [String(card)]: e.n };
+        return;
+      case "bursts":
+        if (act !== null) act.bursts = e.n;
+        return;
+      case "betMet":
+      case "betMissed":
+        if (act !== null) act.bet = betsOn(ctxOf(es, s)).find((b) => b.foe === act!.foe)!;
+        return;
       default:
         return;
     }
@@ -474,6 +531,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       left = burning = null;
     }
     const top = firing.at(-1);
+    const told = pulled;
+    pulled = false;
     if (s.turn.ending !== null) {
       if (top !== undefined) {
         top.draws += Math.max(0, s.next.draw - kept.draw);
@@ -486,6 +545,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "mech":
         if (e.by === ASH && e.ev === "burned") why = "cinders";
         if (e.by === ASH && e.ev === "tipped") tips = true;
+        if (e.by === ASH && e.ev === "dropped" && told) drops += e.n;
+        pulled = byTrain(e) && e.ev === "highball" && firing.length === 0 && s.turn.ending === "lever";
         if (byTrain(e)) onTrain(e);
         break;
       case "hit": {
@@ -512,23 +573,33 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
           break;
         }
         hp.set(e.unit.uid as number, Math.max(0, e.after));
-        if (e.delta < 0) {
-          damage -= e.delta;
-          dealt(e.unit.uid as number, -e.delta);
-        }
+        // What a foe pays of its own health (the Town for its models, and for the house it throws) nothing of hers dealt.
+        if (e.delta >= 0) break;
+        if (e.by?.src !== "enemy") dealt(e.unit.uid as number, -e.delta);
+        // What it loses as it bursts, her Cinders do; and what a met bet costs the Riverboat Queen, the damage that met it.
+        // Regression (a player's look, 2026-12-24): the lever said a Highball adds 6, and Old Bessemer's bar fell 46 further by it.
+        else if (act?.bursts == null && act?.bet == null) break;
+        if (known.has(e.unit.uid as number)) damage -= e.delta;
         break;
       case "block":
         if (e.unit.unit === "player" && e.delta > 0 && top !== undefined) top.block += e.delta;
         break;
+      case "status":
+        if (act !== null && e.unit.unit === "enemy" && (e.unit.uid as number) === act.foe) act.grows = { status: String(e.status), n: e.delta };
+        break;
       case "energy":
-        if (e.delta > 0 && top !== undefined) top.energy += e.delta;
+        if (e.delta <= 0 || top === undefined) break;
+        top.energy += e.delta;
+        if (when === "pass") passes.energy += e.delta;
         break;
       case "gold":
         if (act !== null && e.delta < 0) act.robs -= e.delta;
         break;
       case "cardMoved":
         // A card a carriage takes off the train comes to the hand too, and is not drawn.
-        if (e.to === "hand" && (e.from === "window" || e.from === "unseen") && top !== undefined) top.draws += 1;
+        if (e.to !== "hand" || (e.from !== "window" && e.from !== "unseen") || top === undefined) break;
+        top.draws += 1;
+        if (when === "pass") passes.draw += 1;
         break;
       case "shuffled":
         mixed ||= hidesCinder(es.state, e);
@@ -545,7 +616,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         break;
       case "defeated":
         hp.set(e.enemy as number, 0);
-        if (known.has(e.enemy as number)) felled.set(e.enemy as number, acts.some((a) => a.foe === (e.enemy as number)) ? "after" : "before");
+        if (known.has(e.enemy as number)) felled.set(e.enemy as number, !acts.some((a) => a.foe === (e.enemy as number)) ? "before" : e.how === "fled" ? "leaves" : "after");
         break;
       case "turnStarted":
         // The hand is drawn after this, and the pass that follows is the one part of a turn's end a hidden card can change.
@@ -574,7 +645,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
       acted = uid ?? null;
-      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false }));
+      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false, casts: [], gives: {}, grows: null }));
       again = false;
     }
   };
@@ -582,12 +653,16 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     if (block === "enemyAct") act = null;
   };
   endTurn(es, payload);
-  const returned = es.enc.outcome === null ? (s.turn.returned ?? []) : [];
+  // They are in the hand before the pass, so a fight won in it had them back too.
+  const returned = beforeDraw === null ? [] : (s.turn.returned ?? []);
   for (const g of gone) g.back = returned.includes(g.card);
 
   const blind = s.blind ?? [];
+  const byThen = byFoes ?? { ...cameNow(), known: guessed, mixed };
   const read = {
-    byFoes: byFoes ?? { ...cameNow(), known: guessed, mixed },
+    byFoes: byThen,
+    byNext: { ...cameNow(), block: byThen.block, draw: next.draw + passes.draw, energy: next.energy + passes.energy },
+    had,
     lit,
     hp: new Map(hp),
     felled,
@@ -595,6 +670,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     heat: s.heat,
     burned,
     cinders: (ashIn(es)?.thrown ?? 0) - thrown,
+    drops,
     pan: panOf(es),
     tips,
     next: { ...next, back: returned.length },
@@ -607,6 +683,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     acts,
     cows,
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
+    worksBoarded: holdsNow(ctxOf(es, s), "worksBoarded"),
     beforeActs: beforeActs ?? moment(),
     beforeDraw: beforeDraw ?? moment(),
     drew: beforeDraw !== null,
@@ -692,16 +769,21 @@ function turnsOnTheDraw(game: Game, state: GameState, payload: string, { played 
 }
 
 /** The most health she can have where it is known only as far as `n`: all of hers where something may heal her, and what she stands up again with where that may be yet to come. */
-const mostOf = (game: Game, state: GameState, played: boolean, n: number): number => (mayHeal(game, state, played) ? state.run.maxHp : Math.max(n, standsUpWith(game, state.run)));
+const mostOf = (game: Game, state: GameState, played: boolean, n: number): number => (mayDo(game, state, played, ["heal"]) ? state.run.maxHp : Math.max(n, standsUpWith(game, state.run)));
 
-/** Whether anything that may be on the train by the next pass can heal her, or a card just played (`played`). */
-function mayHeal(game: Game, state: GameState, played: boolean): boolean {
+/** Whether her health can turn on the cards that come up: something heals her or costs her health in the pass after them, or a foe there does as it is hit or falls. */
+const turnsHers = (game: Game, state: GameState, played: boolean): boolean =>
+  mayDo(game, state, played, ["heal", "loseHealth"]) ||
+  (state.screen.screen === "encounter" && state.screen.enc.enemies.some((e) => { const own = foeDataOf(game, e.enemy, state.run.difficulty); return own?.pricks !== undefined || own?.herd !== undefined; }));
+
+/** Whether anything that may be on the train by the next pass does one of these, or a card just played (`played`). */
+function mayDo(game: Game, state: GameState, played: boolean, what: readonly Act["do"][]): boolean {
   const lasting = trainOn(state)?.lasting.map((l) => l.rule) ?? [];
   const cards = Object.values(state.run.deck).flatMap((c) => {
     const data = cardData(game.content.cards[c.card]!);
     return data === null ? [] : [...data.coupled.flat(), ...(played ? data.played.flat() : [])];
   });
-  return flatActs([...lasting, ...boltedOf(game, state.run).flatMap((b) => b.rules), ...cards]).some((a) => a.do === "heal");
+  return flatActs([...lasting, ...boltedOf(game, state.run).flatMap((b) => b.rules), ...cards]).some((a) => what.includes(a.do));
 }
 
 /**
@@ -748,8 +830,14 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     if (known.length === 0) return { n: of(r)!, sure: true };
     return { n: Math.max(...known.map((x) => x.hp.get(uid) ?? r.beforeDraw.hp.get(uid) ?? of(r)!)), sure: false };
   };
-  /** Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where something may heal her, no more is known than the most she can have. */
-  const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(same((x) => x.daisy.n) ? [] : [r.beforeDraw])];
+  /**
+   * Hers the same way: a carriage can cost her health in the pass, and a card that works for her is there or is not. Where
+   * something may heal her, no more is known than the most she can have. Where nothing does either, no draw changes it.
+   * Regression (a player's look, 2026-12-24): with a Cinder shuffled in, hers was "?" on the turn a bet of 40 stood, and
+   * the bet is settled before any card comes up.
+   */
+  const drawn = (chance && turnsHers(game, state, before.guess !== null)) || !alike(reads, (x) => x.daisy.n);
+  const hers = [...(r.unseen ? [r.beforeActs] : []), ...(r.blinded === null ? [] : [r.blinded]), ...(drawn ? [r.beforeDraw] : [])];
   const daisy = hers.length === 0 ? { sure: true } : { n: mostOf(game, state, before.guess !== null, Math.max(...hers.map((x) => x.daisy))), falls: r.daisy.falls && r.blinded === null && same((x) => x.daisy.falls), sure: false };
   const foes = Object.fromEntries(
     state.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => {
@@ -759,13 +847,14 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     }),
   );
   return {
-    byFoes: byFoesOf(reads),
+    gains: gainsOf(reads),
     lit: r.lit,
     foes,
     daisy: { ...r.daisy, ...daisy, unseen: r.unseen },
     heat: { n: r.heat, sure: !r.unseen && r.blinded === null && same((x) => x.heat) },
     burned: r.burned,
-    cinders: r.cinders,
+    cinders: { n: r.cinders, sure: !r.unseen && r.blinded === null && same((x) => x.cinders) },
+    drops: r.drops,
     pan: { n: r.pan, sure: !r.unseen && r.blinded === null && same((x) => x.pan), tips: r.tips },
     next: r.next,
     fromPile: r.fromPile,
@@ -777,20 +866,45 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     acts: r.acts,
     cows: r.cows,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
+    worksBoarded: r.worksBoarded,
     // Where some draw wins the fight and some other does not, the fires are told off one that goes on.
     fire: fireOf(all.find((x) => x.later !== null) ?? r, same, health, (f) => (all.length === 1 || !all.some((x) => x.mixed || x.later?.mixed === true)) && alike(all, f)),
   };
 }
 
 const CAME = ["damage", "block", "draw", "energy", "heat"] as const;
-const each = (of: (k: keyof ByFoes) => Left): ByFoes => Object.fromEntries(CAME.map((k) => [k, of(k)])) as ByFoes;
-/** What every reading of it has come to by the foes' turn, or the least any has; of a draw the few played need not show, nothing is known. */
-function byFoesOf(reads: readonly Read[]): ByFoes {
-  const chance = reads.length > 1 && reads.some((r) => r.byFoes.mixed);
+const each = <T>(of: (k: keyof Came) => T): Readonly<Record<keyof Came, T>> => Object.fromEntries(CAME.map((k) => [k, of(k)])) as Readonly<Record<keyof Came, T>>;
+/** What the readings of one end come to, as `Gains` has it: of a draw the few played need not show, nothing is known. */
+function gainsOf(reads: readonly Read[]): Gains {
+  const chance = (mixed: (r: Read) => boolean): boolean => reads.length > 1 && reads.some(mixed);
+  const chanceByFoes = chance((r) => r.byFoes.mixed);
+  return {
+    on: reads.map((r) => ({ had: r.had, foes: each((k) => (chanceByFoes ? 0 : (r.byFoes.known ?? r.byFoes)[k])), next: each((k) => r.byNext[k]) })),
+    sure: { foes: !chanceByFoes && reads.every((r) => r.byFoes.known === null), next: !chance((r) => r.mixed) && reads.every((r) => !r.unseen && r.blinded === null) },
+  };
+}
+
+/**
+ * What one end of the turn gives in all, never less than nothing: the Block she gains by the time the foes act, all else by
+ * the time she acts again. Regressions: damage was counted no further than the foes' turn, and a Wide open that said 10
+ * took 17, for the next turn's pass goes on burning (a player's look, 2026-12-24); it was said as what the pull adds to the
+ * turn only ended, and with a fitting that deals damage for the energy left over a HIGHBALL that dealt damage stood as "-4"
+ * (a stranger's look, 2026-12-24); and what the Company Town gives a model back was taken off it.
+ *
+ * Where something nobody can know comes into it (a foe in smoke, a card off the draw pile, a Cinder that may come up), it
+ * is so much or more: the least of what is known by the foes' turn and of what the draws played come to.
+ *
+ * `till`: how far the damage is counted. Against a foe that bets on it, no further than her move, for that is as far as she
+ * counts. Regression (a player's look, 2026-12-24): 10 of 40 dealt and Wide open at 30 looked like her bet met, and a third
+ * of the 30 came with the next turn's pass.
+ */
+export function givenBy({ gains: { on, sure } }: TurnAhead, till: "foes" | "next" = "next"): Readonly<Record<keyof Came, Left>> {
   return each((k) => {
-    const ns = reads.map((r) => (r.byFoes.known ?? r.byFoes)[k]);
-    const sure = !chance && reads.every((r) => r.byFoes.known === null) && ns.every((n) => n === ns[0]);
-    return { n: chance ? 0 : Math.min(...ns), sure };
+    const [by, next] = (["foes", "next"] as const).map((at) => on.map((x) => Math.max(0, x[at][k] - (k === "block" || k === "heat" ? x.had[k] : 0)))) as [number[], number[]];
+    if (!sure.foes) return { n: Math.min(...by), sure: false };
+    if (k === "damage" && till === "foes") return { n: Math.min(...by), sure: by.every((n) => n === by[0]) };
+    const known = (k === "block" || sure.next) && next.every((n) => n === next[0]);
+    return known ? { n: next[0]!, sure: true } : { n: Math.min(...by, ...next), sure: false };
   });
 }
 
@@ -843,9 +957,10 @@ function healthAfter(state: GameState, events: readonly GameEvent[]): Moment {
 
 /**
  * An act taken on a public copy drawn as `draw` has it, with what it did (`Before`) and whether it drew. `known`: its
- * events, as far as the first card it couples that nobody knows. Null where the game refuses it.
+ * events, as far as the first card it couples that nobody knows. `least`: the least energy she is given to have after it,
+ * for an end she could not pay. Null where the game refuses it.
  */
-function taken(game: Game, state: GameState, draw: Draw, act: string): { readonly state: GameState; readonly known: readonly GameEvent[]; readonly before: Before; readonly drew: boolean } | null {
+function taken(game: Game, state: GameState, draw: Draw, act: string, least = 0): { readonly state: GameState; readonly known: readonly GameEvent[]; readonly before: Before; readonly drew: boolean } | null {
   const copy = cloneState(state);
   redraw(copy, draw);
   const train = trainOn(copy);
@@ -854,9 +969,11 @@ function taken(game: Game, state: GameState, draw: Draw, act: string): { readonl
   const next = a === null ? null : step(game, copy, a.action);
   if (next === null || !next.ok) return null;
   const events = flat(next.events);
-  const blind = trainOn(next.state)?.blind ?? [];
-  const at = events.findIndex((e) => byTrain(e) && e.ev === "couple" && blind.includes(e.about?.card as number));
+  // Read off the events and not the train's own `blind`, for a play that ends the fight leaves no train.
+  const offPile = new Set(events.flatMap((e) => (e.e === "cardMoved" && (e.from === "window" || e.from === "unseen") ? [e.card as number] : [])));
+  const at = events.findIndex((e) => byTrain(e) && e.ev === "couple" && offPile.has(e.about?.card as number));
   const known = at < 0 ? events : events.slice(0, at);
+  if (next.state.screen.screen === "encounter") next.state.screen.enc.player.energy = Math.max(least, next.state.screen.enc.player.energy);
   return {
     state: next.state,
     known,
@@ -864,24 +981,24 @@ function taken(game: Game, state: GameState, draw: Draw, act: string): { readonl
       guess: at < 0 ? null : healthAfter(state, known),
       mixed: events.some((e) => e.e === "shuffled" && hidesCinder(next.state, e)),
     },
-    drew: events.some((e) => e.e === "cardMoved" && (e.from === "window" || e.from === "unseen")),
+    drew: offPile.size > 0,
   };
 }
 
 /** The fight once a card is played or laid in the turn (core's own key of it), on a public copy. Null where the train refuses it. */
 export const actAhead = (game: Game, state: GameState, act: string): GameState | null => taken(game, state, 0, act)?.state ?? null;
 
-/** The same reading once an act inside the turn is taken, on a public copy, so a card the act draws is not seen. Null where the train refuses the act or the end. */
-function afterAct(game: Game, state: GameState, act: string, payload: string): TurnAhead | null {
-  const next = taken(game, state, 0, `mech:${TRAIN}:${act}`);
+/** The same reading once an act inside the turn is taken, on a public copy, so a card the act draws is not seen. `least`: as in `taken`. Null where the train refuses the act or the end. */
+function afterAct(game: Game, state: GameState, act: string, payload: string, least?: number): TurnAhead | null {
+  const next = taken(game, state, 0, `mech:${TRAIN}:${act}`, least);
   return next === null ? null : aheadOf(game, next.state, payload, next.before);
 }
 
 /** What ending the turn would leave were a card first laid in it, or a laid one moved (lays.ts). Null where the train refuses either. */
-export const layAhead = (game: Game, state: GameState, lay: Lay, payload: string): TurnAhead | null => afterAct(game, state, layPayload(lay), payload);
+export const layAhead = (game: Game, state: GameState, lay: Lay, payload: string, least?: number): TurnAhead | null => afterAct(game, state, layPayload(lay), payload, least);
 
 /** The same were a laid card first taken back. */
-export const liftAhead = (game: Game, state: GameState, card: number, payload: string): TurnAhead | null => afterAct(game, state, liftPayload(card), payload);
+export const liftAhead = (game: Game, state: GameState, card: number, payload: string, least?: number): TurnAhead | null => afterAct(game, state, liftPayload(card), payload, least);
 
 /** What ending the turn would leave were the sight first set on a foe. Null where the train can't reach it, and for an end the train refuses. */
 export const aimAhead = (game: Game, state: GameState, foe: number, payload: string): TurnAhead | null => afterAct(game, state, aimPayload(foe), payload);
@@ -891,13 +1008,14 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
   const falls = hp <= 0;
   const s = trainOn(state);
   return {
-    byFoes: each(() => ({ n: 0, sure: true })),
+    gains: { on: [{ had: { block: 0, heat: 0 }, foes: each(() => 0), next: each(() => 0) }], sure: { foes: true, next: true } },
     lit: 0,
     foes: falls ? {} : Object.fromEntries(stood.map((uid) => [String(uid), { n: 0, sure: true, falls: "before" as const }])),
     daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, stands: null, unseen: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
-    cinders: 0,
+    cinders: { n: 0, sure: true },
+    drops: 0,
     pan: { n: panIn(state), sure: true, tips: false },
     next: { draw: 0, energy: 0, block: 0, back: 0 },
     fromPile: [],
@@ -909,6 +1027,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     acts: [],
     cows: [],
     arrives: [],
+    worksBoarded: false,
     fire: null,
   };
 }
@@ -950,15 +1069,15 @@ function playedNow(state: GameState, events: readonly GameEvent[], guessed: bool
  * card held over the foe or the ground it would be played at. A foe the play itself fells is one that falls before it can
  * act. Read on public copies: where the play draws, a number that is not the same on every one is not sure; a card it
  * couples off the draw pile does nothing here, for nobody knows which it will be (types.ts `blind`), and no number is sure
- * that it could change. Null for a play or an end the game refuses, and for a play that leaves a choice open. Regression (a player's run, 2026-12-22): a
+ * that it could change. `least`: as in `taken`. Null for a play or an end the game refuses, and for a play that leaves a choice open. Regression (a player's run, 2026-12-22): a
  * card held over a carriage showed what it would leave everyone with, and the same card held over a foe showed nothing.
  */
-export function playAhead(game: Game, state: GameState, play: string, payload: string): PlayAhead | null {
+export function playAhead(game: Game, state: GameState, play: string, payload: string, least?: number): PlayAhead | null {
   if (state.screen.screen !== "encounter") return null;
   const { enemies } = state.screen.enc;
   const stood = enemies.filter((e) => e.hp > 0).map((e) => e.uid as number);
   const read = (draw: Draw): { readonly turn: PlayAhead; readonly drew: boolean; readonly mixed: boolean } | null => {
-    const next = taken(game, state, draw, play);
+    const next = taken(game, state, draw, play, least);
     if (next === null) return null;
     const { state: after, before, drew } = next;
     const { mixed, guess } = before;
@@ -1005,14 +1124,24 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
   const hers = most((x) => x.daisy, state.run.hp);
   const spared = chance ? { n: Math.max(hers.n, standsUpWith(game, state.run), ...all.map((x) => x.daisy.n + x.daisy.cinders)), sure: false } : hers;
   const { fire } = t;
+  /** A carriage that burns up, off every draw: this turn's is sure where each has it go alike. Its card comes back where the fight goes on, though a draw that wins first has no turn for it to come back in. */
+  const burnsOn = (g: Gone): Gone => {
+    const on = all.map((x) => x.fire?.gone.find((o) => o.at === g.at && o.card === g.card));
+    return { ...g, back: on.some((o) => o?.back === true), sure: g.at === "this" && g.sure && on.every((o) => String(o?.fells) === String(g.fells)) };
+  };
   return {
     ...t,
-    byFoes: each((k) => ({ n: counted ? 0 : Math.min(...all.map((x) => x.byFoes[k].n)), sure: t.byFoes[k].sure && same((x) => x.byFoes[k].n) })),
+    // Each draw of the play with every draw of the end after it, so that two ends are held against each other on the same ones.
+    gains: {
+      on: all.flatMap((x) => Array.from({ length: DRAWS.length + 1 }, (_, i) => x.gains.on[i % x.gains.on.length]!)),
+      sure: { foes: !counted && !spares && all.every((x) => x.gains.sure.foes), next: !counted && !spares && all.every((x) => x.gains.sure.next) },
+    },
     foes: Object.fromEntries(Object.entries(t.foes).map(([uid, f]) => [uid, same((x) => x.foes[uid]?.falls) ? { ...f, ...most((x) => x.foes[uid], hpOf(uid)) } : { ...most((x) => x.foes[uid], hpOf(uid)), sure: false, falls: null }])),
     daisy: { ...t.daisy, ...spared, falls: t.daisy.falls && !chance && same((x) => x.daisy.falls) },
     heat: { ...t.heat, sure: t.heat.sure && same((x) => x.heat.n) },
+    cinders: { ...t.cinders, sure: t.cinders.sure && same((x) => x.cinders.n) },
     pan: { ...t.pan, sure: t.pan.sure && same((x) => x.pan.n) },
-    fire: fire === null || same((x) => JSON.stringify(x.fire)) ? fire : { gone: fire.gone.map((g) => (g.at === "this" ? g : { ...g, sure: false })), foes: fire.foes === null ? null : Object.fromEntries(Object.entries(fire.foes).map(([uid]) => [uid, { ...most((x) => x.fire?.foes?.[uid], hpOf(uid)), sure: false, falls: false }])) },
+    fire: fire === null || same((x) => JSON.stringify(x.fire)) ? fire : { gone: fire.gone.map(burnsOn), foes: fire.foes === null ? null : Object.fromEntries(Object.entries(fire.foes).map(([uid]) => [uid, { ...most((x) => x.fire?.foes?.[uid], hpOf(uid)), sure: false, falls: false }])) },
     now: {
       // One hit on some draws alone is among them, for it may be. Not sure, it is hit for this much or more.
       foes: Object.fromEntries([...new Set(all.flatMap((x) => Object.keys(x.now.foes)))].map((uid) => {

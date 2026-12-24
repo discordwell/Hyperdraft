@@ -48,6 +48,17 @@ export function moveTo(a: Arrangement, uid: CardUid, gap: number): Arrangement {
   return { ...a, kept, out: a.out.filter((u) => u !== uid), picked: null };
 }
 
+/** Where a card can lie: a place of the row, counted among the others in it, or the tray. */
+export type Place = number | "tray";
+
+/** The arrangement with this card there. */
+export function put(a: Arrangement, uid: CardUid, to: Place): Arrangement {
+  if (to === "tray") return discard(a, uid);
+  const kept = a.kept.filter((u) => u !== uid);
+  kept.splice(to, 0, uid);
+  return { ...a, kept, out: a.out.filter((u) => u !== uid), picked: null };
+}
+
 /** One place earlier (-1) or later (+1) in the kept row; a card in the tray comes back at the row's end. */
 export function shift(a: Arrangement, uid: CardUid, by: -1 | 1): Arrangement {
   const i = a.kept.indexOf(uid);
@@ -183,9 +194,9 @@ export type ScryGeometry = {
  * more" had to be remembered).
  */
 export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card" | "phone">, shown: number, by = false): ScryGeometry {
+  if (l.phone === true) return phoneScry(l, shown, by);
   const pad = 12;
-  // On a phone the head's line is a tap tall, so its reset and DONE are (DESIGN 1.1 sizes; verify r1: DONE was 36).
-  const head = l.phone === true ? 52 : 44;
+  const head = 44;
   const badge = 26;
   const gap = 12;
   const rowGap = 10;
@@ -227,11 +238,62 @@ export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "left
   return { panel: { x, y: Math.max(top, foot - h), w, h }, card, rows: best.rows, perRow: best.perRow, rowX, by: byRect, pad, head, badge, gap, rowGap, tray };
 }
 
+/** On a phone a card stands this wide in the row where there is room, and never less tall: its name whole, its rules under a held finger. */
+const PHONE_CARD = 84;
+
+/**
+ * The same on a phone: one row over the whole width of the stage, each card as tall as the stage lets it be and as wide as
+ * its share, so that its name stands whole; over the top strip's foot where a hand of two rows leaves the stage too low.
+ * Regression (2026-12-24): a card kept its shape, 68 by 94 pixels, and the panel the desk's edges, so six stood there as
+ * "THE LON" and "C O" beside an empty strip of the page.
+ */
+function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom">, shown: number, by: boolean): ScryGeometry {
+  const [pad, badge, gap, rowGap] = [10, 24, 8, 8];
+  /** Between the row and the tray. */
+  const aside = 12;
+  // Its line is a tap tall, so its reset and DONE are (DESIGN 1.1 sizes; verify r1: DONE was 36).
+  const head = 52;
+  const apart = by ? 20 : 0;
+  const lead = by ? 1 : 0;
+  const n = Math.max(1, shown);
+  const side = 6;
+  const wide = l.stage.w - 2 * side;
+  const fitW = (tray: number) => (wide - 2 * pad - tray - aside - apart - (n + lead - 1) * gap) / (n + lead);
+  const trayFor = (cw: number) => Math.round(Math.max(84, Math.min(112, cw + 16)));
+  const tray = trayFor(Math.min(PHONE_CARD, fitW(84)));
+  const w = Math.floor(Math.min(PHONE_CARD, fitW(tray)));
+  const foot = l.bottom.y - 8;
+  const round = head + 2 * pad + badge;
+  const top = Math.min(l.stage.y + 8, foot - round - PHONE_CARD);
+  const card = { w, h: Math.floor(foot - top - round) };
+  const rowX = pad + lead * (w + gap) + apart;
+  const panelW = Math.min(wide, Math.max(640, rowX + pad + n * w + (n - 1) * gap + aside + tray));
+  const x = Math.round(l.stage.x + (l.stage.w - panelW) / 2);
+  return { panel: { x, y: top, w: panelW, h: foot - top }, card, rows: 1, perRow: n, rowX, by: by ? { x: pad, y: pad + head + badge, w, h: card.h } : null, pad, head, badge, gap, rowGap, tray };
+}
+
 /** Where card `i` of the kept row stands, inside the panel (its number badge above it). */
 export function slotRect(g: ScryGeometry, i: number): Rect {
   const row = Math.floor(i / g.perRow);
   const col = i % g.perRow;
   return { x: g.rowX + col * (g.card.w + g.gap), y: g.pad + g.head + row * (g.badge + g.card.h + g.rowGap) + g.badge, w: g.card.w, h: g.card.h };
+}
+
+/** How large a card is in the air over the panel, against its size in the row: the places round it are seen. */
+export const IN_AIR = 0.8;
+
+/**
+ * Where the card `uid` would lie, let go with its middle at this point inside the panel: the nearest place of the row or
+ * the tray, on it or beside it by no more than half the card; else null, and it goes home. Regression (2026-12-24): the
+ * pointer decided, so a card taken at its right edge and laid on another's left half went behind it.
+ */
+export function placeAt(g: ScryGeometry, a: Arrangement, uid: CardUid, x: number, y: number): Place | null {
+  const others = a.kept.filter((u) => u !== uid).length;
+  const places: { readonly to: Place; readonly r: Rect }[] = Array.from({ length: others + 1 }, (_, i) => ({ to: i, r: slotRect(g, i) }));
+  places.push({ to: "tray", r: trayRect(g) });
+  const far = ({ r }: { readonly r: Rect }) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+  const nearest = places.reduce((best, p) => (far(p) < far(best) ? p : best));
+  return far(nearest) <= Math.max((g.card.w * IN_AIR) / 2, g.badge) ? nearest.to : null;
 }
 
 /**

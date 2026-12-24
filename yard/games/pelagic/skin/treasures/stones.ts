@@ -1,3 +1,4 @@
+import { stamp } from '../marks.ts'
 import { p } from '../palette.ts'
 import { at, body, cord, flat, glint, pierced, ridge, ring, spot, trim, type Treasures } from './kit.ts'
 import { path } from '../sea.ts'
@@ -45,11 +46,11 @@ function cairn() {
     ridge('M-30 31H-12M-22 10H-8M-9 -10H3',p.foam)
 }
 
-function nodule() {
-  const heart = 'M0 41C-10 31 -25 27 -31 16C-44 8 -45 -11 -36 -20C-33 -35 -14 -40 -4 -27Q0 -23 2 -19Q10 -37 25 -34C41 -31 45 -14 38 -3C38 13 24 20 18 28C12 32 5 34 0 41Z'
-  return body(heart) + at(0,-2,flat(heart,p.plum,2),0,.74) + at(0,-3,flat(heart,p.lilac,2),0,.54) +
-    at(0,-4,flat(heart,p.plum,2),0,.36) + at(0,-4,path(heart,p.lure),0,.2) + glint(-26,-22,4)
-}
+// It lies in the sand before anybody has laid one: a rough stone that shines, the mark of its mana on it.
+const rays = [0,1,2,3,4,5,6].map(i => { const a = Math.PI*(1.04+.92*i/6), on = (r: number) => `${Math.round(r*Math.cos(a))} ${Math.round(4+r*Math.sin(a))}`; return `M${on(36)}L${on(i%2 ? 43 : 47)}` }).join('')
+const nodule = spot(0,0,42,p.leaf+'33') + ridge(rays,p.leaf,5) + body('M-31 22L-28 -10L-10 -25L14 -22L30 -2L31 24Z') +
+  flat('M-28 -10L-10 -25L14 -22L6 -12L-17 -6Z',p.pearl,2) + flat('M14 -22L30 -2L31 24L18 26L6 -12Z',p.dusk,2) + stamp('glow',-5,7,27) +
+  flat('M-47 32Q-34 18 -18 22Q0 16 18 22Q36 18 47 32Q46 42 0 43Q-46 42 -47 32Z',p.cream) + ridge('M-34 33Q-20 28 -8 33M10 34Q24 28 36 34',p.rose)
 
 // Whales make it round the squid beaks they cannot digest, and it still smells.
 const beak = (x: number, y: number, angle: number, k = 1) => at(x,y,flat('M-8 10Q-11 -8 10 -15Q3 -4 5 0Q10 3 6 10Z',p.plum) + ridge('M-4 4Q-4 -4 2 -9',p.lilac),angle,k)
@@ -78,7 +79,7 @@ export const stones: Treasures = {
   pumice: { tint: p.belly, art: pumice() },
   cracked_stone: { tint: p.lilac, art: cracked() },
   cairn: { tint: p.drift, trim: p.grouper, art: cairn() },
-  manganese_heart: { tint: p.dusk, angle: 8, art: nodule() },
+  manganese_heart: { tint: p.lilac, art: nodule },
   ambergris: { tint: p.cream, art: ambergris },
   bit_of_amber: { tint: p.lemon, shade: p.rose, angle: 10, art: amber() },
   twin_pearl: { tint: p.pearl, art: pearls },

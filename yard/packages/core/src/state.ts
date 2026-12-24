@@ -66,6 +66,8 @@ export type CardInstance = {
 export type ForcedRoll =
   /** A shuffle's result, top of the new draw pile first. Must be a permutation of the shuffled cards. */
   | { readonly forced: "order"; readonly uids: readonly CardUid[] }
+  /** These first in this order, as many of them as are in the pile, and the rest as rolled: how a sample lays the cards nobody has seen (engine/public-sample.ts). */
+  | { readonly forced: "first"; readonly uids: readonly CardUid[] }
   /** A pattern's random pick. */
   | { readonly forced: "pick"; readonly action: ActionId }
   /** Any other roll: the index it lands on. */
@@ -365,6 +367,8 @@ export type EnemyState = {
   falls?: number;
   /** The move it shows next is stopped already, a turn before it (engine/answer.ts): it Hesitates then, and this is gone. */
   nextStopped?: true;
+  /** What it is worth to the case the next time it falls or you make it flee (Pin It on Him), in wilds; absent for nothing. */
+  pinned?: number;
 };
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
@@ -429,7 +433,17 @@ export type CaseProgress = {
    * a later step still needs, held to be placed when the next beat opens.
    */
   held: HeldSymbols;
+  /** The step you marked: whatever comes goes there before anywhere else, for as long as it takes it (query.ts `firstStep`). */
+  first?: StepKey;
+  /**
+   * What relics of yours filled as the encounter started, where more than one step could take it: which one is yours to
+   * say, so it goes down with the first card you play or as that turn ends (mechanics case/given.ts).
+   */
+  given?: readonly Given[];
 };
+
+/** So many wilds of a relic's. */
+export type Given = { readonly relic: RelicId; readonly n: number };
 
 /** Held symbols (rule 28): the real symbols in rule 1's order, and wilds. */
 export type HeldSymbols = { symbols: Sym[]; wilds: number };
@@ -493,10 +507,10 @@ export type TurnState = {
   bought?: true;
   /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
-  /** V19: the Both cards that were Paired as they left the hand to be played. */
-  bothPaired: CardUid[];
-  /** Rule 168: the Both cards whose symbols were dead as they left the hand to be played, so they spend nothing. */
-  bothDead: CardUid[];
+  /** V19: which of `bothPlayed`, by its place there, was Paired as it left the hand to be played: one card can be played twice. */
+  bothPaired: number[];
+  /** Rule 168: which of `bothPlayed`, by its place there, had dead symbols as it left the hand to be played, so it spends nothing. */
+  bothDead: number[];
   /** Rule 29: whether anything went onto a step this turn (a Fill during the turn counts), the optional step included. */
   placed: boolean;
   /** V2: cards whose play has finished this turn. */
@@ -512,10 +526,24 @@ export type TurnState = {
   blockStays?: true;
   /** Every symbol on a card in your hand is a wild (the `thisTurn` operation), the Both cards played this turn too. Absent while not so. */
   allWild?: true;
+  /** You mean to sleep on it (the `sleepOn` operation): end this turn with none of its spend limit used, and the next counts twice what this names. Absent while you do not. */
+  sleepsOn?: CountsTwice;
+  /** You slept on it: what counts twice this turn. Absent for nothing. */
+  twice?: CountsTwice;
   /** The cards spent this turn, those pitched in the middle of it too. Absent for none. */
   spentNow?: readonly CardUid[];
-  /** Where the card being played goes as its play finishes (the `comeBack` operation). Absent: where it goes by itself. */
-  comesBack?: "hand" | "drawTop";
+  /** The symbols each card showed that you spent in the middle of this turn over the limit: the Hunch and the Floor at its end count them. Absent for none. */
+  early?: readonly (readonly CardSymbol[])[];
+  /** Some of them went onto the case. Absent while none has. */
+  earlyFit?: true;
+  /** The symbols the card being played took off the open steps, by step (`takeSymbols`), until its play finishes. Absent for none. */
+  torn?: Readonly<Record<StepKey, number>>;
+  /** How many the card being played has made attack you (`goad`), until its play finishes. Absent where it does no such thing. */
+  goaded?: number;
+  /** Whom the card being played has called in (`call`), until its play finishes: all of them, also one who fell in the doorway. Absent where it calls nobody. */
+  cameIn?: readonly EnemyUid[];
+  /** Where the card being played goes as its play finishes (the `comeBack` operation; "free": to the hand, and it costs nothing, as a step it filled brings it). Absent: where it goes by itself. */
+  comesBack?: "hand" | "drawTop" | "free";
   /** The damage the card being played has dealt (or the last one played), and how much of it was left over from what it felled. Absent for none. */
   dealt?: number;
   over?: number;
@@ -589,6 +617,8 @@ export type EffectCtx = {
   readonly paired: boolean;
   /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
+  /** With `misses`: its damage lands on every enemy instead, so many times over (`drunkSweep`). Absent: it lands on nobody. */
+  readonly sweeps?: 1 | 2;
   /**
    * It is read in the hands of somebody who plays it at you (ops/playsYours.ts): nobody is about to attack him, so what
    * counts blows to come counts none, `dealt` is what this card's own hits have dealt you so far, and `grit` the Grit of
@@ -606,6 +636,8 @@ export type EffectCtx = {
    * dead symbols), which a `subjectHas` condition reads (form F2). Absent elsewhere.
    */
   readonly shows?: readonly CardSymbol[];
+  /** The cards that lay on each side of this one as it was played, the nearest first, for a card that asks for them (`spendBeside`). Absent otherwise. */
+  readonly beside?: { readonly left: readonly CardUid[]; readonly right: readonly CardUid[] };
 };
 
 /** One effect part-way through. `next` is the index of the next operation. */
@@ -630,17 +662,36 @@ export type Frame = {
  * `revealed` of the first card revealed after the scry shuffled the discard
  * pile in (rule 90), or null. V12: `remaining` cards of the hand still to put
  * on top of the draw pile. V13: up to `remaining` more cards of the hand to
- * Exhaust, or, where a module's word asked (`by`), to hand to that module (mechanic.ts `handChoice`). A scry with
+ * Exhaust, or, where a module's word asked (`by`), to hand to that module (mechanic.ts `handChoice`), one of `cards`
+ * where it names them; with `steps` it asks for no card but for symbols off the case, a step named once for each that can
+ * be taken off it. A scry with
  * `take` (ask pelagic, 2026-12-21, the owner: "always show them the next 3 cards and then let them pick one") takes the
  * one card of its answer into the hand: its game puts it there, and says where the others go.
  */
 export type Choice =
   | { readonly choice: "scryPlace"; readonly revealed: readonly CardUid[]; readonly shuffledAt: number | null; readonly take?: 1 }
   | { readonly choice: "topdeck"; readonly remaining: number }
-  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true };
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number; readonly by?: ModuleWord; readonly must?: true; readonly cards?: readonly CardUid[]; readonly steps?: readonly StepKey[] }
+  | ListChoice;
 
-/** A module's word that asks for cards of the hand: the module, and the word its card said to it. */
+/** Cards of a list, one at a time, as the module whose word asked says (engine/pick.ts). */
+export type ListChoice = {
+  readonly choice: "fromList";
+  readonly by: ModuleWord;
+  /** The word's number, as the card prints it. */
+  readonly n: number;
+  readonly taken: number;
+  /** Cards laid out for this list alone, in no pile: each not taken goes with it. */
+  readonly laid: readonly CardUid[];
+  /** The play that waits for the first card taken: nothing of it has happened. Absent once the card is played. */
+  readonly play?: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string };
+};
+
+/** A module's word that asks for cards: the module, and the word its card said to it. */
 export type ModuleWord = { readonly id: MechanicId; readonly ev: string };
+
+/** What counts twice on the case the turn after you slept on it: the symbols on the cards you spend, or every wild and Fill besides. */
+export type CountsTwice = "symbols" | "all";
 
 /** V11: an effect stored to happen at the end of rule 13 on `turn`. */
 /**
@@ -684,6 +735,8 @@ export type EncounterState = {
   spentLast?: readonly CardUid[];
   /** How much of last turn's spend limit was left and is kept for this one (the `roomCarry` rule), as the turn goes over. Absent for none. */
   roomLeft?: number;
+  /** You ended the last turn as the `sleepOn` operation asks, and this is what counts twice in the next, as the turn goes over. Absent where you did not. */
+  sleptOn?: CountsTwice;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
@@ -700,12 +753,16 @@ export type EncounterState = {
   cuffs?: number;
   /** It takes no day: the morning it began on goes on after it (content `CallerGift` tonight). */
   tonight?: true;
+  /** You have been hit this case, and what waited for the first hit has happened (the `firstHit` hook). Absent before that, and where nothing waits. */
+  wasHit?: true;
   /** Your turn is over with every step filled: those who had a blow ready land it, and the case closes (content CaseDef `lastBlows`). Absent before that. */
   closing?: true;
   /** The fight cost you a day: you wake with so much more health. */
   lostDay?: { heals: number };
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
+  /** Whoever was pinned and has just gone, and his wilds, which the case places once the steps his going fills are filled (the case's settle). Absent for none. */
+  pinsDue?: { readonly enemy: EnemyUid; readonly n: number }[];
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
   defeated: { readonly enemy: EnemyId; readonly cast: string | null; readonly caged?: EnemyUid; /** He walked out on his own feet. */ readonly left?: true }[];
   scene: SceneState;
@@ -727,6 +784,8 @@ export type EncounterState = {
   pints?: number;
   /** How often each enemy has been paid off this encounter (engine/answer.ts), by uid, for a price that grows. Absent while none has. */
   paidOff?: Readonly<Record<EnemyUid, number>>;
+  /** How often you have spent a card on each to hold him, by the `bribe` rule. Absent: nobody. */
+  bribed?: Readonly<Record<EnemyUid, number>>;
   /** Cards spent so far, for the `spentThisEncounter` count. Absent while none is. */
   spent?: number;
   /** Shuffles so far, for the shuffle roll key. */

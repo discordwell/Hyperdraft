@@ -105,7 +105,7 @@ export const DRIFT: Cards = {
   }),
 
   "stir-the-silt": trick({
-    name: "Stir the Silt", rarity: "common", step: 3, builds: ["gulp", "vent", "ink"],
+    name: "Stir Up Food", rarity: "common", step: 3, builds: ["gulp", "vent", "ink"],
     cost: cost(0, "drift"),
     plain: {
       text: "Drop 1 food for each card you played this turn, this one too. Your biggest follower gulps 2.",
@@ -118,7 +118,7 @@ export const DRIFT: Cards = {
   }),
 
   settle: trick({
-    name: "Settle", rarity: "common", step: 2, builds: ["gulp", "vent", "bones"],
+    name: "Leftovers", rarity: "common", step: 1, builds: ["gulp", "vent", "bones"],
     cost: cost(1, "drift"),
     plain: {
       text: "Drop 3 food. If a follower sank this turn, draw a card.",
@@ -174,6 +174,19 @@ export const DRIFT: Cards = {
     fact: "Eats a fish's tongue, then sits there and does the tongue's work.",
   }),
 
+  chum: trick({
+    name: "Chum", rarity: "common", step: 6, builds: ["gulp", "vent"],
+    cost: cost(1, "drift"),
+    plain: {
+      text: "This fight: as your turn starts, drop 1 food for each health Maren lost last turn.",
+      rule: ["keep: starts: drop(lastbled)"],
+    },
+    practised: {
+      text: "This fight: as your turn starts, drop 2 food for each health Maren lost last turn.",
+      rule: ["keep: starts: drop(2*lastbled)"],
+    },
+  }),
+
   // ---- uncommon --------------------------------------------------------------------------------------------------
 
   "marine-snow": trick({
@@ -188,6 +201,20 @@ export const DRIFT: Cards = {
       rule: ["keep: starts: tally(1); drop(num); gulp(big_eater,1)"],
     },
     fact: "A fall of scraps from the light above. It never stops, and most of the deep lives on it.",
+  }),
+
+  "paid-in-fish": trick({
+    name: "Paid in Fish", rarity: "uncommon", step: 6, builds: ["gulp", "bones"],
+    cost: cost(1, "drift"),
+    plain: {
+      text: "This fight: each food can pay 1 mana of a cost, but none of its colours.",
+      rule: ["keep: foodpays=1"],
+    },
+    practised: {
+      text: "This fight: each food can pay 2 mana of a cost, but none of its colours.",
+      rule: ["keep: foodpays=2"],
+    },
+    fact: "Cleaner shrimps are paid in what they clean off. It is the oldest wage in the sea.",
   }),
 
   "pelican-eel": follower({
@@ -233,15 +260,15 @@ export const DRIFT: Cards = {
   }),
 
   gobble: trick({
-    name: "Gobble", rarity: "uncommon", step: 3, builds: ["gulp"],
+    name: "Gobble", rarity: "uncommon", step: 1, builds: ["gulp"],
     cost: cost(2, "drift"),
     plain: {
-      text: "A follower gulps the whole fall.",
+      text: "A follower gulps all the food.",
       rule: ["cast: gulp(aim,all)"],
       ask: one("mine"),
     },
     practised: {
-      text: "A follower gulps the whole fall, then strikes now.",
+      text: "A follower gulps all the food, then strikes now.",
       rule: ["cast: gulp(aim,all); strike(aim)"],
       ask: one("mine"),
     },
@@ -338,11 +365,11 @@ export const DRIFT: Cards = {
     cost: cost(0, "drift"), body: [1, 1], keywords: ["Guest"],
     plain: {
       text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all the host had grown.",
-      rule: ["joins: grow(host,1)", "hostleaves: grow(me,n)"],
+      rule: ["joins: growhosts(1)", "hostleaves: grow(me,n)"],
     },
     practised: {
       text: "Guest. As it joins, its host grows 1. When the host is gone, this gets all the host had grown and boards your biggest.",
-      rule: ["joins: grow(host,1)", "hostleaves: grow(me,n); board(me,big_other)"],
+      rule: ["joins: growhosts(1)", "hostleaves: grow(me,n); board(me,big_other)"],
     },
     fact: "Lives inside a sea cucumber and comes out at night.",
   }),
@@ -408,14 +435,14 @@ export const DRIFT: Cards = {
   }),
 
   "what-falls": trick({
-    name: "What Falls", rarity: "rare", step: 5, builds: ["gulp", "shoal"],
+    name: "Enough for All", rarity: "rare", step: 5, builds: ["gulp", "shoal"],
     cost: cost(2, "drift", "drift"),
     plain: {
-      text: "Each follower gulps the whole fall, as if the others had not.",
+      text: "Each follower gulps all the food, as if the others had not.",
       rule: ["cast: feast(0)"],
     },
     practised: {
-      text: "Each follower gulps the whole fall, as if the others had not. The food stays.",
+      text: "Each follower gulps all the food, as if the others had not. The food stays.",
       rule: ["cast: feast(1)"],
     },
   }),

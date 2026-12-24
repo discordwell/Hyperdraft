@@ -55,13 +55,14 @@ const built = (e: number, gas: number, k: number): Standing => { const m = new M
 const seen = (s: Standing): Sprite => ({ img: surface(s.raster), x: s.x, y: s.raster.h-s.y });
 const still = cached(3, k => seen(built(FALL.all, 0, Number(k))));
 /** What is left of it, for the room it was felled in (rock.ts) and the pictures of a run (cut.ts), `k` cells to one of its own. */
-export const emptied = cached(6, (k): Raster => built(FALL.all, 0, Number(k)).raster);
+export const emptied = cached(6, (k): Standing => built(FALL.all, 0, Number(k)));
 
 /** Its gas, light and dark, as it goes: from its mouth up, wider and thinner, and gone. */
 const PUFFS = [I.moss, tone(I.moss, 3), tone(I.moss, -3)] as const, LIVES = 800;
 
 export class Toad extends Boss {
   protected override readonly falls = FALL.all;
+  protected override readonly thrown = [0, FALL.full] as const;
   /** How many blocks of gas its sack held as it was felled: none where its own gas has just gone off. */
   private held = 0;
 
@@ -72,7 +73,7 @@ export class Toad extends Boss {
   override moving(now: number): boolean { return super.moving(now) || (this.fell !== null && now < this.fell.t0+FALL.last[1]+LIVES); }
 
   override fallen(v: Hall, _stands: Stands, front: boolean) {
-    const f = this.fell;
+    const f = this.goingTo(v.t);
     if (f === null || !front) return;
     const e = v.t-f.t0, k = Math.max(1, Math.round(f.height/v.unit))/tallOf(f.art), c = k*v.unit, foot = corner(plain(f.art), k), home = f.x+foot.x*v.unit, floor = f.y-foot.up*v.unit;
     put(v, e >= FALL.all ? still(String(k)) : seen(built(e, this.held, k)), home, floor);

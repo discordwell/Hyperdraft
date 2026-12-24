@@ -19,11 +19,15 @@ import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { Gives, LandingItem, TimesPart } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { CardPicture } from "./card-plus.tsx";
-import { type Playback, type PlayedStep, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
-import { wouldCome } from "./num.tsx";
-import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
+import { Splash } from "./cost.tsx";
+import type { thingGlyph } from "./place-marks.ts";
+import { HourFlies } from "./hour.tsx";
+import { HOUR, type Playback, type PlayedStep, forceOf, landingOn, placeTimes, playbackOf, stepAt } from "./playback.ts";
+import { reachedAt, wouldCome } from "./num.tsx";
+import type { End, FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
 import { FIG, KINDS, VALUE, handsOf, kindGlyph } from "./shape.tsx";
 import { KIND_INK } from "./skin.tsx";
+import { unit } from "./unit.ts";
 
 /** The names a number takes from a million on, each a thousand of the one before. */
 const BIG = ["million", "billion", "trillion", "quadrillion", "quintillion"] as const;
@@ -60,11 +64,11 @@ export function said(x: number): string {
 export const whole = (x: number): string => (x < 1e15 ? x.toLocaleString("en-US") : said(x));
 
 /** What adds to the multiplier and is no symbol of the bar, by its sign. */
-const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd" } as const satisfies Partial<Record<TimesPart["what"], GlyphName>>;
+const PART_GLYPH = { grip: "grip", rides: "ride", crowd: "crowd", closing: "closing", plain: "plain", hour: "at-hour" } as const satisfies Partial<Record<TimesPart["what"], GlyphName | ReturnType<typeof thingGlyph>>>;
 /** What cards of hers add by their own words, and nothing on the bar does: it is told by the card, and not by what it counts. */
 type OfCards = "cards" | "styles" | "hand";
 const ofCards = (what: TimesPart["what"]): what is OfCards => what === "cards" || what === "styles" || what === "hand";
-const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" } };
+const PART_WORD: Readonly<Record<Exclude<TimesPart["what"], OfCards | "most">, { readonly one: string; readonly many: string }>> = { tricks: { one: "trick", many: "tricks" }, spin: KIND_WORD.spin, kinds: { one: "kind", many: "kinds" }, grip: { one: "Grip", many: "Grip" }, flips: KIND_WORD.flip, rides: { one: "ride", many: "rides" }, crowd: { one: "for the crowd", many: "for the crowd" }, closing: { one: "closing in", many: "closing in" }, plain: { one: "plain card", many: "plain cards" }, hour: { one: "o'clock", many: "o'clock" } };
 
 /** The multiplier's parts in words, what a card or a part of hers gives by its name: "1, four tricks +1, two spins +0.5, three kinds +1, Steeze +14". */
 export const partsSaid = (parts: readonly TimesPart[]): string =>
@@ -106,6 +110,14 @@ function Giver(props: { readonly by: Gives; readonly size: number }) {
   const art = props.by.key === "" ? null : look.cardArt(props.by.key), w = props.size * 1.6, h = props.size * 1.2;
   return art === null ? <Glyph name="deck" size={props.size} /> : <span data-gives={props.by.key} style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", flex: "none" }}><CardPicture of={{ art, fixed: props.by.fixed === true }} w={w} h={h} /></span>;
 }
+
+/** The hit they close in with, where it is on her side for once: the number and the burst it has where riding on is priced (cost.tsx), so that they are one number. */
+export const ClosingHit = (props: { readonly n: number; readonly h: number; /** How many times over it is added, said where that is more than once. */ readonly by?: number }) => (
+  <span data-closing-adds={props.n} style={{ ...unit(1), display: "inline-flex", alignItems: "center" }}>
+    <Splash w={props.h * (props.n > 99 ? 1.5 : 38 / 34)} h={props.h} f={props.h * (25 / 34)} star={1}>{figure(props.n)}</Splash>
+    {(props.by ?? 1) > 1 && <span style={{ fontSize: props.h * 0.62, color: "var(--game-spin)", textShadow: "0 0 3px var(--ink), 0 0 3px var(--ink)" }}>×{props.by}</span>}
+  </span>
+);
 
 /** Four of a kind are an Ultimate, and as many signs are drawn; past that a sign and how many. */
 const SIGNS = 4;
@@ -168,7 +180,7 @@ export function SumParts(props: { readonly parts: readonly TimesPart[]; readonly
       ) : (
         <span key={p.what} style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.2) }}>
           <Glyph name={PART_GLYPH[p.what as keyof typeof PART_GLYPH]} size={size} />
-          <span>{figure(p.n)}</span>
+          {p.what === "closing" ? <ClosingHit n={p.n} h={size * 1.5} {...(p.n > 0 ? { by: p.adds / p.n } : {})} /> : p.what === "hour" ? null : <span>{figure(p.n)}</span>}
           {adds(p.adds, was?.rest.find((x) => x.what === p.what)?.adds)}
         </span>
       ))}
@@ -214,15 +226,20 @@ const isBig = (p: Pick<Playback, "force">): boolean => p.force > BIG_FROM;
 /** A sign of the big number at its widest, in em of its size. */
 const SIGN_EM = 0.62;
 /** The size of a number of so many signs at `force`, no wider than `room`. */
-const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
+export const blowPx = (force: number, signs: number, unit: number, room: number): number => Math.min(Math.max(BLOW.floor, BLOW.least + BLOW.more * force) * unit, room / (signs * SIGN_EM));
 
 /** Where a blow's number stands on a figure: at the chest, a little away from whoever struck it (`side`: 1 for one struck from the left). */
-export const chestOf = (f: { readonly feet: Point; readonly height: number }, side: 1 | -1): Point => ({ x: f.feet.x + side * Math.min(24, f.height * 0.1), y: f.feet.y - f.height * 0.62 });
+export const chestOf = (f: { readonly feet: Point; readonly height: number; readonly holds?: true }, side: 1 | -1): Point => (f.holds === true ? { x: f.feet.x, y: f.feet.y - f.height * UNDER } : { x: f.feet.x + side * Math.min(24, f.height * 0.1), y: f.feet.y - f.height * 0.62 });
+/** How high that is on whoever holds numbers of his own up beside his head (hammers.ts), in his heights: a blow's stands under them, however wide it is. */
+const UNDER = 0.37;
 /** Foe `uid`'s in a layout, or null for one with no place in it. */
 export const chestIn = (l: Pick<FightLayout, "foes">, uid: number): Point | null => {
   const f = l.foes.find((x) => x.uid === uid);
   return f === undefined ? null : chestOf(f, 1);
 };
+/** On a phone a number is half as large as the man it is on: so much of his height further to the side she does not come from, so that it lies on neither his face nor her. */
+const ASIDE = 0.18;
+const blowOn = (f: FightLayout["foes"][number], u: number): Point => { const at = chestOf(f, 1); return u < 1 && f.holds !== true ? { ...at, x: at.x + ASIDE * f.height } : at; };
 /** The width a number has there, its middle on the mark, on a page `wide`. */
 const roomAt = (at: Point, wide: number): number => 2 * Math.max(40, Math.min(at.x, wide - at.x) - 8);
 
@@ -236,7 +253,7 @@ const HANDS = { ahead: 0.6, up: 0.6, w: 0.15, h: 0.15 } as const;
 export function BlowMarks(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number }) {
   const { layout: l, wide } = props, u = props.unit ?? 1, blows = '[data-fx="pop"]:is([data-fx-of="hit"], [data-fx-of="blocked"])';
   // From the top of each as far again under the middle of its number.
-  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), of: f, at: chestOf(f, 1) }))].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
+  const marks = [{ figure: FIG.hero, of: l.hero, at: chestOf(l.hero, -1) }, ...l.foes.map((f) => ({ figure: FIG.foe(f.uid), of: f, at: blowOn(f, u) }))].map((m) => ({ ...m, top: m.of.feet.y - m.of.height }));
   return (
     <>
       <style>{`${blows} { --game-pop-least: ${BLOW.least * u}px; --game-pop-more: ${BLOW.more * u}px; --game-pop-hot: var(--game-spin); --game-pop-edge: ${INK_EDGE}; color: var(--paper); }
@@ -252,28 +269,57 @@ ${blows} [data-fx-sign] { display: none; }
   );
 }
 
+/**
+ * While she points at a landing its number lies faintly on whoever it falls on, where the blow's own stands a moment later and
+ * as large, and what he leaves of it on the next it runs on to, one after another: what new players asked most was whether the
+ * number on LAND, which is what it costs her, is what they do to him.
+ */
+export function WillHit(props: { readonly layout: FightLayout; readonly wide: number; readonly unit?: number; readonly end: End | undefined }) {
+  const { end, unit: u = 1 } = props;
+  return (end?.over ?? []).map(({ uid, n }, i) => {
+    const f = props.layout.foes.find((x) => x.uid === uid);
+    if (f === undefined || n <= 0) return null;
+    const at = blowOn(f, u), says = figure(n);
+    return <span key={`${end!.key} ${uid}`} className="display" aria-hidden="true" data-tip-clear="" data-will-hit={n} data-will-hit-who={uid} style={{ position: "absolute", left: at.x, top: at.y, transform: "translate(-50%, -50%)", fontSize: blowPx(forceOf(n), says.length, u, roomAt(at, props.wide)), lineHeight: 1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: INK_EDGE, opacity: 0.72, pointerEvents: "none", ...reachedAt(i) }}>{says}</span>;
+  });
+}
+
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. */
-type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly wide: number };
+type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly wide: number };
+
+/** The landing being counted, how it is played back and how far that is; null with none. */
+function useCount(props: Pick<Counted, "landed" | "obs">): { readonly p: Playback; readonly t: number; readonly level: Parameters<typeof playbackOf>[1] } | null {
+  const level = levelOf(useSnap().shell.settings.motion);
+  const t = useSince(props.landed);
+  if (props.landed === null || t === null) return null;
+  const landing = props.landed.own ?? landingOn(props.obs, props.landed.foe);
+  return landing === null || landing.tally.length === 0 ? null : { p: playbackOf(landing, level), t, level };
+}
+
+/** What a phone keeps where the count climbs: it is gone from her first trick until the blow. */
+export function MakesRoom(props: Pick<Counted, "landed" | "obs"> & { readonly children: ReactNode }) {
+  const c = useCount(props), away = c !== null && c.t >= 0 && c.t < c.p.hit;
+  return <div data-makes-room={away ? "gone" : ""} style={{ transition: "opacity 120ms linear", ...(away ? { opacity: 0 } : {}) }}>{props.children}</div>;
+}
 
 /**
  * The count beside her. Nothing of it takes a press: a press anywhere skips to the blow.
  */
 export function LandingCount(props: Counted) {
-  const level = levelOf(useSnap().shell.settings.motion);
-  const t = useSince(props.landed);
-  if (props.landed === null || t === null) return null;
-  const landing = props.landed.own ?? landingOn(props.obs, props.landed.foe);
-  if (landing === null || landing.tally.length === 0) return null;
-  const p = playbackOf(landing, level);
+  const c = useCount(props);
+  if (props.landed === null || c === null) return null;
+  const { p, t, level } = c;
   // On whom she hits, the shell draws it from the blow's own frame on; a landing on a thing of the place leaves it to go off.
   const on = props.landed.foe === null || level === "off" ? null : props.on(props.landed.foe);
   const goes = level === "off" || on !== null ? 0 : 160, gone = goes === 0 ? 0 : clamp01((t - p.hit) / goes);
   if (t < 0 || t >= p.hit + goes) return null;
   const u = props.unit ?? 1;
   const i = stepAt(p, t);
+  const hour = p.steps.find((s) => s.hour !== undefined), far = hour === undefined ? 0 : (t - hour.at) / HOUR.flies + 1;
   return (
     <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone > 0 ? `translateX(${Math.round(60 * gone * u)}px)` : undefined }}>
       {i === null ? <Whole p={p} t={t} u={u} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
+      {hour !== undefined && props.dial != null && far > 0 && far < 1 && <HourFlies says={`${hour.hour}`} from={{ x: props.dial.x - props.at.x, y: props.dial.y - props.at.y }} to={{ x: 90 * u, y: 40 * u }} far={far} size={84 * u} ink="var(--game-spin)" />}
     </div>
   );
 }
@@ -319,6 +365,7 @@ export function FourLit(props: Counted) {
 /** A trick's name as her deck has it, or the step of the place she comes up by. */
 function nameOf(o: SkateObs, s: PlayedStep): string {
   if (s.mark !== undefined) return `Step ${s.mark.on}`;
+  if (s.hour !== undefined) return `${numberWord(s.hour)} o'clock`;
   const card = o.run.deck.find((c) => (c.uid as number) === s.uid);
   return card === undefined ? "" : cardLabel(card);
 }
@@ -388,19 +435,21 @@ function Whole(props: { readonly p: Playback; readonly t: number; readonly u: nu
   const last = l.tally.at(-1)!;
   const phone = u < 1, big = isBig(p);
   const { px, way, left, top, grow } = sumAt(p, props.t, props);
-  const later = l.items.filter((x) => LATER.has(x.what));
-  const made = (big || still) && (
-    <>
-      {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
-      {!phone && last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
-      {(later.length > 0 || !oneNumber(last)) && <Sum s={last} px={28 * u} />}
-    </>
-  );
+  const later = l.items.filter((x) => LATER.has(x.what)), sum = (later.length > 0 || !oneNumber(last)) && <Sum s={last} px={28 * u} />;
+  const goes = { opacity: 1 - clamp01(way * 4) };
   return (
     <>
-      <div style={{ position: "absolute", left: 0, ...(phone ? { top: top + px } : { bottom: px * 0.52 }), opacity: 1 - clamp01(way * 4), display: "flex", flexDirection: phone ? "row" : "column", gap: (phone ? 14 : 6) * u, alignItems: phone ? "center" : undefined }}>{made}</div>
+      {/* A phone has the sum alone, under the number's end: her coin stands under its beginning, and words there would be too small to read. */}
+      {!phone && (big || still) && (
+        <div style={{ position: "absolute", left: 0, bottom: px * 0.52, ...goes, display: "flex", flexDirection: "column", gap: 6 * u }}>
+          {later.length > 0 && <span style={{ fontSize: 16 * u, lineHeight: 1 }}>{later.map((x) => x.words).join("  ")}</span>}
+          {last.parts.length > 0 && <SumParts parts={last.parts} glyph={18 * u} style={{ fontSize: 18 * u }} />}
+          {sum}
+        </div>
+      )}
       <div data-landing-sum={l.deals} className="display" style={{ position: "absolute", left, top, fontSize: px, lineHeight: 1, transform: `translateX(${-50 * way}%) scale(${still ? 1 : slam(props.t - p.sum, 1.5) * grow})`, transformOrigin: `${50 * way}% 50%`, color: big ? "var(--game-spin)" : "var(--paper)" }}>
         {whole(l.deals)}
+        {phone && (big || still) && sum !== false && <div style={{ position: "absolute", right: 0, top: "100%", ...goes }}>{sum}</div>}
       </div>
     </>
   );

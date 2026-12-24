@@ -184,6 +184,21 @@ export function pinSpots(points: readonly { readonly x: number; readonly y: numb
 }
 
 /**
+ * Which of the districts' names a pin or its tag lies on, however they were parted. Regression (2026-12-24): on a phone's
+ * first map two names of the four were half read under a pin's tag.
+ */
+export function coveredNames(names: readonly Box[], pins: readonly { readonly x: number; readonly y: number }[], tags: readonly Tag[]): readonly boolean[] {
+  return names.map((n) =>
+    pins.some((p, i) => {
+      const t = tags[i] === undefined ? null : tagBox(tags[i]);
+      const half = Math.max(PIN_BOX.top, (t === null ? PIN_BOX.w : t.w) / 2);
+      const foot = t === null ? PIN_BOX.h - PIN_BOX.top : TAG_DROP + t.h;
+      return p.x + half > n.x && p.x - half < n.x + n.w && p.y + foot > n.y && p.y - PIN_BOX.top < n.y + n.h;
+    }),
+  );
+}
+
+/**
  * A picture of aspect `w` by `h` fitted whole inside a box (`contain`), in its middle.
  */
 export function containIn(box: { readonly w: number; readonly h: number }, w: number, h: number): Rect {
@@ -234,17 +249,20 @@ export function italicRuns(line: string): { readonly text: string; readonly ital
 export const plainStory = (line: string): string => line.replace(/\*/g, "");
 
 /**
- * On a phone, the arrivals' presses as a finger meets them: two that share a place (two leads at the window) split it
- * side by side, and one that runs past the picture's foot is lifted into it. Regression (unit hermark-phone, mend r1):
- * a second lead at the window lay over the first, and a prop's arrival at 750 by 340 ran past the window's foot.
+ * The arrivals' presses in the office: two that share a place (two leads by the telephone, or at the window) split it side
+ * by side, and on a phone one that runs past the picture's foot is lifted into it. Regressions (unit hermark-phone, mend
+ * r1): a second lead at the window lay over the first, and a prop's arrival at 750 by 340 ran past the window's foot;
+ * (2026-12-24) on a desk the second still lay over the first, whose card could not be taken up at the telephone.
  */
-export function fingerRects(rects: readonly Rect[], pic: Rect): Rect[] {
+export function arrivalPresses(rects: readonly Rect[], pic: Rect, phone: boolean): Rect[] {
   const same = (a: Rect, b: Rect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
   return rects.map((r, i) => {
     const group = rects.flatMap((o, j) => (same(o, r) ? [j] : []));
     const w = r.w / group.length;
+    const x = r.x + group.indexOf(i) * w;
+    if (!phone) return { x, y: r.y, w, h: r.h };
     const h = Math.min(r.h, pic.h);
     // A press is drawn a tap tall at least (theme/css.ts --tap-min): that is what must stand inside the picture.
-    return { x: r.x + group.indexOf(i) * w, y: Math.max(0, Math.min(r.y, pic.h - Math.max(h, PHONE.tap))), w, h };
+    return { x, y: Math.max(0, Math.min(r.y, pic.h - Math.max(h, PHONE.tap))), w, h };
   });
 }

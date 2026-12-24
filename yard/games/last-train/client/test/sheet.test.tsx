@@ -262,10 +262,12 @@ describe("what a stop says", () => {
           expect(/Ezra knows what it is/.test(attr(tagsWith(markup, { "data-stop": x.id })[0]!, "data-tip-line")!), x.id).toBe(told);
           if (!told) continue;
           expect(attr(tagsWith(markup, { "data-stop": x.id })[0]!, "aria-label")).toContain(`Unknown, ${x.name!.replace(/'/g, "&#x27;")}`);
-          // Its slip hides the middle of no stop.
+          // Its slip hides the middle of no stop; what a finger is given round it lies under them all (tools/chart-press.ts).
+          const [press, over] = [boxOf(slips[0]!), boxOf(tagsWith(markup.slice(markup.indexOf(slips[0]!)), { "data-over": null })[0]!)];
+          const slip = { ...over, x: press.x + over.x, y: press.y + over.y };
           for (const y of stops) {
             const r = boxOf(tagsWith(markup, { "data-stop": y.id })[0]!);
-            expect(holds(boxOf(slips[0]!), r.x + r.w / 2, r.y + r.h / 2), `${size.w} by ${size.h}: ${x.name} over ${y.id}`).toBe(false);
+            expect(holds(slip, r.x + r.w / 2, r.y + r.h / 2), `${size.w} by ${size.h}: ${x.name} over ${y.id}`).toBe(false);
           }
         }
       }

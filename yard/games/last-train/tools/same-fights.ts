@@ -45,7 +45,7 @@ function setup(f: FightKey, n: number, hard: boolean, without: readonly string[]
 
 /** The fight as it opens, with health to last. */
 function start(x: Setup): GameState {
-  const run = initialRun(game, { seed: seed(x.seed), difficulty: x.hard ? "hard" : "regular", forced: {}, deck: x.deck.map(([k, tier]) => ({ card: card(k), upgraded: tier > 0, tier })), hp: game.content.economy.maxHp, gold: 99, relics: x.fittings.map((k) => relicId(fitting(k))), flags: [] });
+  const run = initialRun(game, { seed: seed(x.seed), difficulty: x.hard ? "hard" : "regular", forced: {}, deck: x.deck.map(([k, tier]) => ({ card: card(k), upgraded: tier > 0, tier })), hp: game.content.economy.maxHp, gold: game.content.economy.startGold, relics: x.fittings.map((k) => relicId(fitting(k))), flags: [] });
   run.hp = run.maxHp = 240;
   run.mech = { ...run.mech, train: { ...(run.mech!["train"] as object), flatcars: x.flatcars } as never };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };

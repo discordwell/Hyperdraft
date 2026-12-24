@@ -22,6 +22,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { tagsWith } from "../../../../packages/shell/test/helpers.ts";
 import { STOP } from "../../content/keys.ts";
 import { Water } from "../../test/helpers/water.ts";
+import { cornerRoom } from "../frame.ts";
 import client from "../index.tsx";
 import { route } from "../route.ts";
 import type { Shape } from "../shape.tsx";
@@ -100,6 +101,9 @@ describe("the corner of a run's page", () => {
       const at = [...Object.values(EACH_PAGE), () => stood(1, STOP.fight)].map((state) => signs(corner(storeOf(state()), box)));
       expect(at[0]!.map(([name]) => name)).toEqual(["deck", "map", "rules", "settings"]);
       for (const other of at) expect(other).toEqual(at[0]);
+      // The last keeps its room from the page's side, and the first begins where a page is told that they begin.
+      const room = cornerRoom(box.form === "phone"), left = at[0]!.map(([, lies]) => Number.parseFloat(lies.slice(5)));
+      expect([left[0], left[3]! + room.each]).toEqual([0, room.wide - room.right]);
     }
   });
 

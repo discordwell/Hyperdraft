@@ -1,6 +1,11 @@
 import { animal, at, band, beams, blob, bubbles, burst, coat, edge, eye, falling, fireLight, food, freckles, glow,
   ground, inked, lilac, line, oval, p, path, ring, scene, sequence, shape, stroke, type Scenes } from './kit.ts'
 
+/** A small crab on bare sand that looks up. */
+const crab = stroke('M-120 40L-190 90M-110 66L-160 126M120 40L190 90M110 66L160 126',line(),26) + stroke('M-120 40L-190 90M-110 66L-160 126M120 40L190 90M110 66L160 126','#e2603c',12) +
+  shape('M-150 10Q-150 -70 0 -74T150 10Q130 90 0 92T-150 10Z',coat('#f07a4a','#ffd2a8')) + shape('M-160 -40Q-250 -60 -236 -140Q-210 -110 -190 -104Q-196 -140 -170 -160Q-120 -110 -140 -40ZM160 -40Q250 -60 236 -140Q210 -110 190 -104Q196 -140 170 -160Q120 -110 140 -40Z','#e2603c',12) +
+  stroke('M-50 -60L-58 -120M50 -60L58 -120',line(),18) + eye(-60,-140,34,[-.3,-.4]) + eye(60,-140,34,[-.3,-.4]) + stroke('M-26 30Q0 52 26 30',line(),10)
+
 /** The sources: a piece of the sea floor each. windows.ts lays the marks of their colours in the lower right corner. */
 export const places: Scenes = {
   // Black stones as big as heads, all over a pale plain, and somebody white who minds two of them.
@@ -16,6 +21,19 @@ export const places: Scenes = {
       path(ring(-70,20,26,20)+ring(60,60,30,20)+ring(90,-40,20,16)+ring(-20,-60,18,12),'#1f1b28','none').replace('/>',' opacity=".7"/>') + '</g></defs>' + far +
       '<use href="#stone" transform="translate(340 480) scale(1.42 1.24)"/><use href="#stone" transform="translate(850 490) scale(1.2 1.06)"/>' + animal('vent_octopus','blue',846,250,350,6)
   })(),'#dff2f0'),
+  // The sea draws all of itself up over the reef, with everybody in it, and leaves the sand bare.
+  king_tide: () => scene(['#cfeccb','#8fcfa9','#3f8f7c'],(() => {
+    const wall = 'M-40 820V-40H1240C1420 -30 1530 90 1520 220C1516 300 1440 330 1390 280C1420 200 1340 150 1250 190C1060 270 960 450 940 640Q936 720 960 820Z'
+    const inside = (d: string, c: string, w: number, a: number) => stroke(d,c,w,a)
+    return beams(1200,900,5) + ground(610,'#f2dfae','#cfa66e') + path('M960 700Q1200 660 1640 690V820H960Z','#b98f5c').replace('/>',' opacity=".5"/>') +
+      shape(wall,coat('#37a07a','#0f5a55'),18) +
+      inside('M150 -20C130 260 130 520 170 800M420 -20C380 220 370 520 420 800M690 -20C620 200 600 520 660 800M960 -20C830 160 760 420 800 800','#7fdcae',34,.5) +
+      inside('M280 -20C250 260 250 540 290 800M560 -20C500 220 480 540 530 800M830 -20C730 180 680 480 720 800','#0d5f58',22,.4) +
+      shape('M1240 -40C1420 -30 1530 90 1520 220C1516 300 1440 330 1390 280C1420 200 1340 150 1250 190C1300 90 1200 10 1060 -40Z',p.foam,18) +
+      path(ring(1440,360,34)+ring(1340,340,24)+ring(1500,400,20)+ring(1290,250,20)+ring(1560,320,26),p.foam,line(),9) +
+      animal('leatherback','blue',330,260,430,-12) + animal('orange_roughy','blue',690,420,300,-24) + animal('whisk','blue',300,590,330,-6) + animal('bristlemouth','blue',920,170,250,-34) +
+      at(1270,690,crab,0,1)
+  })()),
   // Mothers on their eggs, planted in rows like cabbages.
   octopus_garden: () => scene(['#4f9a72','#2f7357','#1f5243'],(() => {
     const curl = (a: number, k: number, back: string) => at(0,40,shape(band([[0,0],[0,-120],[10,-210],[70,-250],[120,-200],[100,-150],[66,-160]],50,14),coat(back,'#f2dbe8'),12) +

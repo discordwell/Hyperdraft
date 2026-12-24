@@ -54,7 +54,7 @@ export const ACT2_FOES = {
   // Block meets the bag first. grown: 50; 10, 11
   bailiff: {
     name: "Bailiff", role: "regular", hp: 54, data: { at: "alongside" },
-    cycle: [move("Pass the Bag", "reach", [hit(12), word("rob", 8)], 1), move("Strong Arm", "fist", [hit(15)], 1)],
+    cycle: [move("Pass the Bag", "reach", [hit(12), word("rob", 2)], 1), move("Strong Arm", "fist", [hit(15)], 1)],
   },
   // It sets a carriage alight, the one that hit hardest or the front one, and hits. Two of them make both on turn 1.
   slag_ladle: {
@@ -80,10 +80,12 @@ export const ACT2_FOES = {
     cycle: [move("Cold Snap", "reach", [word("halve"), word("freeze:newest"), hit(12)], 1), move("Whiteout", "reach", [hit(18)], 2), move("Pack It Hard", "club", [block(8), hit(12)], 1)],
   },
   // ---- the hard fights ----
-  // Rolling out it goes through three carriages where nothing meets it (foe-words/hurt.ts `through`). grown: 195; 13, 32, 20
+  // Rolling out it goes through three carriages where nothing meets it (foe-words/hurt.ts `through`). Its hit on Daisy comes
+  // before that, on the turn after it warms up: at 184 health, rolling out second, it cost the trains that reach it 4 health,
+  // nearly all on turn 1, and stood for three turns more. grown: 195; 13, 20, 32
   model_two: {
-    name: "Model Two", role: "elite", hp: 184, data: { at: "alongside" },
-    cycle: [move("Warm Up", "club", [block(10), hit(17)], 2), move("Roll Out", "club", [onCar(28, "car:front", true)], 1), move("Flatten", "club", [hit(20)], 1)],
+    name: "Model Two", role: "elite", hp: 140, data: { at: "alongside" },
+    cycle: [move("Warm Up", "club", [block(10), hit(14)], 3), move("Flatten", "club", [hit(24)], 1), move("Roll Out", "club", [onCar(26, "car:front", true)], 1)],
   },
   // Two of his three moves are a bill, so a carriage that brings little costs more than it brings, and a train that burned
   // up the turn before is billed for nothing. A bill is one hit, so Block meets the whole of it. grown: 195; 12, 4 a carriage, 9, 14, 24
@@ -104,13 +106,17 @@ export const ACT2_FOES = {
   // hitting. Mended for nothing, a train that can't fell one in a turn got nowhere for ever.
   // A model's health goes by how many were built before it, never by the turn, and so does how hard it hits (`harder`). The
   // Town has no Strength of its own, as its one word says the number it shells for.
+  // At half its health it throws its front house over the train, 50 of its own health (foes.ts `throwsAtHalf`). It is what a
+  // train that fells the Town in three turns has to do with it. In 22 of 107 fights won here (players) the Town went from
+  // over half to nothing in one turn, so the house comes though the Town falls to the same hit. It left the fight's cost
+  // where it was: 19 health for 19 and 6.7 turns for 6.5, on 46 runs kept as they reached it (2026-12-24).
   // At 560, shelling for 13, it cost the trains that reached it 21 health on Hard over 7 turns, and one in eight nothing; at
   // 460, shelling for 15 only where it built nothing, 14, and one in three nothing (players, 46 runs kept as they reached
   // it, 2026-12-23).
   // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
   // models of 23 and 10 more each, none harder
   company_town: {
-    name: "The Company Town", role: "boss", hp: 560, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 40, step: 5, shell: 13, harder: 3 }, mends: true },
+    name: "The Company Town", role: "boss", hp: 560, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 40, step: 5, shell: 13, harder: 3 }, mends: true, throws: { foe: "company_house", hp: 50 } },
     cycle: [move("Production Line", null, [word("town", 13)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
@@ -119,5 +125,27 @@ export const ACT2_FOES = {
   town_model: {
     name: "Model T-Bone", role: "regular", hp: 40, data: { at: "ahead", role: "model", inWay: true },
     cycle: [move("Stamp", "club", [hit(11)], 2), move("Crush the Back Carriage", "club", [onCar(11, "car:rear")], 2)],
+  },
+  // The Town's front house, thrown over the train and down on the line ahead. It does nothing but stand there: as the turn
+  // ends the train runs into what is left of it. Its health is the Town's to set as it throws it.
+  company_house: {
+    name: "Company House", role: "regular", hp: 50, data: { at: "ahead", role: "house", inWay: true },
+    cycle: [move("House Call", null, [word("crash")])],
+  },
+  // A furnace on wheels, a boss of its own. It has 1 Strength for each Cinder in the ash pan beside what it gains by its
+  // moves, and drops some in itself, first of all on turn 1: so a train that never pulls a Highball has to do with it too,
+  // and one that fells it on turn 3. Left alone, the Cinders it drops itself make it burst on turn 5.
+  // 2026-12-24, asked harder: it hits half as hard again as it did and gains 2 by each move, for a train that Highballs has
+  // its burst in place of every third move or so. More Cinders of its own only had it burst sooner and cost less.
+  bessemer: {
+    name: "Old Bessemer", role: "boss", hp: 500, data: { at: "alongside", bursts: { at: 8, step: 4, per: 10 } }, stands: { tall: 1.5, on: "rails" },
+    cycle: [move("Pig Iron", "club", [hit(18), word("ash", 4)], 2), move("Strike While It's Hot", "flame", [hit(9, 2)], 2), move("When It Rains, It Pours", "flame", [hit(24)], 2)],
+  },
+  // A foundry on wheels, a boss of its own. On its first turn, and every second after, it hits and casts an iron copy of each
+  // carriage that has none; on the turns between, the copies hit with half of what their carriages have dealt that turn
+  // (mechanics/train/foe-words/copies.ts). So a train of any kind has to do with it by turn 2.
+  copy_works: {
+    name: "The Copy Works", role: "boss", hp: 420, data: { at: "alongside" }, stands: { tall: 1.3, on: "rails", under: true },
+    cycle: [move("Casting Call", "club", [hit(20), word("cast")], 1), move("Same to You", null, [word("copies", 14)], 1)],
   },
 } as const satisfies FoeRows;

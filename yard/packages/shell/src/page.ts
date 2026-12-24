@@ -38,6 +38,9 @@ export const ATTR = {
   /** A control by its name, a control that takes an action by the action's key, a control that moves the game on. */
   control: "data-control",
   actionKey: "data-action-key",
+  /** On the button that pays or gives something up; and on a thing it is asked for, by the same action's key: a press on the thing itself sends nothing (ui/CardList.tsx `useTaken`). */
+  pays: "data-pays",
+  goods: "data-goods",
   /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
   whyNot: "data-why-not",
   moveOn: "data-move-on",
@@ -81,6 +84,8 @@ export const ATTR = {
   intentOf: "data-intent-of",
   /** Anything else of a game's own that goes with a figure on its way to a new place, by the figure's id, as its plate and its intent do (ui/presence.ts `useAlong`). */
   goesWith: "data-goes-with",
+  /** What goes along with a figure that steps out of its place to strike, and home again with it, by the figure's id (ui/presence.ts `carryParts`). */
+  stepsWith: "data-steps-with",
   chipGlyph: "data-chip-glyph",
   chipN: "data-chip-n",
   chipTimes: "data-chip-times",
@@ -191,6 +196,7 @@ export function attrIs(name: string, value: string): string {
 /** Selectors a gesture names (game.ts Gesture): a control that takes an action, a card, a drop target, a named control. */
 export const sel = {
   action: (key: string): string => attrIs(ATTR.actionKey, key),
+  goods: (key: string): string => attrIs(ATTR.goods, key),
   card: (uid: number): string => attrIs(ATTR.cardUid, String(uid)),
   drop: (target: string): string => attrIs(ATTR.drop, target),
   control: (name: string): string => attrIs(ATTR.control, name),
@@ -386,6 +392,8 @@ export type MapFacts = {
   readonly at: string | null;
   /** The stops the player may go to next, where the run says (a map open over a fight draws them too). */
   readonly next?: readonly string[];
+  /** The stops open once the choice of the stop the player stands at is made, while it waits on that (core `MapView.after`): for a map only looked at. */
+  readonly after?: readonly string[];
   /**
    * The roads closed this act (a party across a road; ask only-skating T6-map-shut): each by its two stops, the word
    * drawn across it, and what it means in the game's words, its tooltip. The map draws the mark on the road, and the

@@ -13,7 +13,7 @@ import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
-import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import { SETTINGS_TIP, WIKI_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
@@ -35,9 +35,9 @@ export function frontAt(box: Props["box"]): Rect {
   return { x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge };
 }
 
-/** What this page and the first ones after it bring in small: she and the wood here, the story's first picture, whoever stands in the first fight, and the bosses one of whom the first map has in its crown. The order she is painted in is in the script. */
+/** What this page and the first ones after it bring in small: she and the wood here, the story's first picture, whoever stands in the first fight, and the bosses one of whom the first map has in its crown. The order she is painted in is in the script. These two stand there large for as long as the script takes, eight seconds on a slow line: at a third of this she was 67 dots wide and in squares (2026-12-24). */
 const FIRST: readonly (readonly [url: string, px: number])[] = [
-  [GROUNDS["ground/hanger-wood"]!, 300], ...painted("her", "hero/idle").map((f) => [f.url, 200] as const), [PLATES["scene/open-1"]!, 340],
+  [GROUNDS["ground/hanger-wood"]!, 900], ...painted("her", "hero/idle").map((f) => [f.url, 560] as const), [PLATES["scene/open-1"]!, 340],
   ...OPENS.flatMap((name) => urlsOf(name).filter((url) => url !== PICTURES[name]!.order).map((url) => [url, 120] as const)),
   ...bossesOf(1).map((f) => [f.url, 72] as const),
 ];
@@ -95,8 +95,8 @@ export function Title({ box, model, send }: Props) {
           <TipButton words={SETTINGS_TIP} data-control="settings" className="m-way" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             Settings
           </TipButton>
-          <TipButton words={RULES_TIP} data-control="rules" className="m-way" onClick={() => openWiki()}>
-            Rules
+          <TipButton words={WIKI_TIP} data-control="rules" className="m-way" onClick={() => openWiki()}>
+            Wiki
           </TipButton>
           {/* Where a run has been played the next does not open with it. */}
           {store.story && (

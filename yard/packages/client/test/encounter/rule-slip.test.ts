@@ -6,12 +6,16 @@ import { chipBox, faceBox } from "../../src/encounter/LineBubble.tsx";
 import { besideBand, keptFrom } from "../../src/encounter/Found.tsx";
 import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { slipAt } from "../../src/encounter/Says.tsx";
+import { onHimNow, slipAt } from "../../src/encounter/Says.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
-import { habitsAt, rowsAt, waysAt } from "../../src/encounter/ways.ts";
-import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import type { ScreenPlan } from "../../src/encounter/plan.ts";
+import { bareOf, habitsAt, payRect, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
+import { firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
+import { sizesDown, textPx } from "../../src/shared/theme/text.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt, phoneFrame } from "./helpers.ts";
 
@@ -30,7 +34,7 @@ it.each(["the_other_mr_sloane", "the_toll_on_hill_road", "the_eleventh_day_of_th
   const [size, top] = [SLIP.size * layout.u, PAYS.tabs * layout.u];
   // A file of two steps and the last, as the page measures it.
   const does = waysAt(m, noir.content, { plan: store.currentSession()!.plan([], false)!, staged: false }, [{ x: layout.band.x, y: layout.band.y, w: 653, h: 100 }]);
-  const at = slipAt(m, does, letters, size, { w: 653, h: 100 }, top);
+  const at = slipAt(m, does, letters, [size], { w: 653, h: 100 }, top);
   const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
   const heads = [faceBox(layout.augie.feet.x, layout.augie.feet.y - layout.augie.height, layout.augie.height), ...layout.enemyFeet.map((f, i) => faceBox(f.x, layout.floor - layout.enemyDrawn[i]!, layout.enemyDrawn[i]!))];
   const tune = tuneBox(m);
@@ -47,7 +51,7 @@ it("nor under a man's move on a phone, where the band's sign leaves it no room",
   const { layout } = m;
   const letters = (noir.content.cases["the_eleventh_day_of_the_dance" as CaseId]!.mech!["case"] as CaseRoom).says!.line.length;
   const top = 1.6 * PAYS.bare * layout.u;
-  const at = slipAt(m, [], letters, SLIP.phone, { w: 566, h: 80 }, top);
+  const at = slipAt(m, [], letters, [SLIP.phone], { w: 566, h: 80 }, top);
   const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, top) };
   expect(layout.chips.map((c) => chipBox(c, layout.u)).filter((c) => overlaps(slip, c))).toEqual([]);
 });
@@ -71,6 +75,39 @@ it("nobody who is still to come stands on the case's file on a phone, in any cas
     }
   expect(on).toEqual([]);
   expect(rows).toBeGreaterThan(50);
+});
+
+// Regression (seen on a phone, 2026-12-24): in the rats' cellar the chute's sign lay on the detective's head, turn after turn.
+it.each([[844, 390], [932, 430], [667, 375]])("nor does any sign of the room, or of who comes in, lie on the detective's head, under a file as short as a phone draws it (%i by %i)", (w, h) => {
+  const on: string[] = [];
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), phoneFrame(w, h), noir.content)!;
+    const { feet, height } = m.layout.augie;
+    const ways = waysAt(m, noir.content, { plan: store.currentSession()!.plan([], false)!, staged: false }, [{ x: m.layout.band.x, y: 0, w: 261, h: 72 }]);
+    if (ways.some((s) => overlaps(faceBox(feet.x, feet.y - height, height), s))) on.push(id);
+  }
+  expect(on).toEqual([]);
+});
+
+// Regression (a first player on a phone, 2026-12-24): at a rush job the plate of the rat who comes in lay on the clock's 1/3,
+// in the turn the three are planned by it.
+it.each([[844, 390], [932, 430], [667, 375]])("nor on what a rush job pays and the turn it pays by, nor there on anybody's move (%i by %i)", (w, h) => {
+  const on: string[] = [];
+  let rows = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, { job: "rush_job" }));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), phoneFrame(w, h), noir.content)!;
+    const ways = waysAt(m, noir.content, { plan: store.currentSession()!.plan([], false)!, staged: false }, [{ x: m.layout.band.x, y: 0, w: 261, h: 72 }]);
+    rows += ways.length;
+    if (ways.some((s) => [payRect(m)!, ...rowsAt(m)].some((r) => overlaps(s, r)))) on.push(id);
+  }
+  expect(on).toEqual([]);
+  expect(rows).toBeGreaterThan(20);
 });
 
 // Regression (a reader, 2026-12-24): at the Lamplighters' Round the lamp's Exposed 2 lay on the name of a Habit in play.
@@ -145,29 +182,66 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
 // Regression (2026-12-24, the pictures of this change): the rule's slip kept clear of one chip over each man's head, and
 // the arrow of the next turn before it lay on the slip's words, "Drop >", at Dutch Albrecht's Funeral; on a phone, where
 // a head cost it as much as a chip, a row lay on it in many cases. The chips are drawn over it, so it goes over a head first.
-it("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it", () => {
-  // Big Sal's row and his Goon's fill the strip, and the Mayor's four and the Undertaker's sons a phone's.
-  const nowhere = new Set(["desk big_sals_back_office", "phone the_mayors_special", "phone the_undertaker"]);
+// The owner, 2026-12-24: at Settings' largest words nothing lies over a number.
+it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it, its words %s", (text) => {
+  // Big Sal's row and his Goon's fill the strip.
+  const nowhere = new Set(["desk big_sals_back_office"]);
   const on = new Set<string>();
   for (const id of Object.keys(noir.content.cases)) {
     const { store, clock } = testStore();
+    store.setSettings({ text });
     store.load(firstTurnSession(noir, id, {}));
     clock.advance(400);
     const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
     if (letters === undefined) continue;
     const plan = store.currentSession()!.plan([], false)!;
     // A short file and a long one, as the page measures them.
-    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
+    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
       const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
       const { band, u } = m.layout;
-      const [size, top] = form === "phone" ? [SLIP.phone, PAYS.tabs * u] : [SLIP.size * u, 1.6 * PAYS.bare * u];
+      const [sizes, top] = form === "phone" ? [sizesDown(SLIP.phone, textPx(SLIP.phone, text)), PAYS.tabs * u] : [sizesDown(SLIP.size, textPx(SLIP.size, text)).map((px) => px * u), 1.6 * PAYS.bare * u];
       const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
-      const at = slipAt(m, ways, letters, size, { w, h }, top);
-      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
-      if ([...rowsAt(m), ...ways].some((r) => overlaps(slip, r))) on.add(`${form} ${id}`);
+      const at = slipAt(m, ways, letters, sizes, { w, h }, top);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, at.top) };
+      // Where the Mayor's four fill a phone's strip, the room's sign stands on the slip's blank head, its words under it.
+      const words = at.top > top ? { ...slip, y: slip.y + at.top, h: slip.h - at.top } : slip;
+      if (rowsAt(m).some((r) => overlaps(slip, r)) || ways.some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
     }
   }
   expect([...on].filter((x) => !nowhere.has(x))).toEqual([]);
+});
+
+// Regression (a player with a phone, 2026-12-24): his health hung under the odd rule's slip in the first turn, went up 73
+// to 109 px as the second began, and lay on what the band plays in the Dance.
+it.each(["normal", "largest"] as const)("on a phone his health keeps its place from the first turn on, off the slip and off what the band plays, in every case, the words %s", (text) => {
+  const bad: string[] = [];
+  let slips = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.setSettings({ text });
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    const snap = store.getSnapshot();
+    const first = encounterModel(snap, phoneFrame(), noir.content)!;
+    const second = encounterModel({ ...snap, encounter: { ...snap.encounter!, turn: 2 } }, phoneFrame(), noir.content)!;
+    const health = first.layout.health!;
+    if (JSON.stringify(second.layout.health) !== JSON.stringify(health)) bad.push(`${id}: it goes`);
+    // The band's sign on a phone hangs from the stage's top, 38 px tall.
+    if (overlaps(health, { x: 0, y: first.layout.stage.y, w: tuneEnd(first), h: 38 })) bad.push(`${id}: on the tune`);
+    const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
+    if (letters === undefined) continue;
+    slips++;
+    const { band, u } = first.layout;
+    // A file of one step, as at Ring the Bell, and longer ones.
+    for (const [w, h, top] of [[180, 66, 1.6 * PAYS.bare * u], [245, 66, 1.6 * PAYS.bare * u], [420, 76, PAYS.tabs * u]] as const) {
+      const at = slipAt(first, [], letters, sizesDown(SLIP.phone, textPx(SLIP.phone, text)), { w, h }, top);
+      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
+      // Larger words never bring its foot down on the bar of his health.
+      if (at.size > SLIP.phone && band.y + at.y + slipTall(letters, at.w, at.size, at.top) > first.layout.playerPlate.y) bad.push(`${id}: on his health's bar from a file ${w} wide`);
+    }
+  }
+  expect(bad).toEqual([]);
+  expect(slips).toBeGreaterThan(50);
 });
 
 it("a phone's rule sign hangs right of what the band plays, and the slip with what he found right of the sign", () => {
@@ -177,4 +251,66 @@ it("a phone's rule sign hangs right of what the band plays, and the slip with wh
   const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
   expect(tuneEnd(m)).toBeGreaterThan(160);
   expect(tuneEnd(encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!)).toBe(0);
+});
+
+// Regression (seen on a phone, 2026-12-24): in the Midnight Incline, every move hidden and both men stopped by what he spent, the
+// five who come in kept off the places of those two, over whom nothing stood, and two of the five lay on one another.
+it("five who come in stand side by side on a phone where the men who stand there show nothing", () => {
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, "the_midnight_incline"));
+  clock.advance(400);
+  const seen = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
+  const m = { ...seen, enc: { ...seen.enc, intentsHidden: true } };
+  const plan = { staged: true, plan: { actors: m.enc.enemies.map((e) => ({ uid: e.uid, arrival: null, acts: false })) } } as unknown as ScreenPlan;
+  // Beside the room's own sign, at the right.
+  const come = [roomSpec(m, m.enc.scene.at!), ...Array.from({ length: 5 }, () => standSpec(m, [], null, 1))];
+  const rows = placeWays(m, come, undefined, bareOf(m, plan)).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - 20, w: s.rowW, h: 20 }));
+  expect(rows.flatMap((a, i) => rows.slice(i + 1).filter((b) => overlaps(a, b)))).toEqual([]);
+  expect(bareOf(m, { ...plan, staged: false })).not.toContain(true);
+});
+
+// Regression (a first player on a phone, 2026-12-24): that line lay over the detective's head and chest until the first press.
+it.each([[844, 390], [932, 430]])("nor on a phone on the detective's head, with the file down to his last step (%i by %i)", (w, h) => {
+  for (const id of ["three_minutes_with_victor", "captain_royce"]) {
+    const state = structuredClone(firstTurnState(noir, id, {}));
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.screen.enc.turn = 4;
+    for (const b of state.screen.enc.progress.beats) for (const s of b.steps) if (s.def.goals.every((g) => g.goal === "symbols")) s.filled = true;
+    const { store, clock } = testStore();
+    store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), phoneFrame(w, h), noir.content)!;
+    const { band, augie, u, chips } = m.layout;
+    for (const file of [250, 350, 450]) {
+      const [n, top] = [onHimNow(6).length, 1.6 * PAYS.bare * u];
+      const at = slipAt(m, [], n, [SLIP.phone], { w: file, h: 72 }, top);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(n, at.w, SLIP.phone, top) };
+      expect([faceBox(augie.feet.x, augie.feet.y - augie.height, augie.height), ...chips.map((c) => chipBox(c, u))].filter((r) => overlaps(slip, r)), id).toEqual([]);
+    }
+  }
+});
+
+// Regression (seen on the page, 2026-12-24): the slip that says any symbol goes on Captain Royce now came out under the
+// names of the Habits in play, and one read "goes on him too, is health".
+it.each([[1728, 934], [1440, 900]])("the line said as a man's own step opens lies on no Habit in play (%i by %i)", (w, h) => {
+  const line = onHimNow(6);
+  for (const id of ["captain_royce", "the_ledger_cage", "sorkins_vault", "the_roofs", "the_school_on_cable_street", "three_minutes_with_victor", "soldier_dace"]) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    // From turn 2 on the names stand right under the file.
+    store.press(store.endTurnKey()!);
+    store.timeline.finish();
+    const at = encounterModel(store.getSnapshot(), frameAt(w, h), noir.content)!;
+    expect(at.enc.turn).toBe(2);
+    for (const n of [1, 2, 4]) {
+      const m = { ...at, pv: { ...at.pv, habits: ([9001, 9002, 9003, 9004] as CardUid[]).slice(0, n) } };
+      const { layout } = m;
+      const [size, top] = [SLIP.size * layout.u, 1.6 * PAYS.bare * layout.u];
+      const file = { w: 458 * layout.u, h: 100 * layout.u };
+      const lies = slipAt(m, [], line.length, [size], file, top);
+      const slip = { x: layout.band.x + lies.x, y: layout.band.y + lies.y + (lies.beside ? 0 : lies.top), w: lies.w, h: slipTall(line.length, lies.w, size, 0) };
+      expect(habitsAt(m).filter((r) => overlaps(slip, r)), `${id}, ${n}`).toEqual([]);
+    }
+  }
 });

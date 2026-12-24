@@ -9,6 +9,7 @@
 // window (tidy, 2026-12-06: ten cards wrapped to a third row under the pile counters; stacking scries make big windows
 // likelier).
 
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -20,7 +21,8 @@ import { Plus } from "../shared/ui/card/Name.tsx";
 import { cardName, cardWords, plusOf } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
-import { liftToSpend } from "./drag.ts";
+import { dragOf, drawnRect, startPress } from "./drag.ts";
+import { currentModel } from "./model.ts";
 import { laidOut } from "./FaceUp.tsx";
 import type { EncounterModel } from "./model.ts";
 
@@ -32,7 +34,8 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
   const staged = snap.staging.spend.includes(uid as CardUid);
   const canSpend = i === 0 && store.spendable().has(uid) && !staged;
   const lifted = snap.selected === uid;
-  const lift = (): void => liftToSpend(store, uid as CardUid);
+  const drag = dragOf(store);
+  const lift = (): void => void (drag.swallowClick || store.select(uid as CardUid));
   const name = f === null ? "A card" : cardName(f);
   // On a phone the chip is a tap's size, and the front card's chip is lifted when tapped (its words on a hold): a spend
   // glyph inside a column 56 px wide could not be a tap's size beside the card (DESIGN 1.1 sizes; unit hermark-phone).
@@ -52,15 +55,24 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
       role={spends ? "button" : "img"}
       aria-pressed={spends ? lifted : undefined}
       aria-label={spends ? `Lift ${name} from the window` : `${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
-      {...(spends ? { "data-spend": uid, onClick: lift } : {})}
-      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: phone ? 1 : 3 * u, height: 28 * u, padding: `0 ${f !== null && plusOf(f) !== "" ? 13 : 4 * u}px 0 ${phone ? 2 : 4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
+      {...(spends ? { "data-spend": uid } : {})}
+      {...(canSpend
+        ? {
+            onClick: lift,
+            onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+              tip.onPointerDown(e);
+              startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, drawnRect(e.currentTarget));
+            },
+          }
+        : {})}
+      style={{ ...(canSpend ? { cursor: "grab", touchAction: "none" } : {}), position: "relative", display: "inline-flex", alignItems: "center", gap: phone ? 1 : 3 * u, height: 28 * u, padding: `0 ${f !== null && plusOf(f) !== "" ? 13 : 4 * u}px 0 ${phone ? 2 : 4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : drag.holds(uid as CardUid) ? 0.35 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
     >
       <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
         {f?.cost ?? "✕"}
       </span>
       <Symbols symbols={f?.symbols ?? []} size={Math.max(12, 16 * u)} {...(phone ? { gap: 1 } : {})} />
       {canSpend && !spends && (
-        <button type="button" data-spend={uid} aria-pressed={lifted} aria-label={`Lift ${name} from the window`} onClick={lift} style={{ minHeight: 0, minWidth: 0, height: 22 * u, width: 24 * u, padding: 0, display: "inline-grid", placeItems: "center", ...({ "--cut": "var(--btn)" } as object) }}>
+        <button type="button" data-spend={uid} aria-pressed={lifted} aria-label={`Lift ${name} from the window`} style={{ minHeight: 0, minWidth: 0, height: 22 * u, width: 24 * u, padding: 0, display: "inline-grid", placeItems: "center", ...({ "--cut": "var(--btn)" } as object) }}>
           <Sym name="spend" size={Math.max(12, 16 * u)} />
         </button>
       )}

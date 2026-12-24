@@ -6,7 +6,7 @@
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import { defOf, faceOf } from "./lookup.ts";
-import { toHandOrDiscard, toTaken } from "./zones.ts";
+import { toHandFree, toTaken } from "./zones.ts";
 
 /** What this one holds of yours, or everybody with no one named, in the order taken. */
 export const heldBy = (es: Pick<EncSim, "enc">, by?: EnemyUid): readonly CardUid[] => (es.enc.taken ?? []).filter((t) => by === undefined || t.by === by).map((t) => t.card);
@@ -33,11 +33,7 @@ export function loseKept(es: EncSim): void {
 
 /** What he holds comes back to your hand, or what everybody holds with no one named: free, and there until you use it. */
 export function giveBack(es: EncSim, by?: EnemyUid): void {
-  for (const card of heldBy(es, by)) {
-    toHandOrDiscard(es, card);
-    const back = es.enc.piles.hand.find((h) => h.uid === card);
-    if (back !== undefined) back.free = true;
-  }
+  for (const card of heldBy(es, by)) toHandFree(es, card);
 }
 
 /** What one held of yours another picks up, to keep it if he did. */

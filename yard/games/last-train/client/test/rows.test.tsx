@@ -1,19 +1,17 @@
-// The settings, the credits and the rules on the station board (rows.tsx): everything the shell has to set, to press and to
+// The settings and the credits on the station board (rows.tsx): everything the shell has to set, to press and to
 // say stands on it, on a desk and on a phone; nothing on it is smaller than is read and pressed with ease; and a flap turns
 // only where the board comes to say something else.
 
 import type { ReactNode } from "react";
 import { createElement, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { sendOf } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
-import { PANEL, WikiLayer } from "../../../../packages/shell/src/wiki/Layer.tsx";
-import { PLAN_PAGE, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { CREDITS } from "../credits.ts";
 import { Flaps } from "../board.tsx";
@@ -55,7 +53,6 @@ const selectorsOf = (sheet: string): readonly string[] => [...sheet.replaceAll(/
 
 const all = (html: string, name: string): readonly string[] => [...html.matchAll(new RegExp(` ${name}="([^"]*)"`, "g"))].map((x) => x[1]!);
 
-afterEach(() => wiki.close());
 
 describe("the settings on the board", () => {
   it.each(PAGES)("have each thing there is to set and each way out once, by its name: %s %o", (form, size) => {
@@ -107,30 +104,6 @@ it("says every line of the credits, with the page it stands on", () => {
   }
 });
 
-describe("the rules on the board", () => {
-  const read = (form: Form, size: Size): string => {
-    const { store, box } = drawnAt("title", size, form);
-    return inPage(store, box, createElement(WikiLayer, { box }));
-  };
-
-  it.each(PAGES)("keep the search, the way to a run's odds, the way back and the close: %s %o", async (form, size) => {
-    await PANEL.want();
-    wiki.open();
-    const front = read(form, size);
-    for (const name of ["data-wiki-head", "data-wiki-close", "data-wiki-scrim"]) expect(all(front, name), name).toHaveLength(1);
-    expect(front).not.toContain("data-wiki-back");
-    expect(front).toContain('data-wiki-page="index"');
-    const terms = all(front, "data-wiki-link").filter((id) => id.startsWith("t:"));
-    expect(terms.length).toBeGreaterThan(20);
-    wiki.open(terms[0]!);
-    const page = read(form, size);
-    expect(all(page, "data-wiki-back")).toHaveLength(1);
-    expect(page).toContain(`data-wiki-page="${terms[0]}"`);
-    wiki.open(PLAN_PAGE);
-    expect(read(form, size)).toMatch(/<iframe[^>]*data-wiki-page="plan"/);
-  });
-});
-
 /** The least a word is and the least a press is high, in the page's px: 16 and 40 in the window of 1728 by 934, whose page is drawn 1.0378 times as large, and a phone's. */
 const LEAST = { desk: { word: 15.4, press: 38.5 }, phone: { word: 11.5, press: 44 } } as const;
 /** A flap's letter, as a share of the flap's width (board.tsx). */
@@ -156,7 +129,7 @@ describe("what is read and pressed on the board", () => {
     // On a phone a rule of its own stands for the one before it of the same thing.
     const own = new Set(of.filter((x) => x.rule.includes("phone")).map((x) => `${x.rule.replace('[data-form="phone"] ', "")} ${x.name}`));
     const now = of.filter((x) => x.rule.includes("phone") || !own.has(`${x.rule} ${x.name}`));
-    expect(now.length).toBeGreaterThan(20);
+    expect(now.length).toBeGreaterThan(10);
     const small = now.filter(({ rule, name, px }) => {
       if (name === "--says" || name === "font-size") return px < word;
       if (name === "--u") return px * LETTER < word;

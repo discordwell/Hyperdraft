@@ -33,7 +33,7 @@ import { packOre } from "./dig.ts";
 import { is, reachedDo } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
 
-type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk";
+type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair";
 
 // ---- what this family keeps -----------------------------------------------------------------------------------------
 
@@ -42,10 +42,11 @@ type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" 
  * `salted`, no block freezes (Salt the Ice); `behind`, the cards by whose fires every foe's hit meets the walls before
  * Wren's Guard, one that reaches past walls too, by uid, one for each fire (Get Behind the Wall); `guard`, the Guard the
  * foes' turn has left her so far, which those cards hit with as her turn starts; `stay`, the cards that stay in the hand
- * as this turn ends (Set Aside, Deep Pocket), by uid; `hp` and `walls`, Wren's health and each wall's by its uid as the
- * foes' turn starts, and `mended`, what is mended of what it took (Crust of Bread). Plain JSON in the save.
+ * as this turn ends (Set Aside, Deep Pocket), by uid; `hp`, Wren's health as this turn began, `healed`, what she has healed
+ * since, and `walls`, each wall's health by its uid as the foes' turn starts; `mended`, what is mended of last turn's losses
+ * (Crust of Bread). Plain JSON in the save.
  */
-export type RowMarks = { readonly salted?: true; readonly behind?: readonly number[]; readonly guard?: number; readonly stay?: readonly number[]; readonly hp?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
+export type RowMarks = { readonly salted?: true; readonly behind?: readonly number[]; readonly guard?: number; readonly stay?: readonly number[]; readonly hp?: number; readonly healed?: number; readonly walls?: Readonly<Record<string, number>>; readonly mended?: number };
 
 type Marked = CourseState & { row?: RowMarks };
 
@@ -56,8 +57,8 @@ const mark = (c: CourseState, m: RowMarks): void => {
   (c as Marked).row = { ...rowMarks(c), ...m };
 };
 
-/** The Work is done and the foes' turn comes: what it takes of Wren's health `hp` and of her walls' is what Crust of Bread reads, and it starts on her `guard`. */
-export const foesTurnStarts = (c: CourseState, hp: number, guard: number): void => mark(c, { hp, guard, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
+/** The Work is done and the foes' turn comes: what it takes of her walls' health is what Crust of Bread reads, and it starts on her `guard`. A turn begun in a save from before `hp` was marked then counts from here. */
+export const foesTurnStarts = (c: CourseState, hp: number, guard: number): void => mark(c, { hp: rowMarks(c).hp ?? hp, guard, walls: Object.fromEntries(c.built.filter((b) => b.health > 0).map((b) => [String(b.uid), b.health])) });
 
 /** A foe's hit has landed and left Wren `guard`. */
 export const guardLeft = (c: CourseState, guard: number): void => mark(c, { guard });
@@ -68,16 +69,20 @@ export const behindHits = (c: CourseState): readonly { readonly card: number; re
   return guard <= 0 ? [] : behind.map((card) => ({ card, amount: guard }));
 };
 
-/** Wren's turn starts at health `hp`: what the foes' turn took is counted (`CourseState.lost`), and the row's marks are spent (index.ts `hooks.turnStart` calls it). */
+/**
+ * Wren's turn starts at health `hp`: what she lost since her last one began is counted (`CourseState.lost`), and the row's
+ * marks are spent (index.ts `hooks.turnStart` calls it). Regression (2026-12-24): it was counted from the end of her Work, so
+ * a snap in that Work, which is one of last turn's losses, was healed by no Crust of Bread.
+ */
 export function rowTurnStart(c: CourseState, hp: number): void {
-  const lost = Math.max(0, (rowMarks(c).hp ?? hp) - hp);
+  const lost = Math.max(0, (rowMarks(c).hp ?? hp) + (rowMarks(c).healed ?? 0) - hp);
   if (lost > 0) c.lost = lost;
   else delete c.lost;
   // A wall that broke has left the course, and lost all it had.
   const walls = Object.entries(rowMarks(c).walls ?? {}).reduce((n, [uid, was]) => n + Math.max(0, was - (c.built.find((b) => String(b.uid) === uid)?.health ?? 0)), 0);
   if (walls > 0) c.wallsLost = walls;
   else delete c.wallsLost;
-  delete (c as Marked).row;
+  (c as Marked).row = { hp };
 }
 
 /** The cards that stay in the hand as this turn ends, by uid: the course's `keepsHand` (index.ts). */
@@ -122,7 +127,7 @@ export const guardKept = (c: CourseState, data: (card: string) => CourseCardData
 /** By the Work's scratch, the foes each card's `hits` felled in it, by the card's uid, not yet paid for by `oreOnFall`. */
 const FELLED = new WeakMap<WorkScratch, Map<number, number>>();
 
-/** By the Work's scratch, the counting stones that have counted its cards: a stone fired twice counts each card once. */
+/** By the Work's scratch, the cards that have done what they do once a Work: a counting stone fired twice counts each card once, and Both Hands pairs once. */
 const COUNTED = new WeakMap<WorkScratch, Set<number>>();
 
 // ---- words ----------------------------------------------------------------------------------------------------------
@@ -169,6 +174,15 @@ const about = (x: FireCtx) => (x.b < 0 ? { card: x.s.uid } : { card: x.s.uid, bl
 /** A handler that fires, says and prices one op and grows with nothing. */
 function op<K extends RowOp>(fields: OpHandler<K>["fields"], fire: OpHandler<K>["fire"], words: OpHandler<K>["words"], worth: OpHandler<K>["worth"] = () => 0, scales: OpHandler<K>["scales"] = () => []): OpHandler<K> {
   return { part: "P-neutral", fields, fire, words, worth, scales };
+}
+/** One that holds (family.ts `OpHandler.holds`). */
+const holding = <K extends RowOp>(h: OpHandler<K>): OpHandler<K> => ({ ...h, holds: true });
+
+/** The first blocks of the cards on both sides of the firing card, where they are the same card; null where they are not, or one side is empty. A wall that broke this Work is there no more. */
+function twinsAt(x: Pick<FireCtx, "slots" | "b" | "end" | "c">): readonly [number, number] | null {
+  const there = (s: Slot | null | undefined): s is Slot => s !== null && s !== undefined && (s.built === null || x.c.built.includes(s.built));
+  const l = x.slots.findIndex((s, i) => there(s) && i + s.width === x.b), left = x.slots[l], right = x.slots[x.end + 1];
+  return there(left) && there(right) && left.card === right.card ? [l, x.end + 1] : null;
 }
 
 /** One op of Throw Ore's `then`, fired as the card's own: a hit, Guard, a hit for a count, or one of this family's ops. */
@@ -273,7 +287,7 @@ export const ROW_OPS: Family<RowOp> = {
 
   // Counting Stones (2026-12-22): the cards laid to its right, left to right, each once however often the stone or the
   // card fires; its number is the cards counted since the last that fired more, so it carries from Work to Work.
-  countLaid: op<"countLaid">(
+  countLaid: holding(op<"countLaid">(
     { every: is.count, times: is.whole },
     (o, x) => {
       const self = x.self;
@@ -292,7 +306,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `every ${nth(o.every)} card you lay after it activates ${timesWord(s.n(o.times))}`,
     // A place's hit for each time more, at a hand of about three cards laid to its right a Work.
     (o, _n, thing, r) => (FOE_HP * r.b.m * (stepsAt(o.times, thing.tier) - 1) * Math.min(3, Math.max(0, r.c.len - thing.at - 1))) / o.every,
-  ),
+  )),
 
   // S34 Set Aside (2026-12-22: "a tier higher for the rest of the fight"): each fire of it takes the same first cards, so a
   // second fire is a second tier for them.
@@ -409,11 +423,11 @@ export const ROW_OPS: Family<RowOp> = {
 
   // Standing Stone (2026-12-22): its fire does nothing; `guardKept` reads it as Wren's next turn starts. The Guard kept is
   // Wren's own by then, which the leaf reads as it stands.
-  halfGuard: op<"halfGuard">(
+  halfGuard: holding(op<"halfGuard">(
     {},
     () => undefined,
     () => "keep half your Guard",
-  ),
+  )),
 
   // Hunker Down (2026-12-22): the Guard Wren holds as it fires, what the cards to its left gave this Work with it.
   doubleGuard: op<"doubleGuard">(
@@ -470,7 +484,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, s) => `${o.then.map((t) => thenWords(t, s)).join(" and ")}. Costs ${o.n} ore from your pack`,
   ),
 
-  // S45 Crust of Bread (2026-12-22): Wren mends what the foes' last turn took and nothing older, so no turn is worth
+  // S45 Crust of Bread (2026-12-22): Wren mends what she lost last turn and nothing older, so no turn is worth
   // waiting for; what a fire mends is no longer there for the next.
   mend: op<"mend">(
     { size: is.size },
@@ -489,6 +503,37 @@ export const ROW_OPS: Family<RowOp> = {
     {},
     (_op, x) => void x.port.exhaustJunk(),
     () => "throw out the Rubble",
+  ),
+
+  // One Last Job (2026-12-24): what it is laid on goes n times this Work, so n - 1 more than it would, and is thrown down
+  // once the Work is done (work.ts, before Long Shift's rounds). It fires in the thing's own slot, before the thing.
+  lastJob: op<"lastJob">(
+    { n: is.whole },
+    (o, x) => {
+      const thing = x.slots[x.b]?.built ?? null;
+      if (thing === null) return;
+      x.w.extra[x.b]! += stepsAt(o.n, x.s.tier) - 1;
+      x.w.downs.push(thing);
+    },
+    (o, s) => `lay it on something that stands. That activates ${timesWord(s.n(o.n))} and is thrown down`,
+  ),
+
+  // Both Hands (2026-12-24): the one card on both sides of it, whatever the levels, laid or standing, goes n times more: the
+  // right one when the Work comes to it, the left one, which it has passed, at once (work.ts `goesAgain`). Once a Work, or a
+  // Once More on each side of it went on for ever.
+  pair: op<"pair">(
+    { n: is.whole },
+    (o, x) => {
+      const done = COUNTED.get(x.w) ?? new Set<number>();
+      const twins = x.b < 0 || done.has(x.s.uid) ? null : twinsAt(x);
+      if (twins === null) return;
+      COUNTED.set(x.w, done.add(x.s.uid));
+      const n = stepsAt(o.n, x.s.tier);
+      x.w.backs.push({ at: twins[0], n });
+      x.w.extra[twins[1]]! += n;
+      x.port.pairs?.(x.s.uid, [x.slots[twins[0]]!.uid, x.slots[twins[1]]!.uid]);
+    },
+    (o, s) => `if the two cards beside it are the same, both activate ${s.n(o.n) === 1 ? "again" : `${timesWord(s.n(o.n))} more`}`,
   ),
 };
 
@@ -551,6 +596,8 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "hand" | "returnNext
   mend: (n) => {
     const healed = healPlayer(es.run, n);
     if (healed <= 0) return;
+    const c = courseState(es);
+    if (c !== null) mark(c, { healed: (rowMarks(c).healed ?? 0) + healed });
     es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
     emitMech(es, COURSE, "healed", healed);
   },

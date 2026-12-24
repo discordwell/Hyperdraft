@@ -4,7 +4,7 @@
 // action has one control on its page (gestures.tsx). A unit that needs this changed writes it in its notes.
 
 import { createElement } from "react";
-import type { View, ViewProps, Views, Waiting } from "../../../packages/shell/src/game.ts";
+import type { PageKind, View, ViewProps, Views, Waiting } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { pageWaits } from "./arrive.ts";
 import { hasOwnCar } from "./art.tsx";
@@ -14,19 +14,22 @@ import { giftOver } from "./gift.tsx";
 import { Offer } from "./offer.tsx";
 import { DeckDrawer, Rest, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
+import { OnTheLine, carriagesOf } from "./train-said.tsx";
 import { comingIn } from "./arrival.ts";
 import { behindIris } from "./iris.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
-import { CreditsBoard, RulesBoard, SettingsBoard } from "./rows.tsx";
+import { CreditsBoard, SettingsBoard } from "./rows.tsx";
 import { Shed } from "./shed.tsx";
 import { Station } from "./station.tsx";
 import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
+import { TRIAL, triedNow } from "./trying.ts";
 import { encounterOf, foesOf } from "./table.tsx";
-import { NewRunPage, Title } from "./title.tsx";
+import { Title } from "./title.tsx";
 import { Ending } from "./ended.tsx";
 import { PhoneRest } from "./phone/views.tsx";
+import { stopOf } from "./stopnow.ts";
 import { wayKeys } from "./way.tsx";
 
 /**
@@ -36,6 +39,13 @@ import { wayKeys } from "./way.tsx";
 function byForm(desk: View<Shape>, phone: View<Shape>): View<Shape> {
   const View = (p: ViewProps<Shape>) => createElement(p.box.form === "phone" ? phone : desk, p);
   View.displayName = desk.displayName ?? desk.name;
+  return View;
+}
+
+/** A page the stage draws the run's train behind, told where it stands there, so that the train says its count (train-said.tsx). A stop's page draws its own over the stage (stop.tsx). */
+function onLine(page: PageKind, view: View<Shape>): View<Shape> {
+  const View = (p: ViewProps<Shape>) => createElement(OnTheLine.Provider, { value: stopOf(p.model) === null ? carriagesOf(stageScene(p.model, p.box, page)) : null }, createElement(view, p));
+  View.displayName = view.displayName ?? view.name;
   return View;
 }
 
@@ -83,14 +93,13 @@ function figuresAhead(m: Model): readonly string[] {
 
 export const views: Views<Shape> = {
   title: Title,
-  newRun: NewRunPage,
-  run: behindIris(onStart(RunPage)),
+  run: behindIris(onStart(onLine("run", RunPage))),
   layer: layerOf,
   fight: Fight,
-  reward: Offer,
-  rest: byForm(Rest, PhoneRest),
+  reward: onLine("reward", Offer),
+  rest: onLine("rest", byForm(Rest, PhoneRest)),
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`); and the station both a drink and the shed are chosen at.
-  services: { fence: behindIris(Shop), study: behindIris(Shed), station: behindIris(Station) },
+  services: { fence: behindIris(onLine("service", Shop)), study: behindIris(onLine("service", Shed)), station: behindIris(onLine("service", Station)) },
   ending: onStart(Ending),
   drawers: { deck: DeckDrawer, map: MapOver },
   full: { map: mapPlace },
@@ -98,9 +107,11 @@ export const views: Views<Shape> = {
   // One board over the page for all three, its flaps turning from one to the next (rows.tsx).
   settings: SettingsBoard,
   credits: CreditsBoard,
-  rules: RulesBoard,
   route,
   over: (m) => {
+    // A boss opened directly (trying.ts) is followed by no page of a run.
+    const tried = triedNow() === null ? null : TRIAL.now().it, at = pageObs(m)?.inner.screen.view;
+    if (tried !== null && at !== undefined && at !== "encounter" && at !== "board") return { name: "trial", view: tried.AfterTrial };
     const it = giftOver(m) ?? over(m);
     return it === null ? null : { ...it, view: behindIris(it.view) };
   },

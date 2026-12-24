@@ -38,12 +38,12 @@ const RELICS: readonly [string, string][] = [
   ["brass_knuckles", "Start each case with 2 Grit."],
   ["pocket_loupe", "Whenever you scry, scry 1 more. On turn 1, the first card you play has Both."],
   ["rap_sheet", "At the start of each case, apply 1 Exposed and 1 Bleeding to all enemies. At the start of your turn, if Exposed and Bleeding are each on at least one enemy, gain 1 energy."],
-  ["matchbook", "Whenever a card you draw becomes Paired, gain 2 Block."],
+  ["matchbook", "Whenever a card in your hand becomes Paired, gain 2 Block. A pair you draw counts once."],
   ["little_black_book", "Your book symbols are wild."],
   ["press_card", "At the start of each case, Fill 1."],
   ["hip_flask", "The first Drink card you play in each case adds no Drunk. At the start of each case, add a temporary Shot of Rye to your hand."],
   // Changed for the bill (2026-12-03, part 1 §6.3).
-  ["iron_liver", "Attack cards that will miss cost 1 more energy and hit. Your max HP is 8 higher."],
+  ["iron_liver", "When Drunk would make an Attack miss, it costs 1 more energy and hits instead. Your max HP is 8 higher."],
   // Part 4 section 0 changes Drunk 3 to 4 (its drawback cost a non-drinking deck nothing).
   ["gin_mill", "Gain 1 more energy each turn. At the start of each case, your Drunk becomes 5."],
   ["desk_sergeants_ledger", "Your spend limit is 1 higher. Draw 1 fewer card each turn."],

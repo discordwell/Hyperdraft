@@ -58,13 +58,16 @@ export const icons: Record<string, string> = {
   rope:'M0-13Q14-12 7 1L4 5L10 11L6 13L0 7L-6 13L-10 11L-4 5L-8 0Q-13-12 0-13ZM0 3Q10-8 0-9Q-9-8 0 3Z',
   // Identical silhouettes on the card, in the line and beside a map face.
   ...symbols,
-  grip:'M-11-7Q-10-11-7-9V-3H-11ZM-6-10Q-4-14-2-10V-3H-6ZM-1-10Q1-13 3-10V-3H-1ZM4-8Q7-12 9-7V-3H4ZM-11-1H-6V4H1V2H-4V-1H11L10 5L6 9V13H-6V9L-11 5Z',
+  // Grip keeps her on her board: she stands on it, her arms out. A fist is a hand that holds something, or a blow.
+  grip:'M-1.75-11A3.62 3.62 0 1 0 5.5-11A3.62 3.62 0 1 0-1.75-11ZM-11.15-8.46L-4.62-5.5H5.7L11.5-9.56L13.5-6.69L6.8-2H3.5V-.55L8.75 1.13V7H5V3.87L.69 2.5L-4.38 4.5V7H-8.12V2L-2.25-.38V-2H-5.36L-12.6-5.29ZM-15 3.5L-11.75 3.25L-9.75 7H9.75L11.75 3.25L15 3.5L12 10.25H-12ZM-9.25 12.63a2.38 2.38 0 1 0 4.75 0a2.38 2.38 0 1 0-4.75 0ZM4.5 12.63a2.38 2.38 0 1 0 4.75 0a2.38 2.38 0 1 0-4.75 0Z',
+  fist:'M-11-7Q-10-11-7-9V-3H-11ZM-6-10Q-4-14-2-10V-3H-6ZM-1-10Q1-13 3-10V-3H-1ZM4-8Q7-12 9-7V-3H4ZM-11-1H-6V4H1V2H-4V-1H11L10 5L6 9V13H-6V9L-11 5Z',
   sword: 'M-9 11l-2-2 5-5-4-4 2-2 3 2L6-12l6-1-1 6L0 4l2 4-2 2-4-4z',
   shield: 'M0-13L11-9 10 2Q9 8 0 13Q-9 8-10 2L-11-9ZM0-9V9Q7 5 7 1L8-7Z',
   sack: 'M-5-8l-3-5 6 2 4-2 6 1-4 5ZM-4-5Q-21 13 0 12Q21 13 4-5Z',
   jaw: 'M-13 1Q-16-14 0-14T13 1L9-6 7 1 4-7 1-3-1-7-4-3-6-7-9 1-11-6ZM-13 2Q-11 14 0 14T13 2L10 6 8 1 5 8 2 4 0 8-3 4-5 8-8 1-10 6Z',
   heart: 'M0 12L-11 0C-17-9-6-16 0-8C6-16 17-9 11 0Z',
-  cards: 'M-10-7L-5-9L-6 8L7 10L-10 11ZM-3-12L10-9L7 8L-6 5Z',
+  // Her whole deck: a card standing out of its pack, nearly as wide as the pack (a narrower one is a head on shoulders). The piles of a fight have cards of their own (glyphs.tsx `draw`, `discard`).
+  cards: 'M-9.5-14H9.5V-4.5H-9.5ZM-7-11.7V-7.5H-3.5V-11.7ZM-10.5-3H-4A4 4 0 0 0 4-3H10.5V14H-10.5ZM0 3.5L-4 8L0 12.5L4 8Z',
   // Two coins, one behind the other, as the counter's lie on the kerb.
   coin: 'M-14.75 3.25a11 11 0 1 0 22 0a11 11 0 1 0-22 0ZM-6-2H-1.5V8.5H-6ZM-1.75-9.6A8.4 8.4 0 1 1 9.1 1.9A13 13 0 0 0-1.75-9.6Z',
 };

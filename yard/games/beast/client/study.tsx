@@ -75,7 +75,7 @@ function Listed(props: { readonly s: Stack; readonly o: Observation; readonly at
           {drawn}
         </span>
       ) : (
-        <ActionButton actionKey={s.k} tip={null} label={now === null ? `${act.says(titleOf(face))}. ${face.text}` : `${titleOf(now)}. ${now.text} Made better: ${then.text}`} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "flex" }}>
+        <ActionButton goods actionKey={s.k} tip={null} label={now === null ? `${act.says(titleOf(face))}. ${face.text}` : `${titleOf(now)}. ${now.text} Made better: ${then.text}`} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "flex" }}>
           {drawn}
         </ActionButton>
       )}
@@ -104,7 +104,7 @@ export function LargeCard(props: { readonly s: Stack; readonly o: Observation; r
       ) : (
         <span style={{ display: "flex", alignSelf: pair ? "flex-end" : "center", width: w, height: ACT_H }}>
           {props.up === true && (
-            <ActionButton actionKey={s.k} tip={null} control={`better-${s.uid}`} style={{ flex: 1, minHeight: ACT_H, whiteSpace: "nowrap" }} attrs={MAIN_KEY}>
+            <ActionButton pays actionKey={s.k} tip={null} control={`better-${s.uid}`} style={{ flex: 1, minHeight: ACT_H, whiteSpace: "nowrap" }} attrs={MAIN_KEY}>
               {PAGE_WORK[workOf(o)].act}
             </ActionButton>
           )}
@@ -117,7 +117,7 @@ const GAP_UNDER = 10;
 /** The button under the large card, whose room stands empty until a card is taken up. */
 const ACT_H = 48;
 
-/** The list and the card pointed at beside it, `room` tall at the most. The first press on a card takes it up, and the next one, or the button under it, has her work on it (2026-12-23). `now`: the newest observation. `at`: the card a step works on as it is told. The first of the list is large until another is pointed at, and the last one pointed at stays. */
+/** The list and the card pointed at beside it, `room` tall at the most. A press on a card takes it up, and the button under it alone has her work on it (2026-12-23; 2026-12-24). `now`: the newest observation. `at`: the card a step works on as it is told. The first of the list is large until another is pointed at, and the last one pointed at stays. */
 export function StudyCards(props: { readonly places: readonly StudyPlace[]; readonly o: Observation; readonly now: unknown; readonly room: { readonly w: number; readonly h: number }; readonly at: number | null }) {
   const { o, room } = props;
   const cards = stacked(props.places), pair = workOf(o) === "upgrade", lay = studyLay(room, pair);

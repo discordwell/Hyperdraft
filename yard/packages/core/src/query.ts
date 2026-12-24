@@ -5,9 +5,10 @@
 import type { BeatDef, CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
 import type { CaseId, EnemyId, EnemyUid, StepKey } from "./ids.ts";
 import type { CardSymbol } from "./symbols.ts";
+import { idivCeil } from "./math.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Effect, Op, StepRef, Trigger } from "./ops.ts";
-import type { CaseProgress, RunState, StepState } from "./state.ts";
+import type { CaseProgress, GameState, RunState, StepState } from "./state.ts";
 
 /** Every operation in an effect, depth first, with those inside `if`, `delay` and a rewritten step's on-fill effect. */
 export function opsIn(effect: Effect): Op[] {
@@ -115,22 +116,49 @@ export function openSteps(progress: CaseProgress): StepState[] {
   return beat === undefined || beat.nextTurn === true ? [] : beat.steps.filter((s) => !s.filled);
 }
 
+/** The steps that can be marked to go first: every one that takes symbols and is not full yet, open now or waiting, and the optional one. */
+export function markable(progress: CaseProgress): readonly StepKey[] {
+  const { optional } = progress;
+  const steps = progressSteps(progress).filter((s) => !s.filled && s.def.goals.some((g) => g.goal === "symbols" && g.worth === undefined));
+  return [...steps.map((s) => s.key), ...(optional === null || optional.filled ? [] : [optional.def.key])];
+}
+
+/** The step marked to go first, for as long as it takes anything; null with none marked. */
+export const firstStep = (progress: CaseProgress): StepKey | null => (progress.first !== undefined && markable(progress).includes(progress.first) ? progress.first : null);
+
+/** The run with this step marked to go first, or none. The mark does nothing by itself: it says where what comes next goes. */
+export function withFirst(state: GameState, key: StepKey | null): GameState {
+  if (state.screen.screen !== "encounter") return state;
+  const { first: _, ...progress } = state.screen.enc.progress;
+  return { ...state, screen: { ...state.screen, enc: { ...state.screen.enc, progress: key === null ? progress : { ...progress, first: key } } } };
+}
+
+/** What a man's own step takes while any symbol goes on him: how many his health is, and what each is worth (content `DefeatGoal.symbolWorth`); null for every other step, and for his while it takes none. */
+export function onHimself(def: { readonly goals: StepDef["goals"] }): { readonly count: number; readonly worth: number } | null {
+  for (const g of def.goals) if (g.goal === "symbols" && g.worth !== undefined) return { count: g.count, worth: g.worth };
+  return null;
+}
+
+/** How many symbols this much health is, each worth `worth` of it: what is laid on him and what is hit off him add up. */
+export const symbolsOfHealth = (hp: number, worth: number): number => idivCeil(hp, worth);
+
 /** The step a reference names for this enemy now (ops.ts StepRef); null where there is none. */
 export function stepAt(enc: { readonly progress: CaseProgress; readonly enemies: readonly { readonly uid: EnemyUid; readonly ownStep: StepKey | null }[] }, ref: StepRef, actor: EnemyUid | null): StepKey | null {
   if (ref.step === "key") return ref.key;
-  if (ref.step === "open") return openSteps(enc.progress).find((s) => s.def.goals.some((g) => g.goal === "symbols"))?.key ?? null;
+  // What lies on a man himself is his health, and no enemy makes that ask more.
+  if (ref.step === "open") return openSteps(enc.progress).find((s) => s.def.goals.some((g) => g.goal === "symbols" && g.worth === undefined))?.key ?? null;
   return enc.enemies.find((e) => e.uid === actor)?.ownStep ?? null;
 }
 
 /**
  * The step whose filling ends the case (`Content.fallEndsCase`): the one of the last beat that asks for nothing but the
- * fall of an elite or a boss. Null for a beat before the last, a case that goes on without him, and a game without the rule.
+ * fall of an elite or a boss, whether or not any symbol goes on him by now. Null for a beat before the last, a case that goes on without him, and a game without the rule.
  */
 export function endsWith(content: Content, id: CaseId, beats: readonly { readonly steps: readonly { readonly key: StepKey; readonly def: StepDef }[] }[], beat: number): StepKey | null {
   if (content.fallEndsCase !== true || content.dealRules?.everybodyGetsUp !== undefined || beat !== beats.length - 1 || content.cases[id]?.goesOn !== undefined) return null;
   const his = beats[beat]?.steps.find(({ def: { goals } }) => {
     const [goal] = goals;
-    if (goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string") return false;
+    if ((goals.length > 1 && onHimself({ goals }) === null) || goal.goal !== "defeat" || typeof goal.enemy !== "string") return false;
     const role = content.enemies[goal.enemy]?.role;
     return role === "elite" || role === "boss";
   });

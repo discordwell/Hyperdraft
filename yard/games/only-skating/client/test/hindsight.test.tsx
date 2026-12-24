@@ -9,7 +9,7 @@ import { fightOf, read } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { chanceOf } from "../chance.ts";
 import type { Road } from "../hindsight.ts";
-import { NEW_ROAD, hindsight, roadAfter, roadRead } from "../hindsight.ts";
+import { NEW_ROAD, hindsight, roadAfter } from "../hindsight.ts";
 import type { SkateObs } from "../shape.tsx";
 
 const run = (x: object = {}) => ({ act: 2, hp: 12, maxHp: 70, gold: 40, ...x });
@@ -19,7 +19,8 @@ const obs = (x: object): SkateObs => x as unknown as SkateObs;
 const fell = (o: { readonly run?: object; readonly ends?: readonly object[]; readonly chance?: object; readonly key?: string } = {}) => ({
   key: o.key ?? "endTurn:ride",
   before: obs({ run: run(o.run), screen: { view: "encounter", enemies: foes }, turn: { ends: o.ends ?? [{ key: "endTurn:ride", kind: "ride", foe: null, after: { takes: 30 } }] } }),
-  after: obs({ run: run({ ...o.run, hp: 0 }), screen: { view: "over", result: "lost" }, ...(o.chance === undefined ? {} : { chance: o.chance }) }),
+  after: obs({ run: run({ ...o.run, hp: 0 }), screen: { view: "over", result: "lost" }}),
+  ...(o.chance === undefined ? {} : { chance: o.chance as never }),
 });
 const NOTHING = { card: null, block: null };
 const ride = (takes: number | null) => ({ key: "endTurn:ride", kind: "ride", foe: null, after: takes === null ? null : { takes } });
@@ -70,7 +71,6 @@ describe("the act as it is remembered", () => {
     let r = roadAfter({ key: "go", before: board(60), after: enc(60) }, NEW_ROAD);
     r = roadAfter({ key: "land", before: enc(30), after: board(19) }, r);
     expect(r.hard).toEqual({ name: "The Huntsman", took: 41 });
-    expect(roadRead(JSON.parse(JSON.stringify(r)))).toEqual(r);
     expect(roadAfter({ key: "rest", before: board(19), after: board(40) }, r).hard).toBeNull();
   });
 });
@@ -94,5 +94,25 @@ describe("what would have kept her up", () => {
     expect(chanceOf(game, s, "endTurn:ride")).toEqual({ card: "Handrail", block: 1 });
     read(game, s).enc.piles.hand.length = 0;
     expect(chanceOf(game, s, "endTurn:ride")).toEqual({ card: null, block: 1 });
+  });
+  // Regression (2026-12-24): "Three more Block and you're still up", said to one who could get none.
+  it("is no Block while No Pads makes points of it", () => {
+    const s = plantHand(game, fightOf(game, fight("a1-first-boots"), ["no_pads", "handrail", "kickflip", "ollie"]), ["no_pads"]);
+    const on = play(game, s, legalActions(game, s).find((x) => x.key.startsWith("play:"))!.action);
+    if (!on.ok) throw new Error("No Pads was not played");
+    const t = structuredClone(on.state);
+    read(game, t).enc.piles.hand.length = 0;
+    const ride = legalActions(game, t).find((x) => x.key === "endTurn:ride")!;
+    const lost = (hp: number, block: number) => {
+      const u = structuredClone(t);
+      u.run.hp = hp;
+      read(game, u).enc.player.block += block;
+      const r = play(game, u, ride.action);
+      return r.ok && r.state.screen.screen === "over";
+    };
+    t.run.hp = [...Array(60).keys()].map((n) => 60 - n).find((hp) => lost(hp, 0))!;
+    // One Block would do it, and she can get none.
+    expect(lost(t.run.hp, 1)).toBe(false);
+    expect(chanceOf(game, t, "endTurn:ride")).toEqual({ card: null, block: null });
   });
 });

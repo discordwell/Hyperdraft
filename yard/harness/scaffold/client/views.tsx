@@ -18,6 +18,8 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import type { ListedCard } from "../../../packages/shell/src/ui/CardsBeside.tsx";
+import { CardsBeside } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
 import { fullDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -341,11 +343,6 @@ function OpenDeck(props: { readonly price: number; readonly can: boolean; readon
   );
 }
 
-/** One of each card of a deck: like cards stand once. */
-function eachOnce<C extends { readonly name: string; readonly text: string }>(deck: readonly C[]): readonly C[] {
-  return deck.filter((c, i) => deck.findIndex((x) => x.name === c.name && x.text === c.text) === i);
-}
-
 /** What a removal costs: the gold glyph and the number, and, where it leaves nothing to pay for, that it ends the visit. */
 export function Price(props: { readonly n: number; readonly ends: boolean }) {
   const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: props.ends ? "Pick a card of your deck to take it out. Then nothing here is left that you can pay for, so your visit ends." : "Pick a card of your deck to take it out." });
@@ -361,21 +358,34 @@ export function Price(props: { readonly n: number; readonly ends: boolean }) {
   );
 }
 
-function Study(props: Dressed) {
+/** The cards that can be upgraded, as they are, and beside them the one picked with what it becomes (the shell's CardsBeside). */
+export function Study(props: Dressed) {
   const o = pageObs(props.model);
-  const legal = props.model.legal;
-  const up = (uid: number) => legal.find((l) => l.action.t === "upgrade" && l.action.card === uid)?.key ?? null;
-  const back = o?.screen.view === "study" && o.screen.back === true;
-  const finish = legal.find((l) => l.action.t === "finishStudy");
+  if (o?.screen.view !== "study") return null;
+  const legal = props.model.legal, deck = new Map(o.run.deck.map((c) => [c.uid, c]));
+  const back = o.screen.back === true, finish = legal.find((l) => l.action.t === "finishStudy");
+  const cards = o.screen.upgrades.map((up): ListedCard => ({
+    face: faceOf(deck.get(up.uid) ?? up),
+    becomes: faceOf(up),
+    takes: legal.find((l) => l.action.t === "upgrade" && l.action.card === up.uid)?.key ?? null,
+  }));
   return (
     <>
       <Bar {...props} />
       <Body region="study" window={windowOf(props)}>
-        {o?.screen.view === "study" && <Heading line="Each is shown as it would be. Hold a card with the right button to see it as it is.">{o.screen.left === 1 ? "Upgrade a card" : `Upgrade ${o.screen.left} cards`}</Heading>}
-        {o?.screen.view === "study" && <Offered zone="study" cards={eachOnce(o.screen.upgrades).map((c) => ({ face: c, key: up(c.uid), uid: c.uid }))} />}
-        {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
-        <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
-        {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
+        <CardsBeside
+          cards={cards}
+          zone="study"
+          act={{ word: "UPGRADE", title: "Upgrade" }}
+          over={<h1 className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.1, margin: 0 }}>{o.screen.left === 1 ? "Upgrade a card" : `Upgrade ${o.screen.left} cards`}</h1>}
+          under={
+            <>
+              {/* While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back). */}
+              <Actions legal={legal} except={(l) => l.action.t === "upgrade" || (back && l.action.t === "finishStudy")} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />
+              {back && finish !== undefined && <ActionButton actionKey={finish.key}>BACK</ActionButton>}
+            </>
+          }
+        />
       </Body>
     </>
   );
@@ -401,9 +411,9 @@ function Ending(props: Dressed) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   return (
     <Body region="ending" window={windowOf(props)}>
-      <EndingParts title={won ? "You won" : "You lost"} />
-      <div className="row" data-zone="ended" style={{ justifyContent: "center", gap: 10, maxWidth: Math.min((SMALL.w + 10) * 8, props.box.size.w - 48) }}>
-        {eachOnce(o?.run.deck ?? []).map((c) => <Card key={c.uid} face={faceOf(c)} w={SMALL.w} h={SMALL.h} zone="ended" tips />)}
+      <div className="row" style={{ alignSelf: "stretch", flex: "1 1 0", minHeight: 0, flexWrap: "nowrap", alignItems: "center", justifyContent: "center", gap: 48 }}>
+        <EndingParts title={won ? "You won" : "You lost"} />
+        <CardsBeside zone="ended" cards={(o?.run.deck ?? []).map((c) => ({ face: faceOf(c) }))} />
       </div>
     </Body>
   );
@@ -416,26 +426,12 @@ function Pile(props: Props & { readonly of: "draw" | "discard" }) {
   if (o === null || enc === null) return null;
   const out = new Set([...enc.hand, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid as unknown as number));
   const cards = props.of === "discard" ? enc.discard : o.run.deck.filter((c) => !out.has(c.uid as unknown as number));
-  return (
-    <>
-      {props.of === "draw" && <p style={{ margin: "4px 0" }}>In no order.</p>}
-      <div className="row" data-zone={props.of} style={{ gap: 6, marginTop: 8 }}>
-        {[...cards].sort((a, b) => a.name.localeCompare(b.name)).map((c) => <Card key={c.uid} face={faceOf(c)} w={104} h={146} zone={props.of} kindWord={false} />)}
-      </div>
-    </>
-  );
+  return <CardsBeside zone={props.of} cards={byName(cards)} {...(props.of === "draw" ? { over: <p style={{ margin: 0 }}>In no order.</p> } : {})} />;
 }
 
-function Deck(props: Props) {
-  const o = props.model.obs;
-  return (
-    <div className="row" data-zone="deck" style={{ gap: 6, marginTop: 8 }}>
-      {(o?.run.deck ?? []).map((c) => (
-        <Card key={c.uid} face={faceOf(c)} w={104} h={146} zone="deck" kindWord={false} />
-      ))}
-    </div>
-  );
-}
+const byName = (cards: readonly CardFaceView[]): readonly ListedCard[] => [...cards].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ face: faceOf(c) }));
+
+const Deck = (props: Props) => <CardsBeside zone="deck" cards={(props.model.obs?.run.deck ?? []).map((c) => ({ face: faceOf(c) }))} />;
 
 /** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
 export function scenePictures(o: Observation | null): readonly ScenePicture[] {
@@ -519,6 +515,9 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   };
 }
 
+/** The drawers that hold a list of cards with the one pointed at large beside it: as wide on a phone as `Views.wide` has them on a desk. */
+const LISTS: readonly string[] = ["deck", "draw", "discard"];
+
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
@@ -534,6 +533,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     ending: at(Ending),
     corner: RunCorner,
     full: ["map"],
+    wide: LISTS,
+    drawerRoom: (name, _, box) => (box.form === "phone" && LISTS.includes(name) ? Math.round(box.size.w * 0.84) : null),
     drawers: { deck: Deck, map: MapDrawer, draw: (p) => <Pile {...p} of="draw" />, discard: (p) => <Pile {...p} of="discard" /> },
     route,
     // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).

@@ -1,4 +1,4 @@
-// Office Security (2026-12-22): while one is loose his hand is four cards, and the rest hang in the guard's net.
+// Red Right Hand (2026-12-22): while one is loose his hand is four cards, and the rest hang in his net.
 
 import type { Foe, FoeCtx } from "./foe.ts";
 
@@ -6,7 +6,7 @@ import type { Foe, FoeCtx } from "./foe.ts";
 const HAND = 4;
 
 /**
- * The front loose guard's net takes the last cards past four, and leaves the next one nothing to take. In the fight's
+ * The front loose one's net takes the last cards past four, and leaves the next one nothing to take. In the fight's
  * first hand the quiet Block card, which that hand always holds, stays with him: the last other card goes.
  */
 function net(x: FoeCtx, first = false): void {
@@ -21,9 +21,9 @@ export const security: Foe = {
   says: () => "While he is loose you hold four cards, and the rest wait in his net until he runs in.",
   more: [
     "Cards you kept from last turn count among the four. A card that draws fills an empty place in your hand, and one drawn past four goes in the net.",
-    "Each guard has his own net. The front one takes the cards, and only his run into the cage opens his net.",
+    "Each of them has his own net. The front one takes the cards, and only his run into the cage opens his net.",
     "A card in the net is not in your hand, your draw pile or your discard pile, and it stays there overnight.",
-    "The guard O-5 calls to her lift is her own man, and brings no net.",
+    "The one O-5 calls to her lift is her own man, and brings no net.",
   ],
   enters: (x) => net(x),
   starts: (x, turn) => net(x, turn === 1),

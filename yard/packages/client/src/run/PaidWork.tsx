@@ -27,7 +27,7 @@ const cards = (n: number, held: boolean): string => `${n === 1 ? "a card" : `${n
 const WORK: Record<Work, { readonly sym: SymbolName; readonly head: (n: number, held: boolean) => string; readonly press: string; readonly does: string }> = {
   upgrade: { sym: "upgrade", head: (n, held) => `Make ${cards(n, held)} better`, press: "Upgrade", does: "UPGRADE" },
   remove: { sym: "remove", head: (n, held) => `Lose ${cards(n, held)}`, press: "Take out", does: "TAKE IT OUT" },
-  copy: { sym: "gift", head: (n, held) => `A second one, of ${n === 1 && !held ? "any card" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
+  copy: { sym: "copy", head: (n, held) => `A second one, of ${n === 1 && !held ? "any card" : cards(n, held)}`, press: "Make another", does: "MAKE ANOTHER" },
   letGo: { sym: "owed", head: () => "Three can owe you. Let one go", press: "Let go of", does: "LET GO" },
 };
 
@@ -86,7 +86,7 @@ function DeckWork(props: { readonly frame: Frame }) {
           )}
         </header>
         <CardRoom cards={tiles} act={act} held={picked?.id} label={picked?.title} foot={picked === undefined ? undefined : <InHandPresses actionKey={picked.key!} press={words.does} />}>
-          <div className="study-grid" ref={grid} style={{ ["--face-k" as string]: faceK }}>
+          <div className="study-grid" data-glide="" ref={grid} style={{ ["--face-k" as string]: faceK }}>
             {tiles.map((t) => (
               <div key={t.id} className="study-slot" {...t.attrs} data-listed={t.id}>
                 <Pick title={t.title} now={t.now} act={act} actionKey={t.key} textFloor={floor} />

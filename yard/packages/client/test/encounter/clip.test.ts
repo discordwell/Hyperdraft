@@ -12,11 +12,13 @@ import { noir, wineCellarExample } from "@yard/content-noir";
 import { lostWhy, receiptRows } from "../../src/encounter/plan.ts";
 import { spendSlotRects } from "../../src/shared/layout/encounter.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
-import { exampleSession, firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { exampleSession, firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
-import type { CardUid } from "@yard/core";
-import { parseSpendPayload } from "@yard/core";
+import type { CardUid, GameState } from "@yard/core";
+import { parseSpendPayload, step } from "@yard/core";
 
 /** The visible text of markup, tags and entities gone. */
 const textOf = (markup: string): string => markup.replace(/<style[^>]*>[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -33,7 +35,7 @@ describe("the spend clip", () => {
     // The rest of seed 1's opening hand, in hand order (dealt by rule 129's keyed shuffle since 2026-12-03).
     const rows = new Map(receiptRows(p, enc(store), staged, [], (u) => `Enemy ${u}`));
     expect(rows.get("HAND")).toBe("Jab, Jab, Duck to the discard pile");
-    expect(rows.get("CASE")).toBe("1 on 1 Ask who sent them, which fills; 2 on 2 The loose floorboard, which fills");
+    expect(rows.get("CASE")).toBe("Ask who sent them: 1, fills; The loose floorboard: 2, fills");
     expect([p.landing.hunch, p.landing.floor]).toEqual([0, 0]);
     const markup = render(store);
     // Both staged cards sit in the slots, in staging order; their hand places stay, empty.
@@ -50,6 +52,27 @@ describe("the spend clip", () => {
     // Ghost pips (ui-v2 D9) on the two steps the spend fills, both marked as filled by it, nothing on the third.
     expect(tagsWith(markup, { "data-pip": "ghost" })).toHaveLength(3);
     expect(tagsWith(markup, { "data-ghost-done": "true" })).toHaveLength(2);
+  });
+
+  // Regression (a player with a phone, 2026-12-24): the list said "Pickpocket: Jostle 6" of a man with 2 health and 4
+  // Bleeding, whose own sign said that he will not live to act.
+  it("lists no blow of a man who will not live to act", async () => {
+    await assets();
+    const second = step(noir, firstTurnState(noir, "ninth_street_shakedown"), { t: "endTurn", payload: "" as never });
+    if (!second.ok) throw new Error("no second turn");
+    const state = structuredClone(second.state) as GameState;
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    const { store } = testStore();
+    const then = (): string => {
+      store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+      return new Map(receiptRows(store.currentSession()!.plan([], false)!, enc(store), [], [], (u) => `Enemy ${u}`)).get("THEN")!;
+    };
+    const [first, ...others] = state.screen.enc.enemies;
+    expect(then()).toContain(`Enemy ${first!.uid}: `);
+    first!.hp = 2;
+    first!.statuses.bleeding = 4;
+    expect(then()).not.toContain(`Enemy ${first!.uid}: `);
+    for (const o of others) expect(then()).toContain(`Enemy ${o.uid}: `);
   });
 
   // Regression (a player, 2026-12-23): in the Wire Chief's room a dead symbol went into a slot as no symbol at all, whose

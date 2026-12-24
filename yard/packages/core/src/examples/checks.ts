@@ -116,7 +116,7 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`spendLimit ${seen!.spendLimit}`, `spendLimit ${check.is}`);
     case "misses":
     case "dead": {
-      const marked = (h: HandCardView) => (check.check === "misses" ? h.miss === "misses" : h.deadSymbols.length > 0);
+      const marked = (h: HandCardView) => (check.check === "misses" ? h.miss === "misses" || h.miss === "sweeps" : h.deadSymbols.length > 0);
       const found = seen!.hand.filter(marked).map((h) => h.uid).sort((a, b) => a - b);
       const want = check.are.map((l) => cardLabel(labels, l)).sort((a, b) => a - b);
       return differs(`${check.check} {${cardNames(found)}}`, `${check.check} {${cardNames(want)}}`);

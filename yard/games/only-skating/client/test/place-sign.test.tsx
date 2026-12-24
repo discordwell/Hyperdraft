@@ -5,27 +5,31 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { openWiki, wiki } from "../../../../packages/shell/src/wiki/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { game } from "../../content/index.ts";
-import { FIGHTS } from "../../content/keys.ts";
+import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { rowOf, spotKeys, spotSign } from "../../mechanics/line/spots.ts";
-import { endTurn } from "../../test/helpers/fight.ts";
+import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { spotFight, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { Fight } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { hangsHere } from "../hung.tsx";
 import client from "../index.tsx";
 import { PhoneFight } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
-import { chalkedAt } from "../spot-board.tsx";
-import { linesOf, saidOn } from "../spot-sign.tsx";
+import { chalkedAt } from "../chalked.ts";
+import { linesOf, saidOn, signEnd, signFoot } from "../spot-sign.tsx";
 import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
@@ -36,7 +40,7 @@ const boxOf = (w: number, h: number) => {
 };
 const PAGES = [{ box: boxOf(1728, 934), page: Fight }, { box: boxOf(844, 390), page: PhoneFight }] as const;
 
-function drawn(state: GameState, { box, page }: (typeof PAGES)[number]): string {
+function drawn(state: GameState, { box, page }: { readonly box: (typeof PAGES)[number]["box"]; readonly page: (typeof PAGES)[number]["page"] }): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
@@ -78,10 +82,10 @@ describe("the numbers a place has written on it", () => {
     for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const) {
       const phone = w < 1000, box = boxOf(w, h), row = (phone ? 43 : 68) * unitOf(box), high = phone ? 17 : 40;
       for (const key of spotKeys()) {
-        const { stage, foes } = layoutFor(box, encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!);
-        for (let i = 0, foot = chalkedAt(key, 0, stage, phone); foot !== null; foot = chalkedAt(key, ++i, stage, phone)) {
+        const l = layoutFor(box, encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!);
+        for (let i = 0, foot = chalkedAt(key, 0, l, phone); foot !== null; foot = chalkedAt(key, ++i, l, phone)) {
           looked++;
-          for (const { intent } of foes) if (Math.abs(intent.x - foot.x) < 50) expect(foot.y <= intent.y - row || foot.y - high >= intent.y, `${key} at ${w}: number ${i + 1}`).toBe(true);
+          for (const { intent } of l.foes) if (Math.abs(intent.x - foot.x) < 50) expect(foot.y <= intent.y - row || foot.y - high >= intent.y, `${key} at ${w}: number ${i + 1}`).toBe(true);
         }
       }
     }
@@ -106,6 +110,54 @@ describe("the sentence on a phone", () => {
         for (const { intent } of l.foes) if (intent.y - 43 * l.u < at.foot) expect(at.end, `${key} at ${w}: a foe's signs`).toBeLessThanOrEqual(intent.x - 22);
       }
     expect(beside).toBeGreaterThan(0);
+  });
+});
+
+// Regression (2026-12-24, seen in the Last Park at 1440 by 900): the four kinds that count for more there ended under what
+// Velvet was about to do.
+describe("the sign on a desk", () => {
+  // Regression (2026-12-24, somebody's whole evening): a place with no trick hangs its bonus there all the same, and the
+  // Styles in play lay over it.
+  it("has the Styles in play under it wherever it hangs, and at its own height where there is none", () => {
+    const seen = new Set<boolean>();
+    for (const [key, { act }] of Object.entries(FIGHTS)) {
+      const s = edit(game, fightOf(game, fight(key), STARTER, { act: act as never }), (es) => {
+        const uid = es.enc.piles.unseen.pop()!;
+        Object.assign(es.run.deck[uid]!, { card: "rot" });
+        es.enc.piles.habits.push(uid);
+      });
+      const { line } = mechOf(client.engine.observe(s as Shape["state"]))!, { trick } = line.spot, html = drawn(s, PAGES[0]), hangs = html.includes('data-region="place-sign"');
+      const styles = Number(/data-region="in-play"[^>]*? style="[^"]*?top:([\d.]+)px/.exec(html)?.[1]), foot = signFoot(line, PAGES[0].box);
+      expect(foot > 0, key).toBe(hangs);
+      if (trick === null) seen.add(hangs);
+      if (hangs && !hangsHere(trick)) expect(styles, key).toBeGreaterThan(foot);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  });
+
+  it("ends clear of the signs over whoever stands first, whatever the window", () => {
+    let near = 0;
+    for (const [w, h] of [[1728, 934], [1440, 900], [1366, 768], [1280, 720], [1024, 768]] as const)
+      for (const key of spotKeys()) {
+        const b = boxFor({ w, h }, "desk", true);
+        if (!b.ok) throw new Error(`${w}x${h} has no box`);
+        const o = client.engine.observe(spotFight(key) as Shape["state"]), l = layoutFor(b.box, encounterOf(o)!), k = unitOf(b.box), { line } = mechOf(o)!;
+        for (const { intent } of l.foes) {
+          if (intent.y - 74 * k >= signFoot(line, b.box)) continue;
+          near++;
+          expect(signEnd(line, null, b.box) * k, `${key} at ${w}`).toBeLessThanOrEqual(intent.x - 86 * k);
+        }
+      }
+    expect(near).toBeGreaterThan(0);
+  });
+
+  // Regression (2026-12-24, seen in the Last Park): the end of the sign stuck out behind the sentence.
+  it("is no longer than its sentence while that stands over it", () => {
+    const b = boxFor({ w: 1024, h: 768 }, "desk", true);
+    if (!b.ok) throw new Error("no box");
+    const page = drawn(spotFight("a4-park"), { box: b.box, page: Fight });
+    expect(page).toContain('data-sentence="stands"');
+    expect(page).not.toContain("data-favours");
   });
 });
 
@@ -150,11 +202,11 @@ describe("a place's rule", () => {
   });
 
   // Velvet stands close to her: two lines of it ended over what she was about to do (2026-12-23).
-  it("ends before the signs of whoever stands first in the Last Park, on a desk", () => {
+  it("lies on none of the signs of whoever stands first in the Last Park, on a desk", () => {
     const o = client.engine.observe(spotFight("a4-park") as Shape["state"]), trick = mechOf(o)!.line.spot.trick!;
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720]] as const) {
-      const box = boxOf(w, h), l = layoutFor(box, encounterOf(o)!), first = Math.min(...l.foes.map((f) => f.intent.x));
-      expect(saidOn(trick, box, l).end, `${w} wide`).toBeLessThan(first - 60);
+      const box = boxOf(w, h), l = layoutFor(box, encounterOf(o)!), said = saidOn(trick, box, l);
+      for (const { intent } of l.foes) expect(said.end < intent.x - 60 * l.u || said.foot < intent.y - 43 * l.u, `${w} wide`).toBe(true);
     }
   });
 
@@ -167,6 +219,55 @@ describe("a place's rule", () => {
         expect([opens.includes('data-sentence="stands"'), words(opens)]).toEqual([true, says]);
         expect([later.includes('data-sentence="stands"'), later.includes('data-sentence="folded"')]).toEqual([false, true]);
       }
+  });
+});
+
+// Regression (2026-12-24): the map, the deck, the menu or the wiki opened over a fight that had just begun folded its rule, unread.
+describe.each(PAGES)("a place's rule, on a page $box.size.w wide", ({ box, page }) => {
+  async function fight() {
+    vi.stubGlobal("CSS", { escape: (s: string) => s });
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(spotFight("a1-bells") as Shape["state"]);
+    store.settleNow();
+    function One() {
+      return createElement(page, { model: useSnap().model, send: sendOf(store), box } as never);
+    }
+    const on = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(One))));
+    return {
+      stands: () => on.of("span").some((x) => x["data-sentence"] === "stands"),
+      /** A press on what stands in `region`, and what it does. */
+      press: async (region: string, does: () => void = () => undefined) => (await on.tells("pointerdown", { type: "pointerdown", target: { closest: (what: string) => (what.split(", ").includes(region) ? {} : null) } }), await on.after(does)),
+      key: async (key: string, does: () => void = () => undefined) => (await on.tells("keydown", { type: "keydown", key, target: null }), await on.after(does)),
+      drawer: (open: string | null) => store.openDrawer(open),
+    };
+  }
+  const CORNER = '[data-region="corner"]';
+
+  it("stands on under the map, the deck, the menu and the wiki, and once they are shut again, by a sign or a key", async () => {
+    const f = await fight();
+    expect(f.stands()).toBe(true);
+    for (const [name, key] of [["map", "m"], ["deck", "d"], ["discard", "s"], ["settings", "Escape"]] as const) {
+      await f.press(CORNER, () => f.drawer(name));
+      await f.press('[data-drawer-beside]', () => f.drawer(null));
+      await f.key(key, () => f.drawer(name));
+      await f.key(key, () => f.drawer(null));
+      expect(f.stands(), name).toBe(true);
+    }
+    await f.press("[data-opens-over]", () => f.drawer("draw"));
+    await f.key("a", () => f.drawer(null));
+    await f.press(CORNER, () => openWiki());
+    await f.key("Escape", () => wiki.close());
+    expect(f.stands(), "a pile and the wiki").toBe(true);
+  });
+
+  it("is folded by the first press of play, by a finger or a key", async () => {
+    const f = await fight();
+    await f.press('[data-card-zone="hand"]');
+    expect(f.stands()).toBe(false);
+    const g = await fight();
+    await g.key("1");
+    expect(g.stands()).toBe(false);
   });
 });
 

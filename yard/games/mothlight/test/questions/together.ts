@@ -2,13 +2,15 @@
 
 import { expect } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
+import { newRun, seed } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
 import type { WickView } from "../../mechanics/wick.ts";
 import { roadOf } from "../../mechanics/road.ts";
-import { flameOf, lanternOf } from "../../mechanics/wick.ts";
+import { flameOf, lanternOf, wickOf } from "../../mechanics/wick.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { DRAW, ENERGY, FILL, energyOf, n } from "../helpers/proof.ts";
 import type { Setup } from "../table.ts";
-import { costs, enc, fight, flame, hand, lost, marks, page, play, quiet, withEnergy } from "../table.ts";
+import { begin, costs, enc, fight, flame, hand, legal, lost, marks, page, play, quiet, says, withEnergy } from "../table.ts";
 
 /** Three foes whose one rule is how hard they hit. */
 const THREE = "1_nets";
@@ -226,6 +228,69 @@ export const PROOFS: Proofs = {
         return roadOf(run).omens.map((o) => o.you?.flame);
       };
       expect([next(), next("leftlight"), next("leftlight", "leftlight")]).toEqual([[], [3 * n("leftlight", 1)], [3 * n("leftlight", 1)]]);
+    },
+  },
+  "bow-counted": {
+    says: "fact", shows: "the wave left by a blow with 6 Flame on an Exposed foe, breaking over foes with none, with Block and Exposed",
+    run: () => {
+      const blow = fight(["bow", ...FILL], { room: "1_shore", foes: [5] });
+      Object.assign(enc(blow).player.statuses, { grit: 6 });
+      Object.assign(enc(blow).enemies[0]!.statuses, { exposed: 1 });
+      const won = play(blow, "play:1:e1"), left = Math.floor((n("bow") + 6) * 1.5) - 5;
+      expect(roadOf(won.run).omens.map((o) => o.foes?.hit)).toEqual([left]);
+      const next = begin({ ...structuredClone(won), screen: { screen: "board" } } as never, "2_deep");
+      expect(lost(next)[0]).toBe(left);
+    },
+  },
+  "bow-wins": {
+    says: "fact", shows: "the next stop met with a wave that fells everyone, with two lights and with none",
+    run: () => {
+      for (const lit of [0, 2]) {
+        const s = play(newRun(game, { seed: seed(1), difficulty: "hard" }), "leaveRelic"), wick = s.run.mech!["wick"] as Record<string, unknown>;
+        s.run.mech = { ...s.run.mech, wick: { ...wick, lit, last: lit > 0 ? "lit" : "dark", road: { ...roadOf(s.run), omens: [{ fights: 1, foes: { hit: 9999 }, from: "Bow Wave", act: 1 }] } } } as never;
+        const next = play(s, legal(s).find((k) => k.startsWith("travel:"))!);
+        expect([next.screen.screen === "encounter", lanternOf(next.run).lit]).toEqual([false, lit]);
+      }
+    },
+  },
+  "drink-price": {
+    says: "no", shows: "the words on it after two sips of one and one of another, and the turn after",
+    run: () => {
+      const s = fight(["drink", "drink", "fold", "fold", "fold"], { room: "1_shore", foes: [400] }), price = (of: GameState): number => Number(/Lose (\d+) Flame/.exec(says(of, "Drink the Lamp Dry"))![1]);
+      enc(s).player.statuses.grit = 40;
+      const drunk = play(quiet(s), "play:1", "play:1", "play:2");
+      expect([price(s), price(drunk)]).toEqual([n("drink"), n("drink") + 3]);
+      expect(price(end(drunk))).toBe(n("drink"));
+    },
+  },
+  "owe-more": {
+    says: "yes", shows: "the energy of the next turn with Dusk Oil played before it and after it",
+    run: () => {
+      for (const order of [["play:1", "play:2"], ["play:2", "play:1"]]) expect(enc(play(quiet(withEnergy(fight(["owe", "dusk", ...FILL]), 3)), ...order, "endTurn:")).player.energy).toBe(1 + n("dusk", 1));
+    },
+  },
+  "owe-wins": {
+    says: "no", shows: "the energy the next fight starts with after a win in the same turn",
+    run: () => {
+      const won = play(fight(["owe", "firefly", ...FILL], { room: "1_shore", foes: [1] }), "play:1", "play:2:e1");
+      const start = (s: GameState): number => enc(begin({ ...structuredClone(s), screen: { screen: "board" } } as never, "1_pier")).player.energy;
+      expect(start(won)).toBe(enc(fight(FILL, { room: "1_pier" })).player.energy);
+    },
+  },
+  "blowout-which": {
+    says: "fact", shows: "the health and the misses left after each turn against three foes that strike, with three lights put out and Block up",
+    run: () => {
+      const s = play(withEnergy(fight(["blowout", ...FILL, ...FILL, ...FILL], { room: THREE, lit: 3 }), 9), "play:1", "play:2"), misses = (of: GameState): number => wickOf(page(of))!.misses;
+      expect(misses(s)).toBe(3);
+      let now = s, spent = 0;
+      for (let turn = 0; turn < 6 && misses(now) > 0; turn++) {
+        const blows = page(now).enemies.flatMap((e) => e.intent?.parts ?? []).reduce((sum, p) => sum + (p.part === "hit" ? p.hits : 0), 0), next = play(now, "endTurn:");
+        spent = Math.min(misses(now), blows);
+        expect(misses(now) - misses(next)).toBe(spent);
+        if (blows <= misses(now)) expect(next.run.hp).toBe(now.run.hp);
+        now = next;
+      }
+      expect(misses(now)).toBe(0);
     },
   },
   "toflame-own-hit": {

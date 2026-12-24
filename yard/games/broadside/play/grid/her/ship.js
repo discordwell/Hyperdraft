@@ -9,6 +9,7 @@ import { INK } from '../pieces/palette.js'
 import { clamp, ICE, lerp, LIGHTS, ownU, SHOTS, smooth, SUN, U } from './look.js'
 import { voice } from './voice.js'
 import { BAYS, HERS, MOUTH } from './line.js'
+import { tears as opened } from './seam.js'
 import { fresh, openFrom, placed, put as wounds, torn } from './scars.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
@@ -16,6 +17,8 @@ import { CAPTAINS } from './captains.js'
 import { steel } from './steel.js'
 import { makeSky } from './sky.js'
 import { calm, late } from './weight.js'
+import * as beside from './beside.js'
+import * as ball from './ball.js'
 import { burning, fitted } from './fit.js'
 import { FOLDS, hinge, lies as rests } from './tube.js'
 import { goes, hangs, HOLDS, ORDER, SLABS, SWINGS } from './bow.js'
@@ -53,7 +56,7 @@ export const pace = (rows, both = false) => {
 /** where a place of hers lies in the picture, from the left (-1) to the right: her sounds come from there */
 const aside = (p, x, z = 0) => { const a = -p.rotation.y; return clamp((x * Math.cos(a) - z * Math.sin(a)) * p.u / 420, -1, 1) }
 /** what it is that strikes her, by its kind or its card: voice.js knows these four, and 'ram' and 'crush', whose blow has been heard already. A torpedo says how heavy it is too, and `into` when it goes into a bay */
-const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? `torpedo${/slow/i.test(by) ? ' slow' : /small|spread/i.test(by) ? ' small' : ''}` : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
+const what = (by) => (/^(ram|crush)$/.test(by) ? by : by === 'side' || by === 'ball' ? 'crush' : by === 'rubble' ? 'ice' : /torpedo|mine/i.test(by) ? `torpedo${/slow/i.test(by) ? ' slow' : /small|spread/i.test(by) ? ' small' : ''}` : /fight|flight|drone|bomb/i.test(by) ? 'shots' : 'gun')
 /** A swing is ordered and comes in so many turns, or none is */
 export const swings = (p, turns) => { if (p?.kind === 'her') voice.loads(turns) }
 
@@ -188,6 +191,7 @@ function rolled(p, dt) {
 // ---------------------------------------------------------------- the mouth in its bow (tube.js)
 /** What lies in it, as see(state) says it of a bay: { holds, id }, or null: a Torpedo, a Slow one, or the three of a Spread side by side. The leaves fold out, it comes up from below, and its nose looks out until it leaves. quiet: at once. tried: as for a bay */
 export function tubed(p, q, { quiet = false, tried = false } = {}) {
+  if (ball.hung(p, q, quiet || tried)) q = null
   const t = p.tube, name = q?.holds ? hullOf(String(q.kind ?? q.card ?? q.id ?? 'torpedo').match(/^[a-zA-Z]+/)?.[0], p.side) ?? (p.side === 'you' ? 'torpedoOurs' : 'theirTorpedo') : null; const had = t.had ?? t; t.had = tried ? { has: had.has } : null; if (name && name !== had.has && !quiet && !tried) voice.lies('torpedo', aside(p, t.x, 0)); if (quiet) t.left = -9; if (name === t.has) { if (quiet) t.open = name ? 1 : 0; return }
   t.what?.removeFromParent(); t.what = null; t.has = name; t.came = quiet ? -9 : clock - (tried ? 0.3 : 0); if (quiet) t.open = name ? 1 : 0; if (!name) return
   const it = boatOf(name, p.side), n = /small/i.test(name) ? 3 : 1, k = Math.min(1.9, 2 * t.wide / it.wide / n), g = t.what = new T.Group(); for (let i = 0; i < n; i++) { const m = body(name, it); m.scale.setScalar(k); m.position.set(n > 1 && i !== 1 ? -5 : 0, 0, (i - (n - 1) / 2) * 2 * t.wide / n); g.add(m) } g.long = it.long * k; p.sway.add(g)
@@ -290,7 +294,9 @@ const DO = {
   },
   /** Slow to begin, the whole length of her. The engines on her flanks burn before anything of her moves, and near the end the others burn against it: so much steel does not stop by itself, and it goes a little too far (weight.js) */
   turn(p, { turn = p.at0.turn + Math.PI / 2 } = {}) { const a = p.at0.turn, d = wrap(turn - a), T1 = 3.4, way = Math.sign(d); if (p.kind === 'her') voice.groan(T1, aside(p, 124, -48 * way), aside(p, -150, 59 * way)); return { len: T1, end: { turn: wrap(turn), thrust: 0 }, f: (t) => { const q = t / T1, e = slowly(q); p.at0.thrust = way * (smooth(0, 0.07, q) * (1 - smooth(0.50, 0.62, q)) - 0.75 * smooth(0.66, 0.74, q) * (1 - smooth(0.92, 1, q))); put(p, { turn: a + d * e }) } } },
-  move(p, { to = world(p, S, 0) } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, T1 = 1.3 + 0.8 * Math.hypot(dx, dz) / p.square; return { len: T1, end: { x: to[0], z: to[1] }, f: (t) => { const q = t / T1, e = slowly(q); p.went = [Math.sign(Math.round(dx)) * p.square, Math.sign(Math.round(dz)) * p.square, clock]; put(p, { x: a.x + dx * e, z: a.z + dz * e }) } } },
+  move(p, { to = world(p, S, 0), push = null } = {}) { const a = { ...p.at0 }, dx = to[0] - a.x, dz = to[1] - a.z, T1 = 1.3 + 0.8 * Math.hypot(dx, dz) / p.square; const [u, v] = push?.d ?? [0, 0]; return { len: T1, end: { x: to[0] + u, z: to[1] + v }, f: (t) => { const q = t / T1, e = slowly(q), k = push ? beside.taken(push.from, e) : 0; p.went = [Math.sign(Math.round(dx)) * p.square, Math.sign(Math.round(dz)) * p.square, clock]; put(p, { x: a.x + dx * e + u * k, z: a.z + dz * e + v * k }) } } },
+  /** to the side and not ahead, way: 1 to starboard, -1 to port (beside.js) */
+  aside(p, { to, way }) { const { len, end, f } = DO.move(p, { to }); if (p.kind === 'her') voice.groan(len, aside(p, 90, 50 * way), aside(p, -90, 50 * way)); return { len, end: { ...end, beside: 0 }, f(t) { const q = t / len; f(t); p.at0.beside = way * beside.burnt(q); if (!calm) p.sway.rotation.x += way * beside.leans(q) } } },
 }
 export function play(p, motion, o = {}) {
   if (motion === 'hit') return Promise.resolve(struck(p, o.at ?? o.from ?? [p.at0.x, p.at0.z], { harm: false })); if (!DO[motion]) return Promise.resolve()
@@ -320,7 +326,7 @@ function live(p, dt) {
   rolled(p, dt); snaps(p); p.sway.rotation.x += lives.hangs(p, dt, clock, calm); let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
   for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
-  if (p.holes.length || p.uni.uScars.value.x < 0) fresh(p.uni, p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), p.at0.turn); plating(p); doors(p, dt); warms(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
+  if (p.holes.length || p.open || p.uni.uScars.value.x < 0) fresh(p.uni, [...p.holes.map((h) => ({ ...h, hot: clamp(1 - (clock - h.t0) / COOLS) })), ...opened(p, clock)], p.at0.turn); plating(p); doors(p, dt); warms(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
 }
 /** What a blow does to all of her: she gives way to it, 2 degrees for two of her marks, and comes back once, heavily. t: seconds since. 1 at its most, a quarter of a second in. (The Mac's list, 2026-12-23: "she rolls 2° and back") */
 const ROLL = 0.035, gives = (t) => 2.2 * Math.exp(-2.6 * t) * Math.sin(4.2 * t)
@@ -341,7 +347,7 @@ function doors(p, dt) {
     if (b.what) { b.what.visible = b.lid < 0.98; const t = clamp((clock - b.came - (b.rails ? 0.12 : 0)) / 0.45), [from, to] = b.what.way; b.what.position.z = lerp(from, to, 1 - (1 - t) ** 3) }
     if (p.build.cold) p.uni.uBay.value[b.i].w = b.lid
   }
-  tubes(p, dt)
+  tubes(p, dt); ball.frame(p, clock)
   for (const m of Object.values(p.moves)) { m.instanceMatrix.needsUpdate = true; m.now.needsUpdate = true }
 }
 /** What is heavy goes on by itself: she leans out of a swing and comes back when it is long over. A side of hers is slower still: she lies furthest over when the last gun is long quiet, and takes seven seconds to come up again */
@@ -374,6 +380,7 @@ function burns(p, dt) {
   // While she waits her engines breathe: a short flame in each, that comes and goes in five seconds, one a little after the other.
   p.uni.uRun.value = Math.max(run, rests * (0.30 + 0.12 * Math.sin(clock * 1.25))); if (rests > 0) [...p.build.engines, ...p.more.engines].forEach(([x, y, z, r], i) => { if (of(i) < 0.05) return; const k = rests * of(i) * (0.62 + 0.38 * Math.sin(clock * 1.25 - i * 0.8)); const deep = at(x + r * 0.9, y, z); light.streak(at(x - r * (0.3 + 1.6 * k), y, z), deep, r * 1.05, warm, 1, 0.08); light.streak(at(x + r * (0.2 - 0.8 * k), y, z), deep, r * 0.6, hot, 1, 0.08); light.glow(deep, Math.min(15.9, r * 1.6), hot, rests * of(i)) })
   const push = p.act ? p.at0.thrust ?? 0 : 0, turn = Math.abs(push), s = Math.sign(push); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-11, 0, 11]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 14 + 62 * k)), 5.4, k) })
+  if (p.act && p.at0.beside) beside.engines(p.at0.beside, at, flame, flick)
   if (p.rolls) { const q = p.rolls.t / ROLLS, k = smooth(0, 0.05, q) * (1 - smooth(0.36, 0.46, q)) - smooth(0.58, 0.66, q) * (1 - smooth(0.92, 1, q)); if (Math.abs(k) > 0.03) p.build.jets.forEach(([x, , z], i) => { for (const side of [1, -1]) for (const d of [-11, 11]) { const up = -side * Math.sign(k), f = Math.abs(k) * flick(i + side + 1); flame(at(x + d, up * 8, side * (z - 6)), at(x + d, up * (22 + 66 * f), side * (z + 4)), 6, f) } }) } // the same engines, blowing up on the one side and down on the other, and then against it
   if (turn > 0.03) p.more.jets.forEach(([x, y, z, r], i) => { if (Math.sign(z) !== (x > 0 ? -1 : 1) * s) return; const k = turn * flick(i + 5); flame(at(x, y, z), at(x, y, z + Math.sign(z) * (14 + 70 * k)), r, k) })
 }

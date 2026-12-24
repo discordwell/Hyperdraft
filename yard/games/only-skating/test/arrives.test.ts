@@ -109,6 +109,13 @@ it("A Long Way for a Bag: each of the two takes 10 coin and no health", () => {
   expect(does(s)).toEqual(["fee", 10]);
   const next = clear(s);
   expect([next.run.gold, next.run.hp]).toEqual([80, 999]);
+  // Whoever she can't pay has it in health, and who is next in and LAND say so before.
+  for (const [purse, coin, health] of [[0, 0, 6], [9, 0, 6], [15, 10, 3]] as const) {
+    const poor = edit(game, s, (es) => void (es.run.gold = purse)), then = clear(poor);
+    expect([purse - then.run.gold, 999 - then.run.hp]).toEqual([coin, health]);
+    expect(viewOf(poor).nextDoes!.mark).toEqual(coin > 0 ? { does: "coin", n: `${coin}` } : { does: "costs", n: `\u2212${health}` });
+    expect(wordsOf(poor)).toContain(`${health} health for the ${coin > 0 ? "one" : "two"} you can't pay`);
+  }
 });
 
 it("The Stairs of Old: has seen it before, so in her next turn a trick like the one before it scores nothing", () => {

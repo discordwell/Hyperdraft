@@ -18,17 +18,22 @@ import { PipMark } from "./mark.tsx";
 import { art } from "../art.tsx";
 import { HER_LAYERS } from "./ferry.tsx";
 import { traderLayers } from "./trader.tsx";
-import { HIGH, Mark, Painted, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
+import type { Picture } from "./place.tsx";
+import { HIGH, Mark, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
 import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
 import { lighthouse } from "./skin/pictures/stands.ts";
 import { useSail } from "./sail.ts";
+import type { Coast, StopSeen, Way } from "./relief.tsx";
+import { ChartSea, StopThing, useRelief } from "./relief.tsx";
 import type { RoadView } from "./view.ts";
 import { costs } from "../lantern.tsx";
 import type { Said } from "../token.tsx";
 import { Token } from "../token.tsx";
+import { grows } from "../skin/grows.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 
 const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
 /** The coast's name in the corner, and the highest a stop near it may stand, with Pip over it. */
@@ -114,6 +119,14 @@ export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: numbe
   return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: s.says.split("; ").map(sentence) };
 }
 
+/** The picture under an act's stops: the coast it is made for, and the same one drawn. */
+export function coastOf(map: MapView, { seed, ways }: RoadView["drawn"], act: number, wide: number, spots: Spots = spotsOf(map, seed, wide)): Picture & { readonly coast: Coast } {
+  const k = wide / 1728, legs = [...map.stops.filter(s => s.row === 0).map(s => [START(k), spots[s.id]!] as const), ...ways.map(([a, b]) => [spots[a]!, spots[b]!] as const)], far = Array.from({ length: act - 1 }, (_, i) => farBeacon(i));
+  const keep = [...Object.values(spots), START(k), ...far, ...legs.flatMap(([p, q]) => [0.2, 0.4, 0.6, 0.8].map(t => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
+  const key = `chart-${act}-${seed}-${Math.round(wide)}`, beacon = { x: BEACON.x * k, y: BEACON.y };
+  return { key, svg: () => chartArt(act, seed, wide, HIGH, keep, beacon), coast: { key, act, seed, w: wide, h: HIGH, keep, beacon, tall: TALL, far } };
+}
+
 export type ChartProps = {
   readonly box: DesignBox;
   readonly map: MapView;
@@ -152,16 +165,13 @@ export function usePaintedAhead(map: MapView, road: RoadView, act: number): void
 export function Chart(props: ChartProps): ReactNode {
   const { map, road, act } = props;
   const wide = wideOf(props.box), k = wide / 1728;
-  const { seed, ways } = road.drawn;
+  const { seed } = road.drawn;
   const spots = useMemo(() => spotsOf(map, seed, wide), [map.stops.map(s => s.id).join(), seed, wide]);
   const [over, setOver] = useState<string | null>(null);
-  const picture = useMemo(() => {
-    const legs = [...map.stops.filter(s => s.row === 0).map(s => [START(k), spots[s.id]!] as const), ...ways.map(([a, b]) => [spots[a]!, spots[b]!] as const)];
-    const keep = [...Object.values(spots), START(k), ...Array.from({ length: act - 1 }, (_, i) => farBeacon(i)), ...legs.flatMap(([p, q]) => [0.2, 0.4, 0.6, 0.8].map(t => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
-    return { key: `chart-${act}-${seed}-${Math.round(wide)}`, svg: () => chartArt(act, seed, wide, HIGH, keep, { x: BEACON.x * k, y: BEACON.y }) };
-  }, [spots, act]);
+  const picture = useMemo(() => coastOf(map, road.drawn, act, wide, spots), [spots, act]);
+  const relief = useRelief(), sea = useRef<Way>(null);
   const at = map.at === null ? START(k) : spots[map.at]!;
-  const { chart, there, sail } = useSail(props.moving, id => course(at, spots[id]!, 0, 0));
+  const { chart, there, sail } = useSail(props.moving, id => course(at, spots[id]!, 0, 0), undefined, p => sea.current?.goes(p));
   const lit = props.onLit !== undefined;
   useSweep(props.onLit, props.moving);
   usePaintedAhead(map, road, act);
@@ -176,12 +186,13 @@ export function Chart(props: ChartProps): ReactNode {
   const place = game.content.acts[act - 1]!.name;
   return (
     <Place box={props.box} region="chart">
-      <style>{roadStyle}</style>
+      <style>{grows(roadStyle)}</style>
       <div ref={chart} className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined} onMouseMove={e => setOver(was => pointedAt(e, was))} onMouseLeave={() => setOver(null)}>
-        <Painted of={picture} />
-        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x}px ${pip.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
+        <ChartSea coast={picture.coast} drawn={picture} way={sea} moving={props.moving} sweeps={lit ? SWEEP_MS : null} rests={false}
+          seen={{ stops: map.stops.filter(s => s.kind !== LAST_STOP).map((s): StopSeen => ({ id: s.id, kind: s.kind, at: spots[s.id]!, size: sizeOf(s, props.open[s.id] !== undefined), is: s.been === "taken" ? "gone" : s.been === undefined && ahead.has(s.id) ? "on" : "off", next: !lit && props.open[s.id] !== undefined, up: over === s.id })), pip: { x: pip.x, y: pip.y - 10 }, lit: props.lantern.lit > 0, reach, pool }} />
+        {!relief && <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x}px ${pip.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />}
         <Names act={act} k={k} />
-        {road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
+        {!relief && road.reach > 0 && <div data-sails="" style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, pointerEvents: "none" }} />}
         <svg width={wide} height={HIGH} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
           {map.stops.filter(s => s.row === 0).map(s => {
             const gone = taken.includes(s.id);
@@ -196,19 +207,19 @@ export function Chart(props: ChartProps): ReactNode {
           })}
           <Sailed width={3.2} />
         </svg>
-        <Beacons act={act} k={k} lit={lit} moving={props.moving} />
+        {!relief && <Beacons act={act} k={k} lit={lit} moving={props.moving} />}
         {map.stops.map(s => (
-          <Stop key={s.id} stop={s} map={map} at={spots[s.id]!} words={wordsOf(s, map, road, act)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at}
+          <Stop key={s.id} stop={s} map={map} at={spots[s.id]!} words={wordsOf(s, map, road, act)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} relief={relief}
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onGo={sail} />
         ))}
         <Arrives at={pip} size={150} />
         <div data-sails="pip" aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, pointerEvents: "none" }}>
           <div className="road-bob"><PipMark high={82} top={-10} lit={props.lantern.lit > 0} /></div>
-          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: asText(24), color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
         <header style={{ position: "absolute", left: NAME.left, top: NAME.top, textShadow: shadowText }}>
-          <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
-          <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
+          <h2 className="display" style={{ fontSize: asText(44), lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
+          <p style={{ margin: "8px 0 0", fontSize: asText(18), color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
         </header>
         <Key map={map} />
         <Light road={road} lit={props.lantern.lit} act={props.act} all={road.row >= map.stops.at(-1)!.row - 1} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
@@ -227,23 +238,26 @@ function Course(props: { readonly d: string; readonly path?: string; readonly go
   return <path data-path={props.path} d={props.d} stroke={props.on ? "var(--warm)" : "var(--pale)"} strokeOpacity={props.on ? 1 : props.dim ? 0.2 : 0.62} strokeWidth={props.on ? 3.6 : 2.8} strokeDasharray="1 9" style={{ transition: "stroke-opacity .2s" }} />;
 }
 
-function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readonly at: Point; readonly words: { readonly title: string; readonly lines: readonly string[] }; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly dim: boolean; readonly onGo: (id: string, key: ActionKey, byHand: boolean) => void }) {
+/** How large a stop's mark is. */
+const sizeOf = (s: MapStopView, open: boolean): number => (s.been === "taken" ? 34 : s.kind === "hard" ? 58 : open ? 54 : 46);
+
+function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readonly at: Point; readonly words: { readonly title: string; readonly lines: readonly string[] }; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly relief: boolean; readonly dim: boolean; readonly onGo: (id: string, key: ActionKey, byHand: boolean) => void }) {
   const s = props.stop, open = props.actionKey !== undefined, last = s.kind === LAST_STOP, gone = s.been === "taken";
   const store = useStore();
   const { title, lines } = props.words;
-  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: 15, lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) }, { page: thingPage(title) ?? stopPage(s.kind) });
+  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: asText(15), lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) }, { page: thingPage(title) ?? stopPage(s.kind) });
   const harder = s.kind === "hard" || s.kind === "ambush";
   /** Dark water the lantern has shown. */
   const shown = !props.dim && s.been === undefined && (s.kind === "dark" || s.kind === "ambush");
-  const size = gone ? 34 : s.kind === "hard" ? 58 : open ? 54 : 46;
+  const size = sizeOf(s, open);
   const met = shown && s.kind === "dark" ? s.name : undefined;
   const word = met ?? props.map.kinds[s.kind] ?? s.kind;
-  const look: CSSProperties = { left: props.at.x, top: props.at.y, width: last ? 150 : size + 14, height: last ? 300 : size + 14, ...(last ? { marginTop: -120, marginLeft: 46 } : {}), opacity: gone ? 1 : s.been === "passed" ? 0.16 : props.dim ? 0.3 : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" };
+  const look: CSSProperties = { left: props.at.x, top: props.at.y, width: last ? 150 : size + 14, height: last ? 300 : size + 14, ...(last ? { marginTop: -120, marginLeft: 46 } : {}), opacity: gone ? 1 : s.been === "passed" ? 0.16 : props.dim ? (props.relief ? 0.6 : 0.3) : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" };
   const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" as const } : {}) };
   const body = <>
-    {(gone || shown) && <span className="road-lamp" style={gone ? undefined : { opacity: 0.6 }} />}
-    {open && <span className="road-ring" style={last ? { inset: "240px auto auto -1px", width: 60, height: 60 } : undefined} />}
-    {!last && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} style={{ filter: `drop-shadow(0 0 5px ${night(0.95)})` }} />}
+    {!props.relief && (gone || shown) && <span className="road-lamp" style={gone ? undefined : { opacity: 0.6 }} />}
+    {open && <span className="road-ring" data-relief={props.relief && !last ? "" : undefined} style={last ? { inset: "240px auto auto -1px", width: 60, height: 60 } : undefined} />}
+    {!last && !props.relief && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} style={{ filter: `drop-shadow(0 0 5px ${night(0.95)})` }} />}
     {(open || last || met !== undefined) && <span className="road-word display" style={{ ...(last ? { top: 300, left: 29 } : {}), color: met === undefined ? "var(--pale)" : "var(--warm)" }}>{last ? props.words.title : word}</span>}
   </>;
   return open ? (
@@ -286,8 +300,8 @@ function Names(props: { readonly act: number; readonly k: number }) {
 function Key({ map }: { readonly map: MapView }) {
   const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
   return (
-    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
-      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={26} /><span style={{ color: "var(--pale)" }}>{map.kinds[kind]}</span></span>)}
+    <div data-region="key" style={{ position: "absolute", left: 196, bottom: 40, display: "flex", gap: 24, fontSize: asText(18), color: "var(--paper)", textShadow: shadowText }}>
+      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><StopThing kind={kind} size={36} /><span style={{ color: "var(--paper)" }}>{map.kinds[kind]}</span></span>)}
     </div>
   );
 }

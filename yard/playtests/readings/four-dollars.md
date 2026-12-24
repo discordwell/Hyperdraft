@@ -1,10 +1,10 @@
-# Harrow, 1931: the two reading rooms (live since 10:27, 12ce956b54), read by 10:30 UTC on 24 December 2026
+# Harrow, 1931: nine new cards on Hard (live, fd20a0a0c), read by 19:25 UTC on 24 December 2026
 
-- **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 9 of 20 on the rules of be386efbf. The rooms changed since were played one by one; no whole runs were counted on them.
-- **The deck decides the run.** The same player wins none of 20 with the starting deck alone, 2 with cards taken by chance, and 9 when it chooses.
-- **The Other Mr. Sloane is a boss, and a fair one now.** He plays your cards at you without your Grit, so a turn of his takes 31 health at the most, where one took 46. He can still kill with two such turns one after the other, and he shows both before they come. He stays uneven: some decks pay him nothing.
-- **Every Death in Harrow sorts the decks.** It takes 15 health on average: nothing from four of nine decks, 46 from one, and it beat one that came in with 49. Five Chairs takes 10 and the Croupier 14; neither has a bad turn any more.
-- **The Midnight Reading asks more than it did.** It takes 9 health where it took 4, and ten of twenty meetings cost nothing. It ended no run. That the Lamplighter hits for 33 now changes little for a strong deck, since any lips stop him.
-- **The Reading Room has a first turn that is a choice.** The fire hits you for each card you keep but one, so most hands are played otherwise than before, and more of them fell the Lamplighter at once. It takes 7 health, ends no run and is free in 18 of 28.
-- **What to change first:** nothing in these two rooms. Twenty whole runs on this build are being played now; the next page has them.
-- How: Hard only, by the strongest test player, which sees only what a player sees. Twenty whole runs with each of the three decks on be386efbf; then each changed room from the decks that came to it, 6 to 28 meetings each. The Midnight Reading was met by five decks, four deals each, and the Reading Room by fourteen decks, two deals each. Mr. Sloane as he is now was met nine times, three times each by the three decks he had hurt most. Health is what was lost less what keepsakes gave back.
+- **A strong human should win about half of the runs on Hard.** Our strongest test player won 9 of 20 and the one that chooses as people do 12 of 20. On the build before the new cards the two won 10 and 9 of the same twenty starts.
+- **Act 1 lets everybody through who thinks a turn ahead.** None of these forty runs ended there. A beginner loses 15 of 40 in it, and won one run.
+- **Crack Wise is the new card both players want:** taken 21 of the 24 times it was offered. Every Man Has His Price was in four runs and all four were won. Sleep on It was in three, all won, and is mostly left lying.
+- **Switcheroo is better than our players think.** They took it once in 39 offers. Laid into finished decks it does as well as Clipping, which they do take. The Old One-Two was never taken, and costs a deck a little.
+- **Down Number Nine is the ordinary case of Act 2 to come to in good health.** It takes 12 to 19 health in under three turns, and ended one run of each player.
+- **Most lost runs end in Act 3,** in ordinary cases entered with little health and at the hard ones. The Ashworth House ended two runs of the strongest player.
+- **What to change first:** nothing in what these runs show.
+- How: twenty starts on Hard by each of two players on d7f74b14ec, beside the same starts on 339ec23b7; the live build has the same foes and cards. The first player takes what serves the deck best, the second takes cards and routes as a person does and thinks as hard in a fight. For the two cards two copies of each were laid into the strongest player's decks before 37 hard fights, each dealt twice. The beginner's forty runs are from 8920fcf48. All see only what a player sees.

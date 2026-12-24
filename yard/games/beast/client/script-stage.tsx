@@ -16,7 +16,7 @@ import { CLOSE, CLOSES_ON, NOTHING, TERMINAL, closePart, heldAt, lettersAt, line
 import { AT_LAPTOP, heldNow, scriptNow } from "./script-shots.ts";
 import type { Cut, ScriptNow } from "./script-shots.ts";
 import { foeId } from "../content/act3/index.ts";
-import { UNLOCKED_SAYS } from "../content/act3/script.ts";
+import { FIGHT_TURNS, UNLOCKED_SAYS, terminalLine } from "../content/act3/script.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { SPEAKS, SWINGS } from "./unlocks.ts";
@@ -45,11 +45,49 @@ export function scriptBeats(turn: number, line: number, still = false): readonly
 /** Where the lines stand: his beside his mouth, hers over her, the machine's window over the lid it comes out of; `px`: their letters, and `typed` the machine's. */
 export type ScriptSpots = { readonly him: { readonly x: number; readonly y: number; readonly w: number }; readonly her: { readonly right: number; readonly bottom: number; readonly w: number; readonly tail: number }; readonly machine: Rect; readonly lid: Rect; readonly px: number; readonly typed: number };
 
+/** The longest thing the machine says, under the row of its verb. */
+const LONGEST = Math.max(...FIGHT_TURNS.map((t) => terminalLine(t).length - verbOf({ by: "terminal", text: terminalLine(t) }).length));
+/** How wide a letter of the machine's is at the most, on the average of a line, in em (0.47 as drawn), and what of the window's width and height is not lines (`Window`), in em. */
+const LETTER = 0.5, BESIDE = 1.6, AROUND = 2;
+/** How tall the machine's window is at a width: as its longest lines need it, so that it covers no more than that. */
+const windowTall = (w: number, typed: number): number => Math.round(typed * (AROUND + 1.32 * Math.max(3, 1 + Math.ceil(LONGEST / Math.floor((w - 4 - typed * BESIDE) / (typed * LETTER)))))) + 4;
+
+/** How much of `a` lies under `b`, in square px. */
+const under = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+/** How wide the window is tried, of its whole width; and the places it is tried at along one side, from the far end back to the near one, and where it just clears something that counts. */
+const NARROWS = [1, 0.93, 0.86] as const;
+const places = (from: number, to: number, just: readonly number[]): readonly number[] => [...Array.from({ length: Math.max(0, Math.ceil((from - to) / 12)) }, (_, i) => from - 12 * i), to, ...just.filter((x) => x > to && x < from)];
+
 /**
- * `him`, `her`: where they stand, her with her desk as one figure. `room`: the stage the lines may stand on. `clear`: the
- * things' intents, which the window stays off.
+ * Where the machine's window opens in `room`: over nothing that counts (`clear`), a little narrower where that takes it, as
+ * near over its `lid` as it can, and off the `bodies` where that takes it no further. It stays where it `was` while nothing
+ * that counts has come under it there. On the smallest phone no place is free, and it covers the least it can.
+ * As asked, 2026-12-24: it opened at the picture's top right, under the strip's keys and over his health and the cells' prices.
  */
-export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null; readonly room: Rect; readonly clear: readonly Rect[]; readonly phone: boolean }): ScriptSpots {
+export function windowAt(i: { readonly w: number; readonly typed: number; readonly lid: Rect; readonly room: Rect; readonly off: number; readonly clear: readonly Rect[]; readonly bodies: readonly Rect[]; readonly was: Rect | null }): Rect {
+  const { lid, room } = i;
+  const covers = (r: Rect, xs: readonly Rect[]): number => xs.reduce((a, x) => a + under(r, x), 0);
+  if (i.was !== null && covers(i.was, i.clear) === 0) return i.was;
+  let least: { readonly at: Rect; readonly counts: number; readonly far: number } | null = null;
+  for (const n of NARROWS) {
+    const w = Math.round(i.w * n), h = windowTall(w, i.typed);
+    for (const y of places(Math.min(lid.y - i.off, room.y + room.h) - h, room.y, i.clear.flatMap((c) => [c.y + c.h, c.y - h])))
+      for (const x of places(room.x + room.w - w, room.x, i.clear.flatMap((c) => [c.x + c.w, c.x - w]))) {
+        const at = { x, y, w, h }, counts = covers(at, i.clear);
+        const far = Math.hypot(x + w / 2 - lid.x - lid.w / 2, y + h - lid.y) + covers(at, i.bodies) / h;
+        if (least === null || counts < least.counts || (counts === least.counts && far < least.far)) least = { at, counts, far };
+      }
+    if (least!.counts === 0) break;
+  }
+  return least!.at;
+}
+
+/**
+ * `him`, `her`: where they stand, her with her desk as one figure. `room`: the stage the lines may stand on, under the
+ * strip at the picture's top. `clear`: what the machine's window stays off, everything that counts; `bodies`: the rest of
+ * who is there; `was`: where it stood (`windowAt`).
+ */
+export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null; readonly room: Rect; readonly clear: readonly Rect[]; readonly bodies?: readonly Rect[]; readonly was?: Rect | null; readonly phone: boolean }): ScriptSpots {
   const { him, room, phone } = i;
   const px = phone ? 13 : 22, typed = phone ? 12 : 22;
   const edge = room.x + room.w - (phone ? 8 : 20);
@@ -57,15 +95,12 @@ export function scriptSpots(i: { readonly him: Stand; readonly her: Stand | null
   const h = her.height;
   const lid: Rect = { x: her.feet.x - 0.56 * h, y: her.feet.y - 1.02 * h, w: 0.72 * h, h: 0.48 * h };
   const w = Math.min(phone ? 372 : 600, room.w * 0.46);
-  const tall = Math.round(typed * 7.7);
-  const x = Math.min(edge - w, lid.x + lid.w / 2 - w / 2);
-  const over = i.clear.filter((c) => c.x < x + w && x < c.x + c.w).map((c) => c.y - 6);
-  const y = Math.max(room.y + (phone ? 4 : 14), Math.min(lid.y - (phone ? 6 : 18), ...over) - tall);
+  const left = room.x + (phone ? 8 : 20);
   const mouth = { x: him.feet.x + him.height * 0.3, y: him.feet.y - him.height * 0.94 };
   return {
     him: { x: mouth.x, y: Math.max(room.y + 6, mouth.y), w: phone ? 230 : 420 },
     her: { right: edge, bottom: lid.y - (phone ? 6 : 12), w: phone ? 250 : 420, tail: Math.max(20, edge - (her.feet.x + 0.32 * h)) },
-    machine: { x, y, w, h: tall },
+    machine: windowAt({ w, typed, lid, room: { ...room, x: left, w: edge - left }, off: phone ? 6 : 18, clear: i.clear, bodies: i.bodies ?? [], was: i.was ?? null }),
     lid,
     px,
     typed,
@@ -272,19 +307,30 @@ function Running(props: { readonly lines: readonly Timed[]; readonly spots: Scri
 /** A scene the replay waits on: its lines so far, whole. */
 const heldLines = (turn: number, line: number): readonly Timed[] => timed(sceneAt(turn)).slice(0, line + 1).map((x) => ({ ...x, upto: Infinity }));
 
-/** The last room's lines over a fight's stage, as either form lays it out (`room`: what of it they may stand on); nothing in any other fight. */
-export function ScriptOver(props: { readonly m: Model; readonly cut: Cut | null; readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly phone?: boolean }) {
-  const now = scriptNow(props.m);
-  if (now === null) return null;
+/** What the last room's lines are laid by: the fight as either form lays it out, `room`, what of it they may stand on, and `counts`, where numbers and signs stand on it, but for the loose things' own on a desk. */
+export type ScriptRoom = { readonly l: Pick<FightLayout, "stands" | "things">; readonly things: readonly { readonly uid: unknown; readonly enemy: unknown }[]; readonly room: Rect; readonly counts: readonly Rect[]; readonly phone?: boolean };
+
+/** Where the lines stand in a fight now; `was`: where the window stood on this turn. */
+export function spotsNow(props: ScriptRoom, was: Rect | null): { readonly spots: ScriptSpots; readonly clear: readonly Rect[] } {
   const { stands, things } = props.l;
   const at = props.things.find((t) => t.enemy === AT_LAPTOP);
-  const her = at === undefined ? null : (stands.get(thingFigure(at.uid as number)) ?? null);
+  const her = at === undefined ? null : (stands.get(thingFigure(at.uid as number)) ?? null), him = stands.get(HERO)!;
   const phone = props.phone === true;
-  const clear = things.flatMap((t) => {
-    const s = t.stand === "loose" ? stands.get(t.figure) : undefined;
-    return s === undefined || s === her ? [] : [{ x: s.intent.x - INTENT_REACH / 2, y: s.intent.y - INTENT_ROOM * (phone ? 0.8 : 1), w: INTENT_REACH, h: INTENT_ROOM }];
-  });
-  return <ScriptStage now={now} here={props.m.script ?? null} held={heldNow(props.m)} cut={props.cut} big={phone ? 20 : 38} spots={scriptSpots({ him: stands.get(HERO)!, her, room: props.room, clear, phone })} />;
+  const loose = things.flatMap((t) => (t.stand === "loose" ? (stands.get(t.figure) ?? []) : [])).filter((s) => s !== her);
+  // A phone's stand among its counts, where they are drawn.
+  const signs = phone ? [] : loose.map((s) => ({ x: s.intent.x - INTENT_REACH / 2, y: s.intent.y - INTENT_ROOM, w: INTENT_REACH, h: INTENT_ROOM }));
+  const bodies = [him, ...loose].map((s) => ({ x: s.feet.x - 0.4 * s.height, y: s.feet.y - s.height, w: 0.8 * s.height, h: s.height }));
+  const clear = [...signs, ...props.counts];
+  return { spots: scriptSpots({ him, her, room: props.room, clear, bodies, was, phone }), clear };
+}
+
+/** The last room's lines over a fight's stage; nothing in any other fight. */
+export function ScriptOver(props: ScriptRoom & { readonly m: Model; readonly cut: Cut | null }) {
+  const now = scriptNow(props.m), was = useRef<{ readonly turn: number | null; readonly at: Rect } | null>(null);
+  if (now === null) return null;
+  const { spots } = spotsNow(props, was.current?.turn === now.turn ? was.current.at : null);
+  was.current = { turn: now.turn, at: spots.machine };
+  return <ScriptStage now={now} here={props.m.script ?? null} held={heldNow(props.m)} cut={props.cut} big={props.phone === true ? 20 : 38} spots={spots} />;
 }
 
 /** `here`: the script's turn that came up on this page (shape.tsx `Local.script`). */

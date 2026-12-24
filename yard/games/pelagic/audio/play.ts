@@ -94,7 +94,7 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
     bedHand: (h) => void (music = h),
     touch: hers.touch,
     blow: { sound: "strike.mid" },
-    page: (from, to) => (hers.acted(), turned(from, to)),
+    page: (from, to, _, model) => (hers.acted(), turned(from, to, (model as { readonly shell?: { readonly intro?: boolean } } | null)?.shell?.intro === true)),
     over: overTurned,
     model: (from, to) => {
       const [was, is] = [held(from), held(to)];

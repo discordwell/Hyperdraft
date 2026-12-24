@@ -206,8 +206,14 @@ const PAINTS_MS = 160;
 const over = (left: string): string => `inset(-24px ${left} -24px -14px)`;
 const WRITTEN = `@keyframes h-pen { from { clip-path: ${over("100%")}; } to { clip-path: ${over("-14px")}; } }
 @keyframes h-brush { from { opacity: 0; } }
+@keyframes h-knife { from { clip-path: ${over("-14px")}; } to { clip-path: ${over("100%")}; } }
 [data-zone="hand"] .h-entry { animation: h-pen calc(${INTO_HAND.ms}ms * var(--pace, 1)) cubic-bezier(.4, .1, .6, 1) backwards; }
-[data-zone="hand"] [data-paint="on"] .h-paint { animation: h-brush calc(${INTO_HAND.ms - 70}ms * var(--pace, 1)) calc(70ms * var(--pace, 1)) ease-in backwards; }`;
+[data-zone="hand"] [data-paint="on"] .h-paint { animation: h-brush calc(${INTO_HAND.ms - 70}ms * var(--pace, 1)) calc(70ms * var(--pace, 1)) ease-in backwards; }
+/* The fight is won: what is left of the hand loses its paint, and is scraped off the page from its end, the last card first. */
+[data-region="fight"][data-over] [data-zone="hand"] { pointer-events: none; }
+[data-region="fight"][data-over] [data-zone="hand"] .h-paint { animation: none; opacity: 0; }
+[data-region="fight"][data-over] [data-zone="hand"] .h-entry { animation: h-knife calc(220ms * var(--pace, 1)) cubic-bezier(.5, 0, .7, 1) calc((120ms + 45ms * var(--after, 0)) * var(--pace, 1)) both; }
+${Array.from({ length: 10 }, (_, i) => `[data-region="fight"][data-over] [data-zone="hand"] > [data-hand-card]:nth-last-of-type(${i + 1}) { --after: ${i}; }`).join("\n")}`;
 
 export const HAND_CSS = `
 ${kinds}

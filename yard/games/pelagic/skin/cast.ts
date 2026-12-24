@@ -2,6 +2,8 @@ import * as T from 'three'
 import type { Act } from './palette.ts'
 import { animals, figure, foes } from './figures.ts'
 import type { Motion } from './poses.ts'
+import { outline } from './palette.ts'
+import { reachesOf, reaching } from './reach.ts'
 
 const missing = new Set<string>()
 const aliases: Record<string, string> = {
@@ -78,6 +80,8 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   const middles = new Map<T.Object3D, T.Vector3>()
   return {
     root, animate: model.animate, body: model.body,
+    // What it strikes with, in its own skin and ink; hung on nothing yet (client/board/cast.ts).
+    reaches: () => reachesOf(model.body).map(r => reaching(r, model.material, outline[act])),
     // What is many comes apart: each part of its body, whose middle is at x, y from the body's own, so far from its place in
     // the view, turned on its own middle, with so much of its light. It holds until the next `hold`, which has it whole again.
     parts(of: (i: number, n: number, x: number, y: number) => { x: number, y: number, rot: number, light: number }) {

@@ -9,6 +9,8 @@ export type Hooks = {
   load(spec: unknown, opts?: { save?: boolean }): Promise<void>;
   observation(): Observation;
   setSpeed(s: "normal" | "fast" | "instant"): void;
+  /** How large the words stand (Settings' TEXT). */
+  setText(text: "normal" | "large" | "largest"): void;
   settle(): Promise<void>;
   /** Whether nothing is moving and what stands on the page takes a press. */
   idle(): boolean;
@@ -27,7 +29,7 @@ const SHOTS = new URL("../shots/", import.meta.url).pathname;
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(`console: ${m.text()}`);
+    if (m.type() === "error") errors.push(`console: ${m.text()} ${m.location().url}`);
   });
   page.on("pageerror", (e) => errors.push(`page: ${e.message}`));
   return errors;

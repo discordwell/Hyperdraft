@@ -12,15 +12,12 @@ import type { SkateObs } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import type { HandLies } from "./hand-on.ts";
 import { laidW } from "./hand-row.ts";
+import { HAND_HEAD } from "./table.tsx";
 import type { LineView } from "./shape.tsx";
 import { pageRate } from "./pace.ts";
 
-/** How far a card picked up for its foe stands raised over the hand (packet section 6: "held, stands raised"). */
-export const RAISED = 14;
-/** How large one picked up is beside one only pointed at: a little less, as it stands higher. */
+/** How large one picked up is beside one only pointed at: a little less, as it leans. */
 const HELD_AT = 0.92;
-/** How far under the others' feet one pointed at stands: it is upright, so the hand's foot has the room, and its head stays under the landing signs (land.tsx). */
-const LOWER = 6;
 /** The lean of a card picked up, in degrees, and the most one leans into its speed. */
 const UP = 3;
 const LEAN = 8;
@@ -30,12 +27,15 @@ export const OVER_THE_ROW = 60;
 
 /**
  * Where the hand's `i`th card stands and how large, in the row's own px: in its place, aside for the one looked at, or
- * that one, whole and grown from its foot. `up`: it is picked up. How it gets there is the shell's (ui/hand/moves.ts).
+ * that one, whole and grown, its head right under LAND's foot (`HAND_HEAD`), so that no press on the card ends the turn.
+ * `up`: it is picked up. How it gets there is the shell's (ui/hand/moves.ts).
  */
 export function stands(props: { readonly lies: Pick<HandLies, "row" | "at" | "way">; readonly i: number; readonly h: number; readonly up: boolean; readonly away: boolean }): CSSProperties {
   const { lies: { row, at, way }, i, h, up } = props;
   const p = row.spots[i]!, large = i === at && way !== null, w = large ? laidW(p) : p.w;
-  const move = [up ? `translateY(${-RAISED}px) rotate(${UP}deg)` : large ? `translateY(${LOWER}px)` : "", large ? `scale(${+((way.w / w) * (up ? HELD_AT : 1)).toFixed(4)})` : ""].filter((x) => x !== "").join(" ");
+  // One that leans is as much higher at a corner.
+  const tall = h + (up ? (w / 2) * Math.sin((UP * Math.PI) / 180) : 0), by = large ? (way.w / w) * (up ? HELD_AT : 1) : 1;
+  const move = large || up ? [`translateY(${Math.ceil(HAND_HEAD + tall * by - h)}px)`, up ? `rotate(${UP}deg)` : "", large ? `scale(${by})` : ""].filter((x) => x !== "").join(" ") : "";
   return {
     position: "absolute",
     left: large ? way.x + (way.w - w) / 2 : p.x + (way?.by[i] ?? 0),
@@ -50,12 +50,18 @@ export function stands(props: { readonly lies: Pick<HandLies, "row" | "at" | "wa
   };
 }
 
-/** The hand's card in the air: under the pointer, or on its way home, let go where nothing took it. */
-export function inTheAir(): number | null {
+/** What was taken up from here and is in the air: under the pointer, or on its way home, let go where nothing took it. */
+function airFrom(zone: string): number | null {
   const d = drags.get();
-  if (d !== null) return d.from === ZONE.hand ? d.uid : null;
+  if (d !== null) return d.from === zone ? d.uid : null;
   const back = drags.getBack();
-  return back !== null && back.from === ZONE.hand && back.home !== null ? back.uid : null;
+  return back !== null && back.from === zone && back.home !== null ? back.uid : null;
+}
+/** Her line is. */
+export const lineInTheAir = (): boolean => airFrom(ZONE.line) !== null;
+/** The hand's card that is. */
+export function inTheAir(): number | null {
+  return airFrom(ZONE.hand);
 }
 
 /** A card as it is carried (ui/DragLayer.tsx `draw`): drawn as it stands in the hand and scaled, and leaning into its speed, upright soon after it stops. */
@@ -94,10 +100,10 @@ const LEANS = 7;
 const SETTLES_MS = 40;
 const LAYER_TILT = 3;
 
-/** Her own light, a third stronger while a card is held that is for nobody of theirs: it is she who takes it. */
+/** Her own light, a third stronger while a card is held that is for nobody of theirs: it is she who takes it. It is there in the frame the card is lifted in, and gone in the one it is let go in (takes.tsx). */
 export function HerLight(props: { readonly on: boolean; readonly hero: { readonly feet: Point; readonly height: number } }) {
   const { feet, height: h } = props.hero;
-  return <div aria-hidden="true" data-her-light={props.on} style={{ position: "absolute", left: feet.x - h * 0.8, top: feet.y - h * 1.2, width: h * 1.6, height: h * 1.5, borderRadius: "50%", background: "radial-gradient(closest-side, rgb(190 235 255 / .34), rgb(150 215 255 / .16) 55%, transparent)", mixBlendMode: "screen", opacity: props.on ? 1 : 0, transition: "opacity var(--short) ease-out", pointerEvents: "none" }} />;
+  return <div aria-hidden="true" data-her-light={props.on} style={{ position: "absolute", left: feet.x - h * 0.8, top: feet.y - h * 1.2, width: h * 1.6, height: h * 1.5, borderRadius: "50%", background: "radial-gradient(closest-side, rgb(190 235 255 / .34), rgb(150 215 255 / .16) 55%, transparent)", mixBlendMode: "screen", opacity: props.on ? 1 : 0, pointerEvents: "none" }} />;
 }
 
 /** Whether her cards still say how one is played: in a run's first fight, till she has played one. */

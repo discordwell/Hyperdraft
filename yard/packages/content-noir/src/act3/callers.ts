@@ -17,7 +17,7 @@ const ENERGY = 2;
 const DRUNK = 2;
 const DOTS = 5;
 
-const blackCloth = given("black_cloth", "Black Cloth", "In every case, the first to come in come a turn later.", { statics: [{ mod: "arrivals", first: { later: 1 } }] });
+const blackCloth = given("black_cloth", "Black Cloth", "In every case, the first to come in come a turn later, but not if somebody calls them.", { statics: [{ mod: "arrivals", first: { later: 1 } }] });
 const hardMan = given("a_hard_man", "A Hard Man", `You start every case with ${GRIT} Grit. On turn 1 you spend 1 card fewer.`, { triggers: [starts([{ op: "gainGrit", n: GRIT }])], statics: [{ mod: "spendLimitAlways", delta: -1, when: FIRST_TURN }] });
 const carefulMan = given("a_careful_man", "A Careful Man", `You start every case with ${FULL} symbols filled. On turn 1 you draw 1 card fewer.`, { triggers: [starts([fill(FULL)])], statics: [{ mod: "drawPerTurn", delta: -1, when: FIRST_TURN }] });
 const drinkingMan = given("a_drinking_man", "A Drinking Man", `You start every case with ${ENERGY} more energy, and ${DRUNK} Drunk.`, { triggers: [{ on: "turnStart", when: FIRST_TURN, effect: [gainEnergy(ENERGY)] }, starts([{ op: "setDrunk", n: DRUNK }])] });

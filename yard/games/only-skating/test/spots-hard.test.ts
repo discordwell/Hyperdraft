@@ -181,9 +181,32 @@ describe("Private View: what clearing a room costs", () => {
     expect([small.sign.bad, small.things["cloth"]]).toEqual([false, 0]);
   });
 
-  it("takes no more coin than there is, and nothing for the landing that wins or for a ride", () => {
-    const poor = edit(game, mostly(S, "hands"), (es) => void (es.run.gold = 7));
-    expect(paid(poor, lands(poor, mummer)).slice(0, 2)).toEqual([0, 7]);
+  // Regression (2026-12-24, somebody new, with no coin at all): the sign, LAND, who is next in and the words all said 50 coin,
+  // and nothing was taken; with 30 they said 50 and took 30.
+  it.each([
+    [0, 1, 8, 0], [24, 1, 8, 0], [25, 1, 0, 25], [30, 1, 0, 25], [60, 1, 0, 25],
+    [0, 2, 16, 0], [24, 2, 16, 0], [25, 2, 8, 25], [30, 2, 8, 25], [60, 2, 0, 50],
+  ])("with %i coin and %i who fall takes %i health and %i coin, and says just that before", (purse, fall, health, coin) => {
+    const s = edit(game, mostly(fall === 1 ? calm(one) : S, "hands"), (es) => void (es.run.gold = purse)), on = fall === 1 ? framer : mummer;
+    expect(paid(s, lands(s, on)).slice(0, 2)).toEqual([health, coin]);
+    const v = viewOf(s), { sign, says } = v.spot.trick!, { words, lets } = v.lands.find((l) => l.foe === on)!;
+    expect(sign.marks).toEqual([...(coin > 0 ? [{ does: "coin", n: `${coin}` }] : []), ...(health > 0 ? [{ does: "costs", n: `\u2212${health}` }] : [])]);
+    expect(v.nextDoes?.mark).toEqual(coin > 0 ? { does: "coin", n: `${coin}` } : undefined);
+    expect(lets?.mark).toEqual(coin > 0 ? { does: "coin", n: `${coin}` } : undefined);
+    const said = (text: string): readonly number[] => [Number(/(\d+) health/.exec(text)?.[1] ?? 0), Number(/(\d+) coin/.exec(text)?.[1] ?? 0)];
+    expect(said(words.slice(words.indexOf("It clears")))).toEqual([health, coin]);
+    expect(said(says)).toEqual(coin === 0 ? [8, 0] : health === 0 ? [0, 25] : [health, coin]);
+    if (coin > 0) expect(said(v.nextDoes!.asks)).toEqual([health, 25]);
+  });
+
+  it("says on its sentence what her bar and her purse make of it", () => {
+    const says = (s: GameState): string => viewOf(s).spot.trick!.says;
+    expect([says(S), says(mostly(S, "grind"))].every((x) => x.includes("8 health for each"))).toBe(true);
+    expect(says(mostly(S, "hands"))).toContain("25 coin for each");
+    expect(says(mostly(S, "flip"))).toContain("a card off your next hand for each");
+  });
+
+  it("takes nothing for the landing that wins or for a ride", () => {
     const last = edit(game, mostly(S, "spin"), (es) => void es.enc.waves.splice(0));
     expect(viewOf(last).spot.trick!.sign.rests).toBe(true);
     const won = lands(last, mummer);

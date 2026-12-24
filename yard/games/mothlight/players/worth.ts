@@ -29,12 +29,12 @@ const TIERS = ["normal", "elite", "boss"] as const;
 const MET = { normal: 5, elite: 2, boss: 1 } as const;
 /** What each deck adds to the starting one: cards, a starting card upgraded (^), a lantern (@). */
 const DECKS: Readonly<Record<string, string>> = {
-  none: "^beam trim boat salt flare diver @kite",
+  none: "^beam trim boat salt bow diver @kite",
   wick: "^beam pilot trim pilotlight stump @flint",
   wall: "^fold shellback raft jetty wave @storm",
   ash: "^wake ember driftwood sootfall kindling @coal",
   brine: "^beam salt rust barb buoy @storm",
-  tide: "^wake ripples flare dusk under @jar",
+  tide: "^wake ripples mooring dusk under @jar",
   wings: "^wake openjar swoop launch foam @paper",
 };
 type Deck = { readonly name: string; readonly words: string };

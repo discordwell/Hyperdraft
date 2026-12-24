@@ -1,12 +1,13 @@
 // What lies on the grip beside her hand (docs/yard/only-skating/frame.md; the owner's sheet, 2026-12-24): her energy as a
 // wheel, with the coin a card's cost is written on for its hub and a piece of tyre for each energy of the turn; the cards
 // still to draw on their faces, and those she has played, the last one picture up; and UNDO, a strip of paper under the
-// first of them, only while there is something to take back.
+// first of them.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { UndoPaper, WOULD_LINE } from "./cost.tsx";
@@ -88,21 +89,21 @@ const STRIP = `linear-gradient(transparent 61%, ${COSTS.ink} 61% 93%, ${COSTS.sh
 const BACK = `${STRIP}, repeating-linear-gradient(135deg, #3a4757 0 7px, #2a3440 7px 14px)`;
 
 /** A pile of her cards about `x`, in the drawn page's px. `top`: the picture of the one on top, null where they lie on their faces. Pressed it shows its own cards; an empty one is a dent in the grip. */
-export function Pile(props: { readonly form: Form; readonly x: number; readonly of: "draw" | "discard"; readonly top?: SmallCard | null; readonly n: number | null; readonly then?: N | undefined; readonly onOpen: (drawer: string) => void }) {
+export function Pile(props: { readonly form: Form; readonly x: number; readonly of: "draw" | "discard"; readonly top?: SmallCard | null; readonly n: number | null; readonly then?: N | undefined; /** What she looks at puts something on top of it. */ readonly lit?: boolean; readonly onOpen: (drawer: string) => void }) {
   const { n, x } = props, z = AT[props.form].pile, top = props.top ?? null, some = (n ?? 0) > 0, lies = some ? Math.min(3, 1 + Math.floor(n! / 3)) : 0;
   const card: CSSProperties = { position: "absolute", left: u(z.x0), top: u(z.y0), width: u(z.card), height: u(z.high), boxSizing: "border-box", border: `${u(z.edge)} solid ${COSTS.sheet}`, borderRadius: u(z.round), background: COSTS.ink, boxShadow: `0 ${u(2)} ${u(3)} #000`, overflow: "hidden" };
   return (
     <span data-goes="" style={{ position: "absolute", left: u(x - z.w / 2), top: u(z.y), width: u(z.w), height: u(z.h) }}>
       <PileDoor of={props.of} n={n} phone={props.form === "phone"} onOpen={props.onOpen} style={{ position: "relative", display: "block", width: u(z.w), height: u(z.h) }}>
-        <span data-pile-thick={lies} style={{ position: "absolute", inset: 0 }}>
+        <span data-pile-thick={lies} {...(props.lit === true ? { "data-pile-lit": "" } : {})} style={{ position: "absolute", inset: 0 }}>
           {!some && <span aria-hidden="true" style={{ ...card, borderColor: "transparent", background: "rgba(4,6,9,.42)", backgroundClip: "padding-box", boxShadow: "none" }} />}
           {Array.from({ length: lies }, (_, i) => {
             const under = lies - 1 - i, up = under === 0;
             return (
-              <span key={i} aria-hidden="true" style={{ ...card, ...(top === null ? { translate: `${u(-2.5 * under)} ${u(3 * under)}` } : { rotate: `${[-6, 4, -1][i + 3 - lies]}deg` }), ...(up && top === null ? { background: BACK } : {}) }}>
+              <span key={i} aria-hidden="true" style={{ ...card, ...(top === null ? { translate: `${u(-2.5 * under)} ${u(3 * under)}` } : { rotate: `${[-6, 4, -1][i + 3 - lies]}deg` }), ...(up && top === null ? { background: BACK } : {}), ...(up && props.lit === true ? { outline: `${u(3)} solid var(--game-spin)` } : {}) }}>
                 {up && top !== null && <CardPicture of={top} w={z.card} h={Math.round(z.high * 0.61)} />}
                 {up && top !== null && <span style={{ position: "absolute", inset: 0, background: STRIP }} />}
-                {up && top === null && <Glyph name="skate" style={{ position: "absolute", left: "50%", top: u(z.sign * 0.16), width: u(z.sign), height: u(z.sign), marginLeft: u(-z.sign / 2), color: "#a9b8c8" }} />}
+                {up && top === null && <Glyph name="trick" style={{ position: "absolute", left: "50%", top: u(z.sign * 0.16), width: u(z.sign), height: u(z.sign), marginLeft: u(-z.sign / 2), color: "#a9b8c8" }} />}
               </span>
             );
           })}
@@ -117,11 +118,13 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
 
 // ---- taking back ------------------------------------------------------------------------------------------------------------
 
-/** UNDO, its right edge at `right` on the drawn page. It is gone while there is nothing to take back (sheet.ts). */
+/** UNDO, its right edge at `right` on the drawn page. On Regular it stands all through, on Hard and in the tutorial while there is something to take back. */
 export function Undo(props: { readonly form: Form; readonly right: number }) {
   const z = AT[props.form].undo;
+  const store = useStore(), snap = useSnap();
+  if (!undoStands(snap) || (snap.shell.undoDepth === 0 && store.inTutorial() !== null)) return null;
   return (
-    <UndoPaper sign={z.sign} attrs={{ "data-goes": "" }} style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
+    <UndoPaper sign={z.sign} lies={props.form === "phone" ? "over" : "row"} attrs={{ "data-goes": "" }} style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
       <UndoButton style={{ pointerEvents: "auto", flexDirection: props.form === "phone" ? "column" : "row", gap: u(props.form === "phone" ? 0 : 6), minWidth: 0, minHeight: 0, height: u(z.h), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), border: "none", borderRadius: 0, fontSize: u(z.f), letterSpacing: "0.02em" }} />
     </UndoPaper>
   );

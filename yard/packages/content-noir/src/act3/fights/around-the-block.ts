@@ -31,9 +31,9 @@ export const aroundTheBlock: Fight = {
     scene: { name: "Cable Street, Ten Past Three", pattern: null },
     beats: [
       together(
-        step("which_window", "Which window", [symbols(5, "lens", "lips")], { at: 0.1, pose: "lens" }),
+        step("which_window", "Which window", [symbols(5, "lens", "lips")], { at: 0.1, pose: "lens", subject: { thing: "the window over him", at: { x: 0.135, lift: 0.48 } } }),
         step("which_door", "Which door", [symbols(5, "boot", "key")], { at: 0.26, pose: "key", subject: { thing: "the second door", at: 0.35 } }),
-        step("whats_the_number", "What's the number", [symbols(5, "book", "lens")], { at: 0.3, pose: "book" }),
+        step("whats_the_number", "What's the number", [symbols(5, "book", "lens")], { at: 0.3, pose: "book", subject: { thing: "the door he stands by", at: 0.36 } }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [], goldTimes: 2,

@@ -18,6 +18,7 @@
 .tb.wins .tb-first{display:none}
 
 .tag.chip.laid{translate:0 24px}.phone .tag.chip.laid{translate:0 15px}
+.tag:is(.overboard,.seam){padding:3px 8px;border-radius:5px;background:#0b1424d9;font-size:24px}.tag.seam.next{outline:2px dashed #8b98ad;outline-offset:-2px}.phone .tag:is(.overboard,.seam){padding:1px 5px;font-size:16px}
 .tag.cominto{font-size:34px;line-height:0}.phone .tag.cominto{font-size:17px}.tag.cominto.spent{opacity:.45}
 /* The ice slides under the districts and the turn (a fresh player, 2026-12-23): a dark edge under them, so that they can be read over a ridge. */
 .tb-top::before{content:'';position:absolute;inset:0 -20px -16px;z-index:-1;background:linear-gradient(#060b16d9 45%,#060b1600)}
@@ -46,7 +47,8 @@
 .card .all{display:none}
 .tag.armor em.plate{display:flex;align-items:baseline;gap:5px;margin-left:5px}.tag.armor em.plate small{font:600 max(14px,var(--least))/1 Barlow}.tag.armor u.none{color:#cfe0ff;font:600 max(15px,var(--least))/1 Barlow}.tag.armor.hers u.none{color:#cfe0ff}.phone .tag.armor em.plate small,.phone .tag.armor u.none{font-size:12px}
 .tag.fly.shed{margin-top:0}.tag.fly.shed i{font:600 20px/1 Barlow}.phone .tag.fly.shed i{font-size:14px}
-.tag.work.none{background:#33435f;color:#fff}
+.tag.called{padding:4px 5px;border:2px solid #8ff0c8;border-radius:6px;background:#0b1424;line-height:0}.tag.called .his{fill:#c6adbb}.tag.called .hers{fill:#fff8ea}.tag.called .gone .his{fill:none;stroke:#c6adbb;stroke-width:2}.tag.called .gone path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}.tag.called.wrong{border-color:#66708a}.phone .tag.called{padding:2px 3px}.phone .tag.called svg{zoom:.7}
+.tag.work.none{background:#33435f;color:#fff}.tag:is(.work,.able):has(.loot){height:auto;padding:0;border:2px solid #8ff0c8;border-radius:6px;background:#0b1424;overflow:hidden}.tag .loot .ic-small{display:block;width:58px;height:36px;background-size:cover}.phone .tag .loot .ic-small{width:42px;height:26px}.tag.work.theirs:has(.loot){border-color:var(--harm)}.tag.able .ic.harm{--a:#a30d22;--b:#d8485a}
 /* what is told of a foe only where one points at it; whoever lies outside the picture keeps the arrow to where it is */
 .tag.needs.quiet:not([data-rim]),.tag.needs.quiet[data-rim]>:is(b,span){display:none}
 .tag.ram{padding:4px 10px;border-radius:5px;font:700 22px/1.05 "Barlow Condensed";white-space:nowrap;z-index:3;background:#fff;color:#14203a}.phone .tag.ram{font-size:15px;padding:2px 6px}

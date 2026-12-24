@@ -45,7 +45,7 @@ export type CardFace = {
    * pitched. An empty one is a card that will not keep. Absent: it is discarded with the rest of the hand.
    */
   readonly held?: Effect;
-  /** Whenever a step of the case fills, it comes back to your hand from your discard pile, and costs nothing (HandCard.free). */
+  /** Whenever a step of the case fills, the optional one too, it comes back to your hand, from your discard pile or as it is played, and costs nothing (HandCard.free). */
   readonly returns?: "stepFilled";
   /** Pitched, it is used up as it is when played, so it never comes round again: something handed over, or thrown. */
   readonly once?: true;
@@ -244,8 +244,8 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  */
 export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
 
-/** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. */
-export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true };
+/** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. `acts`: he makes his move all the same, so nothing may say that it stops him. */
+export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true; readonly acts?: true };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -325,8 +325,12 @@ export type EnemyDef = {
    * on; with `beside`, only on the turns he shows one of those moves (engine/deals.ts). A trait of his says so.
    */
   readonly deals?: { readonly card: CardId; readonly more?: { readonly from: number; readonly n: number }; readonly beside?: readonly ActionId[] };
-  /** He keeps `enemy` in front of him: your hits on him land on that one, while he has no `unless` on him (a trait says so). */
-  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId };
+  /**
+   * He keeps `enemy` in front of him: a hit of yours on him lands on that one, while he has no `unless` on him (a trait
+   * says so). With `flinch`, each hit that lands there puts so many `unless` on him, so the next one is his. What a habit
+   * or a relic does of its own accord nobody can hide from: it lands on him, and he does not flinch at it.
+   */
+  readonly behind?: { readonly enemy: EnemyId; readonly unless: StatusId; readonly flinch?: number };
 };
 
 /** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
@@ -345,14 +349,19 @@ export type SceneDef = {
 // Cases (rules 30-45, 60-62, 138-142, 183)
 
 /** `hardCount`: what it asks on Hard, where that is another number; a step in play holds the one that counts, as `count` (run/difficulty.ts asked). */
-export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number; readonly hardCount?: number };
+/**
+ * `worth`: symbols on a man himself, each worth so much of his health (`DefeatGoal.symbolWorth`). Never written in content: the
+ * case track puts this way beside his fall while his step takes them, and its `count` is how many symbols his health is.
+ */
+export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number; readonly hardCount?: number; readonly worth?: number };
 /**
  * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
  * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
  * Bull of two.
  */
 export type DefeatTarget = EnemyId | { readonly cast: string };
-export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
+/** `symbolWorth`: once every other step of the case is full, any symbol goes on this one too, each worth so much of his health (mechanics case/lays.ts). */
+export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget; readonly symbolWorth?: number };
 /**
  * Something done, and no symbol pitched (docs/yard/four-dollars/fights.md, part 5): one hit of so much on him, him left
  * standing with so little health as your turn ends, him down in that turn and no other, so many cards played in a turn,
@@ -458,7 +467,14 @@ export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | nul
  * 0.17 before staging); `lift` raises it, as a share of the plate's height,
  * for stairs and sills.
  */
-export type Mark = number | { readonly x: number; readonly lift: number };
+export type Mark = number | { readonly x: number; readonly lift: number; /** Of a way into the picture. */ readonly comes?: Comes };
+
+/**
+ * How one comes in by a way that lies above the floor of the picture: he `jumps` down from a sill, a rail or a rung, he
+ * `walks` forward from far back in it, or he steps out of a `door`. `by`: the sill, a spot he walks over, or the door, where
+ * that is not where his wave's tell stands.
+ */
+export type Comes = { readonly how: "jumps" | "walks"; readonly by?: { readonly x: number; readonly lift: number } } | { readonly how: "door"; readonly by: { readonly x: number; readonly lift: number } };
 
 /** A plate in the art catalog: a case's own background, a district's, or an act's. */
 export type PlateKey = `bg/case/${string}` | `bg/district/${string}` | `bg/act/${ActNo}`;
@@ -633,6 +649,9 @@ export type CastRef =
   | { readonly cast: "fixed"; readonly name: string }
   | { readonly cast: "fromClosed"; readonly choices: readonly { readonly case: CaseId; readonly name: string }[]; readonly fallback: string };
 
+/** The name content gives him, where no roll decides it. */
+export const fixedCast = (cast: CastRef | null | undefined): string | null => (cast?.cast === "fixed" ? cast.name : null);
+
 export type EnemySlot = {
   readonly enemy: EnemyId;
   readonly cast: CastRef | null;
@@ -709,6 +728,8 @@ export type WaveDef = {
   readonly ifQuiet?: true;
   /** On Hard there is no such wave: they stand in the room as you walk in, after the case's own (run/difficulty.ts `onDifficulty`). */
   readonly hardFromTheStart?: true;
+  /** On Hard it has this turn in place of `turn`; like any wave's there it is then a turn earlier (run/difficulty.ts `onDifficulty`). */
+  readonly hardTurn?: number;
 };
 
 /**
@@ -1046,6 +1067,12 @@ export type FenceDef = {
   readonly relics: number;
   /** How many of them are always relics only the shop sells (rarity `fence`), while any is left to sell; the others are then never one. Absent: any relic may be any. */
   readonly ownRelics?: number;
+  /**
+   * What one of its relics costs, always a common one, the first after those only the shop sells; the others are any, at
+   * their rarity's price (Last Train, its test players, 2026-12-24: most shops of its first act sold no fitting the purse
+   * could pay). It stands on the shelf as they do. Absent: every relic costs its rarity's price.
+   */
+  readonly cheapRelic?: number;
   readonly halfPrice: number;
   readonly secondShelf?: SecondShelf;
   /**
@@ -1869,7 +1896,10 @@ export type Content = {
   readonly deal?: string;
   /** What the run's deal changes that no number of the pack holds (deals.ts `DealFile.rules`); set as `deal` is, and never by a pack. */
   readonly dealRules?: DealRules;
-  /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
+  /**
+   * The cards and relics a run is never offered: no reward, shop shelf, first choice or prize shows them. A pack's own are
+   * kept for the runs saved with one of them; a deal adds what it leaves out (deals.ts `DealFile.leaves`).
+   */
   readonly notOffered?: readonly string[];
   /**
    * A run under this deal is carved, not built (deals.ts `DealFile.carves`): it starts with `starts` different cards of the

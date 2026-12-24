@@ -130,6 +130,7 @@ export const facts: FactsTable<Shape> = {
       for (const c of COLOURS) Object.assign(t, { [VALUE.mana(c)]: f.mana[c], [VALUE.sources(c)]: f.sources.filter((s) => s.colours.includes(c)).length });
       for (const x of f.followers) Object.assign(t, { [VALUE.power(x.id)]: x.plate.power, [VALUE.toughness(x.id)]: x.plate.toughness });
       for (const x of f.kin) t[VALUE.kinPower(x.uid)] = x.plate.power;
+      if (f.hunter?.body != null) Object.assign(t, { [VALUE.ownPower]: f.hunter.body.power, [VALUE.ownHealth]: f.hunter.body.left });
       for (const [uid, n] of Object.entries(f.grown)) t[VALUE.grown(Number(uid))] = n;
     }
     return t;

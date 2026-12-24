@@ -44,7 +44,7 @@ export const shellGame3: CaseDef = {
   waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
   scene: { name: "Crown Hill Steps", pattern: null },
   beats: inOrder(
-    step("watch_the_shells", "Watch the shells", [symbols(5, "lens", "key")], { at: 0.34, pose: "look", onFill: [fleeCast(MASKED_GUEST, SHELL_MAN)] }),
+    step("watch_the_shells", "Watch the shells", [symbols(5, "lens", "key")], { at: 0.34, pose: "look", subject: { thing: "the crate they play on", at: 0.56 }, onFill: [fleeCast(MASKED_GUEST, SHELL_MAN)] }),
     step("the_chalked_hands", "Stop the game", [symbols(5, "lips", "key")], { at: 0.3, pose: "lips" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
@@ -163,7 +163,7 @@ export const deadCart: CaseDef = {
   waves: [tenantOut, wave([cast(USHER, "the undertaker"), leagueFirst], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
   scene: { name: "Pier Nine", pattern: null },
   beats: inOrder(
-    step("which_body", "Find her husband", [symbols(5, "lens", "book")], { at: 0.28, pose: "look" }),
+    step("which_body", "Find her husband", [symbols(5, "lens", "book")], { at: 0.28, pose: "look", subject: { thing: "the tags on the sacks", at: { x: 0.39, lift: 0.14 } } }),
     step("the_widows_man", "Get her husband back", [defeat({ cast: CARTER }), symbols(4, "lips", "book")], { at: 0.34, pose: "lips", names: { cast: CARTER } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
@@ -182,7 +182,7 @@ export const jungleCoffee3: CaseDef = {
   scene: { name: "The Jungle", pattern: null },
   beats: [
     together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
-    { steps: [step("off_his_bindle", "Off his bindle", [symbols(4, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
+    { steps: [step("off_his_bindle", "Off his bindle", [symbols(4, "boot", "lens")], { at: 0.24, pose: "lens", subject: { thing: "the bundle on the post", at: { x: 0.255, lift: 0.1 } } })], place: { ...morningJungle, mirror: true }, people: [] },
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 6 }] },
   rival: null, onClose: [], followUps: [],
@@ -203,7 +203,7 @@ export const act3StreetCards: readonly CardDef[] = [
  */
 export const lastCar: CaseDef = {
   id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: false,
-  mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at the hat", { pic: "wont_go_first" }, { rule: { id: "hat", hat: CHALKED_HAT } }),
+  mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at the hat", { pic: "marked_hat" }, { rule: { id: "hat", hat: CHALKED_HAT } }),
   place: { plate: "bg/case/the_last_car_up_the_hill_act3", mirror: false, ways: [] },
   opening: null,
   people: [{ who: MARKED_MAN, at: 0.08 }],
@@ -212,7 +212,7 @@ export const lastCar: CaseDef = {
   scene: { name: "The Last Car", pattern: null },
   beats: inOrder(
     step("spot_the_marked_man", "Spot the marked man", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look", faces: "left", subject: { person: MARKED_MAN } }),
-    step("before_the_hill_stop", "Keep him on the car", [symbols(5, "key", "book")], { at: 0.3, pose: "key" }),
+    step("before_the_hill_stop", "Keep him on the car", [symbols(5, "key", "book")], { at: 0.42, pose: "key", subject: { thing: "the grab bar", at: 0.49 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
   find: { kind: "bell", name: "A trolley bell", picture: "piece/trolley_bell" },

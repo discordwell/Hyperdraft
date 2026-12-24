@@ -2,8 +2,8 @@ import { C, type Kit, type PartShot } from './partkit.ts';
 
 /**
  * What the frame round the game is made of (docs/yard/only-skating/frame.md), each cut out and laid under live words and
- * cards: her board turned over, on the reward's wall and in his glass; the wall, and the bolt a part hangs from on it; his
- * plinth of dark stone; his brass plate. Drawn by `render/parts.ts`, as wide as the owner's page has them.
+ * cards: her board turned over, on the reward's wall and on a run's last page; the wall, and the bolt a part hangs from on
+ * it. Drawn by `render/parts.ts`, as wide as the owner's page has them.
  */
 
 type XY = readonly [number, number];
@@ -67,58 +67,6 @@ const BOARD: PartShot = {
   },
 };
 
-const PLINTH_FACE_W = 2.8;
-const PLINTH_FACE_H = PLINTH_FACE_W * 316 / 1300;
-const PLINTH_CORNICE_W = PLINTH_FACE_W * 1348 / 1300;
-const PLINTH_CORNICE_H = PLINTH_FACE_W * 28 / 1300;
-
-const PLINTH: PartShot = {
-  from: [0, 0],
-  build(k) {
-    const faceY = -PLINTH_FACE_H / 2;
-    const corniceY = PLINTH_CORNICE_H / 2;
-    k.box(C.slate, PLINTH_FACE_W, PLINTH_FACE_H, .18, { at: [0, faceY, 0] });
-    k.box(C.dark, PLINTH_CORNICE_W, PLINTH_CORNICE_H, .22, { at: [0, corniceY, .015] });
-    // A worn upper edge and a few chips at the outer ends keep the stone from looking new.
-    k.box(C.stone, PLINTH_FACE_W * .97, .012, .025, { at: [0, -.012, .105] });
-    for (const [x, y, w] of [
-      [-PLINTH_CORNICE_W / 2 + .08, .026, .09],
-      [PLINTH_CORNICE_W / 2 - .12, .018, .07],
-      [-PLINTH_FACE_W / 2 + .06, -.48, .06],
-      [PLINTH_FACE_W / 2 - .05, -.60, .05],
-    ] as const) k.box(C.stone, w, .018, .035, { at: [x, y, .11] });
-  },
-};
-
-function plateOutline(w: number, h: number, r: number): XY[] {
-  const pts: XY[] = [];
-  for (const [cx, cy, start] of [
-    [w / 2 - r, h / 2 - r, 0], [-w / 2 + r, h / 2 - r, 90],
-    [-w / 2 + r, -h / 2 + r, 180], [w / 2 - r, -h / 2 + r, 270],
-  ] as const) for (let i = 0; i <= 6; i++) {
-    const a = (start + i * 90 / 6) * Math.PI / 180;
-    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-  }
-  return pts;
-}
-
-const PLATE_W = 2.8;
-const PLATE_H = PLATE_W * 206 / 700;
-
-const PLATE: PartShot = {
-  from: [0, 0],
-  build(k) {
-    k.cut(C.brass, plateOutline(PLATE_W, PLATE_H, .07), .06, { at: [0, 0, .01] }, [], .012);
-    k.cut(C.gold, plateOutline(PLATE_W, PLATE_H, .07), .022, { at: [0, 0, .065] }, [reverse(plateOutline(PLATE_W - .16, PLATE_H - .16, .055))], .006);
-    // A level inner field leaves room for live type to be laid over it.
-    k.box(C.brass, PLATE_W - .19, PLATE_H - .19, .018, { at: [0, 0, .055] });
-    for (const x of [-PLATE_W / 2 + .16, PLATE_W / 2 - .16]) for (const y of [-PLATE_H / 2 + .14, PLATE_H / 2 - .14]) {
-      k.rod(C.steel, [x, y, .085], [x, y, .135], .052, .052, 16);
-      k.ring(C.dark, .056, .009, { at: [x, y, .138] });
-    }
-  },
-};
-
 const WALL_W = 2.8;
 /** The courses of the wall, from the top: how tall each is, in shares of its width, and where its stones meet. */
 const COURSES: readonly (readonly [tall: number, joints: readonly number[]])[] = [[.168, [.34, .79]], [.175, [.14, .6]], [.22, [.42, .88]]];
@@ -150,4 +98,4 @@ const BOLT: PartShot = {
   },
 };
 
-export const FRAME_SHOTS: Readonly<Record<string, PartShot>> = { 'thing.her_board': BOARD, 'thing.wall': WALL, 'thing.bolt': BOLT, 'thing.plinth': PLINTH, 'thing.brass_plate': PLATE };
+export const FRAME_SHOTS: Readonly<Record<string, PartShot>> = { 'thing.her_board': BOARD, 'thing.wall': WALL, 'thing.bolt': BOLT };

@@ -15,6 +15,12 @@ export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 
 /** The scene's words for whom the next stops hold, whose bodies are to be ready, and for the places of its own a page to come has (ahead.ts). */
 export const AHEAD = "ahead", PLACES = "places";
+/** The lanterns offered to a new run, by name, for a body of each to be there as they are. */
+export const WARES = "wares";
+/** The lantern the run began with, by name: it is in Pip's hand for the whole of it. */
+export const HOLDS = "holds";
+/** What the fight that is ending pays, "gold health": it comes up where its last foe goes down (spoils.ts). */
+export const PAID = "paid";
 /** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
 export const AT = "at", DOES = "does", WARMED = "warmed", PACE = "pace";
 /** In a cove he sits, sleeps or works; before what is in the dark water he stands. */
@@ -152,6 +158,10 @@ export const say = {
   struck: (through: number, held: number, share: number, heft: number) => `struck:${through}:${held}:${share.toFixed(3)}:${heft.toFixed(2)}`,
   /** A blow is drawn back for: how heavy the heaviest of it is, whether the one who strikes goes there for it, and for how long what it sends is on its way. */
   aims: (heft: number, goes: boolean, flies = 0) => `aims:${heft.toFixed(2)}:${goes ? "goes" : "stays"}:${Math.round(flies)}`,
+  /** A blow goes past Pip, who stands in the dark (Blow Out the Lamp). */
+  misses: "misses",
+  /** The lantern's light goes over every foe with the card just played (Round She Goes). */
+  sweeps: "sweeps",
   /** What a blow brings with it is seen with it. */
   withBlow: "with-blow",
   /** A mark is on its way: its sign lands on the plate `lands` ms from here, `late` others on the same one before it. */

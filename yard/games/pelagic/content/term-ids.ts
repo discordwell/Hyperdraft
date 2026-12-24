@@ -1,6 +1,7 @@
 // The ids of the game's terms (content/terms.ts), in a file of their own: a page that only points at a term takes these and
 // not the wiki's sentences, which come behind the title (2026-12-22, the owner's line brings 60 to 90 KB a second).
 
+import type { STOP } from "./keys.ts";
 import { STATUS } from "./keys.ts";
 
 /** Every term's id: its page's address. A mark's is its status's. */
@@ -92,3 +93,6 @@ export const TERM = {
   unknown: "unknown",
   kit: "kit",
 } as const;
+
+/** The word of each kind of stop on the map. */
+export const STOP_TERM = { fight: TERM.fight, hard: TERM.hard, unknown: TERM.unknown, treasure: TERM.treasure, shop: TERM.cleaners, rest: TERM.rest } as const satisfies Readonly<Record<keyof typeof STOP, string>>;

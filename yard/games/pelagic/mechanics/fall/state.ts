@@ -21,8 +21,9 @@ import { SHUT } from "./verbs/ground.ts";
 import { NEXT_GROW, RUN_GROW } from "./verbs/index.ts";
 import { join } from "./verbs/join.ts";
 
-export function initFall(es: EncSim, _run: FallRun | null): FallState {
+export function initFall(es: EncSim, run: FallRun | null): FallState {
   const stones = stonesIn(es.game, es.run.act);
+  const shut = run?.shut ?? [];
   return {
     fall: caseOf(es.game, es.enc.caseId).fall ?? 0,
     followers: [],
@@ -46,6 +47,7 @@ export function initFall(es: EncSim, _run: FallRun | null): FallState {
     touched: false,
     hpAtHit: es.run.hp,
     risen: false,
+    ...(shut.length === 0 ? {} : { signs: { at: shut, old: shut.length, left: fallTuning(es.game).floor - shut.length } }),
   };
 }
 

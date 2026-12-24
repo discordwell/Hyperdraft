@@ -39,7 +39,7 @@ export const fourPieces: Fight = {
     enemies: [slot(POPS), slot(HASKETT)],
     waves: [],
     scene: { name: "Behind the Bellweather", pattern: null },
-    beats: inOrder(step("put_it_together", "Put it together", [symbols(10, "book", "lens")], { at: 0.3, pose: "book" })),
+    beats: inOrder(step("put_it_together", "Put it together", [symbols(10, "book", "lens")], { at: 0.3, pose: "book", subject: { thing: "the ash can", at: 0.38 } })),
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [{ when: [], says: "And a card of yours made better", gold: { min: 10, max: 14 }, card: false, gives: [{ grant: "deck", does: "upgrade", n: 1 }] }],
   },

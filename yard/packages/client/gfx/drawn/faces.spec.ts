@@ -12,13 +12,17 @@
 // pointer rests on are narrower still, their names turned (`TURNED`), and each keeps its cost, its name and its symbols.
 
 import { expect, test } from "@playwright/test";
+import type { Hooks } from "../../e2e/helpers.ts";
 import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
 
 // Both skins: B's frame (name bar, 2:1 picture window, type tag) and A's (type by shape) give the text different room.
-for (const look of ["B", "A"] as const) test(`every card's name, text and + fit its face at every size the game draws it, skin ${look}`, async ({ page }) => {
+// And with the words as large as Settings has them (the owner, 2026-12-24): a card whose words have no room so large takes less.
+for (const [look, text] of [["B", "normal"], ["A", "normal"], ["B", "large"], ["B", "largest"]] as const) test(`every card's name, text and + fit its face at every size the game draws it, skin ${look}, the words ${text}`, async ({ page }) => {
+  test.setTimeout(180_000);
   const errors = watchErrors(page);
   await page.goto(`index.html?hooks=1&skin=${look}`);
   await hooks(page, (y) => y.ready());
+  await page.evaluate((t) => (window as unknown as { __yard: Hooks }).__yard.setText(t), text);
   await page.evaluate(() =>
     (window as unknown as { __yard: { gallery(s: readonly { w: number; h: number }[]): Promise<void> } }).__yard.gallery([
       { w: 152, h: 212 },
@@ -28,6 +32,9 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
       { w: 71, h: 188 },
       { w: 52, h: 212 },
       { w: 32, h: 180 },
+      // A scry on a phone, six and eight cards, and eight beside the card that scries.
+      { w: 84, h: 101 },
+      { w: 70, h: 101 },
     ]),
   );
   const report = await page.evaluate(() => {
@@ -76,12 +83,14 @@ for (const size of [
   { width: 1440, height: 900, lead: { w: 221, h: 548 } },
   { width: 1024, height: 768, lead: { w: 238, h: 496 } },
   { width: 1024, height: 768, lead: { w: 264, h: 456 } },
+  { width: 1280, height: 720, lead: { w: 264, h: 456 }, text: "largest" },
 ]) {
-  test(`every lead's words fit a ${size.lead.w} x ${size.lead.h} card at ${size.width}`, async ({ page }) => {
+  test(`every lead's words fit a ${size.lead.w} x ${size.lead.h} card at ${size.width}, the words ${size.text ?? "normal"}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto("index.html?hooks=1");
     await hooks(page, (y) => y.ready());
+    if (size.text === "largest") await hooks(page, (y) => y.setText("largest"));
     await page.evaluate((lead) => (window as unknown as { __yard: { gallery(s: unknown[], l: unknown[]): Promise<void> } }).__yard.gallery([], [lead]), size.lead);
     const cut = await leadsCut(page, "[data-gallery-lead]", "data-gallery-lead");
     expect(await page.locator("[data-gallery-lead]").count()).toBeGreaterThan(40);

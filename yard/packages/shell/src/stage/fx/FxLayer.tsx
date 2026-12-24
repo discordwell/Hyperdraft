@@ -8,7 +8,7 @@ import type { DrawnAt, FigureId, GlyphSet, Travelled } from "../../game.ts";
 import { CardBack } from "../../ui/card/Card.tsx";
 import type { Effects, Item } from "./fx.ts";
 import type { NumberLook, StampLook } from "./numbers.ts";
-import { ON_BODY, ease, poseAt } from "./fx.ts";
+import { ON_BODY, ease, poseAt, turnedUp } from "./fx.ts";
 
 export type FxLayerProps = {
   /** The page's effects (the store's `fx`). */
@@ -49,12 +49,14 @@ export const popText = (it: Pop): string => popSign(it) + popNumber(it);
 /**
  * A number's size by the force behind it: a game's sheet may set the least (`--game-pop-least`) and what the greatest adds
  * (`--game-pop-more`), and a size none is under, however little is behind it (`--game-pop-floor`). One on a figure stays
- * inside the width it is given.
+ * inside the width it is given, and one over its head inside what the page has over that.
  */
 const popSize = (it: Pop): string => {
   const size = `max(var(--game-pop-floor, 0px), calc(var(--game-pop-least, 28px) + ${it.force} * var(--game-pop-more, 56px)))`;
-  return it.room === null ? size : `min(${size}, ${Math.round(it.room / (popNumber(it).length * SIGN_EM))}px)`;
+  return it.room === null ? size : `min(${size}, ${Math.round(Math.min(it.room / (popNumber(it).length * SIGN_EM), it.over === true ? it.at.y / SLAM : Infinity))}px)`;
 };
+/** A number hit in is so much larger at first. */
+const SLAM = 1.25;
 /** A sign of a number at its widest, in em of its size. */
 const SIGN_EM = 0.62;
 /** How far a number rises as it goes. */
@@ -67,9 +69,9 @@ const POP_RISE = 36;
 function OnBody(props: { readonly it: Pop; readonly since: number; readonly left: number; readonly strays: number; readonly glyphs: GlyphSet }) {
   const { it, since, left, strays } = props;
   const going = it.still ? 0 : Math.min(1, Math.max(0, 1 - left / ON_BODY.goes));
-  const slam = it.still ? 1 : 1 + 0.25 * (1 - ease(Math.min(1, since / ON_BODY.lands)));
+  const slam = it.still ? 1 : 1 + (SLAM - 1) * (1 - ease(Math.min(1, since / ON_BODY.lands)));
   return (
-    <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x + strays, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, -50%) scale(${slam})` }}>
+    <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x + strays, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, ${it.over === true ? "-100%" : "-50%"}) scale(${slam})`, transformOrigin: it.over === true ? "50% 100%" : undefined }}>
       <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.12em", fontSize: popSize(it), lineHeight: 1, whiteSpace: "nowrap", color: it.force > 0.45 ? "var(--game-pop-hot, inherit)" : undefined, textShadow: "var(--game-pop-edge, 0 0 4px var(--ink), 0 2px 0 var(--ink))" }}>
         {it.of === "blocked" && <Glyph glyphs={props.glyphs} name={props.glyphs["guard"] === undefined ? "block" : "guard"} size="0.72em" />}
         <span>
@@ -101,12 +103,9 @@ function Copy(props: { readonly node: Element }) {
 /** How high over the straight way a piece flies that crosses over, px. */
 const ARC = 48;
 
-/** How much of its way a card drawn from a pile is turned up over. */
-const TURNS_BY = 0.7;
-
-/** A card on its way from a pile it lay face down in, `f` of the way there: its back, then its face. */
-function Turned(props: { readonly node: Element; readonly size: { readonly w: number; readonly h: number }; readonly f: number }) {
-  const u = Math.min(1, Math.max(0, props.f / TURNS_BY));
+/** A card on its way from a pile it lay face down in, turned up as far as `u`: its back, then its face. */
+function Turned(props: { readonly node: Element; readonly size: { readonly w: number; readonly h: number }; readonly u: number }) {
+  const { u } = props;
   return (
     <div data-fx-face={u < 0.5 ? "down" : "up"} style={{ width: props.size.w, height: props.size.h, transform: `scaleX(${Math.abs(Math.cos(Math.PI * u))})` }}>
       {u < 0.5 ? <CardBack w={props.size.w} h={props.size.h} /> : <Copy node={props.node} />}
@@ -133,7 +132,7 @@ export function FxLayer(props: FxLayerProps) {
           // Scaled rather than laid out again, so a shrinking card keeps its print.
           return (
             <div key={it.id} data-fx="card" data-fx-uid={it.uid} style={{ position: "absolute", left: r.x, top: r.y, width: it.size.w, height: it.size.h, transform: `scale(${r.w / Math.max(1, it.size.w)})`, transformOrigin: "0 0", ...(it.fades === undefined ? {} : { opacity: 1 - Math.min(1, Math.max(0, (t - it.fades) / Math.max(1, it.until - it.fades))) }) }}>
-              {it.turns === true ? <Turned node={it.clone} size={it.size} f={(t - it.keys[0]!.t) / Math.max(1, it.until - it.keys[0]!.t)} /> : <Copy node={it.clone} />}
+              {it.turns !== undefined ? <Turned node={it.clone} size={it.size} u={turnedUp({ goes: it.goes, turns: it.turns }, t)} /> : <Copy node={it.clone} />}
             </div>
           );
         }
@@ -144,8 +143,10 @@ export function FxLayer(props: FxLayerProps) {
         }
         if (it.kind === "piece") {
           const w = Math.min(1, (t - it.from) / Math.max(1, it.until - it.from)), size = 24;
+          // To him where he stands now. Regression (filmed, 2026-12-24): the coins he had shaken out of her flew past him to his empty place.
+          const to = it.to.x + (props.drawnAt?.(it.who)?.strays ?? 0);
           return (
-            <div key={it.id} data-fx="piece" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + (it.to.x - it.at.x) * ease(w) - size / 2, top: it.at.y + (it.to.y - it.at.y) * ease(w) - ARC * Math.sin(Math.PI * w) - size / 2, width: size, height: size, transform: `scale(${1 - 0.3 * w * w})` }}>
+            <div key={it.id} data-fx="piece" data-fx-glyph={it.glyph} style={{ position: "absolute", left: it.at.x + (to - it.at.x) * ease(w) - size / 2, top: it.at.y + (it.to.y - it.at.y) * ease(w) - ARC * Math.sin(Math.PI * w) - size / 2, width: size, height: size, transform: `scale(${1 - 0.3 * w * w})` }}>
               <Glyph glyphs={props.glyphs} name={it.glyph} size={size} />
             </div>
           );
@@ -169,6 +170,7 @@ export function FxLayer(props: FxLayerProps) {
         }
         if (it.own !== undefined && props.numbers !== undefined) {
           const { r, pace } = it.own, { Draw } = props.numbers;
+          const after = it.of !== "hit" ? Infinity : Math.min(...items.map((x) => (x.kind === "pop" && x.own !== undefined && x.of === "hit" && x.who === it.who && x.from > it.from && x.from <= t ? x.from : Infinity)));
           const on = landed.current.get(it.id), now = it.still ? null : (props.drawnAt?.(it.who) ?? on?.last ?? null);
           if (now !== null) landed.current.set(it.id, { was: on?.was ?? now, last: now });
           const was = on?.was ?? now;
@@ -176,7 +178,7 @@ export function FxLayer(props: FxLayerProps) {
           const goes = now === null || was === null || Math.abs(r.x + r.w / 2 - was.x) > (was.w + r.w) / 2 ? null : goneWith(was, now);
           return (
             <div key={it.id} data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, ...(goes === null ? {} : { translate: `${goes.x}px ${goes.y}px` }) }}>
-              <Draw who={it.who} of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} />
+              <Draw who={it.who} of={it.of} n={it.n} w={r.w} h={r.h} age={(t - it.from) / pace} left={(it.until - t) / pace} still={it.still} {...(after === Infinity ? {} : { next: (t - after) / pace })} />
             </div>
           );
         }

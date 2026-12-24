@@ -17,6 +17,9 @@ export type CornerSign = (typeof CORNER)[number];
 /** What each is called on the page (`data-control`): the wiki's and the menu's have the names they had on the run bar. */
 export const CORNER_CONTROL: Readonly<Record<CornerSign, string>> = { deck: "deck", map: "map", wiki: "rules", menu: "settings" };
 
+/** The drawers of the corner's signs. One of them shut, a drawer of the page's own that it was opened over lies there again (app/store.ts `openDrawer`). */
+export const CORNER_DRAWERS: ReadonlySet<string> = new Set([CORNER_CONTROL.deck, CORNER_CONTROL.map, CORNER_CONTROL.menu]);
+
 /** The keys of the corner, as a keycap says them. */
 export const CORNER_KEY = { deck: "D", map: "M" } as const;
 
@@ -26,9 +29,9 @@ export const cornerKey = (key: string): CornerSign | null => {
   return k === CORNER_KEY.deck ? "deck" : k === CORNER_KEY.map ? "map" : null;
 };
 
-/** Whether the shell lays the game's corner over this page: every page of a run, the ending left out, which has the page's own way to the rules. */
+/** Whether the shell lays the game's corner over this page: every page of a run, its last too. */
 export function hasCorner<G extends GameShape>(views: Views<G>, snap: Snapshot<G>): boolean {
-  return views.corner !== undefined && snap.shell.screen === "game" && views.route(snap.model, snap.shell).view !== "ending";
+  return views.corner !== undefined && snap.shell.screen === "game";
 }
 
 /** Whether the page is the act's map itself, on which the map's sign stands pressed and opens nothing. */
@@ -40,14 +43,12 @@ export function onTheMap<G extends GameShape>(views: Views<G>, snap: Snapshot<G>
 
 /**
  * Presses that sign where it stands live on the page, as a key does it: so the key does what the sign does, whatever the
- * game has it open, and nothing where none stands or something lies over it. `first`: done before the press, where there is
- * one. False when there is none.
+ * game has it open, and nothing where none stands or something lies over it. False when there is none.
  */
-export function pressSign(sign: CornerSign | null, first: () => void = () => {}): boolean {
+export function pressSign(sign: CornerSign | null): boolean {
   if (sign === null || typeof document === "undefined") return false;
   const el = document.querySelector<HTMLElement>(`[data-region="corner"]:not([inert]) [data-control="${CORNER_CONTROL[sign]}"]`);
   if (el === null || el.closest("[inert]") !== null) return false;
-  first();
   el.click();
   return true;
 }

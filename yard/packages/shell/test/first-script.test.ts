@@ -21,16 +21,19 @@ export function takes(text: string): string[] {
   });
 }
 
+/** A file the build runs, whose page gets what it exports and nothing of what makes it (node/made.ts). */
+const MADE = /\.made\.ts$/;
+
 /** Every file and library loaded with `entry`, each with the file that takes it. */
-function loadedWith(entry: string): Map<string, string> {
+function loadedWith(entry: string, read: (file: string) => string = (f) => readFileSync(f, "utf8")): Map<string, string> {
   const by = new Map<string, string>([[entry, ""]]);
   const next = [entry];
   for (let f = next.pop(); f !== undefined; f = next.pop()) {
-    for (const from of takes(readFileSync(f, "utf8"))) {
+    for (const from of takes(read(f))) {
       const to = from.startsWith(".") ? resolve(dirname(f), from) : from;
       if (by.has(to)) continue;
       by.set(to, f);
-      if (from.startsWith(".") && /\.tsx?$/.test(to)) next.push(to);
+      if (from.startsWith(".") && /\.tsx?$/.test(to) && !MADE.test(to)) next.push(to);
     }
   }
   return by;
@@ -54,6 +57,13 @@ const clients = readdirSync(join(YARD, "games")).map((id) => join(YARD, "games",
 describe("what loads before the title", () => {
   it("reads a file's imports as the build does", () => {
     expect(takes('import type { A } from "a";\nimport { type B } from "b";\nimport { c, type D } from "c";\nimport "d";\nexport { e } from "e";\nexport type { F } from "f";\nconst g = () => import("g");\n// import "h";\nimport i, {\n  j,\n} from "i";')).toEqual(["c", "d", "e", "i"]);
+  });
+
+  // Regression (2026-12-24, one game's lead): its title took what its starts are drawn with from a file the build makes, and this
+  // read that file's own imports, three.js among them, as if the page loaded them.
+  it("takes nothing of what makes a file the build makes", () => {
+    const files: Readonly<Record<string, string>> = { "/g/index.tsx": 'import { WAYS } from "./ways.made.ts";\nimport { say } from "./say.ts";', "/g/ways.made.ts": 'import { ways } from "three";\nexport const WAYS = ways();', "/g/say.ts": 'import "react";' };
+    expect([...loadedWith("/g/index.tsx", (f) => files[f]!).keys()].sort()).toEqual(["/g/index.tsx", "/g/say.ts", "/g/ways.made.ts", "react"]);
   });
 
   it("has the page's own start and its title", () => {

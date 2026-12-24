@@ -8,7 +8,7 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Plan, Spot } from "../plan.ts";
 import { moveOf, type Move } from "./acts.ts";
-import { MOTIONS, poseAt } from "./motions.ts";
+import { MOTIONS, poseAt, type Motion } from "./motions.ts";
 import { REST, between, headOf, type Body, type Hands } from "./wren.ts";
 
 // How far an act is, is the shell's own `Act`, and means the same here, but for one thing: a card that strikes nobody is
@@ -57,6 +57,10 @@ export type Running = {
   left: "home" | "on" | null;
   /** When it was cleared out of a foe's way, or null. */
   cleared: number | null;
+  /** When the thing it lay on is thrown down (`Plan.thing`); null: it stands yet, or there is none. */
+  downed: number | null;
+  /** When she sets out: later than it begins where she does another card's act first (`Plan.by`). */
+  readonly starts: number;
   readonly to: Act["to"];
   /** Its number in the order she has acted, for what falls differently each time. */
   readonly seed: number;
@@ -71,6 +75,8 @@ const STAY = { on: 120, home: 240 } as const;
 const BLEND = 80;
 /** An act's second half, where nothing cuts it short. */
 export const TAIL = 330;
+/** Where her next card waits, for a foe that comes in or what a blow brought down, she keeps the end of the swing so long and then stands, what she struck with in her hand: she was seen bent over her hammer for more than a second (2026-12-24, on film). */
+const WAITS = { ms: 60, stands: 200 } as const;
 /** She is standing in her place this long after she gets home. */
 const SETTLE = 130;
 /** A stride covers up to this many of her cells, and takes no less than this long. */
@@ -80,7 +86,11 @@ const PACE = { on: .42, home: .27 } as const;
 /** How long what an act built or threw may still be seen after its last blow. */
 export const LINGER = 1000;
 /** When what came of an act is gone: its time after the last blow, or sooner where a foe sets out at her (`cleared`). */
-export const goneAt = (r: Running): number => Math.min(r.contacts.at(-1)!+LINGER, (r.cleared ?? Infinity)+SINK);
+export const goneAt = (r: Running): number => Math.min(r.plan.thing === undefined ? r.contacts.at(-1)!+LINGER : (r.downed ?? Infinity)+BREAKS, (r.cleared ?? Infinity)+SINK);
+/** A thing thrown down leans, breaks and is gone in this long. */
+export const BREAKS = 760;
+/** Whether what it lay on stands yet, and is to be thrown down. */
+const waits = (r: Running) => r.plan.thing !== undefined && r.downed === null && r.cleared === null;
 /** How long it takes to go. */
 export const SINK = 220;
 
@@ -149,21 +159,22 @@ export class Actor {
   begin(name: string, plan: Plan, t: number, blow: number | null, due: readonly number[] = []) {
     this.won = false;
     const g = this.ground, c = g.cell;
-    const sets = plan.sets === true, move = moveOf(name, plan.digs > 0, sets);
+    const later = plan.sets === true, move = moveOf(name, plan.digs > 0, later);
     const first = plan.on[0] ?? null;
-    const { goal, mark } = this.place(name, plan.spot, plan.digs > 0, sets, first, t);
+    const { goal, mark } = this.place(name, plan.spot, plan.digs > 0, later, first, t);
     const from = this.x(t), was = this.body(t);
     const contact = blow ?? t+plan.lead;
     const near = Math.abs(goal-from) < 2*c;
-    const there = near ? contact : Math.max(t+30, contact-Math.min(70, (contact-t)*.26));
+    const starts = t+(contact-t)*(plan.by?.ms ?? 0)/Math.max(1, plan.lead), early = (MOTIONS[move.motion] as Motion).there;
+    const there = near ? contact : early !== undefined ? starts+(contact-starts)*early : Math.max(starts+30, contact-Math.min(70, (contact-starts)*.26));
     const foe = first === null ? null : g.foe(first);
     this.played.push({
-      name, plan, move, began: t, contacts: [contact], due, landed: 0, was, ways: [{ t0: t, t1: there, from, to: goal }], mark, left: null, cleared: null,
+      name, plan, move, began: t, contacts: [contact], due, landed: 0, was, ways: [{ t0: starts, t1: there, from, to: goal }], mark, left: null, cleared: null, downed: null, starts,
       to: foe === null ? null : { across: (foe.near-g.home)/g.tall, up: 0, tall: foe.tall/g.tall },
       seed: ++this.count,
     });
     if (plan.blows.length === 0) this.leave(this.last()!, contact);
-    while (this.played.length > 10) this.played.shift();
+    while (this.played.length > 10) this.played.splice(this.played.findIndex(r => !waits(r)), 1);
   }
 
   /** She comes in from `from`, over so long, to her own place, and has done nothing yet. */
@@ -171,7 +182,7 @@ export class Actor {
     const move = { ...moveOf("delve_pick"), pieces: [] }, { home } = this.ground;
     this.played.push({
       name: "comes", plan: { spot: null, lead: 0, on: [], blows: [], digs: 0, metal: null, nth: 1, stood: false, then: null }, move,
-      began: t, contacts: [t-TAIL], due: [], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, to: null, seed: ++this.count,
+      began: t, contacts: [t-TAIL], due: [], landed: 0, was: REST, ways: [{ t0: t, t1: t+ms, from, to: home }], mark: home, left: "home", cleared: null, downed: null, starts: t, to: null, seed: ++this.count,
     });
   }
 
@@ -216,12 +227,23 @@ export class Actor {
 
   /** A foe sets out at her at `t`: what her finished acts have left standing goes down, so that its blow is seen. */
   clearWay(t: number) {
-    for (const r of this.played) if (r.landed >= r.plan.blows.length && t >= r.contacts.at(-1)!) r.cleared ??= t;
+    for (const r of this.played) if (!waits(r) && r.landed >= r.plan.blows.length && t >= r.contacts.at(-1)!) r.cleared ??= t;
+  }
+
+  /** What her One Last Job lay on is thrown down at `t`. */
+  downs(t: number) {
+    for (const r of this.played) if (waits(r)) r.downed = t;
+  }
+  /** The act that has what `r` tends go its last times, or undefined: that is drawn lit, once, by it (pieces.ts). */
+  jobOver(r: Running): Running | undefined {
+    return this.played.find(p => p.plan.thing === r.name && p.plan.spot === r.plan.spot && p.began < r.began);
   }
 
   /** The replay is over: she goes home, whatever was still to come. */
   rest(t: number) {
     const r = this.last();
+    // A fight won before it was thrown down: it goes with the rest.
+    for (const p of this.played) if (waits(p)) p.cleared = t;
     if (r !== undefined && r.left !== "home") this.go(r, t, this.ground.home, true);
   }
 
@@ -234,7 +256,7 @@ export class Actor {
   private onward(r: Running, t0: number) {
     this.go(r, t0, this.goalOf(r.plan.then!, t0), false);
   }
-  private goalOf(n: NonNullable<Plan["then"]>, t: number): number { return this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal; }
+  private goalOf(n: NonNullable<Plan["then"]>, t: number): number { return n.rubs === true ? this.x(t) : this.place(n.card, n.spot, n.digs, n.sets === true, n.on, t).goal; }
 
   private go(r: Running, t0: number, to: number, home: boolean) {
     const from = this.x(t0), far = Math.abs(to-from)/this.ground.cell;
@@ -253,7 +275,7 @@ export class Actor {
   /** Whether anything of hers may still move at `t`. */
   moving(t: number): boolean {
     const r = this.last();
-    return this.busy(t) || (r !== undefined && t < goneAt(r));
+    return this.busy(t) || (r !== undefined && t < goneAt(r)) || this.played.some(p => p.plan.thing !== undefined && t < goneAt(p));
   }
 
   /** Where her feet are across the stage. */
@@ -275,7 +297,7 @@ export class Actor {
     let at: number, next = 0;
     // As many as had landed at `t`, which may be a moment ago (the trail of a swing looks back).
     const landed = r.contacts.slice(0, r.landed).filter(c => c <= t).length;
-    if (t < first) at = .5*clamp((t-r.began)/Math.max(1, first-r.began));
+    if (t < first) at = .5*clamp((t-r.starts)/Math.max(1, first-r.starts));
     else if (landed < of) {
       at = .5;
       const a = r.contacts[landed-1] ?? first, b = r.contacts[landed] ?? first;
@@ -299,7 +321,9 @@ export class Actor {
     if (r.left === "home") {
       const home = this.end(r)-SETTLE;
       p = between(p, REST, both(clamp((t-home+60)/(SETTLE+40))));
-    }
+    } else if (r.left === "on") p = between(p, REST, both(clamp((t-Math.max(r.ways.at(-1)!.t1, r.contacts.at(-1)!+TAIL)-WAITS.ms)/WAITS.stands)));
+    const { by } = r.plan;
+    if (by !== undefined && t < r.starts+BLEND) p = between(poseAt(MOTIONS[moveOf(by.card).motion], clamp((t-r.began)/Math.max(1, r.starts-r.began))*.72), p, both(clamp((t-r.starts)/BLEND)));
     p = between(r.was, p, both(clamp((t-r.began)/BLEND)));
     if (this.hurt !== null && t >= this.hurt.t) {
       const u = (t-this.hurt.t)/(this.hurt.hard ? 330 : 220);
@@ -324,7 +348,9 @@ export class Actor {
     const r = this.last(), a = this.act(t);
     if (r === undefined || a === null) return IDLE_HANDS;
     if (r.left === "home" && t > r.ways.at(-1)!.t0+90) return IDLE_HANDS;
-    const { lead, off, motion, pieces } = r.move;
+    const { lead, off, motion, pieces } = r.move, { by } = r.plan;
+    // What she puts on first is in her other hand, and the tool it is for in her own.
+    if (by !== undefined && t < r.starts-40) return { lead, off: moveOf(by.card).off };
     const gone = motion === "throw" ? (a.at > .36 && a.at < .5) || a.at === .5 && (a.blows.next === 0 || a.blows.next > .86) || a.at > .5
       : motion === "plant" || motion === "stack" ? a.at >= .5
       : motion === "build" ? a.at > .9

@@ -14,11 +14,12 @@ import type { InputKind } from "../app/input.ts";
 import { useInputKind } from "../app/input.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
 import { skin } from "../theme/skin.ts";
-import { cardsLeft, pagesNow, printedCard, subscribePages } from "../wiki/pages.ts";
-import { TERMS, cardTerms, termPage, termsIn } from "../wiki/terms.ts";
+import { useTextFactor } from "../theme/text.ts";
+import { cardsLeft, printedCard } from "../wiki/pages.ts";
+import { TERMS, cardTerms, termPage, termsIn, useTerms, wordRead } from "../wiki/terms.ts";
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
-import { cardName, upgradeOf } from "./card/words.ts";
+import { cardName, ruleOf, upgradeOf } from "./card/words.ts";
 import type { Open } from "./Tip.tsx";
 import { TIP_ID, pageOf, tips } from "./Tip.tsx";
 import { TipTerm, Words } from "./Words.tsx";
@@ -36,6 +37,8 @@ const PHONE_FACE = 1.2;
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 type Size = { readonly w: number; readonly h: number };
+/** The page an explanation stands on, and the widest its words are set there: `WIDTH` as it is, more where he has the words larger. */
+type Room = Size & { readonly words?: number };
 type At = { readonly x: number; readonly y: number };
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
@@ -45,9 +48,17 @@ const IN_HAND = "[data-hand-uid], [data-raised]";
 /**
  * Where an explanation `tip` big stands for its anchor in a box `room` big, never past the box's edges: above it, centred,
  * when there is room, else below; where it fits neither, or where its words ask (`TipWords.side`) or it is a hand card's
- * (`beside`: above the hand stand the enemies), at its side where a side has the room.
+ * (`beside`: above the hand stand the enemies), at its side where a side has the room. A card he has up lies in the place he
+ * points at (`lies`, DragLayer.tsx): beside the two of them, where it would cover that.
  */
-export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly beside?: boolean | undefined } = {}): At {
+export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly beside?: boolean | undefined; readonly lies?: Box | undefined } = {}): At {
+  if (want.lies !== undefined) {
+    const at = placeTip(anchor, tip, room, { beside: want.beside });
+    if (!meets({ ...at, ...tip }, want.lies)) return at;
+    const [x, y] = [Math.min(anchor.x, want.lies.x), Math.min(anchor.y, want.lies.y)];
+    const both = { x, y, w: Math.max(anchor.x + anchor.w, want.lies.x + want.lies.w) - x, h: Math.max(anchor.y + anchor.h, want.lies.y + want.lies.h) - y };
+    return placeTip(both, tip, room, { beside: true });
+  }
   const inX = (x: number) => Math.max(GAP, Math.min(room.w - tip.w - GAP, x));
   const inY = (y: number) => Math.max(GAP, Math.min(room.h - tip.h - GAP, y));
   const above = anchor.y - GAP - tip.h;
@@ -86,7 +97,8 @@ const BARS = "[data-enemy-uid], [data-region=player-plate]";
  * Where the words of a card of the hand stand, and how wide they are set: beside the row, at the end nearer to the card
  * that has the room, else over the card. They never lie on another card, nor on a foe where there is room before the first.
  */
-export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Size, room: Size): At {
+export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Size, room: Room): At {
+  const widest = room.words ?? WIDTH;
   const inX = (x: number, w: number) => Math.max(GAP, Math.min(room.w - w - GAP, x));
   const left = Math.min(card.x, ...row.cards.map((c) => c.x)) - GAP;
   const right = Math.max(card.x + card.w, ...row.cards.map((c) => c.x + c.w)) + GAP;
@@ -96,11 +108,11 @@ export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Siz
   ].sort((a, b) => a.far - b.far);
   const end = row.cards.length < FULL_ROW ? ends.find((e) => e.room >= ROW_COLUMN) : undefined;
   if (end !== undefined) {
-    const tip = sized(Math.min(WIDTH, end.room));
+    const tip = sized(Math.min(widest, end.room));
     const foot = Math.max(...row.cards.map((c) => c.y + c.h));
     return { x: end.x(tip.w), y: Math.max(GAP, foot - Math.max(tip.h, Math.min(...row.cards.map((c) => c.h)))) };
   }
-  const tip = sized(WIDTH);
+  const tip = sized(widest);
   const over = { x: inX(card.x + card.w / 2 - tip.w / 2, tip.w), y: Math.max(GAP, card.y - GAP - tip.h) };
   const onFoe = (at: At): boolean => row.foes.some((f) => meets({ ...at, ...tip }, f));
   const before = { ...over, x: inX(Math.min(...row.foes.map((f) => f.x)) - GAP - tip.w, tip.w) };
@@ -112,8 +124,9 @@ export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Siz
  * it, no wider than it is, else at the row's end nearer to it that has the room, and never on another of them.
  * Regression (a reviewer's film, 2026-12-23): they lay whole on the next card just as he compared the three.
  */
-export function placeByOffers(one: Box, others: readonly Box[], sized: (maxWidth: number) => Size, room: Size): At {
-  const tip = sized(Math.min(WIDTH, one.w));
+export function placeByOffers(one: Box, others: readonly Box[], sized: (maxWidth: number) => Size, room: Room): At {
+  const widest = room.words ?? WIDTH;
+  const tip = sized(Math.min(widest, one.w));
   const at = { x: Math.max(GAP, Math.min(room.w - tip.w - GAP, one.x + (one.w - tip.w) / 2)), y: one.y + one.h + GAP };
   if (at.y + tip.h <= room.h - GAP && !others.some((o) => meets({ ...at, ...tip }, o))) return at;
   const left = Math.min(one.x, ...others.map((o) => o.x)) - GAP;
@@ -124,7 +137,7 @@ export function placeByOffers(one: Box, others: readonly Box[], sized: (maxWidth
   ].sort((a, b) => a.far - b.far);
   const end = ends.find((e) => e.room >= ROW_COLUMN);
   if (end === undefined) return { ...at, y: Math.max(GAP, Math.min(at.y, room.h - GAP - tip.h)) };
-  const beside = sized(Math.min(WIDTH, end.room));
+  const beside = sized(Math.min(widest, end.room));
   return { x: end.x(beside.w), y: Math.max(GAP, Math.min(room.h - GAP - beside.h, one.y)) };
 }
 
@@ -132,13 +145,14 @@ export function placeByOffers(one: Box, others: readonly Box[], sized: (maxWidth
  * Where the words of END TURN stand: over it, set wider where they would else reach up to somebody's bar (`bars`), and
  * where even that is not enough, as on a phone, over all the bars: the hand he weighs lies open too.
  */
-export function placeUnderBars(button: Box, bars: readonly Box[], sized: (maxWidth: number) => Size, room: Size): At {
-  for (const w of [WIDTH, 1.4 * WIDTH, 1.8 * WIDTH]) {
+export function placeUnderBars(button: Box, bars: readonly Box[], sized: (maxWidth: number) => Size, room: Room): At {
+  const widest = room.words ?? WIDTH;
+  for (const w of [widest, 1.4 * widest, 1.8 * widest]) {
     const tip = sized(w);
     const at = placeTip(button, tip, room);
     if (!bars.some((b) => meets({ ...at, ...tip }, b))) return at;
   }
-  const tip = sized(1.8 * WIDTH);
+  const tip = sized(1.8 * widest);
   return { x: Math.max(GAP, Math.min(room.w - GAP, button.x + button.w) - tip.w), y: Math.max(GAP, Math.min(...bars.map((b) => b.y)) - GAP - tip.h) };
 }
 
@@ -190,6 +204,12 @@ const termsOnce = (text: string): readonly CompiledTerm[] => [...new Set(termsIn
 const faceAt = (anchor: HTMLElement): HTMLElement | null => (typeof anchor.querySelector !== "function" ? null : anchor.matches(FACE) ? anchor : anchor.querySelector<HTMLElement>(FACE));
 const FACE = ".enc-card, .face";
 
+/** The line over the card another leaves in your deck, in px. */
+const LEAVES = 20;
+
+/** How long a word's meaning stands before him to be counted as read. */
+const READ_MS = 1000;
+
 /**
  * A card's part of its explanation: what each word of its text means and, held, its upgrade as the card it becomes, what
  * changes marked on it; beside it the card as it is now, where the explanation's anchor does not draw that itself (a
@@ -200,7 +220,9 @@ const FACE = ".enc-card, .face";
  */
 function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly string[]; readonly only: readonly string[] | null | undefined; readonly held: boolean; readonly anchor: HTMLElement; readonly phone: boolean; readonly room: number; readonly line: ReactNode; readonly wiki: ReactNode }) {
   const store = useContext(StoreContext);
-  const { now, up } = upgradeOf(props.face);
+  const { now, up: better } = upgradeOf(props.face);
+  // A card whose better self says and gives the same is shown once.
+  const up = better !== null && better.text === now.text && better.cost === now.cost && better.symbols.join() === now.symbols.join() ? null : better;
   const { w, h } = skin.card.wide;
   const drawn = faceAt(props.anchor);
   const seen = drawn !== null && drawn.hasAttribute("data-upgraded") === props.face.upgraded;
@@ -208,9 +230,19 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
   const k = props.phone ? Math.min(PHONE_FACE, props.room / h) : Math.max(DESK_FACE, drawn === null ? 0 : Number.parseFloat(getComputedStyle(drawn).getPropertyValue("--face-k")) || 0);
   const shown = up ?? now;
   const marked = props.marks.map((id) => TERMS.byId.get(id)).filter((t): t is CompiledTerm => t !== undefined);
-  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}` })])];
+  const all = [...new Set([...marked, ...cardTerms({ type: now.type, text: `${now.text}\n${shown.text}\n${ruleOf(props.face)}` })])];
   const brief = props.only !== undefined && !props.held;
   const words = brief ? all.filter((t) => props.only?.includes(t.id)) : all;
+  // What has stood here long enough to be read is known from then on (wiki/terms.ts `newTerms`): marked as it goes, for a
+  // word known while it is being read would take its own meaning away.
+  const said = words.map((t) => t.id).join(" ");
+  useEffect(() => {
+    const since = performance.now();
+    return () => {
+      if (store === null || said === "" || performance.now() - since < READ_MS) return;
+      for (const id of said.split(" ")) store.markTaught(wordRead(id));
+    };
+  }, [said, store]);
   const means = words.length > 0 && (
     <div className="col" data-definitions="true" style={{ gap: 4, marginTop: brief ? 0 : 6 }}>
       {words.map((t) => (
@@ -243,16 +275,19 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
         {leaves}
       </>
     );
-  const face = (f: CardFaceView, was?: CardFaceView) => (
-    <div style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
-      <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
-        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / k : undefined} scale={k} />
+  const face = (f: CardFaceView, was?: CardFaceView, at = k) => (
+    <div style={{ position: "relative", width: Math.round(w * at), height: Math.round(h * at), flex: "none" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${at})`, transformOrigin: "0 0" }}>
+        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / at : undefined} scale={at} />
       </div>
     </div>
   );
+  // The price of the one that has no better self stands where that would, beside it. Regression (a first player on a phone,
+  // 2026-12-24): Sign It stood beside Sign It+, word for word the same, and the paper it leaves was under the window's edge.
+  const price = up === null && left.length === 1 ? left[0]! : null;
   return (
     <div data-explain-card={props.face.card} style={{ display: "flex", gap: 12, alignItems: "flex-start", marginTop: 4 }}>
-      {(up !== null || !seen) && (
+      {(up !== null || !seen || price !== null) && (
         <div data-upgrades={up === null ? undefined : ""} data-upgrade-faces="" style={{ display: "flex", gap: 10, alignItems: "center", flex: "none" }}>
           {!seen && face(now)}
           {up !== null && (
@@ -260,17 +295,23 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
               {face(up, now)}
             </div>
           )}
+          {price !== null && (
+            <div data-leaves="" data-leaves-card={price.card}>
+              <div style={{ fontSize: "var(--fs-sm)", lineHeight: `${LEAVES}px`, height: LEAVES }}>It leaves this in your deck:</div>
+              {face(price, undefined, k - LEAVES / h)}
+            </div>
+          )}
         </div>
       )}
-      <div style={{ width: COLUMN, minWidth: 0 }}>
+      <div style={{ width: COLUMN * useTextFactor(), minWidth: 0 }}>
         {props.line}
-        {up === null && (
+        {better === null && (
           <div data-upgrades-none="" style={{ fontSize: "var(--fs-sm)", fontStyle: "italic", marginTop: 4 }}>
             {props.face.upgraded ? "Already upgraded." : "It has no upgrade."}
           </div>
         )}
         {means}
-        {leaves}
+        {price === null && leaves}
         {props.wiki}
       </div>
     </div>
@@ -308,7 +349,7 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
   const card = depth === 1 ? words.card : undefined;
   const by = useRef("");
   const button: CSSProperties = { flex: "none", minWidth: tap, minHeight: tap, padding: 0 };
-  const widest = card !== undefined && held ? undefined : `${words.width ?? WIDTH}px`;
+  const widest = card !== undefined && held ? undefined : `${(words.width ?? WIDTH) * useTextFactor()}px`;
   const style: CSSProperties = {
     position: "absolute",
     left: props.place?.x ?? 0,
@@ -420,8 +461,8 @@ function Explanation(props: { readonly open: Open; readonly place: At | null; re
 /** Draws what is open in its container's design pixels (the container is the screen's box, `height` tall, scaled as a whole). */
 export function TipLayer(props: { readonly height: number }) {
   const chain = useSyncExternalStore(tips.subscribe, tips.chain, tips.chain);
-  // Drawn again when the wiki's file comes in: a card's way to its page appears.
-  useSyncExternalStore(subscribePages, pagesNow, pagesNow);
+  // Drawn again when the game's words come in: the way to a word's page appears.
+  useTerms();
   const phone = useForm() === "phone";
   const input = useInputKind();
   const boxes = useRef<(HTMLDivElement | null)[]>([]);
@@ -454,6 +495,7 @@ export function TipLayer(props: { readonly height: number }) {
   }, [first]);
   // On a phone three do not stand side by side: the deepest is drawn, in the first's place.
   const shown = phone ? chain.slice(-1) : chain;
+  const larger = useTextFactor();
   useLayoutEffect(() => {
     const root = chain[0];
     if (root === undefined) return;
@@ -473,7 +515,7 @@ export function TipLayer(props: { readonly height: number }) {
     const b = host.getBoundingClientRect();
     const scale = host.offsetWidth === 0 ? 1 : b.width / host.offsetWidth;
     const rel = (r: DOMRect): Box => ({ x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale });
-    const room = { w: host.offsetWidth, h: host.offsetHeight };
+    const room = { w: host.offsetWidth, h: host.offsetHeight, words: WIDTH * larger };
     const out: { readonly id: number; readonly box: Box }[] = [];
     for (let i = 0; i < shown.length; i++) {
       const o = shown[i]!;
@@ -519,7 +561,8 @@ export function TipLayer(props: { readonly height: number }) {
         const own = rel(over.getBoundingClientRect());
         const column = root.words.side === undefined ? [] : [...document.querySelectorAll(root.words.side)].map((el) => rel(el.getBoundingClientRect()));
         const anchor = { ...own, w: Math.max(own.w, ...column.map((c) => c.x + c.w - own.x)) };
-        out.push({ id: o.id, box: { ...placeTip(anchor, size, room, { beside: root.words.side !== undefined || (root.words.card !== undefined && root.el.closest?.(IN_HAND) != null) }), ...size } });
+        const lies = all(host, "[data-lying]")[0];
+        out.push({ id: o.id, box: { ...placeTip(anchor, size, room, { beside: root.words.side !== undefined || (root.words.card !== undefined && root.el.closest?.(IN_HAND) != null), lies }), ...size } });
         continue;
       }
       // The word, inside the one before, where that one stands now.

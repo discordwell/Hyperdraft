@@ -5,14 +5,16 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import type { Step } from "../../../../packages/shell/src/lesson/lead.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { opens, played, told } from "../../../../packages/shell/src/lesson/lead.ts";
 import { game } from "../../content/index.ts";
 import type { At } from "../lesson.ts";
 import { lesson, press, steps } from "../lesson.ts";
+import { SHEET } from "../sheet.ts";
 import client from "../index.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
-import { encounterOf } from "../table.tsx";
+import { encounterOf, layoutFor } from "../table.tsx";
 
 const six = steps();
 type Way = { readonly did: string; readonly good: boolean; readonly says: string };
@@ -44,6 +46,17 @@ const all = six.map(ways);
 const solve = (i: number): string[] => all[i]!.filter((w) => w.good).map((w) => w.did);
 
 describe("the lesson", () => {
+  // Regression (2026-12-24): of 12 health the first line took 6, and the 6 on his bar could be what it takes or what it leaves.
+  it("begins with a line that takes another number of a foe than it leaves him", () => {
+    const now = lesson.at(client.engine.observe(press(lesson.run(six[0]!.state) as GameState, "play:1")) as SkateObs)!;
+    for (const [i, l] of mechOf(now.obs)!.line.lands.entries()) {
+      const hp = encounterOf(now.obs)!.enemies[i]!.hp as number;
+      expect(l.landing.deals).toBeGreaterThan(0);
+      expect(hp - l.landing.deals).toBeGreaterThan(0);
+      expect(l.landing.deals).not.toBe(hp - l.landing.deals);
+    }
+  });
+
   it("is solved by the asked act in each step, and by no other", () => {
     expect(solve(0)).toEqual(["ollie_flip"]);
     // Whichever of the two she lands on goes down.
@@ -57,19 +70,52 @@ describe("the lesson", () => {
     expect(all.map((w) => w.some((x) => !x.good))).toEqual([false, true, true, true, true, true]);
   });
 
+  // Regression (two eyes, 2026-12-24): her words lay over her as she jumped, and over the place's sentence that they asked for.
+  it("has its words clear of her, of the foes and of a place's sentence, at every step and size", () => {
+    const rule = (selector: string): string => SHEET.split("\n").find((x) => x.startsWith(`[data-region="lesson"]${selector} {`))!;
+    /** A rule's shares of the page, as the sheet has them. */
+    const at = (selector: string, of: string): number => Number(new RegExp(`${of}: ([\\d.]+)%`).exec(rule(selector))![1]) / 100;
+    // How far her arms go as she rides, in her heights, and half a foe's sign, to the side of where he shows it.
+    const forms = { desk: { of: `[data-form="desk"]`, arms: 0.75, sign: 40 }, phone: { of: `[data-form="phone"]:not([data-low][data-waits])`, arms: 0.75, sign: 28 } };
+    // They hang from the page's top: on the wall under her they lay over the line that they speak of.
+    for (const { of } of Object.values(forms)) expect(rule(of)).not.toMatch(/\b(top|bottom):/);
+    for (const [w, h, form] of [[1728, 934, "desk"], [1280, 720, "desk"], [1024, 768, "desk"], [844, 390, "phone"], [712, 300, "phone"], [932, 430, "phone"]] as const) {
+      const got = boxFor({ w, h }, form);
+      if (!got.ok) throw new Error(`${w}x${h} draws no box`);
+      const { of, arms, sign } = forms[form], left = at(of, "left") * got.box.size.w, right = left + at(of, "max-width") * got.box.size.w;
+      for (const [i, l] of six.entries()) {
+        const { hero, foes } = layoutFor(got.box, encounterOf(l.state.obs)!), says = `step ${i + 1} at ${w} by ${h}`;
+        // What the place asks is read at the page's top: the words stand low, on the tray, till it is done.
+        if (mechOf(l.state.obs)!.line.spot.trick !== null) { expect(l.low, says).toBe(true); continue; }
+        expect(left, says).toBeGreaterThanOrEqual(hero.feet.x + hero.height * arms);
+        expect(right, says).toBeLessThanOrEqual(Math.min(...foes.map((f) => f.intent.x)) - sign);
+      }
+    }
+    expect(six.filter((l) => l.low === true)).toHaveLength(1);
+  });
+
+  // A stranger (2026-12-24) had never been told that what a landing has left over runs on to the next of them: here it is
+  // seen, one number through both, and the same number on the page before she lands it.
+  it("fells two in a row with one landing, what the first leaves over being all that the second has", () => {
+    const lay = ["ollie_flip", "ollie_180"].reduce((s, card) => press(s, legalActions(game, s).find((a) => a.action.t === "play" && s.run.deck[a.action.card]!.card === card)!.key), lesson.run(six[3]!.state) as GameState);
+    const now = lesson.at(client.engine.observe(lay) as SkateObs)!, { landing } = mechOf(now.obs)!.line.lands[0]!, [first, second] = encounterOf(now.obs)!.enemies;
+    expect(landing.deals).toBe((first!.hp as number) + (second!.hp as number));
+    expect(landing.fells).toEqual([first!.uid, second!.uid]);
+  });
+
   it("says what the rules did", () => {
     const say = (i: number, did: string): string => all[i]!.find((w) => w.did === did)!.says;
     expect(six.map((l) => told(l, l.state).text)).toEqual([
       "Click Ollie Flip, then the stage.",
       "One energy left. Play the one that drops somebody.",
-      "He has 45 left, and this only hits for 20. RIDE ON: the line stays.",
+      "He has 42 left, and this only hits for 20. RIDE ON: the line stays.",
       "Same two again.",
       "One energy. Drop the front one, and don't let the other one hurt me.",
       "Every place has a trick. Read this one's, then do it.",
     ]);
     expect(say(1, "ollie_180, land:1")).toBe("A flip and a spin hit for 20. Two flips are only 15.");
     expect(say(1, "ollie_flip, land:1")).toBe("Two flips are only 15. A flip and a spin hit for 20.");
-    expect(say(3, "ollie_flip, ollie_180, land:1")).toBe("He's down. Landed twice, it's only 40.");
+    expect(say(3, "ollie_flip, ollie_180, land:1")).toBe("Both down. Landed twice, it's only 40.");
     expect(say(4, "ollie, land:1")).toBe("He's down, but the other one got me for 3.");
     // A plain card's damage goes on after the multiplier, and the step says so while both numbers stand on the page.
     const boneless = legalActions(game, lesson.run(six[4]!.state) as GameState).find((a) => a.action.t === "play" && (lesson.run(six[4]!.state) as GameState).run.deck[a.action.card]!.card === "boneless")!;

@@ -24,7 +24,7 @@ import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight as fightKey } from "../../content/keys.ts";
 import { fightOf, read } from "../../test/helpers/fight.ts";
-import { AIMED_LOOK, AIM_LINE, RAISED, clickOnCard, playAt, playsOf } from "../fight.tsx";
+import { AIMED_LOOK, AIM_LINE, clickOnCard, playAt, playsOf } from "../fight.tsx";
 import { feedOf } from "../chipper.tsx";
 import { gestures } from "../gestures.tsx";
 import { tapPick } from "../phone/fight.tsx";
@@ -163,12 +163,12 @@ describe("a card that takes a foe, on a copy of the pack where Carve does", () =
       expect(control).not.toContain(" disabled");
       expect(control.match(/ data-action-key="([^"]*)"/)?.[1] ?? null).toBe(plays.length === 1 ? plays[0]!.key : null);
       expect(ringed(rest)).toEqual([]);
-      expect(tagsWith(rest, "data-aim-ring")).toEqual([]);
+      expect(tagsWith(rest, "data-takes")).toEqual([]);
       const held = pageOf(s, (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
       expect(standsAs(rest, uid)).toBe("none");
-      expect(standsAs(held, uid)).toContain(`translateY(${-RAISED}px)`);
+      expect(standsAs(held, uid)).toMatch(/rotate\(\d+deg\) scale\(1\.\d+\)/);
       expect(ringed(held)).toEqual(foesOf(s));
-      expect(tagsWith(held, "data-aim-ring").map((t) => t.value).sort()).toEqual(foesOf(s));
+      expect(tagsWith(held, "data-takes").map((t) => t.value).sort()).toEqual(foesOf(s));
       // Each foe's plate and figure carry its play there.
       for (const p of plays) expect(tagsWith(held, "data-control").filter((t) => t.value === "aim-at" && t.tag.includes(`data-action-key="${p.key}"`)), p.key).toHaveLength(1);
       // Its play steps in the engine, and the card leaves the hand.

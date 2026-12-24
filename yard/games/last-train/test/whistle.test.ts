@@ -299,7 +299,7 @@ describe("the end of the turn, in order", () => {
     held(f, 4, "cinder");
     whistle(ctx, { lays: [{ card: 3, flatcar: 3 }], lever: "highball" });
     const steps = f.log.flatMap((e) => (e.e === "mech" && !["firing", "fire", "heat"].includes(e.ev) ? [`${e.ev} ${e.n}`] : e.e === "hit" || e.e === "drop" ? [`${e.e} ${e.n}`] : []));
-    // Blowdown gives 1 energy as it couples and 1 in the highball, and throws a Cinder each time; the Mail Car draws 1.
+    // Second Wind gives 1 energy as it couples and 1 in the highball, and throws a Cinder each time; the Mail Car draws 1.
     // 5 Heat and 6 more: 2 for the boiler.
     expect(steps).toEqual(["couple 0", "drop 1", "drop 1", "highball 3", "drop 3", "boiler 2", "burnUp 0", "hit 3", "burned 1", "held 1", "later 1", "laterEnergy 2"]);
     expect([f.hp, hp(f), f.burned, f.discard]).toEqual([78, 72, [4], [2]]);

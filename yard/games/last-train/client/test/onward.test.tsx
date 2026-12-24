@@ -272,7 +272,7 @@ describe("the page that goes", () => {
     const stays = 'html[data-turn-from="fight"][data-turn-to="reward"] [data-region="lever"]';
     expect(named.filter((rule) => rule.startsWith(stays))).toHaveLength(1);
     const goes = named.filter((rule) => !rule.startsWith(stays));
-    expect(goes).toHaveLength(9);
+    expect(goes).toHaveLength(6);
     for (const rule of goes) for (const on of rule.slice(0, rule.indexOf("{")).split(",")) expect(on).toMatch(/^ ?html\[data-goes-from\b/);
   });
 });

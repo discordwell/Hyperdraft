@@ -38,6 +38,14 @@ export function eats(s: Scene, a: Actor, food: readonly Pearl[], grew: number, s
     if (!a.gone) s.gains(a, grew);
   });
 }
+/** `n` food is paid for the card let go: off the top of the heap, one after another, and up into the card. */
+export function pays(s: Scene, n: number, secs: number): void {
+  const to = s.enterFrom ?? { x: s.m.food.x, y: s.m.food.y - 190 };
+  const food = s.top(n);
+  const each = Math.min(0.06, (secs * 0.5) / Math.max(1, food.length));
+  food.forEach((p, i) => Object.assign(p, { paid: { x: to.x, y: to.y }, falls: { x: p.x, y: p.y, at: s.clock + i * each, secs: Math.max(0.12, secs * 1.3 - food.length * each) } }));
+  if (!s.calm && food.length > 0) s.after(secs, () => s.fizz(to.x, to.y, 3 + Math.min(8, n)));
+}
 /** Where one that is gulped is on its way up to the mouth, `to`. */
 export function rising(s: Scene, p: Pearl, to: Pt): void {
   const { x, y, at, secs } = p.falls!;

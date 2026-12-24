@@ -13,6 +13,8 @@ import { TIP_LATER_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../.
 import type { Row } from "../../src/shared/ui/TipLayer.tsx";
 import { TipLayer, placeBeside, placeByOffers, placeByRow, placeInRoom, placeTip, placeUnderBars } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
+import { noir } from "@yard/content-noir";
+import { cardTerms, wordRead } from "../../src/shared/wiki/terms.ts";
 import { newOn, printedCard } from "../../src/shared/wiki/pages.ts";
 import { assets, s1 } from "../encounter/helpers.ts";
 
@@ -103,6 +105,19 @@ describe("a held explanation", () => {
     expect(tips.get()?.pinned).toBe(true);
   });
 
+  // Regression (a look at the title by keyboard, 2026-12-24): HARD's four lines stood beside the question HARD had turned into.
+  it("goes, unless it is held, once its anchor has nothing more to say", () => {
+    const { tips } = page();
+    const hard = held(tips, "Hard");
+    const asks = { title: "Hard", line: "", only: null };
+    tips.show(hard.id, { title: "Hard", line: "" }, hard.el, false, undefined, "keys");
+    tips.show(hard.id, asks, hard.el, false);
+    expect(titles(tips)).toEqual([]);
+    tips.hold(hard, "keys");
+    tips.show(hard.id, asks, hard.el, true);
+    expect(titles(tips)).toEqual(["Hard"]);
+  });
+
   it("opens a word's own beside it, which a sibling's replaces, kept while the pointer crosses to it", () => {
     const { tips } = page();
     tips.hold(held(tips, "Big Sal"), "mouse");
@@ -138,9 +153,9 @@ describe("a held explanation", () => {
 
   it("opens the wiki at a page and closes, and stays for a thing with none", () => {
     const { tips, opened } = page();
-    tips.hold(held(tips, "Undo"), "mouse");
-    tips.wiki(pageOf({ title: "Undo", line: "" }));
-    expect(titles(tips)).toEqual(["Undo"]);
+    tips.hold(held(tips, "Ida's paper"), "mouse");
+    tips.wiki(pageOf({ title: "Ida's paper", line: "" }));
+    expect(titles(tips)).toEqual(["Ida's paper"]);
     tips.wiki(pageOf({ title: "Exposed 2", line: "" }));
     expect(opened).toEqual(["t:exposed"]);
     expect(tips.chain()).toHaveLength(0);
@@ -158,6 +173,17 @@ describe("a held explanation", () => {
     tips.hold(held(tips, "Big Sal"), "mouse");
     expect(press(doc, () => null, "mouse", 2).defaultPrevented).toBe(false);
     expect(tips.chain()).toHaveLength(0);
+  });
+
+  // Regression (a stranger, 2026-12-24): a click on a sign holds its words; the next thing he pressed must not cost a press.
+  it("lets a mouse's press go on to a card of the hand, which it lifts, and to another sign, whose words it holds", () => {
+    for (const next of ["[data-hand-uid]", "[data-tip]"]) {
+      const { tips, doc } = page();
+      const other = el();
+      tips.hold(held(tips, "Hunch"), "mouse");
+      expect(press(doc, (sel) => (sel === next ? other : null), "mouse").defaultPrevented, next).toBe(false);
+      expect(tips.chain()).toHaveLength(0);
+    }
   });
 
   // A stranger's play: with Ida's paper held open on the desk, the first press on the case file only put the paper away.
@@ -259,8 +285,8 @@ describe("an offered card's explanation", () => {
     const { store } = s1();
     const deck = [printedCard("jab")!];
     const card = printedCard("duck")!;
-    const learnt = newOn(card, deck);
-    expect(newOn(card, [...deck, card])).toBeNull();
+    const learnt = newOn(card, deck, []);
+    expect(newOn(card, [...deck, card], [])).toBeNull();
     const draw = (only: readonly string[] | null, on: boolean) => {
       pageTips.show(pageTips.id(), { ...cardWords(card), only }, el(), on);
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(TipLayer, { height: 900 })));
@@ -270,6 +296,16 @@ describe("an offered card's explanation", () => {
     expect(draw(null, false)).not.toContain("data-definitions");
     expect(draw(learnt, false)).not.toContain(`>${card.name}<`);
     expect(draw(null, true)).toContain("data-definitions");
+  });
+});
+
+describe("a word met while choosing", () => {
+  // Regression (a stranger, 2026-12-24): three offers in a row said "Paired:", and none said what that is: he had taken the first of them.
+  it("is explained on every card that says it until its meaning has stood before him, though his deck says it already", () => {
+    const paired = Object.keys(noir.content.cards).map((id) => printedCard(id)!).find((c) => c.text.includes("Paired:"))!;
+    expect(newOn(paired, [], [])).toContain("paired");
+    expect(newOn(paired, [paired], [])).toContain("paired");
+    expect(newOn(paired, [paired], cardTerms(paired).map((t) => wordRead(t.id)))).toBeNull();
   });
 });
 
@@ -299,6 +335,10 @@ describe("where an explanation stands", () => {
     expect(placeTip({ x: 400, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 558, y: 380 });
     expect(placeTip({ x: 840, y: 380, w: 150, h: 212 }, { w: 300, h: 200 }, room, { beside: true })).toEqual({ x: 532, y: 380 });
     expect(placeTip({ x: 0, y: 300, w: 40, h: 40 }, { w: 300, h: 100 }, room).x).toBe(8);
+    // Under a step a raised card lies in the place he points at: the words stand beside it. Clear of it they stand as ever.
+    const step = { x: 130, y: 20, w: 160, h: 70 };
+    expect(placeTip(step, { w: 300, h: 200 }, room, { lies: { x: 160, y: 120, w: 100, h: 110 } })).toEqual({ x: 298, y: 20 });
+    expect(placeTip(step, { w: 300, h: 200 }, room, { lies: { x: 700, y: 400, w: 100, h: 110 } })).toEqual(placeTip(step, { w: 300, h: 200 }, room));
   });
 
   it("stands a hand card's words beside the row at the nearer end, never on another card, and over the card in a full hand", () => {

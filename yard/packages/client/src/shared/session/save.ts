@@ -16,11 +16,14 @@ import type { RecorderState } from "@yard/protocol";
 import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
 import { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
+import type { Eve } from "./eve.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
 import type { RunEnd } from "./past.ts";
 import { savedEnd } from "./past.ts";
 import type { CaseReceipt } from "./receipt.ts";
+import type { TextSize } from "../theme/text.ts";
+import { textSizeOf } from "../theme/text.ts";
 import type { Speed } from "../timeline/durations.ts";
 
 export { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
@@ -51,6 +54,12 @@ export type Envelope = {
   readonly end?: RunEnd;
   /** The casebook's lines he has looked at (found.ts); absent before he first opens it. */
   readonly read?: readonly string[];
+  /** Of a run that is lost and can be gone back into (undo.ts): his profile as it was before it ended. */
+  readonly unlost?: ClientProfile;
+  /** Of a run that stands at a case its day began of itself, with nothing done in it yet (eve.ts). */
+  readonly eve?: Eve;
+  /** Of a run on HARD: how many of its last steps go back (undo.ts); absent with none. */
+  readonly back?: number;
 };
 
 export type SaveLoad =
@@ -84,9 +93,9 @@ export function hashOf(game: Game): string {
 }
 
 /** `game` is the game the run plays (core gameForRun): the save carries its content hash and names its variant. */
-export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = []): Envelope {
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null, rec: RecorderState | "off" | null = null, end: RunEnd | null = null, read: readonly string[] = [], unlost: ClientProfile | null = null, eve: Eve | null = null, back = 0): Envelope {
   const variant = tuningOf(game);
-  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }) };
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt, ...(rec === null ? {} : { rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...(read.length === 0 ? {} : { read }), ...(unlost === null ? {} : { unlost }), ...(eve === null ? {} : { eve }), ...(back === 0 ? {} : { back }) };
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
@@ -141,17 +150,19 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   // loose and extra loose, folded into one tuning, 2026-12-08, BRIEF 5.19), after its schema is read as this build's.
   // Its record was kept on the old content and could not replay on this one, so it is not carried on: the session
   // records from here only what it can replay.
+  // What UNDO needs is (undo.ts): where the run done over on this one comes out as saved, all that went back goes back.
+  const end = savedEnd(state.run.difficulty, env.end);
+  const undo = { ...(end === null ? {} : { end }), ...(env.unlost === undefined ? {} : { unlost: parseProfile(env.unlost) }), ...(Number.isInteger(env.back) && env.back! > 0 ? { back: Math.min(env.back!, env.journal?.length ?? 0) } : {}) };
   const moved = env.contentHash === state.contentHash ? continueRetired(game, state) : null;
   if (moved !== null) {
     const now = tuningOf(gameForRun(game, moved.run));
-    return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }), ...savedRead(env.read) } };
+    return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: moved.contentHash, state: moved, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(now === null ? {} : { variant: now }), ...savedRead(env.read), ...undo } };
   }
   const played = savedGame(game, state);
   const variant = played === null ? null : tuningOf(played);
   // The envelope's name and the state's must agree: a save that says one variant and plays another is not this build's.
   if (played === null || env.contentHash !== hashOf(played) || (env.variant !== undefined && env.variant !== variant)) return { kind: "stale", profile };
-  const end = savedEnd(state.run.difficulty, env.end);
-  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...(end === null ? {} : { end }), ...savedRead(env.read) };
+  const envelope: Envelope = { v: 1, schema: SCHEMA, contentHash: env.contentHash, state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null, ...(env.rec === undefined ? {} : { rec: env.rec }), ...(variant === null ? {} : { variant }), ...savedRead(env.read), ...undo, ...(env.eve === undefined ? {} : { eve: env.eve }) };
   if (page !== null && variant !== null && variant !== page) return { kind: "otherVariant", profile, saved: variant, page, envelope };
   return { kind: "ok", envelope };
 }
@@ -199,14 +210,18 @@ export type Settings = {
   readonly playWhenMuted: boolean;
   /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
   readonly labels: boolean;
+  /** How large the words stand (theme/text.ts). */
+  readonly text: TextSize;
   /**
    * RECORD RUNS (the owner, 2026-12-06, BRIEF 5.13: "Are you tracking analytics for the game, tracking to see what
    * players do? Because that would be good to do."): runs are recorded and sent (gameplay only, an anonymous id);
    * off, nothing of a run is recorded or sent (session.ts `stopRecording`).
    */
   readonly record: boolean;
-  /** How far this browser's player has come with the lesson (run/teach): never met, offered or left early, or taken to its end. */
+  /** How far this browser's player has come with the lesson (run/teach): never left (he may stand in it: `lessonAt`), left early, or taken to its end. */
   readonly lessons: "none" | "met" | "learnt";
+  /** The lesson's position he stands at, from 0; null out of it. A page loaded again goes on from there. */
+  readonly lessonAt: number | null;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -215,8 +230,10 @@ export const DEFAULT_SETTINGS: Settings = {
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
   playWhenMuted: false,
   labels: false,
+  text: "normal",
   record: true,
   lessons: "none",
+  lessonAt: null,
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {
@@ -225,7 +242,7 @@ export function readSettings(store: KeyValueStore | null): Settings {
     const raw = store.getItem(SETTINGS_KEY);
     if (raw === null) return DEFAULT_SETTINGS;
     const s = JSON.parse(raw) as Partial<Settings>;
-    return { ...DEFAULT_SETTINGS, ...s, volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
+    return { ...DEFAULT_SETTINGS, ...s, text: textSizeOf(s.text), volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
   } catch {
     return DEFAULT_SETTINGS;
   }

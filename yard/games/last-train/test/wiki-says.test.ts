@@ -9,6 +9,7 @@ import type { EntriesFrom } from "../../../packages/wiki/src/build-entries.ts";
 import { buildEntries } from "../../../packages/wiki/src/build-entries.ts";
 import type { Entries, FightRow, FoeEntry, TurnSign } from "../../../packages/wiki/src/entries.ts";
 import { bare } from "../../../packages/wiki/src/entries.ts";
+import { FOES } from "../content/foes.ts";
 import { ACT2_FOES } from "../content/foes/act2.ts";
 import { ACT3_FOES } from "../content/foes/act3.ts";
 
@@ -68,6 +69,13 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(Math.round(health("hangman") / health("hook_car"))).toBe(3);
   },
   hook_car: () => expect(on("hook_car", "hook")).toEqual([1, 3, 5, 7]),
+  // What a bet does once it is met or not is played in foes/queen.test.ts; here no bet is met, so each turn shows a new start.
+  riverboat_queen: () => {
+    const { first, step } = FOES.riverboat_queen.data.bets!;
+    const starts = turns("riverboat_queen").map((t) => Number(t.signs.find((s) => s.sign === "bet")!.n));
+    const by = starts.slice(1).map((n, i) => n - starts[i]!);
+    expect([on("riverboat_queen", "bet"), starts[0], by[0], by.at(-1)! > step]).toEqual([EIGHT, first, step, true]);
+  },
   model_one: () => {
     const by = turns("model_one").slice(1).map((t, k) => t.takes! - turns("model_one")[k]!.takes!);
     expect(by[0]).toBe(3);
@@ -78,7 +86,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
   wire_stringer: () => expect(ACT2_FOES.wire_stringer.data.calls.foe).toBe("fence"),
   fence: () => expect([on("fence", "hit"), ACT2_FOES.fence.data.inWay]).toEqual([[], true]),
   repo_man: () => expect([on("repo_man", "board", "third"), on("repo_man", "car-hit", "stands on")]).toEqual([[1], [2, 4, 6, 8]]),
-  bailiff: () => expect([on("bailiff", "rob"), numbers("bailiff", "rob")]).toEqual([[1, 3, 5, 7], ["8"]]),
+  bailiff: () => expect([on("bailiff", "rob"), numbers("bailiff", "rob")]).toEqual([[1, 3, 5, 7], ["2"]]),
   tuba: () => expect([on("tuba", "board", "back"), on("tuba", "car-hit", "stands on")]).toEqual([[1], [3, 5, 7]]),
   vulture: () => {
     for (const k of [0, 1, 2]) {
@@ -91,10 +99,15 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(health("drum") * 2).toBeLessThan(health("tuba"));
   },
   cold_front: () => expect([on("cold_front", "halve"), on("cold_front", "freeze", "last")]).toEqual([[1, 4, 7], [1, 4, 7]]),
-  model_two: () => expect(on("model_two", "car-hit", "front")).toEqual([2, 5, 8]),
+  model_two: () => expect(on("model_two", "car-hit", "front")).toEqual([3, 6]),
   auditor: () => expect(turns("auditor").map((t) => t.signs.find((s) => s.at?.includes("each loaded"))?.n ?? null)).toEqual([null, "3", null, "5", "3", null, "5", "3"]),
   turntable: () => expect(on("turntable", "turn")).toEqual([2, 5, 8]),
+  bessemer: () => {
+    expect(ACT2_FOES.bessemer.data.bursts).toEqual({ at: 8, step: 4, per: 10 });
+    expect(on("bessemer", "ash")).toEqual([1, 4, 7]);
+  },
   company_town: () => expect([on("company_town", "build"), on("company_town", "hit"), on("company_town", "car-hit", "back")]).toEqual([[1, 2], EIGHT, EIGHT]),
+  copy_works: () => expect([on("copy_works", "cast"), on("copy_works", "hit")]).toEqual([[1, 3, 5, 7], EIGHT]),
   town_model: () => expect(signs("town_model", "grit").map((s) => Number(s.n)).filter((n) => n < 2)).toEqual([]),
   outrider: () => expect(on("outrider", "car-hit", "blue")).toEqual([2, 4, 6, 8]),
   outrider_white: () => expect(on("outrider_white", "car-hit", "white")).toEqual([1, 3, 5, 7]),
@@ -144,8 +157,8 @@ describe("what a person wrote of the foes", () => {
 
   it("has every line that counts something held here", () => {
     const counts = e.foes.filter((f) => COUNTED.test(bare(`${f.rule} ${f.hint ?? ""}`))).map((f) => f.id);
-    // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage.
-    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover"];
+    // Each of these is said of a rule that is no turn: who stands in the way, what a hit costs, half a card's damage, what stops the thrown house (foes/house.test.ts).
+    const plain = ["brand_hand", "brand_hand_rear", "rodeo_clown", "slag_ladle", "rail_gang", "her_hook", "drover", "company_house"];
     expect(counts.filter((id) => CLAIMS[id] === undefined && !plain.includes(id))).toEqual([]);
   });
 
@@ -154,12 +167,12 @@ describe("what a person wrote of the foes", () => {
     const sides = (id: string): string[] => card(id).tiers[0].text.map((s) => bare(s.text));
     const rules = (id: string): string => bare([e.words.find((w) => w.id === id)!.short, ...(e.words.find((w) => w.id === id)!.exact ?? [])].join(" "));
     const plain = (id: string): string => e.words.find((w) => w.id === id)!.plain!;
-    const mistake = (head: string): string => bare(e.mistakes.find((m) => m.head === head)!.text);
     // One card thrown, or two turns of it on the train: as it couples, and in the two passes after.
     const [thrown, coupled] = sides("headbutt").map((t) => Number(t.match(/\d+/)![0])) as [number, number];
     expect(thrown).toBe(coupled * 3);
-    expect(mistake("Throwing every card")).toContain(`hits for ${thrown} once, or for ${coupled} every time`);
-    for (const said of [mistake("Pulling the lever every turn"), bare(e.how!.turn.at(-1)!.text)]) expect(said).toMatch(/for every carriage that worked.*come?s? back when you shuffle/);
+    const step = (sign: string): string => bare(e.how!.turn.find((s) => s.shows?.[0] === `glyph:${sign}`)!.text);
+    expect(step("highball")).toMatch(/^For 1 energy .*for every carriage that worked.*comes back when you shuffle.*burns you for 2/);
+    expect(step("fire")).toMatch(/^For 3 energy/);
     expect(rules("highball")).toContain("one Cinder for every carriage that activated");
     expect([rules("cinder").includes("costs you 2 health"), plain("cinder").includes("burns you for 2")]).toEqual([true, true]);
     expect([rules("energy").includes("back to 3"), rules("draw-pile").includes("five cards"), rules("wide-open").includes("costs 3 energy")]).toEqual([true, true, true]);

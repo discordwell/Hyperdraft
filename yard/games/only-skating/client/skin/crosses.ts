@@ -1,6 +1,6 @@
 // What goes over to her from whoever strikes her from where he stands (blows.ts `sentBy`), in the time his blow has: it
 // leaves the thing he strikes with, is on her as the blow lands, and is gone a moment after. Each is a thing of his trade:
-// the floor he has her leave, a frame, a net, a stroke of a pen, a sheet to sign, a cord that draws back.
+// the floor he has her leave, a frame, a net, a stroke of a pen, a sheet to sign, a cord that draws back, a trumpet's blast.
 
 import * as T from 'three';
 import type { Shot } from '../../../../packages/shell/src/cinema/scene.tsx';
@@ -39,19 +39,31 @@ function stones(): Look {
   } };
 }
 
-/** An empty frame turns over in the air, and she is in it. */
+/** Old gold over wood, as the frame the Framer carries is (framer.glb). */
+const GILT = { high: 0xa8722a, deep: 0x5e3a14, bare: P.alabaster } as const;
+
+/** An empty frame turns over in the air, and she is in it: leaves carved along its bars, and one corner knocked down to the plaster. */
 function frame(): Look {
-  const root = new T.Group(), gilt = stuff(P.brass, { roughness: .38, metalness: .55, emissive: P.bronze, emissiveIntensity: .35 }), dark = stuff(P.tomb), W = .82, H = 1.12;
-  for (const [mat, far, thick, z] of [[gilt, 0, .1, 0], [dark, .075, .03, .02], [gilt, .11, .035, .035]] as const) for (const s of [-1, 1]) {
+  const old = (color: number, glow: number) => stuff(color, { roughness: .46, metalness: .4, emissive: color, emissiveIntensity: glow });
+  const root = new T.Group(), gilt = old(GILT.high, .22), deep = old(GILT.deep, .2), bare = stuff(GILT.bare, { roughness: .9 }), W = .82, H = 1.12;
+  for (const [mat, far, thick, z] of [[deep, 0, .11, 0], [gilt, -.045, .025, .03], [gilt, .062, .022, .035]] as const) for (const s of [-1, 1]) {
     const across = new T.Mesh(new T.BoxGeometry(W-2*far+thick, thick, .09), mat), along = new T.Mesh(new T.BoxGeometry(thick, H-2*far+thick, .09), mat);
     across.position.set(0, s*(H/2-far), z); along.position.set(s*(W/2-far), 0, z); root.add(across, along);
   }
+  const r = random(19), leaf = new T.SphereGeometry(1, 7, 5), at = new T.Object3D(), leaves: T.Matrix4[] = [];
+  for (const [long, off, turn] of [[W, H/2, 0], [W, -H/2, 0], [H, W/2, Math.PI/2], [H, -W/2, Math.PI/2]] as const) for (let n = Math.round(long/.062), i = 0; i <= n; i++) {
+    const a = (i/n-.5)*long, big = i%3 === 0 ? 1.25 : .85;
+    at.position.set(turn ? off : a, turn ? a : off, .05); at.rotation.set(0, 0, turn+(i%2 ? .5 : -.5)+(r()-.5)*.3); at.scale.set(.036*big, .021*big, .03); at.updateMatrix(); leaves.push(at.matrix.clone());
+  }
+  const carved = new T.InstancedMesh(leaf, gilt, leaves.length); leaves.forEach((m, i) => carved.setMatrixAt(i, m)); carved.frustumCulled = false;
+  const chip = new T.Mesh(new T.IcosahedronGeometry(.075, 0), bare); chip.position.set(W/2, H/2, .035); chip.scale.z = .7;
+  root.add(carved, chip);
   return { root, show({ u, after, from, to, tall }) {
     const go = soft(u), size = tall*mix(.3, 1.02, go)*(1+.05*after);
     root.position.set(mix(from[0], to[0], go), mix(from[1], to[1], go)+Math.sin(Math.PI*go)*.35, 0);
     root.rotation.set(0, (1-go)*4.4, (1-go)*.7);
     root.scale.setScalar(size);
-    gilt.opacity = dark.opacity = 1-soft(after);
+    gilt.opacity = deep.opacity = bare.opacity = 1-soft(after);
   } };
 }
 
@@ -125,10 +137,38 @@ function paper(): Look {
   } };
 }
 
+/** What comes out of a trumpet: rings of air one behind another, each wider than the last, as far as she is and over her. */
+function blare(): Look {
+  const uniforms = { reach: { value: 0 }, run: { value: 1 }, wide: { value: 1 }, gone: { value: 0 }, dye: { value: new T.Color(P.wax) }, edge: { value: new T.Color(P.gum) } };
+  const root = new T.Mesh(new T.PlaneGeometry(1, 1), painted(uniforms, `
+varying vec2 at; uniform float reach,run,wide,gone; uniform vec3 dye,edge;
+void main(){
+  vec2 p=vec2(at.x*run,(at.y-.5)*wide); float r=length(p), part=r/run, half_=.06+.46*wide*part;
+  float side=abs(p.y)/half_, lags=part+.09*side*side; // each bulges towards her
+  if(p.x<.02||side>1.||lags>reach||lags<gone*.8) discard;
+  float ring=abs(fract(lags*8.-reach*3.)-.5)*2., thin=mix(.3,.42,part)*(1.-side*side), line=smoothstep(1.-thin,1.-thin*.45,ring);
+  float haze=.13*(1.-side*side)*smoothstep(0.,.5,1.-abs(reach-lags)*1.6);
+  float a=(line*.72+haze)*smoothstep(0.,.07,part)*(1.-gone);
+  if(a<.02) discard;
+  gl_FragColor=vec4(mix(edge,dye,line),a);
+}`));
+  return { root, show({ u, after, from, to, tall }) {
+    const dx = to[0]-from[0], dy = to[1]-from[1], long = Math.hypot(dx, dy)*1.06, wide = tall*1.15;
+    root.position.set(from[0]+dx*.53, from[1]+dy*.53, 0);
+    root.rotation.z = Math.atan2(dy, dx);
+    root.scale.set(long, wide, 1);
+    uniforms.run.value = long; uniforms.wide.value = wide;
+    // Only once his trumpet is round, and then at once.
+    uniforms.reach.value = soft(clamp((u-.4)/.6))+after*.3;
+    uniforms.gone.value = soft(after);
+  } };
+}
+
 const LOOKS: Readonly<Record<Sent, () => Look>> = {
   stones, frame, net, paper,
   ink: () => line(SIGN_RED, P.fissure, .3, false),
   cord: () => line(P.velvet, P.silver, .2, true),
+  blare,
 };
 
 /** Before every figure of the row, where the shots are drawn (shots.ts). */

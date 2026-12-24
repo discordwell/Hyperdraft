@@ -11,7 +11,7 @@ import { QUIET } from "../ui/Again.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../ui/Credits.tsx";
 import { LastRuns, StreakLine } from "../ui/Past.tsx";
-import { SETTINGS_TIP, rulesTip, rulesWord } from "../ui/RunBar.tsx";
+import { SETTINGS_TIP, rulesWord, useRulesTip } from "../ui/RunBar.tsx";
 import { SaveRefused } from "../ui/SaveRefused.tsx";
 import { openWiki } from "../wiki/store.ts";
 import { useForm } from "./box.ts";
@@ -30,7 +30,7 @@ const SMALL = { ...QUIET, fontSize: "inherit" } as const;
 export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: false }) {
   const store = useStore();
   const snap = useSnap();
-  const words = store.game.words;
+  const words = store.game.words, says = useRulesTip(store.game);
   const save = snap.shell.save;
   const phone = useForm() === "phone";
   const hook =
@@ -73,7 +73,7 @@ export function Title(props: { readonly more?: ReactNode; readonly newRunSays?: 
         SETTINGS
       </TipButton>
       {words.terms !== undefined && (
-        <TipButton words={rulesTip(store.game)} data-control="rules" style={SMALL} onClick={() => openWiki()}>
+        <TipButton words={says} data-control="rules" style={SMALL} onClick={() => openWiki()}>
           {rulesWord(store.game)}
         </TipButton>
       )}

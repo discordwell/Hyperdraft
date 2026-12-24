@@ -29,6 +29,9 @@ import { Entry, EntrySlip } from "../hand/Entry.tsx";
 import type { EntrySpot, Measure } from "../hand/lay.ts";
 import { AGAIN, AT_A_FOE, shareOut, slipOf } from "../hand/lay.ts";
 import { nameOf } from "../pages/entry.tsx";
+import { useMeanings } from "../pages/meaning.tsx";
+import { Lacks } from "../pages/said.tsx";
+import type { Without } from "../without.ts";
 import { reachOf, tallOf } from "./outline.ts";
 import type { Hers } from "./reach.ts";
 import { backBy, castsAt, fromAbove, risesOf } from "./reach.ts";
@@ -62,6 +65,8 @@ const END_H = 2 * TAP + 6;
 const COUNTERS_H = 50;
 /** Her Shell, her limbs and the moult's control: as tall as they need, and the least they can do with. */
 const SHELL_H = 158, SHELL_LEAST = 136;
+/** With less than that they stand closer and a little smaller: at 712 by 300 her energy lay under the control, and her relics over her Shell (yardkit, 2026-12-24). */
+export const lowOn = (shell: Rect): boolean => shell.h < SHELL_H;
 
 /** Where the page's parts stand: those of the fight's `Layout`, and where the card picked up is read (`hero`, over herself). */
 type Parts = {
@@ -231,7 +236,8 @@ export function PhoneCard(props: { readonly card: HandCard; readonly spot: Entry
 const toldInHand = (): boolean => ((o) => o?.pinned === true && (o.from ?? o.el).closest("[data-hand-card]") !== null)(tips.get());
 
 /** The card picked up, whole, over her, where no foe is, with what it waits for at its foot; one that can't be played says why. A jar's words stand there, over its place. A hold opens the card's explanation, which has its face too: then that is what is read, and the card is put down. */
-export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly measure: Measure; readonly jar: boolean; readonly onDrop: () => void }): ReactNode {
+export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandCard; readonly state: CardState; readonly measure: Measure; readonly jar: boolean; readonly without: Without | null; readonly onDrop: () => void }): ReactNode {
+  const means = useMeanings(props.card.face.text);
   const told = useSyncExternalStore(tips.subscribe, toldInHand, toldInHand);
   useEffect(() => { if (told && props.state.up) props.onDrop(); }, [told]);
   if (told) return null;
@@ -247,14 +253,24 @@ export function PhoneLook(props: { readonly box: DesignBox; readonly card: HandC
       </span>
     );
   const face = { title: nameOf(card.face), text: card.face.text }, laid = LOOK_PX.map((px) => slipOf(face, r.w + 8, px, r.h + 6, foot ?? undefined, props.measure)).find((x) => x.h <= r.h + 6) ?? slipOf(face, r.w + 8, 14, r.h + 6, foot ?? undefined, props.measure);
-  return (
+  // A finger held on a card reads it, and the shell opens no words then: they stand beside it for as long as the finger does, under what the foes mean to do.
+  const beside = r.x - 4 + laid.w + 6, says = !state.up && (props.without !== null || means !== undefined);
+  return (<>
+    {says && (
+      <span className="tip" data-region="means" aria-hidden="true" style={{ ...own, position: "absolute", left: beside, top: r.y + INTENT_H + 22, width: Math.min(MEANS_W, p.foes.x + p.foes.w - beside), boxSizing: "border-box", padding: "5px 10px 8px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", lineHeight: 1.2, ["--fs-sm" as string]: "15px" }}>
+        {props.without !== null && <Lacks {...props.without} />}
+        {means?.node}
+      </span>
+    )}
     <span data-peek="" data-peek-of={card.uid} data-tip-clear="" aria-hidden="true" style={{ ...own, ...at({ x: r.x - 4, y: r.y, w: laid.w, h: laid.h }) }}>
       <EntrySlip face={{ ...card.face, uid: -1 }} laid={laid} paint={state.playable} foot={foot ?? undefined} press={state.up && card.answer != null} />
       {/* It says to press again, so a press on it is one. */}
       {state.up && card.answer != null && <ActionButton actionKey={card.answer} tip={null} control="again" style={{ position: "absolute", inset: 0, minHeight: 0, background: "transparent", border: "none", boxShadow: "none", pointerEvents: "auto" }}>{null}</ActionButton>}
     </span>
-  );
+  </>);
 }
+/** How wide what a card's words mean stands beside it. */
+const MEANS_W = 300;
 /** The sizes of a slip's words, the largest first. */
 const LOOK_PX = [17, 16, 15, 14] as const;
 
@@ -269,14 +285,14 @@ ${F} [data-intent-of] { justify-content: center; gap: 3px !important; width: max
 ${F} :not([data-over]) > [data-intent-of] { flex-wrap: wrap; max-width: ${slot}px; }
 ${F} [data-intent-of][style*="outline"] { outline-width: 2px !important; outline-offset: 2px !important; box-shadow: 0 0 0 5px var(--paper) !important; }
 ${F} [data-region="other-blow"] { padding: 1px 5px !important; font-size: 16px !important; }
-${F} [data-region="moult"] { gap: 5px !important; padding: 5px 7px 7px !important; height: ${p.shell.h}px !important; box-sizing: border-box; justify-content: space-between; }
+${F} [data-region="moult"] { gap: ${lowOn(p.shell) ? 1 : 5}px !important; padding: ${lowOn(p.shell) ? "1px 7px 0" : "5px 7px 7px"} !important; height: ${p.shell.h}px !important; box-sizing: border-box; justify-content: space-between; }
 ${F} [data-region="shell"] .display { font-size: 34px !important; }
 ${F} [data-region="shell"] .display > span[style*="fs-lg"] { font-size: 16px !important; }
 ${F} [data-region="shell"] > span:first-child > span:first-child { font-size: 15px !important; }
 ${F} [data-region="shell"] > span > span:has(+ .display > :nth-child(3)), ${F} [data-region="shell"] > span > span:has(+ .display > [data-range]), ${F} [data-region="shell"] [data-range] ~ [data-most] { display: none !important; }
-${F} [data-control="moult"] { padding: 2px 8px !important; }
-${F} [data-control="moult"] .display { font-size: 21px !important; }
-${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: 26px !important; }
+${F} [data-control="moult"] { padding: ${lowOn(p.shell) ? "0 8px" : "2px 8px"} !important; }
+${F} [data-control="moult"] .display { font-size: ${lowOn(p.shell) ? 18 : 21}px !important; }
+${F} [data-control="moult"] .display[class] + [aria-label] .display { font-size: ${lowOn(p.shell) ? 22 : 26}px !important; }
 ${F} [data-region="band"] > .col { flex-direction: row; align-items: center; padding: 0 3px !important; }
 ${F} [data-region="band"] > .col > span { min-height: 46px; min-width: 44px; gap: 3px !important; justify-content: center; }
 ${F} [data-region="band"] > .col > span:first-child { font-size: 26px !important; }
@@ -291,7 +307,7 @@ ${F} [data-control="end-turn"] > span { gap: 0 !important; } ${F} [data-control=
 ${F} [data-region="band"] > .row > [data-control="give"] { width: auto !important; font-size: 15px !important; padding: 0 2px !important; }
 ${F} [data-control="give"] > span { gap: 0 !important; }
 ${F} [data-control="give"] :is(svg, [data-glyph]) { width: 17px !important; height: 17px !important; }
-${F} [data-region="choice"] { right: auto !important; bottom: auto !important; left: ${p.hero.x}px; top: ${p.hero.y}px; width: ${p.hero.w}px !important; padding: 7px 9px 9px !important; font-size: 16px !important; }
+${F} [data-region="choice"] { right: auto !important; bottom: auto !important; left: ${p.hero.x}px; top: ${p.hero.y}px; width: ${p.hero.w}px !important; padding: 7px 9px 9px !important; font-size: 16px !important; z-index: calc(var(--z-live) + 2); }
 ${tight ? `${F} [data-region="play-says"] { padding: 1px 4px !important; font-size: ${slot < 90 ? 13 : 18}px !important; }
 ` : ""}${F} [data-region="did"] { font-size: 15px !important; padding: 2px 9px 4px !important; }
 ${F} [data-region="cast"] { gap: 3px !important; }

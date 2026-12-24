@@ -17,6 +17,7 @@ import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import type { One } from "../audio/cues.ts";
 import { HOMING } from "../audio/touch.ts";
 import type { Brought } from "./brought.ts";
+import { glyphs } from "./glyphs.tsx";
 import { DRAWINGS } from "./later.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
@@ -53,7 +54,7 @@ const SHEET = `
 [data-homing] { position: absolute; inset: 0; }
 [data-homing] > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 [data-homing] [data-own] * { animation-duration: 190ms !important; animation-delay: 0ms !important; }
-[data-away] { visibility: hidden !important; }
+[data-flown] { visibility: hidden !important; }
 button[data-taken]:disabled { opacity: 1; border-style: solid; background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 [data-counts] { position: relative; color: transparent !important; }
 [data-counts]::after { content: attr(data-counts); position: absolute; left: 0; top: 0; color: var(--paper); white-space: nowrap; }
@@ -93,7 +94,7 @@ function boxOf(app: HTMLElement, el: Element): Box | null {
 }
 
 /** What a copy leaves behind: the page's marks of the thing, which a test, a sound or a press would take the copy for. */
-const MARKS = ["id", "data-card-uid", "data-card-zone", "data-action-key", "data-action-name", "data-control", "data-tip", "data-thing", "data-pick", "data-away", "data-lands", "data-held", "data-home", "data-pair", "tabindex", "role", "aria-label"];
+const MARKS = ["id", "data-card-uid", "data-card-zone", "data-action-key", "data-action-name", "data-control", "data-tip", "data-thing", "data-pick", "data-flown", "data-lands", "data-held", "data-home", "data-pair", "tabindex", "role", "aria-label"];
 
 /** A thing in the air: `to` puts its middle at a point, so large and so turned. `w` and `h`: what it measured where it lay. */
 type Carried = Box & { readonly el: HTMLElement; readonly to: (x: number, y: number, size?: number, turn?: number, seen?: number) => void };
@@ -128,8 +129,8 @@ function hung(g: Going, inner: Element | string, box: Box, most = 1): Carried {
 
 /** Takes the thing itself off the page while its copy is in the air; the page that goes is pictured without it. */
 function away(g: Going, el: Element): void {
-  el.setAttribute("data-away", "");
-  g.put.push(() => el.removeAttribute("data-away"));
+  el.setAttribute("data-flown", "");
+  g.put.push(() => el.removeAttribute("data-flown"));
 }
 
 /** Water left behind: `n` bubbles from about `p`, `wide` round it, rising. */
@@ -242,6 +243,38 @@ function home(g: Going, c: Carried, at: number, from: () => Point & { readonly s
 
 const deckMark = (g: Going) => (): Element | null => g.app.querySelector('[data-zone="deck"]');
 
+/** A source that comes into her deck by itself, or goes out of it, as the card that changed her colours lands there: up out of the water and in, or down out of it and dark. */
+function sourceMoves(g: Going, mark: Element, moves: Brought["sources"]): void {
+  const b = boxOf(g.app, mark);
+  if (b === null) return;
+  const size = 0.052 * g.app.offsetHeight;
+  const one = (colour: string, comes: boolean, at: number, x: number): void => {
+    let c: Carried | null = null;
+    const [near, far] = [b.y + 0.2 * b.h, b.y + b.h / 2 + 2.1 * size];
+    g.parts.push({
+      at,
+      ms: SOURCE_MOVES,
+      draw: (k) => {
+        c ??= hung(g, `<svg viewBox="0 0 24 24" width="100%" height="100%" style="overflow:visible">${glyphs[colour]?.svg ?? ""}</svg>`, { ...b, w: size, h: size });
+        const q = both(k);
+        // One that comes stands a moment to be seen before it goes in; one that goes hangs a moment before it sinks.
+        if (comes) c.to(x, lerp(far, near, gathers(Math.max(0, (k - 0.35) / 0.65))), k < 0.25 ? 1.25 * slowed(k / 0.25) : lerp(1.25, 0.5, Math.max(0, (k - 0.6) / 0.4)), 0, Math.min(1, k * 5));
+        else {
+          c.to(x + 5 * Math.sin(k * 9), lerp(near, far + size, q), lerp(0.7, 1.15, Math.min(1, k * 3)), 40 * k * k, k < 0.6 ? 1 : (1 - k) / 0.4);
+          c.el.style.filter = `grayscale(${Math.min(1, k * 1.5)}) brightness(${1 - 0.45 * k})`;
+        }
+      },
+      end: () => {
+        c?.el.remove();
+        if (comes) (lands(g, mark), rings(g, g.t, b, 26));
+      },
+    });
+  };
+  moves.go.forEach((colour, i) => one(colour, false, g.t + 60 + 110 * i, b.x - 0.9 * size - 0.6 * size * i));
+  moves.come.forEach((colour, i) => one(colour, true, g.t + 260 + 110 * i, b.x + 0.9 * size + 0.6 * size * i));
+}
+const SOURCE_MOVES = 760;
+
 // ---- what is paid ----------------------------------------------------------------------------------------------------------
 
 /** What says her health on a page between two hunts: her plate, or on a phone the one on the line. */
@@ -286,7 +319,7 @@ const uncounted = (app: HTMLElement): void => {
 
 /** A thing of the shop's picture that a page may take out of it (skin/alive.ts `Own`): where it is, and how large the page draws it. */
 function cleanerNear(g: Going, p: Point): { readonly el: HTMLElement; readonly x: number; readonly y: number; readonly k: number; readonly heading: number; readonly flip: number } | null {
-  const all = [...g.app.querySelectorAll<HTMLElement>('[data-own="wrasse"]:not([data-away])')].flatMap((el) => {
+  const all = [...g.app.querySelectorAll<HTMLElement>('[data-own="wrasse"]:not([data-flown])')].flatMap((el) => {
     const place = el.offsetParent as HTMLElement | null;
     const box = place === null ? null : boxOf(g.app, place);
     if (place === null || box === null) return [];
@@ -348,7 +381,7 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
   if (who !== null) {
     away(g, who.el);
     const c = who.el.cloneNode(true) as HTMLElement;
-    c.removeAttribute("data-away");
+    c.removeAttribute("data-flown");
     g.layer.appendChild(c);
     const put = (x: number, y: number, heading: number, size: number, flip: number): void => void (c.style.transform = `translate(${x}px,${y}px) rotate(${heading}deg) scale(${who.k * size},${who.k * flip})`);
     put(who.x, who.y, who.heading, 1, who.flip);
@@ -364,7 +397,7 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
       { at: first - 30, ms: stays + 80, draw: (k) => { const t = k * (stays + 80); const snap = Math.abs(Math.sin((t / every) * Math.PI)) * (t < stays ? 1 : 0); const shove = Math.sin(Math.PI * Math.max(0, Math.min(1, (t - stays + 40) / 120))); put(there.x + push.x * (0.35 * snap + 1.3 * shove), there.y + push.y * (0.35 * snap + 1.3 * shove), to, 1 + 0.07 * snap, flipTo); } },
       // Home again behind what it has let go.
       { at: done + 100, ms: 0, end: () => g.layer.prepend(c) },
-      { at: done + 100, ms: 460, draw: (k) => { const q = both(k); const back = (Math.atan2(who.y - there.y, who.x - there.x) * 180) / Math.PI; const flip = Math.abs(back) > 90 ? -1 : 1; const late = Math.max(0, (k - 0.72) / 0.28); put(lerp(there.x, who.x, q), lerp(there.y, who.y, q) + 14 * Math.sin(Math.PI * k), turned(turned(to, back, Math.min(1, k * 3)), who.heading, late), 1, late > 0 ? roll(late, flip, who.flip) : roll(k, flipTo, flip)); }, end: () => (c.remove(), who.el.removeAttribute("data-away")) },
+      { at: done + 100, ms: 460, draw: (k) => { const q = both(k); const back = (Math.atan2(who.y - there.y, who.x - there.x) * 180) / Math.PI; const flip = Math.abs(back) > 90 ? -1 : 1; const late = Math.max(0, (k - 0.72) / 0.28); put(lerp(there.x, who.x, q), lerp(there.y, who.y, q) + 14 * Math.sin(Math.PI * k), turned(turned(to, back, Math.min(1, k * 3)), who.heading, late), 1, late > 0 ? roll(late, flip, who.flip) : roll(k, flipTo, flip)); }, end: () => (c.remove(), who.el.removeAttribute("data-flown")) },
     );
   }
   return { at: done + 45, push };
@@ -624,6 +657,14 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
   const { rules } = g;
 
   const pay = (thing: Box | null): { readonly at: number; readonly push: Point } => (b.gold < 0 && thing !== null ? paid(g, -b.gold, thing) : { at: 0, push: { x: 0, y: -8 } });
+  // The first card to land has her sources follow it.
+  let follows = b.sources.come.length + b.sources.go.length > 0;
+  const toDeck = (mark: Element): void => {
+    say("card.gain");
+    lands(g, mark);
+    if (follows) sourceMoves(g, mark, b.sources);
+    follows = false;
+  };
   const things = (): readonly { readonly el: Element; readonly goes: (c: Carried, at: number, push: Point) => void }[] => [
     ...b.cards.flatMap(({ offer }) => {
       const el = offer === null ? null : app.querySelector(`[data-card-uid="${offer.uid}"][data-card-zone="${offer.from}"]`);
@@ -632,7 +673,7 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
       const animal = el.parentElement?.querySelector(":scope > [data-animal]") ?? null;
       return [
         ...(animal === null ? [] : [{ el: animal, goes: (c: Carried, at: number) => void home(g, c, at, () => c, deckMark(g), () => {}, { x: 40, y: -30 }) }]),
-        { el, goes: (c: Carried, at: number, push: Point) => void home(g, c, at, () => c, deckMark(g), (mark) => (say("card.gain"), lands(g, mark)), { x: -push.x, y: push.y }) },
+        { el, goes: (c: Carried, at: number, push: Point) => void home(g, c, at, () => c, deckMark(g), toDeck, { x: -push.x, y: push.y }) },
       ];
     }),
     ...b.relics.flatMap((relic) => {
@@ -652,6 +693,8 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
     }),
   ];
   const all = things();
+  // One that is pressed as soon as it is pointed at is on its way up still: its copy is made of the whole card.
+  for (const a of app.querySelector("[data-pair]")?.getAnimations?.({ subtree: true }) ?? []) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
   const pair = b.bettered.length === 0 ? null : app.querySelector(`[data-pair="${b.bettered[0]}"]`);
   const first = all[0]?.el ?? pair?.querySelector(".card") ?? null;
   const lay = first === null ? null : boxOf(app, first);
@@ -872,6 +915,8 @@ export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock
   const b = m.local.brought ?? null;
   const paid = b === null || b.hunt !== true || told.has(b) ? null : b;
   if (paid !== null) told.add(paid);
+  // Gone back to: what came here has come.
+  if (m.shell.back === true) return;
   const factor = speedFactor[m.shell.settings.speed];
   const app = appOf();
   if (levelOf(m.shell.settings.motion) === "off" || factor === 0 || app === null) return paid === null ? undefined : heardOnly(paid);

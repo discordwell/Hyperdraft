@@ -143,12 +143,15 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
   const foeDraft = (d: EnemyDef): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health, own), extra: [] });
   const ruleDraft = (r: Pick<OwnPage, "id" | "title" | "text" | "event">): Draft => ({ id: ownPage(r), kind: "rule", title: r.title, text: r.text, extra: [] });
+  // A rule that only says a word's own line over again has that word's page: one of its own stood under the word as "Stop shop".
+  const lines = new Set(input.terms.terms.map((t) => t.short));
+  const rules = input.rules.filter((r) => !lines.has(r.text));
   const drafts: Draft[] = [
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map(cardLine).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
     ...foes.filter((d) => !shapes.has(d.id)).map(foeDraft),
-    ...[...input.rules, ...open].map(ruleDraft),
+    ...[...rules, ...open].map(ruleDraft),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
   const has = (id: string): boolean => titles.has(id);
@@ -189,7 +192,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
       ...(things(makes).length > 0 ? [`Makes it: ${listed(things(makes))}.`] : []),
       ...(ruled.length > 0 ? [`Made by the rule${ruled.length > 1 ? "s" : ""} ${and(ruled)}.`] : []),
       ...(reads.length > 0 ? [`Reads it: ${listed(reads)}.`] : []),
-      ...(asks[d.id] === undefined ? [] : [`${OTHER_WORDS}${asks[d.id]!.join(", ")}.`]),
+      ...((asks[d.id] ?? []).length === 0 ? [] : [`${OTHER_WORDS}${asks[d.id]!.join(", ")}.`]),
     ].filter((x) => x !== "");
     // A line said once: a page's first line is its popout, which a game's page may say again.
     const text = lines.filter((x, i) => lines.indexOf(x) === i).join("\n");

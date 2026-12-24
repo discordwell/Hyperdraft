@@ -17,7 +17,7 @@ import type { Leads } from "../session/stood.ts";
 import { PHONE } from "../theme/css.ts";
 import { whenHeld } from "./hold.ts";
 import type { TipOpts } from "./Tip.tsx";
-import { tips, useTip } from "./Tip.tsx";
+import { TAKES_RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
 
 /**
  * What the button's tooltip says (docs/yard/harness/WORDS.md): where one press leads ("Back to turn 3: before you played
@@ -27,8 +27,9 @@ import { tips, useTip } from "./Tip.tsx";
  */
 export function undoLine(leads: Leads | null, why: "yet" | "kept" | "boss" | "changed" | "end"): string {
   if (leads !== null) {
-    // What a step costs and gives is left out of what was done (session/did.ts); a card's name may end its sentence itself.
-    const { to } = leads, before = /[.!?]$/.test(leads.before) ? leads.before : `${leads.before}.`;
+    // What a step costs and gives is left out of what was done (session/did.ts), and of a bargain what is owed for it, a sentence or
+    // two of its own ("More, for Land 4 flips in one line, or ..."); a card's name may end its sentence itself.
+    const { to } = leads, did = leads.before.replace(/, for .+$/, ""), before = /[.!?]$/.test(did) ? did : `${did}.`;
     return to === null ? `Back to before ${before}` : `Back to ${"turn" in to ? `turn ${to.turn}` : to.stop}: before ${before}`;
   }
   if (why === "boss") return "This is as far back as you can go: the last boss stays beaten.";
@@ -111,8 +112,12 @@ export function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>,
   };
 }
 
-/** The small arrow, in the button's lower right corner, where it takes no room of the button's: a press on it opens the way back. */
-const ARROW = 14;
+/** The small arrow, in the button's lower right corner, where it takes no room of the button's, or where the game's sheet puts it (`[data-way-arrow]`): a press on it, or this near, opens the way back. */
+const NEAR = { x: 5, y: 7 } as const;
+const onArrow = (e: MouseEvent<HTMLButtonElement>): boolean => {
+  const at = e.currentTarget.querySelector("[data-way-arrow]")?.getBoundingClientRect(), k = e.currentTarget.getBoundingClientRect().width / Math.max(1, e.currentTarget.offsetWidth);
+  return at !== undefined && e.clientX > at.left - NEAR.x * k && e.clientX < at.right + NEAR.x * k && e.clientY > at.top - NEAR.y * k && e.clientY < at.bottom + NEAR.y * k;
+};
 
 /** What makes a button an UNDO: spread `button` on it and draw `arrow` last in it. `on`: a press does something; `none`: nothing goes back any more. */
 export type UndoPress = { readonly on: boolean; readonly none: boolean; readonly button: ButtonHTMLAttributes<HTMLButtonElement>; readonly arrow: (style?: CSSProperties) => ReactNode };
@@ -132,13 +137,11 @@ function usePress({ line, first = false, tip: opts = {} }: OwnUndo = {}): UndoPr
   const tip = useTip({ title: "Undo", line: line ?? undoLine(store.undoLeads(), store.nothingToUndo()), key: undoKey(), ...(way ? { opens: "Hold it for the whole way back." } : {}) }, opts);
   const onClick = (e: MouseEvent<HTMLButtonElement>): void => {
     if (opened()) return;
-    const r = e.currentTarget.getBoundingClientRect(), k = r.width / Math.max(1, e.currentTarget.offsetWidth);
-    const small = way && e.detail > 0 && !phone && r.right - e.clientX < ARROW * k && r.bottom - e.clientY < ARROW * k;
-    if (none || small) open(e.currentTarget);
+    if (none || (way && e.detail > 0 && !phone && onArrow(e))) open(e.currentTarget);
     else store.send({ kind: "undo" });
   };
   // A finger's hold opens the way back in place of the words, which it says itself; with nothing to go to, the words say why.
-  const held = way ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerLeave?.(e), tip.onPointerLeave(e)), onPointerMove: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerMove?.(e), e.pointerType === "mouse" && tip.onPointerMove(e)) } : {};
+  const held = way ? { ...TAKES_RIGHT_CLICK, ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerLeave?.(e), tip.onPointerLeave(e)), onPointerMove: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerMove?.(e), e.pointerType === "mouse" && tip.onPointerMove(e)) } : {};
   const button = { type: "button", ...tip, ...held, "data-control": "undo", disabled: !on, "aria-label": "Undo", "aria-haspopup": way ? "menu" : undefined, "aria-expanded": way ? shell.way === true : undefined, onClick } as const;
   // Drawn by its edges and no `<svg>`: a game that puts a sign of its own in place of the button's drawing (a hand, seen 2026-12-24) had it here a second time.
   const arrow = (style?: CSSProperties): ReactNode => way && <i aria-hidden="true" data-way-arrow="" style={{ position: "absolute", right: 2, bottom: 2, width: 0, height: 0, border: "solid transparent", borderWidth: "5px 3.5px 0", borderTopColor: "currentColor", pointerEvents: "none", ...style }} />;

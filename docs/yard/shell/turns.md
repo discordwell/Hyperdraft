@@ -21,6 +21,41 @@ be written for it, and `GameClient.turn: false` puts the cut back.
   the step plays. A control a game draws without its `data-action-key` meanwhile is still known by its `data-control`.
 - In a game that holds a new control for a moment (`GameClient.settleMs`), what his last press brought up takes his next one
   at once, however late the page came, unless it lies where he pressed or that press was a card of his hand.
+  What he puts down himself and may take up again at once, a card laid on a game's own board, carries `data-at-once`, and the
+  click that lays it calls `swallowAgain` (`src/ui/click.ts`), or a double click would lay it and take it back. A control that
+  is only put elsewhere in the page's list, as something comes before it, has not come up.
+
+## A page comes whole
+
+On a poor line a page used to come with its words, and its pictures dropped in one after another. Now the page that goes stands,
+the button he pressed still lit, until the page that comes has everything one sees on it (the Mac, 2026-12-24;
+`src/app/whole.ts`). After five seconds it comes as it is, each picture that is still on its way in its small copy or in the
+drawing that stands in for it. A game writes nothing for this. Where nothing is missing a page comes as it always did.
+
+- What a page lacks is read off the page itself, which is drawn unseen under the picture of the one that goes: each image in sight
+  that is not here or not unpacked, what its code asks for with `askFor(url)` (`src/art/coming.ts`), and a part of the script it
+  says is loading. On a slow line also the pictures its sheets lay in it (a ground, a frame, a mask), and its stage until that
+  has drawn. Nobody waits for the lower rows of a list, for what lies under a panel, or for what stands there wholly clear.
+- A page with nothing to show before its part of the script is here is waited for beyond the five seconds. The shell's own
+  page that says the game is loading (`src/app/waiting.ts`) is one; a game's own draws `data-loading-page="bare"` until then.
+- Until it is seen nothing on it moves, plays or sounds, and no press does anything. `data-waits` stands on `<html>` meanwhile.
+- **The title before the script fills his button.** A press there waits longest: for the script, and then for the page it leads to.
+  The button is pale and grows bright from left to right as the files come (`src/ui/press-fill.ts`), whatever the game draws it as,
+  and the line at the page's foot goes. A control the game itself masks (`mask`) does not fill, and there the line stays.
+- That title is no picture. It stays as it is over the page that comes, in a `<body>` of its own after the page's, until that page
+  is whole; then it gives way as any page does. So a rule that begins with `body` or `html` reaches both, one that asks what stands
+  on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well.
+- `GameClient.needs(page, obs)` names what cannot be read off a page: what is painted into a canvas, or what an opening plays with.
+  It is a list of addresses, the most important first, fetched in that order and before anything else. A promise may stand in the
+  list for what the game fetches in a way of its own. `null`: nothing. The names are those below, `intro` and `over:<panel>` too.
+- An opening that plays asks `hasCome(url)` for its pictures as it begins. Where one is not here the five seconds are over, and it
+  is left out.
+- What a page draws unseen for the next one shares the line with what he looks at. Draw it once it has come:
+  `useHere(urls)` (`src/art/use-coming.ts`) says when, and asks for nothing itself. `askFor(url, false)` is for a file that is on
+  its way and not to be seen yet.
+- A game with no stage of the shell's says `stage: { pages: [] }`, or 170 KB of stage are fetched for nothing.
+- `pnpm yard slow --game <id>` opens the game on the owner's line and says what a page waited for. A page with `?hooks=1` has no
+  title before the script, so its first seconds are not those of a player.
 
 ## A turn in the game's own manner
 

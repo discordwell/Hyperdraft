@@ -172,10 +172,10 @@ describe("rule 29: the Floor", () => {
     s = play(g, s, 1);
     expect(caseShape(endEvents(s, [2]).state)).toEqual(["1/3", "0/9"]);
   });
-  it("no Floor when a Fill already put something on a step this turn", () => {
+  it("a Fill that put something on a step this turn does not stop it", () => {
     let s = start(g, { case: "c_key", deck: deck("v_fill1", "v_boot", "v_lips") });
     s = play(g, s, 1);
-    expect(caseShape(endEvents(s, [2, 3]).state)).toEqual(["1/3", "0/9"]);
+    expect(caseShape(endEvents(s, [2, 3]).state)).toEqual(["2/3", "0/9"]);
   });
   it("no Floor when one symbol of the spend went onto a step", () => {
     expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_key") }), [1, 2]).state)).toEqual(["1/3", "0/9"]);

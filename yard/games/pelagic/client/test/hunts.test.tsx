@@ -163,6 +163,23 @@ describe("a hunter's own rule on the page", () => {
     expect([two, one, nobody].map((b) => b.lanes.filter((l) => l.comes).length - nobody.lanes.length)).toEqual([2, 1, 0]);
   });
 
+  // Regressions (played, 2026-12-24): those that wait strike once a strike has reached Maren, with Stargazer. The plate counted them,
+  // and told of six strikes more that never came.
+  const withStargazer = (hunt: string, sent: number): Board => {
+    const w = new Water({ hunt, floor: ["stargazer", ...FLOOR], health: 116 });
+    const orders = w.s.followers.slice(1, 1 + sent).map((f) => ({ follower: f.id, kind: "s" as const }));
+    return boardIn({ inner: w.state, draft: { orders, spend: [] }, spending: false })!;
+  };
+  it.each([[0, /^Each is a light strike/], [1, /^Now that is one strike more/], [2, /^Now that is 2 strikes more/]] as const)("the Brisinga has an arm down for each of the %i that are sent, and none for who strikes once its own have come", (sent, says) => {
+    const b = withStargazer("a3-brisinga", sent);
+    const sign = signOf(b)!;
+    expect([b.hunter!.own!.wears, b.lanes.filter((l) => l.comes).length, sign.lit]).toEqual([sent, HUNTER_SPECS["a3-brisinga"]!.turns[1]!.length + sent, sent > 0]);
+    expect(sign.now).toMatch(says);
+  });
+  it.each([[0, /^6 strike it now, and take 6 each\.$/], [1, /^6 strike it now: one takes 1 and 5 take 6 each\.$/], [2, /^6 strike it now: 2 take 2 each and 4 take 6 each\.$/]] as const)("the Daggertooth cuts each for as many as had struck it by then: %i sent, and the rest after them", (sent, says) => {
+    expect(signOf(withStargazer("a2-first-teeth", sent))!.now).toMatch(says);
+  });
+
   it("a strike at the Lizardfish is seen to be lost, and a guard's bite to land", () => {
     const given: Given = { hunt: "a3-lizardfish", floor: FLOOR, health: 80 };
     const struck = turns(given, 2, (ids) => ids.slice(0, 2)).at(-1)!.was;
@@ -323,7 +340,7 @@ describe("a hunter's own rule on the page", () => {
     expect(out.was.ghosts.length).toBeGreaterThan(0);
   });
 
-  it("each arm of Mother Holdfast's that will hold on is round Maren the turn after; with five she lets go of Whisk, and from then on she squeezes", () => {
+  it("each arm of Mother Holdfast's that will hold on is round Maren the turn after; with five she lets go of Whisk, and from then on she squeezes every turn", () => {
     const held = (b: Board) => (b.hunter!.fate?.word === "clasp" ? b.hunter!.fate : null)!;
     const seen = turns({ hunt: "boss-2b", floor: ["krill"] }, 6, none, { kind: "s" }, 400);
     let last = 0;
@@ -333,9 +350,10 @@ describe("a hunter's own rule on the page", () => {
       // Everyone strikes one harder for each arm that is round her, hers and Maren's own.
       expect(then.harder).toBe(then.arms);
       expect([next.turned, next.has === null, next.of]).toEqual(then.turned || was.hunter!.own!.turns ? [true, true, 8] : [false, false, 5]);
+      if (!then.turned) continue;
       const squeeze = was.lanes.filter((l) => l.flags.includes("squeeze"));
-      expect(squeeze.map((l) => l.reaches > last)).toEqual(then.turned ? [true] : []);
-      last = squeeze[0]?.reaches ?? 0;
+      expect(squeeze.map((l) => l.reaches > last)).toEqual([true]);
+      last = squeeze[0]!.reaches;
     }
     const turned = seen.find(({ was }) => was.hunter!.own!.turns)!;
     expect([held(turned.was).soon >= 5, turned.now!.fish.filter((f) => f.name === held(turned.was).has!.name).length]).toEqual([true, 1]);
@@ -409,7 +427,7 @@ describe("the sign of a hunter's own rule", () => {
   /** What stands on it, as words. */
   const text = (parts: readonly Part[]): string => parts.map((x) => `${typeof x.mark === "string" ? x.mark : "picture"} ${x.then ?? x.n ?? ""}`.trim()).join(", ");
   /** These count on from turn to turn, so what one turn promises is what the next one says. */
-  const GOES_ON = ["fewer", "tires", "ring", "ribbons", "breath", "tall", "leaves"];
+  const GOES_ON = ["fewer", "ring", "ribbons", "breath", "tall", "leaves", "lights", "wards"];
 
   it.each(FIGHTS.map((f) => f.key))("%s: it is there or in the beads, a boss's is neither, and what it promises is what comes", (hunt) => {
     const word = HUNTER_SPECS[hunt]!.own?.word;
@@ -417,8 +435,8 @@ describe("the sign of a hunter's own rule", () => {
       const [sign, h] = [signOf(was), was.hunter!];
       const marked = [...beadsOf(h, was.turn).values()];
       if (word === undefined || h.boss) expect([sign, marked]).toEqual([null, []]);
-      else if (word !== "told" && word !== "sleeps") expect(sign).not.toBeNull();
-      else if (sign === null && word === "told") expect(marked.length).toBeGreaterThan(0);
+      else if (!["told", "sleeps", "tires"].includes(word)) expect(sign).not.toBeNull();
+      else if (sign === null && word !== "sleeps") expect(marked.length).toBeGreaterThan(0);
       // What its strikes are said to grow by is what they have grown by in the next turn.
       if (now !== null && now.hunter?.uid === h.uid && h.own?.turns !== true) expect([was.turn, h.grown.then]).toEqual([was.turn, now.hunter.grown.now]);
       if (sign === null) continue;
@@ -431,6 +449,12 @@ describe("the sign of a hunter's own rule", () => {
         expect([was.turn, text([...sign.left, ...sign.right])]).toEqual([was.turn, bare([...next.left, ...next.right])]);
       }
     }
+  });
+
+  it("the Cookiecutters bite no more out of anybody than there is of it, and each of those they bite has a number of its own", () => {
+    const { was } = turns({ hunt: "a2-cookies", floor: ["rockfish", "krill"], health: 90 }, 1, none)[0]!;
+    expect(was.fish.map((f) => f.plate.toughness)).toEqual([2, 1]);
+    expect(text(signOf(was)!.right)).toBe("biggest −2, −1");
   });
 
   it("the strike a lamp of the Dragonfish's is said to make is the one that comes, in its frenzy too", () => {

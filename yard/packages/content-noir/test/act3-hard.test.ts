@@ -54,6 +54,10 @@ describe("the man of a hard case of Act 3 on Hard", () => {
     const later = (x: GameState) => { const black = end(game, x); return [of(black, "valentine_orr").intent?.action, of(end(game, black), "valentine_orr").intent?.action]; };
     expect([later(let_), later(stopped)]).toEqual([["comes_up_black", "comes_up_red_higher"], ["comes_up_black", "comes_up_red"]]);
 
+    // Regression (2026-12-24): the step whose filling stops his page never said so, for no pattern of his has that move.
+    const books = (x: GameState) => sees(x).beats[0]!.steps[0]!.onFill;
+    expect([books(open("every_death_in_harrow", "hard")), books(open("every_death_in_harrow", "regular"))]).toEqual(["When it fills, the County Recorder's Finds Your Page becomes Hesitate.", null]);
+
     const read = end(game, open("every_death_in_harrow", "hard"));
     expect(enc(read).enemies.map((e) => e.enemy)).toEqual(["penhallow", "lamplighter", "lamplighter"]);
     expect(progressSteps(enc(read).progress).map((x) => x.placed)).toEqual([3, 0, 0]);
@@ -151,9 +155,16 @@ describe("The Midnight Reading's second man (core `WaveDef.hardFromTheStart`)", 
   const CALLER = "lamplighter_for_the_name";
   it("is in the room as you walk in on Hard, swings from turn 2, and nobody comes in after him; on Regular he comes in as before", () => {
     const [hard, regular] = (["hard", "regular"] as const).map((d) => open("the_midnight_reading", d));
-    expect([hard!, regular!].map((s) => [enc(s).enemies.map((e) => e.enemy), enc(s).waves.length])).toEqual([[["usher", "guy_merrill", CALLER], 0], [["usher", "guy_merrill"], 1]]);
+    expect([hard!, regular!].map((s) => [enc(s).enemies.map((e) => e.enemy), enc(s).waves.length])).toEqual([[["usher_at_the_station", "guy_merrill", CALLER], 0], [["usher_at_the_station", "guy_merrill"], 1]]);
     const next = end(game, hard!);
     expect([next.run.hp, of(next, CALLER).intent?.action]).toEqual([500, "comes_for_the_name"]);
+  });
+
+  it("stands beside an Usher who takes a second full hand, on Hard alone: half as much again as an Usher elsewhere", () => {
+    const usher = (kase: string, d: "hard" | "regular") => enc(open(kase, d)).enemies.find((e) => e.enemy.startsWith("usher"))!.maxHp;
+    const [hard, regular] = (["hard", "regular"] as const).map((d) => usher("the_midnight_reading", d) / usher("the_civic_improvement_ball", d));
+    expect(hard).toBeCloseTo(1.5, 1);
+    expect(regular).toBeCloseTo(1, 1);
   });
 
   it("is stopped by the lips the first step asks for: the card on the air is a symbol on the step or a turn without him", () => {
@@ -162,7 +173,7 @@ describe("The Midnight Reading's second man (core `WaveDef.hardFromTheStart`)", 
     const placed = (x: GameState) => progressSteps(enc(x).progress)[0]!.placed;
     const step = end(game, s, [read]), stop = end(game, act(game, s, { t: "answer", enemy: of(s, CALLER).uid, card: read }).state);
     expect([placed(step) - placed(s), placed(stop) - placed(s)]).toEqual([1, 0]);
-    expect(stop.run.hp - step.run.hp).toBe(22);
+    expect(stop.run.hp - step.run.hp).toBe(33);
   });
 });
 

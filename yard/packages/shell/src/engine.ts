@@ -11,8 +11,12 @@ import type { ClientInfo, RunMark } from "@yard/protocol";
 /** An action's canonical key: the one thing a press sends. A control's key is read from the legal actions, never built. */
 export type ActionKey = string & { readonly __actionKey: true };
 
-/** A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you). */
-export type Did = { readonly do: string; readonly did: string; readonly done: string };
+/**
+ * A step in the three forms it is told in, small and with no stop: "lay X on carriage 2", "laid X on carriage 2" (you did), "laid X on carriage 2" (had you).
+ * For "Why did I lose?" (packages/lookback) also `not`: what one did by leaving it out, where "did not" and all of the step would
+ * say too much ("did not ink"); and `who`: the name in it that is "it" once it has been said.
+ */
+export type Did = { readonly do: string; readonly did: string; readonly done: string; readonly not?: string; readonly who?: string };
 
 /** A game's event, tagged by its kind. A game event never has a `children` field: that marks a block. */
 export type GameEvent = { readonly e: string };

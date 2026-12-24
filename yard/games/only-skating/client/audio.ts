@@ -13,7 +13,7 @@ import type { SkateSound } from "../audio/patches.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { goesAt, rodeThere } from "./heard.ts";
-import { mapSeen, onSmall, thingAt } from "./life.ts";
+import { onSmall, thingAt } from "./life.ts";
 import type { Seen, SmallThing } from "./life.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { isUnder, mechOf } from "./shape.tsx";
@@ -22,19 +22,7 @@ import { askedOf, pressAnswered } from "./touches.ts";
 
 const shared: GameAudio<Shape> = sharedAudio(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
 
-/** Over the page of a run lost her board rolls in alone, and his glass shuts over it (glass.tsx). */
-const HERS_COMES: readonly SoundAsk[] = [{ sound: "board.roll", rate: 0.86, gain: 4 }, { sound: "board.down", rate: 0.82, gain: -5, after: 840 }];
-
-/** What a page has shown already: one that shows it again has gone back to it, which turns no page. */
-const shown = new WeakSet<SkateObs>();
-let last: SkateObs | null = null;
-function goesBack(o: SkateObs | null): boolean {
-  const back = o !== null && o !== last && shown.has(o);
-  if (o !== null) shown.add(o);
-  last = o;
-  return back;
-}
-/** A choice or a play taken back. */
+/** A choice or a play taken back, on the page it was made on; another page one goes back to stands there without a sound (the shell's audio/install.ts). */
 const TAKEN_BACK: SoundAsk = { sound: "card.back", gain: 4 };
 
 /**
@@ -43,8 +31,6 @@ const TAKEN_BACK: SoundAsk = { sound: "card.back", gain: 4 };
  * introduction (`over`).
  */
 function turned(from: PageKind, to: PageKind, o: SkateObs | null): SoundAsk | readonly SoundAsk[] | null {
-  if (goesBack(o) && from !== "title") return TAKEN_BACK;
-  if (to === "ending" && o?.screen.view === "over" && o.screen.result === "lost") return HERS_COMES;
   if (rodeThere()) return null;
   const dropped = droppedSound(from, to, o);
   if (dropped !== null) return dropped;
@@ -63,10 +49,9 @@ function overTurned(from: string | null, to: string | null, o: SkateObs | null):
 function changed(from: ModelOf<Shape>, to: ModelOf<Shape>): SoundAsk | null {
   const was = from.shell, is = to.shell;
   goesAt(is.settings.speed);
-  goesBack(to.shown);
   if (is.busy) return null;
   if (was.drawer !== is.drawer) return { sound: "page.turn", ...(is.drawer === null ? { rate: 0.88, gain: -3 } : {}) };
-  return is.undoDepth === was.undoDepth - 1 ? TAKEN_BACK : null;
+  return is.back === true && from.shown !== to.shown ? TAKEN_BACK : null;
 }
 
 /** A hand of cards run over is not a rattle: a fingertip is heard again this long after the last, ms. */
@@ -108,9 +93,9 @@ const UNDER = 16;
 const sounds = { ...drawn, ...Object.fromEntries(HAND.map((id): [string, AudioSound] => [id, { ...drawn[id], bus: "ui", level: drawn[id].level + UNDER }])), ...OWN_SOUNDS };
 
 /** Each small thing of the city as it is heard (life.ts). */
-const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.light" }, window: { sound: "city.shutter" }, tail: { sound: "board.down", gain: -13, rate: 1.12 }, lamp: { sound: "city.lamp" } };
+const SMALL: Readonly<Record<SmallThing, SoundAsk>> = { light: { sound: "city.light" }, tail: { sound: "board.down", gain: -13, rate: 1.12 }, lamp: { sound: "city.lamp" } };
 /** What of it goes on over a page; undefined for none. */
-const seenOn = (page: PageKind, act: number | null): Seen | undefined => (page === "run" ? mapSeen(act) : page === "fight" || page === "rest" || page === "reward" ? page : undefined);
+const seenOn = (page: PageKind): Seen | undefined => (page === "fight" || page === "rest" || page === "reward" ? page : undefined);
 
 /** Out on the road, at a Shop, a Stash or a Rest the song comes out of a small radio somebody has standing there. */
 const RADIO: HeardAs = { from: 300, to: 2500, gain: -2 };
@@ -136,7 +121,7 @@ export const audio: GameAudio<Shape> = {
   heard: (page, at) => (at.boss || OPEN.includes(page) ? null : RADIO),
   mix: MIX,
   byItself: (play, now) => void onSmall((n) => {
-    const { page, at, busy } = now(), seen = seenOn(page, at.act);
+    const { page, busy } = now(), seen = seenOn(page);
     if (!busy && seen !== undefined) play(SMALL[thingAt(n, seen)]);
   }),
   page: turned,

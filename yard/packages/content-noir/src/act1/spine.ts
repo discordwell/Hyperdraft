@@ -2,12 +2,12 @@
 // opens, the midpoint and the Ragman's three boss cases, chosen by flags.
 // Ids are the story names in snake case.
 
-import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
+import type { BossDef, CaseDef, CaseStepDef, EnemySlot, MechData, NonEmpty, PatternDef, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "./people.ts";
 import { DOT } from "../act2/people.ts";
 import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "./flags.ts";
-import { action, apply, call, cycle, defeat, exposes, fleeAll, heHesitates, inOrder, LAST_WAVE_TURN, later, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
+import { action, apply, call, cycle, defeat, defeatOrLay, exposes, fleeAll, heHesitates, inOrder, LAST_WAVE_TURN, later, says, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
@@ -26,7 +26,7 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 
 /** Dot's window onto the fire escape, at the right: the Ragman's people came in by it, and more come up it. */
 const WINDOW = wayId("window");
-const dotsRoom: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [{ id: WINDOW, at: { x: 0.9, lift: 0.45 } }] };
+const dotsRoom: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [{ id: WINDOW, at: { x: 0.9, lift: 0.45, comes: { how: "jumps", by: { x: 0.9, lift: 0.43 } } } }] };
 
 /**
  * Encounter v2 6.2, staged by hand (2026-12-04). The owner, 2026-12-04 (BRIEF
@@ -64,7 +64,7 @@ export const somebodysBeenInHerRoom: CaseDef = {
     together(
       // 0.38: facing the picker, and clear of the four the room can hold by Augie's width (lint 20).
       step("who_sent_you", "Ask who sent them", [symbols(1, "boot", "lips")], { at: 0.38, pose: "lips" }),
-      step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens" }),
+      step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens", subject: { thing: "the loose floorboard", at: 0.47 } }),
     ),
     // Out the door at the room's left edge and down: facing left, stepping out (boot). The plate paints no doorway yet
     // (screen-art-asks item 4), and every pose is painted facing right, so until the left-facing boot is painted he
@@ -110,10 +110,10 @@ export const nightCourt: CaseDef = {
     // In the room: Augie leans on the rail and gets June talking while the Nightbird's people go for him.
     // tune-attrition (2026-12-05): 4 (was 3): the cold open cost the starting deck 0.9 HP a fight.
     together(step("junes_story", "June's story", [symbols(4, "lens", "lips")], { at: 0.26, pose: "lips", subject: { person: JUNE } })),
-    // In the room: June has slipped out by the side door, and Augie squares up to the Nightbird's people between him and
-    // it before the lawyer comes. Screen look 3, defect 7 (2026-12-05): the force pose at the left edge shouldered empty
-    // air toward the Pickpocket, since the courtroom's rail is painted with no gate in it.
-    { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.24, pose: "boot" })], people: [] },
+    // In the room: Augie talks June out of the dock before the lawyer comes. She and the sergeant stay in the picture, since
+    // each is painted with what they sit at and could only fade off it. Screen look 3, defect 7 (2026-12-05): the force
+    // pose at the left edge shouldered empty air, since the courtroom's rail is painted with no gate in it.
+    together(step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.26, pose: "lips", subject: { person: JUNE } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -157,7 +157,7 @@ export const fultonStreetAtDawn: CaseDef = {
 
 /** The jungle under the Kessler Viaduct: bedrolls at the left, the pier at the centre, lean-tos at the right, and the far arch the yard bulls come through. */
 const ARCH = wayId("arch");
-const jungle: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [{ id: ARCH, at: { x: 0.8, lift: 0.35 } }] };
+const jungle: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [{ id: ARCH, at: { x: 0.8, lift: 0.35, comes: { how: "walks" } } }] };
 
 /**
  * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): the act's midpoint and
@@ -202,7 +202,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
     // roll. Together: searching the roll and getting past the bulls are two jobs in one place, done in either order.
     {
       steps: [
-        step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")], { at: 0.18, pose: "lens" }),
+        step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")], { at: 0.18, pose: "lens", subject: { thing: "her bedroll", at: 0.24 } }),
         // tune-attrition (2026-12-05): 5 (was 3): the expert closed the midpoint in two turns in 30% of its fights, and
         // the set piece cost it 4.2 HP with a P90 of 9 at 4: at 5 the bulls are met (5.2, P90 10).
         step("out_past_the_bulls", "Out past the bulls", [symbols(5, "lips", "key")], { at: 0.36, pose: "lips" }),
@@ -223,17 +223,24 @@ export const theJungleUnderTheViaduct: CaseDef = {
 const debtor: EnemySlot = { enemy: DEBTOR, cast: null, ownStep: null };
 const ragmanEnemies: readonly EnemySlot[] = [debtor, slot(RAGMAN)];
 /**
- * The loft's ledger charges interest. teeth (2026-12-06, BRIEF 5.10: "games are meant to feel like you're breaking the
- * game a little bit", and the owner's "you need to both allow for bolder play and plan for bolder play"): a deck that
- * outlasts him for ever is the conservative play winning, so the longer he stands the more he hits. The room counts down
- * five turns from the case's first ("Interest due in 5" to "1", shown by name, rule 49), then gives him 2 Grit every
- * enemy turn (extra loose's, the one tuning since 2026-12-08: loose gave 1; his decks kill him in 4.6 to 8 turns, so his
- * growth, once it starts, comes faster). It is the room's, so Bluff and Everybody Freeze buy a turn of his swing and none of his
- * growth; a deck that kills him by his sixth turn pays none of it. Measured in notes/teeth.notes.md.
+ * The loft's ledger charges interest, and the interest grows. teeth (2026-12-06, BRIEF 5.10: "games are meant to feel like
+ * you're breaking the game a little bit", and the owner's "you need to both allow for bolder play and plan for bolder
+ * play"): a deck that outlasts him for ever is the conservative play winning, so the longer he stands the more he hits. The
+ * room counts the turns down ("Interest due in 3" to "1", shown by name, rule 49), and from turn `from` it gives him 2 Grit,
+ * then 3, then 4. It acts after him, so each counts from his next swing on: a deck that has him down by turn 5 pays next to
+ * nothing, and one that still stands before him on turn 8 meets 14 more on every blow. It is the room's, so Bluff and
+ * Everybody Freeze buy a turn of his swing and none of his growth.
  */
-const interestDue = [5, 4, 3, 2, 1].map((n) => action(`interest_due_${n}`, `Interest due in ${n}`, []));
-const interest = action("interest", "Interest", [apply("grit", 2, { sel: "named", enemy: RAGMAN })]);
-const loft = { name: "The Ragman's Loft", pattern: cycle(interestDue, [interest]) };
+const charges = (from: number): PatternDef =>
+  cycle(Array.from({ length: from - 1 }, (_, i) => from - 1 - i).map((n) => action(`interest_due_${n}`, `Interest due in ${n}`, [])), [
+    action("interest", "Interest", [apply("grit", { base: 2 - from, per: 1, of: { count: "turn" } }, { sel: "named", enemy: RAGMAN })]),
+  ]);
+/** The Loft's and the Roofs': he is there from the first turn. Down in the Vault, where he comes later, it falls due later. */
+const LOFT_FROM = 4;
+const VAULT_FROM = 6;
+const loft = { name: "The Ragman's Loft", pattern: charges(LOFT_FROM) };
+/** Said as the fight begins, with the turn it starts. */
+const interestSaid = (from: number): MechData => says(`From turn ${from} he charges interest: 2 Grit, and 1 more every turn.`, "His interest grows every turn", { pic: "ledger" });
 const ragpicker = slot(RAGPICKER);
 /** His pickers: every boss case's last wave, when his room is cleared and again each time after (rules 180, 182). */
 const hisPickers = wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss);
@@ -242,7 +249,7 @@ const hisPickers = wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss);
 const readTheDebts = (at: number, count = 3): CaseStepDef => step(READ_THE_DEBTS, "Read out their debts", [symbols(count, "lips", "book")], { at, pose: "lips", onFill: [fleeAll(DEBTOR)] });
 /** The book chained to his wrist: he has to let go of the pole to keep it. */
 const hisBook = (key: string, at: number, count: number, onFill: CaseStepDef["onFill"]): CaseStepDef => step(key, "The book on his wrist", [symbols(count, "lens", "book")], { at, pose: "book", onFill });
-const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)], { at, pose: "boot" });
+const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "Defeat the Ragman", [defeatOrLay(RAGMAN)], { at, pose: "boot" });
 
 /**
  * STORY v3 5.1 item 2 (act1.read.md screen 87, act1.pictures.md; story v2 C1, Her Mark 4d): once the gate step fills
@@ -275,6 +282,7 @@ const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: 
  */
 export const sorkinsVault: CaseDef = {
   id: SORKINS_VAULT, name: "The Ragman's Vault", act: 1, tier: "boss", street: false,
+  mech: interestSaid(VAULT_FROM),
   place: vaultRoom,
   // He speaks from the dark at the back, where he waits until the noise brings him down (his wave's `waits`), and Dot
   // stands behind her bars in the left corner, clear of where Augie works the vault (person.dot_vault; at 0.36 Augie
@@ -288,14 +296,14 @@ export const sorkinsVault: CaseDef = {
   waves: [wave([slot(RAGMAN)], [4, 5], undefined, { waits: { x: 0.9, lift: 0.24 } }), hisPickers],
   // The room the player is in, as the Roofs name theirs (the words build's cold look, 2026-12-09: the vault's forecast
   // named "The Ragman's Loft").
-  scene: { ...loft, name: "The Ragman's Vault" },
+  scene: { name: "The Ragman's Vault", pattern: charges(VAULT_FROM) },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the door before the tickets behind it, and the tickets
   // bring him down; then the debts and the man together; then out.
   beats: [
     // In the room: his guards shove Augie off the vault door while he works its wheel.
     // 0.3, not 0.36: in the key pose his hand reached the first of three Debtors standing from 0.48 (screen M3).
-    together(step("the_vault_door", "The vault door", [symbols(2, "key")], { at: 0.3, pose: "key" })),
+    together(step("the_vault_door", "The vault door", [symbols(2, "key")], { at: 0.3, pose: "key", subject: { thing: "the vault door", at: 0.37 } })),
     // In the room: the vault open, Augie leafs through the Ragman's pawn tickets, every debt in the Flats, and the noise
     // brings the Ragman down the loft ladder.
     // tune-fights (2026-12-06): 3 (was 4), and the debts 4 (was 3): the Ragman comes down a turn sooner and the debts
@@ -324,6 +332,7 @@ const roofs: Place = { plate: "bg/case/the_roofs", mirror: false, ways: [] };
  */
 export const theRoofs: CaseDef = {
   id: THE_ROOFS, name: "The Roofs", act: 1, tier: "boss", street: false,
+  mech: interestSaid(LOFT_FROM),
   place: roofs,
   // Dot in the last pigeon loft on its legs at the centre (person.dot_loft).
   opening: null,
@@ -360,6 +369,7 @@ const loftReversed: Place = { plate: "bg/case/the_ledger_cage", mirror: true, wa
 
 export const theLedgerCage: CaseDef = {
   id: THE_LEDGER_CAGE, name: "The Ragman's Loft", act: 1, tier: "boss", street: false,
+  mech: interestSaid(LOFT_FROM),
   place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
   // Dot behind the wire of his cage at the right (person.dot_cage).
   opening: null,
@@ -372,7 +382,7 @@ export const theLedgerCage: CaseDef = {
     // tune-fights (2026-12-06): the cage 2 and Dot's page 5 (were 3 and 3), so the page is found while he swings.
     // The camera turned round, the cage on Augie's side: Augie works its wire where Dot stood, so she is not drawn behind
     // him (at 0.12 he covered her face, the fix's graphics loop); the first frame showed her in it.
-    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed, people: [] },
+    { steps: [step("the_wire_cage", "The wire cage", [symbols(2, "boot", "key")], { at: 0.24, pose: "key", subject: { thing: "the cage", at: 0.29 } })], place: loftReversed, people: [] },
     // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols."
     // The wire open, Dot is out of the cage and stands behind him (dotBehindAugie).
     {

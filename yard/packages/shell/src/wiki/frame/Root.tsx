@@ -8,10 +8,11 @@
 //
 // It knows no game and none of the shell's stores (draw.ts): the clients that are not the shell's draw it too.
 
-import type { ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
+import { sheetAsText } from "../../theme/text.ts";
 import type { WhyBody } from "../ask-site.ts";
 import { QUESTION } from "../places.ts";
 import { ROOM, holeOf, holeWide, wikiForm } from "../room.ts";
@@ -185,9 +186,11 @@ export function WikiRoot(props: WikiRootProps) {
     point(i);
   };
   const tutorial = props.tutorial;
+  // Where the frame shuts itself, and on a phone held upright, no column of the game's signs stands over it.
+  const right = props.shuts === true || form === "tall" ? 0 : (draw.right?.[form] ?? 0), wide = box.w - ROOM[form].rail - 2 * ROOM[form].gut - right;
   const frame = useMemo(
-    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
-    [w, draw, place, page, nav, form, box.w, box.h, hard, reached, home, lost, tutorial],
+    (): Frame => ({ w, draw, place, page, go, close: nav.close, form, box, leaf: wide, hard, reached, home, ...(lost === undefined ? {} : { lost }), ...(tutorial === undefined ? {} : { tutorial }) }),
+    [w, draw, place, page, nav, form, box.w, box.h, wide, hard, reached, home, lost, tutorial],
   );
   useEffect(() => () => (clear(), pick(null)), []);
   useEffect(() => {
@@ -195,7 +198,14 @@ export function WikiRoot(props: WikiRootProps) {
     const i = sought.current;
     sought.current = null;
     if (i !== null && table) pointAt(i);
-  }, [page, box.w, box.h, lit]);
+  }, [page, box.w, box.h]);
+  // The page under it may have changed: what is pointed at there stays, by its number, while that is the same thing still.
+  const things = useRef(lit.things);
+  useEffect(() => {
+    const was = things.current;
+    things.current = lit.things;
+    if (on >= 0 && was[on]?.to !== lit.things[on]?.to) clear();
+  }, [lit.things]);
   // Opened again, the wiki is as hard as the run is.
   useEffect(() => () => reading.set({ hard: null }), []);
 
@@ -221,7 +231,7 @@ export function WikiRoot(props: WikiRootProps) {
   useEffect(() => (props.types ? nav.onTypes(() => onTable.current && input.current?.focus({ preventScroll: true })) : undefined), [nav, props.types]);
 
   // ---- what is asked ----
-  const found = useResults(lists ? line : "", frame);
+  const found = useResults(lists ? line : "", frame, props.lit.reasons);
   useEffect(() => (pick(null), choose(0)), [line]);
   /** Asks what is typed: the lists come with it, and what was pointed at goes. */
   const ask = (q: string): void => {
@@ -346,6 +356,11 @@ export function WikiRoot(props: WikiRootProps) {
     }
     if (nav.looking()) return e.key.length === 1 ? e.preventDefault() : undefined;
     const typed = at === input.current;
+    // The key that opened it shuts it, where it begins no question: W does begin one ("what does…").
+    if (e.key === "?" && line === "" && (typed || at?.closest("select, input, textarea") == null)) {
+      e.preventDefault();
+      return nav.close();
+    }
     if (!typed && at?.closest("select, input, textarea") != null) return;
     // Back a page, where nothing is typed that it could take a letter from.
     if (e.key === "Backspace" && !lists && !e.repeat && (!typed || line === "")) {
@@ -417,15 +432,17 @@ export function WikiRoot(props: WikiRootProps) {
   // What is pointed at changes at every move of the pointer, and nothing of the page with it.
   const { why, Plan } = props;
   const reads = useMemo(() => <PageAt key={page} place={place} lit={lit} why={why ?? null} Plan={Plan} />, [page, place, lit, why, Plan]);
+  const sheet = useMemo(() => sheetAsText(FRAME_CSS + (props.css ?? ""), AS_SHELF), [props.css]);
   return (
     <FrameContext.Provider value={frame}>
-      <style>{FRAME_CSS + (props.css ?? "")}</style>
+      <style>{sheet}</style>
       <div
         ref={root}
         className={cls("wk wk-root", props.ground === true && "wk-grounded", tray && "wk-tray-on")}
         data-region="wiki"
         data-form={form}
         data-at-once=""
+        style={right === 0 ? undefined : ({ "--w-right": `${right}px` } as CSSProperties)}
         role="dialog"
         aria-modal="true"
         aria-label="Wiki"
@@ -497,7 +514,7 @@ function PageAt(props: { readonly place: Place; readonly lit: LitPage; readonly 
         case "foes": return <FoesPage />;
         case "relics": return <RelicsPage />;
         case "events": return <EventsPage />;
-        case "words": return <WordsPage />;
+        case "words": return <WordsPage asked={place.query.get("sign") === null ? null : `/words?sign=${place.query.get("sign")}`} />;
         case "hints": return <HintsPage asked={place.query.get("hint") === null ? null : `/hints?hint=${place.query.get("hint")}`} />;
         case "plan": return Plan === undefined ? <Nothing /> : <Plan />;
       }
@@ -543,6 +560,9 @@ const TAB = { desk: { word: 34, back: 38, most: 62, px: 17, bare: 19, edge: 7 },
 const FOOT_PIC = 30;
 /** A picture smaller than this says nothing: the tab is its word. */
 const LEAST_PIC = 24;
+
+/** Whose letters are as large as the shelf is wide for, at every size of the text. */
+const AS_SHELF = /\.wk-tab b\b/;
 
 /** The words of the tabs in one size, the largest in which the longest of them stands clear of the shelf's edges. */
 function useTabWords(px: number, edge: number, anew: readonly unknown[]) {
@@ -591,7 +611,9 @@ function useSlides(on: SectionId | null, anew: readonly unknown[]) {
 
 function Tab(props: { readonly s: SectionId; readonly on: boolean; /** How high its picture is; null: it has its word alone. */ readonly pic: number | null }) {
   const { w } = useFrame();
-  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null, cards = s === "cards" || s === "decks";
+  const { s, pic } = props, own = w.e.sections[s]?.pic ?? null;
+  // A card stands for the cards as the first of a pile; any other picture as it is.
+  const cards = own?.startsWith("c:") === true && (s === "cards" || s === "decks");
   return (
     <To to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", props.on && "wk-on")}>
       {pic !== null && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}

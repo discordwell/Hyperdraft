@@ -17,7 +17,7 @@ import type { StageCue, StageProps, StageScene, StageTable } from "../game.ts";
 import type { ShellParts } from "../app/context.tsx";
 import type { Later } from "../app/later.ts";
 import { behind, later, useLater, useLostPart } from "../app/later.ts";
-import { stageGaveUp, unavailable } from "../cinema/available.ts";
+import { stageGaveUp, stageThrew, unavailable } from "../cinema/available.ts";
 import { StageFallback, StageUnder } from "./fallback.tsx";
 import { levelOf } from "./level.ts";
 
@@ -27,8 +27,9 @@ export const CANVAS = later(() => import("./canvas.tsx"));
 /** Whether the page draws its fights itself, with no canvas: in Node, and on a page opened with `?nowebgl`. */
 const inPage = (): boolean => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl");
 
-/** What this table's fights are drawn with and the title is not, or null where the page has it all. */
+/** What this table's fights are drawn with and the title is not, or null where the page has it all, and for a game no page of which has a stage. */
 export function stagePart(table: StageTable): Later<unknown> | null {
+  if (table.pages?.length === 0) return null;
   if (table.renderer !== undefined && (table.drawsFlat === true || !unavailable())) return table.renderer.part ?? null;
   return inPage() ? null : CANVAS;
 }
@@ -65,7 +66,7 @@ class TheatreFallback extends Component<{ readonly fallback: ReactNode; readonly
     return { failed: true };
   }
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
-    console.warn("The game's stage threw; drawing the 2D stage", error, info.componentStack);
+    stageThrew(error, info.componentStack);
     stageGaveUp();
   }
   override render(): ReactNode {

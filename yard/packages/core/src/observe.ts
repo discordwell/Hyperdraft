@@ -16,7 +16,7 @@ import type { GameEvent } from "./events.ts";
 import type { CardNow, EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import { later } from "./ops/delay.ts";
 import { standingOr } from "./engine/later.ts";
-import type { CardOffer, Choice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
+import type { CardOffer, Choice, CountsTwice, DealtJob, RewardChoice, DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, FenceCard, FenceRelic, FoundPiece, GameState, KitPiece, ListChoice, OpenLead, Pending, RewardOffer, RunState, Screen, StartSource, ThingOffer } from "./state.ts";
 import { cardsTaken } from "./state.ts";
 import type { CardDef, CaseDef, DoorDef, LeadDef, PatternDef, StepDef } from "./content.ts";
 import { dealRule } from "./content.ts";
@@ -24,7 +24,7 @@ import { faceUpNow, handAtEndOfTurn } from "./engine/zones.ts";
 import type { ActorRef, DeckWork, Effect, Op } from "./ops.ts";
 import type { TierMark } from "./engine/label.ts";
 import { cardLabel, tierMark } from "./engine/label.ts";
-import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
+import { cardDef, caseDef, deckOnScreen, defOf, encSim, enemyDef, leadDef, relicDef, touchable } from "./engine/lookup.ts";
 import { inFrontOf } from "./engine/damage.ts";
 import { cannotPlay, defeatEnemies, faceNow, landsTwice } from "./engine/encounter.ts";
 import { paysGold, priceOf } from "./engine/energy.ts";
@@ -38,8 +38,8 @@ import { leadLifespan } from "./run/difficulty.ts";
 import { hasFlag } from "./run/flags.ts";
 import { enemyMaxHp } from "./run/difficulty.ts";
 import { actionDef, intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
-import type { HandChoiceWords, HubHeal, Json } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
+import type { HandChoiceWords, HubHeal, Json, PickWords } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechActName, mechCardHead, mechCardText, mechChoiceFoes, mechChoiceSteps, mechStepSum, mechChoiceWords, mechComing, mechFellToWin, mechFoeBody, mechFoeTraits, mechFoeTraitsOver, mechKeepsEnergy, mechLineText, mechPlayName, mechRefusal, mechShort, mechStanding, mechTextNow, modulesOf, observeMech, payloadsOf, settingOffers, mechPickWords } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -47,15 +47,15 @@ import { lifeLeft } from "./engine/lives.ts";
 export type { NothingWhy };
 import type { PlanUnknown } from "./engine/forecast.ts";
 import { forecastTurn } from "./engine/forecast.ts";
-import { answerView, comeInText, onInText, planOf, tellView } from "./plan.ts";
+import { answerView, bribeView, comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { hasStatic } from "./engine/in-force.ts";
 import { baseSymbols, struckSymbols, effectiveSymbols, staticTotal } from "./engine/triggers.ts";
-import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
+import { deadSpendable, drunkChances, drunkFree, missPaidExtra, missSweeps, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { caseSlots, caseSteps, endsWith, faceSymbols, openBeatIndex, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
+import { caseSlots, caseSteps, endsWith, faceSymbols, firstStep, onHimself, openBeatIndex, openSteps, opsIn, progressSteps, slotComes, windowsLit } from "./query.ts";
 import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
-import { endTurn, energyCarryCap, spendLimit } from "./engine/turn.ts";
+import { endTurn, energyCarryCap, spendLimit, spentNone } from "./engine/turn.ts";
 import { cardText, cardTextAt, clauses, relicText } from "./text/render.ts";
 import type { TextAgainst } from "./text/hand.ts";
 import { handCardText } from "./text/hand.ts";
@@ -68,7 +68,8 @@ import { callerAct, callerNow, giftWords, promisesOf, wayWords } from "./run/cal
 import { atDoor, doorAct } from "./run/door.ts";
 import { caseHere, jobDef, jobSays, morePeople } from "./run/jobs.ts";
 import type { LeadCold, LeadInfo, LeadPay } from "./run/leads.ts";
-import { bossCase, mustFollow, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
+import { casesOfLead } from "./run/deal.ts";
+import { bossCase, bossHint, mustFollow, oneHint, offDutyBar, offDutyLosers, offDutyUsable } from "./run/days.ts";
 import { endingPanels, passPay, wayPaid, waysNow } from "./run/rewards.ts";
 import { asTraded, keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
@@ -82,6 +83,8 @@ import { economyValue } from "./run/economy.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { arrivalOf, goalsOf, partsOf } from "./parts.ts";
+import { choosable, choosableSteps } from "./engine/choose.ts";
+import { listed } from "./engine/pick.ts";
 import { beatLine, peopleIn, placeAt, stepLine, stepStaging, waitingSlots, waveMark } from "./stage.ts";
 import { defaultTuning, namedTuningOf } from "./tunings.ts";
 
@@ -139,13 +142,15 @@ export type CardView = CardFaceView & { readonly uid: CardUid };
 export type HandCardView = CardView & {
   /** What it reads aimed at each enemy it would do otherwise to than its `text` says (Exposed, somebody who feels one hit a turn). Absent: its text holds for everybody. */
   readonly against?: readonly TextAgainst[];
+  /** How the counted numbers of its text are worked out, as printed: "Deal 15 damage, plus 3 for each Grit you have." (text/hand.ts). Absent: it counts nothing, or says it itself. */
+  readonly rule?: string;
   readonly paired: boolean;
   /**
    * Rule 167: this turn's draw marked this Attack card to miss. "misses": played now it deals no damage and does the
-   * rest of its text (its `text` says "Miss."); "paid": Iron Liver's extra energy, already in `cost`, makes it hit;
+   * rest of its text (its `text` says "Miss."); "sweeps": it hits every enemy instead (`drunkSweep`), as its `text` says; "paid": Iron Liver's extra energy, already in `cost`, makes it hit;
    * null: not marked. It can still be spent.
    */
-  readonly miss: "misses" | "paid" | null;
+  readonly miss: "misses" | "sweeps" | "paid" | null;
   /** Played now it does all it says twice (content `DealRules` landsTwice). */
   readonly twice?: true;
   /**
@@ -200,6 +205,9 @@ export type SecondView = { readonly when: "hit" | "anyHit" | "reach"; readonly s
  * hand that would do; beside gold, the one he takes in its place, to keep. `open`: whether you can give either now.
  */
 export type AnswerView = { readonly cards: readonly CardUid[]; readonly open: boolean } & (Extract<StopView, { readonly gold: null }> | (Extract<StopView, { readonly symbol: null }> & { /** You have that much. */ readonly afford: boolean }));
+
+/** Any card holds him, spent on him, so many times more (the `bribe` rule): the cards of the hand that would do, not those that show what he asks for himself. `open`: whether you can spend one now. */
+export type BribeView = { readonly left: number; readonly cards: readonly CardUid[]; readonly open: boolean };
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
@@ -257,6 +265,8 @@ export type EnemyView = {
   readonly intentHidden?: true;
   /** What you can give him so that he does not do what he means to (engine/answer.ts), hidden intent or not: a room's rule may ask for it. Absent when nothing stops it, for Hesitate and for one just in. */
   readonly answer?: AnswerView;
+  /** You can spend any card on him to make him Hesitate (Every Man Has His Price). Absent without that, once his times are used up, for Hesitate and for one just in. */
+  readonly bribe?: BribeView;
   /** The same for the move he shows for the turn after (`next`, or the `intent` of one `justIn`): what you can give him now so that he Hesitates over it then. Absent when nothing stops it, when it is stopped already, and for a hidden one. */
   readonly answerAhead?: AnswerView;
   /**
@@ -272,6 +282,10 @@ export type EnemyView = {
   readonly exposedFresh: boolean;
   /** Rule 188: its kind's traits, from turn 1; absent with none. */
   readonly traits?: readonly TraitView[];
+  /** Any symbol goes on his own step now (content DefeatGoal `symbolWorth`): what each is worth of his health, how many lie there, and how many more put him down as he stands. Absent otherwise. */
+  readonly lays?: { readonly step: StepKey; readonly worth: number; readonly placed: number; readonly toGo: number };
+  /** You have pinned it on him: how many wilds go to the case when he falls or you make him flee; absent for none. */
+  readonly pinned?: number;
   /** Cards of yours he holds (engine/taken.ts), in the order taken; absent with none. */
   readonly holds?: readonly CardView[];
   /** Not yours to hit (content EnemyDef `untouchable`), so a screen shows no health; absent otherwise. */
@@ -552,12 +566,18 @@ export type EncounterView = {
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
   readonly ifCleared: IfClearedView | null;
   /**
-   * Rule 181, the fist: in an ordinary case once its last wave is in, how many
-   * stand to be beaten to pass it; null otherwise (decision 5, 2026-12-04: drawn
-   * only once the last wave is in). It shows state, never time. `coming` and
+   * Rule 181, the fist: in an ordinary case once its last wave is in, or beating
+   * those here fills its last step, how many stand to be beaten to pass it; null
+   * otherwise (decision 5, 2026-12-04: drawn only once the last wave is in). It shows state, never time. `coming` and
    * `onFall`: who a module still brings in (mechanic.ts, the hooks of those names).
    */
   readonly fightThrough: { readonly standing: number; readonly coming?: number; readonly onFall?: number } | null;
+  /**
+   * Why beating everybody who stands now closes nothing, in an ordinary case that has a way through by fighting: one of them
+   * is never yours to hit, one gets up again, or somebody is still to come. Absent where it closes the case, and where
+   * there is no such way.
+   */
+  readonly fightWaits?: "untouchable" | "rises" | "comes";
   /**
    * The foes whose fall alone wins the fight, where a module's rules end it before every foe falls (mechanic.ts
    * `fellToWin`; last-train's Company Town): the goal line names them in place of a count. Absent when none.
@@ -570,6 +590,10 @@ export type EncounterView = {
    * next beat opens. They count toward no step's pips until then.
    */
   readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
+  /** Symbols of a relic's that wait for the first card you play or the turn's end to go on the case; absent with none. */
+  readonly given?: readonly { readonly relic: RelicId; readonly name: string; readonly n: number }[];
+  /** The step marked to go first (query.ts `firstStep`); absent with none marked. */
+  readonly first?: StepKey;
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*") and the same as parts. */
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter. */
@@ -589,10 +613,11 @@ export type EncounterView = {
    * defect 3, 2026-12-06). `take`: the scry's answer is the one card it takes into the hand (state.ts Choice).
    * A choice a module's word asked for (mechanic.ts `handChoice`) carries the word and how the
    * module says it (`own`), for what becomes of the card is the module's; absent, the chassis's Exhaust.
+   * With `list` its cards lie elsewhere than in the hand.
    */
   readonly pending:
     | { readonly choice: "scryPlace"; readonly window: readonly CardView[]; readonly revealed: readonly CardView[]; readonly shuffledAt: number | null; readonly by: CardView | null; readonly take?: 1 }
-    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string } }
+    | HandChoiceView
     | null;
   /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
   readonly intentsHidden: boolean;
@@ -614,12 +639,16 @@ export type EncounterView = {
   readonly unused?: readonly ChassisPart[];
   /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
   readonly nextTurn: readonly string[];
+  /** You mean to sleep on it: with none of the spend limit used as the turn ends, the next counts twice what this names. Absent while you do not. */
+  readonly sleepsOn?: CountsTwice;
+  /** You slept on it, and this counts twice this turn; the symbols of your cards stand on them twice. Absent for nothing. */
+  readonly twice?: CountsTwice;
   /** V16: "Your next card has Both" while the marker is set. */
   readonly nextPlayHasBoth: boolean;
   /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
   readonly bothSpends: readonly CardView[];
-  /** Rule 29: something already went onto the case this turn (onto a step, or held, rule 28), so the Floor cannot happen. */
-  readonly floorOff: boolean;
+  /** The symbols of each card spent in the middle of this turn over the limit: they are on the case already, and count for the Hunch and the bad hand at the turn's end. */
+  readonly early?: readonly (readonly CardSymbol[])[];
   /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
   readonly plays: { readonly played: number; readonly limit: number; readonly text: string } | null;
   /** V34e: the energy you would keep if you ended your turn now, or null where a turn's end takes it all. */
@@ -646,6 +675,8 @@ export type EncounterView = {
     readonly fromHand?: readonly { readonly card: CardUid; readonly total: number; readonly afterBlock: number }[];
     /** The hits as your turn ends, before anyone acts, that no held card deals (plan.ts `early`), which `total` and `afterBlock` leave out. Absent with none. */
     readonly early?: { readonly total: number; readonly afterBlock: number };
+    /** The run's money that goes in place of health (plan.ts `gold`): that part of the hits is not in `afterBlock`. Absent for none. */
+    readonly gold?: number;
     /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
     readonly unknown: readonly PlanUnknown[];
   };
@@ -764,8 +795,12 @@ export type AheadView = {
   readonly people: { readonly boss: AheadPerson; readonly midpoint: AheadPerson | null };
 };
 
-/** Somebody the act holds in store: the case, the title it goes by, the one it is about, and the day it comes to the board (a midpoint) or is fought (the boss). */
-export type AheadPerson = { readonly case: CaseId; readonly title: string; readonly who: { readonly enemy: EnemyId; readonly name: string } | null; readonly day: number };
+/**
+ * Somebody the act holds in store: the case, the title it goes by, the one it is about, the day it comes to the board (a
+ * midpoint) or is fought (the boss), and the symbol his case asks for most, as a lead's hint has it (rule 113): null
+ * where it names none, and while the run may still change it (run/days.ts `bossHint`).
+ */
+export type AheadPerson = { readonly case: CaseId; readonly title: string; readonly who: { readonly enemy: EnemyId; readonly name: string } | null; readonly day: number; readonly hint: Sym | null };
 
 /**
  * A day to come whose fight the rules fix: `late`, the act's late case on the day before the boss (rule 107); `midpoint`,
@@ -793,8 +828,8 @@ export function aheadView(game: Game, run: RunState): AheadView {
   return {
     day: run.day, lastDay, days: days.filter((d) => d.day >= run.day).sort((a, b) => a.day - b.day),
     people: {
-      boss: { case: boss, title: caseDef(game.content, boss).name, who: whoItIsAbout(game, boss), day: lastDay },
-      midpoint: caseIsPlayable(game, run, midCase) ? { case: midCase, title: mid.title, who: whoItIsAbout(game, midCase), day: MIDPOINT_DAY } : null,
+      boss: { case: boss, title: caseDef(game.content, boss).name, who: whoItIsAbout(game, boss), day: lastDay, hint: bossHint(game, run) },
+      midpoint: caseIsPlayable(game, run, midCase) ? { case: midCase, title: mid.title, who: whoItIsAbout(game, midCase), day: MIDPOINT_DAY, hint: oneHint(game, casesOfLead(game, mid.id)) } : null,
     },
   };
 }
@@ -1136,12 +1171,12 @@ function scrySource(pending: Pending, cview: (uid: CardUid) => CardView): CardVi
  * (text/hand.ts); a Habit in play, what its passives do now; anywhere else,
  * it cannot be played now, so a count prints as its rule.
  */
-function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView & Pick<HandCardView, "against"> {
+function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView & Pick<HandCardView, "against" | "rule"> {
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
   const read = (s: EncSim): ReturnType<typeof handCardText> =>
-    where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [] };
+    where === "hand" ? handCardText(s, uid) : { text: cardTextAt(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.tier), against: [], rule: null };
   const said = (s: EncSim, t: string): string => (where === "hand" ? mechTextNow(s, uid, t) : t);
   const text = (s: EncSim): string => said(s, read(s).text);
   const struck = struckSymbols(es, uid);
@@ -1152,6 +1187,7 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
     ...faceViewOf({ game: es.game, combat: null, relics: es.run.relics }, def, inst.tier, symbols, said(es, now.text)),
     ...(struck.length === 0 ? {} : { struck }),
     ...(now.against.length === 0 ? {} : { against: now.against.map((a) => ({ ...a, text: said(es, a.text) })) }),
+    ...(now.rule === null ? {} : { rule: now.rule }),
     ...(head === null ? {} : { head }),
   };
   if (view.upgrade === null) return view;
@@ -1319,7 +1355,7 @@ export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedVi
     // Regression (five readers of Moult, 2026-12-24): a foe that got up where it fell was told as one more coming in.
     const who = fell.has(e.enemy) ? up : comes;
     const at = who.findIndex((a) => a.enemy === e.def);
-    if (at === -1) who.push(arrivalOf(game, e.def, 1));
+    if (at === -1) who.push(arrivalOf(game, e.def, 1, e.cast));
     else who[at] = arrivalOf(game, e.def, who[at]!.count + 1);
   }
   const rises = up.length === 0 ? [] : [`${andList(up.map((a) => a.said))} ${up.reduce((n, a) => n + a.count, 0) === 1 ? "gets" : "get"} up again`];
@@ -1364,6 +1400,16 @@ function getsUpTrait(es: EncSim, e: EnemyState): TraitView[] {
   return [{ id: "gets_up", name: "Gets up", ...n, says: `${getsUpSays(es.game.content, up, `${standingHealth(es, e)} health`, hard)}${until}` }];
 }
 
+/** What any symbol is worth on this one now, and how many are missing: `EnemyView.lays`; null while none goes on him. */
+function laysOn(es: EncSim, e: EnemyState): NonNullable<EnemyView["lays"]> | null {
+  for (const s of openSteps(es.enc.progress)) {
+    const [fall] = s.def.goals;
+    const on = onHimself(s.def);
+    if (on !== null && fall.goal === "defeat" && fall.enemy === e.enemy) return { step: s.key, worth: on.worth, placed: s.placed, toGo: Math.max(0, on.count - s.placed) };
+  }
+  return null;
+}
+
 /**
  * What the last beat's steps say of the fall that ends the case (query.ts `endsWith`): his own step, that it does and that
  * he may get up from the first; and the only other one left, that he does not once it is done (engine/down.ts).
@@ -1388,26 +1434,45 @@ function closingSays(es: EncSim, ends: StepKey): { readonly fall: { readonly key
  * fills with him on the floor, once nothing but beating people is left. Null for one who stays down, or whose fall ends the case.
  */
 function risesSays(es: EncSim, step: StepDef): string | null {
-  const goal = step.goals[0];
-  if (step.goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string" || es.enc.tier === "normal" || everybodyRises(es)) return null;
+  // Where symbols do as well, beating him is no way through before then either.
+  const goal = step.goals.find((g) => g.goal === "defeat");
+  if (goal === undefined || typeof goal.enemy !== "string" || es.enc.tier === "normal" || everybodyRises(es)) return null;
   if (!mayGetUp(es, goal.enemy) || fallEnds(es, goal.enemy)) return null;
   const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
   return open.every((s) => s.def.goals.some((g) => g.goal === "defeat")) ? null : `${enemyDef(es.game.content, goal.enemy).name} gets up again until every other step is done.`;
 }
 
-/** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
-function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
-  const { enc } = es;
-  const kase = caseHere(es);
-  if (enc.tier !== "normal" || kase.shut === true || everybodyRises(es) || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
-  // Nor is there a way through somebody who is never yours to hit; one out of reach only for now has his turn.
-  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return null;
-  // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
-  const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
-  if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
+/** Rule 181's fist: an ordinary case with enemies, once no wave is left to come, or beating those here fills its last step. */
+function fightThroughView(es: EncSim, cleared: IfClearedView | null): EncounterView["fightThrough"] {
+  if (!fightsThrough(es)) return null;
+  if (cleared?.then === "cracked") return { standing: es.enc.enemies.length };
+  if (fightHeldUp(es) !== null) return null;
   // HG (ask T5-chassis-text 1): what a module told and has not brought in yet; absent when nothing, as before.
   const [coming, onFall] = [mechComing(es), mechComing(es, "onFall")];
-  return { standing: enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
+  return { standing: es.enc.enemies.length, ...(coming > 0 ? { coming } : {}), ...(onFall > 0 ? { onFall } : {}) };
+}
+
+/** Whether beating everybody is a way to close this case at all. */
+function fightsThrough(es: EncSim): boolean {
+  const kase = caseHere(es);
+  return es.enc.tier === "normal" && kase.shut !== true && !everybodyRises(es) && (kase.enemies.length > 0 || kase.waves.length > 0);
+}
+
+/** What stands between beating those who are here and closing the case, or null. */
+function fightHeldUp(es: EncSim): "untouchable" | "comes" | null {
+  const { enc } = es;
+  const kase = caseHere(es);
+  // There is no way through somebody who is never yours to hit; one out of reach only for now has his turn.
+  if (enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).untouchable === true)) return "untouchable";
+  // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
+  const brings = (i: number) => kase.waves[i]?.enemies.some((slot) => slotComes(es.run, slot)) === true;
+  return enc.waves.some((w, i) => w.came === 0 && brings(i)) ? "comes" : null;
+}
+
+/** `EncounterView.fightWaits`: `cleared` is what beating them all now would do. */
+function fightWaitsView(es: EncSim, cleared: IfClearedView | null): EncounterView["fightWaits"] {
+  if (!fightsThrough(es) || cleared?.then === "cracked" || cleared?.then === "passed") return undefined;
+  return cleared?.then === "up" ? "rises" : (fightHeldUp(es) ?? (cleared !== null && cleared.comes.length > 0 ? "comes" : undefined));
 }
 
 // ---------------------------------------------------------------------------
@@ -1537,11 +1602,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const own = [...(def.traits ?? []).filter((t) => !over.includes(t.id) && (t.while === undefined || (t.while === "covered" ? covered : still))).map((t): TraitView => ({ id: t.id, name: t.name, says: es.run.difficulty === "hard" ? (t.hardSays ?? t.says) : t.says })), ...getsUpTrait(es, e), ...mechFoeTraits(es, e.uid)];
     const traits = own.length === 0 ? {} : { traits: own };
     const hiddenNow = intentHidden(es, e.uid);
+    const lays = laysOn(es, e);
     const moves = game.content.movesShown === true ? { moves: movesOf(def.pattern, e, hiddenNow, game.content.firstMoveShown === true) } : {};
     const reach = { ...(def.untouchable === true && def.healthShows !== true ? { untouchable: true as const } : {}), ...(covered && front.unit === "enemy" ? { coveredBy: front.uid } : {}) };
     const body = mechFoeBody(game, e.enemy, { es, uid: e.uid });
-    const answer = answerView(es, e), answerAhead = answerView(es, e, true);
-    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves };
+    const answer = answerView(es, e), bribe = bribeView(es, e), answerAhead = answerView(es, e, true);
+    const view: EnemyView = { uid: e.uid, enemy: e.enemy, name: def.name, ...(def.several === undefined ? {} : { several: def.several }), cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, ...(body === null ? {} : { body }), statuses: { ...e.statuses }, intent, ...(next === undefined ? {} : { next }), justIn: e.justIn, exposedFresh: e.exposedFresh, ...(answer === null ? {} : { answer }), ...(bribe === null ? {} : { bribe }), ...(answerAhead === null ? {} : { answerAhead }), ...((held) => (held.length === 0 ? {} : { holds: held.map(cview) }))(heldBy(es, e.uid)), ...traits, ...reach, ...moves, ...(lays === null ? {} : { lays }), ...(e.pinned === undefined ? {} : { pinned: e.pinned }) };
     return hiddenNow ? { ...view, intentHidden: true } : view;
   });
   const scene = plan.actors[plan.actors.length - 1]!.intent;
@@ -1588,7 +1654,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       return {
         key: s.key,
         name: s.def.name,
-        text: game.rules.goals.describeStep(game, s.def),
+        text: game.rules.goals.describeStep(game, s.def, s.placed),
         goals: goalsOf(es, s.def, s.deeds?.times),
         at: spot.at,
         pose: spot.pose,
@@ -1633,6 +1699,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const meter = enc.progress.meter;
   const pending = enc.pending;
   const cleared = ifClearedView(es);
+  const sweeps = missSweeps(es) > 0;
   return {
     view: "encounter",
     case: { id: enc.caseId, name: kase.name },
@@ -1653,7 +1720,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     hand: enc.piles.hand.map((h) => {
       const face = faceNow(es, h.uid);
       // Rule 166 marks only Attack cards to miss.
-      const miss = h.miss !== true ? null : willMiss(es, h.uid) ? "misses" : "paid";
+      const miss = h.miss !== true ? null : !willMiss(es, h.uid) ? "paid" : sweeps ? "sweeps" : "misses";
       return {
         ...combatCardView(es, h.uid, "hand"),
         cost: costInHand(es, h.uid),
@@ -1687,10 +1754,14 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ifCleared: cleared,
     // The X4c check: where a module's say brings someone as the room would end (mechanic.ts `cleared`), beating those
     // standing does not win the fight, so the line that says it would is not shown; nor where one of them gets up again.
-    fightThrough: cleared !== null && (cleared.comes.length > 0 || cleared.then === "up") ? null : fightThroughView(es),
+    // And where their fall is what the last open step asks for, beating them closes the case, whoever was still to come.
+    fightThrough: cleared !== null && (cleared.comes.length > 0 || cleared.then === "up") ? null : fightThroughView(es, cleared),
+    ...((waits) => (waits === undefined ? {} : { fightWaits: waits }))(fightWaitsView(es, cleared)),
     ...((fell) => (fell.length === 0 ? {} : { fellToWin: fell }))(mechFellToWin(es)),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
+    ...((first) => (first === null ? {} : { first }))(firstStep(enc.progress)),
+    ...(enc.progress.given === undefined ? {} : { given: enc.progress.given.map((x) => ({ ...x, name: startName(game, es.run, { relic: x.relic }) })) }),
     optional,
     ...((up) => (up === undefined ? {} : { faceUp: up }))(faceUpNow(es)),
     ...(kase.windows === undefined ? {} : { windows: windowsLit(kase, enc.progress) }),
@@ -1711,7 +1782,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ? null
         : pending.choice.choice === "scryPlace"
           ? { choice: "scryPlace", window: enc.piles.window.map(cview), revealed: pending.choice.revealed.map(cview), shuffledAt: pending.choice.shuffledAt, by: scrySource(pending, cview), ...(pending.choice.take === undefined ? {} : { take: pending.choice.take }) }
-          : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(game, pending.choice) },
+          : pending.choice.choice === "fromList"
+            ? listChoice(es, pending, pending.choice, cview)
+            : { choice: pending.choice.choice, remaining: pending.choice.remaining, ...ownChoice(es, pending, pending.choice) },
     intentsHidden: hidden,
     ...payingView(es),
     ...(enc.job !== undefined && jobDef(game, enc.job.id).closer === true ? { job: jobViewOf(game, es.run, enc.job.id, enc.job) } : {}),
@@ -1719,9 +1792,11 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ...unusedView(game),
     // V11: they happen next turn, so a count in them prints as its rule.
     nextTurn: enc.delayed.map((d) => mechLineText(es, d) ?? lineText(es, d)),
+    ...(enc.turnState.sleepsOn === undefined || !spentNone(es) ? {} : { sleepsOn: enc.turnState.sleepsOn }),
+    ...(enc.turnState.twice === undefined ? {} : { twice: enc.turnState.twice }),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
-    floorOff: enc.turnState.placed,
+    ...(enc.turnState.early === undefined ? {} : { early: enc.turnState.early }),
     plays: playsView(game, enc.turnState.played),
     energyCarry: mechKeepsEnergy(es) ? enc.player.energy : hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     // Each hit meets your Block as it stands then.
@@ -1732,20 +1807,67 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
       ...((held) => (held.length === 0 ? {} : { fromHand: held.map((x) => ({ card: x.card, total: x.hits, afterBlock: x.pastBlock })) }))(fc.fromHand.filter((x) => x.hits > 0)),
       ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }),
+      ...(fc.gold === 0 ? {} : { gold: fc.gold }),
       unknown: plan.unknown,
     },
   };
 }
 
-/** A module's choice of cards from the hand: its word, and how the module says it. */
-function ownChoice(game: Game, choice: Exclude<Choice, { readonly choice: "scryPlace" }>): { readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string } } {
-  if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
-  return { ...(choice.must === undefined ? {} : { must: choice.must }), own: { ev: choice.by.ev, ...mechChoiceWords(game, choice.by) } };
+/**
+ * The cards of a choice that lie elsewhere than in the hand (engine/pick.ts), in the module's own order, each with why it
+ * cannot be taken now, and how many were taken. `by`: the card that asks. `unplayed`: that card is still in the hand, and
+ * leaving the list leaves it there with nothing paid.
+ */
+export type ListView = Pick<PickWords, "title" | "cost"> & { readonly n: number; readonly cards: readonly { readonly card: CardView; readonly why: string | null }[]; readonly taken: number; readonly by: CardView | null; readonly unplayed?: true };
+
+/** An open list is a choice like the hand's, so every reader of one knows how it is answered and left; `list` says where its cards are. */
+function listChoice(es: EncSim, pending: Pending, open: ListChoice, cview: (uid: CardUid) => CardView): HandChoiceView {
+  const cards = listed(es).map((x) => ({ card: cview(x.card), why: x.why }));
+  const { pick, done, back, title, cost } = mechPickWords(es.game, open);
+  const unplayed = open.play !== undefined;
+  return {
+    choice: "exhaustFromHand",
+    remaining: cards.filter((x) => x.why === null).length,
+    own: { ev: open.by.ev, pick, done: unplayed ? back : done },
+    list: { title, ...(cost === undefined ? {} : { cost }), n: open.n, cards, taken: open.taken, by: open.play === undefined ? scrySource(pending, cview) : cview(open.play.card), ...(unplayed ? { unplayed } : {}) },
+  };
 }
 
+/** An open choice among the cards of the hand, the case's symbols (`tears`) or the cards of a `list`. */
+export type HandChoiceView = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; /** All of them, never fewer. */ readonly must?: true; readonly own?: HandChoiceWords & { readonly ev: string }; readonly cards?: readonly ChosenCard[]; readonly tears?: Tears; readonly list?: ListView };
+
+/** A card the open choice may take, where it may not take them all, the steps it can be put on by hand and the enemies it can be given to. */
+export type ChosenCard = { readonly card: CardUid; readonly on: readonly StepKey[]; readonly to?: readonly EnemyUid[] };
+
+/** Symbols coming off the case for a card being played: how many each step can still give, how many each has given, whom it is for, and what it comes to: what the card does alone, then what each symbol adds. */
+export type Tears = { readonly from: readonly TornStep[]; readonly held: readonly TornStep[]; readonly target: EnemyUid | null; readonly sum: readonly number[] };
+export type TornStep = { readonly step: StepKey; readonly n: number };
+
+/** A module's choice of cards from the hand, or of symbols off the case: its word, how the module says it, and what it may take. */
+function ownChoice(es: EncSim, pending: Pending, choice: Exclude<Choice, { readonly choice: "scryPlace" | "fromList" }>): Partial<HandChoiceView> {
+  if (choice.choice !== "exhaustFromHand" || choice.by === undefined) return {};
+  return {
+    ...(choice.must === undefined ? {} : { must: choice.must }),
+    own: { ev: choice.by.ev, ...mechChoiceWords(es.game, choice.by) },
+    ...(choice.steps !== undefined
+      ? {
+          tears: {
+            from: choosableSteps(es.enc).map((step) => ({ step, n: choice.steps!.filter((k) => k === step).length })),
+            held: Object.entries(es.enc.turnState.torn ?? {}).map(([step, n]) => ({ step: step as StepKey, n })),
+            target: pending.stack.at(-1)?.ctx.target ?? null,
+            sum: mechStepSum(es, choice.by),
+          },
+        }
+      : choice.cards === undefined
+        ? {}
+        : { cards: choosable(es.enc).map((card) => ({ card, on: mechChoiceSteps(es, card), ...((to) => (to.length === 0 ? {} : { to }))(mechChoiceFoes(es, card)) })) }),
+  };
+}
+
+/** A relic as a run holds it, or as one is offered it. */
 export function relicView(game: Game, relic: RelicId, run?: RunState): { relic: RelicId; name: string; text: string } {
   const def = relicDef(game.content, relic);
-  return { relic, name: def.name, text: relicText({ game, combat: null }, def, run === undefined ? undefined : (fightsLeft(game, run, relic) ?? undefined)) };
+  return { relic, name: def.name, text: relicText({ game, combat: null }, def, (run?.relics.includes(relic) === true ? fightsLeft(game, run, relic) : null) ?? undefined, run) };
 }
 
 /** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
@@ -1824,7 +1946,7 @@ function leadViewOf(game: Game, state: GameState, open: OpenLead): LeadView {
 /** A thing offered, by what it gives: a card's face, a relic's words, an exhibit and who owes you for it, a lead as the board would show it. */
 function thingView(game: Game, state: GameState, o: ThingOffer, wilds: Parameters<typeof pairView>[2]): ThingView {
   if (o.gives === "card") return { gives: "card", card: pairView(game, o.card, wilds, state.run) };
-  if (o.gives === "relic") return { gives: "relic", ...relicView(game, o.relic) };
+  if (o.gives === "relic") return { gives: "relic", ...relicView(game, o.relic, state.run) };
   if (o.gives === "lead") return { gives: "lead", lead: leadViewOf(game, state, { lead: o.lead, lastDay: state.run.day + leadLifespan(game, state.run, leadDef(game.content, o.lead)), soured: false }) };
   if (o.gives !== "exhibit") return o;
   const flag = game.content.flags[o.flag]!;
@@ -1872,7 +1994,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         return { view: "reward", ...giverView(game, run, screen), choice: { choice: "thing", options }, ...hubView(game, state) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
-      return { view: "reward", ...(opens ? { opening: true as const } : {}), ...giverView(game, run, screen), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)), ...("picks" in choice && choice.picks !== undefined ? { picks: choice.picks } : {}), ...draftView(choice, screen) }, ...hubView(game, state) };
+      return { view: "reward", ...(opens ? { opening: true as const } : {}), ...giverView(game, run, screen), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r, run)), ...("picks" in choice && choice.picks !== undefined ? { picks: choice.picks } : {}), ...draftView(choice, screen) }, ...hubView(game, state) };
     }
     case "fence": {
       const tag = (c: FenceCard | FenceRelic) => ({ price: c.price, ...(c.full === undefined ? {} : { full: c.full }), ...(c.with === undefined ? {} : { with: offerView(game, c.with, wilds, run) }), sold: c.sold });
@@ -1884,7 +2006,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         cards: (trade === undefined ? screen.stock.cards : screen.stock.cards.map((c) => asTraded(game, c))).map(forSale),
         ...(trade === undefined ? {} : { trade }),
         ...(second === undefined ? {} : { secondShelf: second.map(forSale) }),
-        relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), ...tag(r) })),
+        relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic, run), ...tag(r) })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
         ...(game.content.economy.fence.removal === "none" ? { noRemoval: true as const } : {}),
@@ -1930,7 +2052,7 @@ export function observe(game: Game, state: GameState): Observation {
       maxHp: run.maxHp,
       gold: run.gold,
       relics: run.relics.map((r) => ({ ...relicView(game, r, run), ...(state.screen.screen === "encounter" && state.screen.enc.tagged?.includes(r) === true ? { off: true as const } : {}) })),
-      deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds, under)),
+      deck: deckOnScreen(state).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       ...(run.byFists === undefined ? {} : { byFists: run.byFists }),
       ...((): { readonly promises?: readonly PromiseView[] } => {
@@ -2033,7 +2155,7 @@ function doorView(game: Game, state: GameState): Pick<BoardView, "door"> {
     door: {
       name: who.name, by: who.by, ...(who.says === undefined ? {} : { says: who.says }), price, gets: giftWords(game, run, gift), key: act === undefined ? null : actionKey(act),
       ...("card" in gift ? { card: offerView(game, { card: gift.card, tier: gift.up === true ? topTier(game) : 0 }, wilds, run) } : {}),
-      ...("relic" in gift ? { relic: relicView(game, gift.relic) } : {}),
+      ...("relic" in gift ? { relic: relicView(game, gift.relic, run) } : {}),
       ...(who.shows === undefined ? {} : { shows: who.shows }),
     },
   };

@@ -7,7 +7,7 @@ import type { ActionDef, SecondMove } from "../content.ts";
 import type { EnemyId, EnemyUid, StepKey } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EffectSource, EnemyState } from "../state.ts";
-import { actionDef, patternOf } from "./intents.ts";
+import { actionDef, intentHidden, patternOf } from "./intents.ts";
 
 /** What this enemy does instead, and what makes him; null when nothing does, or he is not about to act. It holds whether his intent shows or not (V34f); a screen that hides the first move hides this one. */
 export function secondOf(es: EncSim, e: EnemyState): { readonly when: SecondMove["when"]; readonly but: readonly EnemyId[]; readonly does: ActionDef } | null {
@@ -33,6 +33,6 @@ export function provoke(es: EncSim, did: Did): void {
     const second = secondOf(es, e);
     if (second === null || !minds(es, e, second, did)) continue;
     e.intent!.action = second.does.id;
-    es.log.emit({ e: "intent", actor: e.uid, action: second.does.id, hesitate: false });
+    es.log.emit({ e: "intent", actor: e.uid, action: second.does.id, hesitate: false, ...(intentHidden(es, e.uid) ? {} : { second: true as const }) });
   }
 }

@@ -38,10 +38,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 const pointer = (type: string, x: number, y: number, pointerType: string, at = 0) => Object.defineProperty(Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType, button: 0, buttons: 1, clientX: x, clientY: y }), "timeStamp", { value: at });
 /** The card, taken `by` a point of it and brought to where its middle is at `to`: what it was over there, and what it was let go on. */
-function brought(by: readonly [number, number], to: { readonly x: number; readonly y: number }, pointerType: string, takes?: (target: string) => boolean) {
+function brought(by: readonly [number, number], to: { readonly x: number; readonly y: number }, pointerType: string, takes?: (target: string) => boolean, away = false) {
   const store = new DragStore(), drops: (string | null)[] = [];
   const at = [to.x - CARD.w / 2 + by[0], to.y - CARD.h / 2 + by[1]] as const;
-  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", CARD.x + by[0], CARD.y + by[1], pointerType) as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), ...(takes === undefined ? {} : { takes }), store });
+  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", CARD.x + by[0], CARD.y + by[1], pointerType) as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), ...(takes === undefined ? {} : { takes }), away, store });
   win.dispatchEvent(pointer("pointermove", at[0], at[1], pointerType));
   const over = store.get()?.over ?? null;
   win.dispatchEvent(pointer("pointerup", at[0], at[1], pointerType, 1000));
@@ -56,6 +56,15 @@ for (const kind of ["mouse", "touch"])
       expect(brought(by, { x: 260, y: 200 }, kind), `taken at ${by.join()}`).toEqual({ over: "right", drops: ["right"] });
     }
   });
+
+// Regression (2026-12-24): a card carried out of the window by its corner was played on what stood near the edge.
+it("goes home from outside the window, however near a place is, and though it may be let go anywhere", () => {
+  Object.assign(win, { innerWidth: 1000, innerHeight: 760 });
+  for (const kind of ["mouse", "touch"]) {
+    expect(brought([4, 4], { x: 57, y: 200 }, kind), `${kind}, a pixel inside`).toEqual({ over: "left", drops: ["left"] });
+    for (const away of [false, true]) expect(brought([4, 4], { x: 54, y: 200 }, kind, undefined, away), `${kind}, and two outside`).toEqual({ over: null, drops: [] });
+  }
+});
 
 it("is still in the hand while its middle is, though the pointer that has it by its head is well out of it", () => {
   for (const by of TAKEN) expect(brought(by, { x: 240, y: 570 }, "mouse").over, `taken at ${by.join()}`).toBeNull();
@@ -86,6 +95,24 @@ it("beside a place already as it is taken up, it is over none till it has been t
 it("a place that would refuse it is none: it is over the next one that takes it, or over nothing", () => {
   expect(brought([4, 4], { x: 260, y: 200 }, "mouse", (t) => t === "left")).toEqual({ over: "left", drops: ["left"] });
   expect(brought([4, 4], { x: 330, y: 200 }, "mouse", (t) => t === "left").over).toBeNull();
+});
+
+// Regression (Last Train, 602 of 2026-12-24): the pointer was on a lit carriage and the card, gripped near its corner, was played on
+// the ground its middle hung over. What it is over is the same before it is let go and as it is.
+it("the open ground is everywhere else: with its middle there, the place that takes it under the pointer has it", () => {
+  const on = [new El({ x: 0, y: 0, w: 1000, h: 540 }, { drop: "stage" }), ...PLACES, new El({ x: 0, y: 0, w: 1000, h: 540 }, { drop: "stage" })];
+  // Its middle over the ground beside the places, the mouse that has it by its left side on the second of them.
+  const beside = { x: 430, y: 200 }, high = { x: 325, y: 60 };
+  for (const targets of [on.slice(0, -1), on.slice(1)]) {
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: (q: string) => (q.includes("hand") ? new El(HAND) : null), querySelectorAll: (q: string) => (q === "[data-drop]" ? targets : []) }));
+    const all = () => true;
+    expect(brought([4, 100], beside, "mouse", all)).toEqual({ over: "right", drops: ["right"] });
+    expect(brought([60, 166], high, "touch", all)).toEqual({ over: "right", drops: ["right"] });
+    expect(brought([116, 100], beside, "mouse", all), "the mouse on the ground too").toEqual({ over: "stage", drops: ["stage"] });
+    expect(brought([4, 100], { x: 240, y: 200 }, "mouse", all), "between two places its own middle").toEqual({ over: "left", drops: ["left"] });
+    expect(brought([4, 100], beside, "mouse", (t) => t !== "right"), "one that would refuse it never by the pointer").toEqual({ over: "stage", drops: ["stage"] });
+    expect(brought([4, 100], beside, "mouse"), "nor where the drag does not say what takes it").toEqual({ over: "stage", drops: ["stage"] });
+  }
 });
 
 it("a place that goes by the pointer takes it where the pointer is, and not where its middle is", () => {

@@ -7,6 +7,7 @@ import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type XY } from '../sculpt.ts'
 import { blend, flesh, limber, maw, plump, soft, tooth, type Told } from './hunters_blue.ts'
+import { gapes } from '../jaws.ts'
 import type { Made } from './make.ts'
 
 const { sin, cos, max, min } = Math
@@ -225,7 +226,7 @@ function silky({ body, moves }: Rig) {
     head.position.set(hx + 7 * strike, hy, 0)
     head.scale.setScalar(1.1 + .22 * strike)
     head.rotation.set(0, -.12 * sin(swim) * live + shake, lie.ahead(0) + .24 * coil + .34 * strike + .2 * recoil)
-    const gape = .1 + .02 * breath + .18 * coil + .95 * strike + .3 * recoil + .2 * sink
+    const gape = gapes(strike, .1 + .02 * breath, 1.05) + .18 * coil + .3 * recoil + .2 * sink
     jaw.rotation.z = -gape
     throat(-.04, -gape)
     for (const { j, s } of fins) {

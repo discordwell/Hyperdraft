@@ -217,12 +217,12 @@ export function WaterStage(props: StageProps) {
       animals.draw(figuresNow(s), s.m);
       s.tip = animals.tip();
       s.marks = animals.marks();
-      for (const [pencil, paint, more] of [[g, paintUnder, "under"], [o, paintOver, "over"]] as const) {
+      for (const [pencil, paint] of [[g, paintUnder], [o, paintOver]] as const) {
         pencil.setTransform(1, 0, 0, 1, 0, 0);
         pencil.clearRect(0, 0, c2.width, c2.height);
         pencil.setTransform(k, 0, 0, k, dx * k, dy * k);
         paint(pencil, s, act);
-        live.painter?.[more](pencil, s, act);
+        if (pencil === g) live.painter?.under(g, s, act);
       }
       gives(frame.current, givenBy(s.blows));
       darkens(dark.current, s);

@@ -14,7 +14,7 @@ import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, CardUid, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
 import type { DeedPic, EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
-import { grownStep } from "./content.ts";
+import { fixedCast, grownStep } from "./content.ts";
 import { isThroughBlock } from "./ops.ts";
 import type { Amount, Count, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
@@ -41,11 +41,11 @@ import { tradedHealth } from "./ops/trade.ts";
 import { caseHere } from "./run/jobs.ts";
 import { eachPhrase, enemyCount } from "./text/grammar.ts";
 
-/** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal". */
-export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string; /** On a tell: what he comes in to do, where that is a move shown ahead (content ActionDef.ahead). */ readonly first?: IntentView };
+/** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal", or the name a single one is shown under, "Leon Hatch". `most`: how many of them a call lets stand at once, where that decides who comes. */
+export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string; readonly most?: number; /** On a tell: what he comes in to do, where that is a move shown ahead (content ActionDef.ahead). */ readonly first?: IntentView };
 
-/** So many of one type coming in. */
-export const arrivalOf = (game: Game, enemy: EnemyId, count: number): ArrivalView => ({ enemy, name: enemyDef(game.content, enemy).name, count, said: enemyCount({ game, combat: null }, enemy, count) });
+/** So many of one type coming in; `cast`, the name he is shown under if he comes alone. */
+export const arrivalOf = (game: Game, enemy: EnemyId, count: number, cast: string | null = null): ArrivalView => ({ enemy, name: enemyDef(game.content, enemy).name, count, said: count === 1 && cast !== null ? cast : enemyCount({ game, combat: null }, enemy, count) });
 
 /**
  * Rule 47 made visible: a status a hit counts that is not what the screen
@@ -62,8 +62,10 @@ export type ByThen = { readonly status: StatusId; readonly on: "you" | "it"; rea
  * its face), and whether it has been defeated, before or after its beat opened.
  */
 export type GoalView =
-  | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number }
-  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
+  /** `worth`: on a man himself, each worth so much of his health (content SymbolsGoal). */
+  | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number; readonly worth?: number }
+  /** `symbolWorth`: once every other step of the case is full, any symbol goes on him too, each worth so much of his health (content DefeatGoal). */
+  | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean; readonly symbolWorth?: number }
   /** Something done (content DeedGoal), its words and its tile's mark, whom it is about, and how often it is done of how often it must be. */
   | { readonly goal: "deed"; readonly says: string; readonly mark: string; /** Its picture, where `mark` is a word (content DeedGoal). */ readonly pic?: DeedPic; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
 
@@ -299,7 +301,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "cuff":
       return { part: "cuff", n: (es.enc.cuffs ?? 0) + 1 };
     case "summon":
-      return { part: "arrives", arrivals: [arrivalOf(es.game, op.enemy, arriving(es, op))] };
+      return { part: "arrives", arrivals: [{ ...arrivalOf(es.game, op.enemy, arriving(es, op), fixedCast(op.cast)), ...(op.upTo === null || op.upTo === 1 ? {} : { most: op.upTo }) }] };
     case "flee": {
       const leaving = selectEnemies(es, op.target, ctx).length;
       const who = op.target.sel === "self" ? "self" : op.target.sel === "named" ? op.target.enemy : "all";
@@ -364,7 +366,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const hit = by !== null && actor !== null ? mechEnemyOpHit(es, op, n, by) : null;
       if (hit === null) return { part: "mech", by: op.id, ev: op.ev, n, text: mechEnemyOpText(es.game, op, { n }) };
       const lands = landing(at, foeDeals(es, ctx.source, hit.n), hit.n > 0 ? 1 : 0, actor, true);
-      const text = mechEnemyOpText(es.game, op, { n, lands: lands.perHit });
+      const text = mechEnemyOpText(es.game, op, { n, lands: lands.perHit, ...(hit.says === undefined ? {} : { says: hit.says }) });
       return hit.now ? { ...lands, text } : { part: "mech", by: op.id, ev: op.ev, n: lands.perHit, text };
     }
     default:
@@ -443,7 +445,7 @@ function byThen(at: PartsAt, actor: StatusStacks | null, attack: boolean): ByThe
 /** A step's ways as data (rule 37). */
 export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
   return def.goals.map((g): GoalView => {
-    if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count };
+    if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count, ...(g.worth === undefined ? {} : { worth: g.worth }) };
     if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
     const target = g.enemy;
     const cast = typeof target === "object" ? target.cast : null;
@@ -451,7 +453,7 @@ export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
     const enemy = typeof target === "object" ? (caseSlots(caseHere(es)).find((s) => s.cast?.cast === "fixed" && s.cast.name === target.cast)?.enemy ?? null) : target;
     const done = beatenHere(es, target);
     if (enemy === null) throw new Error(`no enemy is shown as ${cast}`);
-    return { goal: "defeat", enemy, cast, done };
+    return { goal: "defeat", enemy, cast, done, ...(g.symbolWorth === undefined ? {} : { symbolWorth: g.symbolWorth }) };
   });
 }
 
@@ -483,7 +485,7 @@ function wavesUpTo(es: EncSim, n: number): ArrivalView[] {
  * flag leaves out brings no one, and `upTo` counts the board as it stands, or
  * an empty one when the wave comes in on a cleared room.
  */
-export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy" | "ifFlag" | "ifFists">[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
+export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy" | "cast" | "ifFlag" | "ifFists">[], upTo: number | undefined, cleared: boolean): ArrivalView[] {
   const standing = new Map<EnemyId, number>();
   if (!cleared) for (const e of es.enc.enemies) standing.set(e.enemy, (standing.get(e.enemy) ?? 0) + 1);
   const out: ArrivalView[] = [];
@@ -493,7 +495,7 @@ export function waveArrivals(es: EncSim, slots: readonly Pick<EnemySlot, "enemy"
     if (upTo !== undefined && now >= upTo) continue;
     standing.set(slot.enemy, now + 1);
     const at = out.findIndex((a) => a.enemy === slot.enemy);
-    if (at === -1) out.push(arrivalOf(es.game, slot.enemy, 1));
+    if (at === -1) out.push(arrivalOf(es.game, slot.enemy, 1, fixedCast(slot.cast)));
     else out[at] = arrivalOf(es.game, slot.enemy, out[at]!.count + 1);
   }
   return out;

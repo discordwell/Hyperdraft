@@ -2,15 +2,15 @@
 // Grip and Block. How one is written: test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { legalAction, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
-import { goesBack, undoable } from "../../client/undo.ts";
+import type { ActNo, GameState } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { fight } from "../../content/keys.ts";
-import type { Bar } from "../../mechanics/types.ts";
+import type { CardKey, PartKey } from "../../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../../content/keys.ts";
+import { POOL } from "../../mechanics/line/cards.ts";
+import type { Bar, Kind } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
-import { atShop } from "../helpers/stops.ts";
-import { act, edit, endTurn, fightOf, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
+import { plantHand } from "../helpers/fixture.ts";
+import { act, edit, fightOf, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, closingHits, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
 
@@ -60,38 +60,79 @@ export const PROOFS: Proofs = {
       expect([lineIn(game, next).cards.length, barSize(barOf(next))]).toEqual([0, 0]);
     },
   },
-  "take-it-back": {
-    says: "yes",
-    shows: "the client's own rule for Undo: a plain play is taken back, a play that drew and the end of a turn are not; a card bought and the shop left are, the way to the next stop is not",
-    run: () => {
-      const undoes = (s: GameState, key: string): boolean => {
-        const did = legalAction(game, s, key)!;
-        return undoable(did.action, act(game, s, key).events as unknown as readonly LogEntry[]);
-      };
-      const s = start({ hand: ["ollie", "scout"] });
-      expect(undoes(s, `play:${inHand(game, s, "ollie")[0]}`)).toBe(true);
-      expect(undoes(s, `play:${inHand(game, s, "scout")[0]}`)).toBe(false);
-      expect(undoes(s, "endTurn:ride")).toBe(false);
-      const shop = atShop();
-      const from = (x: GameState, t: string) => {
-        const { action } = legalActions(game, x).find((l) => l.action.t === t)!;
-        const take = (y: GameState) => ((r) => (r.ok ? r.state : null))(step(game, y, action));
-        return { back: goesBack({ before: x, take, shows: (y) => observe(game, y) }), next: take(x)! };
-      };
-      const left = from(shop, "leaveFence");
-      expect([from(shop, "buyCard").back, left.back, from(left.next, "travel").back]).toEqual([true, true, false]);
-    },
-  },
   "in-one-turn": {
-    says: "yes",
-    shows: "a line past the first boss's health, landed on turn 1, wins",
+    says: "fact",
+    shows: "one line of a million landed on turn 1, on whoever it wins by, wins every fight of Act 1 but one or two, and hardly one after it; six landings of a million by Stomp on turn 1 are too much for the Town Clock and not for two of the bosses, nor for who waits at the Last Park",
     run: () => {
-      const s = lined(fightOf(game, fight("a1-boss"), ["ollie"], { act: 1 }), 9999);
-      expect(read(game, s).enc.turn).toBe(1);
-      expect(lands(s).screen.screen).not.toBe("encounter");
+      const wonAtOnce = (key: string): boolean => {
+        const s = lined(fightOf(game, fight(key), ["ollie"], { act: FIGHTS[key]!.act }), 1_000_000);
+        expect(read(game, s).enc.turn, key).toBe(1);
+        return legal(s).some((k) => /^endTurn:(land|thing)/.test(k) && act(game, s, k).state.screen.screen !== "encounter");
+      };
+      const [first, later] = [FIGHT_KEYS.filter((k) => FIGHTS[k]!.act === 1), FIGHT_KEYS.filter((k) => FIGHTS[k]!.act > 1)];
+      expect(first.filter((k) => !wonAtOnce(k)).length).toBeLessThan(3);
+      expect(later.filter(wonAtOnce).length).toBeLessThan(5);
+      const stomped = (key: string, actNo: ActNo): GameState => {
+        const hand = Array.from({ length: 6 }, () => "stomp" as const);
+        let x = plantHand(game, fightOf(game, fight(key), hand, { act: actNo }), hand, 9);
+        for (let i = 0; i < hand.length && x.screen.screen === "encounter"; i++) {
+          x = lined(x, 1_000_000);
+          const stomp = legal(x).find((k) => k.startsWith("play:"));
+          if (stomp === undefined) break;
+          x = act(game, x, stomp).state;
+        }
+        return x;
+      };
+      expect(stomped("a1-clock", 1).screen.screen).not.toBe("encounter");
+      for (const [key, actNo] of [["a2-boss", 2], ["a3-deep", 3], ["a4-park", 4]] as const) {
+        const x = stomped(key, actNo);
+        expect([x.screen.screen, read(game, x).enc.turn], key).toEqual(["encounter", 1]);
+      }
     },
   },
   // ---- landing --------------------------------------------------------------------------------------------------------
+  "trick-did-not-count": {
+    says: "fact",
+    shows: "one Kickflip brought back and played four times in a line counts whole, then half, then a quarter, then for nothing; a second Kickflip counts whole beside the first",
+    run: () => {
+      const s = start({ hand: ["kickflip", "kickflip"] });
+      const [one, two] = inHand(game, s, "kickflip") as [number, number];
+      const back = (x: GameState): GameState =>
+        edit(game, x, (es) => {
+          const p = es.enc.piles;
+          for (const pile of [p.window, p.unseen, p.discard]) if (pile.includes(one as never)) pile.splice(pile.indexOf(one as never), 1);
+          if (!p.hand.some((h) => h.uid === one)) p.hand.push({ uid: one as never, paired: false });
+        });
+      const played = (x: GameState, uid: number): GameState => act(game, x, legal(x).find((l) => l === `play:${uid}` || l.startsWith(`play:${uid}:`))!).state;
+      const points = [1, 2, 3, 4].map((n) => lineIn(game, Array.from({ length: n }).reduce<GameState>((x) => played(back(x), one), s)).trickPoints);
+      const each = points.map((p, i) => p - (points[i - 1] ?? 0)), whole = each[0]!;
+      expect(each).toEqual([whole, Math.round(whole / 2), Math.round(whole / 4), 0]);
+      expect(lineIn(game, played(played(s, one), two)).trickPoints).toBe(2 * whole);
+    },
+  },
+  "which-cards-block": {
+    says: "fact",
+    shows: "most of the pack's grinds have Block printed on them and some other cards do; each card of the starter that the answer names gives it when played, and no other does",
+    run: (a) => {
+      const all = Object.values(POOL), grinds = all.filter((c) => c.kind === "grind");
+      expect(grinds.filter((c) => c.block !== undefined).length).toBeGreaterThan(grinds.length / 2);
+      expect(all.filter((c) => c.kind !== "grind" && c.block !== undefined).length).toBeGreaterThan(0);
+      for (const k of new Set(STARTER)) expect(read(game, plays(start({ hand: [k] }), [k])).enc.player.block > 0, k).toBe(a.includes(POOL[k].name));
+    },
+  },
+  "cannot-play-a-card": {
+    says: "fact",
+    shows: "a turn's energy; with none left a card that costs some is not to be played; a turn with grinds roped off takes a flip and no grind, the turn after both",
+    run: (a) => {
+      const plays1 = (s: GameState, k: CardKey): boolean => legal(s).some((l) => l.startsWith(`play:${inHand(game, s, k)[0]}`));
+      const s = start({ hand: ["kickflip", "fifty_fifty"] });
+      expect(a).toContain(`You get ${read(game, fightOf(game, fight(AT_PLAIN), STARTER)).enc.player.energy} a turn.`);
+      expect([plays1(s, "kickflip"), plays1(edit(game, s, (es) => void (es.enc.player.energy = 0)), "kickflip")]).toEqual([true, false]);
+      const roped = marked(s, { roped: true });
+      expect([plays1(roped, "kickflip"), plays1(roped, "fifty_fifty")]).toEqual([true, false]);
+      expect(lineIn(game, rides(roped)).roped).toBe(false);
+    },
+  },
   "when-to-land": {
     says: "fact",
     shows: "a foe felled does not hit in the turn that follows, and rides in a row cost the closing-in hits the answer names",
@@ -197,10 +238,14 @@ export const PROOFS: Proofs = {
   // ---- health, Grip and the wipe-out ----------------------------------------------------------------------------------
   "past-my-block": {
     says: "fact",
-    shows: "one point gets past her Block on a ride with no Grip and she loses that and the wipe-out's; with a Grip, that alone; with enough Block, nothing",
+    shows: "Block for just what the foes hit for leaves her short by the closing-in hit, which meets it first; one point gets past her Block on a ride with no Grip and she loses that and the wipe-out's; with a Grip, that alone; with enough Block, nothing",
     run: (a) => {
       const up = plays(start(), ["kickflip"]);
-      const all = takes(up);
+      const all = takes(up), closes = viewOf(up).ride.closingHit;
+      expect([closes > 0, all > closes]).toEqual([true, true]);
+      const theirs = marked(blockIs(up, all - closes), { grip: 1 });
+      expect(hitsOn(theirs)[0]).toBe(closes);
+      expect(hp(theirs) - hp(rides(theirs))).toBe(closes);
       const lost = (block: number, grip: number): number => {
         const s = marked(blockIs(up, block), { grip: grip });
         return hp(s) - hp(rides(s));
@@ -289,11 +334,12 @@ export const PROOFS: Proofs = {
   // ---- the bar --------------------------------------------------------------------------------------------------------
   "symbols-came-off": {
     says: "fact",
-    shows: "two spins, a grind and a hand trick ride down to one spin; with a flip one of them is saved; a landing's points stand",
+    shows: "two spins, a grind and a hand trick ride down to one spin; each flip saves one of them and is spent, and none comes off by itself; the points stand",
     run: () => {
       const s = (bar: Partial<Bar>): GameState => rides(lined(start(), 9, bar));
       expect(barOf(s({ spin: 2, grind: 1, hands: 1 }))).toEqual({ ...emptyBar(), spin: 1 });
-      expect(barSize(barOf(s({ spin: 1, flip: 1 })))).toBe(1);
+      expect(barOf(s({ spin: 1, grind: 1, hands: 1, flip: 2 }))).toEqual({ ...emptyBar(), spin: 1, grind: 1 });
+      expect(barOf(s({ flip: 3 }))).toEqual({ ...emptyBar(), flip: 3 });
       expect(lineIn(game, s({ spin: 1 })).trickPoints).toBe(9);
     },
   },
@@ -331,12 +377,15 @@ export const PROOFS: Proofs = {
   },
   "block-the-closing-in-hit": {
     says: "yes",
-    shows: "with Block for the closing-in hit alone, no health goes to it, and it is the first hit of their turn",
-    run: () => {
+    shows: "with Block for the closing-in hit alone, no health goes to it, and it is the first hit of their turn; from the answer's turn on, health goes behind any Block",
+    run: (a) => {
       const s = start();
       const [n] = closingHits(s, 1);
       expect(n).toBe(viewOf(s).closing.next);
       expect(hp(blockIs(s, n!)) - hp(rides(blockIs(s, n!)))).toBe(takes(s) - n!);
+      const late = Number(/^Yes, until turn (\d+)/.exec(a)![1]);
+      const walled = (turn: number): GameState => edit(game, blockIs(s, 1e6), (es) => void (es.enc.turn = turn));
+      expect([late - 1, late].map((turn) => hp(rides(walled(turn))) < hp(s))).toEqual([false, true]);
     },
   },
   "two-spins-one-card": {
@@ -359,11 +408,10 @@ export const PROOFS: Proofs = {
   },
   "past-four-spins": {
     says: "yes",
-    shows: "spin's own part of the multiplier at three, four, five and nine spins",
+    shows: "the multiplier at three, four, five and nine spins: the fourth adds the most, and each after it the same",
     run: (a) => {
-      const spin = (n: number): number => timesOf(lined(start(), 9, { spin: n })) - n * (timesOf(lined(start(), 9, { grind: 1 })) - 1);
-      const [three, four, five, nine] = [3, 4, 5, 9].map(spin) as [number, number, number, number];
-      expect(a).toContain(`multiply by ${four}, and each one after that adds ${five - four}`);
+      const [three, four, five, nine] = [3, 4, 5, 9].map((n) => timesOf(lined(start(), 9, { spin: n }))) as [number, number, number, number];
+      expect(a).toContain(`Four spins land at ×${four}, and each one after that adds ${five - four}.`);
       expect(four - three).toBeGreaterThan(five - four);
       expect(nine - four).toBe(5 * (five - four));
     },
@@ -374,10 +422,13 @@ export const PROOFS: Proofs = {
     run: (a) => {
       const at = (b: Bar): number => timesOf(lined(start(), 9, b));
       const symbol = at(each("grind")) - 1;
-      const kinds = [each("grind", "hands"), each("grind", "hands", "flip")].map((b) => at(b) - 1 - symbol * barSize(b));
-      const all = at(each("grind", "hands", "flip", "spin")) - at(each("spin")) - 3 * symbol;
-      expect(a).toContain(`adds ${symbol},`);
-      expect(a).toContain(`adds ${kinds[0]}, ${kinds[1]} or ${all}.`);
+      // What a kind's first symbol adds over one more of a kind that is up already.
+      const kinds = [["grind", "hands"], ["grind", "hands", "flip"]].map((b) => at(each(...(b as Kind[]))) - at(each(...(b.slice(0, -1) as Kind[]))) - symbol);
+      const all = at(each("grind", "hands", "flip", "spin")) - at(each("grind", "hands", "flip")) - (at(each("spin")) - 1);
+      const spin = (n: number): number => at({ ...emptyBar(), spin: n });
+      expect(a).toContain(`A spin adds ${spin(1) - spin(0)} and any other symbol ${symbol}.`);
+      expect(a).toContain(`your fourth spin, which adds ${spin(4) - spin(3)} at once`);
+      expect(a).toContain(`${kinds[0]} more for the second, ${kinds[1]} for the third, ${all} for the fourth.`);
       expect(at({ ...emptyBar(), grind: 30 })).toBeGreaterThan(at({ ...emptyBar(), grind: 20 }));
     },
   },
@@ -456,8 +507,14 @@ export const PROOFS: Proofs = {
   },
   "do-a-god-trick": {
     says: "fact",
-    shows: "a ride with four of a kind leading is that kind's, with three or a tie none; the 720 is a landing's",
+    shows: "a ride with four of a kind leading is that kind's, with three or a tie none; with grinds her Block is there next turn, with hand tricks the closing-in hit doesn't land, with flips the bar is whole; the 720 is a landing's",
     run: (a) => {
+      const after = (bar: Partial<Bar>): GameState => rides(blockIs(lined(start(), 9, bar), 90));
+      expect([after({ grind: 4 }), after({ flip: 4 })].map((x) => read(game, x).enc.player.block > 0)).toEqual([true, false]);
+      expect(barOf(after({ flip: 4, grind: 1 }))).toEqual({ ...emptyBar(), flip: 4, grind: 1 });
+      const hands = blockIs(lined(start(), 9, { hands: 4 }), 0);
+      expect([viewOf(hands).ride.closingHit > 0, lineIn(game, rides(hands)).held]).toEqual([true, viewOf(hands).ride.closingHit]);
+
       const trick = (bar: Partial<Bar>) => viewOf(lined(start(), 9, bar)).ride.godTrick;
       expect(a).toContain("Get four of one kind");
       for (const k of ["grind", "hands", "flip"] as const) {
@@ -521,12 +578,93 @@ export const PROOFS: Proofs = {
   },
   "no-grinds": {
     says: "fact",
-    shows: "roped, a grind cannot be played and a flip can; next turn the grind can",
+    shows: "roped, a grind cannot be played and a flip can; next turn the grind can; at the ledges of Act 3 a room cleared with spins has her roped off spins",
     run: () => {
       const s = marked(start({ hand: ["fifty_fifty", "kickflip"] }), { roped: true });
       const can = (x: GameState, k: string): boolean => legal(x).includes(`play:${inHand(game, x, k)[0]}`);
       expect([can(s, "fifty_fifty"), can(s, "kickflip")]).toEqual([false, true]);
       expect(lineIn(game, plays(rides(s), ["fifty_fifty"])).cards).toHaveLength(1);
+      const ledges = fightOf(game, fight("a3-ledges"), ["ollie", "three_sixty", "fifty_fifty", "ollie", "ollie"], { act: 3, hp: 900 });
+      const spun = plantHand(game, lands(lined(ledges, 1_000_000, { spin: 3 })), ["three_sixty", "fifty_fifty"], 9);
+      expect([can(spun, "three_sixty"), can(spun, "fifty_fifty")]).toEqual([false, true]);
+    },
+  },
+  "what-times-means": {
+    says: "fact",
+    shows: "a line at ×1 and the same at ×2 land for once and twice their points, an Ollie's damage goes on once after either, and one symbol more makes the number bigger",
+    run: () => {
+      const s = start({ hand: ["ollie", "kickflip"] }), once = lined(s, 20), twice = lined(s, 20, { spin: 2 });
+      const deals = (x: GameState): number => foeHp(x)[0]! - foeHp(lands(x))[0]!;
+      expect([timesOf(once), timesOf(twice)]).toEqual([1, 2]);
+      expect([deals(once), deals(twice)]).toEqual([20, 40]);
+      expect(deals(plays(twice, ["ollie"])) - deals(twice)).toBe(POOL.ollie.points![0]);
+      expect(timesOf(plays(twice, ["kickflip"]))).toBeGreaterThan(2);
+    },
+  },
+  "block-at-the-start": {
+    says: "fact",
+    shows: "a fight opened with nothing has no Block and with Unbending Plate the answer's, which a ride nobody hits through leaves there",
+    run: (a) => {
+      const at = (parts: readonly PartKey[]): GameState => fightOf(game, fight(AT_PLAIN), STARTER, { parts });
+      const has = (s: GameState): number => read(game, s).enc.player.block;
+      expect([has(at([])), has(at(["unbending_plate"]))]).toEqual([0, Number(/gives you (\d+)/.exec(a)![1])]);
+      const [bare, plate] = [[], ["unbending_plate"] as const].map((p) => has(rides(blockIs(at(p), 90))));
+      expect([bare, plate! > 0]).toEqual([0, true]);
+    },
+  },
+  "this-spots-kind": {
+    says: "fact",
+    shows: "in every fight an Ollie put up with Locals Only puts one symbol of the spot's first kind on the bar, and none without it",
+    run: () => {
+      for (const key of FIGHT_KEYS) {
+        const up = (parts: readonly PartKey[]): readonly [Bar, readonly Kind[]] => {
+          const s = plantHand(game, fightOf(game, fight(key), STARTER, { parts }), ["ollie"], 3);
+          return [barOf(plays(s, ["ollie"])), lineIn(game, s).spot.kinds];
+        };
+        const [bar, kinds] = up(["locals_only"]);
+        expect(kinds.length, key).toBeGreaterThan(0);
+        expect(bar[kinds[0]!] - up([])[0][kinds[0]!], key).toBeGreaterThan(0);
+      }
+    },
+  },
+  "razor-tail-costs": {
+    says: "fact",
+    shows: "with Razor Tail an Ollie Flip costs one less on turn 1 and its own cost on turn 2, and an Ollie nothing on both and is out of the fight",
+    run: () => {
+      const s = plantHand(game, fightOf(game, fight(AT_PLAIN), STARTER, { parts: ["razor_tail"] }), ["ollie_flip", "ollie"], 9), later = edit(game, s, (es) => void (es.enc.turn = 2));
+      const paid = (x: GameState, k: CardKey): number => read(game, x).enc.player.energy - read(game, plays(x, [k])).enc.player.energy;
+      expect([paid(s, "ollie_flip"), paid(later, "ollie_flip"), paid(s, "ollie"), paid(later, "ollie")]).toEqual([0, 1, 0, 0]);
+      expect(read(game, plays(later, ["ollie"])).enc.piles.exhausted).toHaveLength(1);
+    },
+  },
+  "where-grip-comes-from": {
+    says: "fact",
+    shows: "the starter's Nose Grab gives one Grip and its flip and its spin none, and with that one she rides through a turn that gets past her Block",
+    run: () => {
+      const s = start({ hand: ["nose_grab", "ollie_flip", "ollie_180"], foes: 1 }), grip = (k: CardKey): number => lineIn(game, plays(s, [k])).grip;
+      expect(STARTER).toContain("nose_grab");
+      expect([grip("nose_grab"), grip("ollie_flip"), grip("ollie_180")]).toEqual([1, 0, 0]);
+      const hit = (k: CardKey): GameState => blockIs(plays(s, [k]), 0);
+      expect([falls(hit("nose_grab")), falls(hit("ollie_flip"))]).toEqual([false, true]);
+    },
+  },
+  "cards-a-turn": {
+    says: "fact",
+    shows: "the next hand is five whether none of this one was played or most of it, and with nothing left to draw it comes out of the discard pile",
+    run: (a) => {
+      const s = start(), hand = (x: GameState): number => read(game, x).enc.piles.hand.length;
+      expect(a).toMatch(/^Five /);
+      expect([hand(rides(s)), hand(rides(plays(s, ["kickflip", "three_sixty"])))]).toEqual([5, 5]);
+      const dry = edit(game, s, (es) => { const p = es.enc.piles; p.discard.push(...p.window, ...p.unseen); p.window = []; p.unseen = []; });
+      expect(hand(rides(dry))).toBe(5);
+    },
+  },
+  "which-cards-spin": {
+    says: "fact",
+    shows: "of the first deck the Ollie 180 alone puts up a spin",
+    run: () => {
+      const spins = [...new Set(STARTER)].filter((k) => barOf(plays(start({ hand: [k] }), [k])).spin > 0);
+      expect(spins).toEqual(["ollie_180"]);
     },
   },
 };

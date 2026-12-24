@@ -43,7 +43,7 @@ export const judgesBottle: Fight = {
     enemies: [slot(JUDGE), slot(NEPHEW_1), slot(NEPHEW_2)],
     waves: [],
     scene: { name: "Chambers", pattern: null },
-    beats: [together(step(SIGN, "Get it signed", [symbols(ASKS, "lips", "book")], { at: 0.32, pose: "book" }))],
+    beats: [together(step(SIGN, "Get it signed", [symbols(ASKS, "lips", "book")], { at: 0.32, pose: "book", subject: { thing: "the paper on his desk", at: 0.4 } }))],
     optional: null,
     rival: { name: "The bottle", meter: GLASSES, advancedBy: [JUDGE], result: [{ op: "getOut" }] },
     onClose: [], followUps: [],

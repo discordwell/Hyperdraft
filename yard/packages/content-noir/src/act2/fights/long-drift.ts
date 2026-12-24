@@ -27,9 +27,9 @@ export const longDrift: Fight = {
     scene: { name: "Number Nine, a Mile In", pattern: null },
     beats: [
       together(
-        step("shore_it", "Shore it", [symbols(4, "boot", "key")], { at: 0.24, pose: "key" }),
+        step("shore_it", "Shore it", [symbols(4, "boot", "key")], { at: 0.24, pose: "key", subject: { thing: "the pit prop", at: 0.28 } }),
         step("find_the_seam", "Find the seam", [symbols(4, "lens", "lips")], { at: 0.32, pose: "lens" }),
-        step("copy_the_marks", "Copy the marks", [symbols(3, "book", "lens")], { at: 0.36, pose: "book" }),
+        step("copy_the_marks", "Copy the marks", [symbols(3, "book", "lens")], { at: 0.36, pose: "book", subject: { thing: "the chalk mark on the beam", at: { x: 0.645, lift: 0.5 } } }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],

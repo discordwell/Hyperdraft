@@ -4,5 +4,6 @@
 export { EncounterScreen } from "./EncounterScreen.tsx";
 export { dragOf } from "./drag.ts";
 export { encounterKey } from "./keys.ts";
+export { meantOver } from "./meant.ts";
 export { arrangerOf } from "./scry.ts";
 export { ActCard, PanelCard } from "../run/ActCard.tsx";

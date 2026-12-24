@@ -3,7 +3,13 @@
 
 export type Mark = { readonly glyph: string; readonly n: string };
 
-const LATER = /^(if|while|when|whenever|after|at the|next turn|end your turn)\b/i;
+const LATER = /^(if|while|when|whenever|after|at the|next turn|end your turn|for each, the next)\b/i;
+/** What has no number of its own. */
+const PLAIN: readonly (readonly [RegExp, Mark])[] = [
+  [/\beat (?:all of a foe's|the) block\b/i, { glyph: "guard", n: "" }],
+  [/\bput out every light\b/i, { glyph: "lantern-out", n: "" }],
+  [/\bdouble your energy\b/i, { glyph: "energy", n: "×2" }],
+];
 const SIGNS: readonly (readonly [RegExp, string])[] = [
   [/\bgain (\d+) block/i, "guard"],
   [/\b(?:gain|give a foe) (\d+) flame/i, "grit"],
@@ -27,6 +33,10 @@ export function marksOf(text: string): readonly Mark[] {
       for (const [re, glyph] of SIGNS) {
         const m = re.exec(said);
         if (m !== null) marks.push({ at: from + m.index, mark: { glyph, n: m[1]! } });
+      }
+      for (const [re, mark] of PLAIN) {
+        const m = re.exec(said);
+        if (m !== null) marks.push({ at: from + m.index, mark });
       }
     }
     from += said.length;

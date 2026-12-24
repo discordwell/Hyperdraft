@@ -13,11 +13,11 @@ describe("the Firebox's cards", () => {
     coal_shovel: { says: "Play: Generate # Heat and draw a card. Couple: Generate # Heat." },
     steam_hammer: { says: "Play: Spend your Heat, up to #. Deal # damage, plus # for each. Couple: Spend # Heat to deal # damage.", grows: [SCALE_COUNTS.heat] },
     bellows: {
-      says: "Play: Generate # Heat, plus what your train generated in the last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
-      plus: "Play: Generate # Heat, plus twice what your train generated in the last pass. Couple: Generate # Heat; # if the carriage ahead generated Heat this pass.",
+      says: "Play: Generate # Heat, plus what your train just generated. Couple: Generate # Heat; # if the carriage ahead just generated Heat.",
+      plus: "Play: Generate # Heat, plus twice what your train just generated. Couple: Generate # Heat; # if the carriage ahead just generated Heat.",
       grows: [SCALE_COUNTS.heatAhead, SCALE_COUNTS.heatMade],
     },
-    hot_box: { says: "Play: Generate # Heat and gain # Block. Couple: Generate # Heat. Gain # Block for each carriage that generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
+    hot_box: { says: "Play: Generate # Heat and gain # Block. Couple: Generate # Heat. Gain # Block for each carriage that just generated Heat.", grows: [SCALE_COUNTS.heatMade] },
     scalding_jet: { says: "Play: Spend # Heat to deal # damage to every foe; without it, deal them #. Couple: Spend # Heat to deal # damage to every foe." },
     pressure_valve: { says: "Play: Spend # Heat to draw # cards and gain # energy. Couple for #: Spend # Heat to draw a card and gain # energy." },
     well_done: {
@@ -26,15 +26,15 @@ describe("the Firebox's cards", () => {
     },
     firebox_blast: { says: "Play: Spend all your Heat. Deal # damage for each. Couple: Spend half your Heat. Deal # damage for each.", grows: [SCALE_COUNTS.heat] },
     stokers_pride: {
-      says: "Play: Every carriage that generated Heat in the last pass activates. Couple: Generate # Heat. Your carriages generate twice as much Heat.",
-      plus: "Play: Every carriage that generated Heat in the last pass activates twice. Couple: Generate # Heat. Your carriages generate three times as much Heat.",
+      says: "Play: Every carriage that just generated Heat activates. Couple: Generate # Heat. Your carriages generate twice as much Heat.",
+      plus: "Play: Every carriage that just generated Heat activates twice. Couple: Generate # Heat. Your carriages generate three times as much Heat.",
     },
     runaway_boiler: {
       says: "Play or couple: Double your Heat. Take # damage for every # Heat remaining at end of turn.",
       plus: "Play or couple: Triple your Heat. Take # damage for every # Heat remaining at end of turn.",
       grows: [SCALE_COUNTS.heat],
     },
-    handful_of_coal: { says: "Play: Generate # Heat. Draw # more card next turn. Couple for #: Generate # Heat for every other carriage that generated Heat this pass.", grows: [SCALE_COUNTS.heatMade] },
+    handful_of_coal: { says: "Play: Generate # Heat. Draw # more card next turn. Couple for #: Generate # Heat for every other carriage that just generated Heat.", grows: [SCALE_COUNTS.heatMade] },
     branding_iron: { says: "Play: Deal # damage and generate # Heat. Couple: Deal # damage. Each time the carriage ahead hits a foe, generate # Heat.", grows: [SCALE_COUNTS.hits] },
     steam_curtain: { says: "Play: Gain # Block; # if you've spent Heat this turn. Couple: Whenever you spend Heat, gain # Block.", grows: [SCALE_COUNTS.spent] },
     condenser: {
@@ -42,7 +42,7 @@ describe("the Firebox's cards", () => {
       plus: "Play: Gain back twice the Heat you've spent this turn. Couple for #: Whenever you spend Heat, two thirds of it comes back, rounded up.",
       grows: [SCALE_COUNTS.spent],
     },
-    slow_roast: { says: "Play: Deal # damage for each Heat generated this turn. Couple: Generate # Heat. Deal # damage for each Heat your train generated this pass.", grows: [SCALE_COUNTS.heatMade] },
+    slow_roast: { says: "Play: Deal # damage for each Heat generated this turn. Couple: Generate # Heat. Deal # damage for each Heat your train just generated.", grows: [SCALE_COUNTS.heatMade] },
     steam_whistle: {
       says: "Play: Spend # Heat to Rattle every foe for # turns and draw # cards; without it, Rattle them for # turn. Couple: Spend # Heat to Rattle every foe for # turn.",
     },

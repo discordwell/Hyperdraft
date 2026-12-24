@@ -20,6 +20,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
 import { stopNow } from "../../mechanics/road/index.ts";
+import { trainCount } from "../../mechanics/train/carriages.ts";
+import { runTrain } from "../../test/helpers/chart-walk.ts";
 import { BAR_LAYER, FITTING_LINE, RunPage, UNKNOWN_SAYS, bossName, chartWords, goldOfStop, layerOf, mapGlyphs, paysLine, pickedWords, runParts } from "../chart.tsx";
 import { FIG, GLYPHS } from "../shape.tsx";
 import type { Model, Shape } from "../shape.tsx";
@@ -37,7 +39,7 @@ const GLYPH_SET: GlyphSet = glyphs;
 function modelOf(s: GameState, more: Partial<Model> = {}): Model {
   const inner = observe(game, s);
   const legal: Legal<Shape>[] = inner.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner", action: l.action } }));
-  const obs = { inner, lays: [], seam: [], fight: null, legal };
+  const obs = { inner, lays: [], seam: [], fight: null, legal, count: trainCount(game, s.run, runTrain(s)) };
   return { obs, shown: null, view: null, legal, aim: null, rest: null, seamAt: 0, shell: undefined as never, ...more };
 }
 
@@ -158,9 +160,9 @@ describe("the act's chart", () => {
   });
 
   it("says each fight's pay in money as the reward page does, never the trade's word, and what a fitting is where a stop ahead pays one", () => {
-    expect(paysLine({ gold: 30, relic: true, card: true })).toBe("pays 30, a fitting and a card");
-    expect(paysLine({ gold: 15, relic: false, card: true })).toBe("pays 15 and a card");
-    expect(paysLine({ gold: 15, relic: false, card: true }, [], { lo: 10, hi: 20 })).toBe("pays 10 to 20 and a card");
+    expect(paysLine({ gold: 6, relic: true, card: true })).toBe("pays 6, a fitting and a card");
+    expect(paysLine({ gold: 3, relic: false, card: true })).toBe("pays 3 and a card");
+    expect(paysLine({ gold: 3, relic: false, card: true }, [], { lo: 2, hi: 4 })).toBe("pays 2 to 4 and a card");
     for (const s of [ways, water, act2]) {
       const html = draw(modelOf(s));
       const tips = [...html.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
@@ -221,9 +223,13 @@ describe("the act's chart", () => {
     for (const n of [4, 0]) {
       const html = draw(modelOf(ways, { picked: n }));
       expect(html).toContain('data-region="picked"');
-      expect(unescape(html)).toContain(`aria-label="${pickedWords(n).title}"`);
+      expect(unescape(html)).toContain(`aria-label="${pickedWords(n, { has: n, most: 8, full: n === 0, why: [] }).title}"`);
     }
-    expect(pickedWords(4).title).toBe("A carriage picked up: 4 now");
+    expect(pickedWords(4, { has: 4, most: 8, full: false, why: [] })).toEqual({ title: "A carriage picked up: 4 now", line: "Your train has one more place for a card.\n4 of 8 carriages." });
+    // Regression (a player's look, 2026-12-24): the note of a full train said nothing of the money that came instead.
+    const signs = draw(modelOf(ways, { picked: 0 })).split('data-region="picked"')[1]!.split("</div>")[0]!.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]*>/g, " ");
+    expect(signs).toMatch(/\d\/8\s+\+3\b/);
+    expect(pickedWords(0, { has: 8, most: 8, full: true, why: [] })).toEqual({ title: "No room for a carriage", line: "Your train is full, 8 of 8: you got 3 money instead." });
   });
 
   it("says on that board what the way to a new act healed her, and the carriage the Hangman took, with how many are left", () => {
@@ -232,8 +238,9 @@ describe("the act's chart", () => {
     const html = draw({ ...at, obs: { ...at.obs!, road: { ...road, healed: 31 } } });
     expect(html).toContain('aria-label="Healed 31"');
     expect(html).toContain("+31");
-    const lost = draw({ ...at, obs: { ...at.obs!, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
+    const lost = draw({ ...at, obs: { ...at.obs!, count: { has: 3, most: 8, full: false, why: [{ by: "hangman" }] }, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
     expect(lost).toContain('aria-label="A carriage taken: 3 now"');
+    expect(lost).toContain("3 of 8 carriages. The Hangman has one of yours until you beat him.");
   });
 
   it("says nothing a player reads in the workshop's words", () => {

@@ -54,8 +54,12 @@ export type Act3Fight = {
   readonly then?: readonly Act3Key[];
   /** The turn that wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). */
   readonly by?: number;
+  /** On Hard, that turn (core `WaveDef.hardTurn`). */
+  readonly hardBy?: number;
   /** Who comes in on turn two on Hard, front first, in place of who does by its slot (content/second.ts). */
   readonly hard?: readonly Act3Key[];
+  /** The turn they are in the room at the latest, two when not given. */
+  readonly hardTurn?: number;
   /** Who comes in after them on Hard, on what turn, and what they do there first (content/second.ts). */
   readonly hardLater?: { readonly turn: number; readonly foes: readonly Act3Key[]; readonly turnOne?: TurnOne };
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
@@ -85,10 +89,11 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).
   // They wait for turn three at most: while they waited for him to fall, the two of them cost nothing in 14 fights of 18.
-  // On Hard one Hound is there from turn two and goes in with him under her thickest wall (2026-12-23, asked for at about
-  // 18 from 9, as "a question of whom to fell first and where to stand"; mechanics/course/foes/hound.ts). She has turn one
-  // to fell him in, and what falls before the Mender is there stays down.
-  { n: 301, slot: "middle", kind: "normal", name: "Miner, Hound and Mender", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3, hard: ["hound"] },
+  // On Hard the two are there from turn two, and one Hound more from turn three (2026-12-24, as asked: "the Mender comes in
+  // with the Hound on turn two"). So the Hound goes in with him under her thickest wall (mechanics/course/foes/hound.ts), and
+  // the Mender gets up whichever of them she fells. Two Hounds came before, the Mender with the second: what fell on her
+  // first two turns stayed down, and 45 of 100 such rooms cost 3 health or less.
+  { n: 301, slot: "middle", kind: "normal", name: "Miner, Hound and Mender", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3, hardBy: 2, hard: ["hound"], hardTurn: 3 },
   // The other middle, one of the two a run (2026-12-23, as asked: "The Low Gallery ... asks what a block is worth"). The King's
   // Great Digger in front comes up through the block he cracked, past her walls, and throws down what stands there; behind
   // him the Hod-carrier drops a stone on each block she leaves empty. So she says which block she gives up, which she fills
@@ -168,11 +173,11 @@ function caseOf(f: Act3Fight): CaseDef {
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.hardBy === undefined ? {} : { hardTurn: f.hardBy }) }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins)), ...(f.hardLater === undefined ? [] : [second(act3Slots(f.hardLater.foes, f.hardLater.turnOne), f.hardLater.turn)])] }),
+    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins), f.hardTurn), ...(f.hardLater === undefined ? [] : [second(act3Slots(f.hardLater.foes, f.hardLater.turnOne), f.hardLater.turn)])] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,

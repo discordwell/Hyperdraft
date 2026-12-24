@@ -6,38 +6,48 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { cornerKey } from "../../../packages/shell/src/app/corner.ts";
+import { LIES_OVER } from "../../../packages/shell/src/app/held.ts";
+import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { isWikiKey } from "../../../packages/shell/src/wiki/glance.ts";
+import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { game } from "../content/index.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
+import { farOf, onPlay } from "./spot-play.ts";
 import { Or } from "./asks.tsx";
+import { fellBetween } from "../../../packages/shell/src/ui/kept-press.ts";
 import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { Plaster, Price, Strip } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
-import { KIND_NAME, nextFrom, spotEaten, spotLine } from "./line.tsx";
+import { KIND_NAME, spotEaten, spotLine } from "./line.tsx";
+import { nextFrom } from "./next-in.tsx";
+import { chalkedRects } from "./chalked.ts";
 import { cornerSizes } from "./margins.ts";
 import { UNSURE, WORSE_INK } from "./num.tsx";
+import { isPileKey } from "./pile.tsx";
 import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
-import type { FightLayout, GlyphName, Kind, LineView, Paid } from "./shape.tsx";
+import type { FightLayout, Kind, LineView, Paid } from "./shape.tsx";
 import { kindGlyph } from "./shape.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import type { Numbers } from "./would.ts";
 
 // ---- what a rule does -------------------------------------------------------------------------------------------------------
 
-/** What a kind gives where it counts for more (mechanics/line/tuning.ts `spot`), as its picture with its number, and in words. */
-const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: string; readonly says: string } } = (() => {
+/** What a kind gives where it counts for more (mechanics/line/tuning.ts `spot`), in the words under it. The sign has the kind alone: how much is in every number the page shows of a card before it is played. */
+const GIVES: { readonly [K in Kind]: string } = (() => {
   const t = lineTuning(game);
   return {
-    spin: { n: "+1/3", says: "Each spin adds a third to the multiplier here, in place of a quarter." },
-    grind: { glyph: "guard", n: `+${t.spot.grindBlock}`, says: `Each grind gives ${t.spot.grindBlock} more Block here.` },
-    hands: { glyph: "closing", n: `\u2212${t.spot.handsOff}`, says: `Each Grip you hold takes ${t.spot.handsOff} off the closing-in hit here.` },
-    flip: { n: `+${t.spot.flipSaves}`, says: "Each flip keeps one more symbol on the bar here when you ride." },
+    spin: "Each spin adds a third to the multiplier here, in place of a quarter.",
+    grind: `Each grind gives ${t.spot.grindBlock} more Block here.`,
+    hands: `Each Grip you hold takes ${t.spot.handsOff} off the closing-in hit here.`,
+    flip: "Each flip keeps one more symbol on the bar here when you ride.",
   } as const;
 })();
 
@@ -52,8 +62,6 @@ const DESK = { x: 28, y: 22, h: 50, thing: 34, n: 34, near: 9, end: [11, 13], ma
 const TOUCH = { x: 10, y: 7, h: 36, thing: 23, n: 23, near: 6, end: [7, 8], mark: 19, markN: 19, gap: 6, pad: 7, price: 28, pay: 17, payN: 18, said: { h: 56, thing: 28, n: 26, end: [10, 10], words: 20, pad: [11, 14] } } as const;
 type Size = { readonly [K in keyof typeof DESK]: K extends "said" ? (typeof DESK | typeof TOUCH)["said"] : K extends "end" ? readonly [number, number] : number };
 const sizeOf = (box: Pick<DesignBox, "form">): Size => (box.form === "phone" ? TOUCH : DESK);
-/** What three or four kinds that count for more are drawn at: all of them stand clear of whoever is first in the Last Park. */
-const CLOSE = { desk: { ...DESK, mark: 25, markN: 27, gap: 6 }, phone: { ...TOUCH, mark: 16, markN: 16, gap: 4 } } as const;
 /** On a phone the press reaches past the sign, up to the page's edge and under it, to a finger's 44. */
 const REACH = { up: 7, down: 4 } as const;
 
@@ -80,18 +88,67 @@ const endWide = (n: string | undefined, z: Size["said"], near: number): number =
  * phone she may stand as high as it reaches, and it lay over her face (2026-12-23, The First Boots at 844 by 390): there it
  * lies in a box of its own, right of her head.
  */
-export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" | "foes">): Said {
+export function saidOn(trick: Rule, box: DesignBox, l: Pick<FightLayout, "hero" | "foes" | "stage">): Said {
   const phone = box.form === "phone", z = sizeOf(box), k = unitOf(box), row = FOE_ROW[phone ? "phone" : "desk"], w = z.said;
   const foot = (z.y + w.h) * k, { hero } = l;
   const beside = phone && hero.feet.y - hero.height * (1 + HEAD.over) < foot - 4 ? (hero.feet.x + hero.height * HEAD.side) / k + 8 : null;
   const from = beside === null ? z.x + endWide(trick.sign.n, w, z.near) : beside;
-  const to = Math.min((phone ? cornerSizes(box.size.w, true).x : nextFrom(box.size.w)) / k, ...l.foes.filter((f) => f.intent.y / k - row.h < z.y + w.h).map((f) => f.intent.x / k - row.half));
+  const chalked = chalkedRects(trick.key, l, box.form).filter((r) => r.y < foot && r.x > from * k).map((r) => (r.x - PHONE.gap) / k);
+  const to = Math.min((phone ? cornerSizes(box.size.w, true).x : nextFrom(box)) / k, ...chalked, ...l.foes.filter((f) => f.intent.y / k - row.h < z.y + w.h).map((f) => f.intent.x / k - row.half));
   const fits = (lines: readonly string[]): number => Math.min(w.words, (w.h - 6) / (lines.length * LEAD), (to - from - w.pad[0] - w.pad[1]) / (Math.max(...lines.map((x) => x.length)) * LETTER.line));
   const two = linesOf(trick.says, 2), three = linesOf(trick.says, 3), lines = fits(two) >= WORDS_LEAST[phone ? "phone" : "desk"] || fits(two) >= fits(three) ? two : three, px = Math.floor(fits(lines) * 2) / 2;
   return { px, lines, tall: w.h, end: (from + w.pad[0] + w.pad[1] + Math.max(...lines.map((x) => x.length)) * px * LETTER.line) * k, foot, beside };
 }
-/** How far down the page the sign itself reaches. */
-export const signFoot = (box: DesignBox): number => (sizeOf(box).y + sizeOf(box).h) * unitOf(box);
+/**
+ * How far down the page the sign itself reaches: nowhere where the place has nothing to say. Regression (2026-12-24, somebody's
+ * whole evening): a place with no trick has its bonus on the sign all the same, and the Styles in play lay over it.
+ */
+export const signFoot = (line: LineView, box: DesignBox): number => (bare(signHas(line)) ? 0 : (sizeOf(box).y + sizeOf(box).h) * unitOf(box));
+/**
+ * Where the Styles in play stand at a place whose own things hang where they do anywhere else (hung.tsx `hangsHere`): along
+ * the page's top, close by the signs at its corner, a row `h` high; a full one reaches back to the place's sign. Regression
+ * (2026-12-24): on a phone two of them stood on the ×2 of a piece in the pool.
+ */
+export function besideSign(line: LineView, price: Seen | null, box: DesignBox, h: number): Rect {
+  const { y, h: high } = sizeOf(box), k = unitOf(box), x = Math.ceil(signEnd(line, price, box) * SHORT * k), to = Math.floor(cornerSizes(box.size.w, box.form === "phone").x) - 2 * PHONE.gap;
+  return { x, y: Math.round((y + high / 2) * k - h / 2), w: Math.max(0, to - x), h };
+}
+/** How much wider than it is reckoned the sign may come out. */
+const SHORT = 1.15;
+/** What of the place stands on its sign. */
+function signHas(line: LineView) {
+  const { spot } = line, trick = spot.trick, gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && rowOf(trick.key)?.again === true);
+  /**
+   * Its trick is over for this fight, and how. Regression (2026-12-23, a stranger's first runs): the sign was the same with
+   * "exactly one trick" done and with it lost, and nothing said which.
+   */
+  const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? ("done" as const) : ("lost" as const);
+  /** What of the place still counts: all of it, what outlives its trick, or nothing. */
+  const says = trick === null || (gone && !trick.still) ? null : trick;
+  return { gone, over, says, kinds: spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [], pays: says === null || gone ? [] : says.pays };
+}
+/** The place has nothing to say, and hangs no sign. */
+const bare = ({ says, over, kinds }: ReturnType<typeof signHas>): boolean => says === null && over === null && kinds.length === 0;
+/** How wide a figure of the sign is, of its size. */
+const FIGURE = 0.44;
+/**
+ * How far to the right the sign reaches, in px of the page as drawn: its thing with the number that counts, its price, a
+ * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
+ * the coin a landing costs in the Private View.
+ */
+export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
+  const z = sizeOf(box), has = signHas(line), { says, over, kinds, pays } = has, sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
+  if (bare(has)) return z.x;
+  const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px);
+  const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [];
+  const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
+  const paid = pays.map(payMark).filter((x) => x.glyphs.length > 0).map((x) => x.glyphs.length * (z.pay + z.gap / 2) + wide(`${x.n}`, z.payN));
+  const more = kinds.map(() => z.mark);
+  const groups = [does, paid, more].filter((x) => x.length > 0), all = groups.flat();
+  const paper = all.length === 0 ? 0 : 2 * z.pad + all.reduce((a, b) => a + b, 0) + (all.length - 1) * z.gap + (groups.length - 1) * (1.5 + z.gap);
+  const thing = says === null && over === null ? 0 : z.end[0] + z.end[1] + z.thing + (sign?.n === undefined ? 0 : z.near + wide(sign.n, z.n)) + (sign?.kind === undefined ? 0 : z.near + z.n * 0.86) + (sign?.card === undefined ? 0 : z.near + z.thing * 0.8);
+  return z.x + thing + paper;
+}
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
 export function linesOf(says: string, lines: number): readonly string[] {
@@ -158,6 +215,8 @@ export const costOf = (marks: readonly SpotMark[]): number | null => {
   const n = marks.find((m) => m.does === "costs")?.n?.replace(/^\u2212/, "");
   return n === undefined || !/^\d+$/.test(n) ? null : Number(n);
 };
+/** What of a rule the sign has on it in a fight; the rest is under the pointer. */
+export const onSign = (m: SpotMark): boolean => m.wordsOnly !== true;
 /** The price of a landing here (costs.ts `Costs.place`), or, before there is one, what the sign says it is. */
 function Costs(props: { readonly marks: readonly SpotMark[]; readonly size: Size; readonly price: Seen | null }) {
   const { marks, price, size } = props;
@@ -190,17 +249,14 @@ function Pays(props: { readonly pays: readonly SpotPay[]; readonly either: boole
 const StruckOut = () => <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor", transform: "rotate(-24deg)" }} />;
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: u(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
-/** A kind that counts for more here, with what it gives. */
+/** A kind that counts for more here; what it gives is under the pointer. */
 function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly size: Size; readonly struck: boolean }) {
-  const { kind: k, size: z, line } = props, gives = GIVES[k];
+  const { kind: k, size: z, line } = props;
   // Where the bonus is not the place's, a card or a part of hers reads the kind all the same.
-  const bonus = line.spot.bonus;
-  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : `${bonus ? gives.says : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.`} The sign is no trick of yours, so it pays no debt.` }, { focusable: false, acts: false });
+  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : `${line.spot.bonus ? GIVES[k] : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.`} The sign is no trick of yours, so it pays no debt.` }, { focusable: false, acts: false });
   return (
     <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", ...inRow(z.gap / 3), opacity: props.struck ? 0.45 : 1 }}>
       <Glyph name={kindGlyph(k)} style={square(z.mark)} />
-      {bonus && gives.glyph !== undefined && <Glyph name={gives.glyph} style={square(z.mark * 0.8)} />}
-      {bonus && <span style={{ fontSize: u(z.markN * 0.86), lineHeight: 1 }}>{gives.n}</span>}
       {props.struck && <StruckOut />}
     </span>
   );
@@ -252,29 +308,39 @@ export function signMeans(figure: SpotFigure, pays: readonly SpotPay[], either: 
 export const SAYS_PLACE = "data-says-place";
 const placeAsked = (): boolean => tips.get()?.el.closest(`[${SAYS_PLACE}]`) != null;
 
-/** A press that is not one of the fight's: it closes what lies over it. */
-const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="lesson"], [data-region^="drawer-"], [role="dialog"]`;
-const ALONE: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
+/** What else lies over a fight than a drawer or the wiki. */
+const OVER_THE_FIGHT = `[data-region="crowd"], [data-region="lesson"], [role="dialog"]`;
+/** A press that is none of the fight's: on what lies over it, or on a sign or a pile that only opens such. */
+const besideIt = (at: Element | null): boolean => LIES_OVER.contains(at) || at?.closest?.(`${OVER_THE_FIGHT}, [data-opens-over]`) != null;
+/** Escape puts something away, the rest do nothing by themselves. */
+const NO_PLAY: ReadonlySet<string> = new Set(["Escape", "Shift", "Control", "Alt", "Meta", "CapsLock"]);
+/** A key that opens something over the fight: the deck's and the map's, a pile's, the wiki's. */
+const opens = (key: string): boolean => cornerKey(key) !== null || isPileKey(key) || isWikiKey(key);
 
 /**
- * Whether the sentence stands: from the start of a fight in which nothing has been done yet to the first press, which is
- * heard and not caught. No clock takes it away, and nothing but the pointer brings it back.
+ * Whether the sentence stands: from the start of a fight in which nothing has been done yet to the first press in it, which
+ * is heard and not caught. The map, the deck, the menu or the wiki opened and shut, by a sign or a key, is no such press
+ * (the owner's rule: said large at the start, folded after the first press of play). No clock takes it away, and nothing
+ * but the pointer brings it back.
  */
 function useFirstPress(fresh: boolean): boolean {
-  const [stands, setStands] = useState(fresh);
+  const store = useStore(), [stands, setStands] = useState(fresh);
   useEffect(() => {
     if (!stands) return;
-    const pressed = (e: Event): void => {
-      const over = e.type === "keydown" ? document.querySelector(OVER_THE_FIGHT) : (e.target as Element | null)?.closest?.(OVER_THE_FIGHT);
-      if (over == null && !(e instanceof KeyboardEvent && ALONE.has(e.key))) setStands(false);
+    const lies = (): boolean => store.getSnapshot().shell.drawer !== null || wiki.isOpen() || document.querySelector(OVER_THE_FIGHT) !== null;
+    const pressed = (e: PointerEvent): void => {
+      if (!fellBetween(e.target) && !besideIt(e.target as Element | null)) setStands(false);
+    };
+    const key = (e: KeyboardEvent): void => {
+      if (!NO_PLAY.has(e.key) && !opens(e.key) && !lies() && !(e.key === " " && besideIt(e.target as Element | null))) setStands(false);
     };
     window.addEventListener("pointerdown", pressed, true);
-    window.addEventListener("keydown", pressed, true);
+    window.addEventListener("keydown", key, true);
     return () => {
       window.removeEventListener("pointerdown", pressed, true);
-      window.removeEventListener("keydown", pressed, true);
+      window.removeEventListener("keydown", key, true);
     };
-  }, [stands]);
+  }, [stands, store]);
   return stands && fresh;
 }
 
@@ -282,45 +348,46 @@ function useFirstPress(fresh: boolean): boolean {
 const FOLD_MS = 160;
 
 /**
+ * The number on the sign as the place stands now: while a turn plays it goes by the place's own thing on the stage.
+ * Regression (2026-12-24, seen on film at the Deep Pool): all through a ride it said ×1, with the wall and the lamp at ×2.
+ */
+function useFigure(trick: SpotTrickView | null, plays: boolean): SpotFigure | null {
+  const row = trick === null ? null : rowOf(trick.key), signAt = row?.signAt, read = (): number | null => (plays && signAt !== undefined ? farOf(row!.thing) : null);
+  const far = useSyncExternalStore(onPlay, read, read);
+  return trick === null || far === null || signAt === undefined ? (trick?.sign ?? null) : { ...trick.sign, n: signAt(far) };
+}
+
+/**
  * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
  * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `card`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes">; readonly fresh: boolean; readonly card: (uid: number) => SmallCard | null }) {
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes" | "stage">; readonly fresh: boolean; /** A turn plays out. */ readonly plays: boolean; readonly card: (uid: number) => SmallCard | null }) {
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
-  const row = trick === null ? null : rowOf(trick.key);
-  const gone = trick !== null && trick.state !== "open" && !(trick.state === "done" && row?.again === true);
+  const row = trick === null ? null : rowOf(trick.key), has = signHas(line), { gone, over, says, kinds, pays } = has;
   const goes = paid !== null && paid.to === null && row?.again !== true;
-  /**
-   * Its trick is over for this fight, and how. Regression (2026-12-23, a stranger's first runs): the sign was the same with
-   * "exactly one trick" done and with it lost, and nothing said which.
-   */
-  const over = trick === null || !gone || trick.still ? null : trick.state === "done" ? "done" : "lost";
-  /** What of the place still counts: all of it, what outlives its trick, or nothing. */
-  const says = trick === null || (gone && !trick.still) ? null : trick;
-  const kinds = spot.counts || spotEaten(spot) ? spot.kinds.slice(0, 4) : [];
   const then = props.then ?? null;
   const first = useFirstPress(props.fresh && trick !== null);
   const asked = useSyncExternalStore(tips.subscribe, placeAsked, placeAsked);
   const whole = useRef<HTMLSpanElement>(null);
-  const pays = says === null || gone ? [] : says.pays;
+  const shows = useFigure(trick, props.plays);
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
     says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
     // While the sentence stands a tap only folds it.
     { anchor: () => whole.current, acts: first },
   );
-  if (says === null && over === null && kinds.length === 0) return null;
+  if (bare(has)) return null;
   const spoilt = says !== null && !gone && then?.state === "gone";
   const lit = says !== null && !gone && !spoilt && (then === null ? props.lit || says.sign.awake === true : then.does === true || then.state === "done" || says.sign.awake === true);
   const bad = then === null || then.sign === null ? says?.sign.bad === true : then.sign.bad === true;
   const ink = bad ? WORSE_INK : lit || goes ? "var(--hot)" : undefined;
   const open = (first || asked) && says !== null, text = says === null ? null : saidOn(says, box, props.l), beside = text?.beside ?? null;
-  /** The sentence stands over what the sign says after its thing: that waits until it has folded. */
-  const short = open && beside !== null;
-  const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, card };
-  const marks = says?.sign.marks ?? [], costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
+  /** The sentence stands over what the sign says after its thing, or ends before it does: that waits until it has folded. */
+  const short = open && (beside !== null || text!.end < signEnd(line, props.price, box) * unitOf(box));
+  const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: shows ?? says.sign, then: then?.sign ?? null, card };
+  const marks = (says?.sign.marks ?? []).filter(onSign), costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: u(z.x), top: u(z.y), zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
@@ -344,7 +411,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                 {(costs || marks.length > 0) && paying && <Stroke size={z} />}
                 <Pays pays={pays} either={row?.either === true} size={z} off={goes} />
                 {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}
-                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={kinds.length > 2 ? CLOSE[p ? "phone" : "desk"] : z} struck={spotEaten(spot)} />)}
+                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />)}
               </>
             ) : undefined}
           </Strip>

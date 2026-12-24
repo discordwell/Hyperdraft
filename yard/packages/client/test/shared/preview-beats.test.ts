@@ -79,9 +79,8 @@ describe("a spend over steps open together lands where the plan says (rules 27, 
           expect(p.landing.filled.map((x) => x.step).sort(), id).toEqual([...truth.filled].sort());
           // END TURN's forecast names the steps that fill in its CASE row.
           const steps = view.beats.flatMap((b) => b.steps);
-          const named = (k: StepKey) => `${steps.findIndex((st) => st.key === k) + 1} ${steps.find((st) => st.key === k)!.name}`;
           const kase = new Map(receiptRows(p, view, spend, [], (u) => `Enemy ${u}`)).get("CASE")!;
-          for (const st of steps) expect(kase.includes(`${named(st.key)}, which fills`), `${id} ${st.key}`).toBe(truth.filled.has(st.key) && truth.placed.has(st.key));
+          for (const st of steps) expect(kase.split("; ").some((x) => x.startsWith(`${st.name}: `) && x.includes(", fills")), `${id} ${st.key}`).toBe(truth.filled.has(st.key) && truth.placed.has(st.key));
           // The screen after the step shows the progress the preview promised on every step still open.
           if (real.state.screen.screen === "encounter") {
             const after = progressSteps(real.state.screen.enc.progress);

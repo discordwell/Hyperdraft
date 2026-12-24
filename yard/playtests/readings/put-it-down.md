@@ -1,9 +1,9 @@
-# Put It Down: Hard as it is out on 24 December 2026 (fafe92963), read by 02:57 UTC
+# Put It Down: the last fight decides now (live since 18:58, c7779b1d3, and the build after it, 38ba350b3), read by 19:13 UTC on 24 December 2026
 
-- **Somebody who plans each turn wins Hard nearly every time.** The game's planning player won 84 of 96 runs with the keys it picks; one that thinks this turn through and no further won 77.
-- **Shore Leave is the dangerous floor since tonight.** The sailor holds on by his rope where it is steep. He ended 23 of the planner's 152 meetings with him and takes 7 rungs of 16; on the build before he ended none of 153 and took 4. All but one of those runs came to him with 7 rungs or fewer.
-- **A newcomer comes to the lift and is stopped there.** The game's own newcomer won 46 of 96 with its own keys. The lift ended 30 of the 50 runs it lost, and Shore Leave 6.
-- **The lift is a riddle, and easy once it is solved.** The planner sends it down in 3 to 4 turns. The newcomer needs 8 to 10.
-- **Which keys one takes hardly matters.** With the first ten keys and none added the planner still wins 81 of 96, with keys taken by chance 83. The newcomer wins 51 with the first ten alone, 54 with chance keys and 46 with the ones it picks.
-- **A floor is over before a deck shows.** The planner needs two turns for one, and sees little more than the ten keys it began with.
-- How: whole runs on Hard on the same 96 starts by the three players the game brings with it, which see only what a player sees. The newcomer goes by the numbers over the heads and by the sign of the lift. No person's run is in this.
+- **Hard is won by about half of the runs of somebody who plans.** Our player that thinks this turn through and one more won 50 of 96, and the one that thinks no further than this turn 46. Before the last floor was made anew they won 84 and 82, on the same starts. The next build gives 49 and 45.
+- **Nearly all of that is the last floor.** Full Up and Mind the Step take seven to nine rungs of 16, and it was one to three. Neither of the two is the easy one.
+- **The rungs you come up with decide it.** With all 16 left the two players won 37 of 45 last fights, with 11 to 15 it was 45 of 76, with ten or fewer 14 of 53. Before, almost anybody who got there was through.
+- **The keys one takes matter more than ever.** The same planning player won 4 of 96 when it took every second key by chance, and none with the first ten alone.
+- **Somebody new wins Regular two times in three, and Hard hardly ever:** 60 of 96 and 1 of 96. On Regular it is the lift that stops it most. In the next build other people come later on the lift's second trip, and the newcomer wins 67.
+- **Regular asks little of somebody who plans.** Both planners won all 96.
+- How: whole runs on the same 96 starts by the three players the game brings with it, which see only what a player sees. The newcomer goes by what the page shows. Until today it had a fault, it let the piano fall on purpose where the numbers over the heads came to more than a thousand, so the newcomer's figures on earlier pages were too low.

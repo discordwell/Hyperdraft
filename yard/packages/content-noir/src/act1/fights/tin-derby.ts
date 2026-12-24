@@ -21,7 +21,7 @@ const HORSES: readonly { readonly name: string; readonly lengths: number; readon
 ];
 const keyOf = (name: string): StepKey => stepKey(name.toLowerCase().replaceAll(" ", "_"));
 const [favorite, ...field] = HORSES.map((h, i): CaseStepDef =>
-  step(keyOf(h.name), h.name, [symbols(h.lengths, h.runs)], { at: 0.2 + i * 0.05, pose: "key", onFill: [{ op: "reward", grant: { grant: "gold", amount: h.odds } }] }),
+  step(keyOf(h.name), h.name, [symbols(h.lengths, h.runs)], { at: 0.2 + i * 0.05, pose: "key", subject: { thing: "the counter", at: 0.25 + i * 0.05 }, onFill: [{ op: "reward", grant: { grant: "gold", amount: h.odds } }] }),
 );
 
 export const tinDerby: Fight = {
@@ -32,7 +32,7 @@ export const tinDerby: Fight = {
   case: {
     id: CASE, name: "The Tin Derby", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Every symbol you spend moves its horse one length. The first one home pays its odds.", "First one home pays", { pic: "horseshoe" }, { rule: { id: "horses", symbolsDealt: true } }),
+    mech: says("Every symbol you spend moves its horse one length. The first one home pays its odds.", "First one home pays", { pic: "horse" }, { rule: { id: "horses", symbolsDealt: true } }),
     place: { plate: "bg/case/the_tin_derby", mirror: false, ways: [] },
     opening: null,
     people: [],

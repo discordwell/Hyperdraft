@@ -60,6 +60,12 @@ export type Count =
   | { readonly count: "tagged" }
   /** Cards of yours that somebody here holds (engine/taken.ts). */
   | { readonly count: "taken" }
+  /** The symbols this card has just taken off the case (`takeSymbols`). */
+  | { readonly count: "torn" }
+  /** The enemies this card has just made attack you (`goad`). */
+  | { readonly count: "goaded" }
+  /** Whoever the card being played has called in (`call`), still standing or not. */
+  | { readonly count: "cameIn" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies on the board who will not (`aboutToAttack`). */
@@ -133,6 +139,8 @@ export type Sel =
   | { readonly sel: "leftOfSelf" }
   /** The unit the triggering event touched ("deal 3 damage to it"). */
   | { readonly sel: "subject" }
+  /** Whoever the card being played has called in (`call`), those still standing. */
+  | { readonly sel: "cameIn" }
   /** Every enemy of this type, left to right; with `cast`, only the one shown under that fixed cast name (rule 146), as Stanley Kowalczyk is one Pickpocket of the School on Cable Street. */
   | { readonly sel: "named"; readonly enemy: EnemyId; readonly cast?: string };
 
@@ -251,7 +259,7 @@ export type DamageOp = {
   /** Hits, each worked out separately (rule 67). A count (V10) is read once, as the operation starts. */
   readonly times: number | Amount;
   /** `self`: an enemy's own action costs him health (a man bitten as he reaches). */
-  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self">;
+  readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named" | "self" | "cameIn">;
 };
 export type BlockOp = { readonly op: "block"; readonly amount: Amount };
 /** `free`: what it draws costs nothing and stays in your hand until you use it (HandCard.free). */
@@ -300,6 +308,12 @@ export type TwiceOp = { readonly op: "twice" };
 export type SpreadOp = { readonly op: "spread" };
 /** The chosen enemy's attack, if he is about to make one, lands on every other enemy, and he Hesitates (rule 57). */
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
+/** Every enemy about to do something else attacks you instead, with the next blow of his own order; one who has none, is just in or Hesitates keeps what he shows. The `goaded` count is how many did. */
+export type GoadOp = { readonly op: "goad" };
+/** The next time the target is defeated, or you make it flee, the case gets a wild for each `per` health it has now. Only one with that much can be named. */
+export type PinOp = { readonly op: "pin"; readonly target: SelOf<"chosen">; readonly per: number };
+/** If this turn ends with none of its spend limit used, each symbol you spend next turn counts twice; `all`: and every wild that goes on the case. */
+export type SleepOnOp = { readonly op: "sleepOn"; readonly all?: true };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
@@ -316,6 +330,14 @@ export type SoberUpOp = { readonly op: "soberUp" };
 export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" | "wild" };
 /** The cards you spent last turn (EncounterState.spentLast) come back to your hand, Paired, from the discard pile or the draw pile; `free`: and cost nothing (HandCard.free). One already in your hand becomes Paired. */
 export type TakeBackOp = { readonly op: "takeBack"; readonly free?: true };
+/** Your energy and your spend limit change places for this turn; `up`: the lower of the two rises to match the other. */
+export type ChangePlacesOp = { readonly op: "changePlaces"; readonly up?: true };
+/** You may spend a card that lay beside this one in your hand, one of the two or both, now and over the spend limit. */
+export type SpendBesideOp = { readonly op: "spendBeside"; readonly sides: "either" | "both" };
+/** You take any number of symbols off the case's open steps, one at a time; the `torn` count is how many. */
+export type TakeSymbolsOp = { readonly op: "takeSymbols" };
+/** What `takeSymbols` took goes back on the steps it came off, as far as they still have room. */
+export type PutSymbolsBackOp = { readonly op: "putSymbolsBack" };
 /** The next cards of the draw pile lie in your window, as if you had scried them and kept them all. No choice, so a relic may do it. */
 export type TurnUpOp = { readonly op: "turnUp"; readonly n: number };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
@@ -391,7 +413,7 @@ export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonl
 /** Rules 44-45, 142. */
 /** `to`: the step put in its place (rule 44), or what a growth makes of it (StepGrowth). */
 export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef | StepGrowth };
-/** The open step that asks the most symbols takes any symbol from here on. */
+/** The step you marked to go first, else the open step that asks the most symbols, takes any symbol from here on. */
 export type AnySymbolOp = { readonly op: "anySymbol" };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
@@ -413,12 +435,12 @@ export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonl
 export type SetFlagOp = { readonly op: "setFlag"; readonly flag: FlagId };
 export type RewardOp = { readonly op: "reward"; readonly grant: RewardGrant };
 export type HealOp = { readonly op: "heal"; readonly amount: Amount };
-/** Rule 139. */
-export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
+/** Rule 139. `says`: what comes of it, as a clause, where the names of the two moves tell nothing to whoever has not seen them. */
+export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId; readonly says?: string };
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
- * come at once, one that brings nobody not counted.
+ * come at once, one that brings nobody not counted. A card with one (Come On In) cannot be played with nobody left to come.
  */
 export type CallOp = { readonly op: "call"; readonly upTo?: number; readonly waves?: number };
 /**
@@ -457,6 +479,9 @@ export type Op =
   | TwiceOp
   | SpreadOp
   | TurnAroundOp
+  | GoadOp
+  | PinOp
+  | SleepOnOp
   | DrawUntilOp
   | HunchOp
   | TurnUpOp
@@ -467,6 +492,10 @@ export type Op =
   | SoberUpOp
   | ThisTurnOp
   | TakeBackOp
+  | ChangePlacesOp
+  | SpendBesideOp
+  | TakeSymbolsOp
+  | PutSymbolsBackOp
   | AttackOp
   | GainBlockOp
   | MendOp
@@ -522,15 +551,15 @@ const INTENT = [
 /**
  * Which slot of content may use which operations. The type system does not
  * enforce this (an `if` holds any Effect); the content lint does, using this
- * table, and the interpreter assumes it. Only the card slot may pause (scry,
- * topdeck, exhaustFromHand). `spent` is a card's Spent: text (V18) and a
+ * table, and the interpreter assumes it. Only the card slot may pause
+ * (PAUSING_OPS). `spent` is a card's Spent: text (V18) and a
  * delayed effect's body (V11); `run` is a `caseClosed` trigger's (V27).
  */
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
-    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "flee", "heal",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "pin", "sleepOn", "call", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "spendBeside", "takeSymbols", "putSymbolsBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
@@ -549,7 +578,7 @@ export const OPS_ALLOWED_IN = {
 } as const satisfies Record<string, readonly OpKind[]>;
 
 /** Operations that pause for a choice (only the card slot holds them). */
-export const PAUSING_OPS = ["scry", "topdeck", "exhaustFromHand"] as const satisfies readonly OpKind[];
+export const PAUSING_OPS = ["scry", "topdeck", "exhaustFromHand", "spendBeside", "takeSymbols"] as const satisfies readonly OpKind[];
 
 // ---------------------------------------------------------------------------
 // Hooks and triggers (section 8, "Hooks")
@@ -567,7 +596,7 @@ export type Trigger =
   | { readonly on: "turnStart"; readonly when: Condition | null; readonly effect: Effect }
   /** Subject: the drawn card. */
   | { readonly on: "cardDrawn"; readonly when: Condition | null; readonly effect: Effect }
-  /** Subject: the drawn card that became Paired (rule 91). */
+  /** Subject: the card that became Paired in the hand: the one drawn beside one like it (rule 91), one made Paired, or one taken back so. */
   | { readonly on: "cardDrawnPaired"; readonly when: Condition | null; readonly effect: Effect }
   /**
    * Subject: the unit the status went on. Rule 79 orders these between
@@ -623,7 +652,9 @@ export type Trigger =
   | { readonly on: "enemyArrived"; readonly when: Condition | null; readonly effect: Effect }
   /** Once for each enemy who attacks you, as his action ends, however many times he hit and whatever your Block took. Subject: the enemy. */
   | { readonly on: "enemyAttacked"; readonly when: Condition | null; readonly effect: Effect }
-  /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
+  /** The first hit on you in a fight, whoever or whatever lands it: before it meets your Block, so Block gained here takes it. */
+  | { readonly on: "firstHit"; readonly when: Condition | null; readonly effect: Effect }
+  /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), and after the optional step's reward. `optional`: after that one alone. */
   | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
   /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */
   | { readonly on: "caseClosed"; readonly when: Condition | null; readonly effect: Effect }
@@ -678,10 +709,14 @@ export type StaticMod =
   | { readonly mod: "deadSpendWild" }
   /** V34d (2026-12-04, Iron Liver): an Attack card marked to miss costs `extraCost` more energy and hits (rule 167). */
   | { readonly mod: "missPaid"; readonly extraCost: number }
+  /** An attack of yours that misses hits every enemy instead, `times` over (rule 167); the best in force counts, so a second copy adds nothing. */
+  | { readonly mod: "drunkSweep"; readonly times: 1 | 2 }
   /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** What a turn left of its spend limit is there on the next one, on top of that turn's own; kept again, it adds up. */
   | { readonly mod: "roomCarry" }
+  /** So many times for each enemy, any card spent on him makes him Hesitate (engine/answer.ts); more of them add up. */
+  | { readonly mod: "bribe"; readonly times: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */
   | { readonly mod: "hideIntents" }
   /**

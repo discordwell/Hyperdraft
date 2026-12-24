@@ -10,14 +10,15 @@ import { makeBot, publicModel, runChoice } from "../../../packages/sim/src/index
 import { FIRST_OFFER_SCENE, STARTER } from "../content/keys.ts";
 import { blessingDef, blessingsOf } from "../mechanics/debt/blessings.ts";
 import type { Answer } from "../mechanics/debt/hub.ts";
-import { PUMP_ACT, WALK_ON, answerPassed, debtHub, offerPlace, placesLeft, shownAt } from "../mechanics/debt/hub.ts";
+import { WALK_ON, answerPassed, debtHub, offerPlace, placesLeft, shownAt } from "../mechanics/debt/hub.ts";
 import { debt } from "../mechanics/debt/index.ts";
+import { PUMP_ACT } from "../mechanics/debt/price.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
 import { weighBlessing } from "../mechanics/debt/weigh.ts";
 import type { BlessingId, DebtRun, DebtTuning } from "../mechanics/types.ts";
-import { DEBT, LINE } from "../mechanics/types.ts";
+import { BLESSINGS, DEBT, LINE } from "../mechanics/types.ts";
 import { act, debtIn, debtRunIn, flat, nextFight, read } from "./helpers/fight.ts";
 import { FX, failsAsExample, fixture, withContent, withTuning } from "./helpers/fixture.ts";
 
@@ -286,8 +287,33 @@ describe("the gods' offer", () => {
     const s = boardAt(game3, REST, { act: 4 as ActNo });
     expect(offerPlace(game3, s.run)).toEqual({ at: "pump", stop: stopId(REST, 0) });
     expect(takes(game3, s)).toHaveLength(DEBT_TUNING.shown);
-    const taken = take(game3, s, takes(game3, s)[0]!.payload);
-    expect(debtRunOf(taken).owed[0]!.from).toBe("pump");
+  });
+
+  // 2026-12-24, a person's whole evening on Hard: a debt there is a Bailiff of 600 in the last fight. "It cannot tempt anybody."
+  it("at the pump room a blessing takes health there and then and is no debt, unless she can still hold all of a run's", () => {
+    const { atOnce, perRun, perAct } = DEBT_TUNING, act4 = 4 as ActNo;
+    const holding = (n: number): DebtRun => ({ ...debtRunInit(game3, boardAt(game3, REST).run), blessings: BLESSINGS.slice(0, n).map((id, i) => ({ id, god: blessingDef(id).god, act: 1 + Math.floor(i / perAct), debt: i + 1 })), nextId: n + 1 });
+    const both = (n: number): readonly GameState[] => {
+      const s = boardAt(game3, REST, { act: act4, debt: holding(n) }), one = take(game3, s, takes(game3, s)[0]!.payload);
+      return [s, one, take(game3, one, takes(game3, one)[0]!.payload)];
+    };
+    for (const n of [0, perRun - perAct - 1]) {
+      const seen = both(n), [s, , end] = seen;
+      expect(seen.map((x) => x.run.hp), `${n} held`).toEqual([0, 1, 2].map((k) => s!.run.hp - k * atOnce.hp));
+      expect([debtRunOf(end!).owed, debtRunOf(end!).blessings.length]).toEqual([[], n + 2]);
+      for (const o of takes(game3, s!)) expect(o.price).toContain(`${atOnce.hp} health`);
+    }
+    // Eight of them, free and clear, are what the secret ending is for: they are owed for (LN614).
+    const [s, , end] = both(perRun - perAct);
+    expect(end!.run.hp).toBe(s!.run.hp);
+    expect(debtRunOf(end!).owed.map((d) => d.from)).toEqual(["pump", "pump"]);
+  });
+
+  it("there, never health for health, and nothing she has not the health for", () => {
+    const act4 = 4 as ActNo, shown = new Set(Array.from({ length: 240 }, (_, n) => takes(game3, boardAt(game3, REST, { act: act4, seed: n + 1 })).map((o) => idOf(o.payload))).flat());
+    expect([...shown].sort()).toEqual(BLESSINGS.filter((id) => id !== "regrowth").sort());
+    const s = boardAt(game3, REST, { act: act4 }), at = (hp: number) => menu(game3, { ...s, run: { ...s.run, hp } });
+    expect([at(DEBT_TUNING.atOnce.hp), at(DEBT_TUNING.atOnce.hp + 1).length]).toEqual([[], 3]);
   });
 
   it("the pump room's two follow the fights the run has won: Act 4's one road showed the same two in every run (found 2026-12-22)", () => {

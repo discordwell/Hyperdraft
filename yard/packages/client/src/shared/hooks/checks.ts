@@ -740,7 +740,7 @@ function choice(e: EncounterView, obs: Observation): string[] {
     if (hit === null || (hit.closest("[data-hand-veil]") === null && !el.contains(hit))) out.push(`hand card ${h.name} is covered during the ${e.pending.choice} choice${hit === null ? "" : ` (by <${hit.tagName.toLowerCase()}${hit.closest("[data-region]") === null ? "" : ` in ${hit.closest("[data-region]")!.getAttribute("data-region")}`}>)`}`);
   }
   const prompt = [...document.querySelectorAll<HTMLElement>("[data-choice-prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
-  const words = (el: Element | null | undefined) => (el?.textContent ?? "").split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+  const words = (el: Element | null | undefined) => (el?.getAttribute("aria-label") ?? el?.textContent ?? "").split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
   if (prompt === undefined) out.push(`the ${e.pending.choice} choice shows no prompt`);
   else if (words(prompt.querySelector("[data-choice-title]")) === 0 || words(prompt.querySelector("[data-choice-line]")) < 4) out.push(`the ${e.pending.choice} choice's prompt has no title or no plain line: "${prompt.textContent}"`);
   // A hand choice's banner stands over no plate: its HP, its harm chip and its statuses stay read (the tidy look,
@@ -760,6 +760,8 @@ function choice(e: EncounterView, obs: Observation): string[] {
   if (e.pending.choice === "scryPlace") out.push(...scryPanel(e.pending, buttons));
   for (const l of obs.legal) {
     if (l.action.t !== "chooseCard" && l.action.t !== "doneChoosing") continue;
+    // A card that goes on the case at once is raised first, and let go on a place: its button comes with that.
+    if (l.action.t === "chooseCard" && e.pending.choice !== "scryPlace" && e.pending.cards !== undefined) continue;
     const b = buttons.find((x) => x.dataset["actionKey"] === l.key);
     if (b === undefined || !b.checkVisibility({ visibilityProperty: true })) {
       out.push(`no button shown for ${l.key}`);

@@ -1,6 +1,7 @@
 // The game's later parts (later.tsx), in the order a new run meets them. The first script is the title's (main.tsx), the
 // second the game itself, its store and rules with the new run's page (game.tsx).
 
+import { ENTRIES } from "../../../../shell/src/wiki/entries.ts";
 import { learn } from "../assets/resolve.ts";
 import { loadFaces } from "../ui/fonts.ts";
 import { bringTerms } from "../wiki/terms.ts";
@@ -23,11 +24,12 @@ export const PICTURES = later(async () => {
   if (REST !== null) learn(await REST());
   return REST;
 });
-/** The wiki's panel and the words it explains, which the page marks from then on. */
+/** The wiki (wiki/Frame.tsx) and the words it explains, which the page marks from then on; what it knows of the game is fetched behind it. */
 export const WIKI = later(async () => {
-  const [panel, { terms }] = await Promise.all([import("../wiki/Panel.tsx"), import("../../../../../games/four-dollars/wiki/terms.ts")]);
+  const [frame, { terms }] = await Promise.all([import("../wiki/Frame.tsx"), import("../../../../../games/four-dollars/wiki/terms.ts")]);
   bringTerms(terms);
-  return panel;
+  void ENTRIES.want();
+  return frame;
 });
 /** The run's opening over its first fight. */
 export const OPENING = later(() => import("../../run/hub/Prologue.tsx"));

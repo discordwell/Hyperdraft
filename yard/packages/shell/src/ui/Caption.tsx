@@ -53,14 +53,15 @@ export function Captions(props: { readonly lines: readonly Said[]; readonly word
   return (
     <div ref={lines} data-region="captions" className="col" style={{ alignItems: "center", gap: 6, pointerEvents: "none", ...props.style }}>
       {props.lines.map((l, i) => (
-        <p key={i} {...{ [ATTR.caption]: "" }} style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 8, maxWidth: "100%", padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "center" }}>
+        <p key={i} {...{ [ATTR.caption]: "" }} style={{ margin: 0, display: "flex", alignItems: "baseline", gap: 8, maxWidth: "100%", padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: "var(--fs-lg)", lineHeight: 1.3, textAlign: "center", textWrap: "pretty" }}>
           {l.by !== null && (
             <span {...props.by?.attrs} data-words={props.by?.words ?? words} className="display" style={{ flex: "none", minWidth: "min-content", fontSize: "var(--fs-sm)", opacity: 0.85 }}>
               {l.by}
             </span>
           )}
           {/* Its lines set from the speaker's side: a wrapped line's box is as wide as the row, so centred lines stood far
-              from the speaker's label, and the label and the words no longer read as one line said (ask T7-caption-wrap). */}
+              from the speaker's label, and the label and the words no longer read as one line said (ask T7-caption-wrap).
+              No scrap of a word stands alone on its last row: at 667 by 331 "O-5." was broken there, "5." under the rest (2026-12-24). */}
           <span data-words={words} style={{ textAlign: "left" }}>
             {l.text}
           </span>

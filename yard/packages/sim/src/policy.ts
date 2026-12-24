@@ -166,10 +166,12 @@ function countKey(c: Count): string {
   }
 }
 
+/** How many a card that calls the next wave in brings, on average. */
+const CALLED = 1.5;
 /** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
 const UNREAD: Readonly<Record<string, number>> = {
   spentThisEncounter: 5, turn: 4, comingIn: 0.6, stepsLeft: 2.5, symbolsOnCase: 5, drinksThisEncounter: 2.5, onEnemies: 3, quiet: 0.8, blows: 2, blow: 9,
-  timesPlayed: 0.8, tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, "dealt.over": 6, "exhausted.turn": 1.5,
+  timesPlayed: 0.8, tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, torn: 0.8, goaded: 0.7, cameIn: 1.5, "dealt.over": 6, "exhausted.turn": 1.5,
 };
 
 /** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
@@ -282,7 +284,7 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         const hits = typeof op.times === "number" ? op.times : amountOf(op.times, r, given.block);
         const n = (amountOf(op.amount, r, given.block) + (held === undefined ? 0 : held + given.grit)) * hits * mult;
         if (op.target.sel === "player") add(x, "selfDmg", n);
-        else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : n);
+        else add(x, "dmg", op.target.sel === "allEnemies" ? n * enemies : op.target.sel === "cameIn" ? n * CALLED : n);
         break;
       }
       case "block": {
@@ -346,6 +348,22 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
         // An encounter-long change counts for the turns an encounter has left, about half of them.
         add(x, "spend", op.delta * (op.lasts === "encounter" ? Math.max(1, r.turns / 2) : 1) * mult);
         break;
+      case "changePlaces":
+        // A turn opens on one energy more than its spends: a spend, for an energy you were as often as not short of. Raised, for nothing.
+        add(x, "spend", mult);
+        if (op.up !== true) add(x, "energy", -0.5 * mult);
+        break;
+      case "spendBeside":
+        // A spend, where a card lies there that the case has a use for: three times in four. The second side has one less often.
+        add(x, "spend", (op.sides === "both" ? 1.3 : 0.75) * mult);
+        break;
+      case "takeSymbols":
+        // As many as put a man down, and as often none: what the case has lost of them is `torn`'s mean.
+        add(x, "fill", -countMean({ count: "torn" }, r) * mult);
+        break;
+      case "putSymbolsBack":
+        add(x, "fill", countMean({ count: "torn" }, r) * mult);
+        break;
       case "giveBoth":
         // The next card played is spent as well (rule 7): one spend more, which the table prices as a spend limit of one.
         add(x, taught ? "spend" : "misc", mult);
@@ -358,6 +376,23 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
       case "spread":
         // Each other enemy gets about what one card puts on a man.
         add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "pin":
+        // The one it goes on is the biggest you mean to beat: a wild for each `per` of about 32 health, three times in four.
+        add(x, "fill", (32 / op.per) * 0.75 * mult);
+        break;
+      case "call":
+        // Whoever was due later swings about a turn sooner.
+        add(x, "block", -4 * CALLED * mult);
+        break;
+      case "sleepOn":
+        // Two symbols or so of a turn's spend given up for the four of the next, on the turns whose hand fits badly.
+        add(x, "fill", (op.all === true ? 1.6 : 1.1) * mult);
+        break;
+      case "goad":
+        // One in three in the room was about to do something else: that is lost to him, and a blow comes for it.
+        add(x, "intent", 0.35 * enemies * mult);
+        add(x, "block", -3 * 0.35 * enemies * mult);
         break;
       case "turnAround":
         // His attack stopped, and about 8 of it on each of the others.
@@ -622,6 +657,10 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "block", 4 * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
+    case "bribe":
+      // Each man in the room held once for a card he would have spent anyway: about two moves of a case, for two pitches.
+      add(x, "spend", (-1.2 * s.times * perTurn) / turns);
+      return add(x, "intent", (1.8 * s.times * perTurn) / turns);
     case "roomCarry":
       return add(x, "spend", 0.3 * perTurn);
     case "energyCarry":
@@ -643,6 +682,14 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       add(x, "drink", -free);
       // Read in a deck: the Drunk of the encounter's first Drink card, which the deck no longer pays for.
       return paysFor(rates, { "count.drunk": -free * (rates.drunk?.each ?? 1) }, x);
+    }
+    case "drunkSweep": {
+      const d = rates.drunk;
+      // A guess on a face alone. Read in a deck: each Attack that misses gives back what the miss took, once for everybody in the room.
+      if (d === undefined) return add(x, "misc", 0.3 * s.times * perTurn);
+      const lands = d.miss * d.attacks * perTurn * s.times * (rates.counts["enemies"] ?? 2);
+      for (const f in d.missLoss) add(x, f, d.missLoss[f]! * lands);
+      return;
     }
     case "deadSpendWild":
     case "missPaid": {
@@ -690,12 +737,14 @@ export function hookKey(t: Trigger): string {
 
 /** A hook's fires an encounter: its own rate, or for a status hook the census never split, its unit's. */
 export function hookRate(rates: PlayRates, key: string): number | undefined {
-  const own = rates.hooks[key];
+  // "Whenever a step fills" hears the optional step too.
+  const own = key === "playerStepFilled" && rates.hooks[key] !== undefined ? rates.hooks[key] + (rates.hooks["playerStepFilled.optional"] ?? 0) : rates.hooks[key];
   // No census has read who attacks: about six in ten of the enemies on the board, each turn.
   // Nor who plays what Paired: the cards played, by the share of plays that are.
   if (own === undefined && key === "pairedPlayed") return rates.turns * 3 * (rates.cond["paired"] ?? 0.35);
   // Nor whose first symbol it is: four of the five in a case, whenever it is played (passiveFeatures reads half).
   if (own === undefined && key === "symbolSpent") return 8;
+  if (own === undefined && key === "firstHit") return 1;
   if (own === undefined && key === "enemyAttacked") return rates.turns * (rates.counts["enemies"] ?? 1.5) * 0.6;
   if (own !== undefined || !key.startsWith("statusApplied.")) return own;
   return rates.hooks[key.split(".").slice(0, 2).join(".")];
@@ -1896,7 +1945,8 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
   }
   shelf("second", secondPool, (c) => secondShelfPrice(game, c));
   for (const r of relicPool) {
-    const price = eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "common" | "uncommon" | "rare")];
+    // A common one at the cheap one's price, where a shop always has one (core `FenceDef.cheapRelic`).
+    const price = r.rarity === "common" ? (eco.fence.cheapRelic ?? eco.relicPrice.common) : eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "uncommon" | "rare")];
     if (price > gold) continue;
     const x = buyRelicFeatures(game, b.deck.length, b.day, r, price, p.rates);
     buys.push({ x, v: dot(p.weights, x), group: "relic" });

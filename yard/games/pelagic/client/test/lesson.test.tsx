@@ -19,7 +19,6 @@ import { boardOf, sameHunt } from "../board/board.ts";
 import { engine } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
-import { leadsOn } from "../lesson/look.tsx";
 import { lesson, waters } from "../lesson/waters.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { modelOf } from "./told.ts";
@@ -148,22 +147,5 @@ describe("the first lesson", () => {
     expect(await way(INK, /:ink:c\d+g$/, /^order:1:s$/, /^order:2:s$/, END)).toBe(true);
     expect(at.said()).toBeNull();
     expect(at.store.obs()).toEqual(engine.observe(at.run));
-  });
-
-  it("leads from the title to the page where a run begins, and to the title where one is under way", () => {
-    const kept = new Map<string, string>();
-    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) };
-    const after = (): string => {
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: createReplayer });
-      const page = store as unknown as Store<GameShape>;
-      playLesson(page);
-      const off = leadsOn(page);
-      store.lesson()!.buttons.find((b) => b.is === "skip")!.go();
-      off();
-      return store.getSnapshot().shell.screen;
-    };
-    expect(after()).toBe("newRun");
-    new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: createReplayer }).newRun("regular", { intro: false });
-    expect(after()).toBe("title");
   });
 });

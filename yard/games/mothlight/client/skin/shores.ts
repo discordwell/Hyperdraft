@@ -125,11 +125,11 @@ function floats(root: THREE.Group) {
   };
 }
 
-function harbour(root: THREE.Group, random: Random, alone: boolean): Shore {
+function harbour(root: THREE.Group, random: Random, alone: boolean, bare: boolean): Shore {
   const rock = ["#24405a", "#1b3148", "#2f4f66"], white = "#c9d4d6", red = "#a4413b", iron = "#152033";
   const land = new Clay();
-  rocks(land, random, rock, 58, 3.5, 1.35);
-  for (const side of [-1, 1]) for (let i = 0; i < 9; i++) land.box(rock[i % 3]!, side * (3.6 + i * 0.95), 0.12, 0.5 + random() * 0.2, 0.92, 0.5 + random() * 0.14, 0.9, random() * 0.1);
+  if (!bare) rocks(land, random, rock, 58, 3.5, 1.35);
+  if (!bare) for (const side of [-1, 1]) for (let i = 0; i < 9; i++) land.box(rock[i % 3]!, side * (3.6 + i * 0.95), 0.12, 0.5 + random() * 0.2, 0.92, 0.5 + random() * 0.14, 0.9, random() * 0.1);
   const y = 0.85;
   // The tower: white, two red bands, a gallery, a lamp room, a cap.
   const cuts = [[0.82, 0, white], [0.755, 1.05, red], [0.695, 1.75, white], [0.63, 2.45, red], [0.575, 3.05, white], [0.52, 3.75, white]] as const;
@@ -206,10 +206,10 @@ function arch(clay: Clay, color: string, x: number, z: number, wide: number, hig
   }
 }
 
-function choir(root: THREE.Group, random: Random, alone: boolean): Shore {
+function choir(root: THREE.Group, random: Random, alone: boolean, bare: boolean): Shore {
   const stone = "#46557e", dark = "#2c3761", lead = "#1c2445", gold = "#a98a4e";
   const land = new Clay();
-  rocks(land, random, [dark, "#273056", stone], 34, 2.9, 0.62);
+  if (!bare) rocks(land, random, [dark, "#273056", stone], 34, 2.9, 0.62);
   // The bell tower: square, buttressed, its belfry open for the lamp, a broken spire over it.
   const y = 0.25;
   land.box(stone, 0, y + 1.5, 0, 1.5, 3.2, 1.5).box(dark, 0, y + 3.14, 0, 1.72, 0.16).box(dark, 0, y + 1.7, 0, 1.6, 0.1).box(stone, 0, y + 0.2, 0, 1.9, 0.6);
@@ -223,17 +223,19 @@ function choir(root: THREE.Group, random: Random, alone: boolean): Shore {
   for (const x of [-0.5, 0.5]) land.add(new THREE.ConeGeometry(0.1, 0.26, 4).translate(x, y + 4.5, 0.72), lead, true);
   // What is left of the nave, up to its shoulders in the sea.
   const piers: readonly (readonly [number, number, number, number, number])[] = [[3.3, 0.6, 1.9, 2.7, 0], [5.4, 0.9, 2.0, 2.4, 0], [7.7, 1.2, 2.1, 2.9, 3], [-3.6, -0.6, 2.2, 3.2, 0], [-6.0, -0.2, 2.2, 2.6, 4], [10.2, 1.6, 2.2, 1.6, 6], [-9.6, 1.2, 2.4, 1.9, 5]];
-  for (const [x, z, w, h, broken] of piers) arch(land, broken > 3 ? dark : stone, x, z, w, h, 0.15, broken);
-  for (const [x, z, h] of [[-8.0, 2.6, 1.3], [8.9, 3.2, 0.9], [4.4, 3.3, 0.5], [-4.6, 3.0, 0.72]] as const) land.post(stone, x, -0.4, z, 0.22, 0.19, h + 0.4, 8).box(dark, x, h, z, 0.5, 0.12);
+  if (!bare) for (const [x, z, w, h, broken] of piers) arch(land, broken > 3 ? dark : stone, x, z, w, h, 0.15, broken);
+  if (!bare) for (const [x, z, h] of [[-8.0, 2.6, 1.3], [8.9, 3.2, 0.9], [4.4, 3.3, 0.5], [-4.6, 3.0, 0.72]] as const) land.post(stone, x, -0.4, z, 0.22, 0.19, h + 0.4, 8).box(dark, x, h, z, 0.5, 0.12);
   // The great window, its rose still whole.
   const rose = new THREE.Vector3(-4.8, 2.7, -4.2);
-  land.box(stone, rose.x, 1.0, rose.z, 3.4, 2.4, 0.4).add(new THREE.ConeGeometry(2.0, 2.4, 4).rotateY(Math.PI / 4).scale(1.2, 1, 0.2).translate(rose.x, 4.4, rose.z - 0.05), stone, true);
-  land.box(stone, rose.x - 1.7, 1.7, rose.z, 0.42, 4.2).box(stone, rose.x + 1.7, 1.7, rose.z, 0.42, 4.2);
-  land.add(new THREE.ConeGeometry(0.34, 1.2, 4).translate(rose.x - 1.7, 4.4, rose.z), lead, true).add(new THREE.ConeGeometry(0.34, 1.2, 4).translate(rose.x + 1.7, 4.4, rose.z), lead, true);
-  land.add(new THREE.TorusGeometry(0.86, 0.09, 6, 26).translate(rose.x, rose.y, rose.z + 0.28), dark);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    land.bar(dark, [rose.x, rose.y, rose.z + 0.28], [rose.x + Math.sin(a) * 0.86, rose.y + Math.cos(a) * 0.86, rose.z + 0.28], 0.035);
+  if (!bare) {
+    land.box(stone, rose.x, 1.0, rose.z, 3.4, 2.4, 0.4).add(new THREE.ConeGeometry(2.0, 2.4, 4).rotateY(Math.PI / 4).scale(1.2, 1, 0.2).translate(rose.x, 4.4, rose.z - 0.05), stone, true);
+    land.box(stone, rose.x - 1.7, 1.7, rose.z, 0.42, 4.2).box(stone, rose.x + 1.7, 1.7, rose.z, 0.42, 4.2);
+    land.add(new THREE.ConeGeometry(0.34, 1.2, 4).translate(rose.x - 1.7, 4.4, rose.z), lead, true).add(new THREE.ConeGeometry(0.34, 1.2, 4).translate(rose.x + 1.7, 4.4, rose.z), lead, true);
+    land.add(new THREE.TorusGeometry(0.86, 0.09, 6, 26).translate(rose.x, rose.y, rose.z + 0.28), dark);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      land.bar(dark, [rose.x, rose.y, rose.z + 0.28], [rose.x + Math.sin(a) * 0.86, rose.y + Math.cos(a) * 0.86, rose.z + 0.28], 0.035);
+    }
   }
   if (!alone) for (const [x, h] of [[-13.5, 5.2], [13.8, 4.4], [16.4, 3.0]] as const) {
     land.box(dark, x, h * 0.32, -4, 1.3, h * 0.64).add(new THREE.ConeGeometry(0.98, h * 0.62, 4).rotateY(Math.PI / 4).translate(x, h * 0.95, -4), lead, true);
@@ -241,7 +243,7 @@ function choir(root: THREE.Group, random: Random, alone: boolean): Shore {
   root.add(land.mesh(matte()));
   // The choir under the water still burns, blue, in every state of the sea.
   const glass = new THREE.Mesh(new THREE.CircleGeometry(0.84, 26).translate(rose.x, rose.y, rose.z + 0.24), new THREE.MeshBasicMaterial({ color: "#16305e" }));
-  root.add(glass);
+  if (!bare) root.add(glass);
   const bell = new Clay();
   bell.add(new THREE.LatheGeometry([[0, 0.5], [0.12, 0.48], [0.2, 0.3], [0.24, 0.1], [0.36, 0]].map(([r, h]) => new THREE.Vector2(r, h)), 20), gold);
   const swing = bell.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.6, side: THREE.DoubleSide }));
@@ -260,7 +262,7 @@ function choir(root: THREE.Group, random: Random, alone: boolean): Shore {
   };
 }
 
-function sound(root: THREE.Group, random: Random, alone: boolean): Shore {
+function sound(root: THREE.Group, random: Random, alone: boolean, bare: boolean): Shore {
   const black = "#2a2238", slate = "#3a2f4c", iron = "#4a3550", rust = "#6d4350";
   const land = new Clay();
   const strays = new Clay(), needle = (clay: Clay, x: number, z: number, w: number, h: number) => {
@@ -276,7 +278,7 @@ function sound(root: THREE.Group, random: Random, alone: boolean): Shore {
   // The needle the beacon stands on, cut flat, and the ones it does not.
   land.add(new THREE.CylinderGeometry(1.15, 1.75, 1.7, 7).translate(0, 0.6, 0), black, true).add(new THREE.CylinderGeometry(1.35, 1.2, 0.25, 7).rotateY(0.4).translate(0, 1.5, 0), slate, true);
   rocks(land, random, [black, slate], 26, 3.0, 0.8);
-  for (const [x, z, w, h] of [[-3.7, -1, 0.72, 4.2], [-5.0, 0.5, 0.5, 2.5], [3.9, -0.6, 0.62, 3.1], [5.2, 0.8, 0.8, 4.8], [6.6, -1, 0.5, 2.6], [-8.6, 1.4, 1.0, 6.2], [-10.2, 0, 0.7, 3.4], [9.9, 1.6, 0.9, 5.6], [11.6, 0, 1.1, 7.4], [-13, -2, 1.3, 7.8]] as const) needle(alone && x < 0 ? strays : land, x, z, w, h);
+  if (!bare) for (const [x, z, w, h] of [[-3.7, -1, 0.72, 4.2], [-5.0, 0.5, 0.5, 2.5], [3.9, -0.6, 0.62, 3.1], [5.2, 0.8, 0.8, 4.8], [6.6, -1, 0.5, 2.6], [-8.6, 1.4, 1.0, 6.2], [-10.2, 0, 0.7, 3.4], [9.9, 1.6, 0.9, 5.6], [11.6, 0, 1.1, 7.4], [-13, -2, 1.3, 7.8]] as const) needle(alone && x < 0 ? strays : land, x, z, w, h);
   // The iron tower: four legs, crossed, a stair up the middle, a round lamp house.
   const y = 1.6, high = 3.3;
   const leg = (i: number, u: number): P => {
@@ -310,10 +312,10 @@ function sound(root: THREE.Group, random: Random, alone: boolean): Shore {
   return { root, lamp: new THREE.Vector3(0, y + high + 0.56, 0), light: (on, win) => (lens(on), panes(win)), bob: () => {}, ...(aside === undefined ? {} : { aside }) };
 }
 
-/** `alone`: the beacon on its rock and what stands close by it, without the coast behind it and what lies on its water. */
-export function makeShore(act: number, random: Random, alone = false): Shore {
+/** `alone`: the beacon on its rock and what stands close by it, without the coast behind it and what lies on its water. `bare`: nothing but the beacon itself, for ground of another's. */
+export function makeShore(act: number, random: Random, alone = false, bare = false): Shore {
   const root = new THREE.Group();
-  return act === 2 ? choir(root, random, alone) : act === 3 ? sound(root, random, alone) : harbour(root, random, alone);
+  return act === 2 ? choir(root, random, alone, bare) : act === 3 ? sound(root, random, alone, bare) : harbour(root, random, alone, bare);
 }
 
 /** A beacon a whole act away: a needle of dark with its lamp. */

@@ -16,8 +16,9 @@ import { dealsOf, deckCards, gameForRun, newRun, observe, seed as runSeed, step 
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { OWN_STATUSES } from "../../content/statuses.ts";
+import { TIMES } from "../../mechanics/course/foes/toad.ts";
 import type { Preview } from "../../mechanics/course/forecast.ts";
-import { preview } from "../../mechanics/course/forecast.ts";
+import { preview, signIn } from "../../mechanics/course/forecast.ts";
 import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
@@ -32,12 +33,24 @@ import { mostOnOneFoe, saidHit, wrongHit } from "./strikes.ts";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
-/** The hits the step deals the foes in its turn's end (its first block: the Work and the noise, before the foes act). */
-function dealtByStep(s: GameState, payload: string, g: Game = game): number[] | null {
+/**
+ * The hits the step deals the foes in its turn's end (its first block: the Work and the noise, before the foes act).
+ * `gas`: what the Gas Toad took of its own gas (2026-12-24). That is no card's hit and stands on no card's face: the
+ * flame at its end says it.
+ */
+function dealtByStep(s: GameState, payload: string, g: Game = game): { readonly cards: readonly number[]; readonly gas: readonly number[] } | null {
   const r = step(g, s, { t: "endTurn", payload });
   if (!r.ok) return null;
   const end = r.events.find((b) => b.block === "endTurn");
-  return end === undefined ? [] : flat(end.children).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
+  const cards: number[] = [], gas: number[] = [];
+  let goesOff = false;
+  for (const e of end === undefined ? [] : flat(end.children)) {
+    if (signIn(e)?.kind === "sparks") goesOff = true;
+    if (e.e !== "hit" || e.target.unit !== "enemy") continue;
+    (goesOff ? gas : cards).push(e.amount);
+    goesOff = false;
+  }
+  return { cards, gas };
 }
 
 /** Each laid card's face as the course draws it (course.tsx `LaidCard`), from the preview's own fires and hits, on the fight as `o` shows it. */
@@ -57,7 +70,7 @@ function facesOf(o: Observation, payload: string, p: Preview, g: Game = game): {
 const HIT_STATUSES: readonly string[] = OWN_STATUSES.filter((d) => d.behaviour === "hitBonus" || d.behaviour === "takesMore" || d.behaviour === "dealsLess").map((d) => d.id);
 
 /** What a sweep found: the rows it checked, those that hit, and the faces and hits that were wrong. */
-type Tally = { rows: number; hitRows: number; readonly wrong: string[]; readonly held: Set<string>; readonly statuses: Set<string> };
+type Tally = { rows: number; hitRows: number; gas: number; readonly wrong: string[]; readonly held: Set<string>; readonly statuses: Set<string> };
 
 /**
  * Three turns of a fight on `deck` holding `relics`: at each, up to four of the longest rows the pack takes, each
@@ -80,13 +93,16 @@ function sweep(t: Tally, label: string, deck: readonly KindKey[], tier: number, 
         continue;
       }
       t.rows++;
-      if (JSON.stringify(p.dealt.map((d) => d.amount)) !== JSON.stringify(real)) t.wrong.push(`${where}: previewed ${p.dealt.map((d) => d.amount)}, dealt ${real}`);
+      if (JSON.stringify(p.dealt.map((d) => d.amount)) !== JSON.stringify(real.cards)) t.wrong.push(`${where}: previewed ${p.dealt.map((d) => d.amount)}, dealt ${real.cards}`);
+      const gas = p.signs.flatMap((x) => (x.kind === "sparks" ? [TIMES * (x.n ?? 0)] : []));
+      t.gas += gas.length;
+      if (JSON.stringify(gas) !== JSON.stringify(real.gas)) t.wrong.push(`${where}: the flame said the gas takes ${gas}, it took ${real.gas}`);
       const dealt = dealtOf(p);
       for (const f of facesOf(o, payload, p, g)) {
         const wrong = wrongHit(f.face, dealt[f.uid] ?? [], f.digs);
         if (wrong !== null) t.wrong.push(`${where}: ${f.name} ${wrong}`);
       }
-      if (real.length > 0 && s.screen.screen === "encounter") {
+      if (real.cards.length > 0 && s.screen.screen === "encounter") {
         t.hitRows++;
         for (const r of relics) t.held.add(r);
         const enc = s.screen.enc;
@@ -105,7 +121,7 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
     const kinds = (Object.keys(KINDS) as KindKey[]).filter((k) => game.content.cards[kindId(k)] !== undefined);
     const relics = Object.keys(game.content.relics);
     const acts = [1, 2, 3].map((a) => Object.values(game.content.cases).filter((c) => c.act === a));
-    const t: Tally = { rows: 0, hitRows: 0, wrong: [], held: new Set(), statuses: new Set() };
+    const t: Tally = { rows: 0, hitRows: 0, gas: 0, wrong: [], held: new Set(), statuses: new Set() };
     // Every card kind, beside its road's partners and a Pick, at stone and raised, in every act in turn.
     kinds.forEach((k, i) => {
       const arch = (KINDS[k].course as CourseCardData).arch;
@@ -124,6 +140,7 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
     expect(t.wrong.slice(0, 12), `${t.wrong.length} wrong in ${t.rows} rows`).toEqual([]);
     // The sweep reaches what it claims: rows that hit, under every keepsake, and with each status that changes a hit.
     expect(t.hitRows).toBeGreaterThan(t.rows / 8);
+    expect(t.gas).toBeGreaterThan(0);
     expect(relics.filter((r) => !t.held.has(r))).toEqual([]);
     expect(HIT_STATUSES.filter((st) => !t.statuses.has(st))).toEqual([]);
   });
@@ -133,7 +150,7 @@ describe("the damage preview is the fight (LN446, LN457)", () => {
     const dealt = gameForRun(game, run);
     // Its own first deck, eight cards at a time, so each is laid beside others of it.
     const deck = deckCards(run).flatMap((c) => (Object.keys(KINDS) as KindKey[]).filter((k) => kindId(k) === c.card));
-    const t: Tally = { rows: 0, hitRows: 0, wrong: [], held: new Set(), statuses: new Set() };
+    const t: Tally = { rows: 0, hitRows: 0, gas: 0, wrong: [], held: new Set(), statuses: new Set() };
     const cases = Object.values(game.content.cases).filter((c) => c.act === 1);
     for (let i = 0; i < deck.length; i += 3) sweep(t, id, [...deck.slice(i), ...deck].slice(0, 8), 1, [], cases[i % cases.length]!.id, 7000 + i, dealt);
     expect(t.wrong.slice(0, 12), `${t.wrong.length} wrong in ${t.rows} rows`).toEqual([]);

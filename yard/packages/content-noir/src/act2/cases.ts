@@ -35,7 +35,7 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 // A2-1. Crates Off the Molly B. (hint boot): the act's straight fight.
 
 const SHIP_RAIL = wayId("ship_rail");
-const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
+const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4, comes: { how: "jumps" } } }] };
 
 /** What a crate does to whoever is under it. */
 const A_CRATE = 12;
@@ -65,7 +65,7 @@ export const mollyB: CaseDef = {
 // A2-2. The Steward in the Footing (hint key): starts the chain to A2-8.
 
 const TRENCH_LADDER = wayId("trench_ladder");
-const theFooting: Place = { plate: "bg/case/the_steward_in_the_footing", mirror: false, ways: [{ id: TRENCH_LADDER, at: { x: 0.9, lift: 0.3 } }] };
+const theFooting: Place = { plate: "bg/case/the_steward_in_the_footing", mirror: false, ways: [{ id: TRENCH_LADDER, at: { x: 0.9, lift: 0.3, comes: { how: "jumps" } } }] };
 export const A2_8 = leadId("a2_8_glass_plates");
 
 /**
@@ -127,7 +127,7 @@ export const rosaHearsThings: CaseDef = {
   },
   // In order: he drinks to sit in, reads the man once he is drunk enough, and then takes the figure off him.
   beats: [
-    together(step("keep_up_with_him", "Drink with him", [symbols(4, "lips")], { at: 0.18, pose: "drink" })),
+    together(step("keep_up_with_him", "Drink with him", [symbols(4, "lips")], { at: 0.18, pose: "drink", subject: { thing: "the table", at: 0.35 } })),
     { steps: [step("read_his_tell", "Read his tell", [symbols(5, "lens", "lips")], { at: 0.24, pose: "look" })] },
     { steps: [step("the_payroll_figure", "The payroll figure", [symbols(5, "book")], { at: 0.3, pose: "book" })] },
   ],
@@ -156,8 +156,8 @@ export const hillAccount: CaseDef = {
   // In order: the books are in the cage, and the name is in the books.
   beats: [
     together(step("the_tellers_cage", "The teller's cage", [symbols(2, "key")], { at: 0.1, pose: "key", subject: { thing: "the teller's cage", at: 0.16 } })),
-    together(step("the_deposit_books", "The deposit books", [symbols(4, "book")], { at: 0.18, pose: "book", startProgress: [{ flag: LETTER_FOUND, amount: 1 }] })),
-    { steps: [step("the_signature", "Who signed for it", [symbols(3, "lens", "book")], { at: 0.22, pose: "lens" })] },
+    together(step("the_deposit_books", "The deposit books", [symbols(4, "book")], { at: 0.18, pose: "book", subject: { thing: "the books in the vault", at: { x: 0.52, lift: 0.18 } }, startProgress: [{ flag: LETTER_FOUND, amount: 1 }] })),
+    { steps: [step("the_signature", "Who signed for it", [symbols(3, "lens", "book")], { at: 0.22, pose: "lens", subject: { thing: "the teller's counter", at: { x: 0.25, lift: 0.15 } } })] },
   ],
   // Story v2 C6: the signature Augie copies is an exhibit the Ball reads (C8, Act 3).
   optional: null, rival: null, onClose: [setFlag(HILL_SIGNED)], followUps: [],
@@ -248,7 +248,7 @@ export const deaconsFurnace: CaseDef = {
   beats: [
     // First pass (lint 8 with fast fills): the dock no longer calls Coyle, who comes on turn 2 or to a cleared room; a dock
     // filled on turn 1 brought him beside his stoker, his bookkeeper's Bootlegger and the dick, at 44 on turn 3.
-    together(step("the_loading_dock", "The loading dock", [symbols(3, "lens", "key")], { at: 0.08, pose: "key" })),
+    together(step("the_loading_dock", "The loading dock", [symbols(3, "lens", "key")], { at: 0.08, pose: "key", subject: { thing: "the dock's shutter", at: 0.18 } })),
     {
       steps: [
         step(PAGES, "The pages that haven't burned", [symbols(4, "lens", "book")], { at: 0.14, pose: "lens", faces: "left", subject: { thing: "the furnace mouth", at: 0.06 } }),
@@ -256,7 +256,7 @@ export const deaconsFurnace: CaseDef = {
       ],
       place: { ...furnace, mirror: true }
     },
-    together(step("out_of_the_fire", "Out of the fire", [symbols(3, "boot", "lens")], { at: 0.2, pose: "look" })),
+    together(step("out_of_the_fire", "Out of the fire", [symbols(3, "boot", "lens")], { at: 0.2, pose: "look", subject: { thing: "the bottles on the belt", at: 0.4 } })),
   ],
   // Story v2 C6: the pages that did not burn are an exhibit the Ball reads (C8, Act 3), set after the elite's take.
   optional: null, rival: null, onClose: [eliteTake, setFlag(COYLE_PAGES)], followUps: [],
@@ -309,7 +309,7 @@ export const bennysEnvelope: CaseDef = {
   // Together, then together: the envelope and the men behind it are one look at one table; then the man and the way out.
   beats: [
     together(
-      step("the_envelope", "The envelope", [symbols(3, "lips", "key")], { at: 0.24, pose: "key", onFill: [call] }),
+      step("the_envelope", "The envelope", [symbols(3, "lips", "key")], { at: 0.36, pose: "key", subject: { thing: "the envelope on the table", at: 0.52 }, onFill: [call] }),
       step("count_the_men", "The men behind him", [symbols(3, "lens", "key")], { at: 0.2, pose: "look" }),
     ),
     {

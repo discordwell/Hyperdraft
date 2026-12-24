@@ -139,6 +139,31 @@ describe("the fight a run stands in, kept in its save", () => {
     throw new Error("no run was lost");
   });
 
+  // Regression (2026-12-24): on Regular UNDO goes back over whole fights, and a run carried over in its second fight took the
+  // first one's beginning for this one's, so the lost run "can't be played again".
+  it.each<[string, (saved: Envelope<TinyShape>) => object]>([
+    ["kept none", ({ fights: _, ...older }) => older],
+    ["played this one otherwise", (saved) => ({ ...saved, by: "older", state: { ...saved.state, hp: saved.state.hp - 1 } })],
+  ])("begins in the fight the run stands in, though an undo goes back past it: a build that %s", (_, older) => {
+    const storage = memoryStore(), at = storageKey(tiny.ns, KEY.save);
+    for (let seed = 1; seed < 400; seed++) {
+      const first = testStore({ game: looks, storage });
+      first.store.newRun("regular", { seed });
+      playOut(first.store, first.clock, seed, "random", (s) => s.getSnapshot().obs!.fights === 1 && s.getSnapshot().obs!.hp < 20);
+      const saved = JSON.parse(storage.getItem(at)!) as Envelope<TinyShape>;
+      if (saved.state.page !== "fight" || saved.undo?.base.fights !== 0) continue;
+      storage.setItem(at, JSON.stringify(older(saved)));
+      const again = testStore({ game: looks, storage });
+      again.store.send({ kind: "continue" });
+      if (playOut(again.store, again.clock, seed, "random") !== "lost") continue;
+      const fight = again.store.lostFight();
+      expect(leadsToTheLoss(fight)).toBe(true);
+      expect(fight).toMatchObject({ whole: false, base: { page: "fight", fights: 1 } });
+      return;
+    }
+    throw new Error("no run was lost");
+  });
+
   it("is not kept by a game that does not look back, nor asked about in a run that was won", () => {
     const { lookback: _, ...blind } = looks;
     const storage = memoryStore();
@@ -242,7 +267,7 @@ describe("the answer", () => {
 describe("the button on an ending", () => {
   const drawn = (store: Store<TinyShape>): string => render(store, createElement(WhyLost));
 
-  it("stands on a lost run's alone, says how far it is, then its lines, and shows the turn where one was found", () => {
+  it("stands on a lost run's alone, says that it looks, then its lines and that it still does, and shows the turn where one was found", () => {
     const { store: fresh } = testStore({ game: looks });
     fresh.newRun("regular", { seed: 1 });
     expect(drawn(fresh)).toBe("");
@@ -251,13 +276,15 @@ describe("the button on an ending", () => {
     hands = [];
     asking.ask(store.lostFight()! as unknown as FightKept);
     hands[0]!.says({ t: "ask", doing: "Playing it again", of: 16, asked: [job(1)] });
-    expect(drawn(store)).toContain("Playing it again, 1 of 16");
+    expect(drawn(store)).toContain("Looking at your last fight");
     const show = { state: store.lostFight()!.base, ways: [{ over: "AS YOU PLAYED IT", says: "a", keys: ["end"] }, { over: "THE OTHER WAY", says: "b", keys: ["end"] }] };
     hands[0]!.says({ t: "told", told: { lines: ["Turn 1.", "Had you ..."], end: null, show } });
     expect(tagsWith(drawn(store), { "data-control": "why-lost-show" })).toHaveLength(0);
+    expect(drawn(store)).toContain("Still looking");
     hands[0]!.says({ t: "told", told: { lines: ["Turn 1.", "Had you ..."], end: "found", show } });
     expect(drawn(store)).toMatch(/<p>Turn 1\.<\/p><p>Had you \.\.\.<\/p>/);
     expect(tagsWith(drawn(store), { "data-control": "why-lost-show" })).toHaveLength(1);
+    expect(drawn(store)).not.toContain("ooking");
   });
 
   it("\"Show me\" plays the turn both ways on the page and gives the ending back as it was", async () => {

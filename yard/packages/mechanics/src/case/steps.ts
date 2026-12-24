@@ -4,8 +4,9 @@
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
 import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fireHook, lifeLeaves, lying, lyingLeave, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect, settle as settleFight, stayDown, stepFilledStaging, takeAway } from "@yard/core";
 import type { HookEvent } from "@yard/core";
+import { givesWay, renew } from "./lays.ts";
 import { stepComplete, stepDone } from "./progress.ts";
-import { placeHeld } from "./spend.ts";
+import { fillWilds, placeHeld, twiceOver } from "./spend.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
 
 /**
@@ -13,7 +14,8 @@ import { ruleOf, ruleState } from "./rooms/played.ts";
  * (source: step), then rule 140 `anyStepFilled` triggers, then V26's
  * `playerStepFilled` triggers, then pattern swaps keyed to this step take
  * effect (intents.refreshSwappedIntents), then the victory check. For the
- * optional step, rule 43's reward and then `playerStepFilled` (optional).
+ * optional step, rule 43's reward, and then the player's reactions as after any
+ * other step.
  *
  * Rule 39 wins over the tail: when the last step fills, its own on-fill effect
  * still happens (rule 138: the moment it fills), and then the encounter ends,
@@ -34,6 +36,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.emit({ e: "stepFilled", step: key, optional: true });
     resolveAtOnce(es, o.def.reward, { src: "optional", step: key });
     if (es.enc.outcome === null) isolated(es, () => ruleOf(es)?.stepFilled?.(es, ruleState(es), key));
+    if (es.enc.outcome === null) comeBackOnStep(es);
     fireAtOnce(es, { on: "playerStepFilled", optional: true });
     // Rule 139 at once, as for a step: an optional's reward may swap an action (Act 3's Talk Dot down, Harrow Endures).
     if (es.enc.outcome === null) refreshSwappedIntents(es);
@@ -98,10 +101,26 @@ export function settle(es: EncSim): void {
   if (es.enc.outcome !== null) return;
   // Whoever lies beaten and is only wanted beaten now stays down (core engine/down.ts), and a Defeat step reads him.
   stayDown(es);
+  // What is laid on the man himself counts against his health as it stands (lays.ts), and may just have reached it.
+  renew(es);
+  if (givesWay(es)) return;
   // fillStep settles again afterwards, so every complete step fills in order, beat after beat as each opens.
   const ready = openSteps(es.enc.progress).find((s) => stepComplete(es, s));
-  if (ready !== undefined) fillStep(es, ready.key, false);
-  else checkVictory(es);
+  if (ready !== undefined) return fillStep(es, ready.key, false);
+  checkVictory(es);
+  payPins(es);
+}
+
+/** Whoever you pinned it on is gone, and the steps his going fills are filled: his wilds go to the case as it is now (Pin It on Him). */
+function payPins(es: EncSim): void {
+  while (es.enc.outcome === null && es.enc.pinsDue !== undefined) {
+    const [due, ...rest] = es.enc.pinsDue;
+    if (rest.length === 0) delete es.enc.pinsDue;
+    else es.enc.pinsDue = rest;
+    if (due === undefined) return;
+    es.log.emit({ e: "pinPaid", enemy: due.enemy, n: twiceOver(es, due.n) });
+    fillWilds(es, due.n);
+  }
 }
 
 /** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69), once nobody has a blow to land first (core `blowsToCome`). A case with no step (X4b) is never cracked: it is won by clearing the room. */

@@ -61,6 +61,6 @@ export function wordsOf(from: EntriesFrom, m: Marker, listed: readonly WordGroup
     const thing = own.shows === undefined ? (asked.has(to) ? purest(t, cards) : undefined) : own.shows[t.id];
     const shows = thing !== undefined && waits(thing) && !ends.has(t.id) ? undefined : thing;
     const { open: exact, later } = apart(t.page.filter((x) => x !== t.short));
-    return { id: t.id, name: own.called?.[t.id] ?? t.name, ...(ends.has(t.id) ? { waits: { act: last } } : {}), ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to, last)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }), ...(shows === undefined ? {} : { shows }) };
+    return { id: t.id, name: own.called?.[t.id] ?? t.name, ...(ends.has(t.id) ? { waits: { act: last } } : {}), ...(sign === undefined ? {} : { sign }), ...(plain === undefined ? {} : { plain }), ...(own.known?.includes(t.id) === true ? { known: true as const } : {}), short: m.mark(t.short, to), ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to, last)) }), ...(group === undefined ? {} : { group }), ...(first === 0 ? {} : { first }), ...(shows === undefined ? {} : { shows }) };
   });
 }

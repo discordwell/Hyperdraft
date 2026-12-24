@@ -31,6 +31,7 @@ import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { DeckSlip, HisThings, Kept, LeafSays, Owed, TellerPhoto, useHis } from "../../shared/ui/His.tsx";
 import { behindPictures } from "../../shared/app/store.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { undoPlace } from "../../shared/ui/Undo.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 import { Calendar, OFF_DUTY_PAGE } from "../Calendar.tsx";
@@ -47,7 +48,7 @@ import { Backdrop, Face, Picture, StoryLines, useEscape, useRow } from "./parts.
 import type { OfficeLayout } from "./city.ts";
 import { boxOf, harrow, officeNow } from "./city.ts";
 import { LEAD_CARD, LeadPop } from "./CityMap.tsx";
-import { fingerRects, pinsOf, placeRect } from "./places.ts";
+import { arrivalPresses, pinsOf, placeRect } from "./places.ts";
 import { WayPress, wayLabel } from "./WayPress.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 
@@ -169,18 +170,29 @@ export function floorSeen(layout: OfficeLayout, pic: Rect, screenH: number): Off
   return { ...layout, props };
 }
 
+/** The wiki's page of what each thing in the office opens. */
+const HOT_PAGE: { readonly [K in CityThing]?: string } = { wall_map: "t:lead", door: "t:lead", case_file: "t:lead", calendar: "t:day", deck: "t:deck", notebook: "t:flag" };
+
 /**
  * A clickable thing in the office: its box, and its name on a small plaque under it that shows only under the pointer
  * or the keyboard's focus (first-run.new.md 18: "nothing carries a plaque: each thing names itself when the pointer
  * rests on it").
  */
-function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; readonly onClick: () => void; readonly lit?: boolean; /** It is the way out to the map. */ readonly out?: boolean; /** What it is the page's only way to, by its name. */ readonly control?: string | undefined; readonly children?: ReactNode }) {
+function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly label: ReactNode; readonly aria: string; /** What it is, for whoever holds it to ask; under a mouse its plaque names it. */ readonly says: string; readonly onClick: () => void; readonly lit?: boolean; /** It is the way out to the map. */ readonly out?: boolean; /** What it is the page's only way to, by its name. */ readonly control?: string | undefined; readonly children?: ReactNode }) {
+  const page = HOT_PAGE[props.thing] ?? null;
+  const tip = useTip({ page, title: props.aria, line: props.says, only: null });
   return (
-    <button type="button" className="hot" data-thing={props.thing} data-control={props.control} data-move-on={props.out === true ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-page={page ?? undefined} data-control={props.control} data-move-on={props.out === true ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
       {props.children}
       {props.label !== null && <span className="hot-label">{props.label}</span>}
     </button>
   );
+}
+
+/** The telephone while nobody rings: no press, but a finger held on it is told what it is for. */
+function Telephone(props: { readonly at: Rect }) {
+  const tip = useTip({ page: "t:lead", title: "Telephone", line: "It rings when somebody has a case for you.", only: null }, { focusable: false });
+  return <span {...tip} role="img" aria-label="Telephone" style={{ ...pos(props.at), position: "absolute" }} />;
 }
 
 /** How far the light on a thing reaches past it, and how soft its edge is, in shares of the picture's width. */
@@ -233,18 +245,18 @@ function DayOffHot(props: { readonly off: "rest" | "study"; readonly thing: City
   const r = pos(thingRect(props.pic, props.thing));
   const idle = props.off === "rest" && d.n === "+0";
   return open ? (
-    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-ask-off={props.off} data-idle={idle ? "true" : undefined} aria-label={d.title} style={r} onClick={() => store.askDayOff(props.off)}>
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-page={OFF_DUTY_PAGE[props.off]} data-ask-off={props.off} data-idle={idle ? "true" : undefined} aria-label={d.title} style={r} onClick={() => store.askDayOff(props.off)}>
       <span className="hot-label">
         {props.label} <Fact sym={d.sym} n={d.n} tone="paper" size={16} focusable={false} tip={{ title: d.title, line: d.line, page: OFF_DUTY_PAGE[props.off] }} />
       </span>
     </button>
   ) : props.off === "study" ? (
     // Closed today, still looked in: Study's upgrades, none pressable (peek look, defect 11).
-    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} style={r} onClick={() => store.askDayOff(props.off)}>
+    <button type="button" {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-page={OFF_DUTY_PAGE[props.off]} data-closed="true" data-ask-off={props.off} aria-label={`${d.title}: closed today. ${d.whyNot} Press to look anyway.`} style={r} onClick={() => store.askDayOff(props.off)}>
       <Padlock />
     </button>
   ) : (
-    <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
+    <span {...tip} className="hot" data-thing={props.thing} data-dayoff={props.off} data-page={OFF_DUTY_PAGE[props.off]} data-closed="true" role="img" aria-label={`${d.title}: closed today. ${d.whyNot}`} style={{ ...r }}>
       <Padlock />
     </span>
   );
@@ -374,14 +386,17 @@ function WallMap(props: { readonly pins: readonly { readonly spot: readonly [num
  */
 export const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
 
-/** The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. */
-function Scenes(props: { readonly left: number; readonly bottom: number }) {
+/**
+ * The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. They end before
+ * UNDO (`to`): on a phone with no room for them all they are drawn narrower, and then scroll.
+ */
+function Scenes(props: { readonly left: number; readonly to: number; readonly bottom: number }) {
   const store = useStore();
   const seen = store.currentSession()?.scenes() ?? [];
   if (seen.length === 0) return null;
   return (
-    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
-      <Fact sym="again" tone="paper" size={20} tip={{ page: null, title: "Scenes", line: "Watch the scenes between the acts again." }} />
+    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, maxWidth: props.to - props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
+      <Fact sym="again" tone="paper" size={20} tip={{ page: "t:act", title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
           <Art assetKey={c.panels[0]!.panel.replace(".", "/")} act={c.act} fit="cover" />
@@ -453,7 +468,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           <span data-file-way-on={way.to}>{wayLabel(way)}</span>
         </WayPress>
       )}
-      <Scenes left={his.column + 176} bottom={20} />
+      <Scenes left={his.column + 176} to={undoPlace(props.frame).x - 12} bottom={20} />
     </div>
   );
 }
@@ -554,10 +569,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const [fromNight] = useState(props.dawn === true);
   const dawn = useDawn(fromNight);
   const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, fromNight ? DAWN.leaf : props.under === true ? MAP_GOES : 0, behindPictures(snap));
-  const [calendar, setCalendar] = useState(false);
+  // Held large it is where he is: the map comes over it, and by the same key goes back to it.
+  const calendar = snap.hub.at === "office" && snap.hub.calendar === true;
+  const setCalendar = (large: boolean) => store.goHub(large ? { at: "office", calendar: true } : { at: "office" });
   // The card turned up at what brought its lead.
   const [card, setCard] = useState<{ readonly lead: string; readonly x: number; readonly y: number } | null>(null);
-  useEscape(card !== null, () => setCard(null));
   useEffect(() => {
     store.readLead(card?.lead ?? null);
   }, [card, store]);
@@ -566,7 +582,6 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   // The enlarged calendar is a dialog: Esc puts it away before anything else (hub look, defect 6).
   useEscape(calendar, () => setCalendar(false));
   useEffect(() => {
-    if (props.file) setCalendar(false);
     setCard(null);
   }, [props.file, obsDay]);
   const obs = snap.shown;
@@ -593,13 +608,16 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const his = door !== undefined && way === null;
   const papers = papersToday(act, obs.run.day, today);
   const arrivals = today.arrivals.flatMap((a) => {
-    const r = arrivalRect(layout, pic, a.show);
-    const lead = a.show.glass !== undefined && glass === null ? undefined : board.leads.find((l) => l.lead === a.lead);
+    // Where somebody else stands at the glass, whoever brought it is not seen: what he left at the door is still pointed at.
+    // Regression (a first half hour, 2026-12-24): the chalk on the door had only the words of the man selling there.
+    const { glass: _, ...left } = a.show;
+    const r = arrivalRect(layout, pic, glass === null ? left : a.show);
+    const lead = board.leads.find((l) => l.lead === a.lead);
     // A prop that opens large on its own (Sal's card, the handbill, a paper with its own words) keeps its own press.
     if (r === null || lead === undefined || a.show.prop === "sal_card" || a.show.prop === "handbill" || papers.some((p) => p.id === a.show.prop)) return [];
     return [{ r, lead: a.lead, title: lead.title }];
   });
-  const arrivalsAt = isPhone(props.frame) ? fingerRects(arrivals.map((h) => h.r), pic) : arrivals.map((h) => h.r);
+  const arrivalsAt = arrivalPresses(arrivals.map((h) => h.r), pic, isPhone(props.frame));
   const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);
@@ -637,7 +655,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         {!props.file && <Shade pic={pic} lit={[...things.map((t) => thingRect(pic, t)), ...arrivalsAt]} />}
         <LampBreath act={act} />
         {today.rings.has("window") && <WindowCall pic={pic} act={act} />}
-        <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" out={his} onClick={() => store.goHub({ at: "map" })}>
+        {!telephone && <Telephone at={thingRect(pic, "telephone")} />}
+        <Hot thing="wall_map" pic={pic} label="THE MAP" aria="The map" says="Where today's leads are, and what waits later in the act." out={his} onClick={() => store.goHub({ at: "map" })}>
           <WallMap pins={pins} fresh={today.fresh} from={newDay?.from ?? null} act={act} pic={pic} />
         </Hot>
         {way !== null && props.file ? (
@@ -657,12 +676,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
             </span>
           </WayPress>
         ) : (
-          !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" out onClick={() => store.goHub({ at: "map" })} />
+          !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" says="To the map, and today's leads on it." out onClick={() => store.goHub({ at: "map" })} />
         )}
-        {door !== undefined && (his || glass === null) && <DoorFace door={door} whole={his} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
+        {door !== undefined && (his || glass === null) && <DoorFace door={door} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         {/* Under it hang the cards of those who owe him one, where its label would stand. */}
-        <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
+        <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} says="What each day of the act has brought, and what is still to come." onClick={() => setCalendar(!calendar)}>
           {props.file && <CalendarPad day={obs.run.day} />}
         </Hot>
         {!props.file && <OnTheWall pic={pic} board={board} run={obs.run} act={act} phone={isPhone(props.frame)} />}
@@ -670,10 +689,10 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         {newDay !== null && <CalendarLeaf key={obs.run.day} day={newDay.was} at={newDay.from + NEW_DAY.leaf} pic={pic} />}
         {city.rest === "cot" && <DayOffHot off="rest" thing="cot" pic={pic} label="REST" />}
         {city.study === "desk" && <DayOffHot off="study" thing="lamp_books" pic={pic} label="STUDY" />}
-        <Hot thing="deck" pic={pic} label="DECK" aria="Deck" control={props.file ? undefined : "deck"} onClick={() => store.openDrawer("deck")} />
+        <Hot thing="deck" pic={pic} label="DECK" aria="Deck" says="Every card you have." control={props.file ? undefined : "deck"} onClick={() => store.openDrawer("deck")} />
         {!props.file && <DeckSlip className="desk-slip" />}
-        <Hot thing="notebook" pic={pic} label="CASEBOOK" aria="Casebook" control={props.file ? undefined : "casebook"} onClick={() => store.openDrawer("casebook")} />
-        {board.leads.length > 0 && <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" onClick={() => store.goHub({ at: "file" })} />}
+        <Hot thing="notebook" pic={pic} label="CASEBOOK" aria="Casebook" says="What you have found out." control={props.file ? undefined : "casebook"} onClick={() => store.openDrawer("casebook")} />
+        {board.leads.length > 0 && <Hot thing="case_file" pic={pic} label="TODAY'S LEADS" aria="Today's leads" says="The cases you can follow today." onClick={() => store.goHub({ at: "file" })} />}
         {(act === 1 || act === 2) && <IdasPaper pic={pic} act={act} />}
         {obs.run.kit !== undefined && <BlotterKit kit={obs.run.kit} pic={pic} act={act} />}
         {act !== 3 && today.props.includes("glove") && <Glove pic={pic} />}
@@ -893,7 +912,7 @@ function PaperFoot() {
  * office; BUILD-WORDS W4). Its name is the words table's, "Ida's paper" (VOICE.md: never "carbon").
  */
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
-  const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, through: true, extra: { key: "ida-paper", node: <PaperFoot /> } });
+  const tip = useTip({ page: null, title: "Ida's paper", line: "", width: OPEN_W + 24, through: true, extra: { key: "ida-paper", node: <PaperFoot /> } });
   const pad = useTapPad(true);
   return (
     <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))}>
@@ -928,7 +947,7 @@ function BlotterKit(props: { readonly kit: readonly KitPieceView[]; readonly pic
 /** Act 2 from day 7: a gray kid glove across Ida's paper, over its witness line; pointed at, it names itself alone. */
 function Glove(props: { readonly pic: Rect }) {
   const r = propRect(officeNow(), props.pic, "glove");
-  const tip = useTip({ title: "A gray glove", line: "" });
+  const tip = useTip({ page: null, title: "A gray glove", line: "" });
   const pad = useTapPad(true);
   if (r === null) return null;
   return (
@@ -954,6 +973,7 @@ function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; read
   // As wide as the paper opens, or for a tall thing (the handbill) as tall as a wide one would stand.
   const w = aspect >= 1 ? OPEN_W : Math.round(OPEN_W * 0.62 * aspect);
   const tip = useTip({
+    page: null,
     title: "",
     line: "",
     width: w + 24,

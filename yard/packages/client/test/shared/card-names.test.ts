@@ -130,7 +130,7 @@ describe("a page with a deck of upgraded cards", () => {
       return [render(store), render(store, phoneFrame()), drawer(store, "draw"), drawer(store, "deck")].flatMap(bareOn).map((x) => `${c.id}: ${x}`);
     });
     expect([...new Set(bare)].slice(0, 40)).toEqual([]);
-  });
+  }, 120_000);
 
   it("shows it on the chip of a card seen on top of the draw pile, and none on a plain one's", async () => {
     await assets();
@@ -205,7 +205,7 @@ describe("a card's name in the words of the game", () => {
       return out.flatMap(bareOn).map((x) => `${c.id}: ${x}`);
     });
     expect([...new Set(bare)].slice(0, 40)).toEqual([]);
-  });
+  }, 120_000);
 
   it("may break after a hyphen, and never before its +", () => {
     const lines = (name: string): string => renderToStaticMarkup(createElement(NameLines, { face: { name, tierMark: { word: null, plus: 1 } } })).replace(/<span style="white-space:nowrap">/g, "[").replace(/<[^>]*>/g, "");

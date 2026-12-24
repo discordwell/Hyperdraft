@@ -9,6 +9,11 @@ export const UNIT = 0.92;
 export const MIDDLE = 0.53;
 /** Held still, and through its sway and its breath. */
 const TIMES = [0, 0.7, 1.3, 1.9, 2.6, 3.3, 4] as const;
+/**
+ * It goes into how it stands from the first moment it moves (skin/cast.ts `into`), so it moves once before it is measured.
+ * Regression (seen on the page, 2026-12-24): measured on its way down, SCP-096 sat sobbing in a ring twice its height.
+ */
+const SETS_OUT = 0.2;
 
 /** In its own heights: left and right of its feet, and over them. */
 export type Drawn = { readonly left: number; readonly right: number; readonly up: number };
@@ -28,6 +33,7 @@ export function drawnOf(art: string): Drawn {
     animate(t, 0, 0);
     root.updateMatrixWorld(true);
     all.union(new THREE.Box3().setFromObject(root, true));
+    if (t === 0) animate(SETS_OUT, 0, 0);
   }
   const drawn = { left: -all.min.x * UNIT, right: all.max.x * UNIT, up: MIDDLE + all.max.y * UNIT };
   known.set(art, drawn);

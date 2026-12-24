@@ -92,8 +92,8 @@ describe("the chart laid out, on every map of 300 seeds an act", () => {
     }, 240_000);
 });
 
-/** How much of another stop's picture a name may lie on: hardly any on a desk's own sheet; on a small one the stops stand closer than a name is long. */
-const mostNamed = (s: { readonly phone: boolean; readonly h: number }): number => (s.phone || s.h < 400 ? 0.28 : 0.1);
+/** How much of another stop's picture a name may lie on, on a small sheet, where the stops stand closer than a name is long. */
+const MOST_NAMED = 0.12;
 /** The area two boxes share. */
 const shared = (a: { x: number; y: number; w: number; h: number }, b: typeof a): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 /** A stop's picture. */
@@ -153,7 +153,7 @@ describe("what is written on the chart", () => {
             for (const id of ids) {
               const p = pictureAt(laid, id);
               const hid = shared(slip, p) / (p.w * p.h);
-              if (id !== of && hid > mostNamed(s)) wrong.push(`${where}: ${name} at ${of} hides ${Math.round(100 * hid)}% of ${id}`);
+              if (id !== of && hid > MOST_NAMED) wrong.push(`${where}: ${name} at ${of} hides ${Math.round(100 * hid)}% of ${id}`);
             }
             if (Math.min(press.w, press.h) < (s.phone ? TAP : 24) || shared(slip, press) < slip.w * slip.h - 1) wrong.push(`${where}: ${name} at ${of} is pressed in ${Math.round(press.w)} by ${Math.round(press.h)}`);
             if (press.x < 0 || press.y < 0 || press.x + press.w > laid.w || press.y + press.h > laid.h) wrong.push(`${where}: ${name} at ${of} is pressed off the sheet`);
@@ -165,6 +165,31 @@ describe("what is written on the chart", () => {
     for (const s of [...SHEETS, ...SHORT]) {
       const out = left.filter((x) => x === s.name).length;
       expect(out / (out + said[s.name]!), s.name).toBeLessThanOrEqual(s.phone ? 0.2 : s.h < 400 ? 0.03 : 0);
+    }
+  });
+
+  // Regression (a player's look at a phone, 2026-12-24): of two names on one act's chart one stood between a rider and a
+  // hard fight, on the fight's flames, and was read as the fight's; the other stood right over a station, and as its name.
+  it("the names of an act's Unknowns stand against their own stops' pictures, and away from any other's but where there is no room", () => {
+    for (const s of SHEETS) {
+      let [all, astray, touching] = [0, 0, 0];
+      for (const act of ACTS)
+        for (let n = 1; n <= 60; n++) {
+          const map = mapOf(runOf(n, act));
+          const laid = layOut(map, act, s, s.phone);
+          const ids = map.stops.filter((x) => x.kind !== LAST_STOP).map((x) => x.id);
+          const names = namesLaid(laid, map.stops.filter((q) => q.kind === "unknown").map((q, i) => ({ id: q.id, name: LONG[(n + i) % LONG.length]! })), ids);
+          for (const [of, { slip }] of Object.entries(names)) {
+            const gap = (id: string): number => { const p = pictureAt(laid, id); return Math.hypot(Math.max(0, p.x - slip.x - slip.w, slip.x - p.x - p.w), Math.max(0, p.y - slip.y - slip.h, slip.y - p.y - p.h)); };
+            const nearest = Math.min(...ids.filter((id) => id !== of).map(gap));
+            all++;
+            if (nearest <= gap(of)) astray++;
+            if (nearest < 2) touching++;
+          }
+        }
+      // The shortest phone's stops stand closer than any name is high.
+      const [stray, touch] = s.h < 300 ? [0.3, 0.4] : s.phone ? [0.08, 0.06] : [0.02, 0.01];
+      expect([astray / all <= stray, touching / all <= touch], `${s.name}: of ${all} names ${astray} as near to another stop as to their own, ${touching} on or against one`).toEqual([true, true]);
     }
   });
 

@@ -2,7 +2,7 @@
 // step's `encounterEnd` block. Saved in the envelope, so a reload on the
 // reward screen still shows it.
 
-import type { EncounterWay, EventBlock, FavorId, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId, Screen } from "@yard/core";
+import type { CardUid, CardView, EncounterWay, EventBlock, FavorId, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId, Screen } from "@yard/core";
 import type { Finding } from "./found.ts";
 
 export type CaseReceipt = {
@@ -37,6 +37,8 @@ export type CaseReceipt = {
   readonly favors?: readonly FavorId[];
   /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
   readonly grudges?: number;
+  /** The card it was closed with, made better for good (a kind of lead's: core run/off-duty.ts), as it was and as it is. Absent for none. */
+  readonly bettered?: { readonly was: CardView; readonly now: CardView };
   /** What the case told him, in the order he found it, then the questions left open (found.ts). Absent for a case that asks nothing. */
   readonly findings?: readonly Finding[];
 };
@@ -87,6 +89,7 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   let heal = 0;
   let gold = 0;
   const relics: RelicId[] = [];
+  let better: CardUid | null = null;
   let found: CaseReceipt["find"];
   // A refused find's gold follows it as its own gold event (rule 190): it is the find's, not the case's.
   let refusedGold = false;
@@ -102,6 +105,7 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
         refusedGold = false;
       } else gold += x.delta;
     } else if (x.e === "relic") relics.push(x.relic);
+    else if (x.e === "cardUpgraded") better ??= x.card;
     else if (x.e === "piece") found = { took: x.piece, replaced: x.replaced };
     else if (x.e === "pieceRefused") {
       found = { refused: x.find, gold: 0 };
@@ -127,5 +131,6 @@ export function receiptOf(events: readonly EventBlock[], before: Observation, af
   const flags = new Set<FlagId>();
   for (const x of walk(events)) if (!("block" in x) && x.e === "flag") flags.add(x.flag);
   if (opt !== null && opt.filled) for (const p of opt.rewardParts) if (p.part === "flag") flags.add(p.flag);
-  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }) };
+  const [was, now] = better === null ? [] : [before, after].map((o) => o.run.deck.find((c) => c.uid === better));
+  return { caseName, way, heal, hpAfter: after.run.hp, maxHp: after.run.maxHp, gold, relics, ...optional, ...(found === undefined ? {} : { find: found }), ...(flags.size === 0 ? {} : { flags: [...flags] }), ...(after.run.byFists === undefined || after.run.byFists === before.run.byFists ? {} : { grudges: after.run.byFists }), ...(was === undefined || now === undefined ? {} : { bettered: { was, now } }) };
 }

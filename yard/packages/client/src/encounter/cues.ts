@@ -25,9 +25,9 @@ export type FxRequest =
   /** A spent card, its symbols gone, leaves the clip for the discard pile. */
   | { readonly fx: "spentLeaves"; readonly uid: CardUid }
   /** Wilds the spend is given (rules 26 and 29): a stamp in the clip, and wild tokens join the pool. */
-  | { readonly fx: "wilds"; readonly label: string; readonly n: number }
-  /** Tokens leave the pool for a step's rings. */
-  | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
+  | { readonly fx: "wilds"; readonly label: string; readonly n: number; /** Out of whom you pinned it on, as he falls. */ readonly from?: EnemyUid }
+  /** Tokens leave the pool for a step's rings: these, as the rules laid them there. */
+  | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number; readonly symbols: readonly CardSymbol[] }
   /** What the case could not take drops off and crumbles. */
   | { readonly fx: "lost"; readonly n: number }
   /**
@@ -46,7 +46,7 @@ export type FxRequest =
   | { readonly fx: "coins"; readonly gold: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
   /** `hold`: it stays up this long, ms, where it is words to read. */
-  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
+  | { readonly fx: "pop"; readonly target: string; /** Where the energy has just become what this was, and this what the energy was, the two numbers are seen to change places instead (Switcheroo). */ readonly trades?: number; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
   /** A card came into the deck: a dead one is said, by its name. */
   | { readonly fx: "junk"; readonly card: CardId }
   /** A card in play or a relic does its thing: a ring of light on it, or on what it is folded into, the first of these on the page. */
@@ -85,7 +85,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
-  spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down" }),
+  spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down", ...(e.lasts === "turn" ? { trades: e.delta } : {}) }),
   arrived: null,
   waveIn: null,
   beatOpened: null,
@@ -102,10 +102,14 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
         : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
-  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
+  pinned: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: "PINNED ON HIM", dir: "up" }),
+  sleepsOn: null,
+  countsTwice: () => ({ fx: "pop", target: "[data-region=clip]", text: "COUNTS TWICE", dir: "up" }),
+  pinPaid: (e) => ({ fx: "wilds", label: `+${e.n} WILD`, n: e.n, from: e.enemy }),
+  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : e.bribe === true ? "PAID OFF" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
-  placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
+  placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after, symbols: [...(e.symbols ?? []), ...Array.from({ length: e.wilds ?? 0 }, () => "wild" as const)] }),
   unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
   held: (e) => ({ fx: "held", added: e.added }),

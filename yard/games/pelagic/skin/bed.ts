@@ -1,33 +1,13 @@
 // The patch of sea floor the settings lie in (client/bed.tsx): its sand, the snail in a groove, the crab, the star, and the
 // clam that is open or shut. In the title's manner: an ink line, flat colour, a soft light from above.
-import { p, sequence } from './palette.ts'
+import { p } from './palette.ts'
+import { sand } from './sand.ts'
 
 const pic = (w: number, h: number, body: string, more = ''): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"${more}>${body}</svg>`
 const fill = (d: string, color: string, ink = 2.6): string => `<path d="${d}" fill="${color}" stroke="${p.ink}" stroke-width="${ink}" stroke-linejoin="round"/>`
 const run = (d: string, color: string, w: number, more = ''): string => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${more}/>`
 const cord = (d: string, color: string, w: number, ink = 3): string => run(d,p.ink,w+ink)+run(d,color,w)
 const eye = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="${p.ink}"/><circle cx="${x-r*.3}" cy="${y-r*.35}" r="${r*.35}" fill="#fff"/>`
-
-/** The sand, from its lit top to its foot, and what is dug in it. */
-export const sand = { lit: '#eadfae', top: '#d3c890', foot: '#b3a76e', dug: '#8c8356', deep: '#6d6743', grain: '#a0955f' } as const
-
-const { round } = Math
-/** The top of the sand across a page: it swells and falls, lit along its edge, with a few things that lie there. 1600 by 120, stretched as wide as the page. */
-export const crest = (() => {
-  const edge = 'M0 62C140 24 300 30 470 52S800 92 960 60S1300 18 1450 40S1560 58 1600 52'
-  return pic(1600,120,`<path d="${edge}V121H0Z" fill="${sand.top}"/>` + run(edge,p.ink,4) + `<g transform="translate(0 5)">${run(edge,sand.lit,6)}</g>`,' preserveAspectRatio="none"')
-})()
-/** Grains, ripples and small stones, 520 by 420, one beside another. */
-export const grains = (() => {
-  const r = sequence(29)
-  let s = ''
-  for (let i = 0; i < 26; i++) {
-    const x = round(20+440*r()), y = round(16+390*r()), long = round(30+52*r())
-    s += `<path d="M${x} ${y}q${long/2} -5 ${long} 0q${-long/2} -2 ${-long} 0Z" fill="${i%3 ? sand.grain : sand.lit}" opacity="${i%3 ? .45 : .6}"/>`
-  }
-  for (let i = 0; i < 40; i++) s += `<circle cx="${round(520*r())}" cy="${round(420*r())}" r="${(1+1.4*r()).toFixed(1)}" fill="${sand.dug}" opacity=".5"/>`
-  return pic(520,420,s)
-})()
 
 /** A snail on its way to the right, 62 by 50, its foot at the bottom. */
 export const snail = pic(62,50,

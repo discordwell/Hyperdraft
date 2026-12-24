@@ -24,6 +24,14 @@ export function handLimit(game: Game, run: RunState): number {
   const { hand } = fallTuning(game);
   return run.act >= hand.lateAct ? hand.late : hand.limit;
 }
+/** The limit she had until this turn, on the first turn of the first fight past the change; null on every other. */
+export function limitWas(es: EncSim): number | null {
+  const { run, enc, game } = es;
+  const { hand } = fallTuning(game);
+  const late = (act: number): boolean => act >= hand.lateAct;
+  const first = enc.turn === 1 && late(run.act) && run.closed.length > 0 && !run.closed.some((c) => late(game.content.cases[c]?.act ?? 0));
+  return first && hand.limit !== hand.late ? hand.limit : null;
+}
 /** How many cards are over the limit now. */
 export const handExtra = (es: EncSim): number => Math.max(0, es.enc.piles.hand.length - handLimit(es.game, es.run));
 
@@ -58,7 +66,8 @@ export function sureDraw(es: EncSim, s: FallState): void {
     shuffleDiscardIntoDraw(es);
     piles.unseen = [...last, ...piles.unseen];
   }
-  const isA = (uid: CardUid, source: boolean): boolean => (kindOf(es, uid) === "source") === source;
+  /** A source, or a card to play; Hard's Silt is neither, for nothing plays it. */
+  const isA = (uid: CardUid, source: boolean): boolean => ((kind) => kind !== null && (kind === "source") === source)(kindOf(es, uid));
   /** How many sources, or cards to play, she would hold after the draw. */
   const held = (source: boolean): number => [...piles.hand.map((h) => h.uid), ...[...piles.window, ...piles.unseen].slice(0, n)].filter((u) => isA(u, source)).length;
   /** Cards brought up so far: the last of the window, as far as the draw goes. */

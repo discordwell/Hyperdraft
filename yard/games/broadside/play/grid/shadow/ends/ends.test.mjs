@@ -1,6 +1,7 @@
 // The rules that only one captain has (index.mjs), each in a match of its own: node --test grid/shadow/ends/ends.test.mjs, from play/.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { CARDS } from '../cards.mjs'
 import { B, newFight, W } from '../core.mjs'
 import { turned } from '../duel.mjs'
 import * as rules from '../rules.mjs'
@@ -73,6 +74,13 @@ test('One Cable: from turn two whoever swings turns the other the same way, who 
   assert.deepEqual(faces(two), [1, 1]); assert.deepEqual(his(two), his(one)); assert.ok(told.includes(lies(two).join()), 'where he is dragged to is among the ways that were told'); assert.notDeepEqual(his(quiet(two)), his(two), 'then he goes again')
   const early = match('onecable', [4, -14, 0]); early.helm = { by: 1, in: 1 }; assert.deepEqual(faces(quiet(early)), [1, 0], 'in turn one there is no cable yet')
 })
+test('One Cable: what he can do from where her swing drags him is told the turn before, also when he is still in a swing of his own', () => { // 2026-12-24: that swing was forgotten, so his guns lay on the wrong side: 2 was told and 10 came
+  let hits = 0; for (const x of [-6, -3, 0]) for (const by of [-1, 1]) {
+    const s = quiet(match('onecable', [x, -6, 0])); Object.assign(s.him, { bays: Array.from({ length: 6 }, () => ({ card: 'gun2', what: 'gun', hull: 2 })), hand: [], orders: 0, helm: { by, in: 1 } })
+    const before = press(s, 'wheel:1'), { ways } = rules.see(before).later, next = press(before, 'end'), took = next.lights - press(next, 'his:fire', 'end').lights
+    assert.deepEqual(ways.map((w) => [w.by, w.drag, w.most]), [[1, 1, took]]); hits += took
+  } assert.ok(hits > 0)
+})
 test('One Cable: he drags her as well, what she ordered comes a turn later, and whoever swings of their own accord is not dragged', () => {
   const at = () => quiet(match('onecable', [4, -14, 0])); let s = at(); s.him.helm = { by: -1, in: 1 }; s = press(s, 'wheel:1'); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [3, 3, { by: 1, in: 1 }]); s = quiet(s); assert.deepEqual([s.face, s.him.face, s.helm], [0, 0, null])
   s = at(); s.helm = { by: 1, in: 1 }; s.him.helm = { by: -1, in: 1 }; s = quiet(s); assert.deepEqual([s.face, s.him.face], [1, 3])
@@ -114,6 +122,7 @@ test('The Rake: eight on one side in one turn breaks that arm, seven do not; the
   }
   const free = quiet(raked({ port: 8, starboard: 8 })); assert.deepEqual(swingsOf(free), ['wheel:-1', 'wheel:1']); assert.deepEqual(rules.see(free).him.end.signs, [])
 })
+test('The Rake: after No Time to Weld eight break an arm in two turns', () => { const arms = (seam) => { const s = quiet({ ...blow(match('rake', [6, 16, 1]), 5), seam }); assert.deepEqual(s.him.bound.arms, [1, 1]); return quiet(blow(s, 3, 701)).him.bound.arms }; assert.deepEqual(arms(1), [0, 1]); assert.deepEqual(arms(0), [1, 1]) })
 test('The Rake: a swing to the other side that he had ordered does not come when the arm breaks', () => { const s = raked({ port: 8 }); s.him.helm = { by: 1, in: 1 }; const { face } = s.him, next = quiet(s); assert.equal(next.him.face, face); assert.equal(next.him.helm, null) })
 test('The Rake: a full side that breaks the arm takes the swing with it as well, and the match goes on', () => {
   const s = match('rake', [0, 6, 0]), side = rules.see(s).him.at[1] > her(s)[1] ? 3 : 0; for (const b of [0, 1, 2]) s.bays[side + b] = { card: 'gun', what: 'gun', hull: 1 }; s.fire = 1
@@ -146,6 +155,12 @@ test('The Halves: a Grapple on the back holds it from the next turn on, for two:
   for (let i = 0; i < 40 && !(told(s) === 1 && lays(s) && rams(rules.step(s, 'end'))); i++) s = { ...rules.step(s, 'end').state, lights: 12, waits: 0 }
   const held = turns({ ...s, hand: [{ uid: 'g', id: 'grapple' }] }, lays(s)); assert.deepEqual(held.slice(0, 3), [{ in: 1, rams: 1, lies: false }, { in: 0, rams: 0, lies: true }, { in: 0, rams: 0, lies: true }]); assert.ok(held[3].in > 0, 'and then it looks for a way again')
 })
+test('The Halves: the back is he at once when Hit and Run+ breaks the front; its own armor is whole, and the front was a foe broken', () => {
+  const s = halved(), back = backOf(s); s.him.lights = 1; s.him.took = { bow: 6, plates: 1, hull: 0 }; s.him.ships = []; s.hand = [{ uid: 'h', id: 'hitrun2' }]; s.ships = []; beside(s, 800, 0, 2); beside(s, 801, 1, 2)
+  const next = press(s, 'card:h:me'), { him } = rules.see(next); assert.deepEqual([backOf(next), him.hull, next.him.took], [undefined, back.hull, { hull: 0 }]); assert.equal(next.orders, s.orders - CARDS.hitrun2.cost + 1); assert.deepEqual(him.open, {})
+  const named = press({ ...s, waits: 0, hand: [...s.hand, { uid: 'c', id: 'call' }] }, 'card:c:call1'); assert.ok(rules.see(named).him.called); assert.equal(rules.see(press(named, 'card:h:me')).him.called, undefined, 'the back never swings, so no side of it stays named')
+})
+test('The Halves: No Time to Weld does nothing to the back, whose losses stay anyway', () => { const s = halved(); s.seam = 2; s.foes.find((f) => f.kind === 'half').took = 4; assert.equal(backOf(quiet(s)).open, null) })
 test('The Halves: when the front is gone first he is the back, and the match is won with both gone and not before', () => {
   const s = halved(), back = backOf(s), next = { ...s, him: { ...s.him, lights: 1 } }, then = quiet(blow(next, 4)), told = rules.see(then); assert.equal(rules.over(then), null); assert.equal(backOf(then), undefined); assert.deepEqual([told.him.hull, told.him.hullMax, told.him.end.back], [back.hull, back.hull, 'him'])
   let last = then; for (let i = 0; i < 12 && !rules.over(last); i++) last = quiet(blow({ ...last, lights: 12 }, 4, 710 + i)); assert.equal(rules.over(last), 'won')

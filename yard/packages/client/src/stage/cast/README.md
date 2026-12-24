@@ -127,11 +127,26 @@ Who has only been painted standing fights all the same: his standing body strike
 - `move` is for one who strikes nobody, and is what he does on his turn: he goes between `wound` and `lands`, `beats` times a
   second (the bandsman claps, the well-wisher waves his flag).
 - After a change to `acts`, `tools/relief/person.sh acts goon` writes it into the baked body at once. His film shows each act.
+- What the detective has in his hand is no part of a body: `tools/relief/things.py` makes each thing by itself, cut from its
+  card's painting or drawn there, with its grip at nought (`things.json`), and `stage/things.ts` puts it into the hand of the
+  body he stands in and says how he carries it, draws it back and brings it down.
 - When a blow of his is painted later, cut and bake it like any other: a painting comes before an act of the same name.
   How he is drawn back for it stays the act's `wound`. With no `acts` of his own his fist goes back from where it is painted
   (`../body.ts` `cocked`), so write one only where that does not suit him (the bookkeeper, whose ledger hides his chest).
   One who strikes nobody shows his painted `attack` as his `move`. A blow painted drawn back strikes by `past`: his arm swings
   from the painting out to where it lands (Royce). Give `body` an `under` over the whole breadth such an arm covers.
+
+## One painted beaten
+
+He goes down on the legs of his standing body and ends in his `defeat` painting. That entry then says where the two meet:
+
+```json
+"falls": {"feet": [[399, 803], [521, 861]], "knees": "back", "floor": 896}
+```
+
+`feet` are his ankles there, `legA`'s first; `[]` where a gown hides them. `knees` is `"back"` where they are bent away from
+whom he faces. `floor` is the height he himself lies at, where something painted before him lies lower. `person.sh acts` writes
+it into the baked body.
 
 ## One who is no living man
 
@@ -192,7 +207,8 @@ about, how far a blow moves him and whether he goes down through the floor is in
 - **Cut hands and hems along the painted line**, on a crop at three or four times the size. A few pixels of jacket in a leg's
   cut make a ragged hem.
 - **A strap, a satchel, a sack hangs on him, not on a hand**: `"propB": "chest"` (the Runner), or `coatB` with its joint where
-  it is slung (the Ragpicker's sack).
+  it is slung (the Ragpicker's sack). What hangs on a coat's half holds nobody up as he lies:
+  a hose or a sack that hung on his hips would keep him off the floor (the Diver).
 - **Everyone strikes in his own way.** Give each blow a `strike` of its own: the Mugger brings his pipe down with his whole
   back, the Pickpocket's fingers go in and close, the Yard Bull's lantern swings on after his arm.
 - **A thing in both hands needs `clasp` in every pose that holds it so**, or it leaves one of them in a blow and on the way

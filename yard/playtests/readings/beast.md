@@ -1,10 +1,10 @@
-# Everybody Back In: SCP-3199, a third boss for Act 2, 24 December 2026 (the live build d36a21cc5; whole runs on e08b4435e), read by 09:10 UTC
+# Everybody Back In: three cards that let you pick (live since 17:59, 72ffd56002), read by 18:59 UTC on 24 December 2026
 
-- **Hard asks a deck made with care.** A test player who tries each offered card out in fights before it takes it won 6 of 20. One who takes what looks best won 4 of 20, one who takes cards by chance 5 of 20, and the starting deck alone 1 of 20.
-- **So what looks good on a card is not what wins.** Looks better than it is: Contagious, Bet You Can't, Bargain Bin. Looks worse than it is: Wait For It, Turn It Up, Bury the Tape.
-- **SCP-3199, new at the end of Act 2, hits harder now, and is still the lightest of the three and the most uneven.** It takes 15 health. Of 14 decks three pay nothing, seven pay 2 to 14, three pay 23 to 44 and one falls.
-- **SCP-1471 is the dearest of them:** 25 health in six turns, and no deck gets by for less than 9. O-5 takes 18. The three ask different things: what a deck pays at one says little about the other two.
-- **SCP-2006 in Act 1 lasts long enough now for its rule to be felt:** seven turns where it was four. It takes 23 health, more than the other two bosses of the act, and ended two runs of twenty. A thin quick deck gets by for nothing; a thin slow one falls.
-- **Of the three last doors the Front Gate is the dearest,** 32 health before 19 decks; The Fire takes 22 and Seven Chains 18. Who pays much at one mostly does not at another.
-- **What to change first:** Seven Chains a step harder, then The Fire. SCP-3199 is to come with its first egg already laid on Hard, so that a quick deck meets it too.
-- How: 80 whole runs on Hard from the same 20 starts. The bosses were played before the decks that came to them, SCP-3199 on the live build, the other two of Act 2 on 82b23f5fa, SCP-2006 on 20f697e46, the last doors on that one and on dbaa5b3de.
+- **Hard is hard here.** The strongest test player won 5 of 20 runs, one that chooses as people do 4 of 20, and a beginner none of 38.
+- **Act 2 is where runs end,** 9 of the strongest player's 15 lost ones and 31 of the beginner's 38. For a beginner it is the ordinary fights: The Quiet Room, Held, Overtime and Lab Four.
+- **The three new cards are worth a place in a deck that goes to O-5.** Two copies of Free Samples save 11 health there, of Lost Episodes 10, of The Big Reveal 6. In a short fight like Overtime they do nothing that can be told apart from no card.
+- **One to One is the hard fight that ends runs in Act 2.** Be through with SCP-914 by turn 5. Whoever is still in there on turn 8 seldom comes out.
+- **Quiet, Please never ends for a deck without Loud cards:** SCP-939 bites only for those. It is being mended.
+- **Just a Rehearsal and I'll Pay You to Get In are the strongest of the older new cards.** Switcheroo is often in hand with nobody in the cage to swap.
+- **What to change first:** the ordinary rooms of Act 2, so that a deck that has just learned the game gets through two or three of them.
+- How: forty whole runs on Hard by the two strong players and forty by the beginner, two of which never ended, on 826ff2068e. For the new cards two copies of each were laid into fifteen decks of these runs, before O-5 and Overtime, each fight dealt twice, on this build. The players see only what a player sees.

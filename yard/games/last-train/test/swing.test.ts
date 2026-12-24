@@ -104,7 +104,7 @@ describe("a card laid over a loaded carriage, in company", () => {
   it("is refused where the old card can't be destroyed, and says so", () => {
     const { s, hand } = fightWith(own, { hand: ["brace"], cars: ["dining_car", "brace"], fittings: ["swing_coupling"], energy: 3 });
     const r = layOver(s, hand[0]!, 2);
-    expect(r.ok ? null : r.rejected).toMatchObject({ reason: "illegal", why: "Brace can't be destroyed, so no card takes its place: lay Brace on another carriage" });
+    expect(r.ok ? null : r.rejected).toMatchObject({ reason: "illegal", why: "Brace can't be destroyed, so no card takes its place: couple Brace on another carriage" });
     expect(legalActions(own, s).filter((l) => l.key.includes("@")).map((l) => l.key.split("@")[1])).not.toContain("2");
   });
 

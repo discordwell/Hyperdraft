@@ -12,10 +12,11 @@ import { waitOut } from "../players/waiting.ts";
 
 describe("no fight can be sat out", () => {
   // The train is one a run has early in Act 2, and it has nothing but Block: Act 3's foes, whose hits climb by 3 a move, are done with it sooner.
-  it.each(FIGHT_KEYS)("%s: a train of Block carriages that never attacks is beaten by turn 30, and not before turn 12, or turn 4 in Act 3, or turn 3 where it is the Devil", (key) => {
+  // Old Bessemer, at the end of Act 2, climbs by 2 and is a little sooner too (asked harder, 2026-12-24).
+  it.each(FIGHT_KEYS)("%s: a train of Block carriages that never attacks is beaten by turn 30, and not before turn 12, or turn 10 by Old Bessemer, or turn 4 in Act 3, or turn 3 where it is the Devil", (key) => {
     const turns = waitOut(key, { seed: 1, turns: 40, difficulty: "hard" });
     expect(turns.at(-1)!.hp).toBe(0);
-    expect(turns.length).toBeGreaterThanOrEqual(key === "a3_devil" ? 3 : key.startsWith("a3") ? 4 : 13);
+    expect(turns.length).toBeGreaterThanOrEqual(key === "a3_devil" ? 3 : key.startsWith("a3") ? 4 : key === "a2_furnace" ? 11 : 13);
     expect(turns.length).toBeLessThanOrEqual(30);
   });
 

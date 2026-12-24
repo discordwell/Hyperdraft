@@ -144,7 +144,7 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     });
     const last = uidOf(s, 2);
     const after = told(s, (k) => k === "endTurn:press").state;
-    expect(viewOf(after).things.map((x) => x.name)).toEqual([`Hall Moth ${last}`]);
+    expect(viewOf(after).things.map((x) => x.name)).toEqual([`D-Class ${last}`]);
   });
 
   // S6: the forecast said the door shuts on one beside two dares on three, and not that it loses both.
@@ -167,10 +167,10 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     // The coat rack's chair stands behind its two moths (content/act1: the third on the board).
     const chairAt = (es: { readonly enc: { readonly enemies: readonly { readonly enemy: string }[] } }): number => es.enc.enemies.findIndex((e) => e.enemy === "beast_chair");
     const s = ed(packFight(STARTER, { fight: "coat_rack" }), (es, c) => putIn(es, c, es.enc.enemies[chairAt(es)]!.uid));
-    const chair = viewOf(s).things.find((t) => t.name.startsWith("Office Chair"))!;
+    const chair = viewOf(s).things.find((t) => t.name.startsWith("Researcher"))!;
     expect(chair.inCage).toBe(true);
     expect(chair.marks.map((m) => m.tip)).toEqual(["Its intent stays hidden while it is in the cage, where no card can aim at it."]);
-    const loose = viewOf(packFight(STARTER, { fight: "coat_rack" })).things.find((t) => t.name.startsWith("Office Chair"))!;
+    const loose = viewOf(packFight(STARTER, { fight: "coat_rack" })).things.find((t) => t.name.startsWith("Researcher"))!;
     expect(loose.marks.map((m) => m.tip)).toEqual(["Its intent shows once you aim a card at it."]);
   });
 

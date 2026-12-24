@@ -27,7 +27,7 @@ export const fiveOnTheStairs: Fight = {
   case: {
     id: CASE, name: "Five on the Stairs", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`Only the front man can be hit, and only he hits: ${HITS}, and ${EACH} more for each man behind him.`, `${HITS}, and ${EACH} for each man behind`, { pic: "stairs", n: `+${EACH}` }, {
+    mech: says(`Only the front man can be hit, and only he hits: ${HITS}, and ${EACH} more for each man behind him.`, `${HITS}, and ${EACH} for each man behind`, { pic: "at_the_front", n: `+${EACH}` }, {
       rule: { id: "the_stairs", each: EACH, swings: swings.id, waits: waits.id },
     }),
     place: { plate: "bg/case/five_on_the_stairs", mirror: false, ways: [] },
@@ -38,7 +38,7 @@ export const fiveOnTheStairs: Fight = {
     scene: { name: "The Cable Street El", pattern: null },
     beats: inOrder(
       step("the_gate_behind_you", "The gate behind you", [symbols(5, "key", "lens")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the gate", at: 0.03 } }),
-      step("over_the_tracks", "Over the tracks", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot" }),
+      step("over_the_tracks", "Over the tracks", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot", subject: { thing: "the stairs", at: 0.35 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
   },

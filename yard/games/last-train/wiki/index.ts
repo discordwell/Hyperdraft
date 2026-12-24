@@ -102,7 +102,7 @@ const manual = (model: Model): Manual => {
 export const wikiData: PackWikiData = {
   comesBack: COMES_BACK,
   differ: {
-    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you lay on your train becomes a carriage, and it works for you every turn.",
+    lede: "Last Train is a roguelike deckbuilder. You play Daisy, and you build a train out of your cards: a card you couple becomes a carriage, and it works for you every turn.",
     standard: [
       `You start with ${numberWord(STARTER.length)} cards: ${DECK}.${JUNK === undefined ? "" : ` On Hard the deck also holds the ${JUNK}, which never leaves it.`}`,
       `Each turn you have ${numberWord(eco.energy)} energy and draw ${numberWord(game.content.tuning.draw)} cards. When you end your turn, the cards left in your hand go to your discard pile.`,
@@ -114,37 +114,37 @@ export const wikiData: PackWikiData = {
     different: [
       {
         title: "Your cards become a train",
-        text: "You can lay a card on an empty carriage instead of playing it. It couples when you end your turn, and from then on it works for you. It stays on your train, out of your draw, until the fight ends or its carriage is destroyed.",
+        text: "You can couple a card on an empty carriage instead of playing it. It activates as you end your turn, and every turn from then on. It stays on your train, out of your draw, until the fight ends or its carriage is destroyed.",
         rules: rules("train.cars", "train.lay", "train.coupled"),
       },
       {
         title: "The train works every turn",
-        text: "At the start of each turn, after you draw, the train makes its pass: every carriage activates, from the front to the back. A carriage costs nothing after you have laid it. It also activates once as it couples, before the foes act.",
+        text: "At the start of each turn, after you draw, every carriage activates, from the front to the back. A carriage costs nothing once its card is coupled. It also activates the turn you couple it, before the foes act.",
         rules: rules("train.run", "train.whistle"),
       },
       {
-        title: "Play it or lay it",
-        text: `Every card says what it does played and what it does coupled. Most do more when you play them, once, and less when they are coupled, every turn. Both cost the same, but laying a card never costs less than ${t.layFloor}.`,
+        title: "Play it or couple it",
+        text: `Every card says what it does played and what it does coupled. Most do more when you play them, once, and less when they are coupled, every turn. Both cost the same, but coupling a card never costs less than ${t.layFloor}.`,
         rules: rules("train.lay"),
       },
       {
         title: "Heat",
-        text: "Some cards generate Heat and others spend it. It stays from turn to turn until you spend it or the fight ends. In a pass, a carriage can spend the Heat that a carriage ahead of it has just generated.",
+        text: "Some cards generate Heat and others spend it. It stays from turn to turn until you spend it or the fight ends. A carriage can spend the Heat that a carriage ahead of it has just generated.",
         rules: rules("train.heat", "train.spend"),
       },
       {
         title: "Drag",
-        text: "Foes put Drag on your train. Your back carriages sit out the pass, as many as you have Drag. It never wears off: a Highball clears it, and so does beating every foe ahead and alongside.",
+        text: "Foes put Drag on your train. Your back carriages sit out, as many as you have Drag. It never wears off: a Highball clears it, and so does beating every foe ahead and alongside.",
         rules: rules("train.sit-out"),
       },
       {
         title: "Highball",
-        text: `For ${t.highball} energy as you end your turn, the train makes one more pass, past the Drag. It drops a Cinder into your ash pan for every carriage that activated, and they come back when you shuffle. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
+        text: `For ${t.highball} energy as you end your turn, your whole train activates once more, past the Drag. It drops a Cinder into your ash pan for every carriage that activated, and they come back when you shuffle. A Cinder can't be played, and one still in your hand as your turn ends burns you for ${ash.burn}.`,
         rules: rules("train.highball", "ash.throw", "ash.shuffle", "ash.burn"),
       },
       {
         title: "Wide open",
-        text: `For ${t.wideOpen} energy more, your whole train is set alight before that pass. An alight carriage activates twice in every pass. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
+        text: `For ${t.wideOpen} energy more, your whole train is set alight first. An alight carriage activates twice, not once. As your next turn ends it burns up: it is destroyed and deals ${t.burnUp} damage to every foe, and its card comes back to your hand.`,
         rules: rules("train.wide", "train.alight"),
       },
       {
@@ -164,13 +164,13 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Carriages get destroyed",
-        text: `Your Block takes a hit on a carriage first. If any of the hit gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest. Its card goes to your discard pile, so you can draw it and lay it again.`,
+        text: `Your Block takes a hit on a carriage first. If any of the hit gets past, the carriage takes up to ${t.hold} of it and is destroyed, and you take the rest. Its card goes to your discard pile, so you can draw it and couple it again.`,
         rules: rules("train.car-hit", "train.leaves"),
       },
       {
         title: "The train grows",
-        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
-        rules: rules("train.cars", "train.pick-up", "train.pick-up-cap", "train.berth"),
+        text: `You start a run with ${numberWord(t.startFlatcars)} carriages. A rider you take at a Pick-up on the map brings one more, up to ${numberWord(t.cap)}, and to a full train ${t.pickUpAtCap} money instead. Some fittings add a carriage or take one, and the limit moves with it. The First-Class Berth, a boss's fitting, starts every fight with a card you chose on one of your first three.`,
+        rules: rules("train.cars", "train.pick-up", "train.pick-up-cap", "train.fitting-cars", "train.berth"),
       },
     ],
   },

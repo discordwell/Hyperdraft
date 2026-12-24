@@ -6,8 +6,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { run, useMoves } from "./door.tsx";
+import { DECK_COUNT } from "./finder.tsx";
 import type { BeastObs, Model } from "./shape.tsx";
-import { HERO, VALUE } from "./shape.tsx";
+import { HERO } from "./shape.tsx";
 import type { Stop } from "./stops.ts";
 import { STOPS, stopOf } from "./stops.ts";
 import { ease, leap } from "./skin/foe-pose.ts";
@@ -23,11 +24,17 @@ export type Hands = {
   readonly takes: <E extends HTMLElement | SVGElement>(el: E) => E;
 };
 
+/**
+ * The deck's count in the bar. Regression (seen on film, 2026-12-24): it was looked for by its number, and while a card is
+ * pointed at the count says "14 → 15" and has none, so every card taken by mouse flew out over the window's top.
+ */
+export const deckCounted = (): HTMLElement | null => document.querySelector<HTMLElement>(`[data-region="run-bar"] [${DECK_COUNT}]`);
+
 /** Where the bar keeps what is got: his deck, his trophies' next place, his prize money. Null with none on the page. */
 export function kept(hands: Hands, what: "deck" | "trophies"): Spot | null {
   const bar = document.querySelector('[data-region="run-bar"]');
-  const deck = bar?.querySelector(`[data-value-of="${VALUE.deck}"]`)?.parentElement ?? null;
-  if (bar == null || deck === null) return null;
+  const deck = deckCounted();
+  if (bar === null || deck === null) return null;
   const at = hands.at(deck);
   if (what === "deck") return at;
   // The next trophy stands after those he has (a phone's chip holds them all); the first of them, before the deck.
@@ -40,8 +47,11 @@ export function kept(hands: Hands, what: "deck" | "trophies"): Spot | null {
 /** His health where the bar says it; null with no bar on the page. */
 export const healthIn = (): HTMLElement | null => document.querySelector<HTMLElement>(`[data-region="run-bar"] [data-value-of="${valueField.hp(HERO)}"]`)?.parentElement ?? null;
 
-/** What a hand on a thing changes of it, and gives back. */
-const TAKEN = ["transform", "transform-origin", "clip-path", "opacity", "visibility", "z-index", "position"] as const;
+/**
+ * What a hand on a thing changes of it, and gives back. Regression (his run filmed, 2026-12-24): without `filter`, the cards
+ * he did not take of the first of PICK 2 CARDS lay dark through the second.
+ */
+const TAKEN = ["transform", "transform-origin", "clip-path", "filter", "opacity", "visibility", "z-index", "position"] as const;
 
 /** What is at a place in the bar gets something: it jumps, `u` from 0 to 1. */
 export const jumps = (u: number): string => (u <= 0 || u >= 1 ? "" : `scale(${1 + 0.32 * Math.sin(Math.PI * u) * (1 - 0.4 * u)})`);
@@ -103,7 +113,7 @@ export function useCardComes(host: RefObject<HTMLElement | null>, stop: Stop | n
     const { out, lands } = STOPS.keeps;
     const row = el.matches("[data-zone]") ? el : el.querySelector<HTMLElement>("[data-zone]"), nth = stop?.on === "keeps" ? stop.nth : -1;
     const cards = ([...(row?.children ?? [])] as HTMLElement[]).map(hands.takes), card = cards[nth];
-    const deck = document.querySelector<HTMLElement>(`[data-region="run-bar"] [data-value-of="${VALUE.deck}"]`)?.parentElement ?? null;
+    const deck = deckCounted();
     if (card === undefined) return () => undefined;
     const from = hands.at(card), to = kept(hands, "deck");
     card.style.position = "relative";

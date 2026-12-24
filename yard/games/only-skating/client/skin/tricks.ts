@@ -1,4 +1,5 @@
 import type { Pt } from './materials.ts';
+import { RIDES_HOME, shaken } from '../../../../packages/shell/src/stage/weight.ts';
 import { between, blend, mix, rides, type Ride } from './poses.ts';
 
 /**
@@ -21,14 +22,14 @@ export type Trick = {
   readonly air: number;
   /** How much deeper her knees are bent in the air than they are drawn, in the same (`under`). */
   readonly bent?: number;
-  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | 'push' | 'guard' | Five;
+  readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | 'push' | 'lap' | 'guard' | Five;
   /** Done as one of a landing's line: only the heart of it, on the spot. */
   readonly inLine?: boolean;
   /** How long it takes, in ms, the way back to her place and all. */
   readonly ms: number;
 };
 /** What the golden hand comes down to give her (golden.ts), by the name a beat calls it. */
-export const FIVES = ['high_five', 'fist_bump'] as const;
+export const FIVES = ['golden_five', 'fist_bump'] as const;
 export type Five = typeof FIVES[number];
 export const isFive = (name: string): name is Five => (FIVES as readonly string[]).includes(name);
 export type Grab = 'tail' | 'nose' | 'toe' | 'heel' | 'back' | 'both' | 'foot';
@@ -42,6 +43,8 @@ export type Stance = {
   readonly ride: Ride;
   /** How far she has gone from her place, forward and up. */
   readonly at: readonly [number, number];
+  /** How far she is before her place, towards who looks on: she rides past in front of them. */
+  readonly near?: number;
   /** Her whole body's turn about the upright, and her roll head over heels (forward), in radians. */
   readonly turn: number;
   readonly tip: number;
@@ -107,6 +110,9 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   curl_up: { grab: 'both', air: .16, ms: 700 }, loose_board: { act: 'bail', ms: 900 }, lunch_money: { flips: 1, air: .44 }, photo_incentive: { grab: 'toe', air: .5 }, crowd_surf: { act: 'raise' },
   rail_burn: { grind: 'tail', ms: 1100 }, layback: { grind: 'smith', grab: 'back', ms: 1050 }, look_no_hands: { flips: 1, air: .5 }, tre_flip: { flips: 1, turns: .5, air: .56, ms: 1000 },
   run_it_back: { grab: 'back', air: .5, ms: 900 }, muscle_memory: { act: 'nod' },
+  lap_of_honour: { act: 'lap', ms: 800 }, any_second_now: { flips: 1, air: .64, ms: 1150 }, back_to_basics: { shove: .5, air: .3, ms: 700 },
+  from_the_top: { grind: 'crook', shove: .5, ms: 1050 }, crumple_zone: { grind: 'nose', air: .3, ms: 950 }, one_of_these_days: { turns: 1, grab: 'foot', air: .6, ms: 1000 },
+  high_five: { turns: .5, grab: 'toe', air: .66, ms: 900 }, doing_great: { grab: 'heel', air: .5, ms: 900 }, on_the_nose: { flips: -1, grind: 'nose', air: .4, ms: 950 },
   hurricane: { grind: 'fifty', turns: 1, ms: 1200 }, axle_stall: { grind: 'fifty', ms: 900 }, caveman: { grind: 'board', air: .6, ms: 1050 }, timber: { grind: 'nose', ms: 1050 },
   everything_is_a_ledge: { grind: 'crook', ms: 1050 }, jersey_barrier: { grind: 'feeble', ms: 1050 }, method: { grab: 'back', air: .66, ms: 1000 }, break_a_leg: { grab: 'foot', air: .6 },
   roast_beef: { grab: 'heel', air: .56 }, kick_out: { grab: 'nose', shove: .5, air: .5 }, chicken: { grab: 'both', air: .2, ms: 700 }, stunt_double: { act: 'nod' },
@@ -120,9 +126,9 @@ const OWN: Readonly<Record<string, Partial<Trick>>> = {
   duck: { grab: 'both', air: .06, ms: 640 }, too_cool: { act: 'nod' }, bank_it: { act: 'raise' }, whiplash_claim: { act: 'bail', ms: 900 }, money_talks: { act: 'raise' }, manual: { act: 'slide', ms: 900 }, when_in_rome: { act: 'raise' }, not_yet: { act: 'look' },
   bail: { act: 'bail', ms: 900 }, land: { air: .3 }, falls: { act: 'falls' }, ride_on: { act: 'push', ms: 620 },
   // The golden hand's (golden.ts), and what is left of it run off (theatre.tsx), at the pace it was going.
-  high_five: { act: 'high_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },
+  golden_five: { act: 'golden_five' }, fist_bump: { act: 'fist_bump' }, five_over: { act: 'over' },
 };
-const FIVE_MS: Readonly<Record<string, number>> = { high_five: 1560, fist_bump: 1560, five_over: 312 };
+const FIVE_MS: Readonly<Record<string, number>> = { golden_five: 1560, fist_bump: 1560, five_over: 312 };
 
 /** Whether a name has a shape of its own. */
 export const ownShape = (slug: string): boolean => slug in OWN;
@@ -246,8 +252,9 @@ export function stanceOf(t: Trick, at: number): Stance {
   if (t.act === 'slam') return stomp(t, clamp(at));
   if (t.act === 'over') return ROLL;
   if (t.act === 'falls') return falls(clamp(at));
+  if (t.act === 'lap' && !t.inLine) return roundAgain(clamp(at));
   if (t.act === 'guard') return guards(clamp(at)*t.ms, t.ms);
-  if (t.act === 'high_five' || t.act === 'fist_bump') return meets(t.act, clamp(at));
+  if (t.act === 'golden_five' || t.act === 'fist_bump') return meets(t.act, clamp(at));
   if (t.inLine) {
     const held = t.act === 'trick' || t.act === 'plant', s = body(t, held ? mix(.13, .8, clamp(at)) : mix(.12, .7, clamp(at)));
     return { ...s, at: [0, s.at[1]] };
@@ -263,8 +270,9 @@ function body(t: Trick, u: number): Stance {
     case 'falls': return falls(u);
     case 'guard': return guards(u*t.ms, t.ms);
     case 'push': return pushes(u);
+    case 'lap': return cheers(u);
     case 'slam': return stomp(t, u);
-    case 'high_five': case 'fist_bump': return meets(t.act, u);
+    case 'golden_five': case 'fist_bump': return meets(t.act, u);
     case 'over': return ROLL;
     default: return standing(t.act, u);
   }
@@ -371,6 +379,19 @@ function pushes(u: number): Stance {
   return { ...REST, ride, at: [far*(1-past(u, .56, 1)), 0], kicks: { on: [3-far, TREADS+34*on*(1-on), 12], w: on } };
 }
 
+/** Her way round, in her own heights: out of the picture past the last of them, and into it again from behind her place; by when she is gone and from when she is back, and how far she keeps before them. */
+const ROUND = { out: 6.4, back: -2.6, gone: .46, comes: .52, near: .62 } as const;
+/** She rides a lap: a push, past in front of all of them with both arms up and out of the picture, and home into her place from the other side. */
+function roundAgain(u: number): Stance {
+  const away = clamp((u-.06)/(ROUND.gone-.06)), home = clamp((u-ROUND.comes)/(.94-ROUND.comes)), x = u < ROUND.comes ? ROUND.out*away**1.6 : ROUND.back*(1-home)**1.8;
+  const on = held(u, .01, .06, .12, .2), ride = copy(through([[0, 'roll'], [.07, 'drive'], [.13, 'drive'], [.24, 'cheer'], [.8, 'cheer'], [.92, 'brake'], [1, 'roll']], u));
+  return { ...REST, ride, at: [x*TALL, 0], near: ROUND.near*TALL*past(u, .05, .16)*(1-past(u, .74, .98)), look: held(u, .2, .3, .8, .92)*.3, kicks: { on: [3-x*TALL, TREADS+34*on*(1-on), 12], w: on } };
+}
+/** The same as one of a landing's line, on the spot: both arms up. */
+function cheers(u: number): Stance {
+  return { ...REST, ride: copy(through([[0, 'roll'], [.2, 'cheer'], [.8, 'cheer'], [1, 'roll']], u)) };
+}
+
 /** Her Block, as she holds it: the board is up this long after it began, and goes down again in the last of its time, ms. */
 const GUARD = { up: 240, down: 160 } as const;
 export const guardOf = (ms: number): Trick => ({ ...PLAIN, act: 'guard', ms });
@@ -406,20 +427,42 @@ function stomp(t: Trick, u: number): Stance {
     thud: u < SLAM_HOME ? 0 : 1-clamp((u-SLAM_HOME)/(1-SLAM_HOME)) };
 }
 
+/** How far this side of whom she struck she comes down off him, in her heights (the shell's `rides`): further where she has come round already on her way to him, for she leaves him with a whole turn more. */
+export const leavesBy = (t: Trick): number => Math.abs(t.turns) >= 1 ? 1.3 : .9;
+/** What of her way home is heard, by when in it: down off him and rolling, the push, up on the tail, and on to her place, softer. */
+export const HOME_HEARD = [[RIDES_HOME.down, 'board.down', 0], [RIDES_HOME.down, 'board.roll', 0], [.375, 'board.push', 0], [RIDES_HOME.pops, 'board.pop', 0], [1, 'board.down', -4]] as const;
+/**
+ * Her way home from a landing, `ms` of the `of` it takes: she kicks off his chest with both feet and turns half round, comes
+ * down on the street and rides home facing home, low over her front foot, with one push; pops up on to her place, the other half
+ * round on the way, and stands facing them. `way`: over her back (1) or over her chest (-1); `spun`: she spun on her way to him,
+ * and goes on by a whole turn more. The stage has her where she is on the way (its `rides`).
+ */
+export function ridesHome(ms: number, of: number, way: 1 | -1, spun: boolean): Stance {
+  const u = ms/of, { down, pops, stays } = RIDES_HOME, end = 1+stays/of;
+  const ride = copy(through([[0, 'stomp'], [.03, 'crouch'], [.09, 'pop'], [.17, 'tuck'], [down, 'land'], [down+.075, 'land'], [.36, 'drive'], [.43, 'drive'], [.52, 'coast'], [pops-.06, 'coast'], [pops, 'crouch'], [pops+.06, 'pop'], [pops+.14, 'tuck'], [1, 'land'], [1+.4*(end-1), 'brake'], [end, 'roll']], u));
+  // Her shoulders go before the rest of her.
+  ride[2] += .5*way*(held(u, 0, .03, .1, down)+held(u, pops, pops+.04, pops+.12, 1));
+  const off = clamp(u/down), up = clamp((u-pops)/(1-pops)), on = held(u, .32, .37, .43, .5);
+  return { ...REST, ride, at: [0, .26*TALL*(1-off*off)+.6*TALL*off*(1-off)+.72*TALL*up*(1-up)],
+    turn: way*Math.PI*((spun ? 3 : 1)*mix(off, smooth(off), .5)+smooth(up*1.06)), swoosh: spun ? held(u, 0, .04, down-.05, down+.02) : 0,
+    kicks: { on: [3-.3*TALL*past(u, .37, .5), TREADS+34*on*(1-on), 12], w: on },
+    thud: u < down ? 0 : u < 1 ? 1-clamp((u-down)/.2) : 1-clamp((u-1)/(end-1)) };
+}
+
 /** The golden hand's moment: the two hands meet at `MEET` of it and come apart at `PART`, still between (its half is what motion off shows). */
 export const FIVE_PARTS = { MEET: .4, PART: .6 } as const;
 /** A hand held out flat (`Stance.clench`). */
 const PALM = -.2;
-const LEAP: Readonly<Record<Five, readonly [number, number]>> = { high_five: [9, 4], fist_bump: [13, 11] };
+const LEAP: Readonly<Record<Five, readonly [number, number]>> = { golden_five: [9, 4], fist_bump: [13, 11] };
 /** Where they meet, in her units from her place: the top of her leap and the reach of her front hand. */
 export const FIVE_AT: Readonly<Record<Five, Pt>> = {
-  high_five: [LEAP.high_five[0]+forms.reach[7][0], LEAP.high_five[1]+forms.reach[7][1], forms.reach[7][2]],
+  golden_five: [LEAP.golden_five[0]+forms.reach[7][0], LEAP.golden_five[1]+forms.reach[7][1], forms.reach[7][2]],
   fist_bump: [LEAP.fist_bump[0]+forms.punch[7][0], LEAP.fist_bump[1]+forms.punch[7][1], forms.punch[7][2]],
 };
 
 /** She sees it come, loads up, and leaps to meet it; it stops her in the air; she drops away from it with her arms up. */
 function meets(five: Five, u: number): Stance {
-  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'high_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .76;
+  const { MEET, PART } = FIVE_PARTS, up: Form = five === 'golden_five' ? 'reach' : 'punch', [x, top] = LEAP[five], DOWN = .76;
   const ride = copy(through([[0, 'roll'], [.15, 'load'], [.24, 'load'], [.32, 'pop'], [MEET, up], [PART, up], [.68, 'tuck'], [DOWN, 'land'], [.8, 'land'], [.86, 'cheer'], [.94, 'cheer'], [1, 'roll']], u));
   const rise = Math.sin(Math.PI/2*clamp((u-.24)/(MEET-.24))), fall = clamp((u-PART)/(DOWN-PART));
   // The weight of it goes through her: a shudder while the hands are together.
@@ -440,6 +483,8 @@ const REELS = { lands: .7, all: 60, holds: [90, 90], up: [320, 210] } as const;
 /** How far back over the stones it drives her, in her units, and how far a Block lets her be pushed and for how long. */
 const DRIVEN = { least: 5, more: 27 } as const, GIVES = { back: 6, up: 40, ms: 230 } as const;
 
+/** How long after the rest of her her head goes as she is shaken, ms. */
+const HEAD_LATE = 34;
 /** How soon she is folded over what lies on her, a share of the time it does; how much of that the lightest blow has; how far it pushes her, in her units; and how long the throw off it takes, ms. */
 const MET = { by: .5, least: .6, back: 3, throws: 55 } as const;
 
@@ -449,10 +494,15 @@ const MET = { by: .5, least: .6, back: 3, throws: 55 } as const;
  * foot, the board tips up under the front one, one arm comes up before her and the other goes out behind, and her head goes
  * last, first down to her chest and then back. Null once she is up.
  */
-export function reels(ms: number, hard: number, on = 0, pulled = false): Stance | null {
+export function reels(ms: number, hard: number, on = 0, had?: 'pulled' | 'shaken'): Stance | null {
   const up = REELS.up[0]+REELS.up[1]*hard, holds = REELS.holds[0]+REELS.holds[1]*hard;
   if (ms >= up) return null;
-  if (pulled) {
+  if (had === 'shaken' && ms < on) {
+    // By her strap: all of her goes with what he has in it, and her head a moment after that; her arms are flung out by it.
+    const by = shaken(ms/on), late = shaken(Math.max(0, ms-HEAD_LATE)/on), k = clamp(ms/50);
+    return { ...REST, ride: copy(between(forms.roll, by >= 0 ? forms.held : forms.struck, k*(by >= 0 ? .2+.55*by : -.6*by))), at: [0, 0], look: 1.7*late*k };
+  }
+  if (had !== undefined) {
     // Stopped, and drawn after her own chest; then he lets go, and she sits back over her back foot and is up.
     const had = clamp(ms/60), k = ms < on ? had*(2-had) : 1, free = past(ms, on, on+110), back = past(ms, on+80, up);
     return { ...REST, ride: copy(between(between(forms.roll, forms.held, k), between(forms.struck, forms.roll, mix(.55, 1, back)), free)), at: [0, 0], look: (.8*k)*(1-free) };
@@ -503,6 +553,21 @@ function falls(u: number): Stance {
   return { ...REST, ride, at: [-20*goes, 13*hang(goes)], loose: clamp(u/.05), feet: TREADS, look: -1.1*down*(1-past(u, LIES, LIES+.08)), thud: u < LIES ? 0 : 1-clamp((u-LIES)/.16) };
 }
 
+/** She lies where her fall left her, and breathes: a run is lost, and she is whole. */
+export function lies(time: number): Stance {
+  const s = falls(1), ride = copy(s.ride), breath = Math.sin(time*1.9);
+  ride[0][1] += .7*breath; ride[1] += .012*breath;
+  return { ...s, ride, thud: 0 };
+}
+
+/** She has won: off her board, which she holds up over her with both hands as far as they go, and up on her toes with it now and again. */
+export function glad(time: number): Stance {
+  const beat = Math.sin(time*2.7), up = Math.max(0, beat)**2, ride = copy(forms.roll);
+  ride[0] = [-2+.6*beat, 45+1.6*up, 0]; ride[1] = .06; ride[2] = .5;
+  ride[3] = [4+.8*beat, 112+3.4*up, 4]; ride[4] = .1+.07*Math.sin(time*1.35);
+  return { ...REST, ride, loose: 1, feet: TREADS, left: { on: [-19, -1, 7], w: 1 }, right: { on: [19, -1, 7], w: 1 }, look: .35 };
+}
+
 /** Forward through the air and back as she rolls out, in her heights. */
 function drift(u: number, far: number): number {
   return TALL*(-.1*held(u, 0, .1, .15, .3)+far*past(u, .15, DOWN));
@@ -516,7 +581,7 @@ export function betweenStances(a: Stance, b: Stance, t: number): Stance {
   const near = (x: number, y: number, round = full) => y+(((x-y) % round)+round*1.5) % round-round/2;
   const hold = (x: Hold | null, y: Hold | null): Hold | null => x === null && y === null ? null : { on: blend((x ?? y)!.on, (y ?? x)!.on, t), w: mix(x?.w ?? 0, y?.w ?? 0, t) };
   const from: Ride = copy(a.ride); from[5] = near(from[5], b.ride[5]);
-  return { ride: between(from, b.ride, t), at: [mix(a.at[0], b.at[0], t), mix(a.at[1], b.at[1], t)], turn: mix(near(a.turn, b.turn), b.turn, t), tip: mix(near(a.tip, b.tip), b.tip, t),
+  return { ride: between(from, b.ride, t), at: [mix(a.at[0], b.at[0], t), mix(a.at[1], b.at[1], t)], near: mix(a.near ?? 0, b.near ?? 0, t), turn: mix(near(a.turn, b.turn), b.turn, t), tip: mix(near(a.tip, b.tip), b.tip, t),
     shove: mix(near(a.shove, b.shove, full/2), b.shove, t), loose: mix(a.loose, b.loose, t), feet: mix(a.feet, b.feet, t), left: hold(a.left, b.left), right: hold(a.right, b.right), kicks: hold(a.kicks, b.kicks),
     swoosh: b.swoosh, flick: b.flick, sparks: b.sparks, rail: Math.max(b.rail, a.rail*(1-t)), thud: b.thud, look: mix(a.look, b.look, t), clench: mix(a.clench, b.clench, t) };
 }

@@ -29,10 +29,10 @@ export type ToWorker =
   | { readonly t: "play"; readonly asked: Asked }
   | { readonly t: "played"; readonly id: number; readonly came: unknown };
 
-/** From a worker. `ask` and `told` come from the lead alone. `of`: how much `doing` comes to in all, as far as the lead knows. `failed`: something in it broke, and it goes no further. */
+/** From a worker. `ask` and `told` come from the lead alone. `of`: how much `doing` comes to in all, as far as the lead knows; `first`: before all that waits. `failed`: something in it broke, and it goes no further. */
 export type FromWorker =
   | { readonly t: "ready" }
-  | { readonly t: "ask"; readonly doing: string; readonly of: number; readonly asked: readonly Asked[] }
+  | { readonly t: "ask"; readonly doing: string; readonly of: number; readonly asked: readonly Asked[]; readonly first?: boolean }
   | { readonly t: "came"; readonly id: number; readonly came: unknown }
   | { readonly t: "told"; readonly told: Told }
   | { readonly t: "failed"; readonly why: string };

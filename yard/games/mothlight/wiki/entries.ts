@@ -78,6 +78,29 @@ const PLAIN: OwnEntries["plain"] = {
   junk: "A card you can't play. It only takes up room in your hand.",
   soot: "A card you can't play. It stays in your deck, and no shop takes it out.",
   shadow: "A card you can't play. It is gone when the fight is over.",
+  attack: "A card that hits. Drag it onto the foe you want to hurt.",
+  skill: "A card that hits nobody as you play it. It protects you, gets you more cards, or changes something in the fight.",
+  "played-this-turn": "Every card you have used since your turn began, the free ones too. Each turn counts from 0 again.",
+  "start-of-turn": "You can pay for cards again and get new ones. What protected you last turn is gone.",
+  "end-of-turn": "You press End turn. Then every foe does what the sign over its head shows.",
+  intent: "The sign over a foe's head. It shows what that foe will do when you end your turn, and how hard it hits.",
+  hand: "The cards in front of you. These are the ones you can play now.",
+  "draw-pile": "The cards you haven't had yet in this fight. When there are none left, the ones you have used are shuffled and come round again.",
+  "discard-pile": "Where a card lies once you have used it. It comes back when you run out of new ones.",
+  deck: "All the cards you own. You go into every fight with all of them.",
+  upgrade: "The same card, made better for good. It then has a + after its name.",
+  relic: "A thing you own that works by itself in every fight, until the run is over.",
+  health: "How much you can still take. At 0 the run is over.",
+  buttons: "The money here. You win it in fights, and buy cards and other things with it.",
+  chart: "The map of where you can sail. You choose the way, one stop at a time.",
+  fight: "You against whoever is there. You win when all of them are gone.",
+  "hard-fight": "Somebody much stronger is waiting there. Beat them and you get something that helps you for the rest of the run.",
+  cove: "A quiet place where nobody attacks you. Get some health back, or make one card better.",
+  shop: "You can buy cards and other things there, or pay to get rid of a card.",
+  wreck: "A sunken ship, and nobody to fight. Take one thing from it.",
+  "dark-water": "You don't know what is there until you arrive, unless your light is on.",
+  beacon: "The last stop of each map. A boss is waiting there, the strongest foe you have met so far.",
+  hard: "The harder way to play. Foes are tougher, and you get less health back.",
 };
 const WORD_SIGNS: OwnEntries["wordSigns"] = { fight: "fights", "happens-twice": "twice", "start-of-turn": "turn", "end-of-turn": "turn", intent: "foe" };
 
@@ -121,7 +144,7 @@ const SIDES: readonly Side[] = [
   ["These give Flame", "These hit many times, and Flame counts every time", (_, says) => /\bgain[^.]*Flame/i.test(says), (_, says) => /damage twice|Block twice|damage, (and again|once) for each|Fireflies in your hand/.test(says)],
   ["These cost nothing, so you play more of them", "These count the cards you play", (c, says) => c.type !== "junk" && c.base.cost === 0 && c.rarity !== "special" && !/Spend all/.test(says), (_, says) => /for each card you (play|played)/.test(says)],
 ];
-const pool = Object.values(content.cards).filter((c) => c.type !== "junk");
+const pool = Object.values(content.cards).filter((c) => c.type !== "junk" && !GONE.includes(c.id));
 const goesToo: OwnEntries["goesToo"] = (to) => {
   const card = pool.find((c) => to === `c:${c.id}`);
   if (card === undefined) return [];
@@ -171,6 +194,18 @@ const RULES: Readonly<Record<string, string>> = {
   moth_3_boss: "It isn't over when it falls. What comes then hangs on whether you still hold energy.",
   moth_3_rib: "One of the three that guard the heart. While any of them stands, the heart takes only half the damage.",
   moth_3_crab: `Each hit does ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.n] : []))[0]} less, until one of ${traitsOf("moth_3_crab").flatMap((t) => (t.is === "hide" ? [t.cracks] : []))[0]} or more cracks its shell.`,
+};
+/** What each sign looks like, for whoever saw one and does not know its name. */
+const SIGN_LOOKS: Readonly<Record<string, string>> = {
+  grit: "fire with a drop inside", exposed: "eye with a clock hand", shaken: "two wavy lines", bleeding: "drop of blood", energy: "candle on a dish", lantern: "lantern with a flame", guard: "a plain shield", hit: "sword slanting up", hesitate: "pause in a circle",
+  habit: "two arrows round a diamond", junk: "card with a black blot", exhausted: "crossed out card on fire", twice: "two cards", turn: "hourglass with sand", later: "arrow out of a card", foe: "horned mask", draw: "card with an arrow down", discard: "card with an arrow up", deck: "two tall cards",
+  upgrade: "arrow up from a line", relic: "five-pointed star", health: "a heart", gold: "button with four holes", map: "folded map", fights: "two crossed swords", elite: "two crossed bones", rest: "bed with a z", unknown: "question mark", last: "flag on a pole",
+  "foe-dial": "compass needle", "foe-mourns": "crying face in a veil", "foe-thief": "fish hook", "foe-guard": "shield with an arrow", "foe-shut": "shell on a card", "foe-flinches": "broken sword", "foe-answers": "two arrows opposite ways", "foe-twin": "two linked rings", "foe-nails": "nail in a board",
+  "goes-under": "arrow down into waves", "foe-tide": "horse standing still", "foe-rights": "rocking bowl with an arrow", "foe-arms": "tentacle with a lamp", "foe-fog": "face in fog", "foe-rings": "ringing bell", "foe-fears": "closed eye with lashes", "foe-asleep": "two z sleeping", "foe-tolls": "bell with a clapper", "foe-leads": "small crown", "foe-splits": "cracked in two halves",
+  "foe-locks": "closed padlock", "foe-calls": "music notes", "foe-withdraws": "turtle in its shell", "foe-joins": "three drops together", "foe-cornered": "two slanted lines pulled apart", "foe-baits": "fishing rod with a ball", "foe-last": "man with sword on rock", "foe-heavy": "ship's anchor", "foe-mends": "heart with a plus",
+  "foe-eats": "flame in a toothed mouth", "foe-learns": "snail shell", "foe-falls": "big drop and two small", "foe-swallows": "arrow into a mouth", "foe-hatches": "cracked egg", "foe-burns": "burning candle with wax", "foe-buries": "card in a grave", "foe-wing": "one bird's wing", "foe-pulls": "moon over waves",
+  "foe-crust": "hexagon in a hexagon", "foe-shoal": "two fish", "foe-swells": "sword and an arrow up", "foe-drinks": "flame over a cup", "foe-counts": "metronome with a hand", "foe-hide": "fish scales in rows", "foe-spines": "spiky star", "foe-wave": "big wave curling", "foe-down": "man lying down", "foe-planks": "planks falling in the water",
+  "foe-drawn": "closed shell dome", "foe-hushed": "music note crossed out", "foe-belly": "card in a circle", "foe-aloft": "bird over a shadow", "foe-rising": "arrow up to a line", "foe-new": "clock face with hands", "foe-next": "two people one behind", "foe-returns": "arrow up out of water",
 };
 const LOOKS: Readonly<Record<string, string>> = {
   moth_1_boss: "red black buoy round gold crown", moth_1_catfish: "blue catfish whiskers", moth_1_clam: "clam shell gold coin", moth_1_crab: "red blue crab with a bottle cap", moth_1_egg: "speckled egg in a nest", moth_1_gull: "white seagull with bread", moth_1_horse: "blue horse white mane wave", moth_1_jelly: "teal jellyfish bell",
@@ -222,6 +257,7 @@ const MOVES: readonly SignEntry[] = [
   { sign: "bleeding", name: "Bleeding", line: "On you: you lose that much health as your turn starts, and one less each time." },
   { sign: "junk", name: "Junk", line: "It puts a card you can't play among yours." },
   { sign: "hesitate", name: "Loses its move", line: "It does nothing when you end your turn." },
+  { sign: "goes-under", name: "Falls first", line: "It falls before it can act, so its move never comes." },
 ];
 /** A mark that says something of this turn only, or that several foes have with a number of their own. */
 const MARKS: readonly (readonly [mark: string, name: string, line: string])[] = [
@@ -298,6 +334,7 @@ export const entries: OwnEntries = {
     { id: "map", name: "Between fights", words: ["chart", "fight", "hard-fight", "dark-water", "cove", "shop", "wreck", "beacon", "deck", "upgrade", "relic", "buttons", "hard"] },
   ],
   wordSigns: WORD_SIGNS,
+  signLooks: SIGN_LOOKS,
   groups: GROUPS,
   groupOf: (id) => GROUP_OF.get(id) ?? "made",
   does: (id) => DOES.filter(([, re]) => re.test(textOf(id))).map(([what]) => what),

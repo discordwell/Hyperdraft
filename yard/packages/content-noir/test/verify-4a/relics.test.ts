@@ -444,12 +444,12 @@ describe("relics with part 4 vocabulary", () => {
     expect(energy(s)).toBe(3);
   });
 
-  // "At the start of each encounter, apply 2 Shaken to all enemies." (tune-fights, 2026-12-06)
-  it("Ward Boss's Card: the rival's meter fills as without it, and the Butler starts Shaken", () => {
+  // "At the start of turn 2, apply 2 Shaken to all enemies."
+  it("Ward Boss's Card: the rival's meter fills as without it, and the Butler is Shaken on turn 2", () => {
     const with_ = end(begin("v4_rival", [], { relics: ["ward_bosss_card"] }));
     const without = end(begin("v4_rival", []));
     expect(meter(with_)).toBe(meter(without));
-    expect(enc(begin("v4_rival", [], { relics: ["ward_bosss_card"] })).enemies.every((e) => e.statuses.shaken === 2)).toBe(true);
+    expect([enc(with_).enemies.every((e) => e.statuses.shaken === 2), enc(without).enemies.some((e) => e.statuses.shaken > 0)]).toEqual([true, false]);
   });
 
   // "Whenever the optional step fills, heal 6."
@@ -617,14 +617,10 @@ describe("relics from the random third", () => {
   it("Press Card: on a 3-boot step, 1 of 3", () => {
     expect(placed(begin("v4_boot3", [], { relics: ["press_card"] }))).toEqual([1, 0]);
   });
-  // "At the start of each encounter, gain 8 Block."
-  it("Umbrella: 8 Block lasts through turn 1's enemy turn", () => {
-    const s = end(begin("v4_biter", [], { relics: ["umbrella"], hp: 70 }));
-    expect(s.run.hp).toBe(70);
-  });
-  it("Umbrella: the Block is gone by turn 2", () => {
-    const s = end(end(begin("v4_biter", [], { relics: ["umbrella"], hp: 70 })));
-    expect(s.run.hp).toBe(67);
+  // "The first time you are hit in a case, gain 8 Block first."
+  it("Umbrella: the first hit of the case meets 8 Block, the next one none", () => {
+    const one = end(begin("v4_biter", [], { relics: ["umbrella"], hp: 70 }));
+    expect([one.run.hp, end(one).run.hp]).toEqual([70, 67]);
   });
 });
 

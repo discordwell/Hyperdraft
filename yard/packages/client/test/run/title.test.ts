@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { storedFacts } from "../../src/run/Door.tsx";
 import { pressTitle } from "../../src/run/Title.tsx";
-import { SLIP_MS, givesUpOf, pressStart } from "../../src/run/starts.ts";
+import { givesUpOf } from "../../src/run/starts.ts";
 import { TitlePage } from "../../src/run/TitlePage.tsx";
 import { DesignBox } from "../../src/shared/app/frame.tsx";
 import { Store } from "../../src/shared/app/store.ts";
@@ -117,25 +117,13 @@ describe("over a saved run", () => {
     const store = open(storage);
     store.newRun("hard");
     store.toTitle();
-    expect(gives()).toEqual({ asks: "Give up Act 1, day 1?", costs: "That ends your 3 straight on Hard." });
-    expect(givesUpOf(store.getSnapshot().obs?.run ?? { act: 1, day: 1 }, store.givesUp())).toEqual(gives());
+    expect(gives()).toBe("You have a run in act 1 on Hard. Press again to give it up, and your 3 in a row");
+    expect(givesUpOf({ act: 1, difficulty: "hard" }, store.givesUp()!.ends)).toBe(gives());
     saved(storage, (env) => { env.state.screen = { screen: "over", result: "lost" }; });
     expect(gives()).toBeNull();
     // Regression (the hosted phone build, 2026-12-20): a new run over a save nobody can read gave no warning.
     storage.setItem(SAVE_KEY, "{");
-    expect(gives()).toEqual({ asks: "Give up your saved run?", costs: null });
-  });
-
-  it("begins at the second press on the same button, and a double click is one press", () => {
-    expect(pressStart(null, "hard", false, 0, 1)).toBe("begins");
-    const asked = pressStart(null, "hard", true, 1000, 1);
-    expect(asked).toEqual({ what: "hard", at: 1000 });
-    if (asked === "begins") return;
-    expect(pressStart(asked, "hard", true, 1000 + SLIP_MS - 1, 1)).toEqual({ what: "hard", at: 999 + SLIP_MS });
-    expect(pressStart(asked, "hard", true, 1700, 2)).toEqual({ what: "hard", at: 1700 });
-    expect(pressStart(asked, "hard", true, 1000 + SLIP_MS, 1)).toBe("begins");
-    // The other one asks for itself.
-    expect(pressStart(asked, "regular", true, 5000, 1)).toEqual({ what: "regular", at: 5000 });
+    expect(gives()).toBe("You have a saved run. Press again to give it up");
   });
 });
 

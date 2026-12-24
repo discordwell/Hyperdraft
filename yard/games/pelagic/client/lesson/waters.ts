@@ -224,8 +224,8 @@ const steps = (): readonly Taught[] => {
       also: WITH_INK,
       // Closed only where her turn would neither win nor lose it: the squids are dazzled, and not everyone strikes yet.
       given: (w) => !inked(w) || comesTo(w) !== null,
-      // Heat has left none of them.
-      asks: (w) => (squids(w) ? "Dazzled squids neither strike nor block." : ""),
+      // END TURN is shut meanwhile: what is left to do is said. Heat has left none of them.
+      asks: (w) => `${squids(w) ? "Dazzled squids neither strike nor block." : "No squid is left."} Strike with both fish.`,
       then: [(w) => {
         if (inked(w)) return comesTo(w) === "lost" ? "Three guards, four squids. Press UNDO." : "";
         return by(missed === "Ink" ? "A squid got to Maren. Drag the card to her as ink." : "Four squids, two fish. Drag the card to Maren as ink.");

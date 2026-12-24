@@ -9,10 +9,14 @@ import type { GlyphName } from "./shape.tsx";
 /** The thing of a place as its glyph (client/skin/spot-things.ts), beside `GLYPHS` as the parties' faces are. */
 export const thingGlyph = (thing: string): string => `at-${thing}`;
 
+/** The same struck out: over one the place's rule passes over (mechanics/line/spot-verbs.ts `NO_PART`). */
+export const notThingGlyph = (thing: string): string => `off-${thing}`;
+
 /** Each thing a place's rule can do, by its one picture, and that picture in words. */
 export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; readonly says: string } } = {
   spares: { glyph: "spares", says: "doesn't hit you" },
   strikes: { glyph: "strikes", says: "hits them" },
+  points: { glyph: "line", says: "that kind's points" },
   costs: { glyph: "health", says: "costs you health" },
   over: { glyph: "over", says: "the fight is over" },
   nobody: { glyph: "nobody", says: "nobody else comes in" },
@@ -22,8 +26,9 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   keeps: { glyph: "kept", says: "has your trick till he falls" },
   forbids: { glyph: "no-trick", says: "not here" },
   harder: { glyph: "hit", says: "hits you harder" },
+  heavier: { glyph: "heavier", says: "heavier, the one that hit you" },
   up: { glyph: "gets_up", says: "gets up again" },
-  plate: { glyph: "plate", says: "off the Pay Wagon" },
+  plate: { glyph: "plate", says: "health for the Pay Wagon" },
   gate: { glyph: "boss", says: "health for whoever waits at the gate" },
   coin: { glyph: "fee", says: "of your coin" },
   short: { glyph: "shorthanded", says: "off your next hand" },
@@ -33,7 +38,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
 /** A trick that is not to be done is shown by its kind where the rule has one. */
 export const markGlyph = (m: SpotMark): GlyphName => (m.does === "forbids" && m.kind !== undefined ? `no-${m.kind}` : DOES[m.does].glyph);
 /** What a mark means as it is read after its number. */
-const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit" };
+const COUNTED: { readonly [K in SpotDoes]?: string } = { strikes: "damage to them", costs: "of your health", harder: "on his hit", heavier: "on the hammer that hit you" };
 /** With a 0 beside it the trick may be done, and scores nothing. */
 export const markSays = (m: SpotMark): string => (m.does === "strikes" && m.n === HALF ? "of your landing, on them" : m.does === "forbids" && m.n === "0" ? `${m.kind === undefined ? "the trick" : `a ${KIND_WORD[m.kind].one}`} scores nothing` : m.does === "forbids" && m.kind !== undefined ? `no ${KIND_WORD[m.kind].one}` : ((m.n === undefined ? undefined : COUNTED[m.does]) ?? DOES[m.does].says));
 

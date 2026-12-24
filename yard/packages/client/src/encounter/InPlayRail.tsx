@@ -68,7 +68,7 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
         <Habit key={uid} uid={uid} face={faceOf(uid)} />
       ))}
       {pv.habits.length > shown && (
-        <More names={pv.habits.slice(shown).map(name)} all={shown === 0} box={!phone ? { minHeight: 28 } : { minHeight: PHONE.tap, ...(shown === 0 ? { width: layout.leftColumn.w, padding: 0, whiteSpace: "normal" as const, lineHeight: 1.1 } : {}) }} onOpen={() => store.openDrawer("deck")} />
+        <More names={pv.habits.slice(shown).map(name)} all={shown === 0} box={!phone ? { minHeight: 28 } : { minHeight: PHONE.tap, ...(shown === 0 ? { width: layout.inPlay.w, padding: 0, whiteSpace: "normal" as const, lineHeight: 1.1 } : {}) }} onOpen={() => store.openDrawer("deck")} />
       )}
     </div>
   );
@@ -136,7 +136,12 @@ function Habit(props: { readonly uid: number; readonly face: CardFaceView | null
       }}
     >
       <RarityCorner rarity={rarity} w={0} radius={0} fit={PLAQUE_CORNER} quiet={phone} />
-      {f !== null && <NameLines face={f} />}
+      {f !== null && (
+        // One thing in the phone's row: loose there, the last word of a long name stood in a column of its own.
+        <span>
+          <NameLines face={f} />
+        </span>
+      )}
     </div>
   );
 }

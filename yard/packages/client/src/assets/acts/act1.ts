@@ -101,6 +101,7 @@ export const act1Look: ActLook = {
   tall: { great_magnus: 1.16, skeets_marsh: 0.88, duchess: 0.42, victor: 1.12, big_pat: 1.14, little_pat: 0.96, francis_mulcahy: 0.8, the_butcher: 1.08, nickels: 0.92, lester: 0.94, mrs_abernathy: 0.88, stumpy_regan: 0.86, tiny_roarke: 1.2 },
   standsAs: { sparrow_quinn: "runner", colonel_bixby: "debtor", sid_pomeroy: "bookkeeper", eddie_marsh: "debtor" },
   onPole: ["sparrow_quinn"],
+  goesOutBy: { somebodys_been_in_her_room: { landlady: { x: 0.1, lift: 0.06 } } },
   wears: { ma_mulcahy: "housekeeper", dead_watchman: "dead_watchman" },
   facesAs: { sparrow_quinn: "road_kid", colonel_bixby: "motorman", sid_pomeroy: "super", eddie_marsh: "drifter", ma_mulcahy: "housekeeper" },
   voices: [],

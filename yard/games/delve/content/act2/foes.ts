@@ -127,15 +127,14 @@ export const FOES_TWO = {
     order: [3, 0, 1, 2],
   },
   // The Gas Toad (boss, 2026-12-24): its gas is its rule (mechanics/course/foes/toad.ts). Its blows come only while that
-  // lies over one block, so setting it off every turn has her Guard meet a blow and a blast in the same turn. With more
-  // of it out it Breathes Out in their place, which its order leaves to the rule: the number for each block of gas, past
-  // her walls, so waiting costs her too. It has no Guard: what the blast would take from it is what it loses.
-  // Twenty meetings of the strongest player on Hard, the packs that stood before the Mason: winners lost 21.1 health, two of
-  // the twenty ended, 4.3 turns. A player who does not know the gas sets it off nearly every turn, and lost 24.6.
+  // lies over one block. With more of it out it Breathes Out in their place, which its order leaves to the rule: the number
+  // for each block of gas. Her walls stop both, and not the blast. It has no Guard: what the blast would take from it is what it loses.
+  // The seventeen packs players carried to it on Hard (playtests/decks/delve-act2-packs.json), played by the strongest player:
+  // nobody ended, 19 health lost, 5.6 turns, five of them lost nothing. While walls stopped the blast nine lost nothing.
   toad: {
     name: "The Gas Toad", hp: [540, 950], night: false, role: "boss",
     opener: move("Lick", "reach", hit([19, 30])),
-    moves: [move("Tongue Lash", "reach", hit([30, 48])), move("Slap", "fist", hit([14, 24], 2)), move("Belly Flop", "earth", hit([37, 60])), move("Breathe Out", "reach", reach(BREATH))],
+    moves: [move("Tongue Lash", "reach", hit([30, 48])), move("Slap", "fist", hit([14, 24], 2)), move("Belly Flop", "earth", hit([37, 60])), move("Breathe Out", "reach", hit(BREATH))],
     order: [0, 1, 2],
   },
   // The Geode (boss, 2026-12-24): how often it throws is the ore left in it, and its Snap grows (mechanics/course/foes/geode.ts).
@@ -151,8 +150,8 @@ export const FOES_TWO = {
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
-  // (course/foes/climber.ts).
-  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12])), move("Climb Out", "bite", hit([4, 5]))], order: [0] },
+  // (course/foes/climber.ts). In Shell and Climber it opens on Climb On, up onto the Shell-Beast (course/foes/rider.ts).
+  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12])), move("Climb Out", "bite", hit([4, 5])), move("Climb On", null)], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
   // fight (story 12: its pool fights are A4's to build). He drives his hammer into a wall, sweeps it over them, and
   // bellows for the watch.

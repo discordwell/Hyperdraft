@@ -42,7 +42,7 @@ export const powderShed: Fight = {
     scene: { name: "The Powder Shed", pattern: null },
     beats: inOrder(
       step("the_back_wall", "The back wall", [symbols(5, "boot", "lens")], { at: 0.2, pose: "boot" }),
-      step("the_companys_seal", "The company's seal", [symbols(4, "key", "book")], { at: 0.32, pose: "book" }),
+      step("the_companys_seal", "The company's seal", [symbols(4, "key", "book")], { at: 0.32, pose: "book", subject: { thing: "a crate's red seal", at: 0.37 } }),
     ),
     optional: null, rival: null, onClose: [], followUps: [],
   },

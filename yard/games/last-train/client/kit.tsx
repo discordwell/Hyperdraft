@@ -193,8 +193,8 @@ ${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
 @media (hover: hover) { [data-lettered]:hover { color: ${LEMON}; } [data-lettered="lit"]:hover { color: ${WHITE}; } }
 [data-lettered] small { font-family: var(--font-body); font-weight: ${WORDS_HEAVY.own}; letter-spacing: normal; word-spacing: normal; text-transform: none; line-height: 1.1; color: ${BONE}; display: flex; align-items: center; gap: .7em; }
 [data-lettered] small > span { display: flex; align-items: center; gap: .25em; }
-/* PLAN A RUN stands on the title's own car, as RULES does (the shell's sheet has that one's rule). */
-body[data-page-kind="title"]:has([data-lettered][data-control="plan"]) [data-region="page-rules"] { display: none; }
+/* PLAN A RUN and RULES stand on the title itself, by whatever name the shell calls the page it is on (views.tsx). */
+body:has([data-region="title"] [data-lettered]) [data-region="page-rules"] { display: none; }
 [data-tag], [data-count] { position: relative; isolation: isolate; display: inline-grid; place-items: center; line-height: 1; white-space: nowrap; color: ${PLUM}; height: 36px; padding: 0 14px; font-size: 24px; }
 [data-tag] > span { display: flex; align-items: center; gap: .25em; }
 [data-tag]::before, [data-count]::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(${LEAN}deg); background: ${LEMON}; border: 3px solid ${DEEP}; border-radius: 5px; box-shadow: 0 3px 0 ${DEEP}; }

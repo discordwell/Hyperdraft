@@ -1,17 +1,16 @@
-// Plays Last Train's first fight in Chrome with its lesson (client/lesson.ts) on the page, doing what each ticket asks or,
-// with --else, something else at every one: a picture of each ticket as it stands, and of each held drag. A mouse in a
-// window of 1728 by 934, or (--phone) a finger at 844 by 390. From yard/, against a page served with test hooks:
+// Plays Last Train's tutorial in Chrome from the title to its end (client/lesson.ts, client/tutorial.tsx), doing what each
+// ticket asks or, with --else, something else at every one: a picture of each ticket as it stands, of each held drag and of
+// the page it ends on. A mouse in a window of 1728 by 934, or (--phone) a finger at 844 by 390. From yard/, against a page
+// served with test hooks:
 //
 //   pnpm yard play --game last-train --port 4931
-//   node games/last-train/tools/first-lesson.ts --url http://127.0.0.1:4931/ --seed 3 --buck 1 --out /tmp/lesson-3
+//   node games/last-train/tools/first-lesson.ts --url http://127.0.0.1:4931/ --out /tmp/lesson
 //
-// --buck N takes Buck's Nth card, --buck 0 none. --other: a first run is left at its fight and a second begun, whose first
-// fight is the other opening. --reload: once a step stands, the page is closed and opened, and CONTINUE must bring the same
-// step back. --again: the first turn is played wrong, every card out of the hand and none on the train; the ticket must
-// offer AGAIN (--reload: still, on a page opened again), and AGAIN must bring back the very turn, by the browser's own
-// save and by the page's words; then it goes on as the tickets ask. It says each step as it stood, and exits 1 on an error
-// of the page, on a ticket that lies over a plate, a card or a control, or when the fight ends with the lever's step never
-// asked.
+// --saved: a run is begun and left first, and must be kept as it was. --again: the first turn is played wrong, every card out
+// of the hand and none on the train; the ticket must offer AGAIN, and AGAIN must bring back the very turn, by what the page
+// is told and by its words; then it goes on as the tickets ask. --skip <step>: SKIP is pressed at that step. --leave <step>:
+// BACK is. It says each step as it stood, and exits 1 on an error of the page, on a ticket that lies over a plate, a card or a
+// control, when the lever's step was never asked, or when the title does not stand at the end.
 
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -22,8 +21,8 @@ import { finger, mouse } from "./hand.ts";
 
 const { values: o } = parseArgs({
   options: {
-    url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-lesson" }, seed: { type: "string", default: "1" }, buck: { type: "string", default: "1" },
-    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, other: { type: "boolean", default: false }, skip: { type: "string" }, reload: { type: "boolean", default: false }, again: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "6" },
+    url: { type: "string", default: "http://127.0.0.1:4840/" }, out: { type: "string", default: "/tmp/first-lesson" }, saved: { type: "boolean", default: false },
+    phone: { type: "boolean", default: false }, else: { type: "boolean", default: false }, skip: { type: "string" }, leave: { type: "string" }, again: { type: "boolean", default: false }, software: { type: "boolean", default: false }, turns: { type: "string", default: "14" },
   },
 });
 mkdirSync(o.out, { recursive: true });
@@ -69,8 +68,8 @@ const seen = (): Promise<Seen> =>
     const ticket = document.querySelector<HTMLElement>("[data-lesson]");
     const box = ticket?.getBoundingClientRect();
     const over = (r: DOMRect): boolean => box !== undefined && r.width > 0 && r.left < box.right - 1 && box.left < r.right - 1 && r.top < box.bottom - 1 && box.top < r.bottom - 1;
-    // The sight gives way to a ticket, and WIDE OPEN's box holds the corner outside the lever's round rim.
-    const covers = [...document.querySelectorAll<HTMLElement>(".plate, [data-hand-card], button, [data-value-of], [data-words=line]")].filter((e) => ticket?.contains(e) !== true && !e.matches("[data-control=aim-sight], [data-control=wide-open]") && over(e.getBoundingClientRect())).map((e) => e.getAttribute("aria-label") ?? e.dataset["control"] ?? e.dataset["valueOf"] ?? e.className);
+    // The sight gives way to a ticket, and the boxes of the lever's two upper notches hold the corner outside its round rim.
+    const covers = [...document.querySelectorAll<HTMLElement>(".plate, [data-hand-card], button, [data-value-of], [data-words=line]")].filter((e) => ticket?.contains(e) !== true && !e.matches("[data-control=aim-sight], [data-control=highball], [data-control=wide-open]") && over(e.getBoundingClientRect())).map((e) => e.getAttribute("aria-label") ?? e.dataset["control"] ?? e.dataset["valueOf"] ?? e.className);
     return { fight: screen?.view === "encounter", turn: screen?.turn ?? 0, energy: screen?.energy ?? 0, step: ticket?.dataset["lesson"] ?? null, says: ticket?.querySelector("[data-words=line]")?.textContent ?? null, ways, covers };
   });
 /** Waits until the page takes a press again and the ticket has come. */
@@ -97,53 +96,41 @@ async function go(way: Way, picture?: string): Promise<boolean> {
 }
 const END = '[data-control="end-turn"]:not([disabled])';
 const HIGHBALL = '[data-control="highball"]:not([disabled])';
+const WIDE = '[data-control="wide-open"]:not([disabled])';
 const free = (ways: readonly Way[], to: Way["to"]): Way | undefined => ways.filter((w) => w.to === to).at(to === "carriage" ? -1 : 0);
 
 const url = new URL(o.url);
 await page.goto(url.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
 const there = new URL(page.url());
 there.searchParams.set("hooks", "1");
-there.searchParams.set("seed", o.seed);
 /** Presses what takes the page on until it is gone: a page just turned to takes no press at first, and on a loaded machine that lasts. */
 async function pressed(selector: string): Promise<void> {
   for (let n = 0; n < 40 && (await at(selector)) !== null; n++) (await rest(500), await press(selector), await rest(1500));
 }
-/** A run begun from the title, its opening read and Buck's card taken. */
-async function begin(left: boolean): Promise<void> {
-  await page.goto(there.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
-  await page.waitForSelector('[data-control="new-run"]', { timeout: 240_000 });
+const TITLE = '[data-region="title"] [data-control="lesson"]';
+const SAVE = (): Promise<string | null> => page.evaluate(() => localStorage.getItem(Object.keys(localStorage).find((k) => /^yard\..*\.save$/.test(k)) ?? ""));
+await page.goto(there.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
+await page.waitForSelector(TITLE, { timeout: 240_000 });
+if (o.saved) {
   await rest(800);
-  await press('[data-control="new-run"]');
-  await page.waitForSelector('[data-control="start"]', { timeout: 60_000 });
-  await pressed('[data-control="start"]');
-  await page.waitForSelector('[data-control="intro-continue"], [data-control="scene-continue"]', { timeout: 240_000 }).catch(async (e: unknown) => (await shot("stuck"), Promise.reject(e)));
-  for (const c of ['[data-control="intro-continue"]', '[data-control="scene-continue"]']) for (let n = 0; n < 9 && (await at(c)) !== null; n++) (await press(c), await rest(600));
-  const bucks = await page.evaluate(() => [...document.querySelectorAll("[data-action-key]")].map((e) => e.getAttribute("data-action-key")!).filter((k) => k.includes(":buck:")));
-  const pick = o.buck === "0" ? bucks.find((k) => k.endsWith(":pass")) : bucks.filter((k) => !k.endsWith(":pass"))[Number(o.buck) - 1];
-  say(`seed ${o.seed}${left ? ", a first run left" : ""}, ${pick ?? "no such card of Buck's"}${o.else ? ", doing something else" : ""}${o.phone ? ", by finger" : ""}`);
-  if (pick !== undefined) await pressed(`[data-action-key="${pick}"]`);
-}
-await begin(false);
-if (o.other) {
-  await settled();
-  await begin(true);
-}
-
-/** Closes the page, opens it and goes on with the run. */
-async function openAgain(): Promise<Seen> {
+  await pressed('[data-control="new-regular"]');
+  await page.waitForSelector('[data-control="intro-continue"], [data-control="scene-continue"]', { timeout: 240_000 });
   await page.goto(there.href, { waitUntil: "domcontentloaded", timeout: 180_000 });
   await page.waitForSelector('[data-control="continue"]', { timeout: 240_000 });
-  await rest(800);
-  await press('[data-control="continue"]');
-  return settled();
 }
+const kept = await SAVE();
+if ((kept !== null) !== o.saved) faults.push(`a run is ${kept === null ? "not " : ""}saved before the tutorial`);
+await rest(1500);
+await shot("title");
+await pressed(TITLE);
+say(`the tutorial${o.saved ? ", over a saved run" : ""}${o.else ? ", doing something else" : ""}${o.phone ? ", by finger" : ""}`);
 
-/** The run's state as the browser keeps it, and what a player reads on the page. */
+/** What the page is told of the turn, and what a player reads on it. */
 const turnNow = (): Promise<{ readonly state: string; readonly words: string }> =>
-  page.evaluate(() => {
-    const save = Object.keys(localStorage).find((k) => /^yard\..*\.save$/.test(k))!;
-    return { state: JSON.stringify((JSON.parse(localStorage.getItem(save)!) as { state: unknown }).state), words: document.querySelector<HTMLElement>('[data-region="fight"]')!.innerText.replace(/\s+/g, " ") };
-  });
+  page.evaluate(() => ({
+    state: JSON.stringify((window as unknown as { __yard: { observation(): unknown } }).__yard.observation()),
+    words: document.querySelector<HTMLElement>('[data-region="fight"]')!.innerText.replace(/\s+/g, " "),
+  }));
 
 /** The first turn played wrong, and had again. */
 async function wrongThenAgain(): Promise<void> {
@@ -161,7 +148,6 @@ async function wrongThenAgain(): Promise<void> {
   await press(END);
   say("    END TURN with nothing on the train");
   let s = await settled();
-  if (o.reload) s = await openAgain();
   say(`  turn ${s.turn}, energy ${s.energy}: ${s.step} "${s.says}"${s.covers.length > 0 ? ` OVER ${s.covers.join(", ")}` : ""}`);
   await shot("again-offered");
   if (s.step !== "again" || s.covers.length > 0) faults.push(s.step === "again" ? `AGAIN's ticket lies over ${s.covers.join(", ")}` : "the wrong turn was not offered again");
@@ -172,36 +158,24 @@ async function wrongThenAgain(): Promise<void> {
   s = await settled();
   const now = await turnNow();
   await shot("the-turn-again");
-  say(`  turn ${s.turn}, energy ${s.energy}: ${s.step} "${s.says}"; the save ${now.state === was.state ? "is the one the turn began on" : "DIFFERS"}, the page's words ${now.words === was.words ? "too" : "DIFFER"}`);
-  if (now.state !== was.state) faults.push("the save after AGAIN is not the one the turn began on");
+  say(`  turn ${s.turn}, energy ${s.energy}: ${s.step} "${s.says}"; the board ${now.state === was.state ? "is the one the turn began on" : "DIFFERS"}, the page's words ${now.words === was.words ? "too" : "DIFFER"}`);
+  if (now.state !== was.state) faults.push("the board after AGAIN is not the one the turn began on");
   if (now.words !== was.words) faults.push(`the page reads "${now.words}" after AGAIN, and read "${was.words}"`);
 }
 if (o.again) await wrongThenAgain();
 
 const told: string[] = [];
-let reloaded = !o.reload || o.again;
 for (let n = 0; n < 60; n++) {
-  let s = await settled();
-  if (!s.fight || s.turn > Number(o.turns)) break;
+  const s = await settled();
+  if (!s.fight || (await at(TITLE)) !== null || s.turn > Number(o.turns)) break;
   if (s.step !== null && told.at(-1) !== s.step) {
     told.push(s.step);
     say(`  turn ${s.turn}, energy ${s.energy}: ${s.step} "${s.says}"${s.covers.length > 0 ? ` OVER ${s.covers.join(", ")}` : ""}`);
     if (s.covers.length > 0) faults.push(`the ticket of ${s.step} lies over ${s.covers.join(", ")}`);
     await shot(`${s.step}-turn-${s.turn}`);
-    if (!reloaded) {
-      reloaded = true;
-      const was = s.step;
-      s = await openAgain();
-      say(`    opened again: ${s.step}`);
-      await shot("opened-again");
-      if (s.step !== was) faults.push(`opened again on ${s.step}, left on ${was}`);
-    }
-    if (o.skip === s.step) {
-      await press('[data-control="skip-lesson"]');
-      await rest(120);
-      await shot("skipped");
-      s = await settled();
-      if (s.step !== null) faults.push(`skipped, and ${s.step} stands`);
+    if (s.step === o.skip || s.step === o.leave) {
+      await press(s.step === o.skip ? '[data-control="skip-lesson"]' : '[data-control="lesson-skip"]');
+      break;
     }
   }
   const { step, ways } = s;
@@ -209,24 +183,26 @@ for (let n = 0; n < 60; n++) {
   const carriage = free(ways, "carriage");
   const any = foe ?? carriage ?? free(ways, "ground");
   const pictured = step === null ? undefined : `${step}-held`;
-  const wants: Way | "end" | "highball" | undefined = o.else
+  const wants: Way | "end" | "highball" | "wide" | undefined = o.else
     ? step === "foe" ? carriage ?? free(ways, "ground") : step === "lay" ? free(ways, "ground") ?? foe ?? "end" : step === "after" || step === "highball" ? "end" : any
-    : step === "foe" ? foe : step === "lay" ? carriage : step === "highball" ? "highball" : any;
-  if (wants === "highball") {
-    if (!(await press(HIGHBALL))) break;
-    say("    HIGHBALL");
+    : step === "foe" ? foe : step === "lay" ? carriage : step === "highball" || step === "wide" ? step : any;
+  if (wants === "highball" || wants === "wide") {
+    if (!(await press(wants === "wide" ? WIDE : HIGHBALL))) break;
+    say(`    ${wants === "wide" ? "WIDE OPEN" : "HIGHBALL"}`);
   } else if (wants === undefined || wants === "end") {
     if (!(await press(END))) break;
     say("    END TURN");
   } else if (!(await go(wants, pictured))) faults.push(`${wants.name} could not be carried to ${wants.drop}`);
   if (step !== null) (await rest(180), await shot(`${step}-over`));
 }
-const last = await seen();
-await shot("last");
-say(`  the steps: ${told.join(", ")}; ${last.fight ? `turn ${last.turn}` : "the fight is over"}`);
+await page.waitForSelector(TITLE, { timeout: 20_000 }).catch(() => faults.push("the title does not stand after the tutorial"));
+await rest(1500);
+await shot("after");
+say(`  the steps: ${told.join(", ")}; then "${await page.evaluate(() => document.querySelector("h1")?.textContent || document.querySelector("h1 [aria-label], h1 img")?.getAttribute("alt") || "")}", lit ${await page.evaluate(() => document.querySelector("[data-lettered=lit]")?.getAttribute("data-control") ?? "nothing")}`);
+if ((await SAVE()) !== kept) faults.push("the saved run is not the one that was there");
 const heard = await page.evaluate(() => (window as unknown as { __yard: { audio(): { log: readonly { sound: string; outcome: string }[] } | null } }).__yard.audio()?.log.filter((x) => x.sound.startsWith("lesson.")).map((x) => `${x.sound} ${x.outcome}`) ?? []);
 say(`  heard: ${[...new Set(heard)].map((x) => `${x} ${heard.filter((y) => y === x).length} times`).join(", ")}`);
-if (!told.includes("end") && !o.else && o.skip === undefined) faults.push("the lever's step never stood");
+if (!told.includes("end") && !o.else && o.skip === undefined && o.leave === undefined) faults.push("the lever's step never stood");
 for (const f of [...new Set(faults)]) say(`  FAULT ${f}`);
 await context.close();
 await browser.close();

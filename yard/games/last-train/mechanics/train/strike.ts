@@ -5,8 +5,9 @@
 import type { ActOf, Foes, TrainCtx } from "../types.ts";
 import type { Doing } from "./acts.ts";
 import { aboutOf, amount, capped, cowsOf, doAll, roundsOf, shareOf } from "./acts.ts";
-import { aimOf } from "./aim.ts";
-import { foeOwn, kinFell } from "./foes.ts";
+import { aimOf, foesThere } from "./aim.ts";
+import { copyDealt } from "./foe-words/copies.ts";
+import { foeOwn, kinFell, makesRoom } from "./foes.ts";
 import { happens } from "./hear.ts";
 import { holding } from "./holds.ts";
 
@@ -20,7 +21,7 @@ export const targetOf = (ctx: TrainCtx, d: Doing): number | null => (d.at.face =
 
 /** The foes an act means (language.ts `Foes`), in board order. */
 export function foesOf(ctx: TrainCtx, d: Doing, to: Foes | undefined): number[] {
-  const all = ctx.port.foes().map((f) => f.uid);
+  const all = foesThere(ctx).map((f) => f.uid);
   switch (to) {
     case undefined: {
       const foe = targetOf(ctx, d);
@@ -35,15 +36,20 @@ export function foesOf(ctx: TrainCtx, d: Doing, to: Foes | undefined): number[] 
   }
 }
 
-/** The act `hit`. */
-export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
+/** What a `hit` comes to now: its damage, and how many times over it lands. */
+export function hitNow(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): { readonly n: number; readonly times: number } {
   const cows = cowsOf(ctx, d);
   let n = amount(ctx, d, act, cows) + shareOf(ctx, d, act.equal);
   if (act.doubles !== undefined) n *= 2 ** roundsOf(ctx, d, act.doubles);
-  n = capped(n);
-  const rounds = (act.times ?? 1) + (act.timesPer === undefined ? 0 : roundsOf(ctx, d, act.timesPer));
+  return { n: capped(n), times: (act.times ?? 1) + (act.timesPer === undefined ? 0 : roundsOf(ctx, d, act.timesPer)) };
+}
+
+/** The act `hit`. */
+export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
+  const { n, times } = hitNow(ctx, act, d);
   let felled = false;
-  for (let i = 0; i < rounds && !ctx.port.over(); i++) felled = (act.to === undefined ? hitOne(ctx, d, n) : hitEach(ctx, d, act.to, n)) || felled;
+  for (let i = 0; i < times && !ctx.port.over(); i++) felled = (act.to === undefined ? hitOne(ctx, d, n) : hitEach(ctx, d, act.to, n)) || felled;
+  makesRoom(ctx);
   if (felled && act.fells !== undefined) doAll(ctx, act.fells, d);
 }
 
@@ -101,6 +107,7 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   if (car !== null) {
     const k = String(car.card);
     s.run.damage[k] = (s.run.damage[k] ?? 0) + took;
+    copyDealt(s, car.card, took);
     happens(ctx, "hits", { ...aboutOf(d), foe, n: took }, d.chain);
   }
   d.dealt += took;

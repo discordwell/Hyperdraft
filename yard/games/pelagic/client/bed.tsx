@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { TEXT_ATTR, asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
@@ -17,13 +18,15 @@ import { Slider } from "../../../packages/shell/src/ui/Settings.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { focusQuietly, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { asleep, crab, crest, grains, open, sand, shut, snail, star } from "../skin/bed.ts";
+import { asleep, crab, open, shut, snail, star } from "../skin/bed.ts";
+import { sand } from "../skin/sand.ts";
 import type { Shape } from "./shape.tsx";
+import { SAND, STONE, STONE_LIT, crestOver, url } from "./stone.ts";
 
 // ---- what lies there -----------------------------------------------------------------------------------------------------
 
 /** Every setting by its thing: a clam, or who goes along its groove. */
-const LIES = { sound: "clam", labels: "clam", record: "clam", music: "snail", effects: "snail", speed: "crab", motion: "star", skin: "crab" } as const satisfies Record<SettingRow["id"], string>;
+const LIES = { sound: "clam", screen: "clam", labels: "clam", record: "clam", music: "snail", effects: "snail", speed: "crab", motion: "star", text: "crab", skin: "crab" } as const satisfies Record<SettingRow["id"], string>;
 const ORDER = Object.keys(LIES);
 
 /** Which of `n` places along a groove `wide` px long lies under a point `x` px along it: between two of them as it is drawn along. */
@@ -202,17 +205,18 @@ export function SeaBed({ box, model }: ViewProps<Shape>) {
 
 // ---- how it is drawn -------------------------------------------------------------------------------------------------------
 
-const url = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 const RING = `outline: 3px solid var(--ink); outline-offset: -2px; box-shadow: 0 0 0 5px ${sand.lit};`;
 
 /** `--who`: how wide the snail, the crab and the star are; `--high`: what of a groove is pressed; the clam is `--clam` wide. */
 const SHEET = `
-[data-bed] { position: absolute; inset: 0; z-index: var(--z-dialog); display: flex; flex-direction: column; box-sizing: border-box; color: var(--ink); outline: none; user-select: none; -webkit-user-select: none; background: ${url(grains)}, linear-gradient(${sand.top}, ${sand.foot}); --who: 62px; --high: 60px; --clam: 140px; --title: 20px; --word: 17px; --note: 16px; }
+[data-bed] { position: absolute; inset: 0; z-index: var(--z-dialog); display: flex; flex-direction: column; box-sizing: border-box; color: var(--ink); outline: none; user-select: none; -webkit-user-select: none; ${SAND} --who: 62px; --high: 60px; --clam: 140px; --gap: 26px; --title: ${asText(20)}; --word: ${asText(17)}; --note: ${asText(16)}; }
 [data-bed="desk"] { top: 136px; }
-[data-bed="phone"] { top: 26px; --who: 48px; --high: 46px; --clam: 66px; --title: 15px; --word: 13px; --note: 13px; }
+/* A low window has all of it too, with less sand between. */
+@media (max-height: 860px) { [data-bed="desk"] { top: 112px; --clam: 104px; --gap: 12px; } :root[${TEXT_ATTR}="largest"] [data-bed="desk"] { top: 88px; --gap: 5px; } :root[${TEXT_ATTR}="largest"] [data-bed="desk"] .bed-lies p { line-height: 1.18; } }
+[data-bed="phone"] { top: 26px; --who: 48px; --high: 46px; --clam: 66px; --title: ${asText(15)}; --word: ${asText(13)}; --note: ${asText(13)}; }
 [data-bed][data-comes] { animation: bed-comes 300ms cubic-bezier(.2,.9,.3,1) backwards; }
 @keyframes bed-comes { from { transform: translateY(46px); } }
-[data-bed]::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 2px); height: 96px; background: ${url(crest)} center / 100% 100% no-repeat; pointer-events: none; }
+[data-bed]::before { ${crestOver(96)} }
 [data-bed="phone"]::before { height: 26px; }
 [data-bed] > h2 { position: relative; flex: none; margin: -40px 0 0 72px; font-size: 34px; line-height: 40px; }
 [data-bed="phone"] > h2 { margin: -4px 0 0 18px; font-size: 20px; line-height: 26px; }
@@ -221,8 +225,8 @@ const SHEET = `
 [data-bed] button:focus-visible { ${RING} }
 
 /* A stone: flat, dark, lit from above. */
-[data-bed] :is(.bed-way button, .bed-close) { color: var(--paper); font-size: 20px; min-height: 52px; padding: 6px 26px 8px; border: 2.6px solid var(--ink); border-radius: 30px 36px 32px 38px / 28px 24px 30px 26px; background: radial-gradient(120% 90% at 40% 0%, #7a8a90 0%, #55666d 45%, #43535b 100%); box-shadow: inset 0 3px 0 rgba(255,255,255,.3), 0 5px 0 -1px ${sand.dug}; transition: translate 90ms ease-out; }
-[data-bed] :is(.bed-way button, .bed-close):hover { background: radial-gradient(120% 90% at 40% 0%, #8fa1a7 0%, #647981 45%, #4f626b 100%); }
+[data-bed] :is(.bed-way button, .bed-close) { ${STONE} font-size: 20px; min-height: 52px; padding: 6px 26px 8px; transition: translate 90ms ease-out; }
+[data-bed] :is(.bed-way button, .bed-close):hover { ${STONE_LIT} }
 [data-bed] :is(.bed-way button, .bed-close):active { translate: 0 3px; }
 [data-bed] :is(.bed-way button, .bed-close):focus-visible { ${RING} }
 [data-bed] button.bed-close { position: absolute; z-index: 2; top: -36px; right: 40px; width: 54px; min-width: 0; display: grid; place-items: center; padding: 0 0 3px; border-radius: 50% 48% 52% 50% / 52% 50% 50% 48%; }
@@ -231,7 +235,7 @@ const SHEET = `
 
 .bed-list { flex: 1; min-height: 0; overflow: hidden auto; padding: 0 40px; }
 [data-bed="phone"] .bed-list { padding: 0 16px; }
-.bed-lies { display: grid; grid-template-columns: minmax(210px, 3fr) minmax(0, 5fr) minmax(0, 5fr); gap: 26px 44px; max-width: 1280px; margin: 12px auto 0; padding-bottom: 16px; }
+.bed-lies { display: grid; grid-template-columns: minmax(210px, 3fr) minmax(0, 5fr) minmax(0, 5fr); gap: var(--gap) 44px; max-width: 1280px; margin: 12px auto 0; padding-bottom: 16px; }
 .bed-lies section { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .bed-lies h3 { font-size: var(--title); font-weight: 700; line-height: 1.2; text-align: center; }
 .bed-lies p { margin: 0; font-size: var(--note); line-height: 1.3; text-align: center; text-wrap: balance; max-width: 400px; }
@@ -247,7 +251,11 @@ const SHEET = `
 [data-bed="desk"] .bed-clams > section { grid-column: 1; }
 [data-bed="desk"] .bed-grooves > section { grid-column: 2; }
 [data-bed="desk"] .bed-grooves > :is([data-lies="effects"], [data-lies="motion"]) { grid-column: 3; }
-[data-bed="desk"] .bed-ways { grid-column: 2 / -1; }
+[data-bed="desk"] .bed-ways { grid-column: 3; }
+/* A fourth clam lies in the last column, and the ways out beside what is said of a record: under it the page would have to be scrolled. */
+[data-bed="desk"] .bed-clams > [data-lies="screen"] { grid-column: 3; grid-row: 3; }
+[data-bed="desk"] .bed-clams > [data-lies="record"] { grid-row: 3 / span 2; }
+[data-bed="desk"] .bed-lies:has([data-lies="screen"]) .bed-ways { grid-column: 2 / -1; grid-row: 4; }
 .bed-way { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
 /* A groove dug in the sand: who is in it stands over it. */
@@ -259,6 +267,8 @@ const SHEET = `
 .bed-groove::after { left: calc((var(--at) + .5) * 100% / var(--n) - var(--who) / 2); transition: left 380ms cubic-bezier(.4,.1,.3,1); }
 .bed-groove[data-held]::after { transition: none; scale: 1.1; }
 .bed-groove[data-held] { cursor: grabbing; }
+/* The one of the words is as large as they are. */
+[data-lies="text"] .bed-groove::after { scale: calc(.78 + .22 * var(--at)); transform-origin: 50% 100%; transition: left 380ms cubic-bezier(.4,.1,.3,1), scale 380ms ease-out; }
 .bed-groove[data-who="crab"]::after { background-image: ${url(crab)}; }
 .bed-groove[data-who="star"]::after { background-image: ${url(star)}; }
 .bed-groove [role="radio"] { position: relative; min-width: 0; min-height: 44px; padding: calc(var(--high) + 5px) 0 6px; display: flex; align-items: flex-start; justify-content: center; touch-action: pan-y; }
@@ -295,7 +305,7 @@ const SHEET = `
 
 /* On a phone the clams lie one under another at the left, each beside its two words. */
 [data-bed="phone"] .bed-lies { grid-template-columns: 196px minmax(0, 1fr); gap: 0 26px; margin-top: 2px; padding-bottom: 8px; }
-[data-bed="phone"] :is(.bed-clams, .bed-grooves) { display: grid; align-content: start; gap: 8px 24px; }
+[data-bed="phone"] :is(.bed-clams, .bed-grooves) { display: grid; align-content: start; gap: 5px 24px; }
 [data-bed="phone"] .bed-grooves { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); padding-right: 14px; }
 [data-bed="phone"] .bed-lies > * > section { gap: 0; }
 [data-bed="phone"] .bed-lies p { line-height: 1.2; }
@@ -303,5 +313,5 @@ const SHEET = `
 [data-bed="phone"] .bed-clam::before, [data-bed="phone"] .bed-clam [role="radio"]::after { left: 0 !important; }
 [data-bed="phone"] .bed-clam button[role="radio"] { min-height: 44px; min-width: 44px; }
 [data-bed="phone"] .bed-ends { margin-top: 0; }
-[data-bed="phone"] .bed-ways { grid-column: 1 / -1; gap: 8px 14px; margin-top: 4px; }
+[data-bed="phone"] .bed-ways { gap: 8px 12px; }
 `;

@@ -7,6 +7,7 @@
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/his/style.ts";
+import { asText } from "../shared/theme/text.ts";
 import { PAGE_CSS, TITLE_CSS, WORDS_CSS, installRunCss } from "./title-style.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 import { END_CSS } from "./end/style.ts";
@@ -65,12 +66,16 @@ ${WORDS_CSS}
 /* A fact of the rules as a symbol and its number (screen R4): its words are its tooltip. */
 .fact { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display); line-height: 1; color: var(--on-paper); --cut: var(--paper); border-radius: 4px; flex: none; }
 .fact-n { font-variant-numeric: tabular-nums; }
+/* A rare is among the cards to pick from: the one taken up is in a rare's gold. A corner laid on so small a sign hid it. */
+.fact[data-pay-rare] svg > g:last-child > rect:nth-of-type(3) { fill: var(--rarity-rare); stroke: currentColor; stroke-width: 1.6; }
+.fact[data-pay-rare] { --cut: var(--ink); }
 .fact[data-tone="hot"] { color: var(--mark); }
 .fact[data-tone="spot"] { color: var(--spot-on-ink); --cut: var(--ink); }
-/* On paper (a lead card, a map pin's tag, a station's tag) the spot is a chip, its glyph in the colour drawn on the spot,
-   ringed in ink. Regression (Her Mark 4a's look, finding 4): the spot meant for ink drew the hot tip and the soured mark
-   cream on cream paper in Act 2 (and yellow and lime on it in Acts 1 and 3); only the glyph's dark offset showed. */
-.lead-facts .fact[data-tone="spot"], .pin-tag .fact[data-tone="spot"], .station .tag .fact[data-tone="spot"] { background: var(--spot); color: var(--on-spot); --cut: var(--spot); padding: 2px; border: var(--stroke-hair) solid var(--ink); }
+/* On paper (a lead card, a phone card's foot, a map pin's tag, a station's tag) and at a pin's corner, over the painted
+   city, the spot is a chip, its glyph in the colour drawn on the spot, ringed in ink. Regression (Her Mark 4a's look,
+   finding 4): the spot meant for ink drew the hot tip and the soured mark cream on cream paper in Act 2 (and yellow and
+   lime on it in Acts 1 and 3); only the glyph's dark offset showed. */
+.lead-facts .fact[data-tone="spot"], .lead-when .fact[data-tone="spot"], .pin .sours .fact[data-tone="spot"], .pin-tag .fact[data-tone="spot"], .station .tag .fact[data-tone="spot"] { background: var(--spot); color: var(--on-spot); --cut: var(--spot); padding: 2px; border: var(--stroke-hair) solid var(--ink); }
 .fact[data-tone="paper"] { color: var(--paper); --cut: var(--ground); }
 .fact[data-tone="dim"] { opacity: 0.5; }
 .fact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -137,9 +142,9 @@ ${WORDS_CSS}
 .lead-hook > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
-.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
+.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: ${asText(17)}; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
 /* How ready a hard case is, over its facts. */
-.lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
+.lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: ${asText(15)}; }
 .lead-pays, .pay, .pay-gets, .lead-fate { display: inline-flex; align-items: center; gap: 6px; }
 .pay-gets { flex-wrap: wrap; row-gap: 0; }
 .lead-fate { margin-left: auto; }
@@ -148,17 +153,17 @@ ${WORDS_CSS}
 .lead-pays[data-ways="true"] { order: 1; }
 .lead-pays[data-ways="true"] .pay { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
 .lead-pays[data-ways="true"] .pay-gets { justify-content: flex-end; margin-left: auto; }
-.pay-says, .pay-more { font-size: 14.5px; line-height: 1.2; }
+.pay-says, .pay-more { font-size: ${asText(14.5)}; line-height: 1.2; }
 .pay-more { align-self: flex-start; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
 /* A day of the calendar, bound at its top: the last a lead is open. Lit as today's cell on the map's row of days. */
-.by-day { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5em; padding: 0.14em 0.28em 0.08em; border: 1.5px solid currentColor; border-top-width: 5px; font-family: var(--font-display); font-size: 15px; line-height: 1; white-space: nowrap; }
+.by-day { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5em; padding: 0.14em 0.28em 0.08em; border: 1.5px solid currentColor; border-top-width: 5px; font-family: var(--font-display); font-size: ${asText(15)}; line-height: 1; white-space: nowrap; }
 .by-day[data-last="true"] { background: var(--spot); }
 .by-day[data-must-by="true"] { outline: 2.5px solid var(--mark); outline-offset: 1px; border-radius: 2px; }
 .by-day:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
-.lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
+.lead-shut { font-family: var(--font-body); font-size: ${asText(15)}; line-height: 1.25; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
 .lead-foot:empty { display: none; }
 .lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
@@ -195,6 +200,11 @@ ${WORDS_CSS}
 /* The receipt (SPEC §7.3). */
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt-facts { display: flex; gap: 16px; align-items: center; padding: 4px 0; border-top: var(--stroke-hair) dashed var(--ink); border-bottom: var(--stroke-hair) dashed var(--ink); font-size: var(--fs-lg); }
+/* The card it was closed with, made better: as large as the slip is wide, and the stamp falls on it once the slip has come. */
+.receipt-better { --face-k: 1.6; position: relative; align-self: center; margin-top: 12px; }
+.receipt-better .plus-stamp { right: -8px; bottom: -10px; width: 60px; height: 60px; animation: plus-falls calc(120ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(420ms * var(--pace)) backwards; }
+[data-form="phone"] .receipt-better { --face-k: 0.92; margin-top: 4px; }
+[data-form="phone"] .receipt-better .plus-stamp { width: 40px; height: 40px; }
 /* The optional step's pay, dashed as its tile is on the band. */
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
@@ -215,7 +225,7 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
 .reward-grid .relic-offer .emblem { width: 150px; height: 150px; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
-.relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
+.relic-face .tx { font-family: var(--font-body); font-size: ${asText(16)}; line-height: 1.35; }
 .piece-offers { display: flex; align-items: stretch; justify-content: center; gap: 20px; max-width: 100%; }
 .piece-offer { gap: 10px; }
 .piece-offer .relic-face { position: relative; box-sizing: border-box; }
@@ -254,7 +264,7 @@ button.ware-remove { color: var(--paper); }
 .pick:disabled, .pick[data-stays="true"] { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
-.picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
+.picked-up-behind { background: var(--ink); opacity: 0.6; }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 /* A list of cards and the large one beside it (run/CardRoom.tsx). */
 .card-room { flex: 1; min-width: 0; min-height: 0; display: flex; align-items: stretch; }
@@ -275,12 +285,13 @@ button.ware-remove { color: var(--paper); }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
-.plus-stamp { position: absolute; right: 4px; top: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
+/* Whatever is stamped on a card falls on its foot: its name and the + beside it stay readable. */
+.plus-stamp { --cut: var(--spot); position: absolute; right: -4px; bottom: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
 /* The stamp coming down on the card in his hand (Stamped.tsx). */
 .stamping { position: absolute; transform-origin: 0 0; }
-.stamping .plus-stamp { right: 12px; top: -14px; width: 84px; height: 84px; animation: plus-falls calc(var(--fall) * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--falls) * var(--pace)) backwards; }
+.stamping .plus-stamp { right: -14px; bottom: -14px; width: 84px; height: 84px; animation: plus-falls calc(var(--fall) * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--falls) * var(--pace)) backwards; }
 @keyframes plus-falls { from { visibility: hidden; scale: 1.8; } 1% { visibility: visible; } }
-.plus-stamp .fact { color: var(--on-spot); --cut: var(--spot); }
+.plus-stamp .fact { color: var(--on-spot); --cut: inherit; }
 
 /* The act's card: its painting comes up, and its number slides in from the side it stands at. */
 .act-card { animation: act-comes calc(240ms * var(--pace)) linear; }
@@ -414,8 +425,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .open-file:has([data-goes]) .file-string { animation: string-tight calc(230ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes file-shuts { to { scale: 0 1; } }
 @keyframes string-tight { 30% { scale: 1 0.25; } to { scale: 0 0.25; } }
-.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; gap: 24px 18px; padding: 16px 16px 16px 8px; }
-.fence-shelves { gap: 18px; justify-content: center; }
+.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; grid-template-rows: minmax(0, 1fr); gap: 24px 18px; padding: 16px 16px 16px 8px; }
+.fence-shelves { justify-content: center; min-height: 0; }
+.fence-list { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden auto; margin: -14px; padding: 14px; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
@@ -448,8 +460,11 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
   .reward-grid .receipt-head { width: 64px; height: 64px; }
-  .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
-  .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
+  .fence-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
+  .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; column-gap: 14px; }
+  /* LEAVE stands at the right of UNDO, where END TURN does. */
+  [data-form="desk"] .fence-rosa > .btn-big { width: calc(var(--way-on) - 12px); min-width: 0; margin-left: calc(var(--undo) - 14px); grid-area: 1 / 4; }
+  [data-form="desk"] .fence-rosa > span:empty { display: none; }
   .fence-rosa .rosa-bust { width: 64px !important; }
   .fence-rosa .rosa-gold { margin-top: 0 !important; }
   .fence-cards { grid-template-columns: repeat(6, var(--card-w)); gap: 8px; }
@@ -493,6 +508,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa { order: 0; display: flex !important; flex-direction: column; gap: 8px !important; min-height: 0; overflow-y: auto; }
 [data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
+[data-form="phone"] .fence-list { display: contents; }
 [data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
 /* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
 [data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-shelves) { padding-bottom: 60px; }
@@ -519,7 +535,14 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .draft-asks { font-size: calc(var(--fs-title) * 0.5); line-height: 1; }
 .draft-after { margin-top: 4px; }
 .draft-cards { flex: 1; min-height: 0; display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(var(--across), max-content); gap: 14px; justify-content: center; align-content: center; }
-.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: center; }
+.draft-relics { flex: 1; min-height: 0; display: grid; grid-auto-rows: minmax(max-content, auto); grid-template-columns: repeat(var(--across), minmax(0, 300px)); gap: 14px; justify-content: center; align-content: safe center; overflow: hidden auto; margin: -14px -14px 0; padding: 14px 14px 6px; }
+/* Ten of them are in sight in a low window too: each picture beside its name. */
+@media (max-height: 800px) {
+  [data-form="desk"] .draft-relics .relic-face { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 8px; align-content: start; align-items: center; padding: 10px; }
+  [data-form="desk"] .draft-relics .emblem { width: 48px; height: 48px; }
+  [data-form="desk"] .draft-relics .nm { font-size: var(--fs-lg); text-align: left; }
+  [data-form="desk"] .draft-relics .tx { grid-column: 1 / -1; font-size: ${asText(15)}; line-height: 1.3; }
+}
 .draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pick { position: relative; cursor: pointer; }
 .pick[data-pick="on"] { border-color: var(--spot) !important; box-shadow: 0 0 0 3px var(--spot); }
@@ -529,10 +552,10 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .draft-head { height: 44px; gap: 10px; justify-content: flex-start; }
 [data-form="phone"] .draft-head > div { display: flex; gap: 14px; align-items: baseline; }
 [data-form="phone"] .draft-face { width: 42px; height: 42px; }
-[data-form="phone"] .draft-asks { font-size: 24px; }
+[data-form="phone"] .draft-asks { font-size: ${asText(24)}; }
 [data-form="phone"] .draft-after { margin: 0; }
 [data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
-[data-form="phone"] .draft-relics { gap: 8px; overflow-y: auto; align-content: start; padding: 8px 0; }
+[data-form="phone"] .draft-relics { gap: 8px; align-content: start; margin: 0; padding: 8px 0; }
 [data-form="phone"] .draft-relics .relic-face { padding: 8px; gap: 4px; }
 [data-form="phone"] .draft-relics .emblem { width: 44px; height: 44px; }
 [data-form="phone"] .draft-relics .nm { font-size: var(--fs-lg); }
@@ -548,20 +571,20 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-corner { width: auto; height: 100%; }
 [data-form="phone"] .lead-corner-at[data-thing="true"] { max-height: 46px; }
 [data-form="phone"] .lead-marks .fact { padding: 1px; }
-[data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: 13px; padding: 1px 5px 0; }
+[data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: ${asText(13)}; padding: 1px 5px 0; }
 [data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
-[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: 12px; line-height: 1.3; }
-[data-form="phone"] .lead-shut { font-size: 12px; line-height: 1.2; }
-[data-form="phone"] .lead-ready { font-size: 12px; gap: 0 6px; }
+[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: ${asText(12)}; line-height: 1.3; }
+[data-form="phone"] .lead-shut { font-size: ${asText(12)}; line-height: 1.2; }
+[data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
-[data-form="phone"] :is(.pay-says, .pay-more) { font-size: 12px; line-height: 1.1; }
+[data-form="phone"] :is(.pay-says, .pay-more) { font-size: ${asText(12)}; line-height: 1.1; }
 [data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
-[data-form="phone"] .lead-when .by-day { font-size: 13px; }
+[data-form="phone"] .lead-when .by-day { font-size: ${asText(13)}; }
 
 ${TITLE_CSS}
 

@@ -143,12 +143,12 @@ export const TOOLS_CARDS = {
   train_robbery: {
     name: "Train Robbery", rarity: "uncommon", cost: [1, 1], paint: "azure",
     played: [
-      [{ do: "hit", n: 11, fells: [{ do: "scrip", n: 12 }] }],
-      [{ do: "hit", n: 15, fells: [{ do: "scrip", n: 18 }] }],
+      [{ do: "hit", n: 11, fells: [{ do: "scrip", n: 3 }] }],
+      [{ do: "hit", n: 15, fells: [{ do: "scrip", n: 4 }] }],
     ],
     coupled: [
-      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 5 }] }],
-      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 8 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 1 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 2 }] }],
     ],
     own: { played: "Deal {hit} damage. If the foe falls, gain {scrip} money." },
   },
@@ -199,12 +199,12 @@ export const TOOLS_CARDS = {
   golden_calf: {
     name: "Golden Calf", rarity: "rare", cost: [1, 1], paint: "pink",
     played: [
-      [{ do: "spend", what: "scrip", n: 30, then: [{ do: "hit", n: 30 }] }],
-      [{ do: "spend", what: "scrip", n: 30, then: [{ do: "hit", n: 45 }] }],
+      [{ do: "spend", what: "scrip", n: 6, then: [{ do: "hit", n: 30 }] }],
+      [{ do: "spend", what: "scrip", n: 6, then: [{ do: "hit", n: 45 }] }],
     ],
     coupled: [
-      [{ do: "hit", n: 1, per: "scrip", every: 25 }],
-      [{ do: "hit", n: 1, per: "scrip", every: 15 }],
+      [{ do: "hit", n: 1, per: "scrip", every: 5 }],
+      [{ do: "hit", n: 1, per: "scrip", every: 3 }],
     ],
   },
   high_steaks: {
