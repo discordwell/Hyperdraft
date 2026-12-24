@@ -16,11 +16,12 @@ import { game } from "../../content/index.ts";
 import { LESSON_STEPS, lessonStart } from "../../content/lesson.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import client from "../index.tsx";
-import { behindOn, firstBehind } from "../offered.tsx";
+import { aheadOf, behindOn, firstBehind } from "../offered.tsx";
 import { engine, pagesNext } from "../engine.tsx";
 import { overBelt, phoneRoom } from "../frame/room.ts";
 import type { Hour } from "../plan.ts";
 import type { DelveState, Place, Shape } from "../shape.tsx";
+import { FRAME } from "../shape.tsx";
 import { aliveIn } from "../skin/alive.ts";
 import { groundKey, packed, paintGround, unpacked } from "../skin/ground.ts";
 import { PLACES } from "../skin/places/index.ts";
@@ -120,6 +121,19 @@ describe("what is painted while the map stands", () => {
         for (const key of ahead) came.add((JSON.parse(key) as [string])[0]);
       }
     expect([...came].sort()).toEqual(["brink", "bunk", "fight", "stall", "stop"]);
+  });
+});
+
+describe("what is painted while a reward stands", () => {
+  it("is the next fight's place, where the choice there leads straight to it, whichever card she takes", () => {
+    for (const b of BOXES) {
+      const store = opened(save(FRAME.rewardActEnd)), m = store.getSnapshot().model, ahead = [...aheadOf(m, b)].flatMap((x) => (x !== null && "behind" in x ? x.behind : []));
+      expect(store.press(store.obs()!.legal.find((l) => l.key.startsWith("takeCard"))!.key)).toBeNull();
+      store.settleNow();
+      const after = store.getSnapshot().model;
+      expect(ahead.map((key) => (JSON.parse(key) as [string])[0])).toEqual(["fight", "brink"]);
+      expect(ahead).toEqual(behindOn(after, after.obs!, b));
+    }
   });
 });
 

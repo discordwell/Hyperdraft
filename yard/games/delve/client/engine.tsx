@@ -601,12 +601,12 @@ function wayOn(from: DelveState, { key, action }: Legal<Shape>): WayOn {
 
 /**
  * The ways on from here to a page that is no map: what it shows first is drawn before the player goes (offered.tsx). They
- * are the map's open stops, and a reward's choice may go straight on to hers.
+ * are the map's open stops, and a reward's choice may go straight on to a stall or to the next fight.
  */
 export function pagesNext(o: DelveObs): readonly WayOn[] {
   const s = seen.get(o)?.state;
   if (s === undefined) return [];
-  const leads = ({ action: a }: Legal<Shape>): boolean => a.t === "inner" && (a.action.t === "travel" || (a.action.t === "skipCard" && (o.next ?? null) === null));
+  const leads = ({ action: a }: Legal<Shape>): boolean => a.t === "inner" && (a.action.t === "travel" || a.action.t === "skipCard");
   return o.legal.filter(leads).map((l) => wayOn(s, l));
 }
 
