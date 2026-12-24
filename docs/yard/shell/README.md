@@ -55,5 +55,8 @@ Rules that hold for every game:
 - **The page is right before it is quick, and quick on a poor line**: 60 to 90 KB a second. A frame shows a drawing until its
   picture is here, never nothing.
 
+Before a landing that touches an act, play that act on the built page, each action by its own gesture and every number
+compared: `node loops/whole.ts --game <id> --from-act 3 --only hard:1024x768 --flat` in `yard/` (`loops/README.md`).
+
 The shell names no game (`test/no-game.test.ts`), and colours stand in skin files alone. What only one game wants is a field
 that game fills.
