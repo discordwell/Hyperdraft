@@ -16,7 +16,7 @@ import type { StrikeRef } from "../../mechanics/types.ts";
 import type { Shape, TurnView } from "../shape.tsx";
 import { CONTROL, DROP } from "../shape.tsx";
 import { lightKey } from "../turn.tsx";
-import { MOVED, besides, onWater, overFinger } from "./hands.ts";
+import { MOVED, besides, onWater } from "./hands.ts";
 import { live, placed } from "./live.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { nearWay } from "./measure.ts";
@@ -35,6 +35,11 @@ export function Bead(props: { readonly size: number }) {
 const LEFT = `[data-light-held="nowhere"] [data-bead] { opacity: .3; }`;
 /** How far from a strike a Dazzle may be let go and still lie on it, in units. */
 const REACH = 70;
+/**
+ * How far before a finger the Dazzle rides, in CSS px: on the strike that finger is on, where it is seen. The strikes lie
+ * less than a finger apart, and over the finger it lay on the one above.
+ */
+const BEFORE_FINGER = 42;
 
 type Sea = { readonly water: RefObject<HTMLElement | null>; readonly turn: TurnView | null; readonly planning: boolean; readonly u: Measure; readonly ways: readonly LaneWay[]; /** A strike that comes down no way, by where its number stands. */ readonly rings: readonly (Pt & { readonly ref: StrikeRef })[]; readonly send: Send<Shape> };
 
@@ -56,10 +61,10 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
     const carry = (ev: PointerEvent): void => {
       const { water, turn, u, ways, rings } = latest.current;
       const q = onWater(water.current, ev, u);
-      const p = { x: q.x, y: q.y - (touch ? overFinger(u) : 0) };
+      const p = { x: q.x - (touch ? BEFORE_FINGER / u.k : 0), y: q.y };
       if (orb.current !== null) Object.assign(orb.current.style, { opacity: "1", transform: placed(p, u.k) });
       const lights = turn?.lights ?? { lit: [], may: [] };
-      const near = [...ways.map((w) => ({ ref: w.lane.ref, d: nearWay(w.way, p) })), ...rings.map((r) => ({ ref: r.ref, d: Math.hypot(r.x - p.x, r.y - p.y) }))]
+      const near = [...ways.map((w) => ({ ref: w.lane.ref, d: nearWay(w.way, p) })), ...rings.map((r) => ({ ref: r.ref, d: Math.hypot(r.x - q.x, r.y - q.y) }))]
         .filter((x) => x.d < REACH && (lights.may.includes(x.ref) || lights.lit.includes(x.ref)))
         .sort((a, b) => a.d - b.d)[0];
       over = near === undefined ? null : lightKey({ lights }, near.ref, from);
