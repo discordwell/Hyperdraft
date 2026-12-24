@@ -15,7 +15,7 @@ const SIZES: readonly (readonly [RegExp, Size])[] = [
   // Every other hand she can grow, and the ships of the other acts.
   [/^(arm|fight|grip|hang)-/, [2, 64, 2]],
   [/^city-(middle|near)$/, [3, 88, 2]],
-  [/^(absolute|adjutant|albatross|appeal|court-over|eider|first|fourth|fruit|garden|glass|lapwing|lyrebird|magpie|mirror|orchard|oxpecker|peregrine|planter|pod$|rank|rook|runner|second|sentence|sentry|shrike|tether|third|usher|winter)/, [3, 42, 4]], [/^(fire-blue|pieces-glass)$/, [3, 24, 6]],
+  [/^(absolute|adjutant|albatross|appeal|auditor|barrier|champion|clearance|conclave|court-over|curfew|eclipse|edict|eider|first|fourth|fruit|garden|glass|lapwing|lyrebird|magpie|mirror|orchard|oxpecker|peregrine|planter|pod$|rank|rook|runner|second|sentence|sentry|shrike|successor|tether|third|usher|winter)/, [3, 42, 4]], [/^(fire-blue|pieces-glass)$/, [3, 24, 6]],
   // What she took from others: the hands that hold with it, and what three of them make of her bays.
   [/^part-/, [4, 64, 2]], [/^machine-/, [4, 44, 3]],
   // Who is aboard, as they stand in the bar.
