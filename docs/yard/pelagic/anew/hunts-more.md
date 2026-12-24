@@ -597,6 +597,16 @@ Each asks a deck something no other fight asks. The rules in full are in `rules.
 - **What it does besides.** Strikes in twos and threes. No kin.
 - **Why it is not what was paid.** Whose mana pays the part of a cost without a colour is the game's own choice, so by the mana spent the game would have chosen for her what goes dark. By the colour on the card it is hers.
 
+### The Fire Body (`boss-2d`, Act 2)
+
+*"At half its health it breaks in two. Each half has all that is left."*
+
+- **What it asks.** When to strike with everything. All that the turn of the break takes off it is taken off both halves, so 30 more in that turn are 60 less to do after. A deck with one great turn holds it until the hunter is a little over half. A deck that takes a few off it each turn gets nearly the whole hunter twice.
+- **What she can do every turn.** Stop short of half, or go far past it. With two of her strikers at home the hunter stays at 63 and she guards well; with all of them out it is at 31, and so are both halves.
+- **How it turns.** The break is the turn. Both bodies strike from then on, and it frenzies. To be rid of one half first is to be rid of its strikes.
+- **What it does besides.** Strikes in twos and threes. No kin but its own half.
+- **Why the turn and not the one blow.** By the one blow a Nip at the wrong moment broke it at 59, and nobody would have meant that. With the turn it is the same choice, and all of a deck can share in it.
+
 ## What the numbers rest on
 
 All nineteen were tried in a rough copy that is thrown away: a small search player played each on Hard, eight fights with the starter in Act 1, twelve with six decks of runs in Acts 2 and 3. It knows none of the new rules and only looks a turn ahead, so where a rule asks for a plan (feed the shark, wait for the seal, keep most of them home) it pays more than one who has read the sentence. Its costs are for comparing, not for reading as health. By the same player, today's hunts (Act 1's as they were before their frenzies moved a turn later) cost on average, plain and hard: Act 1 7.0 and 9.6, Act 2 4.0 and 11.5, Act 3 4.0 and 8.9; these cost 6.9 and 10.4, 4.5 and 12.2, 10.0 and 18.6. Act 1 is no dearer than it was, and Act 3 is meant to be. Measure each again once it is built.

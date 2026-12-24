@@ -341,12 +341,13 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   ],
   // The first turn you start with the hunter at half its health or less, a copy of your biggest follower joins. (It has 8 here, and then none again.)
   "torn-ring": [
-    [{ health: 8, floor: ["rockfish^2", "goatfish"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["goatfish 1/2", "rockfish 4/4", "rockfish 4/4"] }],
+    [{ health: 8, floor: ["rockfish^2", "goatfish"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 4/4", "goatfish 1/2", "rockfish 4/4"] }],
     [{ health: 9, floor: ["rockfish^2"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 4/4"] }],
-    [{ health: 40, floor: ["sperm-whale^11", "goatfish"] }, (w) => w.end([["sperm-whale", "s"]]).end(), { also: (w) => expect(w.floor.filter((x) => x.startsWith("sperm-whale"))).toHaveLength(2) }],
+    [{ health: 60, floor: ["rockfish^18"] }, (w) => w.end([["rockfish", "s"]]), { floor: ["rockfish 20/20"] }],
+    [{ health: 60, floor: ["rockfish^18"] }, (w) => w.end([["rockfish", "s"]]).end([["rockfish", "s"]]).end(), { floor: ["rockfish 20/20", "rockfish 20/20"] }],
   ],
   // If the hunter lost 20 health or more last turn, gain 2 mana of any colour and draw a card.
-  "stray-spark": [[20, 2, 4], [19, 0, 2]].map(([power, mana, hand]) => [{ floor: [`rockfish^${power! - 2}`], deck: Array(12).fill("nip") as string[] }, (w) => { const f = w.follower("rockfish").id; w.take({ t: "endTurn", payload: `${f}:s` }); }, { also: (w) => expect([w.s.mana.any, w.hand.length]).toEqual([mana, hand]) }] as const),
+  "stray-spark": [[20, 2, 3], [19, 0, 2]].map(([power, mana, hand]) => [{ floor: [`rockfish^${power! - 2}`], deck: Array(12).fill("nip") as string[] }, (w) => { const f = w.follower("rockfish").id; w.take({ t: "endTurn", payload: `${f}:s` }); }, { also: (w) => expect([w.s.mana.any, w.hand.length]).toEqual([mana, hand]) }] as const),
   // The first of your followers to sink each turn does again what it did as it joined. (Let Go drops 3 for each; a Wreckfish 2 as it joins.)
   "yellow-bell": [
     [{ floor: ["wreckfish"] }, (w) => w.end().end([["wreckfish", "g>h"]]), { food: 3 + 2 }],

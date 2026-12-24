@@ -19,10 +19,11 @@ const PHONE = (() => {
   return b.box;
 })();
 type Sent = readonly [who: string, kind: OrderKind, at?: string];
-const water = new Water({ hunt: "boss-1d", floor: ["sperm-whale", "moray", "rockfish"], health: 55 });
-const uid = (key: string): number => Number(water.foe(`kin-${key}-1`));
-function board(...sent: readonly Sent[]) {
-  const orders = sent.map(([who, kind, at]) => ({ follower: water.follower(who).id, kind, ...(at === undefined ? {} : { at: uid(at) }) }));
+const manOWar = new Water({ hunt: "boss-1d", floor: ["sperm-whale", "moray", "rockfish"], health: 55 });
+const uid = (key: string): number => Number(manOWar.foe(`kin-${key}-1`));
+const board = (...sent: readonly Sent[]) => planned(manOWar, ...sent.map(([who, kind, at]) => [who, kind, ...(at === undefined ? [] : [uid(at)])] as const));
+function planned(water: Water, ...sent: readonly (readonly [who: string, kind: OrderKind, at?: number])[]) {
+  const orders = sent.map(([who, kind, at]) => ({ follower: water.follower(who).id, kind, ...(at === undefined ? {} : { at }) }));
   const state: PgState = { inner: water.state, draft: { ...NO_DRAFT, orders }, spending: false };
   const m = modelOf(state);
   return { b: boardOf(m)!, m };
@@ -58,5 +59,31 @@ describe("the Man o' War's four", () => {
     const seen = b.kin.map((k) => ({ ...kinSize(k), ...places.get(k.uid)! }));
     for (const a of seen) expect([a.x - a.w / 2 >= 0, a.x + a.w / 2 <= at.W + 8, a.y - a.h / 2 >= -8]).toEqual([true, true, true]);
     for (const [i, a] of seen.entries()) for (const c of seen.slice(i + 1)) expect(Math.abs(a.x - c.x)).toBeGreaterThan(Math.min(a.w, c.w) * 0.6);
+  });
+});
+
+describe("the Fire Body", () => {
+  /** 8 above half its health: a Krill leaves it whole, a Sperm Whale (9) does not. */
+  function whole(): Water {
+    const w = new Water({ hunt: "boss-2d", floor: ["sperm-whale", "krill"], health: 120 });
+    (w.es.enc.enemies[0]! as { hp: number }).hp = 68;
+    return w;
+  }
+
+  it("says before the turn is ended whether that breaks it, and what each half will have", () => {
+    const w = whole();
+    const said = (...who: readonly string[]) => { const h = planned(w, ...who.map((k) => [k, "s"] as const)).b.hunter!; return [h.hp, h.after, h.splits, h.own!.turns]; };
+    expect([said("krill"), said("sperm-whale"), said("krill", "sperm-whale")]).toEqual([[68, 67, null, false], [68, 59, 59, true], [68, 58, 58, true]]);
+  });
+
+  it.each([["desk", DESK], ["phone", PHONE]] as const)("broken, its halves are apart from one another on a %s, inside the water, and each shows its own", (_, screen) => {
+    const w = whole().end([["sperm-whale", "s"]]);
+    const back = w.es.enc.enemies.find((e) => Number(e.uid) !== Number(w.foe("hunter")))!;
+    const { b, m } = planned(w, ["krill", "s", Number(back.uid)]);
+    expect([b.hunter!.hp, b.hunter!.after, b.hunter!.body!.plate.toughness, ...b.kin.flatMap((k) => [k.plate.toughness, k.then?.toughness])]).toEqual([118, 117, 59, 59, 58]);
+    const at = measureOf(layoutFor(m, screen)!.stage, screen === PHONE);
+    const places = homes(b, at);
+    const [half] = b.kin.map((k) => ({ ...kinSize(k), ...places.get(k.uid)! }));
+    expect([half!.x - half!.w / 2 >= 0, half!.x + half!.w / 2 <= at.W + 8, half!.y - half!.h / 2 >= -8, half!.y + half!.h / 2 <= at.H + 8]).toEqual([true, true, true, true]);
   });
 });
