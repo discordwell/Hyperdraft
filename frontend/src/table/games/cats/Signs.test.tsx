@@ -56,8 +56,10 @@ it('says in words what a ticket shows, to who holds the cat', () => {
   expect(ticketSays({ by: [1, 1, 1], who: 'foe', kind: 'better' })).toBe('With this move their cats are 1 better.');
 });
 
-it('says in words by how many of theirs a cat is beaten', () => {
-  expect(rivalsSay([['a', 3, true], ['b', 9, false], ['c', 1, false]], false)).toBe('1 of the 3 cats they may answer with beats yours here.');
-  expect(rivalsSay([['a', 3, true], ['b', null, null], ['c', 1, true]], true)).toBe('2 to 3 of the 3 cats that may lie under the blanket beat yours here.');
-  expect(rivalsSay([['a', 3, false]], false)).toBe('None of the 1 cats they may answer with beat yours here.');
+it('says in words how many of theirs a cat beats', () => {
+  expect(rivalsSay([['a', 3, true], ['b', 9, false], ['c', 1, false]], false)).toBe('Your cat beats 2 of the 3 cats they may answer with.');
+  expect(rivalsSay([['a', 3, true], ['b', null, null], ['c', 1, false]], true)).toBe('Your cat beats 1 to 2 of the 3 cats that may lie under the blanket.');
+  expect(rivalsSay([['a', 3, false], ['b', 9, false]], false)).toBe('Your cat beats all of the 2 cats they may answer with.');
+  expect(rivalsSay([['a', 3, true], ['b', 9, true]], false)).toBe('Your cat beats none of the 2 cats they may answer with.');
+  expect(([false, null, true] as const).map((b) => rivalsSay([['a', 3, b]], false).slice(0, 18))).toEqual(['Your cat beats the', 'Your cat may beat ', 'Your cat loses to ']);
 });

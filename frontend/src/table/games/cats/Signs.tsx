@@ -5,7 +5,7 @@
  */
 import { Fragment, type CSSProperties } from 'react';
 import { usePlay, useSeen } from '../../kit';
-import { beatenBy, betAt, betOf, between, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Bet, type Change, type Rival, type Span } from './bets';
+import { beatsOf, betAt, betOf, between, outcomes, rivalsSay, signed, takes, ticketSays, usually, wayOf, type Bet, type Change, type Rival, type Span } from './bets';
 import { Drawing, Head, Num } from './Drawn';
 import type { Area } from './layout';
 import { Mark } from './Marks';
@@ -164,7 +164,7 @@ const Paw = () => (
 
 /** Whom of theirs your cat may meet, by face: under a blanket all who may lie there, else only who beats it. */
 export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; box: Area; blanket: boolean; held: boolean }) {
-  const { board } = usePlay<CatsBoard>(), told = beatenBy(all);
+  const { board } = usePlay<CatsBoard>(), { told, none } = beatsOf(all);
   const rivals = blanket ? all : all.filter(([, , beats]) => beats !== false);
   const line = Math.max(24, Math.min(34, box.h * 0.27)), counts = held || !blanket, flat = counts && box.h < line * 1.9; // too low for the number over the faces: beside them
   const room = flat ? box.h : box.h - line - 4, wide = flat ? box.w - line * (1.5 + told.length * 0.45) : box.w;
@@ -175,8 +175,8 @@ export function Rivals({ rivals: all, box, blanket, held }: { rivals: Rival[]; b
   }
   return (
     <span className="cats-rivals" data-flat={flat ? '' : undefined} style={{ left: box.x, top: box.y + box.h, width: box.w, zIndex: 10, '--high': `${box.h}px`, '--r': `${r}px`, '--per': Math.ceil(rivals.length / rows) } as CSSProperties}>
-      {counts && ( // it is beaten by so many of them; by none: it wins
-        <b role="img" aria-label={`beaten by ${told}`} data-say={rivalsSay(all, blanket)}><Mark of={told.startsWith('0/') ? 'rosette' : 'torn'} size={line} /><Num size={line * 0.72}>{told}</Num></b>
+      {counts && ( // it beats so many of them
+        <b role="img" aria-label={`beats ${told}`} data-say={rivalsSay(all, blanket)}><Mark of={none ? 'torn' : 'rosette'} size={line} /><Num size={line * 0.72}>{told}</Num></b>
       )}
       <span>
         {rivals.map(([key, number, beats]) => (

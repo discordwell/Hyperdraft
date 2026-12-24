@@ -178,7 +178,7 @@
 .cats-rivals { position: absolute; translate: 0 -100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; animation: t-in .16s; }
 .cats[data-phone] .cats-rivals { min-height: var(--high); } /* over the line that says which number wins, not on it */
 .cats-rivals[data-flat] { flex-direction: row; align-items: center; }
-.cats-rivals > b, .cats-beaten { display: flex; align-items: center; gap: 3px; padding: 1px 10px 1px 4px; border-radius: 99px; background: rgb(28 18 52 / .78); color: #fff6e0; }
+.cats-rivals > b, .cats-beats { display: flex; align-items: center; gap: 3px; padding: 1px 10px 1px 4px; border-radius: 99px; background: rgb(28 18 52 / .78); color: #fff6e0; }
 .cats-rivals > span { display: grid; grid-template-columns: repeat(var(--per), var(--r)); }
 .cats-rival { position: relative; width: var(--r); height: var(--r); pointer-events: auto; }
 .cats-rival::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 calc(var(--r) * .05) var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
