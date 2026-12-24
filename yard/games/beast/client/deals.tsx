@@ -7,14 +7,16 @@ import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import { createContext, useContext } from "react";
 import type { Deal, DealDress, DealMark, Send } from "../../../packages/shell/src/game.ts";
 import { OneDeal, dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { QUIET_IS } from "../deals/back-to-front-earmuffs.ts";
 import { PLAYS } from "../deals/enormous-trousers.ts";
 import { DEALS } from "../deals/index.ts";
 import { TIMES } from "../deals/same-again-porridge.ts";
 import { STORAGE } from "../mechanics/cage/tuning.ts";
+import { SPARE, widthOf } from "./letters.ts";
 import type { GlyphName, Shape } from "./shape.tsx";
-import { PALETTE } from "./skin.tsx";
+import { PALETTE, useLarger } from "./skin.tsx";
 
 /** The ink of everything he writes himself. */
 const CHALK = PALETTE.pink;
@@ -116,9 +118,19 @@ function CardSign(props: { readonly kind: "held" | "coming" | "stops"; readonly 
   );
 }
 
+const LINES = Object.values(TERMS).map((t) => [t.gives.line, t.takes.line].map((line) => widthOf(line, 1) * SPARE));
+/**
+ * His lines' size on a phone's paper, which has no room for a second row of one: the player's, as far as the longest of
+ * them all stands in one row of it, or the longest two beside each other where it lies low (`cqw`: the paper's inside).
+ */
+const onPhone = (low: boolean): string => `max(12px, min(${asText(12)}, (100cqw - ${low ? 6 : 0}px) / ${Math.max(...LINES.map(([a, b]) => (low ? a! + b! : Math.max(a!, b!)))).toFixed(2)}))`;
+
+/** A row of contracts on a desk, or one: `h` px tall, and taller where larger words stand in two rows. */
+export const useContractH = (h: number): CSSProperties => (useLarger() ? { minHeight: h } : { height: h });
+
 /** One side of the contract as it lies: what it gives on the paper, what it takes on the hazard yellow every cost in the fight wears. */
 function TermRow(props: { readonly term: Term; readonly side: "gives" | "takes"; readonly phone: boolean }) {
-  const { term, side, phone } = props;
+  const { term, side, phone } = props, low = useContext(Low), larger = useLarger();
   const size = phone ? 17 : 28;
   const sign = (s: Term["signs"][number], i: number): ReactNode =>
     typeof s === "string" ? <Glyph key={i} name={s} size={size} /> : "say" in s ? <span key={i}>{s.say}</span> : <CardSign key={i} kind={s.cards} size={size} />;
@@ -128,7 +140,7 @@ function TermRow(props: { readonly term: Term; readonly side: "gives" | "takes";
         <span style={{ marginRight: phone ? 1 : 3 }}>{side === "gives" ? "+" : "−"}</span>
         {term.signs.map(sign)}
       </span>
-      <span style={{ fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1.2, whiteSpace: "nowrap" }}>{term.line}</span>
+      <span style={{ fontSize: phone ? onPhone(low) : "var(--fs-md)", lineHeight: 1.2, whiteSpace: larger && !phone ? "normal" : "nowrap" }}>{term.line}</span>
     </span>
   );
 }
@@ -166,6 +178,7 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
         height: "100%",
         boxSizing: "border-box",
         padding: pad,
+        ...(phone ? { containerType: "inline-size" } : {}),
         background: PALETTE.paper,
         color: PALETTE.ink,
         border: `var(--stroke-hair) solid ${PALETTE.ink}`,
@@ -176,13 +189,13 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
     >
       <span style={{ display: "flex", alignItems: "center", gap: phone ? 7 : 12 }}>
         <Sticker mark={{ deal, won, tried: true, seen: true }} size={phone ? 32 : 52} />
-        <span className="display" style={{ fontSize: phone ? 18 : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0 }}>
+        <span className="display" style={{ fontSize: low ? 18 : phone ? asText(18) : "var(--fs-lg)", lineHeight: 1.1, minWidth: 0 }}>
           {deal.name}
         </span>
         {low && line}
       </span>
       <span style={{ flex: 1, display: "flex", ...(low ? { justifyContent: "space-between", alignItems: "center", gap: 6 } : { flexDirection: "column", justifyContent: "center", gap: phone ? 6 : 14 }) }}>
-        {terms === undefined ? <span style={{ fontSize: phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{deal.face}</span> : (["gives", "takes"] as const).map((side) => <TermRow key={side} term={terms[side]} side={side} phone={phone} />)}
+        {terms === undefined ? <span style={{ fontSize: phone ? asText(12.5) : "var(--fs-md)", lineHeight: 1.3 }}>{deal.face}</span> : (["gives", "takes"] as const).map((side) => <TermRow key={side} term={terms[side]} side={side} phone={phone} />)}
       </span>
       {!low && line}
     </span>
@@ -200,7 +213,7 @@ export function HandedContract(props: { readonly deal: Deal; readonly low: boole
   return (
     <Low.Provider value={props.low}>
       <style>{HANDED}</style>
-      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", ...props.style, animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
+      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", display: "grid", ...props.style, animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
     </Low.Provider>
   );
 }
@@ -210,7 +223,7 @@ function NoContract(props: { readonly held: boolean; readonly phone: boolean }) 
   const { title } = DEALS_DRESS.words.none;
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, background: "color-mix(in srgb, var(--ground) 78%, transparent)", color: PALETTE.paper }}>
-      <span className="display" style={{ fontSize: props.phone ? 18 : "var(--fs-lg)" }}>
+      <span className="display" style={{ fontSize: props.phone ? asText(18) : "var(--fs-lg)" }}>
         {title}
       </span>
     </span>

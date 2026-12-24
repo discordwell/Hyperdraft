@@ -45,7 +45,9 @@ import { look } from "../art.tsx";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
 import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, daresLost, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
-import { CHALK, HOLDS, PALETTE, READ, withoutLoud } from "../skin.tsx";
+import { CHALK, HOLDS, PALETTE, READ, useLarger, withoutLoud } from "../skin.tsx";
+import { widthOf } from "../letters.ts";
+import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { healthPx } from "../battery.tsx";
 import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
@@ -71,7 +73,7 @@ import { NO_WIN, NO_WIN_W, NoWinTab, noWinOf } from "../dare-no-win.tsx";
 import type { NoWin } from "../dare-no-win.tsx";
 import { OUT_CARD, atTheDoor, betOf, platesRule, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, hushedNow, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell, withHarder, sprungNow, offFilm, endPaid, hisLamps, signGoes, cardGlyph } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
-import { END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
+import { CAPTION_PX, END_ROW, HELD_PX, TAB_IN, TAB_LINE, TAB_PAD, TAB_SAYS_W, TAB_TOP, captionHolds, cornerOf, endRow, halfRow, heldFace, phoneFallenSpot, phoneHandSlots, tabName, tabNamePx } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
 import { TabMarks, chipRows, lineChips } from "./marks.tsx";
 import type { Drawn, Listed } from "./parts.tsx";
@@ -706,7 +708,7 @@ function PileItem(props: { readonly pile: "draw" | "discard"; readonly words: Ti
 function PhoneCaptions(props: { readonly r: Rect; readonly said: readonly { readonly by: string | null; readonly text: string }[] }) {
   if (props.said.length === 0) return null;
   const beat = props.said.map((x) => (x.by === null ? x.text : `${x.by} ${x.text}`)).join(" ");
-  const px = captionHolds({ w: props.r.w - 16, h: props.r.h - 4 }, beat) ?? 11;
+  const px = captionHolds({ w: props.r.w - 16, h: props.r.h - 4 }, beat, useTextPx()(CAPTION_PX)) ?? 11;
   return (
     <div data-region="captions" style={{ ...box(props.r), display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", zIndex: "var(--z-live)" }}>
       <p {...{ [ATTR.caption]: "" }} style={{ margin: 0, maxWidth: "100%", padding: "2px 8px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: px, lineHeight: `${lineH(px)}px`, textAlign: "center" }}>
@@ -761,6 +763,8 @@ const digits = (n: number): number => String(n).length;
  * "No number under 15.5 px on 844 by 390", and "if the push does not fit eight times, it goes behind the press".
  */
 const isLarge = (x: Pick<CageThing, "foe">): boolean => x.foe?.ask === "scp_3199";
+/** Whether a line `w` wide has room for them so on any other thing, its push beside them and whatever a card held would make of its Fright: it has them so where the player has the words larger. */
+const largeHolds = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push">): boolean => w >= PUSH_IN_LINE && pushInLine(w, x, x.nerve, true);
 const LARGE_DIGIT = 0.57 * READ;
 /** What its numbers take: its Fright, the stroke, where it breaks, and what a card held would make of it. */
 const numbersLarge = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | null): number => LARGE_DIGIT * (digits(x.fright) + digits(x.nerve) + 0.5) + 2 + (ghost === null ? 0 : 24 + LARGE_DIGIT * digits(ghost));
@@ -768,8 +772,8 @@ const numbersIn = (x: Pick<CageThing, "fright" | "nerve">, ghost: number | null)
 const pushTakes = (x: Pick<CageThing, "push">): number => 4 + 18 + 7.5 * digits(x.push);
 
 /** Whether the cage's gate has room at the end of the Fright too, once the numbers and the push have theirs (cage.tsx `BreakTarget`). Pure. */
-export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage" | "foe">, ghost: number | null): boolean =>
-  gateUp(x) && (isLarge(x) ? numbersLarge(x, ghost) : numbersIn(x, ghost)) + GATE.takes + (pushInLine(w, x, ghost, isLarge(x)) ? pushTakes(x) : 0) <= w - 10;
+export const gateInLine = (w: number, x: Pick<CageThing, "fright" | "nerve" | "push" | "inCage" | "foe">, ghost: number | null, large = isLarge(x)): boolean =>
+  gateUp(x) && (large ? numbersLarge(x, ghost) : numbersIn(x, ghost)) + GATE.takes + (pushInLine(w, x, ghost, large) ? pushTakes(x) : 0) <= w - 10;
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright and where it breaks over the
@@ -789,7 +793,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
   const ghost = pv === null || (pv.fright === x.fright && pv.atLeast !== true) ? null : pv.fright;
   const runsIn = pv !== null && pv.inCage && !x.inCage;
   const idle = idleNow(x, pv);
-  const large = isLarge(x);
+  const larger = useLarger(), large = isLarge(x) || (larger && largeHolds(props.box.w, x));
   const wide = pushInLine(props.box.w, x, ghost, large);
   // A line with no room for all of them says what the card held would make of it, over the strip that shows the rest.
   const bare = large && ghost !== null && numbersLarge(x, ghost) > props.box.w - 10;
@@ -821,7 +825,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
           <Brink thing={x} />
         </span>
       </span>
-      {gateInLine(props.box.w, x, ghost) && (
+      {gateInLine(props.box.w, x, ghost, large) && (
         <span {...tip} data-gate={lit ? "lit" : ""} aria-hidden="true" style={{ display: "inline-flex", flex: "none", lineHeight: 0, ...(lit ? EXACT : {}) }}>
           <Glyph name="into" size={GATE.px} />
         </span>
@@ -1376,14 +1380,16 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
   // END TURN under HOLD DOOR has its marks on a line of the button's whole width: up to four stand there, and beside the
   // disc the price ran out of the button (2026-12-22).
   const under = !tall && face.glyph === null && props.atDoor !== true;
-  const disc = Math.min(tall ? 44 : 32, props.r.h - (under ? 20 : 12));
-  const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} hp={props.hp} then={props.then} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
+  // With larger words the count and the price take of the disc's room, the count as far as the button is wide.
+  const textPx = useTextPx(), free = tall ? Math.max(14, Math.min(textPx(14), (props.r.w - 14) / widthOf(`${props.free} OF 10 FREE TO PLAY`, 1, "loud"))) : 14, price = tall ? textPx(12) : 12;
+  const disc = Math.min(tall ? 44 : 32, props.r.h - (under ? 20 : 12)) - Math.ceil(free - 14 + price - 12);
+  const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} hp={props.hp} then={props.then} px={price} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
   const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} w={props.r.w - 12} narrow={!tall} />;
   const named = (
     <>
       {face.glyph === null ? <EndFace size={props.atDoor ? Math.min(26, disc) : disc} lit={props.lit === true} /> : <Glyph name={face.glyph} size={Math.min(26, disc)} />}
       <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 2 }}>
-        <FreeCards n={props.free} inControl={tall ? "wide" : "narrow"} />
+        <FreeCards n={props.free} inControl={tall ? "wide" : "narrow"} px={free} />
         <span className="display" style={{ fontSize: props.atDoor ? 18 : o.payload === "press" ? 20 : 17, lineHeight: 1, whiteSpace: "nowrap" }}>
           {props.atDoor && o.payload === "press" ? WALK_AWAY_WORDS : face.word}
         </span>
@@ -1408,12 +1414,12 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
  * shield alone, and none of it was read at once.
  * Regression (2026-12-22): a phone's END TURN said "10" where five of it broke bars and 5 reached him.
  */
-function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: number; readonly then: CageTurn["ends"][number] | undefined; /** The width its row has. */ readonly w: number }) {
+function EndMarks(props: { readonly o: CageTurn["ends"][number]; readonly hp: number; readonly then: CageTurn["ends"][number] | undefined; /** The width its row has, and its letters' size at the most. */ readonly w: number; readonly px: number }) {
   const o = props.o, priced = props.then ?? o;
   const price = pricedEnd(priced) ? `−${priced.costs > 0 ? priced.costs : ""}${mayBeMore(priced) ? (priced.costs > 0 ? "+?" : "?") : ""} HEALTH` : "";
   const rare = (o.doors !== null && o.doors.swings > 0 ? 1 : 0) + (o.doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0);
   const half = takesHalf(priced, props.hp) ? halfRow(props.w, { price, rare }) : null;
-  const row = half === null ? endRow(props.w, { broken: o.clears ? 0 : o.hits.bars, price, rare }) : { px: TEXT_LEAST, bars: false };
+  const row = half === null ? endRow(props.w, { broken: o.clears ? 0 : o.hits.bars, price, rare }, props.px) : { px: TEXT_LEAST, bars: false };
   const parts: ReactNode[] = [];
   if (row.bars)
     parts.push(

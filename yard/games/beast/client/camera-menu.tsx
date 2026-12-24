@@ -12,6 +12,7 @@ import { holdPage } from "../../../packages/shell/src/app/held.ts";
 import type { MotionLevel, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
@@ -20,7 +21,7 @@ import { swallowReleaseClick } from "../../../packages/shell/src/ui/click.ts";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { focusQuietly, TIP_PRESS_MS } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ART, type Shape } from "./shape.tsx";
-import { PALETTE, speakerSvg } from "./skin.tsx";
+import { PALETTE, speakerSvg, useLarger } from "./skin.tsx";
 
 /** How many bars a volume has. */
 export const BARS = 10;
@@ -51,8 +52,11 @@ export type Form = {
   readonly tall: number;
 };
 
+/** How wide a desk's lines are at most; and with the words larger, where a note beside a line then stands in two rows and not three. */
+const WIDE = 1010, WIDER = 1350, TWO_ROWS = 1300;
+
 /** One line under another at a desk; on a phone, where a line is a finger high, the ways out stand beside the settings. */
-export function formOf(size: Size, phone: boolean, rows: number, ways: number): Form {
+export function formOf(size: Size, phone: boolean, rows: number, ways: number, larger = false): Form {
   if (phone) {
     const pitch = 44, aside = size.w - 214, y = Math.max(6, (size.h - rows * pitch - 34) / 2), wide = aside - 30;
     return {
@@ -62,7 +66,7 @@ export function formOf(size: Size, phone: boolean, rows: number, ways: number): 
       sign: 42, title: 124, bars: Math.min(388, wide - 42 - 124 - 8), tall: 30,
     };
   }
-  const pitch = Math.max(44, Math.min(62, Math.floor((size.h - 210) / (rows + ways + 0.4)))), x = size.w < 1200 ? 40 : 88, w = Math.min(1010, size.w - x - 40);
+  const pitch = Math.max(44, Math.min(62, Math.floor((size.h - 210) / (rows + ways + 0.4)))), x = size.w < 1200 ? 40 : 88, w = Math.min(larger ? WIDER : WIDE, size.w - x - 40);
   const line = (i: number): Rect => ({ x, y: Math.round(112 + i * pitch), w, h: pitch });
   return {
     rows: Array.from({ length: rows }, (_, i) => line(i)),
@@ -277,7 +281,7 @@ function Way({ way, at, phone, line }: { readonly way: SettingWay; readonly at: 
 
 export function CameraMenu({ box }: ViewProps<Shape>) {
   const store = useStore(), { rows, ways } = useSettings(), { settings, busy } = useSnap().shell, { size } = box;
-  const phone = box.form === "phone", form = formOf(size, phone, rows.length, ways.length);
+  const phone = box.form === "phone", larger = useLarger(), form = formOf(size, phone, rows.length, ways.length, larger);
   const level = store.clock.frozen() ? "off" : levelOf(settings.motion);
   const root = useRef<HTMLDivElement>(null), [lit, setLit] = useState<string>(rows[0]!.id);
   /** What is said of the value the pointer or the keys are at, and of which line it is. */
@@ -334,7 +338,7 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
   const began = useRef(0);
   const list = useRef<HTMLDivElement>(null), long = scrolls(form, size, phone);
   const record = rows.find((r) => r.id === "record"), last = form.ways.at(-1), low = phone ? 60 : size.h - (form.ways[0]?.y ?? size.h) + 14;
-  const vars = Object.fromEntries(Object.entries({ sign: form.sign, title: form.title, bars: form.bars, tall: form.tall, pitch: form.rows[0]!.h, edge: form.rows[0]!.x + form.rows[0]!.w, low }).map(([k, v]) => [`--${k}`, `${v}px`]));
+  const vars = Object.fromEntries(Object.entries({ sign: form.sign, title: form.title, bars: form.bars, tall: form.tall, pitch: form.rows[0]!.h, note: form.rows[0]!.h * (larger && form.rows[0]!.w >= TWO_ROWS ? 0.42 : 0.3), edge: form.rows[0]!.x + form.rows[0]!.w, low }).map(([k, v]) => [`--${k}`, `${v}px`]));
   return (
     <div
       ref={root}
@@ -426,7 +430,7 @@ const CSS = `
 .cam-line b { flex: none; width: var(--title); font-weight: 700; white-space: nowrap; }
 .cam-way b { width: auto; min-width: var(--title); padding-right: 24px; }
 .cam-line p { margin: 0; padding: 0 16px; }
-.cam p { font: 600 min(17px, calc(var(--pitch) * .3))/1.12 var(--font-body); letter-spacing: 0; text-transform: none; text-wrap: pretty; }
+.cam p { font: 600 min(${asText(17)}, var(--note))/1.12 var(--font-body); letter-spacing: 0; text-transform: none; text-wrap: pretty; }
 .cam-choices { display: flex; gap: 8px; height: 100%; align-items: center; }
 .cam .cam-choices button { position: relative; z-index: 0; display: flex; align-items: center; justify-content: center; gap: 10px; width: calc((var(--bars) - 24px) / 4); height: var(--pitch); font-size: 28px; }
 .cam .cam-choices button::before { content: ""; position: absolute; z-index: -1; inset: calc((var(--pitch) - var(--tall)) / 2) 0; border: 2px solid ${PALETTE.paper}; }
@@ -445,7 +449,7 @@ const CSS = `
 .cam .cam-choices button:hover::before { border-width: 4px; }
 .cam-sample { display: grid; justify-items: center; gap: 1px; line-height: 1; }
 .cam-sample small { font-size: 15.5px; line-height: 1; letter-spacing: 0; }
-.cam .cam-says { position: absolute; margin: 0; font-size: 20px; }
+.cam .cam-says { position: absolute; margin: 0; font-size: ${asText(20)}; }
 .cam .cam-close { position: absolute; display: grid; place-items: center; line-height: 1; background: ${PALETTE.glass}; border: 3px solid ${PALETTE.paper}; }
 .cam :focus-visible { outline: 3px solid ${PALETTE.chalkBright}; outline-offset: 2px; }
 .cam-volume input:focus-visible { outline: none; }
@@ -462,6 +466,6 @@ const CSS = `
 .cam[data-phone] .cam-choices { gap: 6px; }
 .cam[data-phone] .cam-choices button { width: calc((var(--bars) - 18px) / 4); font-size: 19px; letter-spacing: 0; }
 .cam[data-phone] .cam-volume i { margin: 0 3.5px; }
-.cam[data-phone] .cam-says { font-size: 13px; }
+.cam[data-phone] .cam-says { font-size: ${asText(13)}; }
 .cam[data-phone] .cam-close { border-width: 2px; }
 `;

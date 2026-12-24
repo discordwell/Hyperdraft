@@ -560,16 +560,16 @@ export function sheetNote(s: CardSheet): Rect {
 export const END_ROW = { gap: 5, glyph: 12 } as const;
 /**
  * The row of what an end costs, in `w`: its letters' size, and whether the bars that break stand in it (`broken`: how many,
- * 0 for none). The health (`price`, its words; "" for none) and the rare marks (`rare` of them) always do. Regression (a
+ * 0 for none), at `most` px as the player has the words. The health (`price`, its words; "" for none) and the rare marks (`rare` of them) always do. Regression (a
  * fight by finger, 2026-12-23): with three in a short cage "−14 −28 HEALTH" and what stood before it ran past both of
  * END TURN's edges. The bars lost are in the button's own words too.
  */
-export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
+export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number }, most: number = CAPTION_PX - 1): { readonly px: number; readonly bars: boolean } {
   const wide = (px: number, bars: boolean): number => {
     const parts = [...(bars ? [END_ROW.glyph + textW(`−${of.broken}`, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW("2", px, "display")), ...(of.price !== "" ? [textW(of.price, px, "display")] : [])];
     return parts.reduce((n, x) => n + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1);
   };
-  for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
+  for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [most, CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };
   return { px: TEXT_LEAST, bars: false };
 }
 
@@ -583,9 +583,9 @@ export function halfRow(w: number, of: { readonly price: string; readonly rare: 
   return { px, side: HALF.side };
 }
 
-/** The px the caption band sets a beat at (its lines run on, each speaker named before their line), or null past 11 px. */
-export function captionHolds(band: Pick<Rect, "w" | "h">, beat: string): number | null {
-  for (const px of [CAPTION_PX, 12, TEXT_LEAST]) {
+/** The px the caption band sets a beat at (its lines run on, each speaker named before their line), `most` at the largest, or null past 11 px. */
+export function captionHolds(band: Pick<Rect, "w" | "h">, beat: string, most: number = CAPTION_PX): number | null {
+  for (const px of [most, CAPTION_PX, 12, TEXT_LEAST]) {
     const lines = wrap(beat, px, band.w);
     if (lines.fits && lines.lines * lineH(px) <= band.h) return px;
   }

@@ -33,17 +33,20 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { DealOffer, DealWall } from "../../../packages/shell/src/ui/Deals.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { SETTINGS_TIP, storyTip } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { GATE_WORDS, GateCard } from "./gate-page.tsx";
+import { useContractH } from "./deals.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
 import { NO_HISTORY } from "./history.tsx";
 import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER } from "./shape.tsx";
-import { CHALK } from "./skin.tsx";
+import { CHALK, useLarger } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
 import { Breathes } from "./title-breath.tsx";
@@ -68,7 +71,7 @@ export const COVER_LINE = "Like & shut the door";
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
 const COLUMN = { share: 0.44, most: 760 } as const;
 
-/** The sponsors' contracts across the page's foot on the desk: how high they lie, and how far under the card. */
+/** The sponsors' contracts across the page's foot on the desk: how high they lie, higher where larger words ask for it, and how far under the card. */
 const CONTRACTS = { h: 280, gap: 20 } as const;
 /** The hall, darkened under words that stand on no paper. */
 const VEIL = "color-mix(in srgb, var(--ground) 86%, transparent)";
@@ -96,6 +99,8 @@ const aside = (h: number, phone: boolean): CSSProperties =>
     : { left: `calc(-2 * clamp(0px, ${Math.round(ASIDE.needs * h)}px - 50%, ${Math.round(ASIDE.most * h)}px))` };
 /** The ways to begin over the page's foot on the desk, with room under them for what Hard does and that runs are recorded, and the room over them for his arrow. */
 const WAYS_FOOT = 108;
+/** How much more of it larger words take, a third row of what Hard does among them, as a share of `--text-more`. */
+const WAYS_MORE = 130;
 const OVER_WAYS = 58;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
 const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
@@ -110,13 +115,13 @@ const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rota
 function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly width: number; readonly foot: number }) {
   const store = useStore();
   const { words } = store.game;
-  const phone = props.box.form === "phone";
+  const phone = props.box.form === "phone", larger = useLarger(), high = useContractH(CONTRACTS.h);
   const back = (
-    <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" onClick={() => props.send({ kind: "title" })}>
+    <TipButton words={{ title: "Back", line: "Return to the title." }} data-control="back" style={larger ? { flex: "none" } : undefined} onClick={() => props.send({ kind: "title" })}>
       BACK
     </TipButton>
   );
-  const small: CSSProperties = { margin: 0, fontSize: phone ? 13 : "var(--fs-md)", lineHeight: 1.35 };
+  const small: CSSProperties = { margin: 0, fontSize: phone ? asText(13) : "var(--fs-md)", lineHeight: 1.35 };
   const says = <p style={small}>Sign with a sponsor below, or start without one.</p>;
   if (phone)
     return (
@@ -128,8 +133,8 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
       </div>
     );
   return (
-    <>
-      <div data-region="new-run" className="col" style={{ position: "absolute", left: props.left, bottom: props.foot + CONTRACTS.h + CONTRACTS.gap, width: props.width, gap: 14, color: LETTERS }}>
+    <div style={{ position: "absolute", left: props.left, right: props.left, bottom: props.foot, display: "flex", flexDirection: "column", gap: CONTRACTS.gap }}>
+      <div data-region="new-run" className="col" style={{ width: props.width, gap: 14, color: LETTERS }}>
         <h2 className="display" style={{ ...NAME, fontSize: `min(var(--fs-title), ${Math.floor(props.width / across(words.title))}px)` }}>
           {words.title}
         </h2>
@@ -141,8 +146,8 @@ function Contracts(props: ViewProps<Shape> & { readonly left: number; readonly w
           <DealWall shown />
         </div>
       </div>
-      <DealOffer send={props.send} style={{ position: "absolute", left: props.left, right: props.left, bottom: props.foot, height: CONTRACTS.h, justifyContent: "flex-start" }} />
-    </>
+      <DealOffer send={props.send} style={{ ...high, justifyContent: "flex-start" }} />
+    </div>
   );
 }
 
@@ -165,7 +170,7 @@ const keyStyle = (word: string, desk: boolean): CSSProperties => (desk ? { minHe
 
 /** The title: his ways to begin, or the first page of a run on Hard with his sponsors' contracts; one component for both, so the hall and him in it go on from the one to the other. */
 export function Cover(props: ViewProps<Shape>) {
-  const store = useStore();
+  const store = useStore(), textPx = useTextPx();
   const snap = useSnap();
   const moves = levelOf(snap.shell.settings.motion) !== "off";
   // The page opened at the last fight's own address lays out three decks for it in the title's place (gate.ts).
@@ -193,7 +198,7 @@ export function Cover(props: ViewProps<Shape>) {
   // The line about recorded runs keeps its room for everybody who may be told it: the page before the script cannot say it,
   // and nothing moves as it comes.
   const fresh = !finished && save.kind === "none";
-  const phone = desk ? null : phoneTitleLayout(props.box.size, { keys: [...(starts.ending === null ? [] : [starts.ending.word]), ...keys.map((k) => k.word)], ran: finished, title: words.title, hook: words.hook ?? "", saved: starts.onward !== null, refused: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null });
+  const phone = desk ? null : phoneTitleLayout(props.box.size, { keys: [...(starts.ending === null ? [] : [starts.ending.word]), ...keys.map((k) => k.word)], ran: finished, title: words.title, hook: words.hook ?? "", saved: starts.onward !== null, refused: save.kind === "stale" ? save.said : null, notice: fresh ? RECORD_NOTICE : null }, textPx);
   const edge = desk ? Math.round(Math.max(16, W * 0.03)) : SIDE;
   const foot = Math.round(H * 0.06);
   // What stops growing at some width is said in CSS: the page before the script (the shell's app/early.ts) stands between
@@ -229,7 +234,7 @@ export function Cover(props: ViewProps<Shape>) {
         <GateCard at={atGate} paper={gatePaper} name={{ ...NAME, fontSize: gateSize }} phone={!desk} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
         <div data-region="cover" style={{ position: "absolute", inset: 0, color: LETTERS }}>
-          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, ...(desk ? { bottom: WAYS_FOOT } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
+          <div className="col" style={{ position: "absolute", left: edge, right: edge, gap: 0, ...(desk ? { bottom: `calc(${WAYS_FOOT}px + ${WAYS_MORE}px * var(--text-more, 0))` } : { top: 0, bottom: phone!.foot, justifyContent: "space-between" }) }}>
             <div className="col" data-region="cover-words" style={{ width: columnW, gap: desk ? 12 : 4, ...(desk ? { marginBottom: OVER_WAYS } : { paddingTop: TITLE_TOP }) }}>
               <h1 className="display" style={{ ...NAME, fontSize: titleSize, ...(desk ? { textWrap: "balance" } : { whiteSpace: "nowrap" }) }}>
                 {words.title}
@@ -238,7 +243,7 @@ export function Cover(props: ViewProps<Shape>) {
                 {COVER_LINE}
               </p>
               {words.hook !== null && phone?.hooked !== false && (
-                <p data-words="story" style={{ margin: 0, fontSize: desk ? "var(--fs-lg)" : TITLE_LINES.hook, lineHeight: 1.3, maxWidth: desk ? "32em" : undefined, textWrap: "balance" }}>
+                <p data-words="story" style={{ margin: 0, fontSize: desk ? "var(--fs-lg)" : asText(TITLE_LINES.hook), lineHeight: 1.3, maxWidth: desk ? "32em" : undefined, textWrap: "balance" }}>
                   {words.hook}
                 </p>
               )}
@@ -246,7 +251,7 @@ export function Cover(props: ViewProps<Shape>) {
                   these runs."): one line, on a phone a finger tall for the marks. Nothing for a browser that never finished a run. */}
               {(phone?.ran ?? finished) && (
                 <div data-region="past" className="row" style={{ gap: desk ? 14 : 8, alignItems: "center", flexWrap: "nowrap", ...(desk ? {} : { minHeight: TAP, margin: "-4px 0" }) }}>
-                  <StreakLine style={{ fontSize: desk ? "var(--fs-md)" : TITLE_LINES.hook }} />
+                  <StreakLine style={{ fontSize: desk ? "var(--fs-md)" : asText(TITLE_LINES.hook) }} />
                   <LastRuns {...(desk ? {} : { most: 4 })} />
                 </div>
               )}
@@ -256,7 +261,7 @@ export function Cover(props: ViewProps<Shape>) {
               <Ways starts={starts} {...(phone === null ? {} : { joke: phone.joke })} />
             </div>
           </div>
-          <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, fontSize: desk ? "var(--fs-sm)" : TITLE_LINES.small, lineHeight: 1.25, textWrap: "wrap" }} />
+          <RecordNotice style={{ ...LEFT, position: "absolute", left: edge, right: edge, bottom: desk ? 14 : FOOT, fontSize: desk ? "var(--fs-sm)" : asText(TITLE_LINES.small), lineHeight: 1.25, textWrap: "wrap" }} />
           <div data-region="cover-keys" style={{ position: "absolute", display: "flex", flexWrap: "wrap", ...(desk ? { left: 12, top: 12, gap: 8, maxWidth: "calc(100% - 280px)" } : { right: SIDE, top: 12 + TAP + 6, gap: 6, maxWidth: phone!.keysW, justifyContent: "flex-end" }) }}>
             {/* Over a run that is won nothing goes on: what is left of it is its ending. */}
             {starts.ending !== null && (

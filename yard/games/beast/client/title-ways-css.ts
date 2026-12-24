@@ -3,6 +3,8 @@
 // browser it does not know, and only moves that mark. A size that follows the window's is in shares of the row, for the
 // same reason (cover.tsx).
 
+import { asText } from "../../../packages/shell/src/theme/text.ts";
+
 /**
  * Sizes in design px: the row, which ends left of his feet, how much wider CONTINUE is than each beside it, the room
  * between, the word's line, and the lines under them, whose size keeps what Hard does within HARD's own width in three
@@ -38,7 +40,7 @@ ${ASKS} { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus); }
 ${ASKS} .beast-way-word { background: var(--focus); color: var(--on-paper); }
 @media (hover: hover) { button.beast-way:hover { transform: translateY(-5px); } button.beast-way:hover .beast-way-still > img { filter: none; } }
 :root[data-input="keys"] button.beast-way:focus-visible .beast-way-still > img { filter: none; }
-.beast-way-says, .beast-way-stands { position: absolute; top: calc(100% + 9px); left: 0; width: 100%; margin: 0; text-wrap: balance; font-size: ${DESK.says}px; font-weight: 500; line-height: 1.3; }
+.beast-way-says, .beast-way-stands { position: absolute; top: calc(100% + 9px); left: 0; width: 100%; margin: 0; text-wrap: balance; font-size: ${asText(DESK.says)}; font-weight: 500; line-height: 1.3; }
 .beast-way-stands > * { font: inherit; }
 .beast-joke { position: absolute; bottom: calc(100% + 12px); left: 14%; display: none; align-items: center; gap: 6px; white-space: nowrap; pointer-events: none; font-size: 24px; line-height: 1; filter: drop-shadow(0 0 4px var(--ground)); }
 ${LIT} ~ .beast-joke { display: flex; }
@@ -50,7 +52,7 @@ ${LIT} ~ .beast-joke { display: flex; }
 [data-form="phone"] .beast-ways > [data-of="continue"] { flex-grow: ${PHONE.wider}; }
 [data-form="phone"] .beast-way-word { height: ${PHONE.word}px; padding: 0 8px; font-size: ${PHONE.px}px; }
 [data-form="phone"] .beast-way-asks { bottom: ${PHONE.word}px; min-height: calc(100% - ${PHONE.word}px); padding: 2px 6px; font-size: 12px; line-height: 1.18; }
-[data-form="phone"] .beast-way-says, [data-form="phone"] .beast-way-stands { top: calc(100% + 5px); font-size: ${PHONE.says}px; line-height: 1.25; }
+[data-form="phone"] .beast-way-says, [data-form="phone"] .beast-way-stands { top: calc(100% + 5px); font-size: ${asText(PHONE.says)}; line-height: 1.25; }
 [data-form="phone"] .beast-joke { bottom: calc(100% + 3px); font-size: 14px; }
 [data-form="phone"] [data-of="tutorial"] > .beast-joke { left: auto; right: 92%; flex-direction: row-reverse; }
 [data-form="phone"] [data-of="tutorial"] > .beast-joke svg { transform: scaleX(-1); }

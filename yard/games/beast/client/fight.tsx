@@ -106,7 +106,7 @@ import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, SeenMark, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, fatesOf, landsOn, missedBy, overAgain, Prices, Signs, staysOut, sureOf, typedCard, WayHome, wishOf } from "./signs.tsx";
 import { wordsSize } from "./reads.ts";
-import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useRead, withoutLoud } from "./skin.tsx";
+import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, hornOf, noiseInOf, useLarger, useRead, withoutLoud } from "./skin.tsx";
 import { GLASS, KEY_FACE, MAIN_KEY } from "./keys.ts";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
@@ -616,9 +616,11 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNon
   const upTo = props.choice.choice === "exhaustFromHand" && props.choice.must !== true;
   const says = CHOICE_SAYS[props.choice.own?.ev ?? props.choice.choice]!;
   const tip = useTip({ title: says.title, line: props.none === null ? says.line : `${says.line} ${NONE_GIVES[props.none.glyph](props.none.n)}` }, { focusable: false });
+  // Two rows with larger words stand on a phone where they do at the normal size: over the signs above its things' heads.
+  const close = useLarger() && props.oneRow;
   return (
-    <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
-      <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: 1.15 }}>
+    <span {...tip} data-region="choice" className="display" style={{ ...at(props.spot, { height: undefined }), display: "flex", flexDirection: "column", alignItems: "center", gap: close ? 0 : 4, textAlign: "center" }}>
+      <span data-words="prompt" style={{ display: "flex", flexDirection: props.oneRow ? "row" : "column", columnGap: 10, fontSize: "var(--fs-lg)", lineHeight: close ? 1 : 1.15 }}>
         {upTo && <span>{says.asks}</span>}
         <span>
           {upTo ? (props.choice.remaining > 1 ? "AT MOST " : "") : `${says.asks} `}
@@ -633,7 +635,7 @@ function PickPrompt(props: { readonly choice: HandChoice; readonly none: WithNon
         )}
       </span>
       {says.under !== undefined && (
-        <span data-words="prompt" className="small" style={{ fontSize: "var(--fs-sm)" }}>
+        <span data-words="prompt" className="small" style={{ fontSize: "var(--fs-sm)", ...(close ? { lineHeight: 1 } : {}) }}>
           {says.under}
         </span>
       )}

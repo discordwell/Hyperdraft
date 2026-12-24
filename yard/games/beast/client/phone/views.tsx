@@ -21,8 +21,10 @@ import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { undoStands } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { CHANNEL_LINE } from "../dress.tsx";
@@ -483,7 +485,7 @@ function PhonePaid(props: { readonly paid: NonNullable<BeastObs["paid"]>; readon
 
 /** A line of the story (views.tsx `StoryLine`), at 13 px or 12; it scrolls where it is longer. */
 function PhoneStory(props: { readonly line: { readonly by: string; readonly text: string }; readonly r: Rect }) {
-  const px = rectPx(props.r);
+  const px = useTextPx()(rectPx(props.r));
   return (
     <p data-story-line="" style={{ ...box(props.r), ...SLAB, margin: 0, padding: 4, overflowY: "auto", background: "var(--caption, var(--ink))", color: "var(--on-caption, var(--paper))", fontSize: px, lineHeight: `${lineH(px)}px` }}>
       <span data-words="story" className="display" style={{ marginRight: 6, opacity: 0.85 }}>
@@ -859,7 +861,7 @@ function PileSection(props: { readonly words: { readonly title: string; readonly
       <h3 className="display" style={{ margin: 0, fontSize: 20, fontWeight: "normal" }}>
         {props.words.title}
       </h3>
-      <p style={{ margin: "2px 0 0", fontSize: 12, lineHeight: 1.3 }}><Words text={props.words.line} /></p>
+      <p style={{ margin: "2px 0 0", fontSize: asText(12), lineHeight: 1.3 }}><Words text={props.words.line} /></p>
       <PhoneCardTabs cards={props.cards} o={props.o} size={props.size} zone={props.zone} />
     </section>
   );

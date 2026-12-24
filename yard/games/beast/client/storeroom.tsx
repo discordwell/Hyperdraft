@@ -8,6 +8,7 @@ import type { Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { LockerForm } from "./in-locker.ts";
 import { TAKE, inLocker } from "./in-locker.ts";
 import { Lockers, lockersInside } from "./low-security.tsx";
@@ -27,7 +28,7 @@ const BARE: CSSProperties = { padding: 0, border: "none", background: "transpare
 /** A thing in its locker over the tag on it: its name, what it does, TAKE. On a desk the whole of it takes the thing; under a finger TAKE alone does. */
 function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; readonly form: LockerForm; readonly out: boolean }) {
   const { t, form } = props;
-  const at = inLocker(t, props.size, form);
+  const at = inLocker(t, props.size, form, useTextPx());
   const take = useTip(keepWords(t), { page: trophyPage(t.relic) });
   const read = useTip({ title: t.name, line: t.text }, { focusable: false });
   const button = { actionKey: t.k, tip: take, control: `take-${t.relic}`, moveOn: "relic" } as const;

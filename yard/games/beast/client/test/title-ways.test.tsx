@@ -10,6 +10,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DEALS_OFFERED, stateUnder } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { useStarts } from "../../../../packages/shell/src/app/Starts.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { REGULAR_UNDO } from "../../../../packages/shell/src/app/starts.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -17,6 +18,7 @@ import type { Difficulty, GameShape } from "../../../../packages/shell/src/game.
 import { boxFor, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { memoryStore, writeLast } from "../../../../packages/shell/src/session/save.ts";
+import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
@@ -48,7 +50,7 @@ function withRun(difficulty: Difficulty = "regular"): Store<Shape> {
 }
 const drawn = (store: Store<Shape>, on: typeof DESK): string => {
   if (!on.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: on.box })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: on.box }, createElement(Page, { box: on.box }))));
 };
 const controls = (html: string): string[] => [...html.matchAll(/data-control="([^"]*)"/g)].map((m) => m[1]!);
 const words = (html: string): string => html.replace(/<style[\s\S]*?<\/style>/g, "").replace(/<[^>]*>/g, "\n").replace(/&#x27;/g, "'");
@@ -132,8 +134,9 @@ describe("the ways on a phone", () => {
 
 describe("the contracts before a run on Hard", () => {
   /** The title of a player who has won on Hard, with HARD pressed. */
-  const signs = (on: typeof DESK): string => {
+  const signs = (on: typeof DESK, text: TextSize = "normal"): string => {
     const store = storeOn(memoryStore());
+    store.setSettings({ text });
     store.toTitle();
     store.openDeals(true);
     store.openNewRun();
@@ -157,6 +160,17 @@ describe("the contracts before a run on Hard", () => {
     expect([...controls(html)].sort()).toEqual(["back", "start", ...deals].sort());
     expect(html).not.toContain("data-setting=");
     expect(words(html)).not.toMatch(/^\s*start\s*$/im);
+  });
+
+  // Regression (1024 by 768 and 1728 by 934, 2026-12-24): with larger words his lines ran off the papers at both sides and the
+  // foot, and BACK out of its button. A desk's papers take a line in two rows and grow with it.
+  it("keep their words on the paper at every size of text", () => {
+    const h = 280, rows = (html: string) => new Set([...html.matchAll(/data-side="[^"]*".*?<\/span><span style="[^"]*white-space:(\w+)/g)].map((m) => m[1]));
+    const paper = (html: string) => /data-region="deals" style="([^"]*)"/.exec(html)![1]!, back = (html: string) => /data-control="back"[^>]*style="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect([rows(signs(DESK)), paper(signs(DESK)), back(signs(DESK))]).toEqual([new Set(["nowrap"]), expect.stringMatching(`;height:${h}px`), ""]);
+    for (const text of ["large", "largest"] as const) expect([rows(signs(DESK, text)), paper(signs(DESK, text)), back(signs(DESK, text))], text).toEqual([new Set(["normal"]), expect.stringMatching(`;min-height:${h}px`), "flex:none"]);
+    // A phone's hold no second row: a line grows as far as the longest of them fits in one.
+    for (const text of ["normal", "largest"] as const) expect([...signs(PHONE, text).matchAll(/font-size:max\(12px, min\([^"]*cqw/g)], text).toHaveLength(2 * DEALS_OFFERED);
   });
 
   // The coordinator, 2026-12-23: what each deal gives and takes is plain before the first press, in signs, a line of words each.
