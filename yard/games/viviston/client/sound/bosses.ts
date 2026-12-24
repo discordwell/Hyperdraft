@@ -2,6 +2,7 @@
 // the other two (asked for so, 2026-12-23). What each of them has is in a file of its own; the board says when (client/fight/voice.ts).
 
 import { APPEAL } from "./appeal.ts";
+import type { Bite } from "./bites.ts";
 import { CAPSTAN } from "./capstan.ts";
 import type { Drawn } from "./flesh.ts";
 import { GLASSHOUSE } from "./glasshouse.ts";
@@ -14,9 +15,12 @@ export const BOSSES = { ...HARROW, ...MUSTER, ...CAPSTAN, ...ORCHARD, ...GLASSHO
 export type Its = keyof typeof BOSSES;
 const all = (of: Readonly<Record<string, Drawn>>): readonly Its[] => Object.keys(of) as Its[];
 
-/** By its kind: every sound that is its own. */
-const OWN: Readonly<Record<string, readonly Its[]>> = { usualChannels: all(HARROW), muster: all(MUSTER), capstan: all(CAPSTAN), orchard: all(ORCHARD), glasshouse: all(GLASSHOUSE), appeal: all(APPEAL), sentence: all(SENTENCE) };
-export const ownOf = (kind: string): readonly Its[] => OWN[kind] ?? [];
+/** By its kind: every sound that is its own, with what it strikes among them (bites.ts). */
+const OWN: Readonly<Record<string, readonly (Its | Bite)[]>> = { usualChannels: [...all(HARROW), "harrow.look"], muster: [...all(MUSTER), "muster.look"], capstan: [...all(CAPSTAN), "capstan.look"], orchard: all(ORCHARD), glasshouse: all(GLASSHOUSE), appeal: all(APPEAL), sentence: all(SENTENCE) };
+export const ownOf = (kind: string): readonly (Its | Bite)[] => OWN[kind] ?? [];
+const EVERY: ReadonlySet<string> = new Set(Object.values(OWN).flat());
+/** Whether it is heard of one of them alone. */
+export const isOwn = (id: string): boolean => EVERY.has(id);
 
 /** What is heard as one comes, and as it breaks; `off`: so long after that her voices may close, for until then there is something to hear, in ms. */
 export type Moments = { readonly comes: Its; readonly breaks: Its; readonly off: number };
