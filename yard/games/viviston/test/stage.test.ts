@@ -2806,7 +2806,7 @@ test("that a wreck drifts off and wants a hand is said only while a hand is ther
 test("a fight begins with its ships flying in: what is written on them waits until they are there, and her hands and her blood for nothing", async () => {
   const at = (turn: number): Fight => board({ hand: ["palm:8"], foes: [{ kind: "picket", hull: 17, acts: [{ t: "shot", n: 6, rib: 2 }] }], turn }) as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what));
   for (const [turn, arrives] of [[1, true], [2, false]] as const) {
-    const stage = up(1728, 934, false, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot> }, s = at(turn), off = (): number => Math.abs((seen.pos.get("f1")?.y ?? 0) - (seen.home.get("f1")?.y ?? 0));
+    const stage = up(1728, 934, false, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot> }, s = at(turn), off = (): number => { const [is, home] = [seen.pos.get("f1") as Spot, seen.home.get("f1") as Spot]; return Math.hypot(is.x - home.x, is.y - home.y); };
     stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State, true)) });
     await opens(stage);
     let now = 1000; for (let i = 0; i < 3; i++) frame?.((now += 16));
