@@ -3661,11 +3661,11 @@ export class Stage {
     const p = this.frontOf(rib), { wide, high } = this.blocks, { key, paint } = this.boxed(q.id, wide, high); t.save(); t.translate(p.x, p.y); t.globalAlpha = 0.5; this.bends.draw(t, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id));
     t.globalAlpha = 0.8; t.lineWidth = 2 * this.z; t.strokeStyle = C.chalk; t.strokeRect(-wide / 2, -high / 2, wide, high); t.restore();
   }
-  /** What stands in a cubicle, about its middle: a container as it is, and of a wreck its broken end, the rest behind the wall, and darker than a container (asked for so, 2026-12-23). */
+  /** What stands in a cubicle, about its middle: a container as it is, and of a wreck its broken end, the rest behind the wall, and darker than a container (asked for so, 2026-12-23). A block of stone has no broken end: all of it stands there (asked for so, 2026-12-24). */
   private stores(g: CanvasRenderingContext2D, q: Thing, wide: number, high: number): void {
     if (q.kind === "crate") { const { key, paint } = this.boxed(q.id, wide, high); this.bends.draw(g, q.id, key, wide, high, paint, this.now, this.o.calm, this.crushed(q.id)); return; }
     const im = this.hulls === null ? null : piece(q.of ?? "picket", q.id, 2); g.save(); g.beginPath(); g.rect(-wide / 2, -high / 2, wide, high); g.clip(); g.fillStyle = "#0b060c"; g.fillRect(-wide / 2, -high / 2, wide, high);
-    if (im !== null) { const k = (2.7 * wide) / im.naturalWidth; g.filter = "brightness(.62) saturate(.8)"; g.drawImage(im, -1.55 * wide, -0.5 * im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); g.filter = "none"; }
+    if (im !== null) { const whole = this.hulls?.level?.(q.of ?? "picket") === true, k = whole ? high / im.naturalHeight : (2.7 * wide) / im.naturalWidth; g.filter = "brightness(.62) saturate(.8)"; g.drawImage(im, whole ? -0.5 * im.naturalWidth * k : -1.55 * wide, -0.5 * im.naturalHeight * k, im.naturalWidth * k, im.naturalHeight * k); g.filter = "none"; }
     g.restore();
   }
   /** Where the names of what can be done stand, half as wide and half as high as they are: what is brought to a name is brought to its place. */
