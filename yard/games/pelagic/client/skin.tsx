@@ -136,19 +136,18 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
 }
 
 /**
- * A desk's card large enough to be read has its price, its name and its picture where every other has them, and its picture as
- * tall as any of its row: what six lines of words of 16 px leave (the lead, 2026-12-24, of the dearest cards: "a price in two rows
- * pushes the name down and squeezes the picture to a slit"). A longer text is drawn smaller; one with nothing to pay keeps the
- * price's row free. The shell fits the words to the picture it finds (ui/card/Card.tsx `fitText`), and tries a name at steps it
- * numbers, of which only the largest two were for a card's whole width: these are drawn in their places, on one line down to 14 px, then on two.
+ * On a desk's card large enough to be read the name stands beside the price where both have room, else on a row of its own under
+ * it, and the picture has all that the words leave (ui/card/Card.tsx `fitText`). Regression (2026-12-24): so that the dearest cards
+ * would not have a slit for a picture, every card had two rows and a picture of 56 px, less than half of what it had been.
+ * The shell tries a name at steps it numbers, of which only the largest two were for a card's whole width: these are drawn in
+ * their places, on one line down to 14 px, then on two.
  */
-const LEVEL = `
+const HEAD = `
 [data-form="desk"] [data-card]:has(> div > .card-bar) { container: pg-card / size; }
 @container pg-card (min-width: ${ROW.from}px) and (min-height: 200px) {
   div:has(> .card-bar) { gap: 1px !important; }
-  .card-bar { flex-wrap: wrap; align-content: flex-end; gap: 0 !important; min-height: 47px !important; padding-right: 4px !important; }
-  .card-bar > .display:last-child { flex: 1 1 100% !important; margin: -1px 0 -2px; }
-  .card-window { height: clamp(44px, 100cqh - 178px - max(0px, 154px - 100cqw), 50cqw - 7px) !important; margin-bottom: 4px !important; }
+  .card-bar { flex-wrap: wrap; align-content: center; gap: 0 5px !important; min-height: 25px !important; }
+  .card-bar > .display:last-child { flex: 0 1 auto !important; }
   [data-fit-name='1'] { font-size: 16px; }
   :is([data-fit-name='2'], [data-fit-name='3'], [data-fit-name='4']) { font-size: 16px; letter-spacing: 0 !important; white-space: nowrap !important; }
   [data-fit-name='3'] { font-size: 15px; }
@@ -171,7 +170,7 @@ const SHEET = `
 [data-form] :is(input, select, textarea) { font-family: inherit; }
 [data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-sm) !important; }
 [data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
-${LEVEL}`;
+${HEAD}`;
 
 const panel = { fill: p.ink, text: p.paper, frame: p.glow };
 const mat: Skin = {
