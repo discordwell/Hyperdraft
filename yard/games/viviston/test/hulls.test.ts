@@ -45,11 +45,11 @@ test("what she keeps of the ships she meets the most is a part torn off them, an
 });
 
 // The hand has one half of it and its number stands on the other: of Rank it held an upright slab, and nothing of that was seen (2026-12-24).
-test("what a hand holds of a ship lies along, and is nowhere higher than it is long", () => {
+test("what a hand holds of a ship lies along, nowhere higher than it is long, or is wider than that hand", () => {
   const kinds = ["picket", "bitaxi1", "bosun"].flatMap((of) => kinOf(of)); expect(kinds).toContain("knowYourStation"); expect(kinds.length).toBeGreaterThan(25);
   for (const kind of new Set(kinds)) {
     const s = shipOf(kind, 0)!, both = typeof s.left === "object" && "painted" in s.left ? s.left.painted : undefined; if (typeof both !== "object") continue;
-    const [, , , w, h] = both.bow, [long, high] = standing(s) ? [h, w] : [w, h]; expect(high / long, kind).toBeLessThan(1.1);
+    const [, , , w, h] = both.bow, [long, high] = standing(s) ? [h, w] : [w, h], /* a block of stone stands in the hand as it stood in its ship, so wide that the hand does not hide it: in parts of its ring (asked for so, 2026-12-24) */ wide = s.level === true && typeof s.left === "object" && "kept" in s.left ? (long / s.w) * s.long.far * (s.left.kept ?? 1) : 0; if (wide < 1) expect(high / long, kind).toBeLessThan(1.1);
   }
 });
 
