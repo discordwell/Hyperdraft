@@ -16,19 +16,18 @@ type Thief = Extract<Fate, { readonly word: "steals" }>;
 /** What he has and takes, of a hunter that takes cards; null for any other. */
 export const thiefOf = (b: Board): Thief | null => (b.hunter?.fate?.word === "steals" ? b.hunter.fate : null);
 
-/** One card's size by him, and how far each next one stands past the one before, in px. */
-const SIZE = { desk: { w: 78, h: 110 }, phone: { w: 46, h: 62 } } as const;
-/** Where the `n` cards he has stand, in the page's px: in a fan under his chest, the first he took to the left. */
+/** One card's size by him, in px, and how much of each shows from under the next. */
+const SIZE = { desk: { w: 84, h: 116, step: 58 }, phone: { w: 46, h: 62, step: 30 } } as const;
+/** Where the `n` cards he has stand, in the page's px: they hang from his jaws towards her, the last he took at his teeth. */
 export function lootAt(b: Board, u: Measure, stage: Rect, n: number): readonly (Rect & { readonly tilt: number })[] {
-  const { w, h } = u.phone ? SIZE.phone : SIZE.desk;
+  const { w, h, step: full } = u.phone ? SIZE.phone : SIZE.desk;
   const his = hunterSize(b);
-  const wide = Math.min(his.w * u.k * 0.95, n * (w + 4));
-  const step = n < 2 ? 0 : (wide - w) / (n - 1);
-  const x = stage.x + (u.hunter.x + his.w * 0.1) * u.k - (w + step * (n - 1)) / 2;
-  const y = stage.y + (u.hunter.y + his.h * 0.3) * u.k;
+  const right = stage.x + (u.hunter.x - his.w * 0.36) * u.k;
+  const y = stage.y + (u.hunter.y - his.h * 0.3) * u.k;
+  const step = n < 2 ? 0 : Math.min(full, (stage.w * 0.22) / (n - 1));
   return Array.from({ length: n }, (_, i) => {
-    const off = n < 2 ? 0 : i / (n - 1) - 0.5;
-    return { x: Math.min(x + step * i, stage.x + stage.w - w - 4), y: y + 10 * off * off, w, h, tilt: 14 * off };
+    const back = n - 1 - i;
+    return { x: right - w - step * back, y: y + 2.5 * back * (u.phone ? 0.5 : 1), w, h, tilt: 5 - 4 * back };
   });
 }
 
@@ -61,15 +60,15 @@ function Taken(props: { readonly card: LootView; readonly at: Rect & { readonly 
   return <div data-loot={card.card} style={style}><Card face={{ ...face, uid: card.card }} w={at.w} h={at.h} brief kindWord={false} /></div>;
 }
 
-/** His teeth, over the top edge of the card he will take. */
+/** His teeth, closing on the top edge of the card he will take: all of the jaw is above it, so its name and its price can be read. */
 export function TakesIt() {
-  const [upper, lower] = [[14, 32, 50, 68, 86], [23, 41, 59, 77]];
+  const upper = [10, 24, 38, 50, 62, 76, 90];
   return (
-    <span data-takes="" style={{ position: "absolute", inset: 0, borderRadius: 9, boxShadow: "inset 0 0 0 4px var(--game-hunt)", pointerEvents: "none" }}>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: "-4%", width: "108%", top: -20, height: 46, overflow: "visible" }}>
-        <path d="M2 16C2 -4 98 -4 98 16L98 20C80 13 20 13 2 20Z" fill="#2b2a33" stroke="var(--ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        {upper.map((x, i) => <path key={x} d={`M${x - 8} 15L${x} ${i === 1 || i === 3 ? 38 : 30}L${x + 8} 15Z`} fill="var(--paper)" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
-        {lower.map((x) => <path key={x} d={`M${x - 3} 15L${x} 21L${x + 3} 15Z`} fill="#7c2231" />)}
+    <span data-takes="" style={{ position: "absolute", inset: 0, borderRadius: 9, boxShadow: "0 0 0 4px var(--game-hunt)", pointerEvents: "none" }}>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" style={{ position: "absolute", left: "-3%", width: "106%", top: -38, height: 46, overflow: "visible" }}>
+        <path d="M0 24C2 2 26 -4 50 -4C74 -4 98 2 100 24C80 17 20 17 0 24Z" fill="#2b2a33" stroke="var(--ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <path d="M5 21C22 15 78 15 95 21L90 25C74 20 26 20 10 25Z" fill="#7c2231" />
+        {upper.map((x, i) => <path key={x} d={`M${x - 6} 21L${x} ${i === 1 || i === 5 ? 40 : 34}L${x + 6} 21Z`} fill="var(--paper)" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
       </svg>
     </span>
   );
