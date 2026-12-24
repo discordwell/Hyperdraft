@@ -450,6 +450,8 @@ describe.each(['draft', 'mtg'])('%s, the buttons for whoever plays it for the te
   it('stand beside the big one from when the menu is told so, and in the next match too', async () => {
     await sit(game, own, moves);
     expect(beside()).toEqual(['send_all']);
+    await new Promise((r) => setTimeout(r, 900)); // nor does the page ask for what has no button
+    expect(document.querySelector('.t-asked')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
     fireEvent.click(within(await screen.findByRole('group', { name: /^More buttons: To combat/ })).getByRole('button', { name: 'On' }));
     expect(beside()).toEqual(['combat', 'send_all', 'hold']);

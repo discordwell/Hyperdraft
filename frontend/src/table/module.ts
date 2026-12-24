@@ -135,8 +135,9 @@ export interface GameModule<B extends Board = Board> {
   /** Begins the tutorial of a game where that is no `lesson` in a match (the draft: its first pack). */
   learn?: () => Promise<Dealt>;
 
-  /** Buttons for whoever plays it for the tenth time (`seasoned.ts`): a switch in the menu puts them beside the big one. What they are, in a few words. */
-  seasoned?: string;
+  /** Buttons for whoever plays it for the tenth time (`seasoned.ts`): a switch in the menu puts the moves of these kinds beside the big one, and until
+   * then the page does without them. What they are, in a few words. */
+  seasoned?: { kinds: readonly string[]; are: string };
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;

@@ -335,7 +335,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
         ))}
       </div>
       <PlaceInMenu game={game.id} />
-      {game.seasoned && <MoreButtons game={game.id} are={game.seasoned} />}
+      {game.seasoned && <MoreButtons game={game.id} are={game.seasoned.are} />}
       <div className="t-menu-ways">
         {onCall && <button type="button" className="t-button" onClick={onCall}>{backWords(page.guest!.name!)}</button>}
         <button type="button" className="t-button" onClick={onIntro}>How it plays</button>

@@ -4,6 +4,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { usePlay } from '../here';
+import { useSeasoned } from '../seasoned';
 import type { Move, Step } from '../types';
 import { TABLE, endMoveOf, outOfReach, thing, type Spot } from './acting';
 import { useOpens } from './opens';
@@ -108,14 +109,14 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
 export function AskedChoice() {
   const { game, table, board, ways, beside, hold, aim, drop, stands } = usePlay();
   const { moves, yours, step, steps } = table;
-  const [lost, setLost] = useState<Move[]>([]);
+  const [lost, setLost] = useState<Move[]>([]), seasoned = useSeasoned(game.id);
   // A board may draw itself in stages (its paintings first): a move is lost only if it still has nothing after a moment, and
   // no longer than that.
   useEffect(() => {
     setLost((was) => (was.length ? [] : was));
     if (!yours) return;
     const end = (game.endMove ?? endMoveOf)(moves);
-    const others = moves.filter((m) => m !== end);
+    const others = moves.filter((m) => m !== end && (seasoned || !game.seasoned?.kinds.includes(m.kind)));
     const look = () => {
       const now = outOfReach(others, stands);
       setLost((was) => (was.length === now.length && was.every((m, i) => m === now[i]) ? was : now));
@@ -123,7 +124,7 @@ export function AskedChoice() {
     };
     let timer = setTimeout(look, outOfReach(others, stands).length ? 500 : 0);
     return () => clearTimeout(timer);
-  }, [moves, yours, step, game, stands]);
+  }, [moves, yours, step, game, stands, seasoned]);
   const asks = ways ?? beside;
   if (asks) {
     const at = aim && aim !== TABLE ? aim : hold?.source ? thing(hold.source) : undefined;
