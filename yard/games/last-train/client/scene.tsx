@@ -30,7 +30,7 @@ import { isLow, nearEnd } from "./beds.ts";
 import { aboardOf } from "./rail/parts.ts";
 import { startPage, startRail, startTrain } from "./start.tsx";
 import type { Night } from "./front.ts";
-import { INK_OF, newRunLayout, titleLayout } from "./front.ts";
+import { BOARD_ART, INK_OF, goesOnWith, titleLayout } from "./front.ts";
 import { landLay, landModel, lastFoe, lostUnder } from "./land.tsx";
 import LIES from "./rail/lies.json" with { type: "json" };
 import { nearOf, overCards, shedLay } from "./near.ts";
@@ -88,7 +88,7 @@ const SITS = 0.48;
 /** What the scenery reads of a scene (rail/scenery.ts): numbers and names, each by its name here. */
 export type Running = {
   /** The page it stands on: the land and the camera go from one to the next. */
-  readonly page: "title" | "newRun" | "run" | "fight";
+  readonly page: "title" | "run" | "fight";
   readonly act: number;
   /** The rail's row, in stage px. */
   readonly rail: number;
@@ -108,7 +108,7 @@ export type Running = {
   readonly aboard?: string;
   /** How large the land is drawn against its pictures, where that is not the train's own size (rail/land.ts). */
   readonly land?: number;
-  /** The moon over the title and the new-run page, and who rides before it (front.ts `Night`), in JSON. */
+  /** The moon over the title, and who rides before it (front.ts `Night`), in JSON. */
   readonly night?: string;
   /** Daisy's Block as the replay has it now: the plates on the engine's side (rail/plates.ts); absent for none. */
   readonly block?: number;
@@ -187,34 +187,27 @@ function pictured(id: FigureId, art: string, weight: Weight, r: Rect, rides?: Fi
   return { ...figure({ id, art, feet: { x: r.x + ink.feetX * k, y: r.y + ink.bottom * k }, height: (ink.bottom - ink.top) * k, box: r }, weight, "left", rides), bare: true };
 }
 
-/** The night of the title and of the new-run page: her train alone on Act 1's line, under the moon. */
-function nightScene(box: DesignBox, page: "title" | "newRun", l: { readonly rail: number; readonly land: number; readonly night: Night; readonly engine: number }, figures: readonly StageFigure[]): StageScene {
-  const scenery: Running = { page, act: 1, rail: l.rail, engine: l.engine, flatcars: 0, heat: 0, fight: 0, land: l.land, night: JSON.stringify(l.night) };
-  return { rect: { x: 0, y: 0, ...box.size }, backdrop: backdropOf(1), figures, acting: null, bandTop: null, scenery };
-}
-
-type Pictures = ReturnType<typeof titleLayout>["pictures"];
-const trainOf = (p: Pictures): readonly StageFigure[] => [pictured(FIG.engine, ART.engine, "heavy", p.engine), pictured(FIG.menu, ART.menu, "medium", p.car), pictured(FIG.caboose, ART.caboose, "medium", p.caboose), pictured(FIG.hero, ART.hero, "medium", p.daisy, FIG.engine)];
-
 const formOf = (box: DesignBox) => box.form ?? "desk";
 
-/** The title: the engine she stole, the car the menu is lettered on, and her caboose, past the window's right side. */
-export function titleScene(box: DesignBox): StageScene {
-  const l = titleLayout(box.size, formOf(box));
-  return nightScene(box, "title", l, trainOf(l.pictures));
-}
-
-/** How far under his painting's lowest hoof the Devil's horse comes down at a gallop, a share of how tall he is painted: there lies his shadow. */
-const REACH = 0.06;
-
-/** The new-run page: the same train pulled on, so that its caboose stands there, and the Devil after it, far off or at its steps. */
-export function newRunScene(m: Pick<Model, "asks">, box: DesignBox): StageScene {
-  const l = newRunLayout(box.size, formOf(box), m.asks === "hard");
-  const devil = pictured(FIG.devil, ART.foe("devil"), "boss", l.devil);
-  return nightScene(box, "newRun", l, [
-    ...trainOf(l.pictures),
-    ...(m.asks === undefined ? [] : [{ ...devil, feet: { x: devil.feet.x, y: devil.feet.y + REACH * devil.height }, lifts: { idle: REACH } }]),
-  ]);
+/**
+ * The title: the engine she stole alone on Act 1's line under the moon, the goods cars its words are lettered on behind
+ * her, and her caboose after them. While HARD is pointed at, the Devil gallops beside its car, on the far side of the
+ * train, and his shadow has left the moon.
+ */
+export function titleScene(m: Pick<Model, "asks" | "shell">, box: DesignBox): StageScene {
+  const l = titleLayout(box.size, formOf(box), goesOnWith(m.shell.save));
+  const rides = m.asks === "hard";
+  const night: Night = rides ? { ...l.night, rider: null } : l.night;
+  const { engine, daisy, caboose } = l.pictures;
+  const scenery: Running = { page: "title", act: 1, rail: l.rail, engine: l.engine, flatcars: 0, heat: 0, fight: 0, land: l.land, night: JSON.stringify(night) };
+  const figures: readonly StageFigure[] = [
+    pictured(FIG.engine, ART.engine, "heavy", engine),
+    ...l.boards.map((b) => pictured(FIG.board(b.id), BOARD_ART[b.id], "medium", b.car)),
+    pictured(FIG.caboose, ART.caboose, "medium", caboose),
+    pictured(FIG.hero, ART.hero, "medium", daisy, FIG.engine),
+    ...(rides ? [pictured(FIG.devil, ART.foe("devil"), "boss", l.devil)] : []),
+  ];
+  return { rect: { x: 0, y: 0, ...box.size }, backdrop: backdropOf(1), figures, acting: null, bandTop: null, scenery };
 }
 
 /** The riders on a train, each where she sits (road.tsx `ridersOn`), and the Devil's bills on its carriages: each goes with what it is on. */
@@ -386,12 +379,12 @@ function fieldScene(m: Model, box: DesignBox): StageScene {
 
 /** What the stage stands on each page (StageTable.pages): one stage across the title, the run and its fights. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
-  if (page === "title") return titleScene(box);
-  if (page === "newRun") return newRunScene(m, box);
+  if (page === "title") return titleScene(m, box);
   // A run lost stands on the fight's page until the last one opens, the fight itself over.
   if (page === "fight") return sceneOf(m.land !== undefined && m.land.fell === null ? { ...m, ...landModel(m) } : m, box, aspectOf);
   const o = pageObs(m);
-  if (o !== null && startPage(m) !== null) return startScene(o, m, box);
+  const past = startPage(m);
+  if (o !== null && past !== null) return startScene(o, m, box);
   if (page === "reward") return landScene(m, box, offerUnder(box));
   // A phone's chart has no train of its own on the stage: it opens over the land, which goes once it is covered.
   if (page === "run" && box.form === "phone" && m.land !== undefined && m.before !== undefined) return landScene(m, box, offerUnder(box), false);

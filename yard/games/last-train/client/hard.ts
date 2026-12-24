@@ -1,4 +1,4 @@
-// What the hard setting does, said from the pack's own economy on the new-run page's HARD (game.ts `GameWords.hard`;
+// What the hard setting does, said from the pack's own economy on whatever starts a run on Hard (game.ts `GameWords.hard`;
 // ask T7-hard-healing: the shell said "less healing" for a game whose rests heal the same on both difficulties), and
 // the card it puts in the deck, by the pack's `hardJunk`. Regression (T7 r1 p1, looker-rules 7, B5.29-page-says): HARD
 // said nothing of the Ear Tag, and a Hard deck holds 11 cards to Regular's 10.
