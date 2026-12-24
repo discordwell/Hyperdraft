@@ -825,7 +825,7 @@ const STARTS = { desk: { h: 30, px: 19 }, phone: { h: 20, px: 13 } } as const;
  * How your next turn starts where it does not start as others do: over the train how many passes it makes, over the hand
  * that no hand is drawn. Each by the hourglass where that is for the next turn alone, and by the sign for every turn where
  * each after it starts so too, in the open nearest there. Regression (a stranger's look, 2026-12-24): with Look, No Hooves
- * played and a Déjà Moo coupled the hourglass stood by the hand that was gone for good.
+ * played and a Déjà Moo coupled the hourglass stood by a hand that each later turn is without too.
  */
 export function StartsWith(props: { readonly starts: Starts; readonly l: TrainLayout }) {
   const { starts, l } = props;

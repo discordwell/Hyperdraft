@@ -247,7 +247,7 @@ export const hints = {
     baggage_car: { cards: ["ticket_punch"], line: `With ${c("baggage_car")} coupled you keep your hand from turn to turn, up to ${handCap} cards, and ${c("ticket_punch")} hits for every card in it.` },
     deja_moo: { cards: ["cowlossus"], line: `With ${c("deja_moo")} coupled, play a ${c("cowlossus")} last: each turn starts with that hit again, for no energy, until you play another card.` },
     youre_hired: { cards: ["double_shift"], line: `Couple a ${c("double_shift")} right behind a foe that ${c("youre_hired")} put on your train, and he deals his blow twice each pass.` },
-    look_no_hooves: { cards: ["perpetual_mootion"], line: `${c("look_no_hooves")} gives you no hand, but in its extra passes every carriage repeats, and with ${c("perpetual_mootion")} coupled each repeat draws a card.` },
+    look_no_hooves: { cards: ["perpetual_mootion"], line: `Coupled, ${c("look_no_hooves")} gives you a hand only after a Highball, but in its extra passes every carriage repeats, and with ${c("perpetual_mootion")} coupled each repeat draws a card.` },
     return_ticket: { cards: ["steam_hammer"], line: `Play ${c("return_ticket")}, then a ${c("steam_hammer")}: the Hammer comes back to your hand for a second hit. Have Heat for both.` },
     pressure_cooker: { cards: ["firebox_blast"], line: `${c("pressure_cooker")} costs nothing and turns all your Block into Heat, and ${c("firebox_blast")} turns each Heat into ${played("firebox_blast", "hit")} damage. Do it on a turn no foe hits hard, or when it wins the fight.` },
     runaway_boiler: { cards: ["firebox_blast"], line: `Play ${c("runaway_boiler")} just before a ${c("firebox_blast")}: the Boiler doubles your Heat and the Blast spends it all, so none is left to burn you.` },

@@ -10,7 +10,7 @@
 //
 // - The turns left: the next, then one after another until no foe stands or `HORIZON` of them. Each is the pass, the
 //   hand's damage a turn (`HandRates`), each card it plays heard by the train, and the plain end of the turn
-//   (`whistle.ts` `whistle`). So an alight car fires twice in each pass it has left and then burns up: its burn is dealt,
+//   (`whistle.ts` `whistle`), or a Highball after a turn that drew no hand (`endOf`). So an alight car fires twice in each pass it has left and then burns up: its burn is dealt,
 //   its cows climb on, and its card is back in the hand as the next turn starts. Laying it again takes a play from the
 //   hand, whose damage is counted nowhere here, so it is taken to be worth the play it stands in for: nothing. Only a
 //   card that costs nothing to lay is laid again (`laysForNothing`: Knuckle Coupler, Flying Switch), and the rest are gone
@@ -77,6 +77,7 @@ import { noteBlockLeft } from "./hits.ts";
 import { held, holding } from "./holds.ts";
 import { laysCost, moveCarriage, openFlatcars, wouldActivate } from "./lays.ts";
 import { emptyPlaces } from "./places.ts";
+import { highballCost } from "./payload.ts";
 import { ctxOf } from "./port.ts";
 import { newChain } from "./run.ts";
 import { copyTrain, handDrawn, handSize, noHandNext, turnStarts } from "./turn.ts";
@@ -438,12 +439,16 @@ function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
   return lays;
 }
 
-/** The end of a copy's turn, on the turn's tally: the cards laid again couple, the Boiler's burn, the fires, and the Cinders still in the hand. `hits`: what the foes then throw at the Block of the turn, its plays' among it. */
+/**
+ * The end of a copy's turn, on the turn's tally: the cards laid again couple, the Boiler's burn, the fires, and the Cinders still in the hand. `hits`: what the foes then throw at the Block of the turn, its plays' among it.
+ * A turn that drew no hand has its energy over, and Highballs with it: another pass, and the next hand where a carriage keeps it away.
+ */
 function endOf(c: Copy, leaf: Leaf, { turn, hand, back }: ReturnType<typeof passOf>, hits: number): void {
   const lays = laysForNothing(c, back);
   c.at.ran = freshRan();
   if (keepsAll(c.ctx)) c.ctx.port.spendEnergy(c.ctx.port.energy());
-  besideStays(c.s, () => whistle(c.ctx, { lays, lever: "end" }));
+  const lever = hand !== leaf.hand && leaf.energy + turn.energy - added(leaf, hand, turn) * hand.cost >= highballCost(c.ctx) ? "highball" : "end";
+  besideStays(c.s, () => whistle(c.ctx, { lays, lever }));
   for (const k of ["dmg", "felled", "hpLost", "block"] as const) turn[k] += c.at.ran[k];
   c.at.left = Math.max(0, Math.floor(blockOf(leaf, hand, turn) + hand.plays * hand.block - hits));
 }

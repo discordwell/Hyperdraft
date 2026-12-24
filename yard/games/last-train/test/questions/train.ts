@@ -872,19 +872,20 @@ export const PROOFS: Proofs = {
   },
   "moo-hooves": {
     says: "fact",
-    shows: "Look, No Hooves played with Déjà Moo coupled: no hand on any turn after it, and four passes in each. A Mail Car draws a Headbutt, and with that played the turn after next has a hand. Wide open burns Déjà Moo up, and the hand is back.",
+    shows: "Look, No Hooves played with Déjà Moo coupled: no hand on any turn after it, and four passes in each. After a Highball in one of them the next has a hand, and with a Headbutt played from it the turn after next has a hand and one pass.",
     run: () => {
-      const s = scene({ hand: ["look_no_hooves"], cars: ["deja_moo", "headbutt"] }).play("look_no_hooves");
+      const s = scene({ hand: ["look_no_hooves"], draw: ["headbutt", "headbutt", "headbutt", "headbutt"], cars: ["deja_moo", "headbutt"] }).play("look_no_hooves");
       let on = s;
-      for (let turn = 1; turn <= 6; turn++) {
+      for (let turn = 1; turn <= 4; turn++) {
         on = on.end();
         expect([on.hand.length, dealt(on)]).toEqual([0, HEAD * 4 * turn]);
       }
-      const drew = scene({ hand: ["look_no_hooves"], draw: ["headbutt", "headbutt", "headbutt", "headbutt"], cars: ["deja_moo", "mail_car"] }).play("look_no_hooves").end();
-      expect(drew.play("headbutt").end().end().hand.length).toBeGreaterThan(4);
-      let burned = on.end({ lever: "wide" });
-      for (let turn = 0; turn < 2; turn++) burned = burned.end();
-      expect([burned.train, burned.hand.length]).toEqual([[], 5]);
+      const back = on.end({ lever: "highball" });
+      expect([back.hand.length, dealt(back) - dealt(on)]).toEqual([5, HEAD * 5]);
+      const played = back.play("headbutt");
+      const [one, two] = [played.end(), played.end().end()];
+      expect([one.hand.length, dealt(one) - dealt(played)]).toEqual([0, HEAD * 4 + HEAD_PLAYED]);
+      expect([two.hand.length, dealt(two) - dealt(one)]).toEqual([5, HEAD + HEAD_PLAYED]);
     },
   },
   "moo-foe": {
@@ -926,21 +927,22 @@ export const PROOFS: Proofs = {
   },
   "hooves-cards": {
     says: "fact",
-    shows: "With Look, No Hooves coupled the hand is empty as the turn starts; a Mail Car behind it draws in each of the passes.",
+    shows: "With Look, No Hooves coupled the hand is empty as the turn starts; a Mail Car behind it draws in each of the passes. After a Highball there are five.",
     run: () => {
-      expect(scene({ cars: ["look_no_hooves", "headbutt"] }).end().hand).toEqual([]);
+      expect([scene({ cars: ["look_no_hooves", "headbutt"] }).end(), scene({ cars: ["look_no_hooves", "headbutt"] }).end({ lever: "highball" })].map((s) => s.hand.length)).toEqual([0, 5]);
       expect(scene({ cars: ["look_no_hooves", "mail_car"] }).end().hand).toHaveLength(3);
     },
   },
   "hooves-stop": {
     says: "fact",
-    shows: "Its carriage destroyed by a foe, the next turn has a hand and one pass, and so it has with the carriage taken off by Cut Loose. Wide open, it burns up as the next turn ends, and the one after has a hand, its card with it.",
+    shows: "A Highball or Wide open, and the next turn has a hand. Its carriage destroyed by a foe, the next turn has a hand and one pass, and so it has with the carriage taken off by Cut Loose; once it has burned up, each turn has one.",
     run: () => {
-      const wide = scene({ cars: ["look_no_hooves"] }).end({ lever: "wide" });
-      expect([wide.hand.length, wide.end().train, wide.end().hand.length]).toEqual([0, [], 5 + 1]);
+      const s = scene({ cars: ["look_no_hooves"] });
+      const wide = s.end({ lever: "wide" });
+      expect([s.end({ lever: "highball" }).hand.length, wide.hand.length, wide.end().train, wide.end().hand.length, wide.end().end().hand.length]).toEqual([5, 5, [], 5 + 1, 5]);
       const bitten = scene({ cars: ["headbutt", "look_no_hooves"], foes: [bites(9)] }).end();
       const cut = scene({ hand: ["cut_loose"], cars: ["headbutt", "look_no_hooves"] }).play("cut_loose").end();
-      for (const s of [bitten, cut]) expect([s.train, dealt(s), s.hand.length]).toEqual([["headbutt"], HEAD, 5]);
+      for (const x of [bitten, cut]) expect([x.train, dealt(x), x.hand.length]).toEqual([["headbutt"], HEAD, 5]);
     },
   },
   "shift-two": {

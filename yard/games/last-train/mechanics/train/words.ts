@@ -33,10 +33,12 @@ import { andList, numberWord, times } from "./say.ts";
 import { tierOf } from "./side.ts";
 import { TRAIN_TUNING, trainTuning } from "./tuning.ts";
 
-/** How the next turn starts, where it starts as no other does: that no hand is drawn, that turn or in every one, and by which carriages. */
-export function noHandSaid({ after, keeps }: NextTurn): string {
-  if (after.hand || keeps.length === 0) return "You draw no hand next turn.";
-  return `You draw no hand next turn, nor in any turn after it: ${keeps.length === 1 ? `carriage ${keeps[0]!} does` : `carriages ${andList(keeps.map(String))} do`} that each turn.`;
+/** How the next turn starts, where it starts as no other does: that no hand is drawn, that turn or in every one, by which carriages, and what brings it back. */
+export function noHandSaid({ dealt, after, keeps }: NextTurn): string {
+  const who = after.hand || keeps.length === 0 ? null : keeps.length === 1 ? `carriage ${keeps[0]!} does` : `carriages ${andList(keeps.map(String))} do`;
+  const no = "You draw no hand next turn";
+  if (who === null) return dealt ? `${no}.` : `${no}, unless you Highball.`;
+  return dealt ? `${no}. After it ${who} the same each turn, unless you Highball.` : `${no}: ${who} that each turn, unless you Highball.`;
 }
 /** And how often the train activates then. */
 export const passesSaid = ({ passes, after }: NextTurn): string => (passes === 0 ? "Your train doesn't activate as your next turn starts." : `Your train activates ${times(passes)} as ${after.passes === passes ? "each" : "your next"} turn starts.`);

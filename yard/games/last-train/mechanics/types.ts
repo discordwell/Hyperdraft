@@ -436,10 +436,12 @@ export type FightTally = {
  * What is there as the next turn starts: cards with its draw, the cards that come back to the hand (`hand`) and those that
  * couple again (`back`, each on the carriage it stood on or the first empty one), energy and Block, and whether the train
  * makes no pass. A card that comes back is off the piles before the draw, so the draw never takes it; one that finds no
- * empty carriage goes back to the discard pile, and one the Hangman's hook holds stays there. `noHand`: no hand is drawn.
+ * empty carriage goes back to the discard pile, and one the Hangman's hook holds stays there. `noHand`: no hand is drawn,
+ * by the word of a card played from the hand (`card`) or of a carriage (`carriage`); `highballed`: a Highball has been
+ * made since the last turn started, so that nothing a carriage says keeps the hand away.
  * `free`: those of `hand` that cost nothing to couple that turn, or to play as well; absent for none. `passes`: how many passes the train makes, absent for the one it always makes.
  */
-export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean; noHand?: true; passes?: number; free?: Record<string, "couple" | "both"> };
+export type Promised = { draw: number; energy: number; block: number; hand: number[]; back: Lay[]; noPass: boolean; noHand?: "card" | "carriage"; highballed?: true; passes?: number; free?: Record<string, "couple" | "both"> };
 
 /** A foe that joins the train as it falls: what it deals there, null where nobody knows whether it was about to hit (a reading's copy), and the empty carriage it takes, null for the hand. */
 export type Hires = { readonly foe: number; readonly blow: number | null; readonly flatcar: number | null };

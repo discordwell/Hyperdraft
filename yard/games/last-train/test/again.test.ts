@@ -196,12 +196,26 @@ describe("Look, No Hooves", () => {
   it("played, the next turn has no hand and so many passes, and the one after is as ever", () => {
     for (const [k, passes] of [["look_no_hooves", 4], ["look_no_hooves+", 6]] as const) {
       const s = scene({ hand: [k], cars: ["headbutt"] }).play(k);
-      expect(viewOf(s).starts).toEqual({ hand: false, passes, after: { hand: true, passes: 1 }, keeps: [] });
+      expect(viewOf(s).starts).toEqual({ hand: false, passes, dealt: true, after: { hand: true, passes: 1 }, keeps: [] });
       const next = s.end();
       expect([dealt(next), next.hand]).toEqual([2 * passes, []]);
       const then = next.end();
       expect([dealt(then) - dealt(next), then.hand.length]).toEqual([2, 5]);
     }
+  });
+
+  // The lead, 24 December 2026: coupled it was a trap, for once foes took the train apart no hand came to mend it with.
+  it("a Highball brings back the hand a carriage keeps away, for one turn, and the page says so before the lever is pulled; never the hand a card played gave away", () => {
+    const away = (s: Scene, lever?: "highball" | "wide") => turnAhead(s.game, s.s, lever === undefined ? "" : lever === "highball" ? ":hb" : ":wo")!.starts.hand;
+    const held = scene({ cars: ["look_no_hooves", "headbutt"] });
+    const moo = scene({ hand: ["look_no_hooves"], cars: ["deja_moo", "headbutt"] }).play("look_no_hooves").end();
+    for (const s of [held, moo]) for (const lever of ["highball", "wide"] as const) {
+      expect([away(s), away(s, lever)]).toEqual([false, true]);
+      expect([s.end().hand.length, s.end({ lever }).hand.length]).toEqual([0, 5]);
+    }
+    for (const s of [held, moo]) expect(s.end({ lever: "highball" }).end().hand).toEqual([]);
+    const dealt = scene({ hand: ["look_no_hooves"], cars: ["look_no_hooves", "headbutt"] }).play("look_no_hooves");
+    expect([away(dealt, "highball"), dealt.end({ lever: "highball" }).hand]).toEqual([false, []]);
   });
 
   it("coupled, no turn has a hand, and each starts with so many passes; what the train draws comes", () => {
@@ -214,11 +228,11 @@ describe("Look, No Hooves", () => {
 
   it("held over a place, says how the next turn starts, and holds from the turn after it is coupled", () => {
     const s = scene({ hand: ["look_no_hooves", "look_no_hooves"], cars: ["headbutt"] });
-    const ever = { hand: false, passes: 3, after: { hand: false, passes: 3 }, keeps: [2] };
+    const ever = { hand: false, passes: 3, dealt: false, after: { hand: false, passes: 3 }, keeps: [2] };
     expect(marksAt(s.game, s.s, uidIn(s, "look_no_hooves"), 2).next).toEqual(ever);
     expect(viewOf(s.lay("look_no_hooves", 2)).starts).toEqual(ever);
     // The most counts, and they do not add.
-    expect(viewOf(s.lay("look_no_hooves", 2).play("look_no_hooves")).starts).toEqual({ ...ever, passes: 4 });
+    expect(viewOf(s.lay("look_no_hooves", 2).play("look_no_hooves")).starts).toEqual({ ...ever, passes: 4, dealt: true });
     const lost = scene({ cars: ["headbutt", "look_no_hooves"], foes: [foe([[onCar(9, "car:rear")]])] }).end();
     expect([dealt(lost), lost.hand.length]).toEqual([2, 5]);
   });
@@ -236,19 +250,20 @@ describe("Look, No Hooves", () => {
     const once = scene({ hand: ["look_no_hooves"], cars: ["headbutt"] }).play("look_no_hooves");
     expect([starts(once).after.hand, noHandSaid(starts(once))]).toEqual([true, "You draw no hand next turn."]);
     const s = scene({ hand: ["look_no_hooves", "deja_moo"], cars: ["deja_moo", "headbutt"] });
-    const always = { hand: false, passes: 4, after: { hand: false, passes: 4 }, keeps: [1] };
+    const always = { hand: false, passes: 4, dealt: true, after: { hand: false, passes: 4 }, keeps: [1] };
     expect(marksAt(s.game, s.s, uidIn(s, "look_no_hooves"), null).next).toEqual(always);
     expect(starts(s.play("look_no_hooves"))).toEqual(always);
-    expect(starts(s.play("look_no_hooves").end())).toEqual(always);
+    const later = starts(s.play("look_no_hooves").end());
+    expect([later, noHandSaid(later)]).toEqual([{ ...always, dealt: false }, "You draw no hand next turn: carriage 1 does that each turn, unless you Highball."]);
     const two = s.play("look_no_hooves").lay("deja_moo", 3);
-    expect(noHandSaid(starts(two))).toBe("You draw no hand next turn, nor in any turn after it: carriages 1 and 3 do that each turn.");
+    expect(noHandSaid(starts(two))).toBe("You draw no hand next turn. After it carriages 1 and 3 do the same each turn, unless you Highball.");
     expect(passesSaid(starts(two))).toBe("Your train activates four times as each turn starts.");
   });
 
   it("a Déjà Moo coupled in the turn without a hand takes the next one too, and says so held over its place", () => {
     const s = scene({ hand: ["look_no_hooves"], draw: ["deja_moo"], cars: ["mail_car"] }).play("look_no_hooves").end();
     const said = marksAt(s.game, s.s, uidIn(s, "deja_moo"), 2).next;
-    expect(said).toEqual({ hand: false, passes: 4, after: { hand: false, passes: 4 }, keeps: [2] });
+    expect(said).toEqual({ hand: false, passes: 4, dealt: false, after: { hand: false, passes: 4 }, keeps: [2] });
     const next = s.lay("deja_moo", 2);
     expect(turnAhead(next.game, next.s, "")!.starts).toEqual(said);
   });

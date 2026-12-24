@@ -409,6 +409,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const starts: Write<Pick<NextTurn, "hand" | "passes">> = { hand: true, passes: 0 };
   /** The passes it is to start with: a fight won in one of them makes no more. */
   let toMake = 0;
+  let givenAway = false;
   const gone: Write<Omit<Gone, "sure">>[] = [];
   const rests: number[] = [];
   const next = { draw: 0, energy: 0, block: 0 };
@@ -767,6 +768,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         beforeDraw = moment();
         heldThen = heldNow();
         toMake = passesNext(ctxOf(es, s));
+        givenAway = s.next.noHand === "card";
         opens = mechDraw(es, game.content.tuning.draw);
         own = opens - s.next.draw;
         break;
@@ -846,7 +848,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
     hires,
     // Regression (a stranger's look, 2026-12-24): of four passes promised it said the two it took to win.
-    starts: { hand: starts.hand, passes: es.enc.outcome === null ? starts.passes : Math.max(starts.passes, toMake), after: { hand: !noHandNext(ctxOf(es, s)), passes: passesNext(ctxOf(es, s)) }, keeps: keepsHand(ctxOf(es, s)) },
+    starts: { hand: starts.hand, passes: es.enc.outcome === null ? starts.passes : Math.max(starts.passes, toMake), dealt: givenAway, after: { hand: !noHandNext(ctxOf(es, s)), passes: passesNext(ctxOf(es, s)) }, keeps: keepsHand(ctxOf(es, s)) },
     worksBoarded: holdsNow(ctxOf(es, s), "worksBoarded"),
     bets: betsOn(ctxOf(es, s)),
     beforeActs: beforeActs ?? moment(),

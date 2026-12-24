@@ -29,11 +29,13 @@ import { carriages, loadedCars } from "./who.ts";
 /** How a turn of the player's starts: with a hand or none, and how many passes the train makes. */
 type Start = { readonly hand: boolean; readonly passes: number };
 /**
- * How the player's next turn starts, and the one `after` it while the train stands as it does; `keeps`: the carriages that
- * keep the hand from every turn, each by itself (Look, No Hooves; Déjà Moo, that does the line of one played).
+ * How the player's next turn starts, and the one `after` it while the train stands as it does and no Highball is made;
+ * `dealt`: a card played from the hand has given the next hand away, which no Highball brings back; `keeps`: the carriages
+ * that keep the hand from every turn but one after a Highball, each by itself (Look, No Hooves; Déjà Moo, that does the
+ * line of one played).
  */
-export type NextTurn = Start & { readonly after: Start; readonly keeps: readonly number[] };
-export const AS_EVER: NextTurn = { hand: true, passes: 1, after: { hand: true, passes: 1 }, keeps: [] };
+export type NextTurn = Start & { readonly dealt: boolean; readonly after: Start; readonly keeps: readonly number[] };
+export const AS_EVER: NextTurn = { hand: true, passes: 1, dealt: false, after: { hand: true, passes: 1 }, keeps: [] };
 /**
  * Loaded carriages and empty ones by their numbers, as the train stands while the card is held; foes by their uids.
  * - `hires`: the foes that fall by it and join the train, with what each will deal there and the carriage it takes.
@@ -55,14 +57,15 @@ export function nextTurn(ctx: TrainCtx): NextTurn {
   const passes = s.next.noPass || laid.noPass ? 0 : Math.max(passesNext(then), laid.passes);
   const again = promisedBy(then, passes === 0 ? [] : loadedOn(then));
   return {
-    hand: !noHandNext(then) && !laid.noHand,
+    hand: !noHandNext(then) && (s.next.highballed === true || !laid.noHand),
     passes,
+    dealt: s.next.noHand === "card",
     after: { hand: !holdsNow(then, "noHand") && !again.noHand, passes: again.noPass ? 0 : Math.max(1, holding(then, "startPasses", 1), again.passes) },
     keeps: keepsHand(then),
   };
 }
 const loadedOn = (ctx: TrainCtx): readonly number[] => Object.keys(ctx.s.cars).map(Number).sort((a, b) => a - b);
-/** The carriages that keep the hand from every turn, as this train stands. */
+/** The carriages that keep the hand from every turn but one after a Highball, as this train stands. */
 export const keepsHand = (ctx: TrainCtx): readonly number[] =>
   loadedOn(ctx).filter((f) => (sideOf(ctx, ctx.s.cars[at(f)]!) ?? []).some((a) => a.do === "while" && a.what === "noHand") || promisedBy(ctx, [f]).noHand);
 /** What the lines of cards played that the carriages on these places do promise the turn after they do them. */
