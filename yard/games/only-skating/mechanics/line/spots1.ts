@@ -274,7 +274,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     did: ({ s }) => mark(s, "unseen"),
   },
   "a1-bells": {
-    says: (h) => `Land 1, 2 or 3 tricks: bell 1, 2 or 3 falls on whoever's under it for ${bell(h)}.`,
+    says: (h) => `Land 1, 2 or 3 tricks: the bell with that number hits the one below for ${bell(h)}.`,
     rule: (h) => `All fight: land exactly one trick and the first bell comes down, two the second, three the third. Each falls once, for ${bell(h)} on whoever stands under it, or on the floor. Plain cards don't count. The tip is for all three.`,
     more: "Count tricks only, not plain cards, and each bell falls once. The tip is for all three.",
     name: "Down it comes",
