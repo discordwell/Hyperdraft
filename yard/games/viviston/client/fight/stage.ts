@@ -312,7 +312,19 @@ export class Stage {
   offBough(id: string, picked: boolean): void {
     if (this.fruits.opens(id, this.now)) return this.glassBursts(this.p(id), "box");
     const q = this.view === null ? undefined : thingOf(this.view, id); if (q === undefined || !isFruit(q) || this.o.calm) return;
-    this.fruits.taken(id, picked, this.now); if (picked) { this.glassBursts(this.p(id), q.of ?? "box"); /* the bough springs back up without it */ if (q.by != null) this.shake(q.by, 0.6); }
+    if (picked) this.picks(q, this.p(id)); else this.fruits.taken(id, false, this.now);
+  }
+  /** A hand of hers picks one: its glass bursts, and the bough springs back up without it. */
+  private picks(q: Thing, p: Spot): void { this.fruits.taken(q.id, true, this.now); this.glassBursts(p, q.of ?? "box"); if (q.by != null) this.shake(q.by, 0.6); }
+  /** What was in a fruit she picked goes from there to where it belongs (asked for so, 2026-12-24). `quiet`: the act takes no time and is on the board at once, so the pick itself is shown here, from the board before it. */
+  private picked(was: Fight, to: Fight, events: readonly Ev[], quiet: boolean): void {
+    for (const q of was.things) {
+      const by = isFruit(q) ? events.find((e) => e.t === "grab" && (e.to ?? e.id) === q.id) : undefined, now = thingOf(to, q.id); if (by === undefined || (now !== undefined && isFruit(now))) continue;
+      const p = this.p(q.id), hand = by.arm == null ? undefined : this.pos.get(by.arm);
+      if (quiet) this.picks(q, p);
+      if (q.of === "drop" && events.some((e) => e.t === "drink")) this.owed = { ...p, at: this.now };
+      if (q.of === "fist" && hand !== undefined) this.add({ k: "say", x: hand.x, y: hand.y - 60 * this.z, text: `+${q.n}`, color: C.good, from: this.now, life: 1 });
+    }
   }
   /** The glass of a fruit bursts: shards of it, and of what was in it a cloud in its colour. */
   private glassBursts({ x, y }: Spot, of: string): void { const { now, z } = this, seed = now * 5 + x; this.add({ k: "bits", x, y, n: 20, color: "#cfeac0", from: now, life: 0.8, seed }); this.add({ k: "bits", x, y, n: 14, color: of === "drop" ? "#d8324a" : of === "fist" ? "#ecdcc0" : "#e08a3c", from: now, life: 0.6, seed: seed + 3 }); this.add({ k: "ring", x, y, r: 78 * z, color: "rgba(206,240,176,.6)", from: now, life: 0.4 }); }
@@ -523,6 +535,7 @@ export class Stage {
       const over = s.played.events.some((e) => e.t === "won") ? "won" : s.played.events.some((e) => e.t === "lost") ? "lost" : null;
       this.tells(s, old, over === null || to.over !== null ? to : { ...to, over });
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "batter", "block", "blank", "lob"].includes(e.t)).length });
+      if (!this.o.calm) this.picked(old, to, s.played.events, this.playing.ms === 0);
       this.view = clone(this.playing.ms > 0 ? old : s.see);
       if (this.playing.ms === 0) { for (const g of gifts(s.played.events)) this.gives(g); for (const e of s.played.events) { this.voice(e); if (e.t === "putoff") this.putsOff(e); } this.playing = null; }
     } else {
@@ -1004,7 +1017,7 @@ export class Stage {
       else if (q.home !== null) { const n = stacks[q.home]!++, r = this.rib(q.home); at.set(q.id, { x: r.x + (n % 2 ? 26 : -26) * this.k, y: r.y - (112 + 32 * Math.floor(n / 2)) * this.k }); }
       else if (q.rib !== null) at.set(q.id, this.frontOf(q.rib));
       else if (!held && fell !== null) at.set(q.id, fell);
-      else if (isFruit(q) && !held && q.by != null) at.set(q.id, this.fruits.hangs(q, this.hulls?.bears?.(q.by) ?? [], at.get(q.by) ?? this.p(q.by), this.z, this.now, this.passed, this.o.calm, this.entry === null || this.entry.bears(ageOf(q), this.now)));
+      else if (isFruit(q) && !held && q.by != null) at.set(q.id, this.fruits.hangs(q, this.hulls?.bears?.(q.by) ?? [], at.get(q.by) ?? this.p(q.by), this.z, this.now, this.passed, this.o.calm, (x) => [0, 60, 120, 180, 240, 300].map((by) => herBack.at(x + by * this.u)).find((y) => y !== null) ?? null, this.entry === null || this.entry.bears(ageOf(q), this.now)));
       else if (held) { const p = this.berth(v, q.id, taken); taken.push(p); at.set(q.id, p); }
       else { const n = this.adrift.get(q.id) ?? 0; at.set(q.id, { x: this.w - 96 * this.z - (this.phone ? 90 : 150 * this.z) * (n % 2), y: this.bar + (230 + 150 * Math.floor(n / 2)) * this.k + (this.o.calm ? 0 : 8 * this.k * Math.sin(this.now * 0.9 + (n + 1) * 2)) }); }
     }
@@ -1012,7 +1025,7 @@ export class Stage {
     for (const [id, { until, x, y }] of this.waits) if (until <= this.now || !at.has(id) || this.drags(id)) this.waits.delete(id); else at.set(id, { x, y });
     if (this.going !== null) {
       let i = 0;
-      for (const q of v.things) if (q.home === null) { const p = this.p(q.id), r = this.rib([1, 2, 0, 3, 4][i % 5]!); at.set(q.id, this.going.ids.has(q.id) ? { x: r.x + 40 * this.k, y: r.y - 66 * this.k } : { x: this.w + 200 * this.z, y: p.y - 30 * this.k }); if (this.going.ids.has(q.id)) i++; }
+      for (const q of v.things) if (q.home === null) { const p = this.p(q.id), r = this.rib([1, 2, 0, 3, 4][i % 5]!), loose = this.fruits.fell(q.id, this.z, this.now), gone = this.now - this.going.from; at.set(q.id, /* what fell off the Orchard and found no cubicle is seen to drift off (asked for so, 2026-12-24) */ loose !== null && !this.going.ids.has(q.id) ? { x: loose.x + (70 + 60 * gone) * gone * this.z, y: loose.y - 55 * gone * this.z } : this.going.ids.has(q.id) ? { x: r.x + 40 * this.k, y: r.y - 66 * this.k } : { x: this.w + 200 * this.z, y: p.y - 30 * this.k }); if (this.going.ids.has(q.id)) i++; }
     }
     for (let r = 0; r < RIBS; r++) { const p = this.woundAt(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     // Her hands: the empty ones hang under her, the others are at what they hold.
@@ -1857,8 +1870,9 @@ export class Stage {
     if (p === null) return;
     const t = s.clock();
     // The page says when it is over; until it has begun its clock says nothing either. It may never begin, when it was taken back
-    // before its first picture: nobody waits longer than this for it (2026-12-22: "the fight is dead after Undo").
-    if (t === null && (p.begun || this.now - (this.idle ??= this.now) > LONGEST)) return this.settle(s);
+    // before its first picture: nobody waits longer than this for it (2026-12-22: "the fight is dead after Undo"). One that the
+    // board itself holds back does begin: given up, its whole turn went by without a picture (2026-12-24).
+    if (t === null && (p.begun || (!this.awaits && this.now - (this.idle ??= this.now) > LONGEST))) return this.settle(s);
     // A new object each time something has changed: what the rules were asked about the old one no longer holds.
     if (t !== null && p.to(t, this, this.view as Fight)) this.view = { ...(this.view as Fight) };
     // The board goes out as its last turn ends, and the page after it comes.
@@ -2160,8 +2174,7 @@ export class Stage {
     // What grows on its way to a hand is heard as the hand has it (`grows`).
     if (e.t !== "grow" || !this.owes(e.id ?? "")) this.o.say(e);
     // It has been brought there: now it closes, and what it holds feels that (`clasped`).
-    if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now);
-      /* the blood in a fruit runs from there into hers */ const got = on == null || this.view === null ? undefined : thingOf(this.view, on); if (got !== undefined && isFruit(got) && got.of === "drop") this.owed = { ...this.p(got.id), at: this.now }; }
+    if ((e.t === "grab" || e.t === "pass") && !this.o.calm) { const { arm, id, to } = e, hand = e.t === "pass" ? id : arm, on = to ?? id; if (hand != null && on != null) this.clasps.closes(hand, on, this.now); }
   }
   /** The fight as it is felt: a hand that is still closing does not hold yet, so the ring and the catch wait for its fingers. */
   private felt(v: Fight): Fight {
@@ -2980,6 +2993,7 @@ export class Stage {
     else if (q.kind === "plate") plate(g, 50 * z);
     else if (this.hulls === null || q.kind !== "wreck") wreck(g, q.of ?? "pike", 54 * z);
     g.restore();
+    if (!stowed && this.going !== null && !this.going.ids.has(q.id) && this.fruits.fell(q.id, z, this.now) !== null) write(t, q.n, p.x + j.x, p.y + j.y, 34 * z, "#ffb3a5");
     if (stowed || this.going !== null) return;
     t.save(); t.globalAlpha = Math.max(0.5, alpha) * this.plainly(q.id);
     const left = end === null || typeof q.land === "number" ? q.n : (thingOf(end, q.id)?.n ?? 0);

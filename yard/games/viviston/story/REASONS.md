@@ -237,7 +237,7 @@ Why it fights the way it does. What it does exactly stands in `content/foes/`.
 | Peregrine | A lance that falls: until it is caught it climbs each turn, and comes down from twice as high. |
 | Rookery | A carrier: it launches one a turn, and when it breaks the rest get out at once. |
 | Rook | One pilot, one small lance. |
-| Lyrebird | Its whole front is a sprung dish, and throws back what lands on it. |
+| Lyrebird | Its whole front is a sprung dish: what lands on it lightly springs off, and only a heavy blow goes through. |
 | Oxpecker | It drinks blood through a hollow drill, and its garden lives on it. |
 | Magpie | A loop of cable round our strongest wrist, and it hits us with our own arm. |
 | Eclipse | It is here for the city: it slides between a mirror and its quarter. |
