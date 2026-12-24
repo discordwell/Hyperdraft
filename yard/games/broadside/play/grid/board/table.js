@@ -38,7 +38,7 @@ const same = (a, b) => String(a) === String(b)
 const plated = (v) => (v.him?.end?.id === 'shuts' ? v.him.end.cells : [])
 
 /** Who is a plate; what color it is stands with the rest of it in the css. Labels on the board are small ones: only their corners are cut. */
-const PLATES = plate(':where(.tb button,.box:not(.ends,.spreads),.tb-info,.tb-guide,.tb-say:not(.opens),.tb-way,.tb-him,.piles,.beside>p)') + foot(':where(.box:not(.ends,.spreads)>.last)') + '.tag:is(.hit,.dealt,.when,.on,.brings,.short,.shut,.takes,.does,.chip,.armor,.soon,.runs,.ram,.less,.stopsit,.sinkable,.part,.waits),.tag.own em.rests,.tag.fly.why span,.tb-ghost::before,.tb-orders button::after{corner-shape:bevel}'
+const PLATES = plate(':where(.tb button,.box:not(.ends,.spreads),.tb-info,.tb-guide,.tb-say:not(.opens),.tb-way,.tb-him,.piles,.beside>p)') + foot(':where(.box:not(.ends,.spreads)>.last)') + '.tag:is(.hit,.dealt,.when,.on,.brings,.short,.shut,.takes,.does,.chip,.armor,.soon,.runs,.ram,.ramnext,.less,.stopsit,.sinkable,.part,.waits),.tag.own em.rests,.tag.fly.why span,.tb-ghost::before,.tb-orders button::after{corner-shape:bevel}'
 
 export function mountTable(root, toy, words = {}, given = {}) {
   const options = { ...given } // dawn(table): what a won voyage ends with, a promise. first(table): what one begins with, over the board that stands already
