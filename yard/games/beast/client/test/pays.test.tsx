@@ -25,7 +25,7 @@ import { CAGE } from "../../mechanics/types.ts";
 import { counted, engine } from "../engine.tsx";
 import client from "../index.tsx";
 import { OfferFan, cellRow, cellsRow, shutInOf } from "../offer.tsx";
-import { Leaving, Mores, rungTip } from "../one-hand.tsx";
+import { Mores, rungTip } from "../one-hand.tsx";
 import { CagePay, payTip } from "../pay.tsx";
 import type { BeastObs, BeastState, CageView, PlayPreview } from "../shape.tsx";
 import { rewardHeading } from "../views.tsx";
@@ -202,7 +202,7 @@ describe("a room one hand long, before he ends the turn", () => {
   };
 
   it("has under each thing left out what it would win him and cost him, and by END TURN every prize he would leave", () => {
-    const costs = new Set<string>(), left = new Set<number>();
+    const costs = new Set<string>();
     for (const key of ["feeding", "lost", "more"])
       for (let seed = 1; seed <= 3; seed++)
         for (const s of played(start(key, seed))) {
@@ -212,15 +212,15 @@ describe("a room one hand long, before he ends the turn", () => {
           const at = drawn(createElement(Mores, { cage, turn: null, plays: [], feetOf: () => ({ x: 0, y: 0, beside: 0 }) }));
           for (const x of room.more.map(({ doors, ...more }) => ({ ...more, costs: doors[0]!.costs }))) {
             const sign = at.split(/(?=<div [^>]*(?:data-one-more|data-sleeps-on)=)/).find((d) => new RegExp(`(?:data-one-more|data-sleeps-on)="${x.uid}"`).test(d));
-            expect(sign !== undefined).toBe(x.wins.length > 0);
+            // What it sleeps on is a sign of its own; in a room that asks how many only a price stands before it.
+            const bed = room.rungs.some((r) => r.on === x.uid);
+            expect(sign !== undefined).toBe(x.wins.length > 0 && (bed || x.costs !== 0));
+            if (sign !== undefined && !bed) expect(sign.slice(0, sign.indexOf("</div>"))).not.toMatch(/data-glyph="(prize|trophy|cage|raised|gone)"/);
             expect(/data-one-more-costs="(\w+)"/.exec(sign ?? "")?.[1]).toBe(sign === undefined || x.costs === 0 ? undefined : String(x.costs ?? "burst"));
             costs.add(x.costs === 0 ? "nothing" : "health");
           }
-          const leaves = room.rungs.filter((r) => r.now === undefined).length;
-          expect(/data-leaving="(\d+)"/.exec(drawn(createElement(Leaving, { room })))?.[1]).toBe(leaves === 0 ? undefined : String(leaves));
-          left.add(leaves);
         }
-    expect([costs.size, left.size > 2]).toEqual([2, true]);
+    expect(costs.size).toBe(2);
   });
 
   // Regression (a player, 2026-12-22, in Lost Property): "Your bars would hold it", of rats that push 2 harder for each card

@@ -56,7 +56,6 @@ import { CAGE } from "../mechanics/types.ts";
 import { SinksUnder } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE, READ, useRead } from "./skin.tsx";
 import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
@@ -1147,17 +1146,11 @@ function DoorsUnder(props: { readonly o: EndOffer }) {
 /** What an end does to the cage, under it: the door shut (his chalk), the cage burst (a warning, with how many get out). */
 function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies }) {
   const o = props.o;
-  // Bars put up with nothing in the cage wait for his next turn, said where he ends this one. Regression (the first
-  // player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
+  // Bars put up with nothing in the cage wait for his next turn: END TURN's own words say it (`endLine`), and a count
+  // stands here only of what the end changes. Regression (the first player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
   // A4 r3 (LN719): the bars that will break, beside what the door does, so the cut is on the screen before the press.
   const breaks = o.hits.bars === 0 ? null : <Count glyph="bars" tone="warn" size={15} prefix="−" n={o.hits.bars} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(o.hits.bars) }} tip={{ title: `${o.hits.bars} ${o.hits.bars === 1 ? "bar breaks" : "bars break"}`, line: breaksLine(o) }} />;
-  if (o.does === "none")
-    return (
-      <>
-        {o.barsLeft > 0 && <Count glyph="bars" size={16} n={o.barsLeft} field={VALUE.stays(o.payload)} attrs={{ "data-bars-stay": "" }} tip={{ title: `${barsStay(o.barsLeft)}`, line: `Nothing is in your cage, so no door takes them. They still stand on your next turn${o.hits.unknown ? ", unless a move you cannot see cuts them" : ""}.` }} />}
-        {breaks}
-      </>
-    );
+  if (o.does === "none") return breaks;
   const claims = endClaims(o);
   if (o.does === "burst")
     return (
@@ -1175,7 +1168,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
 }
 
 /** Whether an end's row under it draws anything: what its door does, or what it costs. */
-export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.barsLeft > 0 || pricedEnd(o) || stoppedBy(o) !== null || o.sinks !== undefined;
+export const underShown = (o: EndOffer): boolean => o.does !== "none" || o.hits.bars > 0 || pricedEnd(o) || stoppedBy(o) !== null || o.sinks !== undefined;
 
 /**
  * What an end does, under its control, on a pill of its own, so the two ends' rows read as two and never as one line.
@@ -1311,7 +1304,7 @@ export function Ends(props: EndsProps) {
   const disc = endDisc(b).w;
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <EndTurnDisc o={press} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} room={cage?.oneHand} disabled={props.disabled} />}
+      {press !== null && <EndTurnDisc o={press} free={props.free} lit={props.lit === true} waits={props.waits ?? null} w={discW} disc={disc} held={held} noHold={noHold} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
     </div>
   );
@@ -1411,16 +1404,15 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
 }
 
 // The next-video mark is only the face. The control keeps its plain label, the pack's name and the press key.
-function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly room: CageView["oneHand"]; readonly disabled: boolean }) {
+function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; readonly lit: boolean; readonly waits: Awaited; readonly w: number; readonly disc: number; readonly held: DoorTrophies; readonly noHold: string | null; readonly disabled: boolean }) {
   const o = props.o;
   const waits = useAwaited(props.waits);
   const tip = useTip({ title: o.name, line: waits ? "" : endLine(o, props.held, props.noHold), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <Leaving room={props.room} />
       <FreeCards n={props.free} />
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
-        <EndFace size={props.disc - (props.room === undefined ? 0 : 16)} lit={props.lit} />
+        <EndFace size={props.disc} lit={props.lit} />
         <span className="display" style={LABEL}>
           {END_TURN_WORDS}
         </span>

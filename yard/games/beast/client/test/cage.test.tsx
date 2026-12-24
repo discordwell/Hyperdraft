@@ -685,7 +685,9 @@ describe("what the cage's parts must show (each held here, as nothing else held 
         if (s.screen.screen !== "encounter") break;
         const stay = cageOf(s).bars;
         expect(press.barsLeft).toBe(stay);
-        if (stay > 0) expect(markup).toMatch(new RegExp(`data-bars-stay=""[^]*?>${stay}<`));
+        // The bars that stay are in END TURN's words, and a count stands under it only of the ones the end breaks.
+        if (stay > 0) expect(markup.replaceAll("&#x27;", "'")).toContain("Nothing is in your cage, so its bars stay up.");
+        expect(/data-door-breaks="(\d+)"/.exec(markup)?.[1]).toBe(press.hits.bars === 0 ? undefined : String(press.hits.bars));
         if (stay < stood) cuts += 1;
         told.push(stay);
       }

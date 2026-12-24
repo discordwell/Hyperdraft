@@ -28,7 +28,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
+import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { LOST_PART, rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -76,7 +76,7 @@ import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
-import { BagLine, bagMatters, deckSays } from "./bag.tsx";
+import { DeckStep, useDeckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
@@ -176,7 +176,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const { o } = props;
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
-  const mine = useDeckNow(props.model, o);
+  const deck = useDeckSays(useDeckNow(props.model, o));
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   return (
@@ -188,7 +188,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       live={false}
       plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null }}
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
-      deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
+      deck={{ ...deck, open: () => props.send({ kind: "drawer", open: "deck" }) }}
       held={<Held o={o} />}
       counts={
         <>
@@ -431,14 +431,13 @@ function CardRows(props: { readonly cards: readonly Offered[]; readonly o: Obser
 // ---- the run on the plan ------------------------------------------------------------------------------------------------
 
 /** The plan of the floor (grid.tsx `SitePlan`) at the size it is given; `open`, its rooms open now are the page's controls. */
-function Plan(props: { readonly model: Model; readonly w: number; readonly h: number; readonly open: boolean; readonly legend?: boolean; readonly over?: ReactNode }) {
+function Plan(props: { readonly model: Model; readonly w: number; readonly h: number; readonly open: boolean; readonly over?: ReactNode }) {
   const layer = layerOf(props.model);
   if (layer.map === undefined) return null;
   const o = pageObs(props.model);
   const act = o?.run.act ?? 1;
   const open = props.open ? Object.fromEntries(layer.open.map((x) => [x.place.id, x.key] as const)) : {};
-  // His block stands beside the plan on the run page, where the plan's rooms are the page's controls.
-  return <SitePlan over={props.over} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} {...(props.legend === undefined ? {} : { legend: props.legend })} {...(props.open ? { block: o?.block ?? [] } : {})} />;
+  return <SitePlan over={props.over} map={layer.map} open={open} w={props.w} h={props.h} act={act} fighting={o?.screen.view === "encounter"} choosing={choiceParts(props.model).things.length > 0} walks={walksTo(props.model)} />;
 }
 
 // ---- a stop of one thing or another -------------------------------------------------------------------------------------
@@ -517,8 +516,7 @@ function Run(props: Dressed) {
         return (
           <>
             <Wall model={props.model} w={props.box.size.w} h={props.box.size.h} over={underCorners(props.box.size)} />
-            {/* While a scene plays over the page the plan's key goes: the scene's lines are what is read then. */}
-            <Plan model={props.model} w={room.w} h={room.h} open legend={props.model.scene >= scenesNow(props.model).length} over={over || null} />
+            <Plan model={props.model} w={room.w} h={room.h} open over={over || null} />
             <AtTheEnd model={props.model} at={() => placeOnLine(props.box.size)} />
           </>
         );
@@ -861,13 +859,13 @@ function Reward(props: Dressed) {
   const head = rewardHeading(o);
   const shut = shutInOf(o);
   const taken = bonusTaken(props.model);
+  // Whether a card is pointed at: the deck's own number says what it comes to with it.
+  const [over, setOver] = useState(false);
   const healed = props.model.won?.healed ?? 0;
   const win = windowOf(props.box);
   const him = besideHim(wonModel(props.model), props.box, win);
   const all = parts.cards.length > 0 ? rewardSize(parts.cards.length, { w: win.w - him - PAD, h: win.h - 2 * PAD }).w : win.w - him;
   const left = him > 0 && all >= Math.min(BESIDE_LEAST, rewardSize(parts.cards.length, inner(win)).w) ? him : PAD;
-  // The bag's line begins past the tape's counter and his deck.
-  const money = corners(props.box.size).money, line = Math.max(left, money.x + money.w + GAP - win.x);
   // More than one of them is his: the page cannot be read without that.
   const more = o?.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1 ? head : null;
   return (
@@ -903,7 +901,9 @@ function Reward(props: Dressed) {
                   {aside && pay}
                 </div>
               )}
-              <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
+              <div onPointerOver={() => setOver(true)} onPointerLeave={() => setOver(false)} onFocus={() => setOver(true)} onBlur={() => setOver(false)} style={{ display: "contents" }}>
+                <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
+              </div>
             </div>
           )}
           {(parts.bonus.length > 0 || taken !== null) && (
@@ -917,7 +917,7 @@ function Reward(props: Dressed) {
           <div style={{ position: "absolute", right: PAD, bottom: PAD }}>
             <Plain legal={parts.plain} offered={parts.trophies.length} next={NEXT_BUTTON} />
           </div>
-          {o !== null && parts.cards.length > 0 && bagMatters(o) && <BagLine o={o} by={1} style={{ ...ON_PICTURE, position: "absolute", left: line, bottom: PAD, maxWidth: win.w - line - 220, minHeight: 36, padding: "4px 14px" }} />}
+          {over && parts.cards.length > 0 && <DeckStep by={1} />}
         </>
         );
       }}
@@ -950,22 +950,6 @@ export function OwnCaption() {
   return (
     <span {...tip} className="small" data-own-caption="" style={{ height: OWN_CAPTION_H, lineHeight: `${OWN_CAPTION_H}px`, padding: "0 8px", borderRadius: 4, background: PALETTE.ink, color: PALETTE.paper, flex: "none" }}>
       {OWN_SHELF.title}
-    </span>
-  );
-}
-
-/** The words over a tray at half price (LN538): a slip on its top edge. A picture, never a control. */
-export const HALF_PRICE = "Half price";
-/**
- * How far the slip stands over its tray's top edge, clear of the names under it and of the cards' rarity tags beside it. Regression (seen on the pages,
- * 2026-12-22): it stood 10 px over a card, and hid the first line of a name of two lines ("CUT TO" of Cut to Black).
- */
-const HALF_OVER = 18;
-
-export function HalfMark() {
-  return (
-    <span data-half-price="" className="display" style={{ position: "absolute", left: "24%", top: -HALF_OVER, transform: "translateX(-50%)", whiteSpace: "nowrap", padding: "1px 8px", lineHeight: 1.25, borderRadius: 999, background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-sm)", pointerEvents: "none" }}>
-      {HALF_PRICE}
     </span>
   );
 }
@@ -1005,16 +989,6 @@ export function machineDoes(stop: Stop | null, trays: readonly Tray[], card: Dro
 /** The card just taken out of his deck: its name, and itself as it stood beside the deck, on its way down the chute. */
 export type Gone = { readonly name: string; readonly card: Dropped };
 
-/** His prize money on the machine's plate by the coin slot, for the eye: the run bar says it to everything else. */
-export function PurseAt(props: { readonly model: Model; readonly size: number }) {
-  const gold = useMoney(props.model);
-  return (
-    <span aria-hidden="true" {...{ [ATTR.valueOf]: VALUE.prize }} className="display" style={{ display: "grid", placeItems: "center", height: "100%", color: PALETTE.highlight, fontSize: props.size, lineHeight: 1 }}>
-      {gold}
-    </span>
-  );
-}
-
 /**
  * The shop's page stands from its top, so a part that goes below (the take-out row once a card is out) moves nothing
  * above it. Regression (the looker-screen, T7 r4, 2026-12-12): with the take-out row gone, the shelf was centred again
@@ -1027,7 +1001,7 @@ function Shop(props: Dressed) {
   // The card taken out, by name, for the take-out's place once it is done (the page keeps no word of which: the engine's
   // shop says only that its removal is used).
   const [gone, setGone] = useState<Gone | null>(null);
-  // The tray under the pointer, for what its cards would do to the bag.
+  // The tray under the pointer, for what the deck comes to with its cards.
   const [over, setOver] = useState<string | null>(null);
   // The first press on a tray takes it up, and only its BUY, or a second press on it, buys it (2026-12-23).
   const taken = useTaken(props.model.obs);
@@ -1041,8 +1015,10 @@ function Shop(props: Dressed) {
         const inside = machineInside(w, h, n);
         const offer = takeOutOffer(o.screen, parts, o.run.gold);
         const opened = props.model.removing === true && offer === "open";
+        const more = parts.trays.filter((t) => t.id === (taken.up ?? over) && !t.sold).reduce((k, t) => k + trayCards(t), 0);
         return (
           <>
+            {more > 0 && !opened && <DeckStep by={more} />}
             <div className="col" inert={opened} aria-hidden={opened ? true : undefined} style={{ alignItems: "center", gap: GAP, flex: "none", width: "100%" }}>
               <Machine
                 w={w}
@@ -1051,14 +1027,12 @@ function Shop(props: Dressed) {
                 lamps={parts.trays.map(lampOver)}
                 shut={offer === "used"}
                 does={machineDoes(stop, parts.trays, gone?.card ?? null)}
-                slot={<PurseAt model={props.model} size={Math.min(20, inside.slot.h * 0.6)} />}
                 chute={<TakeOutOffer offer={offer} n={o.screen.removalPrice} gold={o.run.gold} gone={gone?.name ?? null} w={inside.chute.w} h={inside.chute.h} send={props.send} />}
               >
                 <TraysIn trays={parts.trays} o={o} window={inside.window} hatches={inside.hatches} onOver={setOver} taken={taken} />
               </Machine>
               <div className="row" style={{ gap: 24, height: FOOT_H, alignItems: "center", justifyContent: "center", flex: "none" }}>
                 <Heading glyph="shop" words={SHOP_HEADING} />
-                <BagLine o={o} by={parts.trays.filter((t) => t.id === (taken.up ?? over) && !t.sold).reduce((k, t) => k + trayCards(t), 0)} />
                 <Plain legal={parts.plain} />
               </div>
             </div>
@@ -1109,14 +1083,16 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
   const box = (
     <span className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 6, padding: 6, color: PALETTE.paper, opacity: offer === "open" ? 1 : used ? 0.85 : 0.6, textAlign: "center" }}>
       <Glyph name="gone" size={Math.round(Math.min(40, props.h * 0.28))} />
-      <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
-        {used ? takenOutWords(props.gone) : "Take a card out"}
-      </span>
+      {used && (
+        <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
+          {takenOutWords(props.gone)}
+        </span>
+      )}
       {!used && <Price n={n} />}
     </span>
   );
   const button = (
-    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
+    <UiButton control={TAKE_OUT.open} label={`Take a card out, for ${n}`} tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
       {box}
     </UiButton>
   );
@@ -1143,7 +1119,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
       <TakeOut
         cards={cards}
-        words={{ ...TAKE_OUT_WORDS, gone: <BagLine o={o} by={-1} style={{ fontSize: "inherit" }} /> }}
+        words={{ ...TAKE_OUT_WORDS, gone: "" }}
         price={<Price n={parts.removal ?? 0} />}
         zone="remove"
         top={props.top}
@@ -1154,13 +1130,13 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
         }}
         twice
         list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
-        draw={({ face }, at) => (at.large ? <Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
+        draw={({ face }, at) => (at.large ? <><DeckStep by={-1} /><Card face={face} w={at.w} h={at.h} zone={at.zone} tips read /></> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
       />
     </div>
   );
 }
 
-/** What the take-out says over his opened deck: what to do. What taking the card picked makes of his deck is its count (`BagLine`). */
+/** What the take-out says over his opened deck: what to do. What taking the card picked makes of his deck is the deck's own count (`DeckStep`). */
 export const TAKE_OUT_WORDS = {
   ask: "Pick the card to take out.",
   take: "Take it out",
@@ -1809,7 +1785,7 @@ function MapDrawer(props: Props) {
   const w = 320, h = Math.max(480, props.box.size.h - 140);
   return (
     <div style={{ position: "relative" }}>
-      <Plan model={props.model} w={w} h={h} open={false} legend={false} />
+      <Plan model={props.model} w={w} h={h} open={false} />
       <AtTheEnd
         model={props.model}
         at={(map, o) => {

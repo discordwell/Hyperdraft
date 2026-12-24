@@ -1,7 +1,7 @@
 // Beast's pages between fights (grid.tsx, behind.ts, views.tsx), on the cage: the run on the Site's plan has a stop for
 // each way on and draws every kind by a glyph of the client's own; a Hard room walked past is marked and counted; each
 // stop's words are the game's (prize money, a trophy) and true to the core's numbers; a Rest room is one thing or the
-// other, chosen on the run page; his block between fights stands beside the plan with each cell's days; and every legal
+// other, chosen on the run page; his block between fights is the bar's count, whose words list each cell and its days; and every legal
 // action of the reward (a trophy's too, and the opening's three things), the shop and Ruth's page has a control. Each page's
 // model is built from the pack's own run, played by the quick player (walker.ts), as the contract types it (shape.tsx `BeastObs`).
 // Ported from round 1's (beast-v0.5, d6710594b) less the pen (T7 round 10, the pages unit, 2026-12-15).
@@ -21,7 +21,6 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -29,19 +28,15 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { CLIMBS, WALK_PAST, behindCount, behindHisDoors, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
 import { RUTH_HELD, atAct, packRun, gameOf } from "../acts.ts";
-import { DRESS } from "../dress.tsx";
 import { firstLike, gestures } from "../gestures.tsx";
 import {
-  BLOCK_W,
-  KEY_ROW_CHARS,
   CHOOSING_LINE,
-  KEY_WORDS,
   PLAN_COLS,
   PLAN_ROWS,
   PlanAcross,
   SitePlan,
   TALLY_MOST,
-  blockFit,
+  cellRows,
   LOCKED_UP,
   cellTip,
   corridorWidths,
@@ -49,8 +44,6 @@ import {
   courseNow,
   eitherSays,
   faceAt,
-  keyKinds,
-  keyMarks,
   layerOf,
   mapGlyphs,
   planKey,
@@ -60,9 +53,7 @@ import {
   roomLine,
   roomState,
   sheetOf,
-  sidesOf,
   stopSays,
-  titleBlockOf,
   toldAt,
   unknownSays,
 } from "../grid.tsx";
@@ -76,7 +67,6 @@ import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
 import {
-  HALF_PRICE,
   OPEN_TAKE_OUT,
   OWN_SHELF,
   RESTED_WORDS,
@@ -160,7 +150,7 @@ function renderView(state: GameState, View: (p: never) => unknown, m: Model, w =
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(state) as unknown as Store<GameShape> }, createElement(View as never, { model: m, send: () => {}, box: boxAt(w, h) } as never)));
 }
 
-/** Drops the scenes the run plays now, so the plan's key and his block stand beside it. */
+/** Drops the scenes the run plays now. */
 const bare = (x: GameState): GameState => {
   const c = JSON.parse(JSON.stringify(x)) as GameState;
   if (c.run.map !== undefined) delete (c.run.map as { scenes?: unknown }).scenes;
@@ -293,14 +283,6 @@ describe("a room's tooltip", () => {
     const byMark = new Map<string, Set<string>>();
     for (const [k, d] of Object.entries(game.content.map!.kinds)) byMark.set(glyphs[k] ?? k, new Set([...(byMark.get(glyphs[k] ?? k) ?? []), d.word]));
     for (const [mark, words] of byMark) expect([mark, [...words]]).toEqual([mark, [[...words][0]]]);
-  });
-});
-
-describe("the plan's key", () => {
-  // Regression (the looker-screen, T7 r4, 2026-12-12): "Got out, waits ahead" ran 13 px past its row at every size.
-  it("names each mark in words short enough to stand on its row beside the mark", () => {
-    for (const w of Object.values(KEY_WORDS)) expect(w.length, w).toBeLessThanOrEqual(KEY_ROW_CHARS);
-    for (const k of keyKinds(page("board").run.map!)) expect(k.word.length, k.word).toBeLessThanOrEqual(KEY_ROW_CHARS);
   });
 });
 
@@ -449,9 +431,6 @@ describe("the run on the Site's plan", () => {
           const apart = a.box.x + a.box.w <= b.box.x || b.box.x + b.box.w <= a.box.x || a.box.y + a.box.h <= b.box.y || b.box.y + b.box.h <= a.box.y;
           expect(apart, `${a.id} and ${b.id} at ${w}x${h}`).toBe(true);
         }
-      // The title block in the corner stands clear of every room (it stood over row 2's corner room once row 0 was gone).
-      const tb = titleBlockOf(sheet);
-      for (const r of rooms) expect(r.box.x + r.box.w <= tb.x || r.box.y + r.box.h <= tb.y, `${r.id} clear of the title block at ${w}x${h}`).toBe(true);
       // Rows climb the sheet: a later row stands higher.
       const byRow = new Map(map.stops.map((s) => [s.id, s.row ?? 0] as const));
       for (const a of rooms) for (const b of rooms) if (byRow.get(a.id)! < byRow.get(b.id)!) expect(a.cy).toBeGreaterThan(b.cy);
@@ -578,48 +557,17 @@ describe("the run on the Site's plan", () => {
     }
   });
 
-  // The key gave the fight's cross two names, "Fight" and "Guard post" (the verifier, 2026-12-11): one line a mark.
-  it("names each mark on the plan once in the key, with one word, in the plan's own order, the stair last", () => {
-    const map = planOf(page("board"))!;
-    const key = keyKinds(map);
-    const glyphs = mapGlyphs();
-    expect(new Set(key.map((k) => k.word)).size).toBe(key.length);
-    expect(new Set(key.map((k) => glyphs[k.kind])).size).toBe(key.length);
-    for (const s of map.stops) expect(key.map((k) => glyphs[k.kind]), s.kind).toContain(glyphs[s.kind]);
-    expect(map.stops.some((s) => s.kind === "post")).toBe(true);
-    expect(key.map((k) => k.word)).not.toContain("Guard post");
-    expect(key[key.length - 1]!.kind).toBe(LAST_STOP);
-    expect(key[0]!.word).toBe("Fight");
-    // Regression (the looker-screen, T7 r7, 2026-12-12): "Unknown" stood seventh while its rooms were hidden, and third
-    // once one was stood on. Its line keeps one place, hidden or stood on.
-    const hidden = { ...map, stops: map.stops.map((s) => (s.kind === "odd" ? { ...s, kind: UNKNOWN_STOP } : s)) };
-    const stood = { ...map, stops: [...map.stops.filter((s) => s.kind !== "odd"), { ...map.stops.find((s) => s.kind === "odd" || s.kind === UNKNOWN_STOP)!, kind: "odd" }] };
-    const at = (m: typeof map) => keyKinds(m).findIndex((k) => k.word === "Unknown");
-    expect(at(hidden)).toBeGreaterThanOrEqual(0);
-    expect(at(hidden)).toBe(at(stood));
-  });
-
-  // Regression (the looker-rules, T7 r2, 2026-12-11): a Hard room showed its ringed cross and nothing else, its pay in
-  // its tooltip alone; and the lookers: the key named neither the pink underline, the arrow nor the tally.
-  it("draws a trophy on every room ahead that pays one, and names in the key each mark the plan draws", () => {
+  // What a room pays is in its words and on no corner of it: a Hard room's is its title's.
+  it("says a trophy in the words of every room ahead that pays one, and chalks every room he has been by", () => {
     const board = PAGES.get("board")!;
-    const map = planOf(obsOf(board))!;
-    const paying = map.stops.filter((s) => s.been === undefined && s.kind === "hard");
+    const paying = planOf(obsOf(board))!.stops.filter((s) => s.been === undefined && s.kind === "hard");
     expect(paying.length).toBeGreaterThan(0);
     expect(paying.every((s) => s.pays?.relic === true)).toBe(true);
     const markup = renderPage(bare(board));
-    expect(markup.split('data-stop-pays="trophy"').length - 1).toBe(paying.length);
-    expect(keyMarks(map).pays).toBe(true);
-    expect(markup).toContain('data-key-mark="pays"');
-    expect(markup).toContain(">Pays a trophy<");
+    for (const s of paying) expect(markup).toMatch(new RegExp(`<[^>]*(data-stop="${s.id}"[^>]*data-tip="[^"]*pays a trophy|data-tip="[^"]*pays a trophy[^>]*data-stop="${s.id}")`));
     const walked = planOf(obsOf(PAGES.get("walkedHard")!))!;
-    expect(keyMarks(walked)).toMatchObject({ passed: true, cleared: true });
     const drawn = renderPage(bare(PAGES.get("walkedHard")!));
-    expect(drawn).toContain('data-key-mark="passed"');
-    expect(drawn).toContain('data-key-mark="cleared"');
-    expect(keyMarks(walked).left).toBe(walked.stops.some((s) => s.left !== undefined));
-    // Regression (the verifier, T7 r10, 2026-12-15): with no bar under a room walked past, while the key still named
-    // the bar, every test passed. His bar under every room walked past, his tally on every room cleared (here between
+    // Regression (the verifier, T7 r10, 2026-12-15): with no bar under a room walked past every test passed. His bar under every room walked past, his tally on every room cleared (here between
     // fights, the room he stands in too).
     for (const s of walked.stops) {
       const mark = drawn.match(new RegExp(`data-chalk="(\\w+)" data-chalk-of="${s.id}"`))?.[1] ?? null;
@@ -628,13 +576,8 @@ describe("the run on the Site's plan", () => {
     expect(walked.stops.some((s) => s.been === "passed")).toBe(true);
   });
 
-  // Regression (T7 r10 p1, looker-screen 8, 2026-12-15): the way taken, his solid chalk, had no line in the key and read
-  // as the key's "Walked past" bar; and his face on a room in column A covered its row's number in the map drawer.
-  it("keys the way taken apart from a room walked past, and pins his face clear of the row numbers", () => {
-    const drawn = renderPage(bare(PAGES.get("walkedHard")!));
-    expect(drawn).toContain('data-key-mark="taken"');
-    expect(drawn).toContain(`>${KEY_WORDS.taken}<`);
-    expect(drawn).toContain('data-key-mark="route"');
+  // Regression (T7 r10 p1, looker-screen 8, 2026-12-15): his face on a room in column A covered its row's number in the map drawer.
+  it("pins his face clear of the row numbers", () => {
     const grid = { x: 30, y: 24, w: 300, h: 600 };
     const colA = { x: 34, y: 100, w: 40, h: 20 };
     expect(faceAt(colA, grid, 26).x).toBeGreaterThanOrEqual(grid.x);
@@ -993,16 +936,14 @@ describe("Ruth's page, which makes more than one card better", () => {
 });
 
 describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
-  it("stands beside the plan on the run page, each cell's heads and days drawn as the facts give them", () => {
+  it("is counted in the bar on the run page, its words listing each cell and its days", () => {
     const state = bare(PAGES.get("cells")!);
     const markup = renderPage(state);
     const o = client.engine.observe(state) as BeastObs;
     expect(o.block.length).toBeGreaterThanOrEqual(3);
-    expect(markup).toContain('data-region="block"');
-    for (const [i, c] of o.block.entries()) {
-      expect(markup, `cell ${i}`).toContain(`data-value-of="${VALUE.cellHeads(i)}"`);
-      expect(new RegExp(`data-value-of="${VALUE.cellDays(i)}"[^>]*>${c.days}<`).test(markup), `cell ${i}'s days`).toBe(true);
-    }
+    // One thing says it: the bar's count, and no card beside the plan; its words list every cell with its days.
+    expect(markup).not.toContain('data-region="block"');
+    expect(cellRows(o.block).map((x) => x.line)).toEqual(o.block.map((c) => `${c.days} ${c.days === 1 ? "day" : "days"}`));
     // The run line's "cells N", with what it is behind its hover, read against the facts' `cells` on the run page.
     expect(markup).toContain(`aria-label="Cells: ${o.block.length}"`);
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.cells}"[^>]*>(<[^>]*>)*${o.block.length}<`));
@@ -1025,30 +966,16 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
     expect(TALLY_MOST).toBeGreaterThanOrEqual(5);
   });
 
-  it("is drawn only between fights: never on the map opened in a fight, never on a page with nothing shut", () => {
-    const m = { ...modelOf(page("board")), obs: { ...page("board"), block: BLOCK }, shown: { ...page("board"), block: BLOCK } };
-    const MapDrawer = client.views.drawers["map"]!;
-    expect(renderView(PAGES.get("board")!, MapDrawer as never, m)).not.toContain('data-region="block"');
-    // His first rows: no door shut yet, so no card and no count.
+  it("is counted nowhere before the first door shuts", () => {
+    // His first rows: no door shut yet, so no count.
     const first = renderPage(bare(newRun(game, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE })));
-    expect(first).not.toContain('data-region="block"');
     expect(first).not.toContain('aria-label="Cells:');
   });
 
-  it("fits beside the plan at every size of the grid, the sheet keeping its height, the rest counted on its last chip", () => {
-    for (const [w, h] of SIZE_GRID) {
-      // The plan's room on the run page: the dress's window less the body's padding (views.tsx `Page`), and a row of
-      // choices over it.
-      const win = DRESS.frame.window(boxAt(w, h));
-      const room = { w: win.w - 32, h: win.h - 32 - 64 };
-      const sides = sidesOf(room.w, room.h, 196, 12);
-      expect(sides, `${w}x${h}`).toEqual({ key: true, block: true });
-      const fit = blockFit(40, room.h);
-      expect(fit.shown, `${w}x${h}`).toBeLessThan(40);
-      expect(fit.shown).toBeGreaterThan(0);
-    }
-    expect(blockFit(3, 600).shown).toBe(3);
-    expect(BLOCK_W).toBeLessThanOrEqual(196);
+  it("lists a whole run's cells in no more lines than a page holds, the rest counted in the last", () => {
+    const many = Array.from({ length: 30 }, () => BLOCK[0]!);
+    expect(cellRows(many)).toHaveLength(12);
+    expect(cellRows(many).at(-1)!.title).toBe("19 more cells");
   });
 });
 
@@ -1158,7 +1085,9 @@ describe("the pages between fights", () => {
     const text = html2text(renderPage(broke).replace(/<s [^>]*aria-hidden="true"[^>]*>.*?<\/s>/g, "").replace(/<[^>]+>/g, ""));
     const parts = shopParts(modelOf(obsOf(broke)));
     for (const t of parts.trays) expect(text).toContain(`${trayName(t)}, ${t.full === undefined ? "for" : "half price, for"} ${t.price}`);
-    expect(text).toMatch(/Take a card out, for \d+/);
+    // The take-out's words stand on its control alone since 2026-12-24.
+    const offer = /<button[^>]*data-control="take-out-open"[^>]*>/.exec(renderPage(broke))?.[0] ?? "";
+    expect(offer).toMatch(/aria-label="Take a card out, for \d+/);
   });
 
   // Regression (the looker-screen, T7 r1 p1, 2026-12-11): a forfeit was owed between fights with nothing on any page.
@@ -1229,16 +1158,14 @@ describe("the pages between fights", () => {
     }
   });
 
-  // LN538, LN541 (2026-12-19; Spire's shop puts one card on sale): one tray at half price, marked so on the page, its full
-  // price struck out before its price, and said so in the words its control carries.
+  // LN538, LN541 (2026-12-19; Spire's shop puts one card on sale): one tray at half price, its full price struck out
+  // before its price, and said so in the words its control carries.
   it("marks the one tray at half price, its full price struck out, and no other", () => {
     const rich = richOf(PAGES.get("fence")!);
     const { trays } = shopParts(modelOf(obsOf(rich)));
     const half = trays.filter((t) => t.full !== undefined);
     expect(half.map((t) => t.price)).toEqual([Math.floor(half[0]!.full! / 2)]);
     const markup = renderPage(rich);
-    expect([...markup.matchAll(/data-half-price=""/g)].length).toBe(1);
-    expect(markup).toContain(`>${HALF_PRICE}<`);
     expect([...markup.matchAll(/<s data-full-price=""[^>]*>(\d+)<\/s>/g)].map((m) => Number(m[1]))).toEqual([half[0]!.full]);
     // What a reader takes from it: the struck price is drawn for the eye alone.
     const text = html2text(markup.replace(/<s [^>]*aria-hidden="true"[^>]*>\d+<\/s>/g, "").replace(/<[^>]+>/g, ""));
@@ -1248,7 +1175,7 @@ describe("the pages between fights", () => {
     if (sold.screen.screen !== "fence") throw new Error("not the shop");
     for (const t of [...sold.screen.stock.relics, ...sold.screen.stock.secondShelf!]) if (t.full !== undefined) t.sold = true;
     const after = renderPage(sold);
-    expect(after).not.toContain("data-half-price");
+    expect(after).not.toContain("data-full-price");
     expect([...after.matchAll(/data-sold=""/g)].length).toBe(1);
   });
 
