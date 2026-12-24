@@ -58,7 +58,7 @@ export const END_CSS = `
 .end-won .end-relics { width: auto; flex-wrap: wrap; }
 .end-calls { margin: 0; top: 24px; }
 .end-calls .end-kept, .end-calls .end-call { display: block; }
-.end-calls .end-kept { font-size: 24px; line-height: 32px; }
+.end-calls .end-kept { font-size: max(24px, var(--small)); line-height: 1.33; }
 .end-bench { position: absolute; bottom: 44px; display: flex; align-items: stretch; }
 .end .called { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; min-height: 190px; padding: 16px 20px 18px; border: 0; border-radius: 0; text-align: left; text-transform: none; white-space: normal; background: var(--slip); color: var(--slip-ink); box-shadow: 7px 9px 0 color-mix(in srgb, var(--paper-shade) 60%, transparent); transition: translate calc(90ms * var(--pace)) var(--ease-out); }
 .end .called[data-first="true"] { translate: 0 -16px; }
@@ -75,5 +75,6 @@ export const END_CSS = `
 [data-form="phone"] .end-way .end-less { align-items: stretch; }
 [data-form="phone"] .end-way .end-less .front-choice:not([data-small]) { width: 230px; flex: none; }
 [data-form="phone"] .end-way .end-less .front-choice[data-small] { width: 110px; padding: 0; text-align: center; justify-content: center; }
+[data-form="phone"] .end-calls { padding-block: 10px; }
 [data-form="phone"] .end-way .end-other { height: auto; align-self: stretch; }
 `;
