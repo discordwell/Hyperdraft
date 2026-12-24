@@ -162,18 +162,19 @@ describe('DraftWiki', () => {
   it('opens with how to play and the hints, and a card named in one shows itself when pointed at', async () => {
     vi.stubGlobal('fetch', respond(200, { ...PAYLOAD, hints: {
       play: ['You play one cat a round. [Tabby] is a good first one.'],
-      ways: [{ name: 'Fire first', text: 'Play [Ember Jab] early.' }],
-      mistakes: [{ wrong: 'Playing the big cat first.', instead: 'Keep it for the couch.' }],
-      against: [{ deck: 'Fixture Deck', text: 'Hold [Tabby] back.' }],
-    } }));
+      ways: [{ name: 'Fire first', lines: ['Play [Ember Jab] early.'], cards: ['Ember Jab'] }],
+      mistakes: ['Playing Mr. Big first. Keep it for the couch.'],
+      helps: { fixture: 'Hold [Tabby] back.' },
+    }, decks: PAYLOAD.decks.map((d) => ({ ...d, id: 'fixture' })) }));
     renderWiki();
     const hints = await screen.findByRole('region', { name: 'Hints' });
     expect(screen.getByRole('region', { name: 'How to play' })).toHaveTextContent('Tabby is a good first one');
-    expect(hints).toHaveTextContent('Keep it for the couch.');
+    expect(within(hints).getByText('Playing Mr. Big first.')).toBeInTheDocument();
+    expect(within(hints).getByText('Keep it for the couch.')).toBeInTheDocument();
     fireEvent.mouseEnter(within(hints).getByRole('link', { name: 'Tabby' }).parentElement!);
     expect(within(hints).getByRole('tooltip')).toHaveTextContent('Win the trick: draw a card.');
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'big cat' } });
-    expect(screen.getByRole('region', { name: 'Hints' })).toHaveTextContent('Playing the big cat first.');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'mr. big' } });
+    expect(screen.getByRole('region', { name: 'Hints' })).toHaveTextContent('Playing Mr. Big first.');
     expect(screen.queryByRole('region', { name: 'How to play' })).toBeNull();
   });
 

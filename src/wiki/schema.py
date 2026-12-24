@@ -82,6 +82,8 @@ class DeckEntry(_Model):
 
 
 class WikiDeck(_Model):
+    id: str | None = None
+    """As the table knows it (`GET /api/table/games`); None for cards that are no deck to be played."""
     name: str
     cards: list[DeckEntry] = Field(min_length=1)
     line: str = ""
@@ -111,29 +113,23 @@ class GlossaryEntry(_Model):
 
 
 class Way(_Model):
-    """A way to win and what it is built on. Cards stand in square brackets, as in every text of `Hints`."""
+    """A way to win. ``cards``: what it is built on, by the names on their faces, the ones to look for first."""
 
     name: str = Field(min_length=1)
-    text: str = Field(min_length=1)
-
-
-class Mistake(_Model):
-    wrong: str = Field(min_length=1)
-    instead: str = Field(min_length=1)
-
-
-class Against(_Model):
-    deck: str = Field(min_length=1)
-    text: str = Field(min_length=1)
+    lines: list[str] = Field(min_length=1)
+    cards: list[str] = []
 
 
 class Hints(_Model):
-    """What helps, not what holds: see `src/wiki/hints`."""
+    """What helps, not what holds (`src/wiki/hints`). The form every game of the site has for it: `Hints` in
+    `yard/packages/wiki/src/hints.ts`. A card named in a line stands in square brackets."""
 
     play: list[str] = Field(min_length=1)
     ways: list[Way] = Field(min_length=3, max_length=5)
-    mistakes: list[Mistake] = Field(min_length=10, max_length=10)
-    against: list[Against]
+    mistakes: list[str] = Field(min_length=8, max_length=12)
+    """The first sentence of each says what beginners do, the rest what to do instead."""
+    helps: dict[str, str]
+    """What helps against a deck, by the deck's id."""
 
 
 class WikiPayload(_Model):

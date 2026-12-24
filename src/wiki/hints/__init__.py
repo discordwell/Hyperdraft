@@ -14,7 +14,6 @@ from pathlib import Path
 from src.wiki import schema
 
 HERE = Path(__file__).parent
-LEFT = "In no ready deck"     # the draft's cards that are in none of its ten: nobody sits across from those
 CARD = re.compile(r"\[([^\[\]]+)\]")
 
 
@@ -24,15 +23,11 @@ def read(game: str) -> schema.Hints | None:
 
 
 def texts(hints: schema.Hints) -> list[str]:
-    return [*hints.play, *(s for w in hints.ways for s in (w.name, w.text)),
-            *(s for m in hints.mistakes for s in (m.wrong, m.instead)), *(a.text for a in hints.against)]
+    return [*hints.play, *(s for w in hints.ways for s in (w.name, *w.lines)), *hints.mistakes, *hints.helps.values()]
 
 
 def faults(wiki: schema.WikiPayload, hints: schema.Hints) -> list[str]:
-    cards, decks = {c.face.name for c in wiki.cards}, [d.name for d in wiki.decks if d.name != LEFT]
-    out = [f"no card is called [{name}]" for text in texts(hints) for name in CARD.findall(text) if name not in cards]
-    against = [a.deck for a in hints.against]
-    out += [f"no line against {d}" for d in decks if d not in against]
-    out += [f"no deck is called {d}" for d in against if d not in decks]
-    out += [f"{d} has two lines" for d in {d for d in against if against.count(d) > 1}]
-    return out
+    cards, decks = {c.face.name for c in wiki.cards}, {d.id for d in wiki.decks if d.id}
+    named = [name for text in texts(hints) for name in CARD.findall(text)] + [name for w in hints.ways for name in w.cards]
+    return [*(f"no card is called {name}" for name in named if name not in cards),
+            *(f"no line against {d}" for d in sorted(decks - set(hints.helps))), *(f"no deck has the id {d}" for d in hints.helps if d not in decks)]
