@@ -1,6 +1,6 @@
 import { ellipse, flat, stroke } from "../lines.ts";
 
-// The Thing from the Bottom in the paintings' hand (2026-12-23), as the fight shows it now (old_things.ts): a hide like a
+// SCP-2662 in the paintings' hand (2026-12-23), as the fight shows it now (old_things.ts): a hide like a
 // tent, one side of it lifted, and four eyes in the dark under it. The style's painting of it, a heap with an eye in every
 // fold, is another animal.
 

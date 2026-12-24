@@ -145,7 +145,7 @@ describe("how a thing stands while its rule holds it so", () => {
     expect([over(0), over(1)]).toEqual([null, "holds"]);
     expect(stance(foeFight([{ key: "bear", in: true }, { key: "monitor", in: true }], ["duck"], { bars: 40 }))).toEqual(["hugs", null]);
     expect(stance(foeFight([{ key: "bear", in: true }, "monitor"], ["duck"]))).toEqual([null, null]);
-    // The Clerk's stapler goes while there is a card left to cut for.
+    // Law's Left Hand's stapler goes while there is a card left to cut for.
     const desk = foeFight(["clerk"], ["duck"]);
     expect([desk, playIn(desk, 0)].map((g) => stance(g)[0])).toEqual(["snaps", null]);
     // The Wrong Copy has him in its eye while he holds a card he can aim at another.
@@ -239,7 +239,7 @@ describe("how a thing stands while its rule holds it so", () => {
     expect(ready(f)).toEqual(["spreads", "cocks", null]);
     expect(ready(foeFight(["moth", "guard"], ["duck"], { before: (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }) }))).toEqual([null, "cocks"]);
     // The turn it winds up and hits nobody, and the turn of the blow after it.
-    expect(["Circle the Light", "Drop from the Ceiling"].map((move) => ready(foeFight([{ key: "moth", move }], ["duck"])))).toEqual([[null], ["spreads"]]);
+    expect(["Look for the Exit", "Rush You"].map((move) => ready(foeFight([{ key: "moth", move }], ["duck"])))).toEqual([[null], ["spreads"]]);
     // Its blow lands: it has struck, and the ones still to come have not.
     const m = modelOf(f), who = thingFigure(f.things[0]!);
     const hit = { t: "event", event: { e: "hit", target: { unit: "player" }, amount: 4, attack: true, absorbed: 0 }, within: [] } as const;
@@ -480,7 +480,7 @@ const acts = (laid: readonly Laid<Shape>[], kind: SignKind) =>
   });
 
 describe("the rules as they are played", () => {
-  it("send the Third Chair at him as a door shuts without it, and then he is hit", () => {
+  it("send the Fox Breacher at him as a door shuts without it, and then he is hit", () => {
     const f = foeFight(["third_chair", { key: "moth", in: true }], ["duck"], { bars: 14, hard: true });
     const laid = cuesOf(f, "endTurn:press");
     expect(acts(laid, "rams")).toEqual([{ who: thingFigure(f.things[0]!), at: [HERO], answers: [], waits: true }]);
@@ -489,7 +489,7 @@ describe("the rules as they are played", () => {
     expect(acts(cuesOf(f, "endTurn:press", "off"), "rams")).toEqual([]);
   });
 
-  it("have the Clerk stamp once for all the cards left in his hand, and then he is hit; in the cage he stamps nothing", () => {
+  it("have Law's Left Hand stamp once for all the cards left in his hand, and then he is hit; in the cage he stamps nothing", () => {
     const hand = ["surprise", "duck", "surprise"] as const;
     const f = foeFight(["clerk", "monitor"], hand, { bars: 14, hard: true });
     const laid = cuesOf(f, "endTurn:press");
@@ -519,7 +519,7 @@ describe("the rules as they are played", () => {
     expect(heard(playIn(last, 0)), "the blow that ends the run").toEqual(["hunts.leaps", "hit.beast"]);
   });
 
-  it("have the Typewriter type before its noise lands", () => {
+  it("have the Sound Man type before its noise lands", () => {
     const f = playIn(foeFight(["typewriter", "monitor"], ["encore"], { bars: 14 }), 0);
     const laid = cuesOf(f, "endTurn:press");
     expect(acts(laid, "types")).toEqual([{ who: thingFigure(f.things[0]!), at: [], answers: [], waits: true }]);
@@ -527,7 +527,7 @@ describe("the rules as they are played", () => {
     expect(laid.slice(typed).some((c) => c.beats.some((b) => b.beat === "hit" && b.who === thingFigure(f.things[1]!)))).toBe(true);
   });
 
-  it("roll the Office Chair on to the one that takes its spare Fright as it is hit, once, before it runs in", () => {
+  it("roll the Researcher on to the one that takes its spare Fright as it is hit, once, before it runs in", () => {
     for (const [card, at] of [["jump_scare", 0], ["hello", null], ["surprise", 0]] as const) {
       const f = foeFight([{ key: "chair", fright: 6 }, "monitor", "clerk"], [card], { bars: 14 });
       const laid = cuesOf(f, playKey(f, 0, at));
@@ -540,7 +540,7 @@ describe("the rules as they are played", () => {
     }
   });
 
-  it("send the Masked Man to the cell, whose own people answer, and only then let them out", () => {
+  it("send the Fire Eater to the cell, whose own people answer, and only then let them out", () => {
     const f = foeFight(["masked", { key: "specimen", in: true }], [], { bars: 20 });
     const laid = cuesOf(f, "endTurn:press");
     const cell = thingFigure(f.things[1]!);
@@ -549,12 +549,12 @@ describe("the rules as they are played", () => {
     expect(at((b) => b.beat === "arrive")).toBeGreaterThan(at((b) => b.beat === "pose" && b.pose === "burns"));
   });
 
-  it("have the Rat Swarm in the cage swell as a card of his runs something in with it", () => {
+  it("have SCP-610 in the cage swell as a card of his runs something in with it", () => {
     const f = foeFight([{ key: "clerk", fright: 9 }, "monitor", { key: "rats", in: true }], ["jump_scare"], { bars: 24 });
     expect(acts(cuesOf(f, playKey(f, 0, 0)), "swells")).toEqual([{ who: thingFigure(f.things[2]!), at: [], answers: [], waits: true }]);
   });
 
-  it("have the Night Guard throw the cage's door to on whoever has just run in, and be thrown back by it with too few bars up", () => {
+  it("have the Site Security throw the cage's door to on whoever has just run in, and be thrown back by it with too few bars up", () => {
     for (const [bars, kind] of [[24, "shutsDoor"], [0, "walksOut"]] as const) {
       const f = foeFight([{ key: "clerk", fright: 9 }, "guard", "monitor"], ["surprise"], { bars });
       const [ran, guard] = f.things.map(thingFigure);
@@ -562,7 +562,7 @@ describe("the rules as they are played", () => {
     }
   });
 
-  it("have the Thing from the Bottom step before the one he aims at, the Gatehouse Guard keep his bars down, and everything that hears the Kennel Dog start at its bark", () => {
+  it("have SCP-2662 step before the one he aims at, the Hammer Down keep his bars down, and everything that hears the Foxhound start at its bark", () => {
     const g = foeFight(["runner", "monitor"], ["surprise"], { bars: 14 });
     const [big, aimed] = g.things.map(thingFigure);
     const stepped = cuesOf(g, playKey(g, 0, 1));

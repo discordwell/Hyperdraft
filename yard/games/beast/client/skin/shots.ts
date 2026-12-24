@@ -2,7 +2,7 @@
 // what he does it to, cut close on both; or it is staged, from a place of its own (staged.ts). One row a card, there or here. No three here.
 //
 // The ground says what kind of card it is before a word is read: a scare is hot, a card for the cage is by day, a calm is a
-// night, a card for the audience is a stage. The thing is the hall moth, the first he meets, so that no picture gives a later
+// night, a card for the audience is a stage. The thing is the D-Class, the first he meets, so that no picture gives a later
 // one away.
 
 import { STAGED, type Staged } from "./staged.ts";

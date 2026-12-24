@@ -100,7 +100,7 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const up = cage.door.then?.bars ?? cage.bars;
   const broken = huge === undefined || does === "shut" ? 0 : Math.min(up, does === "holds" && payload === "hold" ? up : huge.push);
   const bars = (p.taken ?? 0) + (breaksIn ? broken : 0);
-  // What hits him before they move is his to lose too: the Third Chair's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
+  // What hits him before they move is his to lose too: the Fox Breacher's ram as the door shuts (mechanics/cage/foes; 2026-12-22).
   const [total, afterBlock] = [p.total + (p.early?.total ?? 0), p.afterBlock + (p.early?.afterBlock ?? 0)];
   const dare = { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") };
   return {
@@ -203,7 +203,7 @@ function aheadOf(game: Game, state: GameState): Ahead {
   const es = encSim({ game, state, log: createLog(false) });
   const signs: FoeSign[] = [];
   const typed: Record<string, number> = {};
-  // From a Typewriter's sign until what it scared runs in, all the Fright there is is that noise's.
+  // From a Sound Man's sign until what it scared runs in, all the Fright there is is that noise's.
   let typing = false;
   const doors = hearDoors(es);
   const listen = (e: GameEvent): void => {

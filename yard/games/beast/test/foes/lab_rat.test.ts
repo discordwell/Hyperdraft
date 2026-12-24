@@ -1,4 +1,4 @@
-// The Lab Rat (mechanics/cage/foes/lab_rat.ts): as his turn ends one still loose forgets all the Fright on it.
+// The Forget-Me-Not (mechanics/cage/foes/lab_rat.ts): as his turn ends one still loose forgets all the Fright on it.
 
 import { afterEach, describe, expect, it } from "vitest";
 import type { Foe } from "../../mechanics/cage/foes/foe.ts";
@@ -14,14 +14,14 @@ const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.ma
 const table = FOES as Record<string, Foe>;
 afterEach(() => void delete table["monitor"]);
 
-describe("the Lab Rat", () => {
+describe("the Forget-Me-Not", () => {
   it.each([false, true])("forgets all the Fright on it as his turn ends, each its own (hard %s)", (hard) => {
     const f = foeFight([{ key: "lab_rat", fright: 9 }, { key: "lab_rat", fright: 2 }, { key: "monitor", fright: 5 }], ["encore"], { hard });
     const g = playIn(f, 0);
     expect([[0, 1, 2].map((i) => fright(g, i)), g.signs]).toEqual([[12, 5, 8], []]);
     const turn = asShown(g);
     expect(turn.signs).toEqual([0, 1].map((i) => ({ foe: f.things[i], kind: "forgets", on: { thing: f.things[i] }, n: [12, 5][i] })));
-    expect(turn.said[0]).toMatch(/^Lab Rat \d forgets: the 12 Fright on it is gone\.$/);
+    expect(turn.said[0]).toMatch(/^Forget-Me-Not \d forgets: the 12 Fright on it is gone\.$/);
     expect([0, 1, 2].map((i) => fright(turn.after, i))).toEqual([0, 0, 8]);
   });
 

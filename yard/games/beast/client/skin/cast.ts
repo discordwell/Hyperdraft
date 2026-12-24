@@ -23,6 +23,8 @@ import { STAFF_FIGURES, prisonerBuild } from './staff.ts';
 import { UNITS_ONE } from './units1.ts';
 import { UNITS_TWO } from './units2.ts';
 import { UNITS_THREE } from './units3.ts';
+import { NUMBERS_ONE } from './numbers1.ts';
+import { NUMBERS_TWO } from './numbers2.ts';
 import { prisonerOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { WON, type Won } from './acts.ts';
@@ -104,7 +106,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...SCP_3199_FIGURE,
   ...SIDE_DOOR_FIGURE,
   // The Mobile Task Forces (2026-12-24).
-  ...MTF_FIGURES, ...STAFF_FIGURES, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE,
+  ...MTF_FIGURES, ...STAFF_FIGURES, ...UNITS_ONE, ...UNITS_TWO, ...UNITS_THREE, ...NUMBERS_ONE, ...NUMBERS_TWO,
 };
 
 /** SCP-2317, which has a builder of its own: it has no feet, and stands in its cage as the page says (chains-now.ts). */
@@ -202,7 +204,7 @@ export function makeCast(key: string, close = false): Figure {
   let measured = false;
   // Where the rig stands in the root, set once it is built and measured.
   const middle = new THREE.Vector3();
-  const { material, flinch: pallor, charge } = gloss();
+  const { material, flinch: pallor, charge, gone } = gloss();
   function joint(parent: THREE.Group, left = 0, up = 0, depth = 0) {
     const part = new Piece();
     parent.add(part);
@@ -303,7 +305,7 @@ export function makeCast(key: string, close = false): Figure {
   const build = kind === 'hall_moth' ? prisonerBuild(key) : FIGURES[kind];
   if (build !== undefined) {
     const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
-    const kit: Kit = { body, joint, eyes, face, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
+    const kit: Kit = { body, joint, eyes, face, gone: share => { gone.value = share; root.userData['gone'] = share; }, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;

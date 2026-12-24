@@ -19,14 +19,14 @@ import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** A name after "a", by its sound: "an Office Security", "a Night Guard" (W1 r2, looker-rules F13: "a Office Security"). */
+/** A name after "a", by its sound: "an Red Right Hand", "a Site Security" (W1 r2, looker-rules F13: "a Red Right Hand"). */
 const aName = (name: string): string => `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`;
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const pct = (bps: number): string => `${bps / 100}%`;
 
 const enemyOf = (game: Game, id: string): EnemyDef | undefined => game.content.enemies[id as keyof typeof game.content.enemies];
 const caseOf = (game: Game, id: string): CaseDef | undefined => game.content.cases[id as keyof typeof game.content.cases];
-/** A thing as a sentence names it: "the Office Chair", but "The Counting Man" and a Hard fight's or boss's own name as named. */
+/** A thing as a sentence names it: "the Researcher", but "The Counting Man" and a Hard fight's or boss's own name as named. */
 const thingSaid = (game: Game, id: string): string => {
   const e = enemyOf(game, id);
   const name = e?.name ?? id;

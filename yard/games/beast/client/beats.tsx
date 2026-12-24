@@ -244,7 +244,7 @@ function letOut(cue: EventCue): readonly number[] {
   return (end < 0 ? next : next.slice(0, end)).flatMap((e) => (e.e === "arrived" && e.was !== undefined ? [e.was as number] : []));
 }
 
-/** Who ran in last before a cue: whom the Night Guard shuts the cage's door on (mechanics/cage/foes/guard.ts). */
+/** Who ran in last before a cue: whom the Site Security shuts the cage's door on (mechanics/cage/foes/guard.ts). */
 const justIn = (cue: EventCue): readonly number[] => earlier(cue).flatMap((e) => (isCage(e, "ran") && e.about?.foe !== undefined ? [e.about.foe as unknown as number] : [])).slice(-1);
 
 /** The events of the step's outermost block around a cue's event, before it. */
@@ -653,7 +653,7 @@ function goesOut(play: Block<BeastEvent>, at: At): boolean {
 
 /**
  * What of a play lands as he does: the first of it where the card takes him to a thing, else his own first blow.
- * Regression (2026-12-23): Surprise! on an Office Chair that rolled what was spare on to the next was a volley, and he
+ * Regression (2026-12-23): Surprise! on an Researcher that rolled what was spare on to the next was a volley, and he
  * went to it and scared it without a sound.
  */
 const hisOf = (play: Block<BeastEvent>, groups: readonly Group[], at: At): Group | undefined => (goesOut(play, at) ? groups[0] : groups.find((g) => g.kind === "blow"));

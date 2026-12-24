@@ -337,7 +337,7 @@ describe("A Cell for Two", () => {
       for (const e of es.enc.enemies.slice(0, n)) putIn(es, c, e.uid, panic);
     }, dealt);
   const cage = (s: GameState): CageView => dealt.rules.mechanics.defining.observe!(read(s, dealt), cageIn(s, dealt) as never) as unknown as CageView;
-  // A Hall Moth pushes 4 on its own.
+  // A D-Class pushes 4 on its own.
   const own = 4;
 
   const pairs = (s: GameState): readonly (string | undefined)[] => cage(s).things.filter((x) => x.inCage).map((x) => x.pair);

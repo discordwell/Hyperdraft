@@ -13,7 +13,7 @@ import { buildScenery, isScenery, type SceneryName } from "./scenery.ts";
 import type { Put, Shot } from "./shots.ts";
 import type { At, Shade, Staged, Turn } from "./staged.ts";
 
-// What a card's picture is taken of (stills.ts takes it): him, the hall moth, the cage and whatever stands about, lit, and
+// What a card's picture is taken of (stills.ts takes it): him, the D-Class, the cage and whatever stands about, lit, and
 // the eye. A shot is stood in one of two ways: `act`, his own act for the card, cut close on both from straight before
 // them; or `staged`, from a place of its own, with a vanishing point.
 

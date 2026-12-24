@@ -45,7 +45,7 @@ const moleRat: Build = kit => {
   sides.forEach((side, k) => { open(him.hands[k]!, side, look.glove, .3); });
   const crawl = (t: number, much: number): Partial<Pose> => ({ hands: [[-9, 17 + 5 * sin(t) * much, 25, .3, .55, .2, .2, .7, -.4], [9, 20 - 5 * sin(t) * much, 23, -.3, .6, .2, -.2, .7, -.4]], feet: [[-9 - 5 * max(0, sin(t)) * much, -72 + 12 * max(0, sin(t)) * much, 0, -.5, 1.5], [9 + 5 * max(0, -sin(t)) * much, -74 + 12 * max(0, -sin(t)) * much, 0, .5, 1.5]] });
   drill(kit, him, {
-    easy: PRONE, calm: .7,
+    easy: PRONE, calm: .7, sleeps: { ...PRONE, chest: [-.05, 0, 0], head: [-.1, .9, 0], hands: [[-4, 32, 6, .7, .5, 0, .1, .2, -1], [4, 32, 6, -.7, .5, 0, -.1, .2, -1]] },
     ready: like(PRONE, { hips: [0, 13, -24], pelvis: [1.24, 0, 0], chest: [-.62, 0, 0], head: [-.72, 0, 0], hands: [[-10, 12, 24, .3, .8, .2, .2, .5, -.6], [10, 15, 22, -.3, .8, .2, -.2, .5, -.6]] }),
     blow: like(PRONE, { hips: [0, 14, -12], pelvis: [1.2, 0, 0], chest: [-.2, 0, 0], head: [-1, 0, 0], hands: [[-6, 33, 16, .1, 1, .2, .2, .5, -1], [9, 12, 22, -.3, .6, .2, -.2, .7, -.4]] }),
     hit: like(PRONE, { hips: [0, 7.6, -24], pelvis: [1.56, 0, 0], chest: [-.1, 0, 0], head: [-.5, .2, 0], hands: [[-6, 38, 2, .7, .5, 0, .1, .2, -1], [6, 38, 2, -.7, .5, 0, -.1, .2, -1]] }),
@@ -222,7 +222,7 @@ const hammer: Build = kit => {
   tool.shape(steel, block(14, 15, 24, 1.8), 0, -53, 0); tool.shape(deep, block(14.8, 6, 6, 1), 0, -53, 0); for (const side of sides) { tool.shape(worn, block(15, 16, 3, 1.2), 0, -53, side * 11.6); }
   const grips: readonly [Hold, Hold] = [[0, 3.4, 0, .85, -.4, .4, 0, -.4, -1], [0, -3, 0, -.85, -.4, .4, 0, -.4, -1]].map((h, k) => (k === 0 ? [0, 4, 0, .95, .05, .3, .25, 0, -1] : [0, -3.6, 0, -.95, .05, .3, -.25, 0, -1])) as unknown as [Hold, Hold];
   // Up on his shoulder, as soon as anyone is in the cage and your bars count no more.
-  const UP: Pose = like(STANDS_BY, { hips: [0, 49.4, 0], pelvis: [.02, -.15, 0], chest: [.04, -.1, 0], head: [.02, .2, 0], tool: [-4, 9, 15, -2.4, 0, .55], elbows: [[-1, -.6, 0], [1, -.7, 0]] });
+  const UP: Pose = like(STANDS_BY, { hips: [0, 49.4, 0], pelvis: [.02, -.15, 0], chest: [.04, -.1, 0], head: [.02, .2, 0], tool: [4, 9, 13, -3.86, 0, .24], elbows: [[-1, -.6, 0], [1, -.7, 0]] });
   const swung = (k: number): Pose => { const hits = k < .6 ? -.35 * sin(k / .6 * BACK) : -.35 + 1.35 * ease(k, .6, .74) - ease(k, .82, 1); return like(STANDS_BY, { hips: [0, 47 - 2 * max(0, hits), 3 * hits], pelvis: [.05, -.2 + .5 * max(0, hits), 0], chest: [.1 + .3 * max(0, hits), -.2 + .5 * hits, 0], head: [0, .2 - .4 * hits, 0], feet: [[-12, 9, 0, -.2, 0], [12, -8, 0, .5, 0]], tool: [-3, 13 + 3 * hits, 15 + 6 * hits, -2.3 + 1.5 * hits, .1, .3] }); };
   drill(kit, him, {
     easy: STANDS_BY, calm: .5,
@@ -232,7 +232,7 @@ const hammer: Build = kit => {
     runs: like(UP, { chest: [.2, 0, 0], head: [-.16, 0, 0] }),
     // The same bar, once a second.
     caged: t => swung((t % 1.05) / 1.05),
-    grips, before: 'braced',
+    grips, before: 'braced', sleeps: { tool: [0, 4, 15, 0, 0, 1.62], elbows: [[-1, -.8, 0], [1, -.8, 0]] },
     own: (p, now) => { const up = kit.wears('shoulders', now.time) * (now.ready > 0 || now.attack > 0 || now.down > 0 || now.hit > 0 ? 0 : 1); return up > 0 && now.runs < .02 ? { ...p, tool: p.tool.map((v, k) => v + (UP.tool[k]! - v) * up) as unknown as Pose['tool'], elbows: UP.elbows } : now.runs > .02 && now.attack > 0 ? { ...p, tool: swung(.76).tool } : p; },
   }, ({ fright, time }) => { visor.rotation.x = .02 * sin(time) - .5 * (1 - min(1, fright * 2 + 1)); });
 };
@@ -280,7 +280,7 @@ function hound(kit: Kit): void {
   const sway = new THREE.Quaternion(), e = new THREE.Euler(), from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), pole = new THREE.Vector3(), mid = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), zed = new THREE.Vector3(), m = new THREE.Matrix4();
   const bone = (part: Piece, at: THREE.Vector3, d: THREE.Vector3, ahead: THREE.Vector3): void => { y.copy(d).negate(); zed.copy(ahead).addScaledVector(d, -ahead.dot(d)).normalize(); x.crossVectors(y, zed); part.position.copy(at); part.quaternion.setFromRotationMatrix(m.makeBasis(x, y, zed)); };
   kit.move((time, attack, hit) => {
-    const { flees, down, eyes: wide, across } = kit.mood, ready = kit.stands('crouches', time), sits = kit.wears('listens', time), runs = min(1, abs(flees)), barks = max(0, attack), fright = min(1, max(0, wide - 1) / .5);
+    const { flees, down, eyes: wide, across } = kit.mood, ready = kit.stands('braced', time), sits = kit.wears('listens', time), runs = min(1, abs(flees)), barks = max(0, attack), fright = min(1, max(0, wide - 1) / .5);
     sway.setFromEuler(e.set(0, body.rotation.y + (flees < 0 ? 1.45 - body.rotation.y : flees > 0 ? -1.45 - body.rotation.y : 0) * runs, 0)); stage.quaternion.copy(body.quaternion).invert().multiply(sway);
     const low = 7 * ready + 9 * down + 4 * fright * (1 - runs) + 6 * hit, beat = time * 17, pull = down * max(0, sin(time * 3.2)), rear = 15 * sits;
     trunk.position.set(0, 34.8 - low + .4 * sin(time * 2.2) - .5 * rear + 5 * runs * sin(beat), 3 * barks - 2.4 * pull);

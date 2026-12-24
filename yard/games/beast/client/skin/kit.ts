@@ -122,12 +122,14 @@ export const paled = (hit: number, his: boolean): number => (his ? .12 * Math.ma
  */
 export function gloss() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true });
-  const flinch = { value: 0 }, charge = { value: 0 };
+  const flinch = { value: 0 }, charge = { value: 0 }, gone = { value: 0 };
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { flinch, charge });
+    Object.assign(shader.uniforms, { flinch, charge, gone });
     shader.vertexShader = `attribute vec2 coat; varying vec2 polish;\n${shader.vertexShader}`
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n polish = coat;');
-    shader.fragmentShader = `varying vec2 polish; uniform float flinch, charge;\n${shader.fragmentShader}`
+    shader.fragmentShader = `varying vec2 polish; uniform float flinch, charge, gone;\n${shader.fragmentShader}`
+      // What is only a line in seven of its picture has the room between them.
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (gone > 0.0 && mod(gl_FragCoord.y, 7.0) < gone * 7.0) discard;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(polish.x, 0.0);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = polish.x < 0.0 ? 0.49 - polish.x * 0.5 : 0.49 - polish.x * 0.45;')
       .replace('#include <opaque_fragment>', `
@@ -138,7 +140,7 @@ export function gloss() {
         outgoingLight = mix(outgoingLight, vec3(1.3,1.26,1.15), flinch);
         #include <opaque_fragment>`);
   };
-  return { material, flinch, charge };
+  return { material, flinch, charge, gone };
 }
 
 /** How a thing feels at the moment drawn, for the limbs that show it (foe-pose.ts): a figure's motions read it as they run. */
@@ -173,6 +175,8 @@ export type Kit = {
   eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean, lid?: number): void;
   /** The head it looks into the lens with when it is pointed at, its face toward +z; one that faces `aside` of that says how far it turns, in radians. */
   face(head: Piece, aside?: number): void;
+  /** How much of its picture is gone, 0 to 1: line by line, as a camera that loses it (SCP-966). */
+  gone(share: number): void;
   /** Eyes of a figure's own that shut as the kit's do while it sleeps: `open` as they look, on a joint at their middle, and `shut` in their place. */
   lids(open: Piece, shut: Piece): void;
   /** An eye shut in one line `wide` across, on `parent` at a point: for eyes that are painted, sewn or lit. */

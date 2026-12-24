@@ -120,7 +120,7 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
 const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
   // Him with his camera and his thumb up, him sulking, Ruth, and the moth and the drain's hands that crowd round
   // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
-  // the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
+  // SCP-2662 and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading). His poses with the camera
   // in a scene of his own (`STAGED`): waving at somebody, his hand held out, hugging it.
   Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,keeper.idle,runner.idle,beast_guard.{idle,attack,defeat},fence_walker.attack,kennel_dog.attack,beast_moth.{idle,attack},beast_eyes.attack,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
@@ -243,7 +243,7 @@ const FALLEN_POSES = ["idle", "defeat"] as const;
 export function figureScale(key: string): number {
   // Act 3's things the style painted before the pool named them stand at the art tables' heights, as the acts' other
   // things do (`STYLE_ART`, `FIGURE_LOOK`). Regression (the cast-3d looker, 2026-12-20): at their paintings' heights,
-  // a tenth under the tables', the Thing from the Bottom, the biggest and oldest thing, stood under the moths beside it.
+  // a tenth under the tables', SCP-2662, the biggest and oldest thing, stood under the moths beside it.
   const table = STYLE_HEIGHT[key];
   if (table !== undefined) return table;
   const id = finalOf(key);
@@ -278,7 +278,7 @@ export const figureFeet = (key: string): number => CAST_FEET[key] ?? 0;
 export function figureReach(key: string): number {
   // Act 3's things the style painted before the pool named them stand in the 3D cast as figures of their own, so they are
   // as wide as those figures stand, as the acts' other things are (`STYLE_ART`). Regression (the cast-3d looker,
-  // 2026-12-20): measured by their painted canvases, which hold every pose, the Fence Walkers asked for room as wide as
+  // 2026-12-20): measured by their painted canvases, which hold every pose, the SCP-3008-2 asked for room as wide as
   // a stride and stood at 0.59 of the Beast, shorter than the kennel dog beside them.
   if ((key === SMUDGE || STYLE_HEIGHT[key] !== undefined) && CAST_REACH[key] !== undefined) return CAST_REACH[key];
   const id = finalOf(key);
@@ -410,7 +410,7 @@ function eyes(l: FigureLook): Drawing {
   return { box: "0 0 154 172", body: mass + shade + lids };
 }
 
-/** A night guard in his round helmet, his catch net up across him. Faces left. */
+/** A Site Security in his round helmet, his catch net up across him. Faces left. */
 function guard(l: FigureLook): Drawing {
   const legs = inked("M36 150C36 170 34 186 32 198L48 198C48 186 50 170 52 150Z", l.main) + inked("M56 150C58 170 58 186 60 198L76 198C74 186 72 170 70 150Z", l.main);
   const body = inked("M30 82C26 104 26 130 30 154C48 158 64 158 78 154C82 130 82 104 76 82C70 74 38 74 30 82Z", l.main);
@@ -423,7 +423,7 @@ function guard(l: FigureLook): Drawing {
   return { box: "0 0 100 200", body: legs + body + belt + pole + net + arm + head + helmet };
 }
 
-/** A hall moth as big as a dog: lemon wings with slate eye-spots, a cream body, fern antennae. Faces left. */
+/** A D-Class as big as a dog: lemon wings with slate eye-spots, a cream body, fern antennae. Faces left. */
 function moth(l: FigureLook): Drawing {
   const wings = inked("M70 64C54 20 18 10 8 30C2 46 22 64 52 70Z", l.main) + inked("M80 62C96 18 132 10 142 30C148 46 128 64 98 70Z", l.main);
   const spots = inked(ellipse(34, 38, 9, 8), l.second, 2.4) + inked(ellipse(116, 38, 9, 8), l.second, 2.4);
@@ -565,7 +565,7 @@ function smudge(id = "smudge", grown = 1): Drawing {
  * iron-grey hair, a calm, tired, unsmiling face, a long plain coat of deep slate blue buttoned to the throat over a cream
  * blouse, a heavy old steel key on a cord round her neck, nothing pink), drawn in code as the Hall Monitor is, until the
  * 3D redo paints her. Faces left, her key held out on its cord. Not the
- * night guard's picture: she stands between two of her guards, and a boss drawn as one of them reads as a third guard.
+ * Site Security's picture: she stands between two of her guards, and a boss drawn as one of them reads as a third guard.
  */
 function director(l: FigureLook): Drawing {
   const shoes = inked(ellipse(40, 222, 10, 4), PALETTE.night, 2.4) + inked(ellipse(60, 222, 10, 4), PALETTE.night, 2.4);
@@ -606,20 +606,21 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // The acts' own things (beast cast-3d, 2026-12-20), each its own figure in the 3D cast (skin/act1.ts to act3.ts): its
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
-    beast_third_chair: [0.7, PALETTE.green, PALETTE.hedge, PALETTE.cream],
+    beast_captain: [0.955, PALETTE.steelDark, PALETTE.night, PALETTE.creamLight],
+    beast_third_chair: [0.96, PALETTE.green, PALETTE.hedge, PALETTE.cream],
     beast_shoes: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_shoes_up: [0.28, PALETTE.door, PALETTE.cream, PALETTE.teal],
     beast_tapper: [0.7, PALETTE.wall, PALETTE.wallDark, PALETTE.cream],
     beast_gold: [0.45, PALETTE.cream, PALETTE.steel, PALETTE.lemon],
     beast_twin: [0.95, PALETTE.steel, PALETTE.door, PALETTE.paper],
     beast_old_wing: [0.95, PALETTE.grey, PALETTE.sage, PALETTE.teal],
-    beast_a2_security: [0.72, PALETTE.night, PALETTE.doorDark, PALETTE.steel],
-    beast_a2_clerk: [0.6, PALETTE.steel, PALETTE.steelDark, PALETTE.teal],
-    beast_a2_typewriter: [0.35, PALETTE.green, PALETTE.hedge, PALETTE.cream],
-    beast_a2_lab_rat: [0.3, PALETTE.paper, PALETTE.lilac, PALETTE.door],
-    beast_a2_specimen: [0.3, PALETTE.tileLight, PALETTE.tile, PALETTE.nightLight],
-    beast_a2_masked: [0.82, PALETTE.steel, PALETTE.sage, PALETTE.pool],
-    beast_a2_head: [0.8, PALETTE.grey, PALETTE.night, PALETTE.green],
+    beast_a2_security: [1.03, PALETTE.night, PALETTE.doorDark, PALETTE.steel],
+    beast_a2_clerk: [0.7, PALETTE.steel, PALETTE.steelDark, PALETTE.teal],
+    beast_a2_typewriter: [0.91, PALETTE.green, PALETTE.hedge, PALETTE.cream],
+    beast_a2_lab_rat: [0.91, PALETTE.paper, PALETTE.lilac, PALETTE.door],
+    beast_a2_specimen: [0.98, PALETTE.tileLight, PALETTE.tile, PALETTE.nightLight],
+    beast_a2_masked: [0.98, PALETTE.steel, PALETTE.sage, PALETTE.pool],
+    beast_a2_head: [0.98, PALETTE.grey, PALETTE.night, PALETTE.green],
     beast_a2_vents: [0.9, PALETTE.tile, PALETTE.teal, PALETTE.nightLight],
     beast_a2_white: [0.85, PALETTE.paper, PALETTE.steel, PALETTE.nightLight],
     beast_a2_quiet: [0.6, PALETTE.lilac, PALETTE.steel, PALETTE.teal],
@@ -627,10 +628,10 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
     beast_a2_copy: [0.95, PALETTE.grey, PALETTE.steelDark, PALETTE.paper],
     beast_a2_choir: [1.0, PALETTE.creamLight, PALETTE.lilac, PALETTE.nightLight],
     beast_a2_captain: [0.8, PALETTE.teal, PALETTE.steel, PALETTE.cream],
-    beast_a3_crawler: [0.3, PALETTE.cream, PALETTE.grey, PALETTE.steelDark],
-    beast_a3_big_moth: [0.88, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
-    beast_a3_storm_arm: [0.9, PALETTE.grey, PALETTE.door, PALETTE.tile],
-    beast_a3_gate_guard: [0.72, PALETTE.hedge, PALETTE.door, PALETTE.steel],
+    beast_a3_crawler: [0.4, PALETTE.cream, PALETTE.grey, PALETTE.steelDark],
+    beast_a3_big_moth: [0.95, PALETTE.floorLight, PALETTE.teal, PALETTE.pool],
+    beast_a3_storm_arm: [0.91, PALETTE.grey, PALETTE.door, PALETTE.tile],
+    beast_a3_gate_guard: [1.19, PALETTE.hedge, PALETTE.door, PALETTE.steel],
     beast_a3_extra_dog: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
     beast_a3_extra_dog_up: [0.6, PALETTE.floorLight, PALETTE.steel, PALETTE.pool],
     beast_a3_pole: [1.1, PALETTE.grey, PALETTE.steel, PALETTE.tile],
@@ -792,7 +793,7 @@ const PEOPLE_INKS: Readonly<Record<string, { readonly coat: string; readonly hai
  * Who of the bible's cast a story picture stands where its scene gives them lines (story.ts cast ids), in the order they
  * stand from him, each as the figure the style painted for them, Ruth as herself; the Doorman as he is
  * drawn (skin/after_you.ts); G2, for the later acts, the Director as her fight draws her (`ROLE_ART`, in code), the office security and Gus as the Site's night
- * guard, and the Thing from the Bottom as itself. Regression class (the lookers, T7 r1 p1): a scene that draws its
+ * guard, and SCP-2662 as itself. Regression class (the lookers, T7 r1 p1): a scene that draws its
  * speaker reads its lines as his.
  */
 const IN_SCENES: readonly { readonly who: string; readonly id: string }[] = [
@@ -1455,7 +1456,7 @@ export const cagePainted = (key: string): boolean => figureUrl(key, "defeat") !=
 /**
  * A shut cell as the story's pictures draw it, in their ink line (a fight's is in steel, skin/cage.ts): drawn over a caught figure whose caged pose is not painted (packet section 9: a flat steel base, a flat
  * steel top, four thick upright bars, one ink line round every part, his pink paper tag on a string; never mesh across a
- * figure). Regression (the lookers, T7 r1 p1, 2026-12-11): the Office Chair shut in stood in the room like a fighter,
+ * figure). Regression (the lookers, T7 r1 p1, 2026-12-11): the Researcher shut in stood in the room like a fighter,
  * with no cage and no tag, since its stand-in has no caged pose.
  */
 const cell: Drawn = (size) => {
@@ -1801,8 +1802,12 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
  */
 export const STYLE_ART: Readonly<Record<string, string>> = { a3_kennel_dog: "kennel_dog", a3_fence_walker: "fence_walker", a3_runner: "runner" };
 
-/** The Doorman and the style's three Act 3 figures take their heights from the art tables, including the Doorman's door. */
-const STYLE_HEIGHT: Readonly<Record<string, number>> = { [PORTER]: 1.09, "enemy/kennel_dog": 0.85, "enemy/fence_walker": 1.05, "enemy/runner": 0.74 };
+/** The Doorman, the style's three Act 3 figures and Act 1's first people take their heights from here and not from their old paintings, the Doorman's door included. */
+const STYLE_HEIGHT: Readonly<Record<string, number>> = {
+  [PORTER]: 1.09, "enemy/kennel_dog": 0.58, "enemy/fence_walker": 1.05, "enemy/runner": 0.74,
+  // Act 1's people (2026-12-24): a man's height beside his, with what he carries over his head: a pole, or a shield.
+  "enemy/beast_moth": 0.85, "enemy/beast_chair": 0.88, "enemy/beast_guard": 1.09, "enemy/beast_hands": 0.89,
+};
 
 export const look: Look = {
   figureArt: (enemy) => {

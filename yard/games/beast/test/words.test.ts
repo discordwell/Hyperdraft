@@ -339,7 +339,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
 
   it("cage.short says how a burst rounds an odd nerve, as the burst rounds it", () => {
     const text = CAGE_RULES.find((r) => r.id === "cage.short")!.text;
-    // A Rat Swarm of nerve 19 gets out at 9 (burst-odd).
+    // A SCP-610 of nerve 19 gets out at 9 (burst-odd).
     const got = burstFright(19, CAGE_TUNING);
     const exact = (19 * CAGE_TUNING.burstBps) / 10000;
     expect(got).not.toBe(exact);
@@ -364,10 +364,10 @@ describe("the narration's lines and the end-turn control's names", () => {
   });
 
   it("with the things' names each line says who", () => {
-    expect(cageLine("ran", 7, ["Hall Moth 1"])).toBe("Hall Moth 1 runs into the cage.");
-    expect(cageLine("shut", 3, ["Chair 1", "Chair 2", "Night Guard 3"])).toBe("The door shuts on three: Chair 1, Chair 2 and Night Guard 3.");
-    expect(cageLine("burst", 2, ["Hall Moth 1", "Chair 2"])).toBe("The cage bursts, and Hall Moth 1 and Chair 2 get out.");
-    expect(cageLine("cut", 2, ["Night Guard 2"])).toBe("Night Guard 2 cuts 2 bars off the cage.");
+    expect(cageLine("ran", 7, ["D-Class 1"])).toBe("D-Class 1 runs into the cage.");
+    expect(cageLine("shut", 3, ["Chair 1", "Chair 2", "Site Security 3"])).toBe("The door shuts on three: Chair 1, Chair 2 and Site Security 3.");
+    expect(cageLine("burst", 2, ["D-Class 1", "Chair 2"])).toBe("The cage bursts, and D-Class 1 and Chair 2 get out.");
+    expect(cageLine("cut", 2, ["Site Security 2"])).toBe("Site Security 2 cuts 2 bars off the cage.");
     expect(cageLine("locked", 100, ["The Counting Man"])).toBe("The Counting Man is shut in a cell of its own for one hundred days.");
   });
 
@@ -482,15 +482,15 @@ function cageWith(o: Partial<CageState>): CageState {
 }
 
 describe("what a player sees of the cage, read through the rules (T3-cage-screen, T4-cage-marks)", () => {
-  // Section 9's fixture, as the owner met it: one hall moth (nerve 8, push 4) in the cage, 3 past its nerve.
+  // Section 9's fixture, as the owner met it: one D-Class (nerve 8, push 4) in the cage, 3 past its nerve.
   const moth = thing({ uid: 1, left: 0 });
-  const names = new Map([[1, "Hall Moth 1"]]);
+  const names = new Map([[1, "D-Class 1"]]);
 
   it("the owner's moth with 8 bars: push 7 against 8, the door shuts on one", () => {
     const s = cageWith({ bars: 8, inCage: [1], panic: { "1": 3 } });
     const v = cageView([moth], names, s, board([moth]), ctx(), new Set());
     expect([v.bars, v.push, v.door]).toEqual([8, 7, { heads: 1, short: 0, press: "shut", hold: null, holdOff: null, takes: 8 }]);
-    expect(v.things[0]).toMatchObject({ name: "Hall Moth 1", fright: 11, panic: 3, push: 7, inCage: true, marks: [] });
+    expect(v.things[0]).toMatchObject({ name: "D-Class 1", fright: 11, panic: 3, push: 7, inCage: true, marks: [] });
     expect(doorName("press", v.door)).toBe("End turn: shut the door on one");
   });
 
@@ -517,7 +517,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const hider = thing({ uid: 2, enemy: "beast_chair", hides: true, left: 8 });
     const all = [thing({ uid: 1, left: 6 }), hider];
     const s = cageWith({ spooked: [1], prized: [1] });
-    const v = cageView(all, new Map([[1, "Hall Moth 1"], [2, "Office Chair 2"]]), s, board(all), ctx(), new Set());
+    const v = cageView(all, new Map([[1, "D-Class 1"], [2, "Researcher 2"]]), s, board(all), ctx(), new Set());
     expect(v.things.map((x) => x.marks.map((m) => m.name))).toEqual([["Jumpy", "Prize"], ["Hiding"]]);
     expect(v.things[0]!.marks[0]!.tip).toBe("Every Loud lands on it twice, until a door shuts on it.");
     // A3 r1 (B7): Jumpy stacks, and its chip carries its number.
@@ -558,14 +558,14 @@ describe("the text game's lines for the view", () => {
     bars: 0, push: 0, door: { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 }, hype: null, noise: null, spareKey: null, fight: [], turn: [], padlock: false, chalk: 0,
     picks: { runNow: null, lockOne: null, soothe: null }, cells: 0, caged: 0, pays: { at: 0, rungs: [], shut: [] }, things: [], ...o,
   });
-  const moth = { uid: 1, name: "Hall Moth 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };
+  const moth = { uid: 1, name: "D-Class 1", cls: "safe" as const, nerve: 8, fright: 11, panic: 3, push: 7, inCage: true, out: 0, marks: [], family: [] };
 
   it("the cage, what the end of the turn does, and each thing", () => {
     const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
-      "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
+      "Cage: D-Class 1, pushing 7 against 4 bars: 3 short.",
       "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half the Fright it breaks at, and hits half again as hard, and each point of its hits breaks one of the 4 bars before it reaches you.",
-      "  Hall Moth 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
+      "  D-Class 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
     ]);
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.
     const off = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: null, holdOff: 6, takes: 0 }, things: [moth] }) as never, CHASSIS_WORDS);
@@ -582,9 +582,9 @@ describe("the text game's lines for the view", () => {
       "  Loud this turn: 0, the numbers on the cards you played, added up.",
       "  This fight: a shut door takes only the bars it needs.",
       "  This turn: every Loud number counts twice.",
-      "  Last One In would run Hall Moth 1 into the cage.",
+      "  Last One In would run D-Class 1 into the cage.",
       "  Shut in this fight: 3, in two cells.",
-      "  Hall Moth 1 (class Safe): Fright 5 of 8; loose; in the cage it would push 4. It got out once. Jumpy: every Loud number lands on it twice.",
+      "  D-Class 1 (class Safe): Fright 5 of 8; loose; in the cage it would push 4. It got out once. Jumpy: every Loud number lands on it twice.",
     ]);
   });
 
@@ -610,7 +610,7 @@ describe("the cage's words at the chassis's every face", () => {
 
 // ---- on the probe pack, through the engine (the reading every screen and the text game make) ---------------------
 
-/** A fight of the pack with a deck of these kinds in this order: three Hall Moths, or the room named. */
+/** A fight of the pack with a deck of these kinds in this order: three D-Class, or the room named. */
 function fightOn(deck: readonly KindKey[], room = fightId("moths")): GameState {
   return encounterState(pack, { caseId: room, difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: pack.content.economy.maxHp }, 1);
 }
@@ -653,7 +653,7 @@ describe("on the probe pack, through the engine", () => {
     for (const l of keys) expect([l.key, names[l.key]]).toEqual([l.key, payloadName((l.action as { readonly payload: string }).payload, es)]);
     expect(Object.values(names)).toContain("End turn: the cage bursts (1 gets out)");
     if (v.door.hold !== null) expect(Object.values(names)).toContain(`End turn: hold the door (take ${v.door.hold})`);
-    expect(screen.mechLines?.[0]).toMatch(/^Cage: Lab Specimen \d, pushing \d+ against 0 bars: \d+ short\.$/);
+    expect(screen.mechLines?.[0]).toMatch(/^Cage: Maz Hatter \d, pushing \d+ against 0 bars: \d+ short\.$/);
   });
 
   it("the cage's events reach the log in its own words, each a sentence and never a code", () => {
@@ -675,7 +675,7 @@ describe("on the probe pack, through the engine", () => {
     expect(told.map((t) => t.ev)).toContain("ran");
     for (const t of told) expect([t.ev, t.told]).toEqual([t.ev, expect.stringMatching(/^[A-Z].*\.$/)]);
     // The port tells each event with the board in hand: the thing by its name, and a count with its new total.
-    expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^Hall Moth( \d)? runs into the cage\.$/);
+    expect(told.find((t) => t.ev === "ran")?.told).toMatch(/^D-Class( \d)? runs into the cage\.$/);
   });
 
   // Regression (the fresh player, 2026-12-22): as below, for every event the rules can send and not only those a card's play
@@ -688,8 +688,8 @@ describe("on the probe pack, through the engine", () => {
     const names = [...new Set([...CAGE_EVENTS, ...sent])];
     expect(names).toContain("aims:again");
     expect(names.length).toBeGreaterThan(CAGE_EVENTS.length + 50);
-    expect(names.filter((ev) => [0, 1, 2].some((n) => cageLine(ev, n, ["Hall Moth"]) === null))).toEqual([]);
-    for (const ev of names) for (const n of [0, 1, 2]) expect(cageLine(ev, n, ["Hall Moth"]), ev).not.toMatch(/[a-z]:[a-z]/i);
+    expect(names.filter((ev) => [0, 1, 2].some((n) => cageLine(ev, n, ["D-Class"]) === null))).toEqual([]);
+    for (const ev of names) for (const n of [0, 1, 2]) expect(cageLine(ev, n, ["D-Class"]), ev).not.toMatch(/[a-z]:[a-z]/i);
   });
 
   // Regression (the fresh player, 2026-12-22): Over Your Shoulder's second hit was read aloud as "Cage: aims:again 0."
@@ -721,7 +721,7 @@ describe("one word for what fills on a thing", () => {
       words: stringsIn(pack.words),
       rules: Object.values(pack.rules.mechanics ?? {}).flatMap((m) => ((m as Mechanic).rules ?? []).map((r) => r.text)),
       foes: Object.keys(FOES).flatMap((k) => [...ruleOf(k), saysOf(k, false) ?? "", saysOf(k, true) ?? ""]),
-      lines: CAGE_EVENTS.flatMap((ev) => [0, 1, 3].flatMap((n) => [[], ["Hall Moth 1"], ["Hall Moth 1", "Hall Moth 2"]].map((names) => cageLine(ev, n, names) ?? ""))),
+      lines: CAGE_EVENTS.flatMap((ev) => [0, 1, 3].flatMap((n) => [[], ["D-Class 1"], ["D-Class 1", "D-Class 2"]].map((names) => cageLine(ev, n, names) ?? ""))),
       counts: cageCounts().map((c) => c.says),
       marks: [...stringsIn(MARKS), ...stringsIn(IDLE_SAID), REFUSED.runNone()],
       wiki: [...terms.terms.flatMap((x) => [x.name, x.short, ...stringsIn(x.page)]), ...Object.values(QUESTIONS).flat().flatMap((x) => [x.q, x.a])],

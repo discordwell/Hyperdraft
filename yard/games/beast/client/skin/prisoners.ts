@@ -8,5 +8,7 @@ const PRISONER = "enemy/beast_moth", MARK = "who_";
 export function dressedAs(key: string, n: number): string {
   return key.split("+")[0] === PRISONER && n % 3 !== 0 ? `${key}+${MARK}${n % 3}` : key;
 }
+/** Which thing of its fight a figure of the stage is, by its id (shape.tsx `thingFigure`, and the sleepers in a cage): 0 for one that is none. */
+export const nthOf = (figure: string): number => Number(/\d+$/.exec(figure)?.[0] ?? 0);
 /** Which of the three a key says. */
 export const prisonerOf = (key: string): number => Number(key.split("+").find((x) => x.startsWith(MARK))?.slice(MARK.length) ?? 0);

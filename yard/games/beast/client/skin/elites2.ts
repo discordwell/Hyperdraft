@@ -153,7 +153,7 @@ function doctor(kit: Kit) {
   lower.ring(brass, 0, 17, 0, 7.3, .63, PI / 2);
 }
 
-// The Cured Patient, one of the office staff, grey, with his eyes sewn shut. He stands straighter than anybody stands, his
+// The SCP-049-2, one of the office staff, grey, with his eyes sewn shut. He stands straighter than anybody stands, his
 // arms at his sides, and does nothing till he strikes; then both arms come up level, and nothing else of him moves (2026-12-22).
 function patient(kit: Kit) {
   const { body, joint, move } = kit;

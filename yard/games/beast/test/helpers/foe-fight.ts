@@ -73,7 +73,7 @@ export function ownMoves(e: EnemyState): void {
   e.intent = { action: [...opener, ...then.order][0]!, hesitate: false };
 }
 
-/** A room of the Yard where the Hall Moth slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). */
+/** A room of the Yard where the D-Class slips a door, and one where SCP-1048 does (content/act3 `hardDoor`). */
 export const MOTH_SLIPS = "a3_pole";
 export const BEARS_LET_OUT = "a3_extra_dog";
 

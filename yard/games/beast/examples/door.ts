@@ -6,7 +6,7 @@
 // forecast-hold, forecast-burst, last-bursts, last-shut, one-hand-rungs, one-hand-wakes, one-hand-bursts, one-hand-inside, one-hand-push, one-hand-copy, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
-// a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5
+// a D-Class's nerve and push are 8 and 4, its moves Shove 4 then Wild Swing 6; a Site Security's are 14 and 5
 // (content/things.ts); Act 1's own things are read from content/act1/things.ts. The cards are the pack's (mechanics/cage/cards.ts):
 // Surprise! frightens its thing 5 and is Loud 1, Put Up Bars puts up 6, Hello, Everybody! frightens every loose thing 2
 // and is Loud 2, Duck is 5 Block. A3 r1: a find's numbers are its pool part's, so an example reads them from the card
@@ -41,25 +41,25 @@ function fight(room: CaseId, deck: readonly DeckEntry[], rest: Partial<ExampleSe
   return { case: room, difficulty: "regular", hp: 70, gold: 0, deck, relics: [], flags: [], shuffles: [deck.map((d) => d.label)], picks: [], enemies: {}, ...rest };
 }
 
-/** The Tenant (one Hall Moth, Moth), Hall Moths (three, Moth1 to Moth3 in board order) and Act 2's lab (four specimens, S1 to S4). */
+/** The Tenant (one D-Class, Moth), D-Class (three, Moth1 to Moth3 in board order) and Act 2's lab (four specimens, S1 to S4). */
 const TENANT = pieceCaseId({ key: "tenant" });
 const MOTHS = fightId("moths");
 const LAB = pieceCaseId({ key: "a2_lab" });
 /** SCP-1048 and the bear it has built, the two of Bear Hugs. */
 const BUILDER = ACT_ONE_THINGS.scp_1048, LITTLE = ACT_ONE_THINGS.bear;
-/** Feeding Time, one hand long (content/one-hand.ts): four asleep, a Little Bear, a Hall Moth, Left Shoes and a Night Guard, and ten bars up. */
+/** Feeding Time, one hand long (content/one-hand.ts): four asleep, a Little Bear, a D-Class, SCP-966 and a Site Security, and ten bars up. */
 const FEEDING = pieceCaseId({ key: "feeding" });
 const FOUR_ASLEEP = { Bear: 1, Moth: 2, Shoes: 3, Guard: 4 };
-/** Room for One More (content/one-more.ts): a Night Guard, Drain Hands and a Hall Moth in the cage with just the bars that hold them, an Office Chair and Left Shoes asleep outside. */
+/** Room for One More (content/one-more.ts): a Site Security, Fox Shield and a D-Class in the cage with just the bars that hold them, an Researcher and SCP-966 asleep outside. */
 const ONE_MORE = pieceCaseId({ key: "more" });
-/** The Service Lift (content/lift.ts): an Office Chair, a Hall Moth and a Night Guard asleep, ten bars up, and prizes for a push of 7, 12 and 17. */
+/** The Service Lift (content/lift.ts): an Researcher, a D-Class and a Site Security asleep, ten bars up, and prizes for a push of 7, 12 and 17. */
 const LIFT = pieceCaseId({ key: "lift" });
-/** Two of Everything (content/copy-room.ts): a Lab Specimen, a Typewriter and a Wrong Copy asleep, and four bars up. */
+/** Two of Everything (content/copy-room.ts): a Maz Hatter, a Sound Man and a Wrong Copy asleep, and four bars up. */
 const COPIES = pieceCaseId({ key: "a2_copies" });
 const THREE_INSIDE = { Guard: 1, Hands: 2, Moth: 3, Chair: 4, Shoes: 5 };
 const ONE_MOTH = { Moth: 1 };
 const THREE_MOTHS = { Moth1: 1, Moth2: 2, Moth3: 3 };
-/** Lab Specimens run in one at a time: each has a nerve of 9, hits for 3 and pushes 3, 1 more for each other thing in the cage (cage/foes/specimen.ts). */
+/** Maz Hatters run in one at a time: each has a nerve of 9, hits for 3 and pushes 3, 1 more for each other thing in the cage (cage/foes/specimen.ts). */
 const FOUR_SPECIMENS = { act: 2, enemies: { S1: 1, S2: 2, S3: 3, S4: 4 } } as const;
 
 const play = (c: string, target: string | null = null) => ({ act: { do: "play" as const, card: c, target } });
@@ -80,7 +80,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.nerve, cage.door (promise 1) ----------------------------------------------------------------------------
   {
     id: "past-nerve",
-    title: "Fright kills nothing: a broken Hall Moth stays in the fight, and leaves it only as the door shuts",
+    title: "Fright kills nothing: a broken D-Class stays in the fight, and leaves it only as the door shuts",
     teaches: [],
     setup: fight(TENANT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], { enemies: ONE_MOTH }),
     script: [
@@ -222,7 +222,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("BarsB"),
       { expect: [seen("bars", 12), door({ heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 })] },
       end(),
-      // The moth's Batter lands; the 12 bars stand.
+      // The moth's Shove lands; the 12 bars stand.
       { expect: [events(), seen("bars", 12), seen("cells", 0), { check: "turn", is: 2 }, { check: "hp", is: 66 }] },
     ],
   },
@@ -265,7 +265,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
           { check: "refused", payload: "hold", is: "Holding the door would cost the last of your health." },
         ],
       },
-      // The burst: the moth gets out, and its Batter, Cornered, 6, breaks the 6 bars on its way; none of it reaches him.
+      // The burst: the moth gets out, and its Shove, Cornered, 6, breaks the 6 bars on its way; none of it reaches him.
       end(),
       { afterEnemyTurn: [{ check: "hp", is: 4 }, { check: "block", is: COVER }] },
       { expect: [events("burst:1", "breaks:6", `turn:kept:${COVER}`), seen("bars", 0), { check: "hp", is: 4 }, { check: "turn", is: 2 }] },
@@ -290,7 +290,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("Hello"),
       { expect: [...thing(0, { panic: 6, push: 10, inCage: true }), seen("bars", 6)] },
       end(),
-      // Out at 4 of its nerve 8, no panic, out once. Its Batter 4 hit half again as hard, 6, breaks the 6 bars on its way
+      // Out at 4 of its nerve 8, no panic, out once. Its Shove 4 hit half again as hard, 6, breaks the 6 bars on its way
       // out (A4 r3; LN704, LN717, LN719): none of it reaches his Block, which Take Cover keeps for the next turn.
       { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: COVER }] },
       {
@@ -298,8 +298,8 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
           events("burst:1", "breaks:6", `turn:kept:${COVER}`),
           seen("bars", 0),
           ...thing(0, { fright: 4, panic: 0, push: 4, inCage: false, out: 1 }),
-          // Its next move, Dive at the Light 6, half again as hard.
-          { check: "intent", actor: "Moth", is: "Dive at the Light 9" },
+          // Its next move, Wild Swing 6, half again as hard.
+          { check: "intent", actor: "Moth", is: "Wild Swing 9" },
         ],
       },
       // A quiet card: Fright 4 of 8, so it stays out.
@@ -310,11 +310,11 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       { expect: [...thing(0, { fright: 10, panic: 2, inCage: true })] },
     ],
   },
-  // A1 r1, the verifier's finding 5: every burst above lets out a Hall Moth of nerve 8, so a burst that rounded half an
-  // odd nerve up passed them all. A Lab Specimen's nerve is 9: it gets out at 4.
+  // A1 r1, the verifier's finding 5: every burst above lets out a D-Class of nerve 8, so a burst that rounded half an
+  // odd nerve up passed them all. A Maz Hatter's nerve is 9: it gets out at 4.
   {
     id: "burst-odd",
-    title: "A burst lets a thing out at half the Fright it breaks at, rounded down: a Lab Specimen that breaks at 9 gets out at 4",
+    title: "A burst lets a thing out at half the Fright it breaks at, rounded down: a Maz Hatter that breaks at 9 gets out at 4",
     teaches: [],
     setup: fight(LAB, [card("Jump", "jump_scare"), card("Cover", "take_cover"), card("Bars", "put_up_bars"), card("Duck", "duck"), card("Hello", "hello")], FOUR_SPECIMENS),
     script: [
@@ -335,7 +335,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       card("DuckB", "duck"), card("SurpriseC", "surprise"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars"), card("SurpriseD", "surprise"),
     ], { enemies: ONE_MOTH }),
     script: [
-      // The first burst, as in burst: the Batter 4 lands as 6, on the 6 bars.
+      // The first burst, as in burst: the Shove 4 lands as 6, on the 6 bars.
       play("DuckA"),
       play("SurpriseA", "Moth"),
       play("SurpriseB", "Moth"),
@@ -343,19 +343,19 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("Hello"),
       end(),
       { afterEnemyTurn: [{ check: "block", is: 5 }] },
-      { expect: [...thing(0, { out: 1 }), seen("bars", 0), { check: "intent", actor: "Moth", is: "Dive at the Light 9" }] },
+      { expect: [...thing(0, { out: 1 }), seen("bars", 0), { check: "intent", actor: "Moth", is: "Wild Swing 9" }] },
       // The second: 5 and Loud 1 on its 4 send it in, 2 past its nerve, with no bars up.
       play("DuckB"),
       play("SurpriseC", "Moth"),
       { expect: [...thing(0, { fright: 10, panic: 2, push: 6, inCage: true }), door({ heads: 1, short: 6, press: "burst", hold: 12, holdOff: null, takes: 0 })] },
       end(),
-      // Out twice: its Dive at the Light 6 lands as 12, with no bar to break, 7 past his 5 Block.
+      // Out twice: its Wild Swing 6 lands as 12, with no bar to break, 7 past his 5 Block.
       { afterEnemyTurn: [{ check: "hp", is: 63 }, { check: "block", is: 0 }] },
-      { expect: [events("burst:1"), ...thing(0, { fright: 4, panic: 0, inCage: false, out: 2 }), { check: "intent", actor: "Moth", is: "Batter 8" }] },
+      { expect: [events("burst:1"), ...thing(0, { fright: 4, panic: 0, inCage: false, out: 2 }), { check: "intent", actor: "Moth", is: "Shove 8" }] },
     ],
   },
   // 2026-12-12, LN152, LN155, LN156 (owner, maintainer): the owner's soft lock in The Tenant, Hard (run r-df8d1870, seed
-  // 3919102971): he put up 8 bars and frightened the Hall Moth past its nerve, the pen burst, and every turn after it ran
+  // 3919102971): he put up 8 bars and frightened the D-Class past its nerve, the pen burst, and every turn after it ran
   // back in and burst again. As the rules play it now, the burst leaves it at half its nerve with no panic, Put Up Bars
   // is quiet, and the next turn's bars shut it in.
   {
@@ -376,7 +376,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("Hello"),
       { expect: [seen("bars", 8), ...thing(0, { fright: 14, panic: 6, push: 10, inCage: true }), door({ heads: 1, short: 2, press: "burst", hold: 4, holdOff: null, takes: 0 })] },
       end(),
-      // The moth's Batter, Cornered, 6, breaks 6 of the 8 bars (A4 r3; LN717: the 2 past its hit stay up), and none of it
+      // The moth's Shove, Cornered, 6, breaks 6 of the 8 bars (A4 r3; LN717: the 2 past its hit stay up), and none of it
       // reaches his 2 Block.
       { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 2 }] },
       { expect: [events("burst:1", "breaks:6"), seen("bars", 2), ...thing(0, { fright: 4, panic: 0, push: 4, inCage: false, out: 1 })] },
@@ -425,7 +425,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       play("Prize", "Moth1"),
       { expect: [events("prized:0/Prize"), seen("things.0.marks.0.name", "Prize"), { check: "pile", pile: "exhausted", is: ["Prize"] }, { check: "incoming", is: 0 }] },
       end(),
-      // Moth1's Batter is lost, and the other two hit nobody on turn one.
+      // Moth1's Shove is lost, and the other two hit nobody on turn one.
       { afterEnemyTurn: [{ check: "hp", is: 70 }] },
       { expect: [{ check: "hp", is: 70 }, { check: "pile", pile: "draw", is: [] }] },
     ],

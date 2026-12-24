@@ -1,4 +1,4 @@
-// The Office Chair (mechanics/cage/foes/chair.ts): Fright past its nerve of 8 rolls on to the next loose thing behind it,
+// The Researcher (mechanics/cage/foes/chair.ts): Fright past its nerve of 8 rolls on to the next loose thing behind it,
 // or the nearest in front, and it never has panic.
 
 import { describe, expect, it } from "vitest";
@@ -12,14 +12,14 @@ const fright = (f: FoeFight): number[] => f.things.map((_, i) => frightOf(f.s, t
 /** Where each thing's Fright stands after one card, on the thing given. */
 const after = (row: readonly ThingPut[], card: Parameters<typeof foeFight>[1], on: number | null, opts: FoeFightOpts = {}): number[] => fright(playIn(foeFight(row, card, opts), 0, on));
 
-describe("the Office Chair", () => {
+describe("the Researcher", () => {
   it("rolls what is past its nerve on to the next loose thing behind it, and never panics", () => {
     const f = foeFight(["monitor", { key: "chair", fright: 3 }, "monitor", "monitor"], ["over_shoulder"], { hard: true });
     const g = playIn(f, 0, 1);
     // Two hits of 4, and Loud 1 on everything: the noise that is past its nerve rolls too.
     expect(fright(g)).toEqual([1, 8, 5, 1]);
     expect(g.signs).toEqual([{ foe: f.things[1], kind: "rolls", on: { thing: f.things[2] }, n: 4 }]);
-    expect(playIn(foeFight([{ key: "chair", fright: 3 }, "monitor"], ["over_shoulder"]), 0, 0).said[0]).toBe("Office Chair rolls 4 Fright on to The Hall Monitor.");
+    expect(playIn(foeFight([{ key: "chair", fright: 3 }, "monitor"], ["over_shoulder"]), 0, 0).said[0]).toBe("Researcher rolls 4 Fright on to The Hall Monitor.");
     expect([cageIn(g.s, g.game).inCage, lineOf(g, 1).panic]).toEqual([[f.things[1]], 0]);
     asShown(g);
   });

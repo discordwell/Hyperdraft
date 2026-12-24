@@ -1,4 +1,4 @@
-// Office Security (mechanics/cage/foes/security.ts): four cards in his hand, the rest in the net.
+// Red Right Hand (mechanics/cage/foes/security.ts): four cards in his hand, the rest in the net.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -16,7 +16,7 @@ const netOf = (f: FoeFight, i = 0): readonly number[] => lineOf(f, i).foe?.holds
 const signs = (f: { readonly signs: readonly { readonly kind: string; readonly n?: number }[] }) => f.signs.map((s) => [s.kind, s.n]);
 const near: ThingPut = { key: "security", fright: 20 };
 
-describe("Office Security", () => {
+describe("Red Right Hand", () => {
   it("of five dealt the last hangs in his net, named on his line, and never the first hand's quiet Block card", () => {
     const five = foeFight(["security"], ["duck", "surprise", "surprise", "bump", "put_up_bars"]);
     expect([handOf(five), netOf(five)]).toEqual([five.hand.slice(0, 4), [five.hand[4]]]);
@@ -38,7 +38,7 @@ describe("Office Security", () => {
     const after = playIn(f, 0, 0);
     expect([[...handOf(after)].sort(), netOf(after)]).toEqual([f.hand.slice(1), []]);
     expect(signs(after)).toEqual([["givesBack", 1]]);
-    expect(after.said).toEqual(["You get 1 card back from Office Security."]);
+    expect(after.said).toEqual(["You get 1 card back from Red Right Hand."]);
   });
 
   it("with another one loose his hand fills to four, and the rest go in that one's net", () => {
@@ -56,7 +56,7 @@ describe("Office Security", () => {
   });
 
   it("his bolt cutters hit and cut nothing", () => {
-    const turn = asShown(foeFight([{ key: "security", move: "Bolt Cutters" }], [], { bars: 9 }));
+    const turn = asShown(foeFight([{ key: "security", move: "The Red Hand" }], [], { bars: 9 }));
     expect([turn.lost, cageIn(turn.after.s, turn.after.game).bars]).toEqual([10, 9]);
   });
 

@@ -7,7 +7,7 @@
 //
 // The ids are the story's keys where it gives one (`player`, `villain`, `keeper`, `runner`), and the pool's
 // for every enemy of content (`beast_counting` is the story's `boss-1`). The style stage's kennel dog, fence walker and
-// Thing from the Bottom keep its ids, their kept pictures under them; Act 3's pool names each (`beast_a3_<key>`) with
+// SCP-2662 keep its ids, their kept pictures under them; Act 3's pool names each (`beast_a3_<key>`) with
 // the same words, until the art stage moves the pictures to the pool's ids.
 //
 // A4 (the acts rough, 2026-12-19) adds every thing and person the three acts' authors put in the pool, as words for
@@ -17,7 +17,7 @@
 //
 // T7 (the slice, 2026-12-11) adds the things the slice's first plays meet that the style stage did not paint: the drain
 // hands, a cold open in three, and the thing with a thousand eyes, the worked example's Hard fight (synthesis 9); the
-// office guard caged, since the Night Guard is drawn as him; and the intro's second picture. LN28 has each old thing's
+// office guard caged, since the Site Security is drawn as him; and the intro's second picture. LN28 has each old thing's
 // attack painted as its worst, and dreadful, while its idle and hit stay afraid of him: the colour lines said "it is
 // frightened" in every pose, the attack's too, so the style stage's attacks came back afraid.
 //
@@ -118,10 +118,10 @@ function placeOf(p: (typeof PIECES)[number]): { readonly act: number; readonly s
   return p.act === 2 ? { act: 2, scene: `${title}, a room of the Site's offices: ${OFFICES_PAINT}. ${DAMAGE}` } : { act: 3, scene: `${title}, a part of the Site's yard: ${YARD_PAINT}. ${YARD_DAMAGE}` };
 }
 
-/** The Thing from the Bottom (story 5.5), the story's `runner`: the style's figure, and Act 3's thing of the road. */
+/** SCP-2662 (story 5.5), the story's `runner`: the style's figure, and Act 3's thing of the road. */
 const RUNNER_FIGURE: FigureData = {
-  name: "The Thing from the Bottom",
-  kind: "the Thing from the Bottom, the biggest and oldest thing in the site, a high bent back with hide hung over it",
+  name: "SCP-2662",
+  kind: "SCP-2662, the biggest and oldest thing in the site, a high bent back with hide hung over it",
   noun: "thing",
   // The coordinator, 2026-12-23: a high bent back, a big dark gap under it, and three or four uneven eyes in that dark.
   // It was a low heap with more than a dozen eyes, which the Thousand Eyes owns.
@@ -138,7 +138,7 @@ const RUNNER_FIGURE: FigureData = {
   },
 };
 const KENNEL_DOG: FigureData = {
-  name: "Kennel Dog",
+  name: "Foxhound",
   kind: "a kennel dog of the site, a tracking dog that stands like a man",
   noun: "dog",
   look: "A lean tracking dog standing up on its back legs like a man, a little taller than a man. A short smooth coat; long thin legs; a long narrow head with a long grin that shows far too many small, even teeth in two rows; two small dull eyes that stay on whoever looks; one ear up and one flopped; a collar with a plain round tag. Its front paws hang in front of its chest",
@@ -153,7 +153,7 @@ const KENNEL_DOG: FigureData = {
 };
 
 const FENCE_WALKER: FigureData = {
-  name: "Fence Walker",
+  name: "SCP-3008-2",
   kind: "a fence walker, a stilt-legged creature that walks along the top wire of chain-link fences",
   noun: "creature",
   look: "Four very long, thin, many-jointed legs like a wading bird's; a small hunched round body like a folded umbrella, draped with a torn length of chain-link mesh; a long thin neck that ends in a round, flat face-plate with two small eye dots and no mouth. It is read by its silhouette: four stilts, a small hunched body, a round flat face on a long neck",
@@ -204,39 +204,39 @@ const TALL_CAGE = "inside a tall square cage that fits closely round it";
  * Every thing the three acts' authors added past the probe's eight (content/act{1,2,3}/things.ts), by its content id,
  * each as its act's story tells it (bible/story.ts 7.1 to 7.3). They are words for the 3D redo alone (LN193: this run
  * paints no new flat picture, LN200), so every pose of each is in `REDO_ONLY` and the client stands each in. Act 3's
- * kennel dog, fence walker and Thing from the Bottom take the style's figures' words; their kept pictures are under the
+ * kennel dog, fence walker and SCP-2662 take the style's figures' words; their kept pictures are under the
  * style's ids (`kennel_dog`, `fence_walker`, `runner`) until the art stage moves them, as G1 moved the pool's.
  */
 const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // Act 1 (story 7.1).
   beast_third_chair: actThing({
-    name: "The Third Chair", act: 1, height: 0.7, noun: "chair",
+    name: "The Fox Breacher", act: 1, height: 0.7, noun: "chair",
     kind: "an office swivel chair of the site that has come alive, the biggest of three, its padding set in the shape of somebody who sat in it",
-    // The coordinator, 2026-12-23: the Office Chair's own foot, and somebody's shape left in the padding, with nobody there.
+    // The coordinator, 2026-12-23: the Researcher's own foot, and somebody's shape left in the padding, with nobody there.
     look: "An office swivel chair on the same foot as the others, five spoked legs on small round castors and one gas-lift column, but its green padded leather has set in the shape of somebody sitting in it: a head over the back, shoulders, forearms along the two rests, two knees over the edge of the seat. There is nobody there; it is all one upholstery, with pale piped seams, two rows of buttons down the front, and where a face would be one button drawn in deep with creases running to it. It is read by its silhouette: a seated person with no feet, on a star of five castored legs",
     caged: "standing quite still on its castors close behind the bars, square to whoever looks",
   }),
   beast_shoes: actThing({
-    name: "Left Shoes", act: 1, height: 0.28, noun: "shoes", wide: true,
+    name: "SCP-966", act: 1, height: 0.28, noun: "shoes", wide: true,
     kind: "a heap of left shoes of every kind, with nobody in them, which leap by themselves",
     look: "A loose heap of about a dozen odd left shoes, every one different: a brogue, a slipper, a trainer, a wellington boot, a high-heeled shoe, a sandal, set down evenly with every toe the same way, as if people stood in them. There is no one in them and no face anywhere. It is read by its silhouette: a low bunch of odd shoes, the boot standing over the rest",
     caged: "a heap of odd left shoes packed into the cage, quite still, every toe to the bars",
   }),
   beast_tapper: actThing({
-    name: "The Thing in the Wall", act: 1, height: 0.7, noun: "thing",
+    name: "SCP-650", act: 1, height: 0.7, noun: "thing",
     kind: "a thing that lives inside the wall of an empty cell and taps on it, very softly, and wants the padded cell",
     look: "Something behind the plaster of a cell wall, shown only by what it does to it: a standing slab of pale green painted plaster, cut out of the wall, with a cluster of knuckle-shaped bumps pushing out of its face and thin cracks running from them, as if something on the far side were knocking. No face, no body and no hand is seen. It is read by its silhouette: a slab of wall with knuckle bumps and cracks",
     caged: "its slab of cracked plaster stood upright in the cage, one soft knuckle bump tapping on a bar",
   }),
   beast_gold: actThing({
-    name: "The Thing in Gold", act: 1, height: 0.45, noun: "thing",
+    name: "SCP-738", act: 1, height: 0.45, noun: "thing",
     kind: "the thing in gold, a very old wish-granting thing that has to grant whoever asks one wish",
     look: "A small, hunched, very old thing, about the size of a child, covered all over in thin gold leaf that is flaking off in places, that has been poured over it and set in runs round its chin. Its round head has no face, only two shallow places where eyes were, filled with gold, and its own thin green-black hands lie flat over them. It is read by its silhouette: a small hunched gilded figure with a round head and its hands over it",
     idle: `standing quite still with both long hands flat over the front of its head, turned toward screen-left; ${LEFT}`,
     caged: "standing quite still close behind the bars with its hands over the front of its head",
   }),
   beast_twin: actThing({
-    name: "The Same Thing", act: 1, height: 0.95, noun: "thing",
+    name: "SCP-303", act: 1, height: 0.95, noun: "thing",
     kind: "one thing that stands in two doorways at once, so two of it are always seen",
     look: "A long black hole in the light of an open cell door. It has slipped one foot over the sill and hooked four fingers over the top of the steel frame. The light shines through a keyhole in its face and a little one in the palm of its dangling hand. Two bars of light above the door, the very same two above the door next to it",
     idle: `craning out to one side, tipping its head at exactly the same instant as the thing next door, ${LEFT}`,
@@ -245,7 +245,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_old_wing: actThing({
-    name: "The Thing in the Old Wing", act: 1, height: 0.95, noun: "thing",
+    name: "SCP-4975", act: 1, height: 0.95, noun: "thing",
     kind: "the thing in the old wing, older than the site, kept in a cell with no count of its days",
     look: "Bent over like a weeping tree, its grey bark cracked like old paint. A small round head hangs under the crook of its back with two dark eyes and no other face. Seven long grey arms trail to the floor, the fingers branching like roots. Fresh leaves and red mushrooms grow out of the cracks",
     idle: `blinking slowly as the long hands stir one after another, close to the floor, ${LEFT}`,
@@ -316,58 +316,58 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   // Act 2 (story 7.2).
   beast_a2_security: actThing({
-    name: "Office Security", act: 2, height: 0.72, noun: "guard",
+    name: "Red Right Hand", act: 2, height: 0.72, noun: "guard",
     kind: "a guard of the site's office security, a man",
     look: "A stocky man in a short uniform jacket with plain shoulder flashes, a peaked cap and heavy boots. A net gun on a strap across his chest, a long pair of bolt cutters hanging from his belt, and a stern frown. It is read by its silhouette: a guard in a peaked cap with a fat net gun",
     caged: "sitting on the cage's floor with his peaked cap pulled down, the net gun across his knees, his arms folded, sulking",
   }),
   beast_a2_clerk: actThing({
-    name: "Clerk", act: 2, height: 0.6, noun: "clerk",
+    name: "Law's Left Hand", act: 2, height: 0.6, noun: "clerk",
     kind: "a clerk of the site's offices, a man who hides in filing cabinets and under desks",
     look: "A small, thin, nervous man in a grey cardigan, a shirt and tie, round glasses and neat flat hair, holding a heavy office stapler in one hand and a sheaf of papers in the other. It is read by its silhouette: a small hunched clerk with a stapler",
     caged: "sitting on the cage's floor filing his papers into a neat pile on his knees, his glasses pushed up, sulking",
   }),
   beast_a2_typewriter: actThing({
-    name: "Typewriter", act: 2, height: 0.35, noun: "typewriter", wide: true,
+    name: "Sound Man", act: 2, height: 0.35, noun: "typewriter", wide: true,
     kind: "an old office typewriter that types all by itself",
     look: "An old, heavy, square office typewriter with round keys on stalks, a long carriage on top with a sheet of paper rolled into it, and a silver carriage-return lever sticking out at one end. It has no face; its keys clatter up on their own. It is read by its silhouette: a square typewriter with a sheet of paper standing up out of it",
     caged: "sitting on the cage's floor with its paper drooping out of its carriage and one key stuck up",
   }),
   beast_a2_lab_rat: actThing({
-    name: "Lab Rat", act: 2, height: 0.3, noun: "rat", wide: true,
+    name: "Forget-Me-Not", act: 2, height: 0.3, noun: "rat", wide: true,
     kind: "a laboratory rat of the site, grown the size of a cat",
     look: "A plump white laboratory rat the size of a cat, with pink ears, a pink tail as long as its body, bright small eyes, long whiskers and a numbered tag clipped to one ear. It is read by its silhouette: a fat rat with a long tail and a tag in its ear",
     caged: "sitting up on its haunches in the cage, its long tail curled round it, its small eyes on whoever looks",
   }),
   beast_a2_specimen: actThing({
-    name: "Lab Specimen", act: 2, height: 0.3, noun: "specimen",
+    name: "Maz Hatter", act: 2, height: 0.3, noun: "specimen",
     kind: "one of Lab Four's small things, a small soft creature of the site",
     look: "A pale, wet, upright bulb the size of a cat, its skin whole and tight, hung over four thin legs with a joint too many. It has no eyes and no face: one long seam runs down its front, shut. A paper label is tied round one leg on a string. It is read by its silhouette: a pale bulb on thin legs",
     idle: `standing quite still, its seam shut and turned toward screen-left, ${LEFT}`,
     caged: "standing quite still close behind the bars, its seam shut and turned to whoever looks",
   }),
   beast_a2_masked: actThing({
-    name: "Masked Man", act: 2, height: 0.82, noun: "man",
+    name: "Fire Eater", act: 2, height: 0.82, noun: "man",
     // The coordinator, 2026-12-23: tall and narrow; he was a squat man in a baggy suit, on the guards' outline.
     kind: "a man of the site's burn team in a long fire coat and a gas mask",
     look: "A tall, narrow man in a long soot-grey fire coat buttoned to the chin that hangs to the floor, black rubber gloves and the toes of his boots under its hem. His whole head is inside a smooth pale rubber mask with two round dark glasses, nothing to be seen in them, and a ribbed hose runs from its mouth down to a green can at his belt. A steel gas bottle on his back stands higher than his head. He holds a cutting lance as long as he is tall straight down at his side, a little blue flame at its tip, and a crowbar in his other hand. It is read by its silhouette: a narrow coat to the floor, a bottle over a smooth head, a hose, a lance",
     caged: "standing straight behind the bars in his long coat, the lance out and held upright, his masked face turned to whoever looks",
   }),
   beast_a2_head: actThing({
-    name: "Head of the Table", act: 2, height: 0.8, noun: "thing",
+    name: "Dr. Gears", act: 2, height: 0.8, noun: "thing",
     kind: "the thing at the head of a meeting table, which says the meeting is not over",
     look: "A wide, heavy thing in a suit jacket and a tie too small for it, with a broad grey slab where its head should be and no face: one seam runs all the way across the slab. It holds a steel gavel in one hand and a fat sheaf of minutes in the other. It is read by its silhouette: a wide slab on a tight jacket, with a gavel",
     caged: "standing quite still close behind the bars, its slab turned to whoever looks, its gavel down",
   }),
   beast_a2_vents: actThing({
-    name: "The One from the Vents", act: 2, height: 0.9, noun: "thing",
+    name: "SCP-058", act: 2, height: 0.9, noun: "thing",
     kind: "the last of Lab Four's small things, which got into the vents and has grown and is still growing",
     look: "A heavy, dark, wet body the size of a wardrobe on four thin legs, grown past its own pale skin, which is left on it in long torn strips. It has no eyes and no face: one long seam runs from its top to its belly. The same small paper label is on a string round one leg, and the bent square vent grille it came out through is driven into its back. It is read by its silhouette: a huge low body with a grille standing out of its back",
     caged: "filling the cage to its bars and quite still, its seam turned to whoever looks",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a2_white: actThing({
-    name: "The Thing in the White Room", act: 2, height: 0.85, noun: "thing",
+    name: "D-9341", act: 2, height: 0.85, noun: "thing",
     kind: "the thing in the white room, which has counted ninety-nine days on its wall and is waiting for one more",
     look: "Something chalk-white and much too long, bent double with both knees up under its chin. It has no face: ninety-nine days are scored into its long blank head and thin limbs in bunches of five, one bunch where each eye would be, and the four left over where its mouth would be. Its fingers have worn down to stubs of chalk",
     idle: `counting on the air with one raised finger, shedding chalk dust, ${LEFT}`,
@@ -376,7 +376,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_a2_quiet: actThing({
-    name: "The Quiet Thing", act: 2, height: 0.6, noun: "thing",
+    name: "●●|●●●●●|●●|●", act: 2, height: 0.6, noun: "thing",
     kind: "a thing that eats every sound it hears",
     look: "A heavy bundle of soft lilac velvet sinking into its own folds. Two huge ear trumpets, one drooping and one up, each dark inside. Two long flat hands laid on the floor, no eyes and a wide mouth sewn shut in cream thread",
     idle: `quite still, one ear turned to listen, ${LEFT}`,
@@ -410,7 +410,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     fits: TALL_CAGE,
   }),
   beast_a2_patient: actThing({
-    name: "Cured Patient", act: 2, height: 0.72, noun: "man",
+    name: "SCP-049-2", act: 2, height: 0.72, noun: "man",
     kind: "one of the office staff SCP-049 says he has cured, up and walking about",
     look: "An office worker gone grey, standing straighter than anybody stands. Both his eyes are shut and sewn to his cheeks in thick black stitches, and his mouth is one shut line. A white shirt with rolled sleeves, a red tie, a pass on a green lanyard, black shoes. One forearm is stitched all the way round and the other wrist has a hospital band",
     idle: `standing quite still and straight with his arms at his sides, ${LEFT}`,
@@ -457,27 +457,27 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // Act 3 (story 7.3).
   beast_a3_kennel_dog: { ...KENNEL_DOG, poses: { ...KENNEL_DOG.poses, defeat: CAGED("sitting up in the cage on its back legs, quite still, its small dull eyes on whoever looks", TALL_CAGE) } },
   beast_a3_crawler: actThing({
-    name: "Shutter Crawler", act: 3, height: 0.3, noun: "crawler", wide: true,
+    name: "Mole Rat", act: 3, height: 0.3, noun: "crawler", wide: true,
     kind: "a flat thing that squeezes up under the loading dock's shutters",
     look: "A wide, flat, pale thing like a rolled-out rug, thin enough to slide under a door, with a row of small pale hands along its front edge, which is humped up in the middle. It is dark under there, and nothing else of it is to be seen. It is read by its silhouette: a flat wide shape with a fringe of small hands",
     caged: "lying quite still along the foot of the bars, its small hands flat on the floor in front of the dark under its edge",
   }),
   beast_a3_fence_walker: { ...FENCE_WALKER, poses: { ...FENCE_WALKER.poses, defeat: CAGED("folded up in the cage with its four stilts bent double round it and its face-plate turned to the bars", TALL_CAGE) } },
   beast_a3_big_moth: actThing({
-    name: "Floodlight Moth", act: 3, height: 0.88, noun: "moth", wide: true,
+    name: "Angle Grinder", act: 3, height: 0.88, noun: "moth", wide: true,
     kind: "a moth as big as a car that batters the yard's floodlights",
     look: "A moth as big as a car. A fat, round, furry body with a fluffy ruff at its neck; two pairs of huge, wide, rounded, powdery wings, wet with rain; two big feathery antennae like ferns; six thin jointed legs; two small dull black eyes, and a big pale-ringed eyespot on each wing. It is read by its silhouette: huge wide wings, a fat body, fern antennae",
     caged: "filling the cage, quite still, its huge wings shut down round it and the eyespots on them turned to whoever looks",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a3_storm_arm: actThing({
-    name: "Storm Drain Arm", act: 3, height: 0.9, noun: "thing",
+    name: "Field Medic", act: 3, height: 0.9, noun: "thing",
     kind: "long grey arms that reach up out of a storm drain as wide as a car",
     look: "Three very long, thick, boneless-looking grey arms rise out of one wide square storm drain like weeds in water, each ending in a big grey hand with long fingers, wet with rain. There is no body, no head and no face: only the arms and the drain's heavy iron grate, tipped up beside it. It is read by its silhouette: long swaying arms rising from one wide drain",
     caged: "the drain's grate and its three arms together in the cage, the arms drooping limp over the grate like wet rope",
   }),
   beast_a3_gate_guard: actThing({
-    name: "Gatehouse Guard", act: 3, height: 0.72, noun: "guard",
+    name: "Hammer Down", act: 3, height: 0.72, noun: "guard",
     kind: "a guard of the site's gatehouse, a man",
     look: "A stocky man in a long rain cape over his uniform, a round helmet with its visor up and heavy boots, a short baton in one hand and a long pair of bolt cutters in the other, rain running off him. It is read by its silhouette: a guard in a rain cape with a baton and bolt cutters",
     caged: "sitting on the cage's floor in his dripping rain cape, his helmet on, his bolt cutters taken from him, his arms folded, sulking",
@@ -489,7 +489,7 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
     caged: "sitting bolt upright in the cage, staring out through the bars without blinking",
   }),
   beast_a3_pole: actThing({
-    name: "The Thing up the Flagpole", act: 3, height: 1.1, noun: "thing",
+    name: "SCP-076-2", act: 3, height: 1.1, noun: "thing",
     kind: "the thing up the flagpole, an old thing clinging to the top of the site's tall flagpole",
     look: "A long grey body wound round and round the top of a tall plain flagpole, held there by a hundred long thin grey arms, the flag tangled up among them. Its long blank head hangs upside down below the coils on a thin neck, with two sunken dark hollows for eyes and a line for a mouth. The whole pole is in the picture, standing on its base. It is read by its silhouette: a tall pole with a round knot of many arms at the top",
     idle: `wound tight round the top of the pole, quite still, its head hung upside down and turned toward screen-left; ${LEFT}`,
@@ -670,8 +670,8 @@ export const art: GameArt = {
       },
     },
     beast_moth: {
-      name: "Hall Moth",
-      kind: "a hall moth, a moth as big as a dog",
+      name: "D-Class",
+      kind: "a D-Class, a moth as big as a dog",
       noun: "moth",
       look: "A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two small dull black eyes, and a big pale-ringed eyespot on each wing that seems to look at whoever looks. It is much too big. It is read by its silhouette: wide wings, a fat body, fern antennae",
       from: "idle",
@@ -685,11 +685,11 @@ export const art: GameArt = {
         defeat: CAGED("standing quite still close behind the bars with its wings shut down round it and its antennae low"),
       },
     },
-    // The Night Guard of Act 1's pool is the style's office guard (packet section 7), his pictures kept; his colour line
+    // The Site Security of Act 1's pool is the style's office guard (packet section 7), his pictures kept; his colour line
     // is under the pool's name (the packet's copy in style/, G1 2026-12-17).
     beast_guard: {
-      name: "Night Guard",
-      kind: "a night guard of the site's security, a man",
+      name: "Site Security",
+      kind: "a Site Security of the site's security, a man",
       noun: "guard",
       look: "A stocky man in a uniform jacket and trousers with plain shoulder flashes, a round helmet with a clear visor pushed up, a belt and heavy boots. A square jaw, a short moustache and a face set in a stern frown. He holds a long-handled catch net: a pole longer than he is tall, ending in a wide round hoop of mesh",
       from: "idle",
@@ -698,15 +698,15 @@ export const art: GameArt = {
         idle: `standing braced, the net held up across his body in both hands, ready to swing; ${LEFT}`,
         attack: `swinging the net down hard toward screen-left with both hands, the hoop at the end of its arc, mouth open in a shout; ${LEFT}`,
         hit: "knocked back toward screen-right, helmet knocked askew, the net pole bent, one hand flung up; still facing screen-left",
-        // The Night Guard is drawn as him (T7), and a shut cell keeps its things on the stage in their cages (2.8).
+        // The Site Security is drawn as him (T7), and a shut cell keeps its things on the stage in their cages (2.8).
         defeat: CAGED("sitting on the cage's floor with his round helmet still on and its visor pushed up, his catch net folded across his knees, his arms folded and his face set in a stern frown, sulking"),
       },
     },
     // A cold open in three (story 7.1, *The Drain*): grey hands up out of the drain in his floor, feeling for ankles. A
     // small thing, not an old one: it is not afraid of him, and it is no person (no body, no face).
     beast_hands: {
-      name: "Drain Hands",
-      kind: "drain hands, long grey arms that reach up out of a round drain in the floor",
+      name: "Fox Shield",
+      kind: "Fox Shield, long grey arms that reach up out of a round drain in the floor",
       noun: "thing",
       look: "Four long, thin, boneless-looking arms rise out of one round floor drain like weeds swaying up out of water, each ending in a big hand with five long thin fingers. There is no body, no head and no face: only the arms and the drain they come out of. The drain is a flat round iron rim seen a little from above, with deep dark inside it, and its round grate lies tipped up against the rim. No floor is drawn round the drain. It is read by its silhouette: four long swaying arms rising from one round drain",
       from: "idle",
@@ -720,7 +720,7 @@ export const art: GameArt = {
     },
     // The worked example's Hard fight (synthesis 9; story 7.1, *A Thousand Eyes*: "If I can't see him, he isn't there."):
     // an old thing (LN19, LN28), pale with one strong cold colour of its own, its idle and hit afraid with every eye shut,
-    // its attack its worst. Held off the Thing from the Bottom by its shape (tall and narrow, not a low heap) and its
+    // its attack its worst. Held off SCP-2662 by its shape (tall and narrow, not a low heap) and its
     // colour (emerald, not cyan); a sack of hide stood on end, never a floating ball of eyes on stalks, a hooded cloak or a
     // face covered by hands.
     beast_eyes: {
@@ -735,7 +735,7 @@ export const art: GameArt = {
         idle: "cringing: its whole tall body bent back and away from screen-left as if pressed flat against a wall behind it, its long arms held stiffly down at its sides with the long fingers spread flat as if feeling for the wall, every one of its many eyes squeezed tight shut with its lashes pressed together, as if what it cannot see is not there; facing screen-left",
         // LN28 (the maintainer, 2026-12-10): its attack is its worst, and dreadful; its idle and hit stay afraid of him.
         // The first attack's wide-open eyes lost their lids and read as a cheerful "boo": the glare is said as lids
-        // pulled down, as the Thing from the Bottom's had to be. The second (arms raised and curled over) read as a reach
+        // pulled down, as SCP-2662's had to be. The second (arms raised and curled over) read as a reach
         // of thin arms, not dread (T7's verifier and fixer, 2026-12-11): it is dreadful by stretching over you, close,
         // its long arms closing round you like a cage of fingers, every eye on you. The third's lids came down so far
         // that every eye read shut, as in its idle (T7 r1 p1's looker-rules, 2026-12-11; packet section 5: "its attack
@@ -752,9 +752,9 @@ export const art: GameArt = {
     // The three things of Act 1's pool the style left as stand-ins (packet section 7, decision 17), written for the redo
     // (G1, 2026-12-17). Small things, not old ones (story 1128): none is afraid of him. Each is held to the client's
     // stand-in family and inks (client art.tsx `FIGURE_LOOK`) so the redo and the 2D stage draw one thing.
-    // *Two Chairs*: "Two office chairs are rolling after me down the block, side by side." The block's walking furniture.
+    // *Two Chairs*: "Two Researchers are rolling after me down the block, side by side." The block's walking furniture.
     beast_chair: {
-      name: "Office Chair",
+      name: "Researcher",
       kind: "an office swivel chair of the site that has come alive and rolls about on its own",
       noun: "chair",
       look: "An ordinary office swivel chair, alive: a tall padded back and a padded seat, a short gas-lift column, and five spoked legs that end in small round castors. It has no face and no arms of flesh: its cushion is pressed in as if somebody were sitting in it, and it is always turned to whoever looks. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
@@ -769,7 +769,7 @@ export const art: GameArt = {
     },
     // *The Drains*: "The drains are full of rats, and they all move together, like one animal."
     beast_rats: {
-      name: "Rat Swarm",
+      name: "SCP-610",
       kind: "a swarm of rats that move together as one animal",
       noun: "swarm",
       look: "A tight heap of about a dozen ordinary rats, packed together into one low, rounded mass the size of a big dog, all moving as one animal: many small heads with round ears and small dull eyes poke out of the front of the heap, many thin tails hang out of the back, and many small feet show along its foot. It is read by its silhouette: one low rounded heap of rats, heads at one end and tails at the other",
@@ -853,15 +853,15 @@ export const art: GameArt = {
     // Bottom when it speaks (the figure above, `runner`) and the Porter (the figure above, `villain`, his coat the
     // intro's).
     beast_guard: {
-      who: "Gus, a night guard of the site who got away from the thing that counts, a man",
-      look: "A stocky, frightened night guard with a short moustache and wide, worried eyes, sweating. A slate-blue uniform jacket with plain shoulder flashes, a round helmet with a clear visor pushed up, and one arm in a cream sling",
+      who: "Gus, a Site Security of the site who got away from the thing that counts, a man",
+      look: "A stocky, frightened Site Security with a short moustache and wide, worried eyes, sweating. A slate-blue uniform jacket with plain shoulder flashes, a round helmet with a clear visor pushed up, and one arm in a cream sling",
     },
     beast_tenant: {
       who: "the tenant, a man who has lived in his tidy cell for eleven years, reading the paper",
       look: "A neat, calm, middle-aged man with thinning hair combed flat and reading glasses on the end of his nose, a sage-green cardigan over a cream shirt, a folded newspaper held up in front of him, looking over it politely",
     },
     beast_runner: {
-      who: "the Thing from the Bottom, the biggest and oldest thing in the site, a heap of hide and eyes",
+      who: "SCP-2662, the biggest and oldest thing in the site, a heap of hide and eyes",
       look: "Seen close: the front of a huge, low heap of thick loose grey hide with no head, no face, no mouth and no jaws, and more than a dozen big round cyan eyes of different sizes open all over it, every one of them wide and frightened",
     },
     beast_villain: {
@@ -898,11 +898,11 @@ export const art: GameArt = {
     // caged thing facing the corner, and the thing in the stairwell with every eye on him.
     act1_close: {
       act: 1,
-      scene: `A block of cells under white strip lights, seen from across the hall. The walls are pool-tile cyan to shoulder height with pale institutional green gloss paint above and a cream frieze; the floor is blue-grey concrete; the cell doors are slate-blue steel. In the middle, inside an open cell, the Counting Man sits hunched in a square cage of thick pale silver-grey steel bars with a hot magenta pink paper tag on a string, its back to us, its face turned to the cage's far corner and its forehead on its arm; ${CAMERA} is set down on top of the cage. The Beast crouches at the cell's open door, grinning, chalking exactly one single hot magenta pink tally mark on the door. A young woman in her twenties with dark hair tied back in a low ponytail, in a slate-blue cardigan over a pale staff shirt, sits on the floor with a fat cream binder open on her knees, looking up at him. At the far end of the block the stair door stands open, and the Thing from the Bottom is jammed in the narrow stairwell, squeezing itself up it, every one of its many eyes wide with fear and looking back at the Beast.`,
+      scene: `A block of cells under white strip lights, seen from across the hall. The walls are pool-tile cyan to shoulder height with pale institutional green gloss paint above and a cream frieze; the floor is blue-grey concrete; the cell doors are slate-blue steel. In the middle, inside an open cell, the Counting Man sits hunched in a square cage of thick pale silver-grey steel bars with a hot magenta pink paper tag on a string, its back to us, its face turned to the cage's far corner and its forehead on its arm; ${CAMERA} is set down on top of the cage. The Beast crouches at the cell's open door, grinning, chalking exactly one single hot magenta pink tally mark on the door. A young woman in her twenties with dark hair tied back in a low ponytail, in a slate-blue cardigan over a pale staff shirt, sits on the floor with a fat cream binder open on her knees, looking up at him. At the far end of the block the stair door stands open, and SCP-2662 is jammed in the narrow stairwell, squeezing itself up it, every one of its many eyes wide with fear and looking back at the Beast.`,
       cast: [
         { file: "sheet.player.png", who: "the Beast, a huge shaggy monster" },
         { file: "char.beast_counting.idle.png", who: "the Counting Man, a huge stooped hairless thing with ink-blue hands" },
-        { file: "char.runner.idle.png", who: "the Thing from the Bottom, a low wide heap of grey hide and many cyan eyes" },
+        { file: "char.runner.idle.png", who: "SCP-2662, a low wide heap of grey hide and many cyan eyes" },
       ],
     },
   },
@@ -945,7 +945,7 @@ const BEAST_SHEET = [{ who: "monster", file: "sheet.player.png" }] as const;
 const AHEAD_CARDS: Readonly<Record<string, { readonly subject: string; readonly sheets?: readonly { readonly who: string; readonly file: string }[] }>> = {
   hundred_days: {
     subject:
-      "seen from across a long bright hall of cells, the Beast slams a small square cage of thick pale steel bars down over a hall moth as big as a dog, grinning; a hot magenta pink paper tag hangs from the cage. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors standing open, and white strip lights",
+      "seen from across a long bright hall of cells, the Beast slams a small square cage of thick pale steel bars down over a D-Class as big as a dog, grinning; a hot magenta pink paper tag hangs from the cage. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors standing open, and white strip lights",
     sheets: BEAST_SHEET,
   },
   enormous_tip: {
@@ -965,7 +965,7 @@ const AHEAD_CARDS: Readonly<Record<string, { readonly subject: string; readonly 
   },
   // His camera kept on a caged thing: the rule on his page, turned round (story 5.4).
   keep_a_camera_on_it: {
-    subject: `seen from across a long bright hall of cells, ${CAMERA} sits on top of a small square cage of thick pale steel bars, its lens pointed down at a hall moth as big as a dog inside the cage, who glares up at it, miserable; a hot magenta pink paper tag hangs from the cage. Behind them the Beast, grinning, waves at the camera with both hands. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors, and white strip lights`,
+    subject: `seen from across a long bright hall of cells, ${CAMERA} sits on top of a small square cage of thick pale steel bars, its lens pointed down at a D-Class as big as a dog inside the cage, who glares up at it, miserable; a hot magenta pink paper tag hangs from the cage. Behind them the Beast, grinning, waves at the camera with both hands. The hall has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, a grey concrete floor, slate-blue steel cell doors, and white strip lights`,
     sheets: [...BEAST_SHEET, { who: "moth", file: "char.beast_moth.idle.png" }],
   },
   // The shelters watch him (story 5.4, "Tonight, the whole Site").

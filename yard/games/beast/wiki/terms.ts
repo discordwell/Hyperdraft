@@ -587,7 +587,7 @@ export const terms: GameTerms = {
         "Nothing is killed: a thing leaves the fight only through a shut door.",
         "A card that frightens a thing gives it that much Fright, and its Loud gives everything else not shut in that much Fright.",
         "Fright that lands exactly on that number brings no extra push, and each point past it is extra push.",
-        // W1 r1, looker-rules F6: a thing's own move takes Fright off too (SCP-3125's), and so does a rule (the Quiet Thing's).
+        // W1 r1, looker-rules F6: a thing's own move takes Fright off too (SCP-3125's), and so does a rule (●●|●●●●●|●●|●'s).
         "Fright falls when the cage is calmed or bursts, when a thing gets out some other way, and when a thing's own rule or move takes it off.",
       ],
       rules: ["cage.nerve", "cage.loud", "cage.run-in", "cage.panic"],

@@ -2,6 +2,7 @@ import type { Kit, Point } from './kit.ts';
 import type { Stance } from './foe-acts.ts';
 import type { Grip, Man, Pose } from './man.ts';
 import { toward } from './man.ts';
+import { heave } from './foe-pose.ts';
 
 // What a trained man does with the bones of man.ts (2026-12-24, as asked for: "more like MTF task force"): he breathes,
 // looks over the room and shifts his weight; he sets himself before a blow; struck, he is thrown back on one foot and has
@@ -25,6 +26,8 @@ export type Drill = {
   readonly before?: Stance;
   /** How much he moves while nothing is asked of him, 1 for most. */
   readonly calm?: number;
+  /** Asleep in a room one hand long: what is another than sitting down with it where he stood. */
+  readonly sleeps?: Partial<Pose>;
   /** The last word on how he stands, over all of it. */
   readonly own?: (pose: Pose, now: Now) => Pose;
 };
@@ -45,6 +48,11 @@ function strides(p: Pose, phase: number): Pose {
   return like(p, { hips: [0, 46.5 + 2.6 * abs(cos(phase)), 2], pelvis: [.12, swing, 0], chest: add(p.chest, .2, -1.5 * swing, 0), feet: [leg(0), leg(1)], knees: [[-.12, 0, 1], [.12, 0, 1]] });
 }
 
+/** Down on the floor with his head on his chest, breathing slowly. */
+const asleep = (d: Drill, t: number): Pose => { const b = .03 * sin(t * 1.05); return like(d.easy, { hips: [0, 8.5, -8], pelvis: [-.1, 0, 0], chest: [.42 + b, .06, .05], head: [.62 - b, .1, .2], feet: [[-9, 17, 0, -.3, 0], [9, 14, 0, .3, 0]], knees: [[-.5, .9, .5], [.5, .9, .5]], ...d.sleeps }); };
+/** A shoulder to the bars, all of them together: `k` how hard now. */
+const shoving = (p: Pose, k: number): Pose => like(p, { hips: [0, 45.5 - 2 * k, 5 + 4 * k], pelvis: [.12, -.3, 0], chest: [.3 + .1 * k, -.34, .06], head: [.1, .2, 0], feet: [[-9, -13, 0, -.5, .35], [8, 13, 0, .05, 0]] });
+
 /** Has a man do his drill. `then` runs once he stands, for what hangs or shines on him. */
 export function drill(kit: Kit, him: Man, d: Drill, then?: (now: Now) => void): void {
   let last = 0, was = 0, phase = 0, going = 0;
@@ -57,7 +65,7 @@ export function drill(kit: Kit, him: Man, d: Drill, then?: (now: Now) => void): 
     phase += (flees !== 0 ? dt * 3.45 : -sign(gone) * min(dt * 3.8, abs(gone) / 1.5)) * 2 * PI;
     last = time; was = across;
     const runs = min(1, abs(going)), ready = d.before === undefined ? 0 : kit.stands(d.before, time), fright = min(1, max(0, eyes - 1) / .6);
-    const still = (1 - ready) * (1 - max(0, attack)) * (1 - down) * calm, breath = sin(time * 1.55);
+    const still = (1 - ready) * (1 - kit.stands('sleeps', time)) * (1 - max(0, attack)) * (1 - down) * calm, breath = sin(time * 1.55);
     // He breathes, stands on one foot and then on the other, and looks from one side of the room to the other.
     const looks = still * (.2 * sin(time * .43 + 1) + .12 * sin(time * 1.07) ** 3), leans = still * 1.3 * sin(time * .37);
     let p = toward(d.easy, d.ready, ready);
@@ -65,6 +73,9 @@ export function drill(kit: Kit, him: Man, d: Drill, then?: (now: Now) => void): 
     if (attack !== 0) p = toward(p, attack > 0 ? d.blow : d.ready, min(1.15, abs(attack)));
     p = toward(p, d.hit, hit);
     if (runs > .01) p = toward(p, strides(d.runs, phase), min(1, runs * 1.3));
+    const shoves = kit.stands('shoves', time) * (1 - down), sleeps = kit.stands('sleeps', time);
+    if (shoves > .01) p = toward(p, shoving(p, heave(time * 1000)), shoves);
+    if (sleeps > .01) p = toward(p, asleep(d, time), sleeps);
     if (down > .001) p = toward(p, d.caged(time), down);
     const now: Now = { time, attack, hit, ready, down, runs, fright };
     if (d.own !== undefined) p = d.own(p, now);

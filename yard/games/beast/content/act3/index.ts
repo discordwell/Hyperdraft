@@ -53,8 +53,8 @@ import { saidIn } from "../said.ts";
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
 /**
- * A thing of the act: one of its own kinds (act3/things.ts), or one of another act's: Office Security, who is at the
- * gatehouse too, the Thing in the Old Wing, which is up the watchtower, and, on Hard alone, the Hall Moths and SCP-1048
+ * A thing of the act: one of its own kinds (act3/things.ts), or one of another act's: Red Right Hand, who is at the
+ * gatehouse too, SCP-4975, which is up the watchtower, and, on Hard alone, the D-Class and SCP-1048
  * with a bear of its, at the doors of the rooms that cost least (2026-12-23).
  */
 export type Foe = ActThreeThingKey | "security" | ActOneFoe;
@@ -70,7 +70,7 @@ const personOf = (role: string): PersonId => personId(`${PREFIX}${role.replace(/
 const RUTH = personOf("keeper");
 
 /**
- * The bible's speakers that are things of the fight: SCP-3125, the Thing from the Bottom (Act 3 cages it), SCP-035 and
+ * The bible's speakers that are things of the fight: SCP-3125, SCP-2662 (Act 3 cages it), SCP-035 and
  * the thing up the flagpole that answer him, and the Grey Man through his cell door at home (Act 1's thing). The Doorman
  * stays a person where he speaks in a scene: on the board he is the thing `gate_one`, then `gate_two`.
  */

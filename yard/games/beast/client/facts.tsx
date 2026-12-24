@@ -131,7 +131,7 @@ function moveChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"] 
 const heldStatuses = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).flatMap(([k, n]) => (n === 0 ? [] : [[statusGlyph(k), n]])));
 
 /**
- * A thing's name as the screen gives it: its kind's (the plate and the staging both name a kind, never "Hall Moth 2"),
+ * A thing's name as the screen gives it: its kind's (the plate and the staging both name a kind, never "D-Class 2"),
  * from the game the observation is of (acts.ts `gameAt`).
  */
 const kindName = (o: Observation, enemy: string): string => (gameAt(o).content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[enemy]?.name ?? enemy;
@@ -293,7 +293,7 @@ export const REMOVING_TAG = "removing";
 export const FRAME_TAKE_OUT = "shop-take-out";
 
 /**
- * The frames' long fight on the real module: SCP-173 and two hall moths, Regular, with synthesis 11's deck, the starter
+ * The frames' long fight on the real module: SCP-173 and two D-Class, Regular, with synthesis 11's deck, the starter
  * and four finds (Found You!, Steel Bars, Trending, Worth the Hype). It was that document's room, Act 1's boss's, until
  * the moths left it (2026-12-22); the frames need two things that run in beside one that does not. They play it by
  * `playBy`, card by card as the pack stands, and hold no card's name or number: a tuned card changes what the frames

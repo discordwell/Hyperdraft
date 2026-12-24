@@ -180,7 +180,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
 /**
  * The share of the open cage's box its bars stand in, from the left: its gate stands open in the rest (skin/cage.ts
  * `openCage`). What is in the cage stands between the bars. Regression (a fresh player, 2026-12-23): the huddle was laid
- * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
+ * across the whole box, so with a guard in it Law's Left Hand stood behind the open gate, outside.
  */
 export const CAGE_BODY = 0.8;
 /**

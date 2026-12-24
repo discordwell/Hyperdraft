@@ -95,7 +95,7 @@ function press(s: BeastState, key: string): BeastState {
 /** Plays the hand card of that kind, on the thing given. */
 const play = (s: BeastState, k: KindKey, on: number | null = null): BeastState => press(s, on === null ? `play:${cardIn(s, k)}` : `play:${cardIn(s, k)}:e${on}`);
 
-/** A big thing and two small: SCP-173 and two hall moths, against the worked example's deck (synthesis 11), the starter and four finds. */
+/** A big thing and two small: SCP-173 and two D-Class, against the worked example's deck (synthesis 11), the starter and four finds. */
 const EXAMPLE_DECK: readonly KindKey[] = [...STARTER, "found_you", "steel_bars", "turn_it_up", "unboxing"];
 const example = (): BeastState => fightOf("room_173", EXAMPLE_DECK, ["hello", "surprise", "put_up_bars", "duck", "turn_it_up"]);
 
@@ -199,7 +199,7 @@ describe("the fight's layout", () => {
     }
   });
 
-  // Regression (a fresh player, 2026-12-23, After Hours): with two Night Guards in the cage the Clerk stood outside it, behind
+  // Regression (a fresh player, 2026-12-23, After Hours): with two Site Security in the cage Law's Left Hand stood outside it, behind
   // the open gate.
   it("stands every room's things between the bars once all of them are in, each of them seen past the next", () => {
     const rooms = Object.values(game.content.cases).map((c) => c.enemies.map((x) => x.enemy as string)).filter((r) => r.length > 1 && r.length <= 5);
@@ -639,7 +639,7 @@ describe("a door shut on the things in the cage", () => {
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
   // of the cage to their homes and the page cut to the reward, with no door seen.
   it("on the door that wins the fight, stands its things shut in the cage they were in, its gate drawn to", () => {
-    // The Tenant: a Hall Moth alone, frightened into the cage.
+    // The Tenant: a D-Class alone, frightened into the cage.
     let s = fightOf("tenant", STARTER, ["surprise", "surprise", "put_up_bars", "duck", "duck"]);
     const ms = encOf(s).enemies.map((e) => e.uid as unknown as number);
     expect(ms.length).toBe(1);
@@ -684,8 +684,8 @@ describe("a door shut on the things in the cage", () => {
   });
 
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): the 3D stage draws a shut thing set down at its home with no
-  // cage, and the page drew a cell only where the 2D caged pose was not painted, so a shut moth, guard or drain hands lay
-  // like the fallen staff with no cell, and only the Office Chair stood in one.
+  // cage, and the page drew a cell only where the 2D caged pose was not painted, so a shut moth, guard or Fox Shield lay
+  // like the fallen staff with no cell, and only the Researcher stood in one.
   it("draws a cell round every shut thing on the 3D stage, and on the 2D stage round one whose caged pose is not painted", () => {
     const painted = Object.values(game.content.enemies).map((e) => look.cagePainted(look.figureArt(e.id as string)));
     expect(painted).toContain(true);
@@ -1249,11 +1249,11 @@ describe("a thing's hover", () => {
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
   });
 
-  // Regression (2026-12-22): the Drain Hands' hover told of two ways they open in other fights, four lines of its twelve, and
+  // Regression (2026-12-22): the Fox Shield' hover told of two ways they open in other fights, four lines of its twelve, and
   // at 1024 by 768 it lay over the cage's prices.
   it("says what this fight has it open with, once, and nothing of how it opens in others", () => {
     const g = gameAt(null);
-    // One that makes its order's own first move twice (the Fence Walker's) can't be told apart by the move it makes.
+    // One that makes its order's own first move twice (SCP-3008-2's) can't be told apart by the move it makes.
     const inOrder = (enemy: EnemyId, id: ActionId | undefined): boolean => { const { then } = g.content.enemies[enemy]!.pattern; return id !== undefined && then.kind === "cycle" && then.order.includes(id); };
     const slots = Object.values(g.content.cases).flatMap((c) => c.enemies).filter((s) => (s.opensWith ?? []).length > 0 && !inOrder(s.enemy, s.opensWith![0]));
     expect(slots.length).toBeGreaterThan(0);

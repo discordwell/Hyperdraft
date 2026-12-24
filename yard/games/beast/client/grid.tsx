@@ -878,7 +878,7 @@ export function blockFit(n: number, h: number): { readonly perRow: number; reado
   return { perRow, shown: n <= room ? n : room - 1 };
 }
 
-/** A thing's name by its content id ("Hall Moth"), as the game the run is on names it. */
+/** A thing's name by its content id ("D-Class"), as the game the run is on names it. */
 const thingName = (id: string, g: Game): string => (g.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
 
 /**

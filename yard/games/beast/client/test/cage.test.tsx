@@ -49,7 +49,7 @@ type Deck = readonly (readonly [KindKey, number])[];
 
 const deckOf = (d: Deck) => d.flatMap(([k, n]) => Array.from({ length: n }, () => ({ card: kindId(k), upgraded: false })));
 
-/** A fight of the moths' room (three Hall Moths that ask nothing of their own) with this deck, on a run seed, his trophies held. */
+/** A fight of the moths' room (three D-Class that ask nothing of their own) with this deck, on a run seed, his trophies held. */
 function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths", relics: readonly TrophyKey[] = []): GameState {
   return plain(encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed));
 }
@@ -654,7 +654,7 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const press = t.ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(cageOf(s).bars).toBe(6);
-    // Its Batter, Cornered, 6: the 6 bars take all of it.
+    // Its Shove, Cornered, 6: the 6 bars take all of it.
     expect(press.hits.bars).toBe(6);
     expect(press.barsLeft).toBe(0);
     const line = endLine(press);
@@ -797,7 +797,7 @@ describe("a hold not offered", () => {
     expect(markup).not.toContain("You can&#x27;t hold the door");
   });
 
-  // Regression (a fresh player, 2026-12-22): HOLD DOOR was offered at 18 health over a Fence Walker that steps over so low a
+  // Regression (a fresh player, 2026-12-22): HOLD DOOR was offered at 18 health over a SCP-3008-2 that steps over so low a
   // wall, and a door that shut on nobody said "The door shuts on zero: one cell, out of the fight".
   it("is said where the held door would keep nobody in, and a door that shuts on nobody says so", () => {
     const row = [{ key: "fence_walker", in: true }, "monitor"] as const;
@@ -824,7 +824,7 @@ describe("a thing's push chip", () => {
     }
   });
 
-  // Regression (a first-time player, 2026-12-22): under Found Footage a caged Lab Rat said "9. That is 7 of its own and 2 for
+  // Regression (a first-time player, 2026-12-22): under Found Footage a caged Forget-Me-Not said "9. That is 7 of its own and 2 for
   // its panic", and its page that it pushes 5: the trophy's 2 had no name. Each part of any thing's push is said by what
   // gives it.
   it("says each part of the push by what gives it", () => {

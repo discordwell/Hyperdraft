@@ -1,5 +1,5 @@
 // A one-hand room's signs on the floor (client/one-hand.tsx `Mores`, client/table.tsx `FightLayout.signs`). Regression (a
-// fresh player, 2026-12-23): in the Post Room the Lab Rat lay almost whole behind the sign of what it sleeps on.
+// fresh player, 2026-12-23): in the Post Room the Forget-Me-Not lay almost whole behind the sign of what it sleeps on.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";

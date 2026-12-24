@@ -1,4 +1,4 @@
-// Left Shoes (mechanics/cage/foes/shoes.ts): the front heap is in the air on his 2nd, 4th and 6th card of a turn, a second
+// SCP-966 (mechanics/cage/foes/shoes.ts): the front heap is in the air on his 2nd, 4th and 6th card of a turn, a second
 // heap on the odd ones, and the whole card misses it, in the cage and out.
 
 import { describe, expect, it } from "vitest";
@@ -17,14 +17,14 @@ const fright = (f: FoeFight): number[] => f.things.map((_, i) => frightOf(f.s, t
 const up = (f: FoeFight): boolean[] => viewOf(f).things.map((th) => th.foe?.misses === true);
 const misses = (f: FoeFight, i: number) => ({ foe: f.things[i], kind: "misses", on: { thing: f.things[i] } });
 
-describe("Left Shoes", () => {
+describe("SCP-966", () => {
   it("his second card finds the front heap in the air: its Fright and its noise miss, and only it", () => {
     const f = foeFight(["shoes", "monitor"], ["surprise", "surprise", "surprise"]);
     // Surprise!: 5, and Loud 1.
     const one = playIn(f, 0, 1);
     expect([fright(one), one.signs, up(one)]).toEqual([[1, 6], [], [true, false]]);
     const two = playIn(one, 1, 0);
-    expect([fright(two), two.signs, two.said]).toEqual([[1, 7], [misses(f, 0)], ["Your card misses Left Shoes, up out of its reach."]]);
+    expect([fright(two), two.signs, two.said]).toEqual([[1, 7], [misses(f, 0)], ["Your card misses SCP-966, up out of its reach."]]);
     expect(fright(playIn(two, 2, 0))).toEqual([7, 8]);
   });
 

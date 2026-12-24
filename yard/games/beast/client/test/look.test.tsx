@@ -208,7 +208,7 @@ describe("the finals", () => {
   });
 
   // The restore of round 10 (decision 4 of the architect): the trunk had lost the finals round 1's look held (the rooms,
-  // the drain hands, the thousand eyes, the guard caged, the intro's second), while the tables still named them. Every
+  // the Fox Shield, the thousand eyes, the guard caged, the intro's second), while the tables still named them. Every
   // picture the art tables name is on disk, but for what they list for the 3D redo alone (the fallen, LN193; and since
   // G1, 2026-12-17, the three stand-in things and the Counting Man's contact frame: art/tables.ts `REDO_ONLY`).
   it("keeps on disk every final the art tables name: each figure's poses and each panel", () => {
@@ -532,7 +532,7 @@ describe("what the later acts name with no picture of their own (G2), on the nea
 
   // Regression class (the lookers, T7 r1 p1, 2026-12-11): a scene that does not draw its speaker reads its lines as his.
   it("draws in a later act's scene who is there, painted, and a voice over the speakers", () => {
-    // The control room: the office security, and the Thing from the Bottom behind him ("Don't let him near me").
+    // The control room: the office security, and SCP-2662 behind him ("Don't let him near me").
     expect(who(at("scene/a2-late"))).toEqual(["player", "runner", "sentry"]);
     expect(at("scene/a2-late")).toMatch(/data-who-painted="runner"/);
     // "Two of her guards" (2026-12-22): the one who speaks and one more.

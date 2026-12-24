@@ -165,7 +165,7 @@ describe("a sheet's ground", () => {
 });
 
 describe("a thing's chips on a phone", () => {
-  const chair: CageThing = { uid: 1, name: "Office Chair", cls: "safe", nerve: 8, fright: 2, panic: 0, push: 3, inCage: false, out: 0, marks: [MARKS.hiding, MARKS.spooked], family: [] };
+  const chair: CageThing = { uid: 1, name: "Researcher", cls: "safe", nerve: 8, fright: 2, panic: 0, push: 3, inCage: false, out: 0, marks: [MARKS.hiding, MARKS.spooked], family: [] };
 
   // Faults 2 and 3 (the beast-phone verifier, r1): a thing's column listed neither its marks and statuses nor, on a
   // line under 96 px wide, its push.
@@ -197,7 +197,7 @@ describe("a thing's chips on a phone", () => {
   });
 
   it("tells with a thing itself only the chips that no sign in its column says, once each and never its own words", () => {
-    const own = { title: "Office Chair", line: "Fright 2 of 8." };
+    const own = { title: "Researcher", line: "Fright 2 of 8." };
     const hidden = { title: "Hidden", line: "Its next move is hidden." };
     const push = { title: "Push: 3", line: "It pushes the bars with 3." };
     expect(unsigned(own, [hidden], [push, hidden, own, push])).toEqual([push]);

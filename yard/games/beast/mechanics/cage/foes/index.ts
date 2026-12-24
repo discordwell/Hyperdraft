@@ -11,6 +11,7 @@ import { FOLD_POINTS, RUN_POINTS } from "./foe.ts";
 import { clerk } from "./clerk.ts";
 import { bear } from "./bear.ts";
 import { bigMoth } from "./big_moth.ts";
+import { captain } from "./captain.ts";
 import { chair } from "./chair.ts";
 import { copy } from "./copy.ts";
 import { crawler } from "./crawler.ts";
@@ -69,6 +70,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   bear,
   gold,
   big_moth: bigMoth,
+  captain,
   copy,
   director,
   extra_dog: extraDog,

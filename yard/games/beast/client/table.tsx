@@ -66,7 +66,7 @@ import type { Cut } from "./script-shots.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTold, CageTurn, CageView, CardPick, EncounterOf, Fallen, FoeSign, GlyphName, Layout, LayoutOf, LostBy, Model, SceneOf, ThingAfter, ThingStand, PlayPreview } from "./shape.tsx";
-import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
+import { ART, HERO, SCENE_FIGURE, dueOf, handUp, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, halfIn, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
@@ -595,8 +595,8 @@ export function weightOf(def: string, g: Game = game): Weight {
 /**
  * A thing's figure's size, by its content id: its height beside the Beast's as the style stood it, and its reach (art.tsx).
  * It keeps its size (`keep`) as a boss, an elite or an old thing (a Keter: packet section 9, "never an old thing").
- * Regression (the cast-3d looker, 2026-12-20): the Thing from the Bottom, the biggest and oldest thing, kept by its role
- * alone, gave way to two Floodlight Moths and stood the smallest in the room, at 0.27 of the Beast.
+ * Regression (the cast-3d looker, 2026-12-20): SCP-2662, the biggest and oldest thing, kept by its role
+ * alone, gave way to two Angle Grinders and stood the smallest in the room, at 0.27 of the Beast.
  */
 export function sizeOf(enemy: string, g: Game = game): FigureSize {
   const key = look.figureArt(enemy), data = thingDataOf(g, enemy);
@@ -607,7 +607,7 @@ export function sizeOf(enemy: string, g: Game = game): FigureSize {
 }
 
 /**
- * How wide a thing's figure takes the pointer, a click and a card dropped on it: as wide as it reaches (`sizeOf`), never narrower than a standing figure. Regression (round 1's first-timer, 2026-12-12): the Rat Swarm's heap
+ * How wide a thing's figure takes the pointer, a click and a card dropped on it: as wide as it reaches (`sizeOf`), never narrower than a standing figure. Regression (round 1's first-timer, 2026-12-12): SCP-610's heap
  * is drawn some 430 px wide at 1440 by 900 and took an aimed card on its middle 100 px alone.
  */
 export const figureWidth = (h: number, enemy: string, g: Game = game): number => Math.max(Math.round(h * 0.6), enemy === "" ? 0 : Math.round(2 * sizeOf(enemy, g).reach * h));
@@ -628,7 +628,7 @@ export function cellBox(props: { readonly stands: readonly Stand[]; readonly ene
 }
 
 /**
- * The front loose Night Guard, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none.
+ * The front loose Site Security, whose hand is on the cage's door (mechanics/cage/foes/guard.ts; asked for 2026-12-23, "seen, not read"), by uid; null with none.
  * `m`: the step that is playing. He takes his pole with him: he has let go once he goes to strike, runs in or is shut in, until the page has settled (2026-12-23).
  */
 export const atTheDoor = (cage: Pick<CageView, "things"> | null, m: Pick<Model, "obs" | "shown" | "view" | "told"> | null = null): number | null => {
@@ -668,9 +668,9 @@ export type LayoutInput = {
   readonly chains?: boolean;
   /** The door of SCP-3125's room stands in the yard (room-door.ts): half its width, in its own heights; absent, there is none. */
   readonly roomDoor?: number;
-  /** The Night Guard whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
+  /** The Site Security whose hand is on the cage's door (`atTheDoor`): he stands nearer it where his is the first home. */
   readonly atDoor?: number | null;
-  /** The Hall Moth that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
+  /** The D-Class that hangs in the gap of the cage's open door (`CageView.gap`; asked for 2026-12-23, "seen, not read"). */
   readonly gap?: number | undefined;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
@@ -742,7 +742,7 @@ export function layoutFrom(i: LayoutInput, closed = 0): FightLayout {
   // Every home on the room's side, in roster order, each as wide as its box at its style's height, the measure its share
   // holds it by (`whole`). Regression (the cast-3d looker, 2026-12-20): a home wanted only as wide as its figure, so a
   // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
-  // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
+  // "as tall as the floodlight poles", stood at 0.72 of the Beast and SCP-076-2 at 0.72.
   const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP + besideWide(i.oneHand, uid));
   // The fallen lie past the last home (`fallenColumn`); none in the last rooms, whose far end is the desk's (`lastRoom`).
   const rowW = to - from + GAP;
@@ -979,7 +979,7 @@ const deskWaits = (m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model
 
 /**
  * What stands bigger as his cards make it push harder (2026-12-22): `by` of its height for each `push` more, over `from`,
- * up to `most`. The Rat Swarm's heap; and the Wrong Copy, a head under him as it walks out, a clear step up for each
+ * up to `most`. SCP-610's heap; and the Wrong Copy, a head under him as it walks out, a clear step up for each
  * card it has copied, and as tall as he is with three.
  */
 const GROWS: Readonly<Record<string, { readonly push: number; readonly by: number; readonly from: number; readonly most: number }>> = { rats: { push: SWELL, by: 0.08, from: 1, most: 1.4 }, copy: { push: LEARNS, by: 0.1, from: 0.8, most: 1.1 } };
@@ -1135,7 +1135,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const now = (uid: number): CageThing | null => lineNow(m, uid);
     const room = roomNow(m);
     const bursting = (turn?.cage ?? cageOf(o))?.door.press === "burst" && m.told?.burst !== true && m.told?.shut === undefined;
-    // Whom the Drain Hands hold: the next loose one behind them (mechanics/cage/foes/hands.ts). They let go while a card is held
+    // Whom the Fox Shield hold: the next loose one behind them (mechanics/cage/foes/hands.ts). They let go while a card is held
     // that sends them in (2026-12-23).
     const heldBy = (uid: number): number | null => {
       const row = (turn?.cage ?? cageOf(o))?.things ?? [], at = row.findIndex((x) => x.uid === uid);
@@ -1147,7 +1147,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const move = held?.things[String(x.uid)]?.move;
       return (move === undefined ? x.foe?.lostBy : move.lost) === "watched";
     }) === true;
-    // What the One from the Vents sees him with: an eye for each card of this turn that still reaches it, and the card held shuts one.
+    // What SCP-058 sees him with: an eye for each card of this turn that still reaches it, and the card held shuts one.
     const eyesOf = (uid: number): readonly Stance[] => {
       const finds = now(uid)?.foe?.finds;
       return finds === undefined ? [] : eyesShut(finds - Number(held !== null));
@@ -1226,6 +1226,30 @@ export function sceneWith(dress: Dress | null): SceneOf {
           return bursting && x.inCage ? "shoves" : null;
       }
     };
+    // What it wears of its rule beside how it stands, as a number or a thing on it (2026-12-24): your cards in the net, how loud
+    // the dish will play you back, two fingers up, the line on whom it will pull out, the hammer up, no gas left.
+    const wearsOf = (uid: number, enemy: string): readonly Stance[] => {
+      const x = now(uid), signs = (held ?? turn)?.signs ?? [], ends = turn?.signs ?? [];
+      if (x === null) return [];
+      switch (keyOf(enemy)) {
+        case "security":
+          return ([1, 2, 3, 4] as const).filter((n) => n <= (x.foe?.holds?.length ?? 0)).map((n) => `net_${n}` as const);
+        case "typewriter": {
+          const n = Math.min(5, ends.find((s) => s.kind === "types" && s.foe === uid)?.n ?? 0);
+          return n < 1 ? [] : [`loud_${Math.max(1, Math.round(n)) as 1 | 2 | 3 | 4 | 5}`];
+        }
+        case "specimen":
+          return handUp(x) ? ["counts_two"] : [];
+        case "storm_arm":
+          return ends.some((s) => s.kind === "pulled" && s.foe === uid) ? ["has_line"] : [];
+        case "gate_guard":
+          return !x.inCage && ((turn?.cage ?? cageOf(o))?.things.some((y) => y.inCage) === true || signs.some((s) => s.kind === "noBars")) ? ["shoulders"] : [];
+        case "masked":
+          return x.foe?.spent === true ? ["spent_gas"] : [];
+        default:
+          return [];
+      }
+    };
     // How it stands while the move over its head will hit him as he ends the turn (skin/foe-acts.ts `READY`; 2026-12-22):
     // not one it hides, has lost or is shut in before, and not once its blow has landed.
     const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
@@ -1241,7 +1265,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;
     // Its feet over its plate, where all it is drawn with is wider to one side of them (skin/reach.ts `CAST_FEET`).
     const onItsFeet = (p: Point, enemy: string, height: number): Point => ({ ...p, x: p.x - figureFeet(look.figureArt(enemy)) * height });
-    // A heap of Left Shoes is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
+    // A heap of SCP-966 is off the floor while his next card misses it (mechanics/cage/foes/shoes.ts), loose or in the cage.
     const inAir = (uid: number, enemy: string): boolean => figureAir(look.figureArt(enemy)) > 0 && turn?.cage.things.find((x) => x.uid === uid)?.foe?.misses === true;
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
@@ -1280,7 +1304,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push(prop);
       } else if (loose.has(t.figure)) {
         const up = (t.stand === "loose" && gotUp(t.uid, enemy)) || inAir(t.uid, enemy);
-        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), reaches(t.uid, enemy, local(s.feet), s.height), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
+        const art = stanced(up ? `${look.figureArt(enemy)}_up` : look.figureArt(enemy), stanceOf(t.uid, enemy), reaches(t.uid, enemy, local(s.feet), s.height), readyOf(t.uid, enemy, t.stand), ...keysOn(now(t.uid)?.ring), ...memoryOn(now(t.uid)?.foe?.memory), ...inWall(now(t.uid)?.foe?.behind), ...eyesOf(t.uid), ...wearsOf(t.uid, enemy), ...inLine(t.nth ?? 0), ...(unfolding(m) && enemy === BOSSES_LATER.enemies.scp3125 ? ["folded" as const] : []));
         const was = dark.get(t.uid);
         const feet = t.stand === "loose" ? onItsFeet(local(s.feet), enemy, s.height) : local(s.feet);
         // The room is set up round it in the light, so it does not walk in.
@@ -2069,7 +2093,7 @@ export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: numb
   return i === null || n === 0 ? i : { ...i, chips: [...i.chips, { glyph: "hit", n, times: 1, plus: true, later: true, tip: `Your Block is short of this move: every hit after it is ${n} harder.` }] };
 }
 
-/** What the cage chip says over a thing in the cage that every end of the turn shuts in. It said "never moves again" until 2026-12-23: the Masked Man burns the last cell open. */
+/** What the cage chip says over a thing in the cage that every end of the turn shuts in. It said "never moves again" until 2026-12-23: the Fire Eater burns the last cell open. */
 export const CAUGHT_TIP = "It's in the cage, and the door shuts on it as you end the turn.";
 /** The same over the Doorman's first form, which no cell holds. Regression (2026-12-22): it said he was caught in a cell and never moved again, and the press brought in his second form. */
 export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you end the turn: he unlocks the cell and comes back changed.";

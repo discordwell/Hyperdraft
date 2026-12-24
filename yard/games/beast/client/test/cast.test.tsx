@@ -1,5 +1,5 @@
 // The 3D cast, a figure for everyone (beast cast-3d, 2026-12-20). Regression: the 3D cast built every key it had no
-// figure for as the Counting Man, so in Act 1 the Thing in the Wall and the acts' other new things, and in Acts 2 and 3
+// figure for as the Counting Man, so in Act 1 SCP-650 and the acts' other new things, and in Acts 2 and 3
 // nearly every thing (the rats, the dogs, the watchtower's, the gate's), stood as one shared stand-in, the Act 1 boss's
 // own look; the Director stood on the Hall Monitor's rig. Every content enemy and the front gate's Porter now stands as
 // a figure of its own: the stand-in is chosen for none, and no two of them share a rig. And the gate's caption named the

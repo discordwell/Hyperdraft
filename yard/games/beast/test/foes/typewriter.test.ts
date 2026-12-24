@@ -1,4 +1,4 @@
-// The Typewriter (mechanics/cage/foes/typewriter.ts): his loudest card's noise lands again as his turn ends.
+// The Sound Man (mechanics/cage/foes/typewriter.ts): his loudest card's noise lands again as his turn ends.
 
 import { describe, expect, it } from "vitest";
 import { atTheDoor } from "../../mechanics/cage/foes/forecast.ts";
@@ -14,14 +14,14 @@ const panic = (f: FoeFight, i: number): number => cageOf(f).panic[String(f.thing
 /** The cage as the door will judge it. */
 const atDoor = (f: FoeFight): CageState => atTheDoor(read(f.s, f.game)).enc.mech![CAGE] as unknown as CageState;
 
-describe("the Typewriter", () => {
+describe("the Sound Man", () => {
   it.each([false, true])("each loose one lands his loudest card's noise once more, on everything (hard %s)", (hard) => {
     const f = playIn(playIn(foeFight(["typewriter", "typewriter", "security"], ["surprise", "encore"], { hard }), 1), 0, 2);
     // Encore is Loud 3; Surprise! is Loud 1 and gives the guard 5.
     expect([0, 1, 2].map((i) => fright(f, i))).toEqual([4, 4, 9]);
     const turn = asShown(f);
     expect(turn.signs).toEqual([0, 1].map((i) => ({ foe: f.things[i], kind: "types", on: { card: f.hand[1] }, n: 3 })));
-    expect(turn.said[0]).toMatch(/^Typewriter \d types Encore, and its noise lands again: Loud 3\.$/);
+    expect(turn.said[0]).toMatch(/^Sound Man \d types Encore, and its noise lands again: Loud 3\.$/);
     expect([0, 1, 2].map((i) => fright(turn.after, i))).toEqual([10, 10, 15]);
   });
 

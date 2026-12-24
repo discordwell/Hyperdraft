@@ -337,7 +337,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hiding-mark: the question mark is over a hiding thing until a card is aimed at it", () => {
-    // The Office Chair, third among the crates, hides as they come in.
+    // The Researcher, third among the crates, hides as they come in.
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"))))) expect(signOver(markup, "e3").glyph, on).toBe("unread");
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("crates", FIVE("under_bed"), [["under_bed", 3]])))) expect(signOver(markup, "e3").glyph, on).toBe("hit");
   });
@@ -375,7 +375,7 @@ describe("the signs the answers name, as the pages draw them", () => {
   });
 
   it("hold-or-burst: under Hold Door stands the health it takes, under End Turn the health its hits take if the cage bursts", () => {
-    // A moth pushing 8 on no bars: held, 16 health; burst, its Batter for 6.
+    // A moth pushing 8 on no bars: held, 16 health; burst, its Shove for 6.
     for (const [on, markup] of drawnOn(roomWith("tenant", ["surprise", "surprise", "duck", "duck", "duck"], [["surprise", 1], ["surprise", 1]]))) {
       const under = (payload: string): string => {
         const from = markup.slice(markup.indexOf(`data-end-under="${payload}"`));

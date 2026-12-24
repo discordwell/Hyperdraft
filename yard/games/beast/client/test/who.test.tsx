@@ -31,7 +31,7 @@ function linesOf(d: EnemyDef): readonly string[] {
   const says = saysOf(d.id, false);
   const loose = { uid: 1, name: d.name, cls: "safe", nerve: 14, fright: 3, panic: 0, push: 5, inCage: false, out: 0, marks: [], family: [], ...(says === null ? {} : { foe: { ask: keyOf(d.id), says } }) } as CageThing;
   const caged: CageThing = { ...loose, fright: 17, panic: 3, push: 8, inCage: true };
-  const held: CageThing = { ...loose, fright: 16, waits: true, keptBy: "Drain Hands" };
+  const held: CageThing = { ...loose, fright: 16, waits: true, keptBy: "Fox Shield" };
   const marked: CageThing = {
     ...loose,
     out: 2,
@@ -71,13 +71,13 @@ const sentences = (lines: readonly string[]): readonly string[] => [...new Set(l
 describe("who a thing is", () => {
   it("is taken from its own words", () => {
     const who = (w: Who) => THINGS.filter((d) => whoOf(d) === w).map((d) => d.name).sort();
-    expect(who("he")).toEqual(["Clerk", "Gatehouse Guard", "Masked Man", "Night Guard", "Office Security", "SCP-049", "SCP-106", "The Doorman", "The Doorman Unlocked", "The Doorman and the Fire", "The Doorman at the Chains", "The Grey Man"]);
+    expect(who("he")).toEqual(["Law's Left Hand", "Hammer Down", "Fire Eater", "Site Security", "Red Right Hand", "SCP-049", "SCP-106", "The Doorman", "The Doorman Unlocked", "The Doorman and the Fire", "The Doorman at the Chains", "The Grey Man"]);
     expect(who("she")).toEqual(["O-5"]);
-    expect(whoIs("Night Guard 2")).toBe("he");
-    expect(whoIs("Hall Moth 2")).toBe("it");
+    expect(whoIs("Site Security 2")).toBe("he");
+    expect(whoIs("D-Class 2")).toBe("it");
   });
 
-  // Regression (a first-time player, 2026-12-22): the Night Guard's hover said "he cuts 3 of your bars", then "at 14 it
+  // Regression (a first-time player, 2026-12-22): the Site Security's hover said "he cuts 3 of your bars", then "at 14 it
   // runs into the cage" and "Its moves".
   it.each(THINGS.map((d) => [d.name, d] as const))("is one through every line about %s", (_, d) => {
     const said = sentences(linesOf(d));
@@ -92,11 +92,11 @@ describe("who a thing is", () => {
   });
 
   it("says him where a thing is done to, and leaves what is no thing", () => {
-    expect(asWho("Night Guard", "It pushes hardest in your cage, so this card calms it.")).toBe("He pushes hardest in your cage, so this card calms him.");
+    expect(asWho("Site Security", "It pushes hardest in your cage, so this card calms it.")).toBe("He pushes hardest in your cage, so this card calms him.");
     expect(asWho("O-5", "It got out when the cage burst, and each of its hits lands harder until a door shuts on it.")).toBe("She got out when the cage burst, and each of her hits lands harder until a door shuts on her.");
-    expect(asWho("Night Guard", "It pushes harder for it. In your cage it pushes on the bars with 8.")).toBe("He pushes harder for it. In your cage he pushes on the bars with 8.");
+    expect(asWho("Site Security", "It pushes harder for it. In your cage it pushes on the bars with 8.")).toBe("He pushes harder for it. In your cage he pushes on the bars with 8.");
     expect(asWho("The Grey Man", "Wipe It Clean: it hits you for 14.")).toBe("Wipe It Clean: he hits you for 14.");
-    expect(asWho("Night Guard", "Your scares raise it. When it reaches what the thing breaks at, the door shuts it in.")).toBe("Your scares raise it. When it reaches what the thing breaks at, the door shuts him in.");
-    expect(asWho("Hall Moth 1", "It loses its next move.")).toBe("It loses its next move.");
+    expect(asWho("Site Security", "Your scares raise it. When it reaches what the thing breaks at, the door shuts it in.")).toBe("Your scares raise it. When it reaches what the thing breaks at, the door shuts him in.");
+    expect(asWho("D-Class 1", "It loses its next move.")).toBe("It loses its next move.");
   });
 });

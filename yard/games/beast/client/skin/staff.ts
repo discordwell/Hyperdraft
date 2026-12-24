@@ -221,7 +221,7 @@ const gears: Build = kit => {
     caged: t => { const looks = max(0, sin(t * .7)) ** 6; return like(READS, { head: [.24, .05 - .3 * looks, 0], hands: [looks > 0 ? [-3 * looks - 14 * (1 - looks), -4 + 17 * looks, 2 + 13 * looks, looks, -1 + looks, .1, 1 - looks, -looks, .1] : READS.hands[0], READS.hands[1]] }); },
     grips: OPENED, before: 'braced',
     // He never runs: his steps are a walk's.
-    own: (p, now) => now.runs > .01 ? like(p, { hips: [0, 50.4, 0], pelvis: [0, p.pelvis[1] * .4, 0], chest: [.03, 0, 0], feet: [[p.feet[0][0], p.feet[0][1] * .55, p.feet[0][2] * .3, 0, p.feet[0][4] * .4], [p.feet[1][0], p.feet[1][1] * .55, p.feet[1][2] * .3, 0, p.feet[1][4] * .4]] }) : p,
+    own: (p, now) => now.runs < .01 && now.attack === 0 && now.down === 0 && kit.wears('order', now.time) > 0 ? { ...p, hands: [p.hands[0].map((v, k) => v + (flat[k]! - v) * kit.wears('order', now.time)) as unknown as Hold, p.hands[1]], elbows: [[-1, -.9, 0], p.elbows[1]] } : now.runs > .01 ? like(p, { hips: [0, 50.4, 0], pelvis: [0, p.pelvis[1] * .4, 0], chest: [.03, 0, 0], feet: [[p.feet[0][0], p.feet[0][1] * .55, p.feet[0][2] * .3, 0, p.feet[0][4] * .4], [p.feet[1][0], p.feet[1][1] * .55, p.feet[1][2] * .3, 0, p.feet[1][4] * .4]] }) : p,
   }, ({ time, fright, runs, hit }) => {
     speaks(.12 * fright, time); swings();
     const shut = max(runs, hit * .0, fright > .3 ? 1 : 0), turns = (time * .22) % 1;

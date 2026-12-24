@@ -156,7 +156,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   return told;
 }
 
-/** The cards he was cut for, as a cue tells of a Clerk's stamp on them: two Clerks' cuts for one card are one number. */
+/** The cards he was cut for, as a cue tells of Law's Left Hand's stamp on them: two Left Hands' cuts for one card are one number. */
 export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>, "cue">): readonly WasCut[] {
   const sign = d.cue.t === "event" ? signIn(d.cue.event) : null;
   if (sign === null || sign.kind !== "cuts" || !("cards" in sign.on)) return cuts;

@@ -186,7 +186,7 @@ export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey 
  */
 export function playSays(h: HandCard, plays: readonly { readonly key: ActionKey }[], enc: { readonly unused?: readonly string[] }, turn: CageTurn | null): Says | null {
   if (plays.length === 0) return null;
-  // Regression (2026-12-22): the Thing in Gold hands his first card of the turn back, and the card was said to leave the
+  // Regression (2026-12-22): SCP-738 hands his first card of the turn back, and the card was said to leave the
   // hand all the same. Where only some of a card's plays come back, it says what the others do.
   const back = (key: ActionKey): boolean => {
     const wish = wishOf(turn?.previews[key]?.does ?? [], h.uid);
@@ -811,7 +811,7 @@ function PictureCard(props: { readonly face: CardFace; readonly w: number; reado
 /**
  * Why a hand card cannot be played now, in a player's words: a junk card never can; a card that is aimed has nothing loose
  * to aim at; A Hundred Days and Last One In with no thing to take say the pack's own reason (T3-noise-count (3)), and so
- * does a second aimed card in a row before the Head of the Table; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
+ * does a second aimed card in a row before Dr. Gears; else plainly not now. Regression (round 1's first-timer, 2026-12-11): with nothing loose, a scare said Dead Air's "This card
  * can't be played", though it only lacked a loose thing that turn.
  */
 export function deadLine(h: Pick<HandCard, "type" | "why">, g: Game = game): { readonly never: boolean; readonly line: string } {
@@ -859,8 +859,8 @@ export const handTaught = (o: Pick<Observation, "run"> | null): boolean => o !==
 
 /**
  * Which cards of the hand could do nothing now, or once the card held is played, by the rule of somebody in the room: they
- * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). The Gatehouse Guard lets no
- * bar go up beside anything in the cage (mechanics/cage/foes/gate_guard.ts); the Head of the Table, loose, has no two cards
+ * go pale as one that can't be played does, and that is all that says it (as asked, 2026-12-23). The Hammer Down lets no
+ * bar go up beside anything in the cage (mechanics/cage/foes/gate_guard.ts); Dr. Gears, loose, has no two cards
  * in a row aimed (head.ts), and the engine refuses the second itself once the first is played. `held`: the card held, and
  * whether it is one he aims. The answer is for a card and whether it is aimed.
  */
@@ -1258,8 +1258,8 @@ export function openDoorBox(things: readonly { readonly uid: unknown; readonly e
 /**
  * Whether a shut thing has a cell drawn over it: always on the 3D stage, which sets a shut thing down at its home as its
  * own figure with no cage round it; on the 2D stage, only where its caged pose is not painted (a painted one stands in
- * its own bars). Regression (T7 r10 p1, the three lookers, 2026-12-15): on the 3D stage a shut Hall Moth, Night Guard or
- * Drain Hands lay at its home with no cell, read as knocked down like the fallen staff, while a shut Office Chair stood
+ * its own bars). Regression (T7 r10 p1, the three lookers, 2026-12-15): on the 3D stage a shut D-Class, Site Security or
+ * Fox Shield lay at its home with no cell, read as knocked down like the fallen staff, while a shut Researcher stood
  * in a cell.
  */
 export const cellDrawn = (painted: boolean, theatre: boolean): boolean => theatre || !painted;
@@ -1267,7 +1267,7 @@ export const cellDrawn = (painted: boolean, theatre: boolean): boolean => theatr
 /**
  * A shut cell over a shut thing (`cellDrawn`; skin/cage.ts `cell`), at its figure's box with a margin round it: a
  * stand-in leans its idle for the caged pose, so without it the thing stood in the room like a fighter (round 1's
- * lookers, 2026-12-11: the Office Chair shut in).
+ * lookers, 2026-12-11: the Researcher shut in).
  */
 export function CellOver(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }) {
   const b = cellBox(props);
@@ -1968,7 +1968,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     if (own !== undefined) return nowTurn?.previews[own.key]?.things[String(uid)] ?? null;
     return card === null ? null : unpointed(playsOf(m.legal, card), uid, (k) => nowTurn?.previews[k] ?? null);
   };
-  // The card a Typewriter would type as the turn ends: with the card held played, or as the turn stands (signs.tsx).
+  // The card a Sound Man would type as the turn ends: with the card held played, or as the turn stands (signs.tsx).
   const heldPlays = preview !== null ? [preview] : card === null ? [] : playsOf(m.legal, card).map((k) => nowTurn?.previews[k.key] ?? null);
   // More in the cage than its bars hold, with the card held played: seen while it is still in his hand (the coordinator,
   // 2026-12-22). Held over no thing yet, the cage strains where one of the card's plays is too many.
@@ -2304,7 +2304,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         return (
           <div key={uid}>
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
-            {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
+            {/* The thing as drawn takes a card dropped on it too, however wide it reaches (SCP-610's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
             {t.stand === "loose" && <NumbersOf figure={t.figure} box={figureBox(s, e.enemy as string, played)} />}
             {/* Its own hover keeps off its sign (`data-tip-clear`), which a card held changes as he points at it. */}
@@ -2374,7 +2374,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const plays = choice === null ? playsOf(m.legal, h.uid) : [];
             const playable = choice === null ? h.playable : chosen !== null;
             const says = choice === null ? playSays(h, plays, enc, nowTurn) : choiceSays(h.uid, chosen);
-            // What a Clerk cuts him for it if it is still here as the turn ends (signs.tsx `CutStamp`), and what one is cutting him for it now.
+            // What Law's Left Hand cuts him for it if it is still here as the turn ends (signs.tsx `CutStamp`), and what one is cutting him for it now.
             const cut = cutOf(ends, h.uid);
             // SCP-1471's last step: what each card would bring down on him, less what his Block takes, as asked (2026-12-24).
             const blow = blowOf(plays.map((k) => nowTurn?.previews[k.key] ?? null));

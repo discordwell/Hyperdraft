@@ -125,9 +125,12 @@ const shield: Build = kit => {
     // On his back as he runs.
     runs: like(SHIELDED, { chest: [.3, 0, 0], head: [-.2, 0, 0], tool: [0, 0, -14, .12, PI, 0], hands: [[-9, 8, 11, .3, .5, 1, .6, -.6, 0], [10, 10, 9, -.3, .5, 1, -.6, -.6, 0]], free: [1, 1] }),
     caged: t => { const push = max(0, sin(t * 2.4)) ** 2; return like(down, { hips: [0, 27.5, -2 + 2.4 * push], tool: [-7, 8 + .8 * push, 17 + 3 * push, -.28, -.05, 0] }); },
-    grips, before: 'braced',
+    grips, before: 'braced', sleeps: { tool: [-9, 33, 17, -.55, .2, 0], hands: [SHIELDED.hands[0], [6, 6, 15, -.7, .2, .8, -.5, 0, .5]] },
+    // Nobody behind him, he has that hand on his belt.
+    own: (p, now) => { const held = now.time === 0 ? 1 : kit.wears('holds', now.time); return held > .99 || now.attack > 0 || now.down > 0 || now.runs > .02 ? p : { ...p, hands: [p.hands[0], p.hands[1].map((v, k) => v + (NEAR[k]! - v) * (1 - held)) as unknown as Hold] }; },
   });
 };
+const NEAR: Hold = [15, 3, 7, -.5, .2, .8, -.7, 0, .4];
 
 /** Rocks the ram, as if a door were already before him: it hangs by his left hip, on the side one sees. */
 const RAMS: Pose = like(EASY, {
