@@ -1013,7 +1013,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 
 /** The quiet before the act's boss, on the ground he will stand on (foe-looks.ts `NEARS`); a press goes on to his coming. */
 function bossNears(id: CaseId, at: At): readonly Beat[] {
-  const c = game.content.cases[id], act = 1 + [TOR, MASON, VILLAIN].findIndex((boss) => c?.enemies.some((e) => (e.enemy as string) === boss)), n = NEARS[act - 1];
+  const c = game.content.cases[id], n = c?.tier === "boss" ? NEARS[c.act - 1] : undefined;
   if (n === undefined || ("level" in at && at.level === "off")) return [];
   const asks = (sound: DelveSound, after: number): Beat => ({ beat: "sound", sound, after });
   return [...n.drips.map((t) => asks("far.drip", t)), asks("move.trickle", n.runs[0]!), asks("move.pebble", n.last), { beat: "hold", ms: n.ms, press: "ends" }];
