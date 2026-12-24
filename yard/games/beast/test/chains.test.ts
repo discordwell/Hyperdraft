@@ -15,6 +15,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
 import { act, cageIn, edit, flat, putIn, read } from "./helpers/cage-fixture.ts";
+import { dareIn } from "./helpers/dare-fixture.ts";
 import { asShown, foeFight, lineOf, playIn, press, shown, viewOf } from "./helpers/foe-fight.ts";
 import type { FoeFight, FoeFightOpts } from "./helpers/foe-fight.ts";
 
@@ -154,5 +155,17 @@ describe("SCP-2317 on its chains", () => {
     const short = say(chained(4, [], [], { bars: 5 }));
     expect(short).toContain(`End turn: the bars give (it hits for ${4 * each - 5})`);
     expect(short).toContain(`the bars give: SCP-2317 hits you for ${4 * each - 5} and breaks every bar, and one more chain comes off it`);
+  });
+
+  // A door that shuts on nobody judges no dare, and only a burst loses it: the dare's own line names both ends.
+  it("leaves a dare open where the bars hold or he holds the door, and loses it as they give", () => {
+    const f = chained(3, [], ["last_to_leave"], { bars: 14 });
+    const dared = playIn(f, 0).s;
+    const line = (s: GameState): string => /Let the cage burst.*?stays open\./.exec(text(s))?.[0] ?? "";
+    const open = (s: GameState): number => dareIn(s, f.game).open.length;
+    expect([open(dared), line(dared), open(ends(dared).state)]).toEqual([1, "", 1]);
+    const short = set(dared, { bars: 2 });
+    expect(line(short)).toBe("Let the cage burst at this turn's end and it is lost; hold the door and it stays open.");
+    expect([open(ends(short, "hold").state), open(ends(short).state)]).toEqual([1, 0]);
   });
 });

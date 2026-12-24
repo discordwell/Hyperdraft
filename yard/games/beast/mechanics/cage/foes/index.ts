@@ -335,7 +335,8 @@ export function foesHalve(s: CageState, caged: () => readonly { readonly uid: nu
   return null;
 }
 
-/** Whether a thing is in the cage for good (`Foe.stays`). */
+/** Whether a thing is in the cage for good (`Foe.stays`), by its kind and by its uid. */
+export const staysIn = (enemy: string): boolean => FOES[keyOf(enemy)]?.stays === true;
 export const foeStays = (s: CageState, uid: number): boolean => FOES[s.foes?.[uid]?.ask ?? ""]?.stays === true;
 
 /** The bars have given: what each thing that stays in the cage does to him, the first in there first. */

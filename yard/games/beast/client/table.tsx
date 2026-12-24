@@ -31,7 +31,7 @@ import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { BAG, CORNERED, COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
-import { FOES, keyOf } from "../mechanics/cage/foes/index.ts";
+import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
@@ -391,7 +391,7 @@ function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly
  * the cage for good has none: it stands where the cage does (chained.tsx).
  */
 export function rosterOf(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
-  return [...new Set<number>(placesOf(m).flatMap((x) => (FOES[keyOf(x.enemy)]?.stays === true ? [] : [x.uid])))].sort((a, b) => a - b);
+  return [...new Set<number>(placesOf(m).flatMap((x) => (staysIn(x.enemy) ? [] : [x.uid])))].sort((a, b) => a - b);
 }
 
 // ---- where things stand ------------------------------------------------------------------------------------------------

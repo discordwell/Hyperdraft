@@ -44,7 +44,7 @@ import { ACT_TWO_THINGS, actTwoThingId } from "../act2/things.ts";
 import { THINGS, windUpIds } from "../things.ts";
 import { cageStep } from "../act1/steps.ts";
 import { ACT_THREE_STEPS } from "./steps.ts";
-import { WAYS } from "./ways.ts";
+import { WAYS, wentPast } from "./ways.ts";
 import { atTheDoor, hardBlowOf, hardWaveOf } from "../hard.ts";
 import type { OneHandRoom } from "../one-hand.ts";
 import { oneHandData } from "../one-hand.ts";
@@ -396,7 +396,7 @@ const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) 
 const FLAGS: readonly FlagDef[] = [
   ...ACT_THREE_PIECES.filter((p) => p.kind === "hard").map((p) => {
     const what = foeName(p.things[0]);
-    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it waits for you with the Doorman.` };
+    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: wentPast(what) };
   }),
   // 2026-12-22, a reader of the wiki: these two stand on its open page of what a run remembers, under Act 1, since no case
   // of an act sets them (the kit's flags page), and they told the whole of what waits behind the Doorman. So their words say
