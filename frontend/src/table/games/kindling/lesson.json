@@ -10,7 +10,8 @@
         { "say": "One light is missing, so burn another card at it.", "do": { "kind": "feed", "at": "you.front" } },
         { "say": "First put another one in front.", "do": { "kind": "lay", "at": "front" } }
       ] },
-    { "say": "Strike, and whatever falls puts out candles on its side.", "do": { "kind": "attack" } },
+    { "say": "Strike, and whatever falls puts out candles on its side.", "do": { "kind": "attack" }, "if": { "you.can_lay": false },
+      "else": [{ "say": "Lay your creatures on the bench, because a strike ends your turn.", "do": { "kind": "lay" } }] },
     { "say": "What fell left a ghost you can burn at one of yours.", "do": { "kind": "feed", "card": ["you.ghosts", "foe.ghosts"] },
       "else": [{ "say": "First put another one in front.", "do": { "kind": "lay", "at": "front" } }] }
   ]

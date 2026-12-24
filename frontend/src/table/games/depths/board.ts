@@ -21,6 +21,8 @@ export interface Aim {
   loss: number;
   /** If nobody steps in. */
   hull_left: HullLeft;
+  /** Whether the boat that fires can still guard on their turn, if nobody steps in. */
+  steps_in: boolean;
   /** Boats of theirs in the torpedo's way that may take it instead; null for a dark shape, which may be anything. */
   guards: Record<string, Answer | null>;
 }
@@ -58,6 +60,8 @@ export interface Card {
   waits?: boolean;
   moved?: boolean;
   aims?: Record<string, Aim>;
+  /** One of mine that can guard on their turn as it lies now: it is loaded, and no aircraft. */
+  steps_in?: boolean;
   /** What diving costs one of my boats. */
   dive?: number;
   /** One of mine that the other side has seen before, or that has done what only it does. */
