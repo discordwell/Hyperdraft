@@ -48,7 +48,7 @@ it.each([false, true])("bars drop in one after another as they are put up, and s
   const root = createRoot(page as never), rang: number[] = [], counted: number[] = [];
   const Cage = (props: { readonly up: number }) => {
     counted.push(useStanding(props.up));
-    return createElement(CageBars, { size: { w: 200, h: 140 }, inside: [], onLands: () => {}, tight: false, burst: false, up: props.up, old: props.up, wall: 0, more: 0, onRod: (step) => void rang.push(step) });
+    return createElement(CageBars, { size: { w: 200, h: 140 }, inside: [], onLands: () => {}, tight: false, burst: false, up: props.up, old: props.up, wall: 0, locked: false, more: 0, onRod: (step) => void rang.push(step) });
   };
   const stands = async (up: number): Promise<void> => act(async () => root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Cage, { up }))));
   await stands(0);
