@@ -40,7 +40,7 @@ const TWO = ["nip", "scraps", "krill", "moray"];
 /** Her second turn, as every floor here is; `opens` below holds the ones that work as a fight opens. */
 const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "ships-bell": [[{ hand: ["plain", "big"] }, (w) => w.cast("plain").cast("big"), { paid: 2 - 1 + 5, also: (w) => expect([w.follower("plain").quick, w.follower("big").quick]).toEqual([true, false]) }]],
-  "sailors-ledger": [[{}, (w) => { w.es.run.hp -= 20; const was = w.state.run.hp; w.end(); expect(w.state.run.hp).toBe(was + 10 - 4); w.end(); }, {}]],
+  "sailors-ledger": [[{ mana: { any: 5 } }, (w) => { w.es.run.hp -= 20; const was = w.state.run.hp; w.end(); expect(w.state.run.hp).toBe(was + 5 - 4); }, {}]],
   "sea-glass": [[{ floor: ["wee", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end(Array(2).fill(["wee", "s"]) as [string, string][]), { dealt: 2 }], [{ floor: ["wee"], kin: ["kin-isopod-1"] }, (w) => w.end([["wee", "s"]]), { dealt: 0 }]],
   "mermaids-purse": [[{ hand: ["wee", "plain", "big", "still"] }, (w) => w.cast("wee").cast("still").cast("plain").cast("big"), { floor: ["wee 1/1", "plain 2/2", "big 7/7"] }]],
   "full-net": [[{ floor: Array(6).fill("big") as string[], hand: ["wee", "wee"], deck: TWO }, (w) => w.cast("wee", { on: "big" }).cast("wee", { on: "wee" }), { hand: ["nip"] }]],
