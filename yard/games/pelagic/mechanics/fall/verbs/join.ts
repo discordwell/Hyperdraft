@@ -12,6 +12,7 @@ import type { Cause, FallState, Follower, Off, ToldOf, Was, Who } from "../../ty
 import { FALL_EV } from "../../types.ts";
 import { hasSunk } from "../block.ts";
 import { cardByUid, cardOf, faceAt, foeOf, holds, owns, wholeCost, wordsOf } from "../data.ts";
+import { LOST, TOGETHER } from "../run.ts";
 import { HAD, byId, causeOf, floorStatic, foeMark, foeRead, guestsMost, hostOf, isKin, keepLast, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, kinPower, kinSize, lastOf, lentTo, ownStatic, powerOf, sizeOf, smallest, stands, theHunter, topOf, toughnessOf, wasOf, wordsNow, youngNeeds } from "../floor.ts";
 import { foeCause, foeGrows, kinRoom, partLoses, ruleCause } from "../foes.ts";
 import { ROSE, SANK } from "../ledger.ts";
@@ -85,17 +86,14 @@ const without = <T>(xs: T[], x: T): boolean => {
 /** What a card has grown before it joins: in this fight (`s`), while it was off the floor, and in the fights before it. */
 export function grownBefore(run: RunState, s: FallState | null, uid: number): number {
   const at = String(uid);
-  const { grown, next } = fallRunOf(run);
-  // What it was to keep for the next fight it joins is there once.
-  const once = s?.ledger.timesjoined[at] === undefined ? (next?.[at] ?? 0) : 0;
-  return (s?.memo[at]?.growth ?? 0) + (grown?.[at] ?? 0) + once;
+  return (s?.memo[at]?.growth ?? 0) + (fallRunOf(run).grown?.[at] ?? 0);
 }
 
 /** The cards that read how often a card has joined this fight. */
 const COUNT_JOINS = ["nautilus", "night_rise", "whale_fall"] as const;
 /** How often each card has joined this fight, for her who has what reads it. */
 function countJoin(es: EncSim, s: FallState, uid: number): void {
-  if (fallRunOf(es.run).next === undefined && !COUNT_JOINS.some((k) => owns(es.run, k))) return;
+  if (!COUNT_JOINS.some((k) => owns(es.run, k))) return;
   const { timesjoined } = s.ledger;
   timesjoined[String(uid)] = (timesjoined[String(uid)] ?? 0) + 1;
 }
@@ -190,11 +188,13 @@ export function growUp(es: EncSim, s: FallState, f: Follower, cause: Cause): voi
 
 // ---- off the floor ------------------------------------------------------------------------------------------------------
 
-/** What a card keeps of what its body had grown: all of it where it says so; else what it had been given in her hand, which sinking takes. */
+/** Whether it keeps all it has grown wherever it goes in this fight: by its own word (Sea Cucumber), or by a keepsake's for all of hers (Whale Tooth). */
+const keepsAll = (es: EncSim, s: FallState, f: Follower): boolean => ownStatic(es, s, f, "keeps") > 0 || keepsakeStatic(es, s, "all_keep") > 0;
+/** What a card keeps of what its body had grown: all of it where it is said to; else what it had been given in her hand, which sinking takes. */
 function keepGrowth(es: EncSim, s: FallState, f: Follower, sunk: boolean): void {
   if (f.card === null || f.young !== null) return;
   const at = String(f.card);
-  if (ownStatic(es, s, f, "keeps") > 0) (s.memo[at] ??= {}).growth = f.growth;
+  if (keepsAll(es, s, f)) (s.memo[at] ??= {}).growth = f.growth;
   else if (s.memo[at]?.growth !== undefined && (sunk || wordsNow(es, f).on.lifted?.some((l) => l.calls.has("keepgrow")) !== true)) delete s.memo[at]!.growth;
 }
 
@@ -252,6 +252,7 @@ function dies(es: EncSim, s: FallState, f: Follower, cause: Cause, to: "spent" |
   const who = { f: f.id };
   const was = lastOf(es, s, f);
   hasSunk(s, f);
+  if (f.card !== null && TOGETHER.includes(f.key)) s.flags[`${LOST}${f.key}`] = 1;
   if (f.card !== null && owns(es.run, "whale_fall")) s.flags[`${SUNK}${f.card}`] = s.ledger.fight.mysunk + 1;
   if (f.card !== null && holds(es.run, "bit_of_amber")) s.ledger.used[`${SANK}${f.card}`] = was.power + was.toughness;
   tell(es, s, FALL_EV.sink, food, { who, cause, was });
@@ -463,7 +464,7 @@ export function rejoin(es: EncSim, s: FallState, who: Follower, o: { readonly ca
   const guests = takeOff(es, s, f, false);
   const n = { ...newBody(s.nextId, f.key, f.tier, f.card, f.power, f.toughness), young: f.young, quick: f.quick, until: f.until, guests: [...guests] };
   s.nextId += 1;
-  n.growth = o.growth === true || ownStatic(es, s, f, "keeps") > 0 ? f.growth : f.card === null || f.young !== null ? 0 : (s.memo[String(f.card)]?.growth ?? 0);
+  n.growth = o.growth === true || keepsAll(es, s, f) ? f.growth : f.card === null || f.young !== null ? 0 : (s.memo[String(f.card)]?.growth ?? 0);
   if (f.card !== null) countJoin(es, s, f.card);
   sameBearer(s, f, n);
   // It does what it was told as her turn ended all the same.
@@ -575,11 +576,11 @@ const kinBody = (es: EncSim, s: FallState, e: EnemyState): { readonly power: num
   return { power: foeOf(es.game, e.enemy)?.power ?? 0, toughness: e.maxHp - growth, growth };
 };
 /** A kin comes over: it stands with her, a follower like any other. */
-export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause): Follower | null {
+export function turnKin(es: EncSim, s: FallState, e: EnemyState, cause: Cause, o: { readonly quick?: boolean } = {}): Follower | null {
   if (!isKin(es, e) || !es.enc.enemies.includes(e)) return null;
   const { growth, ...body } = kinBody(es, s, e);
   taken(es, s, e, cause);
-  return join(es, s, { key: e.enemy, ...body }, { cause, growth });
+  return join(es, s, { key: e.enemy, ...body }, { cause, growth, ...o });
 }
 
 /** A kin inside one of hers, by the follower's id: its content id and what it had grown. A flag, since it is on no floor and in no pile. */

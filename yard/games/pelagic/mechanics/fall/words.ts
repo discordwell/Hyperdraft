@@ -142,7 +142,7 @@ export const EAT_GONE = "If no food is left when a foe goes to Eat, it eats noth
 const rule = (id: string, text: string): MechRule => ({ id: `${FALL}.${id}`, text });
 
 /** Each deed by its name in the story. What it asks is said where the engine tells it (say.ts `deedSaid`). */
-export const DEED_NAME: Readonly<Record<FightDeed, string>> = { together: "Bring everyone through", untouched: "Don't get touched", crowd: "Win in a crowd" };
+export const DEED_NAME: Readonly<Record<FightDeed, string>> = { together: "Bring everyone through", untouched: "Don't get touched" };
 export const deedAsks = (g: Game, deed: FightDeed): string => `${DEED_NAME[deed]}: as you win, ${deedSaid(g, deed)}.`;
 
 /** What each kind of stop on the way down holds. Its word's page, the page of the run and the rules all read it here. */

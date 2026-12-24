@@ -441,7 +441,7 @@ export const unreadBy = (inner: GameState): readonly EnemyUid[] => {
 function healthOf(after: GameState): number {
   if (quiet(after).enc.outcome !== "victory") return Math.max(0, after.run.hp);
   const closed = quiet(cloneState(after));
-  wonGrowth(closed, fallOf(closed)!, fallRunOf(closed.run));
+  wonGrowth(closed, fallOf(closed)!, fallRunOf(closed.run).grown);
   return closed.run.hp;
 }
 
@@ -721,7 +721,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [], answers: [] };
     hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
   }
-  return { followers, foes, hp: healthOf(run.after), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(s, d)), hunt: [...hunt.values()] };
+  return { followers, foes, hp: healthOf(run.after), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(then, s, d)), hunt: [...hunt.values()] };
 }
 
 /** The page between fights (the board, a reward, the shop): every setting the observation lists with its `now`. Null in a fight. */

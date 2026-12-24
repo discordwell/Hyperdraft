@@ -133,7 +133,7 @@ export function deckView(game: Game, run: RunState, r: FallRun): DeckView {
     stands: counts(game, c) ? "counts" : canStay(game, c) ? "free" : cardOf(game, c.card) === null ? "always" : "follows",
     home: r.home.includes(c.uid),
     cast: castOf(r, c),
-    grown: (r.grown?.[String(c.uid)] ?? 0) + (r.next?.[String(c.uid)] ?? 0),
+    grown: r.grown?.[String(c.uid)] ?? 0,
   }));
   const asked = askedFor(game, run, r);
   const asks = all.filter((c) => asked.find((x) => x.card === c.card) === c).map((c): Asked => ({ uid: c.uid, n: asked.filter((x) => x.card === c.card).length }));

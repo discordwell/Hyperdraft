@@ -297,7 +297,7 @@ export const PROOFS: Proofs = {
         [given, has, { floor: [`rockfish ${7 + blow("boss-1", 3, 0)}/7`] }],
         [given, (w) => has(w).cast("undertow", { name: ["rockfish"] }).cast("rockfish"), { floor: ["rockfish 2/2"], also: swordless }],
         [given, (w) => { has(w).cast("let-go", { name: ["rockfish"] }); expect(w.spent).toContain("rockfish"); }, { floor: [], also: swordless }],
-        [given, (w) => fell(has(w)), { also: (w) => { isWon(w); expect([fallRunOf(w.state.run).grown, fallRunOf(w.state.run).next]).toEqual([undefined, undefined]); } }],
+        [given, (w) => fell(has(w)), { also: (w) => { isWon(w); expect(fallRunOf(w.state.run).grown).toBeUndefined(); } }],
       ] satisfies readonly Row[];
     })(),
   },

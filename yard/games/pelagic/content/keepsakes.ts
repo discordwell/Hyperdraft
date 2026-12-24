@@ -48,7 +48,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   purse: waits("run", keepsake("Purse", "uncommon", "Every third time you pass a card, practise one of your cards.", "run: passes%3==0: practise(1)")),
   "manganese-heart": keepsake("Manganese Nodule", "uncommon", "Each fight starts with a source from your deck laid.", "fight: laynext()"),
   "twin-shells": waits("run", keepsake("Twin Shells", "rare", "The first card you take in each act comes twice.", "run: firsttake twice")),
-  "sailors-ledger": keepsake("Sailor's Ledger", "rare", "As your turn ends, each mana you leave unspent heals Maren 1, up to 10 a fight.", "ends: heal(unspent,10)"),
+  "sailors-ledger": keepsake("Sailor's Ledger", "rare", "As each of your first three turns ends, every mana you leave unspent heals Maren 1.", "ends if turn<=3: heal(unspent)"),
 
   // ---- many small ones -------------------------------------------------------------------------------------------
 
@@ -75,7 +75,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "sunken-log": keepsake("Sunken Log", "uncommon", "A follower told to eat takes up to 4 food, not 2.", "static eat: 4"),
   // The owner, 2026-12-21: "All followers gain Gulp 2.", his whole sentence.
   "hollow-stone": fromActTwo(keepsake("Hollow Stone", "rare", "All followers gain Gulp 2.", "static all_gulp: 2")),
-  "whale-tooth": waits(5, keepsake("Whale Tooth", "rare", "Your biggest follower keeps half its growth for the next fight it joins.", "won: carry(big,0.5)")),
+  "whale-tooth": waits(5, keepsake("Whale Tooth", "rare", "All followers keep their growth all fight, wherever they go.", "static all_keep: 1")),
   "crossed-spines": keepsake("Crossed Spines", "rare", "The first time each follower grows in a turn, the hunter takes 1.", "grows yours each: hit(hunter,1)"),
 
   // ---- fire ------------------------------------------------------------------------------------------------------

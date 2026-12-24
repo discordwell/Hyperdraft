@@ -334,8 +334,10 @@ export const GOLD: Cards = {
       rule: ["struck: hit(it,n)", "stung if foe: sting(foe,n)"],
     },
     practised: {
-      text: "A foe that hits a follower takes as much damage and Sting as it gave.",
-      rule: ["struck yours: hit(it,n)", "stung yours if foe: sting(foe,n)"],
+      // While it guards: wherever it stood, one of these decided five of a stranger's last seven fights by itself, and saved
+      // seven late decks 12.6 health a fight, the next best card 8.8 (112 fights of Act 3 on Hard, 2026-12-24).
+      text: "A foe that hits it takes as much damage and Sting as it gave. While it guards, so does one that hits any of yours.",
+      rule: ["struck: hit(it,n)", "stung if foe: sting(foe,n)", "struck other if guarding: hit(it,n)", "stung other if foe and guarding: sting(foe,n)"],
     },
     fact: "Has a mirror under its belly that throws light back down.",
   }),

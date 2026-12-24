@@ -375,7 +375,7 @@ export const NONE: Cards = {
       ask: one("kin"),
     },
     practised: {
-      text: "A kin joins you, with every other of its kind. They are yours for the run.",
+      text: "A kin joins you, and every other of its kind with it. They are Quick.",
       rule: ["cast: turnkin(aim,1)"],
       ask: one("kin"),
     },
