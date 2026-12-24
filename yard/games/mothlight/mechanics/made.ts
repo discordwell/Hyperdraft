@@ -13,9 +13,10 @@ export function make(es: EncSim, name: "firefly" | "shadow", put: (uid: CardUid)
   put(uid);
 }
 
-/** A Firefly in the hand, where it has room for one. */
+/** A Firefly in the hand, where it has room for one. Where it has none the page is told so: two of them came to nothing without a word (filmed 2026-12-24). */
 export function giveFirefly(es: EncSim): void {
   if (es.enc.piles.hand.length < es.game.content.economy.handCap) make(es, "firefly", (uid) => toHandOrDiscard(es, uid));
+  else es.log.emit({ e: "handFull" });
 }
 
 export const isFirefly = (es: EncSim, card: CardUid): boolean => es.run.deck[card]?.card === FIREFLY;
