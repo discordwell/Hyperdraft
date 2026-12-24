@@ -313,7 +313,7 @@ export function Announce() {
       return wayOf(home, goal, rects, roomFor(held, home.height), goesFar(wide, table.upMs));
     };
     const way = stand();
-    const from = el('zone:board')?.querySelector('[data-own-shown]') ? null : comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth);
+    const from = el('zone:board')?.querySelector('[data-own-shown]') ? null : comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth, zonesOf(coming.board).get(shows.id));
     up.current = comesUp({ box: held, face, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)), { way, ms: table.upMs + LATE_MS, as: game.drifts ?? 'slides' });
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { // it grows once its picture is there
       if (last === `${held.offsetWidth} ${held.scrollHeight}`) return;

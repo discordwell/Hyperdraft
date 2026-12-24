@@ -13,9 +13,11 @@ import { BUILT, builder, builtOf } from './blocks';
 import { STUFFS } from './board';
 import farDesk from './land-far.webp';
 import farPhone from './land-far-phone.webp';
+import farWide from './land-far-wide.webp';
 import { arrived, leaves, leftBehind } from './leaves';
 import { LIGHTS, goesRound, useLight, useLights, type Light } from './light';
-import { isPhone } from './scene/places';
+import type { Kind } from './scene/land.js';
+import { isPhone, kindHere } from './scene/places';
 import { SKY, paintCloud, paintSky } from './scene/sky.js';
 import { prepare } from './scene/stage';
 import words from './words.json';
@@ -27,8 +29,8 @@ const HEARD: Record<string, Omit<Cue, 'after'>> = {
 };
 
 /** What the first moment of a match shows, whatever is dealt: the land, what you own and can craft, and the two first pages. */
-const FIRST = (phone: boolean) => [
-  landOf(phone),
+const FIRST = (kind: Kind) => [
+  landOf(kind),
   ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
 ];
 
@@ -66,7 +68,7 @@ function Lit({ of, className, onLoad }: { of: (light: Light) => string; classNam
 
 /** Behind the door: the sky, the land and who looks out of it. On a slow line the land stands there in large blocks (they are in the code) until its picture has come. While a deck is being chosen, what a match shows first is fetched. */
 export function Land({ you, foe, going = false }: { you: string; foe: string; going?: boolean }) {
-  const own = useRef<HTMLDivElement>(null), light = useLight(), lights = useLights(), phone = isPhone(window.innerWidth), [near, setNear] = useState(false);
+  const own = useRef<HTMLDivElement>(null), light = useLight(), lights = useLights(), kind = kindHere(), phone = kind === 'phone', [near, setNear] = useState(false);
   const comes = () => { landStands(); setNear(true); };
   useEffect(goesRound, []);
   useEffect(() => {
@@ -91,12 +93,12 @@ export function Land({ you, foe, going = false }: { you: string; foe: string; go
     window.addEventListener('resize', paint);
     return () => window.removeEventListener('resize', paint);
   }, [lights]);
-  useEffect(() => prepare(isPhone(window.innerWidth)), []);
+  useEffect(() => prepare(kindHere()), []);
   useEffect(() => { // the door itself comes first, then what a match begins with, then who else could be chosen
     let on = true;
     const own = [...document.querySelectorAll<HTMLImageElement>('.t-door img')].map((image) => image.decode?.().catch(() => {}));
     void Promise.all(own).then(() => on && ahead([
-      ...FIRST(isPhone(window.innerWidth)),
+      ...FIRST(kindHere()),
       ...Object.keys(HEARD).flatMap((deck) => [leader(deck, true, light), leader(deck, false, light)]),
       ...[you, foe].flatMap((deck) => (words.decks as Record<string, string[]>)[deck] ?? []).map(picture),
     ]));
@@ -110,16 +112,15 @@ export function Land({ you, foe, going = false }: { you: string; foe: string; go
     went.current = going;
   }, [going]);
   useEffect(() => leftBehind, []); // the page turns while they still go
-  const kind = phone ? 'phone' : 'desk';
   return (
-    <div ref={own} className="mc-door" data-light={light}>
+    <div ref={own} className="mc-door" data-light={light} data-wide={kind === 'wide' ? '' : undefined}>
       <span className="mc-lit mc-door-sky" data-light={light}>{lights.map((l) => <canvas key={l} data-of={l} />)}</span>
       {CLOUDS.map(({ seed }) => <canvas key={seed} className="mc-cloud" />)}
       <div className="mc-door-land">
-        {!near && <img className="mc-door-far" src={phone ? farPhone : farDesk} alt="" draggable={false} />}
-        {!phone && <img {...drawn('/minecraft/land.webp')} onLoad={() => setNear(true)} alt="" draggable={false} />}
-        <Lit of={(l) => paintingOf(phone, l)} className="mc-door-ground" onLoad={comes} />
-        {EYES[kind].map(([left, top, of], i) => <i key={i} className="mc-eyes" data-of={of} data-first={i < 2 ? '' : undefined} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${-i * 1.7}s` }} />)}
+        {!near && <img className="mc-door-far" src={{ desk: farDesk, wide: farWide, phone: farPhone }[kind]} alt="" draggable={false} />}
+        {kind === 'desk' && <img {...drawn('/minecraft/land.webp')} onLoad={() => setNear(true)} alt="" draggable={false} />}
+        <Lit of={(l) => paintingOf(kind, l)} className="mc-door-ground" onLoad={comes} />
+        {EYES[phone ? 'phone' : 'desk'].map(([left, top, of], i) => <i key={i} className="mc-eyes" data-of={of} data-first={i < 2 ? '' : undefined} style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${-i * 1.7}s` }} />)}
       </div>
       <canvas className="mc-door-name" />
     </div>

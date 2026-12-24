@@ -116,9 +116,13 @@ class Clankers(TableGame):
                 told["cost_by"] = [[card.name, side_of[1 - i if "their_prices" in card.on else i], n] for card, n in by]
             return told | {"cost": n}
 
+        def number(c: C.Card, i: int) -> dict[str, int]:
+            """How large what a program does is now, where that grows with those run before it this turn."""
+            return {"number_now": c.on["number"](s.seats[i].programs + 1)} if "number" in c.on else {}
+
         def in_hand(x: str, i: int) -> str:
             c = s.names[x]
-            cards[x] = printed(c, i) | costs(c, i) | ({"power": c.power, "body": c.body} if c.kind in (C.CHASSIS, *C.PARTS) else {})
+            cards[x] = printed(c, i) | costs(c, i) | ({"power": c.power, "body": c.body} if c.kind in (C.CHASSIS, *C.PARTS) else {}) | number(c, i)
             return x
 
         def acts(c: C.Card, r: Optional[C.Robot], p: Optional[C.Piece], i: int) -> list[dict[str, Any]]:
@@ -167,7 +171,7 @@ class Clankers(TableGame):
             for p in x.spent:
                 cards[p] = printed(c := s.names[p], i)
                 if again:  # somebody can run it once more: what that costs, and how large what it does is by now
-                    cards[p] |= {"cost_again": again.price(s, i, p)} | ({"number_now": c.on["number"](x.programs + 1)} if "number" in c.on else {})
+                    cards[p] |= {"cost_again": again.price(s, i, p)} | number(c, i)
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
             coming = s.turn + 1 if s.active != i else s.turn + 2
             return {
@@ -192,12 +196,12 @@ class Clankers(TableGame):
         q = s.asks[0] if s.asks and s.phase != "over" else None
 
         def did_most() -> Optional[dict[str, Any]]:
-            """Who took most off the workshop that came down, the card that is shown for it, and how much. Of two alike it is not said
-            which: "Subroutine Core 1 did 38"."""
+            """Who took most off the workshop that came down, how many of that name they were, the card that is shown for it, and how
+            much. Of two alike it is not said which: "Subroutine Core 1 did 38"."""
             did = C.did_most(s)
             if did is None or did[0] == "overtime":
-                return did and {"name": "Overtime", "shown": None, "amount": did[2]}
-            (name, by, n), i = did, s.winner
+                return did and {"name": "Overtime", "of": 1, "shown": None, "amount": did[2]}
+            (name, by, n, of), i = did, s.winner
             wearer = next((r for r in s.seats[i].floor if by in (r.id, *(p.id for p in r.parts)) or not by and name in [r.card.name, *(p.card.name for p in r.parts)]), None)
             shown = wearer.id if wearer else f"core_{SEATS[i]}" if name == s.seats[i].core.name else f"did_{by}"
             if shown not in cards:  # it broke on the way
@@ -205,7 +209,7 @@ class Clankers(TableGame):
                     robot(C.Robot(shown, C.card(name)), i, C.card(name).power)
                 else:
                     cards[shown] = printed(C.card(name), i)
-            return {"name": name, "shown": shown, "amount": n}
+            return {"name": name, "of": of, "shown": shown, "amount": n}
 
         return {
             "turn": s.turn, "active": side_of[s.active], "to_move": None if who is None else side_of[who[0]],

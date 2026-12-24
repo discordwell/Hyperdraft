@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
-import { atMost, Does, DoesAgain, Hangs, Left, Wards, doingOf, type Ahead } from './does';
+import { atMost, Does, Hangs, Left, Wards, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
@@ -341,9 +341,8 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
       <div className="clk-line" style={{ top: hall.girder * s }}>
         {chosen.map((id) => (
           <Thing key={id} id={id} className="clk-pinned" style={{ width: (phone ? 74 : 132) * s, height: (phone ? 82 : 142) * s, fontSize: (phone ? 13 : 21) * s }}>
-            <Photo card={board.cards[id]} />
+            <Photo card={board.cards[id]} does />
             {board.cards[id].cost_again !== undefined && <Price n={board.cards[id].cost_again!} />}
-            <DoesAgain card={board.cards[id]} />
           </Thing>
         ))}
       </div>
@@ -360,8 +359,8 @@ export function Programs({ who, board, hall, taken }: { who: Who; board: Clanker
   );
 }
 
-export const Photo = memo(function Photo({ card, small }: { card: Card; small?: boolean }) {
-  return <span className="clk-print" data-small={small ? '' : undefined}><Cutout card={card} />{!small && <b>{card.name}</b>}</span>;
+export const Photo = memo(function Photo({ card, small, does }: { card: Card; small?: boolean; /** What it does lies on the corner of the picture. */ does?: boolean }) {
+  return <span className="clk-print" data-small={small ? '' : undefined}><Cutout card={card} />{does && <span className="clk-print-does"><Does card={card} /></span>}{!small && <b>{card.name}</b>}</span>;
 });
 
 /** The chalk on the floor: who goes at whom, and where what is left of it goes. */
