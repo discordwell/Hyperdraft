@@ -325,7 +325,8 @@ button.enc-block { --tick: 1.05; }
 .tile-extra { display: flex; flex-direction: column; gap: 3px; }
 .tile-extra-piece { display: inline-flex; align-items: center; gap: 6px; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }
-.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-21 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* As far over its tile as the page's edge leaves it (--over: what lies above a tile). */
+.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-1 * min(21 * var(--u), var(--over))); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
 /* Yellow is for what is done for you: longer, or something off it, is against you. */
 .enc-tile-coming[data-against] { background: var(--chip-harm); color: var(--on-chip-harm); --glyph: var(--on-chip-harm); --cut: var(--chip-harm); border-color: var(--chip-harm-rim); }
 /* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
