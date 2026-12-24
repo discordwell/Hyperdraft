@@ -10,10 +10,10 @@ import type { Model } from "../shape.tsx";
 import { DROP, pageObs } from "../shape.tsx";
 import { stageDrop } from "../held.ts";
 import type { Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { aimedOver, dropCard, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { aimedOver, dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { aspectOf } from "../art.tsx";
 import { needsFoe } from "../fight.tsx";
-import { laysOf, layoutOfModel, placesOf, playsOf, presentedHand, waysOf } from "../table.tsx";
+import { flatcarCards, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, waysOf } from "../table.tsx";
 import { PHONES, drawnAt, onPhone, redraw, scripted, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
@@ -65,6 +65,34 @@ describe("a hand card let go", () => {
       for (const l of laysOf(model.legal, uid)) expect(letGo(DROP.flatcar(l.flatcar)), id).toEqual({ t: "play", key: l.key });
       expect(letGo(null), id).toEqual({ t: "back" });
     }
+  });
+});
+
+// The owner, 2026-12-24: the middle of what is held decides where it is, and on a phone a card hangs over the finger, so one
+// slid up a little is before the train.
+describe("a card slid up before the train by a finger", () => {
+  it("lies on a carriage that takes it, from the sky over it down, and is played over one that is full", () => {
+    let [free, full] = [0, 0];
+    for (const id of FIGHTS) {
+      const { model, box } = drawnAt(id, PHONES[1]!, "phone");
+      const l = layoutOfModel(model, box, aspectOf);
+      if (l === null) continue;
+      const on = new Map(flatcarCards(model).flatMap((f) => { const card = f.coupled ?? f.marked; return card === null ? [] : [[f.flatcar, card.name] as const]; }));
+      for (const h of presentedHand(model)?.hand ?? []) {
+        const uid = h.uid as unknown as number, lays = laysOf(model.legal, uid), ground = playsOf(model.legal, uid).some((p) => p.target === null);
+        if (!ground || lays.length === 0) continue;
+        const table = stageDrop(l);
+        const spots = spotsOf({ ways: waysOf(model.legal, uid) }, [{ name: DROP.stage, rect: table, says: "" }, ...placesOf(l, { name: "", lays, ground }, on, () => "")]);
+        for (const c of l.cars) {
+          const takes = lays.some((x) => x.flatcar === c.flatcar), x = c.drop.x + c.drop.w / 2;
+          if (l.foes.some((f) => f.box.x < x && x < f.box.x + f.box.w)) continue;
+          for (const y of [table.y + 2, c.chip.y, c.chip.y + c.chip.h]) expect(spotUnder(spots, l.hand, table, x, y), `${id}, card ${uid}, carriage ${c.flatcar}, ${y}`).toBe(takes ? DROP.flatcar(c.flatcar) : DROP.stage);
+          if (takes) free++;
+          else full++;
+        }
+      }
+    }
+    expect(Math.min(free, full)).toBeGreaterThan(0);
   });
 });
 

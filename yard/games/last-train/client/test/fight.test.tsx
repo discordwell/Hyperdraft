@@ -49,6 +49,7 @@ import { TicketFace } from "../ticket.tsx";
 import { boxOf } from "./page-at.tsx";
 import { stageDrop } from "../held.ts";
 import { dropsOf, endsOf, layoutOfModel, laysOf, placesOf, playsOf } from "../table.tsx";
+import { handNow } from "../../../../packages/shell/src/ui/hand/now.ts";
 import { dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { meets, trainLayout } from "../layout.tsx";
 import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
@@ -713,25 +714,32 @@ describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
 });
 
 describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
-  it("marks every place it can go, and over one of them that one alone", () => {
+  // The owner, 2026-12-24: "What is picked up shows every place that takes it". Over one of them the others went out.
+  it("marks every place it can go for as long as it is held, and lies on the carriage it is over", () => {
     const store = storeOf(twoFoes);
     const m = store.getSnapshot().model as Model;
     const uid = hand0(boarded).find((u) => playsOf(m.legal, u).some((p) => p.target !== null) && laysOf(m.legal, u).length > 0)!;
-    const marked = (over: string | null): readonly string[] => {
-      if (over !== null) drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over });
+    const held = (over: string | null) => {
+      if (over !== null) {
+        drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over });
+        handNow.set({ uid, by: "drag", over, key: [...laysOf(m.legal, uid).map((l) => ({ at: DROP.flatcar(l.flatcar), key: l.key })), ...playsOf(m.legal, uid).map((p) => ({ at: DROP.foe(p.target!), key: p.key }))].find((w) => w.at === over)?.key ?? null, marked: [] });
+      }
       try {
-        return elements(drawn(store, boxes[0]!.box)).filter((e) => "data-mark" in e.attrs && e.kids.some((k) => "data-place-mark" in k.attrs)).map((e) => e.attrs["data-mark"]!);
+        const page = elements(drawn(store, boxes[0]!.box));
+        const marks = page.flatMap((e) => ("data-mark" in e.attrs ? e.kids.flatMap((k) => ("data-place-mark" in k.attrs ? [{ place: e.attrs["data-mark"]!, mark: k.attrs["data-place-mark"]! }] : [])) : []));
+        return { places: marks.map((x) => x.place).sort(), lit: marks.filter((x) => x.mark === "lit").map((x) => x.place), lies: page.flatMap((e) => ("data-lies" in e.attrs ? [e.attrs["data-lies"]] : [])) };
       } finally {
         drags.set(null);
+        handNow.set(null);
       }
     };
     const lay = laysOf(m.legal, uid)[0]!.flatcar;
     const foe = playsOf(m.legal, uid).find((p) => p.target !== null)!.target!;
-    const all = [...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort();
-    expect(marked(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
-    expect(marked(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
-    expect([...marked(DROP.stage)].sort()).toEqual(all);
-    expect(marked(null)).toEqual([]);
+    const places = [...laysOf(m.legal, uid).map((l) => DROP.flatcar(l.flatcar)), ...playsOf(m.legal, uid).map((p) => DROP.foe(p.target!))].sort();
+    expect(held(DROP.flatcar(lay))).toEqual({ places, lit: [DROP.flatcar(lay)], lies: [String(lay)] });
+    expect(held(DROP.foe(foe))).toEqual({ places, lit: [DROP.foe(foe)], lies: [] });
+    expect(held(DROP.stage)).toEqual({ places, lit: [], lies: [] });
+    expect(held(null)).toEqual({ places: [], lit: [], lies: [] });
   });
 });
 
