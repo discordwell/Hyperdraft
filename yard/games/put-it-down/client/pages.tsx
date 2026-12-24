@@ -358,10 +358,13 @@ function Stays({ why, left }: { readonly why: string; readonly left: number }) {
   useLayoutEffect(() => {
     const el = document.querySelector('[data-region="take-out-deck"]');
     if (el === null) return;
-    if (list.why === why && Date.now() - list.at < 60_000) el.scrollTop = list.top;
+    // The list is given its room at the foot a frame after it stands there: put down once, it came to rest where it ended without that.
+    const to = list.why === why && Date.now() - list.at < 60_000 ? list.top : 0;
+    el.scrollTop = to;
+    const again = requestAnimationFrame(() => requestAnimationFrame(() => void (to > 0 && (el.scrollTop = to))));
     const on = (): void => void Object.assign(list, { why, top: el.scrollTop, at: Date.now() });
     el.addEventListener("scroll", on, { passive: true });
-    return () => el.removeEventListener("scroll", on);
+    return () => { cancelAnimationFrame(again); el.removeEventListener("scroll", on); };
   }, [why, left]);
   return null;
 }
