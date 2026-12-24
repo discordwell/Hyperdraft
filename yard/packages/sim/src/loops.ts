@@ -365,7 +365,8 @@ export class LoopFinder {
       const all = movesOf(es).filter((a) => a.t !== "play" || !held.has(a.card));
       let best: { readonly a: Action; readonly kind: string; readonly v: number } | null = null;
       if (es.enc.pending !== null) {
-        const a = all.find((x) => x.t === "chooseCard" && held.has(x.card)) ?? all.find((x) => x.t === "doneChoosing") ?? all[way < 2 ? 0 : r.below(all.length)];
+        // A choice from the hand gives a card up, so it is left as soon as it may be; off a list a card is taken, and another.
+        const a = all.find((x) => x.t === "chooseCard" && held.has(x.card)) ?? (es.enc.pending.choice.choice === "fromList" ? undefined : all.find((x) => x.t === "doneChoosing")) ?? all[way < 2 ? 0 : r.below(all.length)];
         if (a !== undefined) best = { a, kind: "", v: 0 };
       } else {
         const wild = way > 1 && r.chance(0.25);
