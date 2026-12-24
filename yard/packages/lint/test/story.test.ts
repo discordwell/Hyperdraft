@@ -105,6 +105,18 @@ describe("rule 1 on a toy story", () => {
     expect([...new Set(fights)].sort()).toEqual(["fight-bo", "fight-cy"]);
   });
 
+  // The Hangman Express beside the Riverboat Queen (2026-12-24): what he took was asked of the runs dealt her too.
+  it("asks what one of an act's bosses did of the runs dealt him alone", () => {
+    const of = [scene("bo-takes", { slot: "late", day: 10, boss: "fight-bo", states: ["harm"] }), scene("fight-bo", { slot: "boss", day: 12, group: "last", names: { people: ["bo"] } }), scene("fight-ann", { slot: "boss", day: 12, group: "last", names: { people: ["ann"] } })];
+    const read = (must: readonly string[]) => {
+      const t = toy(of);
+      const r = ruleById("spine-must").read(fromBible({ ...t, facts: [{ id: "harm", says: "Bo took the calf." }], spine: { ...t.spine, must, bosses: [{ act: 1, boss: "bo", scene: "fight-bo", why: ["harm"] }, { act: 1, boss: "ann", scene: "fight-ann", why: [] }] } }));
+      return r.read && r.found.map((f) => `${f.code} ${f.path}`);
+    };
+    expect(read([])).toEqual([]);
+    expect(read(["harm"])).toEqual(["story.must-off-spine spine.must/harm"]);
+  });
+
   it("passes a person the spine introduces before the pool begins", () => {
     const s = fromBible(toy([scene("open", { slot: "intro", day: 0, meets: [{ person: "bo", by: "narrator" }] }), scene("uses-bo", { names: { people: ["bo"] } })]));
     const r = ruleById("pieces-read-as-intended").read(s);

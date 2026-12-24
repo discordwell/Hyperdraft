@@ -67,11 +67,12 @@ export const EMS: Readonly<Record<BoardId, number>> = { continue: 4.3, regular: 
 
 /**
  * Her train by its sizes against its pictures, in the drawing's px: the engine's, and each car's. A new player's stands
- * whole in the window, its engine at the left; one with a run saved ends at the window's right side.
+ * whole in the window, its engine at the left; one with a run saved ends at the window's right side, and Daisy in her cab is
+ * the first of it. Regression (a stranger's look, 2026-12-24): only her rump was left on the desk, and on a phone nothing.
  */
 const TRAIN: Readonly<Record<Form, { readonly fresh: Coupled; readonly saved: Coupled }>> = {
-  desk: { fresh: { k: 0.545, cars: [["regular", 0.318], ["hard", 0.318], ["tutorial", 0.193]] }, saved: { k: 0.6, cars: [["continue", 0.41], ["regular", 0.262], ["hard", 0.262], ["tutorial", 0.18]] } },
-  phone: { fresh: { k: 0.238, cars: [["regular", 0.164], ["hard", 0.164], ["tutorial", 0.1]] }, saved: { k: 0.27, cars: [["continue", 0.176], ["regular", 0.157], ["hard", 0.157], ["tutorial", 0.096]] } },
+  desk: { fresh: { k: 0.545, cars: [["regular", 0.318], ["hard", 0.318], ["tutorial", 0.193]] }, saved: { k: 0.5, cars: [["continue", 0.39], ["regular", 0.262], ["hard", 0.262], ["tutorial", 0.162]] } },
+  phone: { fresh: { k: 0.238, cars: [["regular", 0.164], ["hard", 0.164], ["tutorial", 0.1]] }, saved: { k: 0.2, cars: [["continue", 0.171], ["regular", 0.159], ["hard", 0.15], ["tutorial", 0.08]] } },
 };
 type Coupled = { readonly k: number; readonly cars: readonly (readonly [BoardId, number])[] };
 /** The engine and tender's painted length, and how far behind its nose the first car's buffer is. */
@@ -154,5 +155,5 @@ export type MarkAt = Rect & { readonly picture: { readonly w: number; readonly h
 const mark = (x: number, y: number, w: number, aspect: number, desk: boolean, least = Infinity): MarkAt => {
   const h = w / aspect;
   const top = Math.min(y + h / 2 - 22, least - 44);
-  return desk ? { x, y, w, h, picture: { w, h }, foot: 0 } : { x: x - 3, y: top, w: w + 6, h: 44, picture: { w, h }, foot: top + 44 - y - h };
+  return desk ? { x, y, w, h, picture: { w, h }, foot: 0 } : { x: x - 5.6, y: top, w: w + 11.2, h: 44, picture: { w, h }, foot: top + 44 - y - h };
 };

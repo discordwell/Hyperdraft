@@ -1125,7 +1125,7 @@ export function Fight(props: Props) {
           <>
             <LeaveTutorial />
             {/* One fight by itself (start.tsx, the tutorial) is on no chart and has no shop after it. */}
-            {!alone && <Purse money={run.gold} line="Spent at the Cash Cow between fights." />}
+            {!alone && <Purse money={run.gold} line="Spent at a shop between fights." />}
             {!sheetUp && !alone && !(onBar && phone !== null && captionAt.x < BAR_PARTS.left) && <BarItem glyph="on" n={`${run.day}/${DAYS}`} valueOf={undefined} label={`Day ${run.day} of ${DAYS}`} tip={whereTip(run.act, run.day, enc.case.name)} />}
           </>
         }

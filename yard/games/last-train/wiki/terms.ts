@@ -871,7 +871,7 @@ export const terms: GameTerms = {
       kind: "term",
       forms: ["[Ss]hop"],
       short: `Sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings, and takes a card out of your deck for good, for a price.`,
-      page: [`Taking a card out costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one a visit.`, `Cards cost ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} by how rare they are, and fittings ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}.`],
+      page: [`Taking a card out costs ${eco.removal.base} the first time, and ${eco.removal.step} more each time after. The shop takes one a visit.`, `Cards cost ${eco.cardPrice.common}, ${eco.cardPrice.uncommon} or ${eco.cardPrice.rare} by how rare they are, and fittings ${eco.relicPrice.common}, ${eco.relicPrice.uncommon} or ${eco.relicPrice.rare}. One fitting is always a common one for ${eco.fence.cheapRelic}.`],
       rules: [],
     }),
     row({
@@ -928,7 +928,7 @@ export const terms: GameTerms = {
       name: "Hard",
       kind: "term",
       forms: ["Hard(?! fight)", "HARD"],
-      short: `The harder way to play: tougher foes, less healing, and an ${HARD_JUNK} in your deck.`,
+      short: `The harder way to play: tougher foes, less healing, and an ${HARD_JUNK} in your deck, a card that does nothing.`,
       page: [
         "Every foe has more health, and each of its hits does more.",
         `On Hard you heal ${eco.healAfterCase.hard} after a fight, not ${eco.healAfterCase.regular}.`,
@@ -1046,7 +1046,7 @@ export const terms: GameTerms = {
     [`t:${T.fitting}`]: ["relic", "relics", "artifact", "artifacts", "trinket", "equipment", "parts"],
     [`t:${T.money}`]: ["scrip", "gold", "coins", "cash", "currency", "get paid"],
     [`t:${T.water}`]: ["heal", "healing", "health back", "recover", "campfire", "how do I heal", "rest", "smith", "where do I upgrade"],
-    [`t:${T.shop}`]: ["store", "merchant", "buy", "vendor", "cash cow", "remove a card", "delete a card", "get rid of a card", "thin my deck", "sell", "sell a card", "selling"],
+    [`t:${T.shop}`]: ["store", "merchant", "buy", "vendor", "cash cow", "remove a card", "delete a card", "get rid of a card", "thin my deck", "sell", "sell a card", "selling", "price", "prices", "shop prices"],
     [`t:${T.wreck}`]: ["treasure", "chest", "find"],
     [`t:${T.bill}`]: ["bill", "contract", "deal", "the offer", "the Devil's offer"],
     [`t:${T.hardFight}`]: ["elite", "elites"],
