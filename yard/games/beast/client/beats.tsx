@@ -178,6 +178,10 @@ function outOfItsMother(e: Of<"arrived">, cue: EventCue): { readonly out?: WayOu
   return mother === undefined ? {} : { out: { of: thingFigure(mother), laid: true } };
 }
 
+/** One more SCP-3586 comes out of the beak of the first (mechanics/cage/foes/gull.ts; 2026-12-24), whole and small, and not in from the side: who that is, or null for one that was there from the start. */
+const OUT_OF_A_BEAK = { ahead: 0.44, up: 0.84, fits: 0.34 };
+const firstGull = (e: Of<"arrived">, at: At): number | null => (e.def !== actTwoThingId("gull") ? null : ((enemiesIn(at.before).find((x) => x.enemy === e.def)?.uid as number | undefined) ?? null));
+
 /** The Doorman's first form as the step opens, which his second is once his cell is open. */
 const firstForm = (at: At): number | null => (enemiesIn(at.before).find((e) => e.enemy === BOSSES_LATER.enemies.doorman)?.uid as number | undefined) ?? null;
 /** The star in SCP-3125's room, open before a cue: every spider comes out of it. */
@@ -966,6 +970,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
     // The pins go over as they leave the fight, all at once (`goesOver`): the first is heard for all, and the rest make a mark each.
     if (sign.kind === "topples" && "thing" in sign.on && at.level !== "off") return [...(earlier(cue).some((x) => signIn(x)?.kind === "topples") ? [{ beat: "sound", sound: "status.other", instead: true } as const] : []), ...stampOn(thingFigure(sign.on.thing), SIGN_GLYPH[sign.kind], at)];
+    // The first gull was at it already as the next one came out of it (`arrived`).
+    if (sign.kind === "brings") return [hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
     const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
     const heard: readonly Beat[] = sign.kind === "givesBack" && isInWall(sign.foe, at) ? [{ beat: "sound", sound: "rot.gives", instead: true }] : sign.kind === "feeds" ? [{ beat: "sound", ...FURNACE.burns, instead: true }] : sign.kind === "strikes" ? [{ beat: "sound", ...FOLLOWS_STRIKES, instead: true }] : sign.kind === "breaksIn" ? [{ beat: "sound", ...BREAKS_IN, instead: true }] : [];
     // SCP-3199's egg is there to be seen, and so is what comes out of it.
@@ -1385,6 +1391,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.def === BOSSES_LATER.enemies.scp3125 && at.level !== "off") return [hold(INTO_THE_LIGHT, at)];
       // The door has stood there all fight (room-door.ts).
       if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
+      // The first swells and has its beak open as the next one stands in it (skin/fodder/gull.ts).
+      const from = at.level === "off" ? null : firstGull(e, at);
+      if (from !== null) return [{ beat: "pose", who: thingFigure(from), pose: "brings", as: "attack", ms: FOE_ACTS.brings.ms }, { beat: "arrive", who: thingFigure(e.enemy as number), from: "right", out: { of: thingFigure(from), ...OUT_OF_A_BEAK } }];
       const laid = outOfItsMother(e, cue);
       if (laid.out !== undefined) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...laid }];
       // SCP-2317 comes up in the open cage, a figure of the stage that no entrance of the stage's own brings (chained.tsx `huge`).
