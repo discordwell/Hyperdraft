@@ -267,6 +267,21 @@ it("coin the landing itself pays is said out of the purse it finds, before the g
   expect(state.run.gold).toBe(20);
 });
 
+it("one who gets up again though what had him do it fell just before is said to have what he then has", () => {
+  // Under Encore Old No gets up without his sign too, with less.
+  const encore = gameForRun(game, { tuning: "deal-encore" }), at = unhurt(spotFight("a1-under-last"));
+  const s = edit(encore, tricksFor(at, [[900, "spin"]]), (es) => {
+    // His signs have been up again once each, and stay down now.
+    const l = lineIn(encore, es.state);
+    for (const e of es.enc.enemies) if ((e.enemy as string) !== "old_no") l.gotUp.push(e.uid);
+  });
+  const sign = read(encore, s).enc.enemies.find((e) => (e.enemy as string) !== "old_no")!.uid, boss = foeOf(s, "old_no");
+  const l = viewOf(s, encore).lands.find((x) => x.foe === (sign as number))!, says = /Old No gets back up with (\d+)\./.exec(l.words);
+  expect(says).not.toBeNull();
+  const up = flat(endTurn(encore, s, `land:${sign}`).events).flatMap((e) => (e.e === "arrived" && (e.enemy as number) === boss ? [e.hp] : []));
+  expect(up).toEqual([Number(says![1])]);
+});
+
 it("a trick is said to go on the wall only if it is still there to be hung", () => {
   const at = edit(game, tricksFor(unhurt(spotFight("a3-hook")), [[40, "spin"]]), (es) => {
     es.enc.enemies = es.enc.enemies.slice(0, 1);
