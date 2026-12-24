@@ -53,7 +53,7 @@ export type Marks = {
   readonly face: THREE.Group;
   /** How far each hand is where the drawn one has it, of 1, while he only stands there; and how far the first lies flat on the lens. */
   readonly hands: THREE.Group;
-  /** How afraid he is while he only stands there, 0 to 1. */
+  /** How afraid he is while he only stands there, and how far he says no, each 0 to 1. */
   readonly fear: THREE.Group;
 };
 export const marks = (): Marks => ({ stands: new THREE.Group(), face: new THREE.Group(), hands: new THREE.Group(), fear: new THREE.Group() });
@@ -157,7 +157,9 @@ const AT_REST = [
 ] as const;
 
 /** The same as he is afraid (hero.ts `cowers`): both his fists under his chin, the one at his mouth, his elbows held in. From his mouth, in his heights. */
-const AFRAID = [[-0.075, -0.1, 0.07], [0.09, -0.15, 0.05]] as const;
+const AFRAID = [[-0.07, -0.065, 0.08], [0.085, -0.115, 0.06]] as const;
+/** The same as he says no (hero.ts `refuses`): both empty palms to whoever pressed, beside his shoulders. From his shoulder, in his arm's length. */
+const REFUSES = { at: [0.34, -0.06, 0.5], along: [0.62, 0.78, 0.05], palm: [-0.1, 0.05, 1] } as const;
 
 /** What is no thing in his hand but his own hand as the drawn one makes it: his own fingers do it, the thumb's first; which way they and his palm look (across to his own side, up, to us). */
 type Sign = { readonly shut: Hand["shut"]; readonly along: readonly [number, number, number]; readonly palm: readonly [number, number, number] };
@@ -215,7 +217,7 @@ function placed(at: THREE.Vector3, m: Measure, i: Side, into: THREE.Vector3): TH
 
 /** Works out how a body of `m` stands that does what the drawn one does, into `out`. */
 export function posed(him: Drawn, { unit, across: middle }: Built, m: Measure, out: Pose): Pose {
-  const { body, suit, head, arms, legs, marks: { stands, face, hands: ruled, fear } } = him, afraid = fear.position.x;
+  const { body, suit, head, arms, legs, marks: { stands, face, hands: ruled, fear } } = him, afraid = fear.position.x, no = fear.position.y;
   const tall = m.tall, rest = stands.position.x, crouch = stands.position.y, wide = stands.position.z, low = max(0, crouch), toes = max(0, -crouch);
 
   // ---- all of him, and his trunk: turned to us as he stands, to the foes as he acts
@@ -278,6 +280,14 @@ export function posed(him: Drawn, { unit, across: middle }: Built, m: Measure, o
     const turned = euler.setFromQuaternion(palm.quaternion, "XYZ").x;
     if (turned < -0.5) hand.bent = mix(hand.bent, max(-1.35, turned), his);
     out.elbows[i].set(0, 0, 0);
+    if (no > 0) {
+      hand.at.lerp(c.set(side * REFUSES.at[0], REFUSES.at[1], REFUSES.at[2]).multiplyScalar(long).add(shoulder).sub(m.hips), no);
+      hand.along.lerp(c.set(side * REFUSES.along[0], REFUSES.along[1], REFUSES.along[2]).normalize(), no).normalize();
+      hand.palm.lerp(c.set(side * REFUSES.palm[0], REFUSES.palm[1], REFUSES.palm[2]).normalize(), no).normalize();
+      hand.own = mix(hand.own, 1, no);
+      hand.bent *= 1 - no;
+      for (let k = 0; k < 5; k++) hand.shut[k] = mix(hand.shut[k]!, 0.08, no);
+    }
     signs(hand, him.holds[i], side, him.grips);
   }
   Object.assign(out.spot, { x: middle + him.spot.x, up: him.spot.up, z: him.spot.z, squash: SQUASH * him.spot.squash, roll: him.spot.roll, pitch: him.spot.pitch });

@@ -63,7 +63,7 @@ function sits(pose: Pose, m: Measure, { time }: Moment): void {
     foot.turn.copy(sat).multiply(new Q().setFromEuler(new THREE.Euler(-0.62, s * 0.42, 0, "YXZ")));
     pose.knees[i].set(s * 0.5, 1, 0.4).applyQuaternion(sat);
     const hand = pose.hands[i];
-    hand.at.set(s * 0.5 * leg, 0.26 * leg + 0.05 * tall, 0.72 * leg);
+    hand.at.set(s * 0.72 * leg, 0.3 * leg + 0.05 * tall, 0.66 * leg);
     hand.along.set(-s * 0.2, -0.45, 0.85).normalize();
     hand.palm.set(-s * 0.1, -0.85, -0.45).normalize();
     hand.own = 0.85;

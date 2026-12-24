@@ -12,8 +12,8 @@ import { LAMPS } from "./theatre.tsx";
 const AT = 2.6;
 /** The face's middle and how much is seen round it, in his heights: his whole head with its points, and his chalk, in a round. */
 const VIEW = { x: -0.268, y: 0.245, h: 0.585 } as const;
-/** The same of the man out of the paintings, round the middle of his face: both halves of it, with the line between them. */
-const MANS = { x: 0, y: 0.02, h: 0.25 } as const;
+/** The same of his body out of the file, from the middle of his face: his hair, his beard, and his horns as far as the round lets them. */
+const HIS = { x: 0, y: 0.025, h: 0.46 } as const;
 /** How far from his middle his arms hang on him (hero.ts), in the rig's own measure. */
 const SHOULDER = 23;
 
@@ -28,7 +28,8 @@ export async function faceShot(side: number, quality: number): Promise<string> {
   light(scene, LAMPS);
   const { root, animate, face } = makeCast("hero", true, true);
   animate(0, 0, 0);
-  animate(AT, 0, 0);
+  // As a page that is held has him, his body looks into the camera.
+  if (face === undefined) animate(AT, 0, 0);
   // Straight toward us, and without the hand he keeps up beside his head.
   const head = root.getObjectByName("head")!, suit = head.parent!;
   head.rotation.set(0, 0, 0);
@@ -36,7 +37,7 @@ export async function faceShot(side: number, quality: number): Promise<string> {
   for (const part of suit.children) if (Math.abs(Math.abs(part.position.x) - SHOULDER) < 1) part.visible = false;
   scene.add(root);
   root.updateMatrixWorld(true);
-  const at = face === undefined ? VIEW : face.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(MANS.x, MANS.y, 0)), half = (face === undefined ? VIEW : MANS).h / 2;
+  const at = face === undefined ? VIEW : face.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(HIS.x, HIS.y, 0)), half = (face === undefined ? VIEW : HIS).h / 2;
   const camera = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 50);
   camera.position.set(at.x, at.y, 20);
   renderer.render(scene, camera);

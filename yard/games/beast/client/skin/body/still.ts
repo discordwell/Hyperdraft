@@ -13,14 +13,14 @@ import { posed, poseOf, type Measure } from "./pose.ts";
 /** What of the room round him the picture shows, in the drawn one's heights from that one's middle: as still-shot.ts takes it. */
 export const FRAME = { left: -0.78, right: 0.78, low: -0.58, high: 0.72 } as const;
 
-let shown: { readonly texture: THREE.Texture; readonly came: Promise<void> } | null = null;
-/** Asks for the picture, once. */
-export function wantStill(): Promise<void> {
+let shown: { readonly texture: THREE.Texture; readonly came: Promise<boolean> } | null = null;
+/** Asks for the picture, once; whether it came. */
+function wantStill(): Promise<boolean> {
   const url = pictureNow();
-  if (url === null || shown !== null) return shown?.came ?? Promise.resolve();
-  let done = (): void => {};
-  const came = new Promise<void>((then) => { done = then; });
-  const texture = new THREE.TextureLoader().load(url, done, undefined, done);
+  if (url === null || shown !== null) return shown?.came ?? Promise.resolve(false);
+  let done = (_: boolean): void => {};
+  const came = new Promise<boolean>((then) => { done = then; });
+  const texture = new THREE.TextureLoader().load(url, () => done(true), undefined, () => done(false));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   shown = { texture, came };
@@ -43,10 +43,10 @@ export function makeStill(): Man {
   sheet.position.set((FRAME.left + FRAME.right) / 2, (FRAME.low + FRAME.high) / 2, 0);
   sheet.visible = false;
   root.add(place.add(sheet, hat, face));
-  void wantStill().then(() => {
-    material.map = shown?.texture ?? null;
+  void wantStill().then((came) => {
+    material.map = came ? shown!.texture : null;
     material.needsUpdate = true;
-    sheet.visible = material.map !== null;
+    sheet.visible = came;
   });
   const palms = [new THREE.Vector3(), new THREE.Vector3()], other = new THREE.Vector3(), lean = new THREE.Euler();
   return {

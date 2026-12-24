@@ -118,7 +118,7 @@ function act(set: Set, card: string, shot: Shot): ReturnType<typeof pose> {
   him.root.rotation.y = -face * shot.turn;
   him.root.updateMatrixWorld(true);
   const head = (him.face ?? him.root.getObjectByName("head")!).getWorldPosition(new THREE.Vector3());
-  // As near to a man's face as to the drawn one's, which is three times as large.
+  // As near to his face as to the drawn one's, which is a little larger.
   const high = shot.view * (him.face === undefined ? 1 : NEARER), wide = (high * WIDE) / HIGH, side = (across: number): number => (face > 0 ? across : 1 - across);
   const left = head.x - side(shot.face[0]) * wide, top = head.y + shot.face[1] * high;
   Object.assign(camera, { left: 0, right: wide, top: 0, bottom: -high });
@@ -248,14 +248,14 @@ function staged(set: Set, shot: Staged): ReturnType<typeof pose> {
   eye.updateProjectionMatrix();
   return { face: 1, eye };
 }
-/** How much of what a picture of the drawn one shows a picture of the man does, and how much larger he stands in one that has no floor under him. */
+/** How much of what a picture of the drawn one shows a picture of him does, and how much larger he stands in one that has no floor under him. */
 const NEARER = 0.92, LARGER = 1.12;
-/** The top of the drawn one's head was as high over its middle as all of a man's head is: so much further up his is, in his heights. */
-const HIGHER = 0.055;
+/** How high over the middle of his face his brow is, in his heights, and how far up a picture that may be, -1 to 1. */
+const BROW = 0.13, SEEN = 0.94;
 /**
- * The pictures were taken of one whose head is two fifths of him (staged.ts): of a man whose is an eighth they would show a
- * chest and a hand. Where a picture goes down to his feet he stands in it as he is; in any other he stands larger, his face
- * where that one's is, so the picture's middle and what a narrow window shows of it stay right.
+ * The pictures were taken of one whose head is two fifths of him (staged.ts): his is a third, with his horns. Where a picture
+ * goes down to his feet he stands in it as he is; in any other he stands a little larger, his face where that one's is, so
+ * the picture's middle and what a narrow window shows of it stay right.
  */
 function nearer({ him, eye }: Set, shot: Staged, body: NonNullable<Staged["him"]>): void {
   him.root.updateWorldMatrix(true, true);
@@ -265,11 +265,16 @@ function nearer({ him, eye }: Set, shot: Staged, body: NonNullable<Staged["him"]
   eye.lookAt(...shot.eye.to);
   eye.updateProjectionMatrix();
   eye.updateMatrixWorld(true);
-  if (feet.project(eye).y > -1.02 && body.whole !== false) return;
-  him.root.scale.multiplyScalar(LARGER);
-  const his = him.face!.getWorldPosition(new THREE.Vector3());
-  him.root.position.add(face).sub(his);
-  him.root.position.y += HIGHER * him.root.scale.y;
+  const his = new THREE.Vector3();
+  if (feet.project(eye).y <= -1.02 || body.whole === false) {
+    him.root.scale.multiplyScalar(LARGER);
+    him.face!.getWorldPosition(his);
+    him.root.position.add(face).sub(his);
+  }
+  // He is taller by his horns: where they would take his eyes and his brow out of the picture he comes down in it, but for one so near that his face is more than it holds.
+  him.root.updateMatrixWorld(true);
+  const brow = him.face!.localToWorld(his.set(0, BROW, 0)), far = -eye.worldToLocal(brow.clone()).z, half = far * Math.tan(THREE.MathUtils.degToRad(eye.fov) / 2), over = brow.project(eye).y - SEEN;
+  if (over > 0 && half > 0.3 * him.root.scale.y) him.root.position.y -= over * half;
 }
 
 function stood(one: THREE.Object3D, at: At, size: number, turn: Turn | undefined, shade: Shade | undefined): void {

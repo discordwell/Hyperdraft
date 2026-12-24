@@ -231,7 +231,7 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     watches(kit.gaze?.() ?? 0, kit.away?.() ?? 0);
     if (no > 0) refuses(no);
     for (const key of ['x', 'y'] as const) says.hands.position[key] = max(says.hands.position[key], no);
-    says.fear.position.x = f * (1 - no);
+    says.fear.position.set(f * (1 - no), no, 0);
     says.face.position.y = mix(says.face.position.y, -1, max(f, no));
     // His body blinks by itself (body/faces.ts).
     says.face.position.z = 1 + .2 * f;
