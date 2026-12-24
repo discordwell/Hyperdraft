@@ -17,10 +17,10 @@ const between = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Drawn frame by frame for `ms`, `wide` by `high` px about the middle of its foot at (x, y): under the stones (`dust`) or over them (`chips`).
- *  `dense`: dots to a px; what is soft needs fewer. */
-function paints(where: 'dust' | 'chips', x: number, y: number, wide: number, high: number, ms: number, draw: Draw, dense = 1): void {
+ *  `dense`: dots to a px; what is soft needs fewer. Gives back how to take it away before its time. */
+export function paints(where: 'dust' | 'chips', x: number, y: number, wide: number, high: number, ms: number, draw: Draw, dense = 1): () => void {
   const into = still() ? null : document.querySelector<HTMLElement>(`.yg-grit[data-of=${where}]`), on = document.createElement('canvas'), to = into && on.getContext('2d');
-  if (!into || !to) return;
+  if (!into || !to) return () => {};
   Object.assign(on, { className: 'yg-paints', width: Math.round(wide * dense), height: Math.round(high * dense) });
   Object.assign(on.style, { left: `${x - wide / 2}px`, top: `${y - high}px`, width: `${wide}px`, height: `${high}px` });
   into.append(on);
@@ -35,6 +35,7 @@ function paints(where: 'dust' | 'chips', x: number, y: number, wide: number, hig
     requestAnimationFrame(go);
   };
   requestAnimationFrame(go);
+  return () => on.remove();
 }
 
 const sprites = new Map<string, HTMLCanvasElement>();
