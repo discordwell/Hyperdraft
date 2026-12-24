@@ -92,7 +92,9 @@ export function dealRun(story: Story, seed: number): Run {
       show(s, when(s));
     }
   }
-  return { seed, hard, scenes: out.sort((a, b) => a.at - b.at).map((o) => o.s) };
+  // A scene about one of an act's bosses plays where that one waits.
+  const plays = out.filter(({ s }) => s.boss === undefined || shownAt.has(s.boss));
+  return { seed, hard, scenes: plays.sort((a, b) => a.at - b.at).map((o) => o.s) };
 }
 
 export const sampleRuns = (story: Story, n: number, seed = 1): readonly Run[] => Array.from({ length: n }, (_, i) => dealRun(story, seed + i));

@@ -64,15 +64,19 @@ const MODELS = {
     b(I.slateLight, 5,0,-6, 4,3,4, "rock");
     b(I.granite, -7,0,-6, 4,2,3, "rock", 2);
   },
-  /** The ground split where the Great Digger will come up, its edges heaved: it shows round a card laid over it. */
+  /**
+   * The ground split where the Great Digger will come up, its edges heaved: it runs along the foot of the block, under what
+   * stands there and clear of its numbers (2026-12-23: up the middle, over a wall, it was a black man with his arms out).
+   */
   crack: m => {
     const b = m.add.bind(m);
-    for (const [x, y, w, h] of [[-2,0,5,5],[-5,4,5,5],[-2,8,5,5],[1,12,5,5],[-3,16,5,4],[-9,7,5,2],[-13,8,5,2],[5,14,5,2],[9,15,6,2]] as const) b(I.coal, x,y,0, w,h,1);
-    b(I.granite, -9,0,-3, 7,3,4, "rock", 1);
-    b(I.granite, 4,0,-4, 8,4,5, "rock", 2);
-    b(I.stone, -16,0,-2, 6,2,4, "rock");
-    b(I.stone, 13,0,-3, 5,3,4, "rock", -1);
-    b(I.granite, -1,19,-2, 4,3,3, "rock", 1);
+    for (const way of [[[-18,5],[-14,2],[-9,6],[-6,2],[0,7],[3,4],[8,9],[11,8],[17,14]], [[-14,2],[-15,0]], [[-9,6],[-7,10]], [[8,9],[7,13],[9,16]], [[3,4],[6,2]]] as const)
+      for (const [i, [x, y]] of way.slice(1).entries()) {
+        const [u, v] = way[i]!, steps = Math.max(Math.abs(x-u), Math.abs(y-v));
+        for (let k = 0; k <= steps; k++) b(I.coal, Math.round(u+(x-u)*k/steps),Math.round(v+(y-v)*k/steps),0, 1,way.length > 4 ? 2 : 1,.2);
+      }
+    b(I.granite, -5,0,-2, 4,2,2, "rock", 1);
+    b(I.stone, 10,4,-2, 4,3,2, "rock", 2);
   },
   /** The slab The King's staff has cracked, with the light of what will come up through it: it shows round a card laid over it. */
   slab: m => {

@@ -876,6 +876,8 @@ export type BossDef = {
   readonly fallback: CaseId;
   /** Rule 192: the names of the pieces a thin kit is topped up with as the boss case starts, one for each kind but the book (pictures: `piece/<kind>`). Absent: no top-up. */
   readonly topUp?: Readonly<Record<Exclude<PieceKind, "book">, string>>;
+  /** One of an act's `others.bosses` no new run is dealt yet: a run whose deal names him ends at him all the same (a pack's own start). */
+  readonly undrawn?: true;
 };
 
 export type ActDef = {
@@ -1590,6 +1592,8 @@ export type RowScene = {
   readonly act: ActNo;
   /** The row, counted from 0 as the spacing counts (`MapSpacing`); the map shows it as row + 1, the run's day. */
   readonly row: number;
+  /** Only a run these hold for sees it, or has done what it does. Absent: every run. */
+  readonly when?: readonly Condition[];
   /** Its pictures, each the first choice whose conditions hold (rule 105), as an act's cutscenes are. */
   readonly panels: readonly EndingSlot[];
   /**

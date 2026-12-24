@@ -11,7 +11,7 @@ import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { GoesOn } from "../../../../packages/shell/src/app/GoesOn.tsx";
 import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
-import { HARD_LINE } from "../../../../packages/shell/src/app/NewRun.tsx";
+import { HARD_LINE, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { Difficulty, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { askLesson } from "../../../../packages/shell/src/lesson/play.ts";
@@ -111,9 +111,12 @@ export function givesOf(store: ReturnType<typeof useStore>): string | null {
   return left === null ? null : `Your run${left.where === null ? "" : ` ${left.where}`} ends${left.ends > 1 ? `, and your ${left.ends} wins in a row on ${DIFFICULTY_NAME[left.difficulty]}` : ""}.`;
 }
 
+/** So long after a board has asked, a press on it is still the press that made it ask: a double click never gives a run up. */
+const NO_ANSWER_MS = 500;
+
 /** Regular, Hard and Tutorial. With a run saved, Regular and Hard say first what a new one gives up, and begin at a second press; a press anywhere else, or Escape, leaves it. */
 function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: readonly Start[] }) {
-  const store = useStore(), [asks, setAsks] = useState<Difficulty | null>(null), boards = useRef<HTMLDivElement>(null);
+  const store = useStore(), [asks, setAsks] = useState<Difficulty | null>(null), boards = useRef<HTMLDivElement>(null), asked = useRef(0);
   useEffect(() => {
     if (asks === null) return;
     const away = (e: PointerEvent): void => { if (!(e.target instanceof Element && boards.current?.contains(e.target) === true && e.target.closest("[data-asks]") !== null)) setAsks(null); };
@@ -124,7 +127,8 @@ function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: rea
   }, [asks]);
   const gives = givesOf(store);
   const start = (difficulty: Difficulty) => () => {
-    if (gives !== null && asks !== difficulty) return setAsks(difficulty);
+    if (gives !== null && asks !== difficulty) return (asked.current = performance.now(), setAsks(difficulty));
+    if (gives !== null && performance.now() - asked.current < NO_ANSWER_MS) return;
     // Somebody offered deals takes one, or none, on the first page of the run.
     if (difficulty === "hard" && offered(store)) return send({ kind: "newRunPage" });
     passLesson(store);
@@ -133,7 +137,7 @@ function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: rea
   const board = (difficulty: Difficulty, line: string) => <Board start={difficulty} name={DIFFICULTY_NAME[difficulty]} line={line} control={`new-${difficulty}`} lit={asks === null ? lit.includes(difficulty) : asks === difficulty} asks={asks === difficulty ? gives : null} on={start(difficulty)} />;
   return (
     <div ref={boards} className="starts" data-asking={asks ?? undefined}>
-      {board("regular", "Easier fights. Good for a first run.")}
+      {board("regular", difficultyLine(store.game.words, "regular"))}
       {board("hard", store.game.words.hard ?? HARD_LINE)}
       <Board start="tutorial" name="Tutorial" line="Three short fights that show how to play." control="lesson" lit={asks === null && lit.includes("tutorial")} on={() => askLesson(store)} />
     </div>

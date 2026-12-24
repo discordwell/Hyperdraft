@@ -8,8 +8,11 @@ import type { Act, Gait, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
+import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { paintedTexture } from "./painted-texture.ts";
+import { rehearsal } from "./rehearsal.ts";
+import { askAll, holdShaders } from "./shaders.ts";
 import { type Sight, LENS, TAPS, atLens, intoLens, lookout, ownBusiness, watchSomebody } from "./sight.ts";
 
 /**
@@ -82,6 +85,8 @@ export interface Cinema {
   makeWorld(backdrop:string,title:boolean): {root:THREE.Object3D; animate(time:number,mood?:Readonly<Record<string,number>>,scenery?:StageScene["scenery"]):void};
   /** The shots of its figures. Absent: a shot is the lunge and the blow's light alone. */
   makeShots?():Shots;
+  /** One thing of each kind its figures bring in later (a blow's star, its sparks): never seen, and drawn once beforehand (rehearsal.ts), so that the first of them holds no fight up. */
+  makeAhead?():THREE.Object3D;
   /** Whoever strikes goes before the row, and whoever is on his way home or to his place goes behind it, a little smaller and darker, so none goes through another. */
   clears?:boolean;
   /** How near the eye the ground lies that everybody stands on, in the world's units: 0, where the actors are drawn, to 5. The picture travels along it (game.ts `StageScene.travels`), and what is further off moves less. Absent: 0. */
@@ -375,11 +380,9 @@ export function light(scene: THREE.Scene, style: Pick<Cinema, "rim" | "key">) {
   scene.add(new THREE.HemisphereLight(0xb9dfff,0x65426a,1.15),rim,key);
 }
 
-export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, title=false) {
-  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:style.over === true || style.front !== undefined, powerPreference:"high-performance"});
-  renderer.autoClear = false;
-  // See-through for the sake of `front` alone: over what it is cleared to it looks as it does with no way through.
-  if (style.over !== true && style.front !== undefined) canvas.style.background = renderer.getClearColor(new THREE.Color()).getStyle();
+/** A place and those in it, drawn on a canvas of its own, or on one that outlives it (`Easel`): that one is as it was when this is gone, but for the shaders, which stay linked. */
+export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:string, title=false) {
+  const {canvas,renderer} = "renderer" in on ? on : easel(on,style);
   const sky = new THREE.Scene();
   const scenery = style.makeWorld(backdrop,title);
   sky.add(scenery.root);
@@ -400,8 +403,14 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   actors.add(motes);
   const shots = title ? undefined : style.makeShots?.();
   if (shots) actors.add(shots.root);
+  const ahead = title ? undefined : style.makeAhead?.();
+  if (ahead) {
+    ahead.visible = false;
+    actors.add(ahead);
+  }
+  const unseen = title ? undefined : rehearsal(renderer,actors,camera);
   const cast = new Map<string,ReturnType<typeof actor>>();
-  let width = 0, height = 0;
+  let width = 0, height = 0, own: Size = [1,1];
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
@@ -414,10 +423,12 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    own = [nextWidth,Math.max(1,Math.round(Math.round(canvas.clientHeight * whole) * ratio))];
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
-    renderer.setSize(width,height,false);
+    // On a canvas that has this size already it would be taken for another, and the page would wait for the graphics card.
+    if (canvas.width !== width || canvas.height !== height) renderer.setSize(width,height,false);
     seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
@@ -446,6 +457,8 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
+  /** Whether something stands here whose shaders have not been asked for. */
+  let unasked = true;
   /** The figure standing as `id`, built where there is none of that `key` yet. */
   function figureOf(id:string, key:string) {
     let figure = cast.get(id);
@@ -455,6 +468,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       figure = actor(key,style);
       actors.add(figure.group);
       cast.set(id,figure);
+      unasked = true;
     }
     return figure;
   }
@@ -557,11 +571,18 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
       positions.setXYZ(index, Math.sin(phase) * camera.right + .17*Math.sin(phase+time), ((index*.613 + time*(.05+index%5*.016))%5)-2.5, Math.cos(phase)*2);
     }
     positions.needsUpdate = true;
+    if (unasked) {
+      unasked = false;
+      askAll(renderer,[sky,seaCamera],[actors,camera]);
+      unseen?.cast();
+    }
     drawFront();
+    unseen?.next();
     renderer.clear();
     renderer.render(sky,seaCamera);
     renderer.clearDepth();
     drawFaint(renderer,actors,camera,[...cast.values()].filter(figure => figure.group.visible && figure.alpha < 1).map(({group,root,alpha}) => ({group,body:root,alpha})));
+    holdShaders(renderer);
   }
   /** Whether the figure standing as `id` has a move by this name. */
   const plays = (id:string, name:string) => cast.get(id)?.plays(name) ?? false;
@@ -574,12 +595,15 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,reach,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,gait,reach,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
     release(sky);
+    if (on !== canvas) return;
     renderer.dispose();
+    // Off the page it would keep its picture until the browser clears up, and on a phone that is much (measured 2026-12-23).
+    canvas.width = canvas.height = 1;
   }};
 }
 

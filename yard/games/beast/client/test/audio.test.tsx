@@ -107,6 +107,22 @@ describe("the beds the Beast asks the browser for", () => {
     expect(p.world.bedsHeard()).toEqual([`/assets/${DEEP}.webm`]);
   });
 
+  // Asked for so (2026-12-23): on a first visit the first fight had no music for 4.5 s.
+  it("has the first fight's fetched while the run is set up, and no other, and on the title its own alone", async () => {
+    const p = title();
+    p.press();
+    await flush();
+    expect(p.asked()).toEqual(["cell"]);
+    p.store.openNewRun();
+    await flush();
+    expect(p.asked()).toEqual(["cell", DEEP]);
+    expect(p.world.bedsHeard()).toEqual(["/assets/cell.webm"]);
+    intoRun(p);
+    await flush();
+    expect(p.asked()).toEqual(["cell", DEEP]);
+    expect(p.world.bedsHeard()).toEqual([`/assets/${DEEP}.webm`]);
+  });
+
   it("plays the same element again when a bed comes back, and asks for no file twice", async () => {
     const p = title();
     p.press();

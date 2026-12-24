@@ -37,13 +37,29 @@ const any = (log: readonly LogEntry[], test: (e: GameEvent) => boolean): boolean
 /** On to the next stop: a map may hold one it does not name (run/map.ts), and what was chosen at the last one is settled. */
 const SETS_OUT: ReadonlySet<Action["t"]> = new Set(["travel", "follow", "walkBeat"]);
 
+/** What the rewards' page offers next was drawn with the first of it, and is told only as that is chosen: the page showed one offer (observe.ts), so the next is new. */
+function offersNext(before: GameState, after: GameState): boolean {
+  if (before.screen.screen !== "reward" || after.screen.screen !== "reward") return false;
+  const known = new Set((before.screen.queue[0]?.options ?? []).map((x) => JSON.stringify(x)));
+  return (after.screen.queue[0]?.options ?? []).some((x) => !known.has(JSON.stringify(x)));
+}
+
 /** How many ways the hidden things are drawn anew. A choice that tosses a coin comes out the same in all of them once in 256 times. */
 const WAYS = 8;
 
+/** What of a page is another on the page after it, each place with what stands there then. */
+function changes(a: unknown, b: unknown, at = ""): readonly string[] {
+  if (a === b) return [];
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return [`${at}=${JSON.stringify(b)}`];
+  const [x, y] = [a as Readonly<Record<string, unknown>>, b as Readonly<Record<string, unknown>>];
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].flatMap((k) => changes(x[k], y[k], `${at}.${k}`));
+}
+
 /**
  * `before`: the state the step was taken from; `log`: what it did. In a fight its events say it. Outside one the same step
- * is taken on copies whose hidden parts are drawn anew: where the page after it is the same on every copy, it showed
- * nothing. So a purchase, a card taken, a rest and a shop that is left can be taken back in every game, and so can an
+ * is taken on copies whose hidden parts are drawn anew: where it changes the page alike on every copy, it showed nothing.
+ * It is the change that counts, for a copy may draw anew what the page named already, as an event on the map ahead; and a
+ * copy on which the step cannot be taken says nothing (last-train's pick-ups on Hard, 2026-12-24: none could be undone). So a purchase, a card taken, a rest and a shop that is left can be taken back in every game, and so can an
  * event's choice that rolls nothing; one that rolls stands, and so does setting out for the next stop.
  */
 export function takesBack(game: Game, before: GameState, action: Action, log: readonly LogEntry[]): boolean {
@@ -51,10 +67,13 @@ export function takesBack(game: Game, before: GameState, action: Action, log: re
   if (SETS_OUT.has(action.t) || any(log, shows)) return false;
   let first: string | null = null;
   for (let way = 1; way <= WAYS; way++) {
-    const r = step(game, publicSample(game, before, seed(way)), action);
-    const seen = r.ok ? JSON.stringify(observe(game, r.state)) : "";
+    const copy = publicSample(game, before, seed(way));
+    const r = step(game, copy, action);
+    if (!r.ok) continue;
+    if (offersNext(before, r.state)) return false;
+    const seen = changes(observe(game, copy), observe(game, r.state)).join("\n");
     if (first !== null && seen !== first) return false;
     first = seen;
   }
-  return true;
+  return first !== null;
 }

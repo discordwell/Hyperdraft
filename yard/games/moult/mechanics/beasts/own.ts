@@ -67,6 +67,8 @@ export type At = {
   readonly drew: (ago?: number) => boolean;
   /** It has become another beast (`e.enemy`): nothing is kept of what it was. */
   readonly anew: (e: EnemyState) => At;
+  /** The same, of the one it has got up as: what is kept of it is its own still. */
+  readonly of: (e: EnemyState) => At;
   /** What another kind is still to be, after it. */
   readonly after: (id: string) => readonly Coming[];
   /** A move of its own or of another kind it may become, or that kind's first, as it would land next turn: its name, its first hit and how many. `kept`: what is kept of it by then, where that is another than now. */

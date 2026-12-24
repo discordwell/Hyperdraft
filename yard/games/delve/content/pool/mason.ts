@@ -61,7 +61,7 @@ export const MASON_KINDS = {
   // stone); a size at its own tier says one number on the face and rises at the forge, and it is doubled
   // for the block it takes from a wall (results/A3/r1/p1/author-5-p-mason.md, decisions). A common since 2026-12-22: it is
   // what a Turf Wall's hits are paid from, and 6 of 39 wall decks with no Fold held it or Staggered Stones.
-  raisecourse: { name: "Raise a Course", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
+  raisecourse: { name: "Build Higher", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "mason", ops: [{ op: "mendWalls", at: "all", size: s(2) }] } },
   // The mason's blow at common (S18; 2026-12-22: it was Behind the Wall and gave Guard for the wall's health): the walls
   // that would have held, for a hit now. One wall is worth a little more than a strike in its place; each wall more,
   // and a Raise a Course or Staggered Stones before it, and it climbs.

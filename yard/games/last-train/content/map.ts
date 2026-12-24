@@ -8,12 +8,12 @@
 //
 // - core row 0 (story 1): the act's cold open, one stop every line starts from;
 // - core rows 1 to 9 (story 2 to 10): stops of every kind on branching lines, two to four a row; no Hard fight before the
-//   story's row 5, and no Water before its row 3;
-// - core row 10 (story 11): one Water every line runs through, so the boss is met rested or with a card made better.
-//   Several Water stops there would each be the only way on from their stop, a choice of one (WORDS rule 8).
+//   story's row 5, and no station before its row 3;
+// - core row 10 (story 11): one station every line runs through, so the boss is met rested or with a card made better.
+//   Several stations there would each be the only way on from their stop, a choice of one (WORDS rule 8).
 //
 // The kinds, by the story's key (bible/story.ts strings chart/key): Fight; Hard fight, which pays a fitting; Pick-up, two
-// riders to choose from; Wreck, somebody's train beside the line; Unknown, which is not known until it is reached; Water, a
+// riders to choose from; Wreck, somebody's train beside the line; Unknown, which is not known until it is reached; a station, a
 // rest or a card made better, one or the other; Shop, the Cash Cow. What a Pick-up, a Wreck and an Unknown ask is the road's
 // (mechanics/road/stops.ts): each is a stop that waits for its answer (core `StopDoes` event).
 //
@@ -32,7 +32,7 @@ import { UNDER } from "./events/wreck.ts";
 import { ACTS, OWN_ROWS } from "./fights.ts";
 import type { ActNo } from "./keys.ts";
 import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight } from "./keys.ts";
-import { ROW_SCENES, STOP_SCENES, rowPictures } from "./seams.ts";
+import { ROW_SCENES, STOP_SCENES, rowPictures, playsIn } from "./seams.ts";
 
 /** A word of the chart's key, by its story path (bible/story.ts strings `chart/key/<key>`). */
 function keyWord(key: string): string {
@@ -78,7 +78,8 @@ const SCENE_ACTS: Readonly<Record<string, string>> = { "a1-switch": TRAIN_ACTS.b
 /** The row scenes, each on the core's row of its story row, with its pictures and what it does to the train. */
 export const SCENES: readonly RowScene[] = ROW_SCENES.map((s): RowScene => {
   const act = SCENE_ACTS[s.key];
-  return { id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: rowPictures(s), ...(act === undefined ? {} : { does: { id: TRAIN, payload: act } }) };
+  const when = playsIn(s);
+  return { id: s.key, ...(when.length === 0 ? {} : { when }), act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: rowPictures(s), ...(act === undefined ? {} : { does: { id: TRAIN, payload: act } }) };
 }).sort((a, b) => a.act - b.act || a.row - b.row);
 
 /** The chart's rules, as core's `makeMap` makes each act's sheet on every seed. */
@@ -97,7 +98,7 @@ export const CHART: MapRules = {
     through: { 0: "open", 10: "water" },
     beforeLast: ["water"],
     // Core rows: a Hard fight from the story's row 5 (each act's hard piece stands no lower: the Brand Inspector's row 5),
-    // Water from its row 3, a Pick-up, an Unknown, a Wreck and a Shop from its row 2.
+    // A station from its row 3, a Pick-up, an Unknown, a Wreck and a Shop from its row 2.
     from: { hard: 4, water: 2, pickup: 1, unknown: 1, find: 1, shop: 1 },
     notTwice: ["hard", "pickup", "unknown", "find", "water", "shop"],
   },
