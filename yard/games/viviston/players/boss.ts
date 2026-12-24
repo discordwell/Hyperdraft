@@ -1,13 +1,14 @@
 // One boss alone, against the runs that come to it: the ordinary player goes to the last stop of its act, and whoever is asked for fights it there.
 //
-//   node players/boss.ts --boss capstan [--runs 40] [--seed 1] [--who TWO] [--taste looks|known] [--difficulty hard] [--seconds 100] [--show 1] [--try '{...}']
+//   node players/boss.ts --boss capstan [--runs 40] [--seed 1] [--who TWO] [--taste looks|known] [--difficulty hard] [--seconds 100] [--show 1] [--try '{...}'] [--never hold|throw] [--hull 50]
 //
+// `--never` is the same fights with one way of playing them forbidden, so that one sees which of them the boss is: no hand takes hold of what is his, or nothing is thrown at him and nobody hits him.
 // `--show` tells one fight turn by turn. `--try` is that of run.ts.
 
 import { GROUPS } from "../content/foes.ts";
 import { book, run } from "../content/index.ts";
 import type { Door } from "../fight/door.ts";
-import type { State } from "../fight/types.ts";
+import type { FoeHooks, State } from "../fight/types.ts";
 import type { Difficulty, RunState } from "../rules/types.ts";
 import { HABITS } from "./captain.ts";
 import { type Fighter, fighter } from "./fighter.ts";
@@ -22,6 +23,10 @@ if (GROUPS[boss]?.rank !== "boss" || act === undefined) throw new Error(`"${boss
 const until = Date.now() + 1000 * Number(arg("seconds", "100"));
 
 const door = book.door as unknown as Door;
+const never = arg("never", ""), VERBS: Readonly<Record<string, readonly string[]>> = { hold: ["grab"], throw: ["throw", "strike"] }, kind = door.known.foes.get(boss) as { hull: number; hooks: { forbids?: NonNullable<FoeHooks["forbids"]> } };
+if (never !== "" && VERBS[never] === undefined) throw new Error("--never hold, or --never throw");
+if (arg("hull", "") !== "") kind.hull = Number(arg("hull", ""));
+if (never !== "") { const was = kind.hooks.forbids; kind.hooks.forbids = (c, f, n, act) => (VERBS[never]!.includes(act.verb) && c.s.foes.some((x) => x.id === act.on)) || was?.(c, f, n, act) === true; }
 const all: { won: boolean; turns: number; from: number; to: number }[] = [];
 let lostBefore = 0;
 for (let seed = first; seed < first + runs && Date.now() < until; seed++) {
@@ -49,5 +54,5 @@ for (let seed = first; seed < first + runs && Date.now() < until; seed++) {
   all.push({ won, turns, from, to: won ? (s.place.at === "fight" ? blood : s.blood) : 0 });
   if (show) { console.log(seed, all.at(-1)); if (arg("show", "") !== "lost" || !won) break; }
 }
-const mean = (of: readonly number[]): string => (of.reduce((n, x) => n + x, 0) / Math.max(1, of.length)).toFixed(1), lost = all.filter((x) => !x.won).length;
-console.log(`${boss}, ${who}: ${all.length} fights, lost ${lost} (${((100 * lost) / Math.max(1, all.length)).toFixed(0)} %), turns ${mean(all.map((x) => x.turns))}, blood ${mean(all.map((x) => x.from))} to ${mean(all.filter((x) => x.won).map((x) => x.to))} where it was won; ${lostBefore} runs were over before`);
+const mean = (of: readonly number[]): string => (of.reduce((n, x) => n + x, 0) / Math.max(1, of.length)).toFixed(1), lost = all.filter((x) => !x.won).length, costs = all.map((x) => x.from - x.to).toSorted((a, b) => a - b);
+console.log(`${boss}, ${who}${never === "" ? "" : `, never ${never}`}: ${all.length} fights, won ${((100 * (all.length - lost)) / Math.max(1, all.length)).toFixed(0)} %, turns ${mean(all.map((x) => x.turns))}, costs ${mean(costs)} blood (a lost one all of it), ${costs[Math.floor(costs.length / 4)]} to ${costs[Math.floor((3 * costs.length) / 4)]} for the middle half, nothing in ${costs.filter((x) => x <= 0).length}; ${lostBefore} runs were over before`);

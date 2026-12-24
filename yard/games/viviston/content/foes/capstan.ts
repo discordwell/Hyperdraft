@@ -29,7 +29,7 @@ export const capstan = foe({
 
 /** Its hull is how many lengths are still out. */
 export const chain = foe({
-  act: 0, hull: 5, pull: 6, wreck: 0, parts: [], n: { more: 2 }, meek: true, rooted: true,
+  act: 0, hull: 5, pull: 6, wreck: 0, parts: [], n: { more: 2, spares: 1 }, meek: true, rooted: true,
   text: "Caught, it hauls nothing in, but pulls {more} harder next turn. Loose, it hauls us in one length, and its pull falls back to where it began.",
   plan: (): readonly Act[] => [{ t: "haul" }],
   does: {
@@ -43,7 +43,7 @@ export const chain = foe({
     canHit: (_c, f, _n, g) => (g.id === f.id ? false : undefined),
     forbids: (_c, f, _n, act) => act.verb === "throw" && act.on === f.id,
     hurts: (_c, f, _n, x, by) => (by === f.id ? x : 0),
-    felt: (c, f, _n, x, by) => { const s = one(c, "capstan"), over = x - c.pullOf(f); if (by === "hands" && s !== undefined && over > 0) c.hurt(s, over, by); },
+    felt: (c, f, n, x, by) => { const s = one(c, "capstan"), over = x - n.spares * c.pullOf(f); if (by === "hands" && s !== undefined && over > 0) c.hurt(s, over, by); },
     // Before the hands tire: held is held, whatever they have left then.
     after: (c, f) => c.memo(f, "held", c.stayed(f) ? Number(f.memo["held"] ?? 0) + 1 : 0),
     pull: (_c, f, n, p) => p + n.more * Number(f.memo["held"] ?? 0),
