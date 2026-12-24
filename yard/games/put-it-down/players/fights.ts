@@ -54,8 +54,8 @@ export const ahead = (wide = 16, tops = 5): Player => (f, seed) => {
   return top.keys;
 };
 /** Lazy: he spends no rung that he can keep; and he throws them as far as they go, whatever it costs. */
-const careful: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : g.reach[0] + g.reach[1]))[0]!.keys;
-const wild: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : -g.who.reduce((n, w) => n + w.want, 0)))[0]!.keys;
+const careful: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1e6 : g.reach[0] + g.reach[1]))[0]!.keys;
+const wild: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1e6 : -g.who.reduce((n, w) => n + w.want, 0)))[0]!.keys;
 /** Only ever pulls: what a fight is without a hand of cards. */
 const bare: Player = (f) => turns({ ...f, hand: [] }, 6)[0]!.keys;
 
@@ -71,7 +71,8 @@ const HE = { rung: 14, body: 8, trip: 400, off: 10, wide: 3 };
 /** What the page shows him at a glance. */
 function glance(f: Fight): number {
   if (over(f) === "won") return 1000;
-  if (f.down !== null) return -1000;
+  // Worse than any number over their heads: with 1000 taken off he let the piano fall on purpose wherever they wanted more than that together (test/newcomer.test.ts).
+  if (f.down !== null) return -1e6;
   return -[...people(f), ...f.waits].reduce((n, w) => n + HE.body + w.want, 0) + (f.lid.includes("cake") ? 25 : 0) - HE.rung * broken(f) + (f.lift === null ? 0 : HE.rung * Math.min(signOf(f), people(f).reduce((n, w) => n + w.weight, 0)) + HE.trip * f.lift.gone) + (f.cage === undefined ? 0 : HE.rung * f.cage.lit);
 }
 /** `d`: a roll of his own, 0 to 1. */
