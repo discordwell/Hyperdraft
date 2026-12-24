@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { Here, type Play } from '../../here';
 import type { Board } from '../../types';
 import { layoutOf } from './layout';
+import recorded from '../../recorded/finance-scenes.json';
 import { Capital, Tape } from './Street';
 
 const side = (capital: number, rate: number, debt = 1) => ({ capital, debt, rate, bill: rate * debt, capital_after_bill: capital - rate * debt, bill_takes: rate * debt ? [{ why: 'rate', n: rate * debt }] : [], fight_takes: [] as unknown[], face_down: [] as string[] });
@@ -32,6 +33,25 @@ it('counts the bill of a fight as the fight leaves it, without the Debt of who d
   expect(document.querySelector('.fi-banner .fi-left')!.textContent).toBe('18');
   expect(document.querySelector('.fi-banner .fi-red')!.textContent).toBe('−6');
   expect([...document.querySelectorAll<HTMLElement>('.fi-pays')].map((slip) => slip.dataset.say)).toEqual(['You pay 2 tomorrow: 2 Debt at Rate 1.']); // today's hangs from the banner
+});
+
+// Their Rate Hike held through my turn: the flag showed a sun and 0, "Today each Debt costs 0 Capital.", and I paid 1 for each (a critic, 2026-12-24).
+// So every Rate and every slip on the page, in positions out of played matches, against what the rules then take (`prices` in tests/finance/scenes.py).
+it.each(recorded.prices.map((p, i) => [i, p] as const))('no flag and no slip says another number than what is paid: %i', (_, { board, pays }) => {
+  const play = { board, table: { moves: [], beats: [], beat: null, yours: true }, bind: () => () => {}, el: () => null, preview: null } as unknown as Play;
+  render(<Here.Provider value={play}><Tape /><Capital who="you" lay={layoutOf(1728, 894)} /><Capital who="foe" lay={layoutOf(1728, 894)} /></Here.Provider>);
+  const flags = [...document.querySelectorAll<HTMLElement>('.fi-flag')], number = (e: Element | null) => (e ? Number(e.textContent!.replace('−', '-')) : null);
+  for (const { who, day, bill, out } of pays) {
+    const i = board.tape.findIndex((d) => d.day === day), flag = flags[i], rate = number(flag.querySelector('.fi-flag-cloth b'))!, printed = board.tape[i].rate;
+    const slip = flag.querySelector<HTMLElement>(`.fi-pays[data-who=${who}]`), own = number(slip?.querySelector('em') ?? null) ?? rate, owes = board[who as 'you' | 'foe'].debt;
+    expect(number(flag.querySelector('.fi-flag-cloth s'))).toBe(printed === rate ? null : printed);
+    if (!i && who !== board.active) continue; // what they pay later today hangs from their banner, with its Rate
+    const debt = own ? bill / own : owes; // Compound Interest may have added to it by then
+    expect([who, day, Number.isInteger(debt) && debt >= owes, own * debt]).toEqual([who, day, true, bill]);
+    if (!i) expect(flag.dataset.say).toMatch(new RegExp(`^Today each Debt costs .*${rate}`));
+    if (i) expect([who, day, Math.abs(number(slip?.querySelector('.fi-slip') ?? null) ?? 0), !!slip?.querySelector('.fi-star')]).toEqual([who, day, bill, out && bill > 0]);
+    if (i && bill) expect(slip!.dataset.say).toMatch(new RegExp(`^${who === 'you' ? 'You' : 'They'} pay ${bill} .*: ${debt} Debt${debt === owes ? '' : ' by then'} at Rate ${own}\\.`));
+  }
 });
 
 const struck = (phase: string, may_block: Record<string, string[]>, took = 10) => {
