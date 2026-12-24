@@ -1,0 +1,8 @@
+**Regular**, **Hard** and **Tutorial** are three buttons on every door; one press begins, with the decks played last. The two opening pages no longer stand before a first match: they open from the strip and the menu ("How it plays"). The tutorial is `lesson.json`, always on Regular, and leaves the match that is standing alone. For scripts: `.t-ways .t-button` by its name; `.t-door-foot .t-start` is the first of them for a ready deck (on the draft's door `.t-start` alone begins a DRAFT). `~/tools/play.mjs`, `film-door.mjs` (`WAY=Hard`), `lesson-try.mjs` and the two in `smooth/` know it, and look for the new buttons: against a server built before this landing they find nothing, so merge cards/main first. `greets` is gone from module.ts.
+The reason why a card cannot be played stands at that card again, not in the window's corner.
+on-cards-main
+goes into main without a join by hand
+kindling {'id': '4b2df1256f714b09', 'made': 4, 'slowest_s': 0.5, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 
+1477
+put up 05:48
+waits for: You see the cards that are destroyed face-down

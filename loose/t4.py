@@ -1,11 +1,21 @@
-exec(open('/tmp/door2.py').read().split("sub('src/engine/priority.py'")[0])
-sub('tests/table/test_mtg.py',[('''and not any("Ritual Chamber" in l for l in labels(match))
-''','''and not any("Unlock Ritual Chamber" in l for l in labels(match))
-'''),('''    assert names(match, "you", "hand") == ["Swamp"] and match.board()["you"]["life"] == 22 and match.board()["foe"]["life"] == 18
-''','''    assert names(match, "you", "hand") == ["Swamp"] * 2 and match.board()["you"]["life"] == 22 and match.board()["foe"]["life"] == 18
-'''),('''[("Unholy Annex", (1, 18)), ("Ritual Chamber", (0, 20))]''','''[("Unholy Annex", (2, 18)), ("Ritual Chamber", (1, 20))]'''),
-('''    assert not [s for s in match.steps if s.kind == "fault"]
-    assert match.board()["foe"]["life"] == 9
-''','''    assert not [s for s in match.steps if s.kind == "fault"] and match.board()["foe"]["life"] > 0
-'''),
-])
+import random,sys,time
+sys.path.insert(0,'.')
+from tests.ai.pokemon.test_bot import *
+from src.cards.pokemon.printed.decks import deck_list
+from src.ai.pokemon.port import words
+from src.ai.pokemon import bot as B, think
+from dataclasses import replace
+new=B.EFFORTS["hard"]; old=replace(new,plans=0,last=0)
+def pos(n):
+    return position([("Charizard ex", "RR", 200), ("Charizard ex", "RR"), ("Charizard ex", "RRR"), "Chi-Yu", "Fezandipiti ex", "Pidgey"],
+                 [("Dragapult ex", "RP"), ("Bloodmoon Ursaluna ex", "R"), "Dreepy", "Dreepy", "Manaphy"], 
+                 deck=random.Random(n).sample(deck_list("Charizard"),25),foe_deck=random.Random(n).sample(deck_list("Dragapult"),27),
+                 hand=("Boss's Orders","Fire Energy","Iono","Ultra Ball"),foe_hand=("Nest Ball","Iono"), prizes=(3, 5), turn=9)
+for n in range(int(sys.argv[1]),int(sys.argv[2])):
+    r=[]
+    for e in (old,new):
+        B.EFFORTS["hard"]=e
+        for s in range(3):
+            g=pos(n); hurt=g.seats[0].active; t=time.time(); mk=turn(g,seed=s)
+            r.append(("back" if g.seats[0].active is not hurt else "stay")+(" a" if mk[-1][0]=="attack" else " -")+(" e" if any(m[0]=="energy" for m in mk) else " -"))
+    print(n,r,flush=True)
