@@ -163,10 +163,46 @@ it('its cups are fed and are never the creature itself, also where their light r
   expect(passed()).toBe(true);
 });
 
-it('a creature let go on one of a full bench is not burnt', async () => {
-  await sit('full, not fed', ['twiglet']);
-  expect(await drop('twiglet', 'y03', 'body')).toMatchObject({ made: null, note: FULL });
-  expect(await drop('twiglet', 'y03', 'cups')).toMatchObject({ made: 'feed' });
+it('the card of a creature is fed to the creature it is let go on, wherever on it, and laid beside those who sit there: the word for it stands at the card', async () => {
+  await sit('some, not fed', ['twiglet']);
+  for (const on of ['x0', 'y00']) for (const where of ['body', 'cups'] as const) expect(await drop('twiglet', on, where)).toMatchObject({ made: 'feed', says: ['Feed'] });
+  expect(await drop('twiglet', '', 'bench')).toMatchObject({ made: 'lay', says: ['Lay'] });
+  cleanup();
+  await sit('some, fed', ['twiglet']);
+  expect(await drop('twiglet', 'y00', 'body')).toMatchObject({ made: null, note: FED });
+  expect(await drop('twiglet', '', 'bench')).toMatchObject({ made: 'lay', says: ['Lay'] });
+});
+
+it('Lamplighter asks whom it lights only where there are two', async () => {
+  await sit('none, not fed', ['lamplighter']);
+  expect(await drop('lamplighter', '', 'bench')).toMatchObject({ made: 'lay' });
+  cleanup();
+  await sit('some, not fed', ['lamplighter']);
+  expect(await drop('lamplighter', '', 'bench')).toMatchObject({ made: null, says: ['Lay'] });
+});
+
+it.each([['the word on the wall', 'button.kin-verb'], ['with a finger also the shadow under it', 'button.kin-cast']])('%s is pressed itself, for whoever can grow stands before it', async (_, what) => {
+  const grown = { ...creature('twinbough', 'grown'), form: 'twinbough', needs: ['leaf', 'sun'] };
+  const x0 = { ...creature('x0', 'small'), lights: ['leaf', 'sun'], can_become: [{ form: 'twinbough', name: 'Twinbough', short_of: [], ready: true }] };
+  await sit('none, fed', ['temper'], { cards: { x0, twinbough: grown }, moves: [{ id: 'grow:x0:twinbough', label: 'Twiglet grows into Twinbough', kind: 'grow', source: 'x0', targets: [], placement: 'form_twinbough' }] });
+  expect(document.querySelector<HTMLElement>('[data-thing=x0] .kin-hit')!.style.clipPath).toContain('polygon'); // past his head one touches the wall
+  /** As a browser does it: what is pressed takes the focus, unless it says no to that. */
+  const touch = (on: HTMLElement) => {
+    const event = (type: string) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: 620, clientY: 300, button: 0, buttons: type === 'pointerup' ? 0 : 1, pointerType: 'touch', pointerId: 1, isPrimary: true, detail: 1 });
+    lies = on;
+    fireEvent(on, event('pointerdown'));
+    fireEvent(on, event('pointerup'));
+    if (fireEvent.mouseDown(on)) act(() => on.focus());
+    if (on.isConnected) fireEvent(on, event('click'));
+  };
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 700)); }); // the button on the wall is not new any more
+  touch(document.querySelector<HTMLElement>('.kin-step-in')!);
+  await waitFor(() => expect(document.querySelector('button.kin-verb')).toHaveTextContent('Grow'));
+  touch(document.querySelector<HTMLElement>(what)!); // the second of two quick ones is not meant for it
+  expect(sent).toEqual([]);
+  await act(async () => { await new Promise((ok) => setTimeout(ok, 320)); });
+  touch(document.querySelector<HTMLElement>(what)!);
+  await waitFor(() => expect(sent).toEqual(['grow:x0:twinbough']));
 });
 
 it('pressing the finger over a creature with a power takes it up, and the cards it asks for are lit', async () => {
