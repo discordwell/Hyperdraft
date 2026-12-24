@@ -82,6 +82,19 @@ def attack(f: Floor, *names: str, blocks: dict[str, str] | None = None) -> None:
         do(f, "done")
 
 
+def evenings(f) -> dict[tuple[int, int], tuple[int | None, int, bool]]:
+    """For a seat and a day of the ones shown: the Rate its Debt is paid at that evening (None: it owes nothing), what is paid, and
+    whether it has nothing left by then, when both sides only end their turns."""
+    g, found = f.copied(), {}
+    g.quiet = True
+    while g.winner is None and g.day < f.day + C.TAPE_SHOWN:
+        seat, day, paid = g.active, g.day, g.seats[g.active].paid
+        g.log = []
+        do(g, "end")
+        found[seat, day] = (next((e["rate"] for e in g.log if e["what"] == "bill"), None), g.seats[seat].paid - paid, g.seats[seat].capital <= 0)
+    return found
+
+
 def capital(f: Floor) -> tuple[int, int]:
     return f.seats[0].capital, f.seats[1].capital
 
