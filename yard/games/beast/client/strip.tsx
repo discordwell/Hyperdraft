@@ -12,7 +12,7 @@ import type { Says } from "../../../packages/shell/src/page.ts";
 import { nameIn } from "./names.ts";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { ZONE } from "./shape.tsx";
-import { Loud, loudOf, withoutLoud } from "./skin.tsx";
+import { Loud, loudOf, noiseInOf, withoutLoud } from "./skin.tsx";
 import { liesIn } from "./skin/pictures.ts";
 
 /** The white round the picture: at its left and its foot, and between the name and it. */
@@ -61,7 +61,7 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
         </span>
         {loud !== null && (
           <span style={{ position: "absolute", left: EDGE + 5, bottom: EDGE + 5, pointerEvents: "auto" }}>
-            <Loud n={loud} was={face.was} edged />
+            <Loud n={loud} was={face.was} noiseIn={noiseInOf(face)} edged />
           </span>
         )}
       </span>

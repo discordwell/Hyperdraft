@@ -369,7 +369,7 @@ describe("P-giveaway: words and worth", () => {
     expect(text("warehouse", 0)).toContain("Use up your hand.");
     expect(terms.terms.find((t) => t.name === "Used up")!.short).toContain("Using up your hand leaves Put Up Bars, Duck and Hello, Everybody! in it.");
     // A3 r2 (judge-true-text TT-2): "for each card used up" read as 3 times the count, each time; it pays 3 each time.
-    expect(text("giveaway", 0)).toContain("Frighten all loose things 2. This fight, 3 more with each card used up.");
+    expect(text("giveaway", 0)).toContain("Frighten all loose things 5. This fight, 3 more with each card used up.");
     expect(text("giveaway", 1)).toContain("This fight, 4 more with each card used up.");
     expect(text("giveaway", 0)).not.toContain(EACH);
   });

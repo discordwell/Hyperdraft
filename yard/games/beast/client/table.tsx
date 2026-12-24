@@ -40,7 +40,7 @@ import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
 import { stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { harder, loudSaid, nameList, numberWord } from "../mechanics/cage/words.ts";
+import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
@@ -1452,6 +1452,25 @@ type OfCard = Pick<CardFaceView, "card" | "tier"> & { readonly uid?: number };
 export const madeHere = (o: Pick<Observation, "run"> | null, uid: number | undefined): MadeCard | undefined =>
   o === null || uid === undefined || !("screen" in o) ? undefined : cageOf(o as BeastObs)?.made?.[String(uid)];
 
+const heldBy = (o: Pick<Observation, "run">): readonly string[] => o.run.relics.map((r) => r.relic as string);
+
+/** A card's words with these numbers in them (mechanics/cage/words.ts `cardWith`); null for one the cage does not word. */
+export function wordsNow(o: Pick<Observation, "run">, c: OfCard, numbers: readonly AmountNow[]): string | null {
+  const def = defOf(o, c.card as string);
+  return def === null ? null : cardWith(gameAt(o), madeCard(def, madeHere(o, c.uid)), c.tier, heldBy(o), numbers);
+}
+
+/** A card of his hand as it prints itself, where the numbers on it now are others: they are drawn in the colour of more or of less. */
+function printedFace(o: Pick<Observation, "run"> | null, c: OfCard & Pick<CardFaceView, "text">): Pick<BeastFace, "was"> {
+  const all = o === null ? undefined : (o as Partial<BeastObs>).numbers, def = defOf(o, c.card as string);
+  if (o === null || all === undefined || def === null || c.uid === undefined || encounterOf(o as BeastObs)?.hand.every((h) => h.uid !== c.uid) !== false) return {};
+  const numbers = all[String(c.uid)] ?? [], text = cardPrinted(gameAt(o), def, c.tier, heldBy(o), numbers);
+  // The deck's page says the same card's rule, not what it gives now.
+  if (text === null || text === c.text || wordsNow(o, c, numbers) !== c.text) return {};
+  const printed = loudSaid(gameAt(o), def, c.tier);
+  return { was: { text, cost: printed === null || printed <= 0 ? null : printed, now: true } };
+}
+
 /** What is on one of his cards for this fight and no longer, for the drawers: a word to stand on it, and the whole of it (2026-12-22). Null for a card that is as it always was. */
 export function forThisFight(o: Pick<Observation, "run"> | null, uid: number | undefined): { readonly tag: string; readonly line: string } | null {
   const made = madeHere(o, uid);
@@ -1493,7 +1512,7 @@ function loudWorded(o: Pick<Observation, "run"> | null, c: OfCard): number | nul
 /** A card in the hand's Loud as it stands now, where its words say another number now ("Loud 1 (2 now)"), else the one they print; null for none. */
 export function loudNow(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): number | null {
   const effect = faceDef(o, h)?.effect ?? [];
-  const made = cageOf(o)?.now?.[String(h.uid)]?.find((a) => {
+  const made = o?.numbers?.[String(h.uid)]?.find((a) => {
     const op = effect[a.op];
     return op?.op === "mech" && op.ev === "loud";
   });
@@ -1675,7 +1694,7 @@ function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNo
   return face.effect.flatMap((op: Op, i: number): CardNumber[] => {
     if (now.some((a) => a.floor === i)) return [];
     const made = now.find((a) => a.op === i);
-    if (made !== undefined && op.op === "mech" && WORD_GLYPH[op.ev] !== undefined) return [{ glyph: WORD_GLYPH[op.ev]!.glyph, n: made.n, now: true }];
+    if (made !== undefined && op.op === "mech" && WORD_GLYPH[op.ev] !== undefined) return [{ glyph: WORD_GLYPH[op.ev]!.glyph, n: made.n, ...(made.was === undefined ? { now: true as const } : made.n === made.was ? {} : { by: made.n < made.was ? ("less" as const) : ("more" as const) }) }];
     if (op.op === "block") return [{ glyph: "block", n: (op as { readonly amount: number }).amount }];
     // A dare on a clean break names no head count: its number is money.
     if (op.op === "mech" && op.id === DARE) return typeof op.n !== "number" ? [] : [op.ev === "betTight" ? { glyph: "dare", n: op.n, per: "bars", as: "most" } : { glyph: "dare", n: op.ev === "betClean" ? null : op.n }];
@@ -1710,7 +1729,7 @@ export function cardNumbers(o: Pick<Observation, "run"> | null, c: OfCard): read
   // picture, and read as a card whose words failed to draw.
   if (defOf(o, c.card as string)?.type === "junk") return [{ glyph: "lost", n: null }];
   const face = faceDef(o, c);
-  return face === null ? [] : actsOf(face).slice(0, 3);
+  return face === null ? [] : actsOf(shownFace(gameAt(o), face, o?.run.relics.map((r) => r.relic as string))).slice(0, 3);
 }
 
 /** The words of a card that put bars up as it is played, and those that change nothing of that. */
@@ -1727,18 +1746,19 @@ export function onlyBars(o: Pick<Observation, "run"> | null, c: OfCard): boolean
  * cards round, 2026-12-22); every other number as `cardNumbers` gives it.
  */
 export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "tier"> & { readonly uid: number }): readonly CardNumber[] {
-  const now = cageOf(o)?.now?.[String(h.uid)];
+  const now = o?.numbers?.[String(h.uid)];
   const face = now === undefined ? null : faceDef(o, h);
-  return face === null ? cardNumbers(o, h) : actsOf(face, now).slice(0, 3);
+  return face === null ? cardNumbers(o, h) : actsOf(shownFace(gameAt(o), face, heldBy(o!)), now).slice(0, 3);
 }
 
 /**
  * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
  * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
  * ("a card for every 4 Hype"); "most", its number or fewer of `per` (a bet on 2 bars to spare or fewer). `times`: how
- * many times the card does it. `now`: the number its count makes now, in a card of the hand.
+ * many times the card does it. `now`: the number its count makes now, in a card of the hand; `by`: the number that lands
+ * now in the printed one's place, more than that or less.
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true; readonly by?: "more" | "less" };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {
@@ -1787,10 +1807,11 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: OfCard): CardPick 
 export const KIND_WORD: Readonly<Record<string, string>> = { attack: "scare", skill: "skill", power: "power", junk: "junk" };
 
 /**
- * The beast's face: the shell's, its Loud (null for none; `quiet`: its words say so, which junk's do not), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
+ * The beast's face: the shell's, its Loud (null for none; `quiet`: its words say so, which junk's do not; `noiseIn`: the
+ * number it frightens by has it in it), and its pack card and tier (`id`, `tier`: kit/shell-things' CardFace fields,
  * by which the wiki finds a card's page `c:<id>` and its upgrades; wiki.tsx `upgradesFor`).
  */
-export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly id: string; readonly tier: number };
+export type BeastFace = CardFace & { readonly loud: number | null; readonly quiet?: boolean; readonly noiseIn?: boolean; readonly id: string; readonly tier: number };
 
 /**
  * A card's face as the shell's frame draws it: its Loud number, which the skin draws over its picture's corner (skin.tsx
@@ -1813,9 +1834,11 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     cost: null,
     loud,
     quiet: loud === null && loudWorded(o, { ...c, uid }) !== null,
+    noiseIn: ((face) => face !== null && holdsNoise(face))(faceDef(o, c)),
     upgraded: plus > 0,
     id: c.card as string,
     tier: c.tier,
+    ...printedFace(o, { ...c, uid }),
   };
 }
 

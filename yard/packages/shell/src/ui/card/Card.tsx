@@ -27,7 +27,7 @@ import { EXPLANATION, ExplainContext } from "../explain.ts";
 import { cardPage } from "../../wiki/pages.ts";
 import { useTerms } from "../../wiki/terms.ts";
 import type { NowRun } from "./diff.ts";
-import { newIn } from "./diff.ts";
+import { movedIn, newIn } from "./diff.ts";
 import { setCardFace, wordsOf } from "./faces.ts";
 import type { Keyword, TextPart } from "./keywords.ts";
 import { glyphGroups, textParts } from "./keywords.ts";
@@ -392,8 +392,10 @@ export function titleRoom(f: CardFace, w: number, slots: CardSlots | undefined):
   return slots?.rarityRoom?.(f, w) ?? rarityCornerRoom(f.rarity, w);
 }
 
-export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined }) {
-  const { was, ...rest } = props;
+export function RulesText(props: { readonly text: string; readonly size: number; readonly tips: boolean; readonly names?: NamesOnFace | undefined; readonly was?: string | undefined; /** `was` is the same card as it prints itself (`CardFace.was`'s `now`). */ readonly now?: boolean | undefined }) {
+  const { was, now, ...rest } = props;
+  if (was !== undefined && now === true && was !== rest.text)
+    return movedIn(was, rest.text).map((p, i) => (p.by === null ? <PlainRules key={i} {...rest} text={p.text} /> : <span key={i} className="card-now" data-by={p.by}>{p.text}</span>));
   // Read against the words it had (`CardFace.was`): the new ones marked, the lost ones not drawn. A number and the word
   // after it stay on one line, as they do unmarked (keywords.ts `wordParts`), and so does a run of glyphs marked in part.
   if (was !== undefined && was !== rest.text) {
@@ -796,7 +798,7 @@ function measured(text: HTMLElement, once: Once, share: (words: Settable) => Wor
 }
 
 /** The first thing a card does, its number the largest thing said on it; new since `was`, the number is marked as a new word is. */
-function FirstSaid(props: { readonly words: string; readonly was: string | undefined; readonly stopped: boolean; readonly tips: boolean; readonly size: number }) {
+function FirstSaid(props: { readonly words: string; readonly was: string | undefined; readonly now: boolean; readonly stopped: boolean; readonly tips: boolean; readonly size: number }) {
   const had = props.was?.match(/\d+/)?.[0];
   return (
     <span className="card-first" data-card-first="" data-stopped={props.stopped ? "" : undefined}>
@@ -804,7 +806,7 @@ function FirstSaid(props: { readonly words: string; readonly was: string | undef
         i % 2 === 0 ? (
           part === "" ? null : <PlainRules key={i} text={part} size={props.size} tips={props.tips} />
         ) : (
-          <span key={i} data-n="">{props.was !== undefined && !part.endsWith(had ?? "?") ? <mark className="card-new">{part}</mark> : part}</span>
+          <span key={i} data-n="">{props.was === undefined || part.endsWith(had ?? "?") ? part : props.now ? <span className="card-now" data-by={Number(part.match(/\d+/)![0]) < Number(had ?? 0) ? "less" : "more"}>{part}</span> : <mark className="card-new">{part}</mark>}</span>
         ),
       )}
     </span>
@@ -812,7 +814,7 @@ function FirstSaid(props: { readonly words: string; readonly was: string | undef
 }
 
 /** A face's sentences under or after the first thing, the first `lines` of them drawn: one that goes on from it is told apart (`goesOn`), since it breaks there where it is too long. */
-function RestSaid(props: { readonly first: string; readonly rest: string; readonly lines: number; readonly was: string | undefined; readonly size: number; readonly tips: boolean; readonly names: NamesOnFace }) {
+function RestSaid(props: { readonly first: string; readonly rest: string; readonly lines: number; readonly was: string | undefined; readonly now: boolean; readonly size: number; readonly tips: boolean; readonly names: NamesOnFace }) {
   const { first, rest, lines, ...how } = props;
   if (rest === "") return null;
   return rest.split("\n").map((line, i) => (
@@ -1197,8 +1199,8 @@ export function Card(props: CardProps) {
                 above and below it, never one blank band at the foot (ask T7-card-text-fill). */}
             <div ref={textRef} className="card-text" data-words="rules" data-worded={worded ? "" : undefined} data-broken={worded && said.broken ? "" : undefined} data-fit-text={now.text} data-fit-art={now.art} data-fit-tall={now.tall} style={{ fontSize: worded ? said.px : textSize, lineHeight: worded ? WORDED.line : now.art > 0 ? LINE.cut : LINE.whole, ...(worded ? ({ "--first": `${said.first}px` } as CSSProperties) : {}), overflow: "hidden", ...(f.upgraded ? { padding: PLUS_CLEAR } : {}), ...(band === 0 ? {} : { marginTop: -OVER_FOOT }), flex: 1, minHeight: 0, ...(worded ? {} : { textAlign: "center" as const }), display: "flex", flexDirection: "column", justifyContent: worded ? "flex-start" : "safe center", ...(props.spine === true ? { visibility: "hidden" } : {}) }}>
               <div>
-                {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} stopped={f.stopped === true} size={said.px} tips={props.tips === true} />}
-                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} size={said.px} tips={props.tips === true} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} />}
+                {worded && f.first !== "" && <FirstSaid words={f.first!} was={f.was?.first} now={f.was?.now === true} stopped={f.stopped === true} size={said.px} tips={props.tips === true} />}
+                {worded ? <RestSaid first={f.first!} rest={rules} lines={said.lines} was={f.was?.text} now={f.was?.now === true} size={said.px} tips={props.tips === true} names={now.names} /> : <RulesText text={rules} size={textSize} tips={props.tips === true} names={now.names} was={f.was?.text} now={f.was?.now === true} />}
               </div>
             </div>
           </div>

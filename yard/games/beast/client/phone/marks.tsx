@@ -95,7 +95,13 @@ export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w:
 }
 
 /** A number its count makes now, underlined: the mark that moves among those printed (a desk's chips wear it too). */
-export const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
+const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
+
+/** A chip's number: its count's underlined, and one that is not the number printed in the colour of more or of less (the shell's `.card-now`). */
+export function ChipNumber(props: { readonly x: CardNumber }) {
+  const { x } = props;
+  return x.by !== undefined ? <span className="card-now" data-by={x.by}>{chipNumber(x)}</span> : x.now === true ? <span style={NOW_MARK}>{chipNumber(x)}</span> : <>{chipNumber(x)}</>;
+}
 
 /** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none), each on `paper` where a picture is behind them. */
 export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly w: number; readonly most: number; readonly paper?: CSSProperties | undefined }) {
@@ -105,7 +111,7 @@ export function TabMarks(props: { readonly numbers: readonly CardNumber[]; reado
       {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
         <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
-          {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
+          <ChipNumber x={x} />
           {x.per !== undefined && <Glyph name={x.per} size={MARK_PX} />}
         </span>
       ))}

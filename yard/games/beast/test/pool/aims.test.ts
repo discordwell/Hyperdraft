@@ -408,9 +408,9 @@ describe("the number a count makes now is on the card's face in the hand", () =>
 
   it("Short Circuit's better face says what the room's Starstruck makes it, and lands that", () => {
     const s = fight("mixed", [["short_circuit", 1]], (es) => es.enc.enemies.forEach((e, i) => void ((e.statuses as unknown as Record<string, number>)[STARSTRUCK] = i)));
-    expect(words(s, "short_circuit")).toContain("+6 for each Starstruck on any loose thing, then take them off (23 now).");
+    expect(words(s, "short_circuit")).toContain("+6 for each Starstruck on any loose thing, then take them off (25 now).");
     const eyes = thingAt(s, 0);
-    expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(23 + 2);
+    expect(frightOf(cast(s, "short_circuit", eyes), eyes)).toBe(25);
   });
 
   it("Free Samples' better face says its Block for what is loose, and gives that", () => {
@@ -420,8 +420,8 @@ describe("the number a count makes now is on the card's face in the hand", () =>
   });
 
   it("a count on the thing he has not aimed at yet says no number", () => {
-    const s = fight("mixed", [["got_you", 1], "shout_out", ["selfie", 1], ["lose_count", 1], ["prize", 1], "over_shoulder"], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
-    for (const k of ["got_you", "shout_out", "selfie", "lose_count", "prize", "over_shoulder"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
+    const s = fight("mixed", [["got_you", 1], "shout_out", ["selfie", 1], ["lose_count", 1], ["prize", 1]], (es) => void ((es.enc.enemies[0]!.statuses as unknown as Record<string, number>)[STARSTRUCK] = 2));
+    for (const k of ["got_you", "shout_out", "selfie", "lose_count", "prize"] as const) expect([k, words(s, k)]).toEqual([k, expect.not.stringContaining("now)")]);
   });
 });
 

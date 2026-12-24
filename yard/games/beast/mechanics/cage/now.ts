@@ -1,11 +1,12 @@
 // The number a count makes now, on a card's face (the cards round, 2026-12-22): which words of the cage's own count
 // something and what each would give, all of it, were its card played now; a family's words are its own (ops/family.ts
-// `Family.now`). words.ts says the number at the end of the clause ("(18 now)") and hands it to the page for a narrow
-// face's chip (`CageView.now`). Each reads the fight as its word starts (core `partsNow`), through the rules' kit, as its
-// act reads it (rules.ts `applyCardEv`); test/now.test.ts holds every card's number to what playing it gives.
+// `Family.now`). A card's Fright is not counted here: the engine plays it (lands.ts). words.ts says the numbers on the
+// face and hands them to the page for a narrow face's chips (`CageView.now`). Each reads the fight as its word starts
+// (core `partsNow`), through the rules' kit, as its act reads it (rules.ts `applyCardEv`); test/now.test.ts holds every
+// card's number to what playing it gives.
 
-import type { CardFace, CardNow, EncSim, Op } from "../../../../packages/core/src/index.ts";
-import { partsInHand, partsNow } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardNow, EncSim, EnemyUid, Op } from "../../../../packages/core/src/index.ts";
+import { partsNow } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, PoolCardEv } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { foeKnows, takenBy } from "./foes/index.ts";
@@ -25,19 +26,15 @@ export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => {
 
 /** What each of the cage's own words that counts something would give now; a word whose count is on its target is not here. */
 const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => number | null>>> = {
-  scareByHype: (n, { kit }) => n * kit.hype(),
   barsByHype: (n, { kit }) => n * kit.hype(),
   drawByHype: (n, { kit }) => (n > 0 ? Math.floor(kit.hype() / n) : 0),
   reveal: (n, f) => n * wouldSpend(f),
   cooldown: (n, f) => n * wouldSpend(f),
   doubleHype: (_n, { s }) => s.hype,
   hypeByPanic: (n, { s }) => pct(panicIn(s), n),
-  scareByNoise: (n, { s }) => n * s.noise,
   barsByNoise: (n, { s }) => n * s.noise,
   double: (_n, { s }) => s.bars,
-  rattle: (n, { s }) => pct(s.bars, n),
   blockByBars: (n, { s }) => Math.floor(s.bars / n),
-  scareByPush: (n, { kit }) => Math.ceil((kit.cagePush() * n) / 100),
   barsByPush: (n, { kit }) => pct(kit.cagePush(), n),
   drawByHeads: (n, { kit }) => n * kit.heads(),
   barsByClasses: (n, { kit }) => n * new Set(kit.inside().map((th) => th.cls)).size,
@@ -79,57 +76,46 @@ const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknow
 
 /** A clause of a card's face: its last operation by its place on the face, and the floor's before it where one clause says both. */
 export type ClauseAt = { readonly op: number; readonly floor: number | null };
-/** The number a clause's count makes now: the operation that counts, the floor's said with it, and the whole both would give. */
-export type AmountNow = ClauseAt & { readonly n: number };
+/** The number a clause makes now: the operation that counts, the floor's said with it, and the whole both would give; `was`, for one that stands in the place of the number printed: that number, with no trophy held. */
+export type AmountNow = ClauseAt & { readonly n: number; readonly was?: number };
 
 /** What a floor gives by itself: a cage word's number, or core's Block. */
 const floorOf = (op: Op | undefined): number => (op === undefined ? 0 : op.op === "block" && typeof op.amount === "number" ? op.amount : op.op === "mech" && typeof op.n === "number" ? op.n : 0);
 
-/**
- * A card the only thing on the board has seen before (cage/foes `knows`), so that all its Fright counts half there: what a
- * word of its gives that thing, the card played on it on a copy (the floor's said with it), and what its Loud comes to.
- * Null for any other card, and where there is more than one thing, since they need not have seen the same.
- */
-function seenBefore({ run, fight, inHand }: CardNow): { readonly lands: (c: ClauseAt) => number; readonly half: (n: number) => number } | null {
-  const s = fight === null ? null : stateOf(fight), card = inHand === null ? undefined : run.deck[inHand];
-  if (fight === null || s === null || card === undefined || fight.enc.enemies.length !== 1) return null;
-  const { uid } = fight.enc.enemies[0]!;
-  if (!foeKnows(s, uid, card.card)) return null;
-  const parts = partsInHand(fight, inHand!);
-  const given = (op: number): number => {
-    const es = parts(op).combat?.es;
-    return es === undefined ? 0 : (stateOf(es)?.whole?.given[`${uid}`] ?? 0);
-  };
-  return { lands: ({ op, floor }) => given(op + 1) - given(floor ?? op), half: (n) => takenBy(s, uid, { kind: card.card }, n) };
+/** What a card's Fright comes to on the thing it is played on, or the only one there is, where that has seen the card before: half (cage/foes `knows`). */
+function halfOf({ run, fight, inHand }: CardNow, on: EnemyUid | null): (fright: number) => number {
+  const s = fight === null ? null : stateOf(fight), card = inHand === null ? undefined : run.deck[inHand]?.card;
+  const uid = on ?? (fight?.enc.enemies.length === 1 ? fight.enc.enemies[0]!.uid : null);
+  return s === null || card === undefined || uid === null || !foeKnows(s, uid, card) ? (n) => n : (n) => takenBy(s, uid, { kind: card }, n);
 }
 
-/** Reads each clause of a face for the number its count makes now, the card read in `now`: null where it counts nothing known now, or adds nothing to the floor printed. */
-export function amountsNow(face: CardFace, now: CardNow): (c: ClauseAt) => AmountNow | null {
+/**
+ * Reads each clause of a face for the number its count makes now, the card read in `now` and played on `on` where a thing
+ * is named: null where it counts nothing known now, or adds nothing to the floor printed. Bars and Hype with no count
+ * are read too, for what lifts them as they are given.
+ */
+export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = null): (c: ClauseAt) => AmountNow | null {
   const { run, fight, inHand } = now;
-  const parts = fight === null || inHand === null ? null : partsNow(fight, inHand);
+  let parts: ((part: number) => EncSim) | null = null;
   const here = fight === null ? [] : (stateOf(fight)?.cells ?? []);
   const cells = [...((run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []), ...here];
   const fightAt = (op: number): PointCtx | null => {
-    const es = parts?.(op);
-    const s = es === undefined ? null : stateOf(es);
-    if (es === undefined || s === null) return null;
-    return pointOf(es, s, inHand);
+    if (fight === null || inHand === null) return null;
+    const es = (parts ??= partsNow(fight, inHand))(op);
+    const s = stateOf(es);
+    return s === null ? null : pointOf(es, s, inHand);
   };
-  const seen = seenBefore(now);
   return ({ op: i, floor }) => {
     const op = face.effect[i];
     if (op === undefined || op.op !== "mech" || op.id !== CAGE || typeof op.n !== "number") return null;
-    const halved = seen !== null && (op.ev === "loud" || FRIGHTENS.has(op.ev)) ? seen : null;
-    const lands = halved === null || op.ev === "loud" ? 0 : halved.lands({ op: i, floor });
-    if (lands > 0) return { op: i, floor, n: lands };
+    if (floor === null && (op.ev === "bars" || op.ev === "hype")) return { op: i, floor, n: putBy(op, op.n, fightAt(i)) };
     const own = COUNTS[op.ev as CageCardEv];
     const family = familyOf(op.ev)?.now;
     if (own === undefined && family === undefined) return null;
     const p: WordNow = { run, cells, shut: here.length, fight: fightAt(i) };
     const got = own === undefined ? family!(op.ev as PoolCardEv, op.n, p) : p.fight === null ? null : own(op.n, p.fight);
-    if (got === null || (floor !== null && got === 0 && halved === null) || got === OWN_FLOOR[op.ev as CageCardEv]?.(op.n)) return null;
-    // One that waits for a choice (Bargain Bin) says what it gives with none made.
-    const half = halved?.half ?? ((n: number): number => n);
-    return { op: i, floor, n: half(putBy(op, got, p.fight)) + (floor === null ? 0 : half(putBy(face.effect[floor], floorOf(face.effect[floor]), fightAt(floor)))) };
+    if (got === null || (floor !== null && got === 0) || got === OWN_FLOOR[op.ev as CageCardEv]?.(op.n)) return null;
+    if (op.ev === "loud" || op.ev === "reveal") return { op: i, floor, n: halfOf(now, on)(got) };
+    return { op: i, floor, n: putBy(op, got, p.fight) + (floor === null ? 0 : putBy(face.effect[floor], floorOf(face.effect[floor]), fightAt(floor))) };
   };
 }

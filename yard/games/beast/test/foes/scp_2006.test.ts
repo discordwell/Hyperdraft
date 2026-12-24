@@ -6,9 +6,8 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KIND_KEYS, kindId } from "../../mechanics/cage/cards.ts";
-import { FRIGHTENS } from "../../mechanics/cage/now.ts";
-import { cageAmounts } from "../../mechanics/cage/words.ts";
 import { edit, read } from "../helpers/cage-fixture.ts";
+import { faceFright } from "../helpers/face-fright.ts";
 import type { FoeFight, FoeFightOpts } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, moveOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
@@ -32,6 +31,12 @@ function gives(f: FoeFight, ...cards: readonly number[]): readonly number[] {
 }
 /** The Chills on it. */
 const chills = (f: FoeFight): number => lineOf(f, 0).family.find((m) => m.id === "creeped")?.n ?? 0;
+/** A card of the hand as it is read. */
+function words(f: FoeFight, card: number): string {
+  const { screen } = observe(f.game, f.s);
+  if (screen.view !== "encounter") throw new Error("no fight");
+  return screen.hand.find((c) => c.uid === f.hand[card])!.text;
+}
 /** The same fight with these cards seen before. */
 const knowing = (f: FoeFight, ...kinds: readonly KindKey[]): FoeFight => ({ ...f, s: edit(f.s, (_es, c) => void (c.foes![f.things[0]!]!.own = Object.fromEntries(kinds.map((k) => [kindId(k), 1]))), f.game) as GameState });
 /** The cards of the hand it has seen, by their places. */
@@ -65,29 +70,19 @@ describe("SCP-2006", () => {
     expect(again).toBeLessThan(first!);
   });
 
-  // Held apart: a card that gives Chills too, for the first of them frighten it at once and in full, and Biggest Giveaway
-  // Ever, which gives more for every card used up from then on, itself the first.
   it.each([0, 1])("gets what the card in the hand says from every card of the pool that it has seen (made better: %s)", (tier) => {
     const off: string[] = [];
     let held = 0;
-    for (const k of KIND_KEYS.filter((x) => x !== "giveaway")) {
+    for (const k of KIND_KEYS) {
       const f = knowing(fight([[k, tier], "duck", "duck"], { bars: 6, before: (_es, c) => void Object.assign(c, { hype: 5, noise: 7, drawn: 2 }) }), k);
-      const def = f.game.content.cards[kindId(k)]!;
       const g = plays(f, 0);
-      if (g === null || def.type === "junk") continue;
-      const got = fright(g) - fright(f);
-      if (got === 0 || chills(g) !== chills(f)) continue;
+      const got = g === null ? 0 : fright(g) - fright(f);
+      if (got === 0) continue;
       held++;
-      const { effect } = tier > 0 ? def.upgraded : def.base;
-      const words = effect.map((o) => (o.op === "mech" ? o.ev : "")), again = words.indexOf("aimAgain");
-      const now = cageAmounts(read(f.s, f.game), f.hand[0]!);
-      const frights = now.filter((a) => FRIGHTENS.has(words[a.op]!));
-      // A card that hits more than once says one hit's number, and each hit gives it, unless each says its own.
-      const times = again >= 0 && frights.every((a) => a.op < again) ? words.filter((w) => w === "aimAgain").length + 1 : 1;
-      // Its Loud where the number said is not the one printed; a noise may land more than once (Make Some Noise!).
-      const loud = words.indexOf("loud"), printed = loud < 0 ? 0 : (effect[loud] as { readonly n: number }).n;
-      const said = frights.reduce((n, a) => n + a.n * times, 0), noise = now.find((a) => a.op === loud)?.n ?? printed;
-      if (noise > 0 ? got <= said || (got - said) % noise !== 0 : got !== said) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${JSON.stringify(now)}`);
+      const text = words(f, 0), noise = /Loud (\d+)(?: \((\d+) now\))?/.exec(text);
+      // Of a card that says no Fright its noise is all it gives; it may land more than once (Make Some Noise!).
+      const said = faceFright(text), loud = Number(noise?.[2] ?? noise?.[1] ?? 0);
+      if (said !== null ? got !== said : loud === 0 || got % loud !== 0) off.push(`${k}${tier > 0 ? "+" : ""} gives ${got} and says ${text}`);
     }
     expect(off).toEqual([]);
     expect(held).toBeGreaterThan(40);

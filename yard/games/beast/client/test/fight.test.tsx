@@ -1162,7 +1162,7 @@ describe("a card's face on the cage", () => {
   });
 
   it("shows the number a count makes now in place of its rule, the floor's in it, on a card of the hand alone", () => {
-    const at = { ...o, turn: null, screen: { ...o.screen, mech: { cage: { now: { 7: [{ op: 2, floor: 1, n: 18 }] } } } } } as unknown as BeastObs;
+    const at = { ...o, turn: null, numbers: { 7: [{ op: 2, floor: 1, n: 18 }] } } as unknown as BeastObs;
     expect(handNumbers(at, { ...face("unboxing"), uid: 7 })).toEqual([{ glyph: "scare", n: 18, now: true }]);
     expect(handNumbers(at, { ...face("unboxing"), uid: 8 })).toEqual(cardNumbers(o, face("unboxing")));
   });
