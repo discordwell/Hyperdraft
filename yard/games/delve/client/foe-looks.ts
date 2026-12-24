@@ -17,7 +17,7 @@ const SACK = 6;
 const ORE = 6;
 
 /** The most blocks of gas its sack shows. */
-const GAS_MOST = 5;
+export const GAS_MOST = 5;
 /** The blocks the Gas Toad's gas lies over once `done` has happened, from hers to its own. */
 export function gasNow(f: Pick<CourseView["foes"][number], "uid" | "gas">, done: readonly FoeSign[]): readonly number[] {
   return done.reduce<readonly number[]>((gas, s) => {

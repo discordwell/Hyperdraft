@@ -8,8 +8,8 @@ import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import { MASON_BREAKS, MASON_HAULS, MASON_RINGS, MASON_SPEARS } from "../foe-looks.ts";
 import type { BossSeen } from "../plan.ts";
 import { GROUND, INK as I } from "../skin.tsx";
-import { Boss, both, burst, clamp, fall, out, part, put, sprite, turned, type Coming, type Doing, type Stands, type Thrown } from "./boss.ts";
-import { maul, plain, tallOf } from "./cast.ts";
+import { Boss, both, burst, clamp, corner, fall, laid, out, part, put, sprite, turned, type Coming, type Doing, type Laid, type Stands, type Thrown } from "./boss.ts";
+import { maul, modelOf, plain, tallOf } from "./cast.ts";
 import { OWN_MOVES, STILL, type Blow } from "./foes.ts";
 import { stairOf } from "./land.ts";
 import { poseAt, type Motion } from "./motions.ts";
@@ -43,16 +43,27 @@ const FLAT: Blow = { ...STILL, nod: 14, arm: 128, stride: 18 };
 const STONE = [I.slateLight, I.stone, I.slate] as const, SPARKS = [I.lamp, I.amber, I.rime] as const, EARTH = [GROUND.salt.lip, I.slateLight, GROUND.salt.top] as const;
 
 /** A cut stone by itself, turned so many degrees; his maul with so many stones on it, about the middle of its head; and a lump of ore. */
+const cut = (degrees: number): Model => turned(degrees, m => {
+  m.add(I.slateLight, -4,-3,-3, 8,6,6, "bed");
+  for (const x of [-2,1]) m.add(I.slate, x,-2,-3.6, 1,4,1, "bed");
+});
+const tooled = (stones: number, degrees: number): Model => turned(degrees, m => m.joint(-1,-15,-1, () => maul(m, stones)));
 const block = cached(120, key => {
   const [degrees, k] = key.split(":").map(Number) as [number, number];
-  return sprite(turned(degrees, m => {
-    m.add(I.slateLight, -4,-3,-3, 8,6,6, "bed");
-    for (const x of [-2,1]) m.add(I.slate, x,-2,-3.6, 1,4,1, "bed");
-  }), k);
+  return sprite(cut(degrees), k);
 });
 const loose = cached(40, key => {
   const [stones, degrees, k] = key.split(":").map(Number) as [number, number, number];
-  return sprite(turned(degrees, m => m.joint(-1,-15,-1, () => maul(m, stones))), k);
+  return sprite(tooled(stones, degrees), k);
+});
+/** As his fall leaves him, for the room he was felled in (rock.ts) and the pictures of a run (cut.ts), `k` cells to one of his own: flat on his back with nothing in his hands, the stones that came down after him about him, and his maul apart. */
+export const felled = cached(6, key => {
+  const k = Number(key), art = "enemy/delve_maren", foot = corner(art, k), h = tallOf(art)*k;
+  const lies = (m: Model, x: number, low: number): Laid => { const s = m.stand(false, k); return { ...s, u: x*h, v: s.y-low*h }; };
+  return laid([
+    { ...modelOf(`${art}+m0`, "empty", { ...FLAT, spin: 90 }).stand(false, k), u: foot.x, v: foot.up-.1*h },
+    lies(tooled(0, -62), -.52, .1), ...([[.62, .0, 180], [.76, .07, 45], [.68, -.12, 0], [.5, .17, 90], [-.06, .19, 0]] as const).map(([x, low, degrees]) => lies(cut(degrees), x, low)),
+  ]).raster;
 });
 const ore = cached(4, k => { const m = new Model(); m.add(I.bluesilver, -2.5,-2.5,-2.5, 5,5,5, "glass", 2); return sprite(m, Number(k)); });
 /** So many courses of cut stone, laid in bond. */
@@ -128,9 +139,9 @@ export class Mason extends Boss {
   /** The wall before him, laid course on course and broken so. */
   override behind(v: View, home: number, y: number, height: number) {
     const k = this.cell(height, v.unit), { from, to, t0 } = this.courses, x = home-height*.52, foot = y-height*.02, high = 4.6*k*v.unit;
-    const laid = to > from ? from+Math.max(0, Math.min(to-from, Math.floor((v.t-t0-LAYS)/NEXT)+1)) : to;
-    if (laid > 0) put(v, wall(`${laid}:${k}`), x, foot);
-    if (to > from) for (let i = laid; i < to; i++) {
+    const courses = to > from ? from+Math.max(0, Math.min(to-from, Math.floor((v.t-t0-LAYS)/NEXT)+1)) : to;
+    if (courses > 0) put(v, wall(`${courses}:${k}`), x, foot);
+    if (to > from) for (let i = courses; i < to; i++) {
       const u = part(v.t, t0+(i-from)*NEXT, t0+(i-from)*NEXT+LAYS);
       if (u > 0) for (const a of [-1,1]) put(v, block(`0:${k}`), x+a*4.4*k*v.unit, foot-(i+.6)*high-height*.34*(1-fall(u)));
     }
