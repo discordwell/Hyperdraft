@@ -35,6 +35,7 @@ import { scp173 } from "./scp_173.ts";
 import { scp1048 } from "./scp_1048.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
+import { scp939 } from "./scp_939.ts";
 import { quiet } from "./quiet.ts";
 import { rats } from "./rats.ts";
 import { runner } from "./runner.ts";
@@ -97,6 +98,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   scp_173: scp173,
   scp_096: scp096,
   scp_1048: scp1048,
+  scp_939: scp939,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */

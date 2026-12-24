@@ -190,6 +190,7 @@ describe("a room's lines", () => {
     scp_096: /\bSCP-096\b/,
     scp_1048: /\bSCP-1048\b/,
     bear: /\bbears?\b/i,
+    scp_939: /\bSCP-939\b/,
   };
   const dealt = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
   const said = (p: Piece): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");
@@ -391,7 +392,7 @@ describe("the last boss", () => {
       const named = page.startsWith("scp-") ? `"${page.toUpperCase()}" \\("[^"]+"\\)` : `"[^"]+"`;
       expect([c.path, new RegExp(`^${named} by .+, from the SCP Wiki, page ${page}, licensed under CC BY-SA 3\\.0\\. `).test(c.text), c.story]).toEqual([c.path, true, false]);
     }
-    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "scp-261", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
+    for (const page of ["scp-914", "scp-049", "scp-106", "scp-173", "scp-096", "scp-1048", "scp-939", "scp-261", "antimemetics-division-hub"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     // A4 r3, the act-three author (LN709): Act 3's three elites, and SCP-3125 under There Is No Antimemetics Division too.
     for (const page of ["scp-079", "scp-035", "scp-682", "scp-3125"]) expect(credits.map((c) => c.path)).toContain(`credits/entries/${page}`);
     expect(credits.find((c) => c.path === "credits/entries/antimemetics-division-hub")?.text).toMatch(/SCP-3125/);

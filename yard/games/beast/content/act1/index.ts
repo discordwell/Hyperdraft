@@ -235,6 +235,8 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // act. On the boards a careful player on Hard brings to his door, 76% won with the moths and 96% without, for 37 and 26
   // health. His field is the room's question now.
   { key: "boss", scene: "a1-boss", kind: "boss", things: ["grey"], says: "Don't mind me.", people: [RUTH_BEHIND] },
+  // The act's second boss (2026-12-24), alone as the first is. It says nothing of its own.
+  { key: "boss_939", scene: "a1-boss-939", kind: "boss", things: ["scp_939"], people: [RUTH_BEHIND] },
 ];
 
 const TIER: Readonly<Record<PieceKind, CaseTier>> = { open: "normal", fight: "normal", odd: "normal", middle: "normal", post: "normal", hard: "elite", boss: "boss", probe: "elite" };
