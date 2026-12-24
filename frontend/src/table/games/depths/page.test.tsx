@@ -405,6 +405,18 @@ it('a hull that cannot be fired at gives way to a depth the held boat can go to,
   expect(document.querySelector('[data-thing=f1] .dp-shape')).not.toBeNull();
 });
 
+// On 2026-12-24 a Flagship slid under the finger that had shown its dive, and the tap that was to do it put it back.
+it('a boat that is shown on its way to a depth leaves the next tap there to the depth', async () => {
+  const sent = open(dealt, [dive]), boat = await flagship();
+  tap(boat, 100, height(2));
+  expect(boat.dataset.gives).toBeUndefined();
+  await act(async () => tap(document.querySelector('[data-place=depth_3]')!, 100, height(3)));
+  document.elementFromPoint = (x, y) => (boat.dataset.gives === undefined ? boat : under(x, y)); // depths.css lets the pointer through it then
+  expect(sent).toEqual([]);
+  await act(async () => tap(document.elementFromPoint(100, height(3))!, 100, height(3)));
+  await waitFor(() => expect(sent).toEqual(['dive:f0']));
+});
+
 // On 2026-12-24 a silent shot took three touches: the pull, "Stay dark", and "Tap again".
 it('of a boat that can stay dark, the touch on "Stay dark" or on "Be seen" is the shot', async () => {
   const sea = among(), both = [0, 1].map((dark) => ({ ...move('fire', 'f0', dark ? 'Flagship fires, 1 Sonar' : 'Flagship fires'), id: `fire:f0:f1${dark ? ':dark' : ''}`, targets: ['f1'] as never[], modes: [dark] as never[], chance: true }));

@@ -80,7 +80,7 @@
 .dp-boat[data-usable] { cursor: grab; }
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
 .dp-boat[data-spot] { cursor: crosshair; }
-.t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]) { pointer-events: none; }
+.t-play[data-holding] .dp-boat:is(:not([data-spot], [data-held=tap], [data-held=click]), [data-gives]) { pointer-events: none; }
 .t-play[data-holding] .dp[data-held=boat] .dp-boat[data-side=foe]:not([data-gives]) { pointer-events: auto; } /* what it cannot fire at says why; where it can go, the water has it (critic-14e, 2026-12-24) */
 .dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: opacity .2s, transform .18s; white-space: nowrap; }
 .dp-boat[data-side=you] .dp-tags { left: 54%; }

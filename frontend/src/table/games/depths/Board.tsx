@@ -539,7 +539,7 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
   again: string | null;
   lensed: boolean; usable: boolean; look: boolean;
 }) {
-  const { el, hold, open, table, preview, lands } = usePlay<DepthsBoard>();
+  const { el, hold, aim, open, table, preview, lands } = usePlay<DepthsBoard>();
   const { id, card, who } = b;
   const mine = who === 'you';
   const w = b.grip;
@@ -561,7 +561,8 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn
     if (tags && late && typeof tags.animate === 'function') fromNow(tags.animate([{ opacity: 0 }, { opacity: 0, offset: late / (late + 160) }, { opacity: 1 }], { duration: late + 160 }));
   }, [dark]);
   const spot = !!hold && open(`thing:${id}`);
-  const gives = !!hold && !mine && !spot && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at, nor by the numbers on it
+  const gives = hold?.source === id ? !!aim?.startsWith('place:depth_') // shown on its way it slides under the finger, and the next tap there is still for the depth
+    : !!hold && !mine && !spot && open(`place:depth_${b.depth}`); // a boat pulled to that depth goes there, and is not held up by a hull it cannot fire at, nor by the numbers on it
   const numbers = b.seen !== 'dark' && typeof card.left === 'number';
   const { now, then: will, went, came } = useArrival(card.left, then === undefined || then === card.left ? null : then, lands), changes = will !== null, comes = will ?? went;
   const lit = b.depth <= (table.board?.light ?? 0);
