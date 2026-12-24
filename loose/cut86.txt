@@ -3,3 +3,13 @@ changed on the server: src/ai/scp/bot.py src/engine/yugioh_core.py src/table/gam
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 0 names gone from all of src/cards
 matches: cats desk hearthstone phone pokemon desk yugioh phone scp desk finance phone kindling desk mtg phone depths desk clankers phone minecraft desk draft phone
+type check: exit 0
+      Tests  2703 passed (2703)
+FAILED tests/finance/test_wiki.py::test_the_signs_as_the_wiki_tells_it - Asse...
+5353 tests dealt:
+1 failed, 2676 passed in 636.33s (0:10:36)
+2675 passed, 1 skipped in 263.71s (0:04:23)
+FAILED tests/finance/test_wiki.py::test_the_signs_as_the_wiki_tells_it - Asse...
+1 failed, 1364 passed, 70 skipped in 314.11s (0:05:14)
+matches: 12 of 12, threw: 0, broke: 0
+21:39

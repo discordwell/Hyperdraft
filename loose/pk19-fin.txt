@@ -90,3 +90,28 @@ hand12 | End turn
 4 choice|mark|Put # cards on the bottom of your library => ty-ask | end: Done
 5 choice|done,mark|Put # cards on the bottom of your library => ty-ask | end: Done
 6 choice|choose|Put # card on the bottom of your library => ty-ask | end: 
+mtg 7 kinds; []
+== others.mjs draft desk 4 10
+0 mulligan|keep,mulligan|They begin. You draw a card on your first turn. =>  | end: Keep this hand
+1 respond|cast,hold,pass| =>  | end: Damage
+2 respond|act,cast,hold,pass| =>  | end: Damage
+3 target|choose|Target creature => mx-asked mx-asked-from | end: 
+4 target|choose|+#/+# counter on up to two creatures => mx-asked mx-asked-from | end: None
+5 mulligan|keep,mulligan|You begin, and draw no card on that turn. =>  | end: Keep this hand
+6 choice|first|Who is hit first? => mx-asked mx-asked-from | end: 
+7 choice|choose|Choose one => mx-asked mx-asked-from | end: 
+draft 8 kinds; []
+== others.mjs finance desk 4 8
+0 mulligan|keep,swap|null =>  | end: Keep all
+finance 1 kinds; []
+== others.mjs scp desk 4 8
+0 break|back|null =>  | end: 
+1 target|pick|find => t-choice.t-stuff t-choice-by t-choice-head t-choice-row t-button.t-choice-one | end: 
+2 break|back,take,way|null =>  | end: 
+3 choice|back,open|null =>  | end: 
+4 break|back,break,way|null =>  | end: 
+5 break|back,break|null =>  | end: 
+6 break|back,take|null =>  | end: 
+7 break|take|null =>  | end: 
+scp 8 kinds; []
+done

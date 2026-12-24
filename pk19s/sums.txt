@@ -1,0 +1,13 @@
+end null before 0 stands 0 beats  still 0 own undefined
+ability c19:ability before 195 stands 130 beats strike:273,counters:224 still 0 own undefined
+ability c19:ability before 0 stands 56 beats strike:143,counters:118 still 0 own undefined
+ability c19:ability before 0 stands 31 beats strike:96,counters:78 still 0 own undefined
+evolve c24 before 156 stands 390 beats  still 0 own c24
+ability c19:ability before 910 stands 65 beats strike:137,counters:112 still 0 own undefined
+ability c19:ability before 0 stands 35 beats strike:91,counters:74 still 0 own undefined
+ability c19:ability before 0 stands 28 beats strike:89,counters:73 still 0 own undefined
+ability c19:ability before 0 stands 23 beats strike:87,counters:71 still 0 own undefined
+ability c22 before 97 stands 58 beats strike:209,discard:435,draw:285 still 0 own undefined
+ability c23 before 64 stands 38 beats strike:137,discard:351,draw:188 still 0 own undefined
+ability c19:ability before 39 stands 23 beats strike:96,counters:79 still 0 own undefined
+attack c19 before 360 stands 120 beats strike:718,damage:704 still 0 own undefined

@@ -25,3 +25,6 @@ scp plays: 1, on Hard for a while
 mtg plays: 1, on Hard for a while
 12 of 12 games written
 12 of 12 games are the same match in both forms
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/hosted-BU5G/frontend/src/table/games/hearthstone/glass/outlines.json'
+FAILED tests/table/test_hearthstone.py::test_every_painting_of_the_game_has_its_figure_cut_out
+1 failed, 1364 passed, 70 skipped in 314.11s (0:05:14)
