@@ -32,6 +32,12 @@ export type EvalWeights = {
    * it out for the health (2026-12-23). Empty for every shipped player; `--wish wick.won.lit=N` sets one.
    */
   readonly wish: Readonly<Record<string, number>>;
+  /**
+   * What a win is worth less where such a number is 0. Near `win` and above it the player holds the last blow back for a
+   * turn that leaves more, as people do for their light, while waiting costs it less health than what is over `win`: the
+   * search sets a fight not yet won far below any win, so by `wish` alone it never waited (2026-12-23). `--unless wick.won.lit=N`.
+   */
+  readonly unless: Readonly<Record<string, number>>;
   readonly enemyAlive: number;
   readonly enemyStatus: Statuses;
   readonly playerStatus: Statuses;
@@ -111,6 +117,7 @@ export const EVAL_WEIGHTS: EvalWeights = {
   enemyHp: 0.6,
   defeatTarget: 0,
   wish: {},
+  unless: {},
   enemyAlive: 4,
   // Exposed 2 -> 0.5 (bots-leaf, 2026-12-03), with stacks counted only for the enemy's life: sim:ab on T2, act damage
   // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
@@ -870,14 +877,18 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
 }
 
-/** What the player's own wishes make of a win (EvalWeights.wish): 0 where the module shows no such number. */
-function wished(es: EncSim, { wish }: EvalWeights): number {
+/** What the player's own wishes make of a win (EvalWeights.wish, `unless`): 0 where the module shows no such number. */
+function wished(es: EncSim, { wish, unless }: EvalWeights): number {
   let sum = 0;
-  for (const path in wish) {
-    const shown = path.split(".").reduce<unknown>((at, k) => (at as Readonly<Record<string, unknown>> | null | undefined)?.[k], observeMech(es));
-    if (typeof shown === "number") sum += wish[path]! * shown;
-  }
+  for (const path in wish) sum += wish[path]! * (shownAt(es, path) ?? 0);
+  for (const path in unless) if (shownAt(es, path) === 0) sum -= unless[path]!;
   return sum;
+}
+
+/** The number a module shows at this path of the observation's `mech`, if it shows one. */
+function shownAt(es: EncSim, path: string): number | undefined {
+  const shown = path.split(".").reduce<unknown>((at, k) => (at as Readonly<Record<string, unknown>> | null | undefined)?.[k], observeMech(es));
+  return typeof shown === "number" ? shown : undefined;
 }
 
 /** What the fight itself is worth at a leaf. */

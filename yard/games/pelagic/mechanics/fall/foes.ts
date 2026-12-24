@@ -215,7 +215,7 @@ export function rakes(es: EncSim, s: FallState, e: EnemyState, n: number, whom: 
   });
 }
 
-/** Its tail stuns each follower that struck this turn: it is no strike, and what it stuns stays tapped as her next turn starts (turn.ts `rests`). */
+/** Its tail stuns each follower that struck this turn: it is no strike, and what it stuns stays tired as her next turn starts (turn.ts `rests`). */
 function tails(es: EncSim, s: FallState, e: EnemyState): void {
   for (const f of s.followers) {
     if (!hasStruck(s, f)) continue;
@@ -261,7 +261,7 @@ export const fallEnemyOp: NonNullable<Mechanic<FallState>["enemyOp"]> = {
     // A kin's strike is its power, and its health grows with it.
     if (ev === "grow") return `its strikes grow by ${n}`;
     if (ev === "rake") return `rakes every follower for ${n}`;
-    if (ev === "tail") return "its tail stuns each follower that struck this turn: it stays tapped next turn";
+    if (ev === "tail") return "its tail stuns each follower that struck this turn: it stays tired next turn";
     if (ev === "swallow") return "swallows your biggest follower whole, before it strikes";
     if (ev === "wait") return "waits, so it can block in your next turn";
     if (ev === "rest") return "does nothing to you this turn";

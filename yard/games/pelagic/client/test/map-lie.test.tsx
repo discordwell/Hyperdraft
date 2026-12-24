@@ -7,7 +7,8 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { game } from "../../content/index.ts";
-import { along, chartOf } from "../map-lie.ts";
+import { along, chartOf, waitsAt } from "../map-lie.ts";
+import { HER_W } from "../slope.tsx";
 import { placeOfRow } from "../stays.tsx";
 
 const mapOf = (n: number, act: 1 | 2 | 3): MapFacts => {
@@ -37,6 +38,15 @@ describe("the map on its slope", () => {
     const places = (m: MapFacts) => m.stops.map((s) => chartOf(m, act, DESK, "desk").at(s.id));
     expect(places(later)).toEqual(places(map));
     expect(places(other.map)).not.toEqual(places(map));
+  });
+
+  // Regression (the lead, 2026-12-23): at the start of a run she and her health lay over two of the three dens open to her.
+  it.each([["desk", DESK], ["desk", { w: 1280, h: 680 }], ["phone", { w: 828, h: 900 }]] as const)("on a %s of %o: she waits beside the stops an act begins with and over none", (laid, box) => {
+    for (const { act, map } of maps) {
+      const c = chartOf(map, act, box, laid), first = map.stops.filter((s) => (s.row ?? 0) === 0).map((s) => s.id);
+      const her = waitsAt(map, c, first, HER_W[laid]);
+      for (const p of first.map(c.at)) expect(Math.abs(p.x - her.x), `act ${act}`).toBeGreaterThanOrEqual(0.9 * ((HER_W[laid] + c.picture.w) / 2));
+    }
   });
 
   // Regression (2026-12-23, the owner's side): "Who stays home?" stood over the lowest row of the map.

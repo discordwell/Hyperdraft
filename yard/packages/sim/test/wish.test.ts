@@ -1,4 +1,4 @@
-// A player's own wish at the end of a fight (EvalWeights.wish, `--wish module.path=N`): of two wins it takes the one that
+// A player's own wish at the end of a fight (EvalWeights.wish and `unless`, by `--wish module.path=N` and `--unless module.path=N`): of two wins it takes the one that
 // leaves more of what a module shows, where without the wish it takes the one that leaves more health.
 
 import { expect, it } from "vitest";
@@ -31,7 +31,13 @@ it("a win is worth so much more for each of what the module shows, and nothing m
   expect(evaluate(bright, wishing) - evaluate(dark, wishing)).toBeCloseTo(2 * 4 - 5);
 });
 
+it("a win that leaves the module's number at 0 is worth so much less, any other what it was", () => {
+  const dark = won(3, 50), bright = won(1, 45), waits = weightsOf("--unless", `${ID}.won.lights=160`);
+  expect(evaluate(dark, weightsOf()) - evaluate(dark, waits)).toBeCloseTo(160);
+  expect(evaluate(bright, waits)).toBeCloseTo(evaluate(bright, weightsOf()));
+});
+
 it("a wish for what the module does not show changes nothing", () => {
   const s = won(1, 45);
-  expect(evaluate(s, weightsOf("--wish", `${ID}.won.none=4`, "--wish", "nobody.at.all=4"))).toBe(evaluate(s, weightsOf()));
+  expect(evaluate(s, weightsOf("--wish", `${ID}.won.none=4`, "--wish", "nobody.at.all=4", "--unless", "nobody.at.all=4"))).toBe(evaluate(s, weightsOf()));
 });

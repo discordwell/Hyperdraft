@@ -66,6 +66,12 @@ describe("the orders", () => {
     ]);
   });
 
+  it("strikers are said in the order they strike: two that do the same are said apart where another strikes between them", () => {
+    // Regression (random fights, 2026-12-23): 1 and 3 were said together, and typed back they struck before 2.
+    expect(fallEndTurn.name("1:s>h,2:s>h2,3:s>h", String)).toBe("End turn: follower 1 strikes and guards the hunter's strike, follower 2 strikes and guards the hunter's second strike, follower 3 strikes and guards the hunter's strike");
+    expect(fallEndTurn.name("1:s,2:e,3:s", String)).toBe("End turn: follower 1 and follower 3 strike, follower 2 eats");
+  });
+
   it("in the dark the search weighs a guard for each strike the hunter may make, and the menu only for the one she is told of", () => {
     const [g, s] = at({ dark: true, turns: [[wait], [strike(9, "heavy")], [strike(4), strike(4), strike(4)]] }, { floor: [body(1, 1), body(1, 2)] });
     const es = read(g, s);
