@@ -6,6 +6,7 @@ import type { Move, Who } from '../../types';
 import { stoodWith } from './beat';
 import { useChosen } from './chosen';
 import { Evolving, useEvolves } from './Evolve';
+import { Gives } from './gives';
 import { Ground } from './Ground';
 import { LaidOn, useLaid } from './lay';
 import { ahead, hasCome, layers, painted } from './pictures';
@@ -456,6 +457,7 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         {evolves && <Evolving key={evolves.n} evolves={evolves} active={active} scan={(c, className) => <Scan card={c} width={active ? FRONT : 150} className={className} />} />}
         {falls && !card.fallen && <span className="t-fate" data-kind="dies" />}
         {!ghost && <LaidOn id={id} name={card.name} />}
+        {!ghost && whose === 'you' && <Gives id={id} name={card.name} />}
         {struck && <span className="pk-whom" data-own-touch="" onPointerDown={(e) => { e.stopPropagation(); make(struck); }} />}
       </div>
       <Hp id={id} card={becomes ? { ...worn, hp: becomes.hp } : worn} left={worn.hp_left ?? worn.hp ?? 0} />
