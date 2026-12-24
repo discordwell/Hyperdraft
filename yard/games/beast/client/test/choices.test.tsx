@@ -4,7 +4,15 @@
 // From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/choices.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { legalActions, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { answersOn, choiceScreens } from "../../../../packages/shell/node/choices.tsx";
@@ -16,8 +24,20 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { cageIn } from "../../test/helpers/cage-fixture.ts";
 import { foeFight, viewOf } from "../../test/helpers/foe-fight.ts";
 import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 
 const out = choiceScreens(client, game);
+
+/** The page of a state, a phone's where the window is as low as one. */
+function pageOf(state: Shape["state"], w: number, h: number): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state);
+  store.settleNow();
+  const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
+  if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
 
 describe("every choice Beast can wait on has an answer", () => {
   it("raises each choice its cards and trophies hold: the look, the put-back and the give-away", () => {
@@ -64,9 +84,9 @@ describe("the cage's own choices of a hand card", () => {
     const none = step(game, asked.state, { t: "doneChoosing" });
     if (!none.ok) throw new Error(none.rejected.reason);
     const has = (s: typeof f.s): number => (glyph === "hype" ? cageIn(s).hype : ((t) => t.fright + t.panic)(viewOf({ ...f, s }).things.find((t) => t.uid === Number(it0))!));
-    for (const size of [[1280, 800], [750, 340]] as const) {
-      const at = /data-with-none="(\w+)".*?<\/svg>(\d+)</.exec(renderState(client, asked.state as never, size).replace(/<!-- -->/g, ""));
-      expect([k, at?.[1] ?? null, at === null ? null : Number(at[2])]).toEqual([k, glyph, glyph === null ? null : has(none.state) - has(f.s)]);
+    for (const [w, h] of [[1728, 934], [750, 340]] as const) {
+      const at = /data-with-none="(\w+)".*?<\/svg>(\d+)</.exec(pageOf(asked.state as Shape["state"], w, h).replace(/<!-- -->/g, ""));
+      expect([k, w, at?.[1] ?? null, at === null ? null : Number(at[2])]).toEqual([k, w, glyph, glyph === null ? null : has(none.state) - has(f.s)]);
     }
   });
 
