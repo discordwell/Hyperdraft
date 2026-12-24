@@ -128,6 +128,25 @@ describe("a card in the air shows the health it leaves everybody it hits", () =>
   }
 });
 
+// Regression (Crates Off the Molly B., 2026-12-24): a blow held over the man under the hook showed the health the blow leaves
+// him where the crate's had stood, and what the crate takes as the turn ends was gone until the card was let go.
+it("shows over the man under the hook what the blow leaves him and what the crate does then, as it stands once it is let go", async () => {
+  await assets();
+  const store = on(firstTurnState(noir, "crates_off_the_molly_b", { day: 14, cards: Array<string>(12).fill("jab") }));
+  const said = () => /data-enemy-hp="(\d+)"(?:(?!data-enemy-hp).)*?data-hp-cut="(\d+)"(?: data-hp-then="(\d+)")?/s.exec(render(store))!.slice(1, 4).map((n) => (n === undefined ? null : Number(n)));
+  const [hp, crate] = said() as [number, number];
+  const he = enc(store).enemies[0]!.uid;
+  const { uid } = enc(store).hand.find((h) => h.card === "jab")!;
+  dragOf(store).set({ uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "play", target: he });
+  const [, left, then] = said() as [number, number, number];
+  dragOf(store).set(null);
+  expect(left).toBeLessThan(hp);
+  expect(then).toBe(left - (hp - crate));
+  expect(store.press(`play:${uid}:e${he}`)).toBeNull();
+  store.timeline.finish();
+  expect(said()).toEqual([left, then, null]);
+});
+
 describe("who comes in next", () => {
   const two = { upTo: null, arrivals: [{ count: 1 }, { count: 1 }] } as unknown as Parameters<typeof comeNext>[0];
   it("is said as many as the sign has", () => {
