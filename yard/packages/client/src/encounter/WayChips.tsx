@@ -53,9 +53,9 @@ import type { WaySlot, WaySpec } from "./ways.ts";
 import { arrivalSpec, arrivalW, arriving, bareOf, doorCallW, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
-export function pickChip(a: PlanActor): Chip {
+export function pickChip(a: PlanActor, as?: string): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
-  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
+  return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [as ?? a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
 }
 
 /** The case's file and the tabs that hang from it, as the page draws them. */
@@ -177,12 +177,13 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     for (const [i, a] of comes.entries()) {
       const { arrival } = a;
       const planned = plannedIntent(plan, a);
-      const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
-      if (drawn.length === 0) continue;
       const figure = figures[i];
+      const as = figure === undefined ? m.comesAs(arrival.enemy) : (figure.figure ?? arrival.enemy);
+      const drawn: Chip[] = a.unknown ? [pickChip(a, as)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
+      if (drawn.length === 0) continue;
       // With no figure to stand over, or with another's beside it, the row says who with the arriver's face on its first chip.
       const alone = figure !== undefined && !figures.some((f, k) => k !== i && f !== undefined && Math.abs(f.feet.x - figure.feet.x) < arrivalW(drawn.length, a.justIn) * m.layout.u);
-      const chips = alone || a.unknown ? drawn : drawn.map((c, k) => (k === 0 ? { ...c, faces: [arrival.enemy, ...c.faces] } : c));
+      const chips = alone || a.unknown ? drawn : drawn.map((c, k) => (k === 0 ? { ...c, faces: [as, ...c.faces] } : c));
       const name = arrival.cast ?? arrival.name;
       rows.push({
         key: `arrival:${a.uid}`,

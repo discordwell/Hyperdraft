@@ -44,7 +44,7 @@ export type Chip = {
   readonly nothing: boolean;
   readonly riders: readonly Rider[];
   /** Who comes in, one face for each kind. */
-  readonly faces: readonly EnemyId[];
+  readonly faces: readonly string[];
   /** The symbols a step takes from now on, where a move turns it round. */
   readonly takes?: readonly Sym[];
   readonly tip: TipWords;

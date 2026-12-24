@@ -9,7 +9,7 @@ import { CAST_AS, DRESSED_IN, WAITING_FIGURES } from "../../assets/cast.ts";
 import { INTRO_VERSION, LESSON_CASE, leadBringers, leadCorners, leadPictures, lessonsOf, noirCity, noirStory } from "@yard/content-noir";
 import type { ClientProfile } from "../session/profile.ts";
 import { carries, fileAt } from "./carried.ts";
-import { artIdOf, selvesOf } from "./catalog.ts";
+import { artIdOf, firstOf, peopleOf } from "./catalog.ts";
 import { awakeIn, figureIn } from "./figure-in.ts";
 import { faceFigure } from "./heads.ts";
 import { castFigure, catalogRow, isReal, paintedFile, plateKeyOf, resolveAsset } from "./resolve.ts";
@@ -80,15 +80,22 @@ function stands(kind: "char" | "person", id: string): string[] {
 /** The detective as a case draws him. */
 const augieIn = (content: Content, c: CaseDef, idle: boolean): string[] => {
   const stoops = [...enemiesOfCase(content, c)].some((id) => enemyShare(content, id) < ON_THE_FLOOR);
-  return bodies(DRESSED_IN[c.id] ?? "augie", idle).filter((k) => stoops || !/char\.augie\.low\b/.test(k));
+  return bodies(artIdOf(DRESSED_IN[c.id] ?? "augie"), idle).filter((k) => stoops || !/char\.augie\.low\b/.test(k));
 };
 
-/** A fighter with a body of his own (stage/body.ts): the one he stands in, then the ones he strikes and is hurt in. */
-function bodies(id: string, idle: boolean): string[] {
-  const selves = selvesOf(id);
-  const of = selves.length > 0 ? selves : [artIdOf(id)];
-  return [...MADE].filter((f) => of.some((who) => f.startsWith(`char.${who}.`)) && f.endsWith(".idle") === idle).flatMap(body);
-}
+/** Somebody's bodies by the picture he is drawn in (stage/body.ts): the one he stands in, or the ones he strikes and is hurt in. */
+const bodies = (who: string, idle: boolean): string[] => [...MADE].filter((f) => f.startsWith(`char.${who}.`) && f.endsWith(".idle") === idle).flatMap(body);
+
+type Foes = readonly { readonly enemy: string }[];
+/** Whom each of `foes` stands as, in the order they come: the next in one picture is the next of its people, and any other his own kind. */
+const each = (foes: Foes): string[] =>
+  foes.map((e, i) => {
+    const people = peopleOf(e.enemy);
+    const nth = foes.slice(0, i).filter((x) => artIdOf(x.enemy) === artIdOf(e.enemy)).length % people.length;
+    return people[nth] === artIdOf(e.enemy) ? e.enemy : people[nth]!;
+  });
+/** Every picture `foes` may be drawn in. */
+const any = (foes: Foes): string[] => [...new Set(foes.flatMap((e) => peopleOf(e.enemy)))];
 
 /**
  * Who stands in a scene as it is drawn (`who`): the bystanders, Augie and the foes in their own bodies, whoever waits to
@@ -96,11 +103,12 @@ function bodies(id: string, idle: boolean): string[] {
  */
 function whoStands(enc: EncounterView): { readonly who: readonly string[]; readonly light: readonly string[] } {
   const { people, waiting } = enc.stage;
+  const foes = each([...enc.enemies, ...waiting]);
   const stand = [
     ...people.flatMap((p) => stands("person", figureIn(enc.case.id, p))),
-    ...waiting.flatMap((w) => (w.cast !== null && WAITING_FIGURES[w.cast] !== undefined ? stands("person", WAITING_FIGURES[w.cast]!.figure) : stands("char", w.enemy))),
-    ...bodies(DRESSED_IN[enc.case.id] ?? "augie", true),
-    ...enc.enemies.flatMap((e) => bodies(e.enemy, true)),
+    ...waiting.flatMap((w, i) => (w.cast !== null && WAITING_FIGURES[w.cast] !== undefined ? stands("person", WAITING_FIGURES[w.cast]!.figure) : stands("char", foes[enc.enemies.length + i]!))),
+    ...bodies(artIdOf(DRESSED_IN[enc.case.id] ?? "augie"), true),
+    ...foes.slice(0, enc.enemies.length).flatMap((id) => bodies(artIdOf(id), true)),
   ];
   const isLight = (k: string) => k.startsWith("relief/");
   return {
@@ -115,10 +123,12 @@ export function sceneKeys(content: Content, id: string): { readonly opens: reado
   if (c === undefined) return { opens: [], later: [] };
   const people = (l: CaseDef["people"]) => l.flatMap((p) => [...stands("person", figureIn(id, p)), ...face(p.who)]);
   const foes = (l: CaseDef["enemies"]) => l.flatMap((e) => face(e.enemy));
-  const waits = c.waves.filter((w) => w.waits !== undefined).flatMap((w) => w.enemies.flatMap((e) => stands("char", e.enemy)));
+  const first = [c.enemies, ...c.waves.filter((w) => w.waits !== undefined).map((w) => w.enemies)].flat();
+  const waits = each(first).slice(c.enemies.length).flatMap((id) => stands("char", id));
+  const come = c.waves.flatMap((w) => w.enemies);
   return {
-    opens: [c.place.plate, ...people(c.people), ...augieIn(content, c, true), ...c.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(c.enemies), ...waits],
-    later: [...augieIn(content, c, false), ...c.people.filter((p) => figureIn(id, p) !== awakeIn(id, p)).flatMap((p) => stands("person", awakeIn(id, p))), ...c.enemies.flatMap((e) => bodies(e.enemy, false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...c.waves.flatMap((w) => [...w.enemies.flatMap((e) => bodies(e.enemy, true)), ...foes(w.enemies)])],
+    opens: [c.place.plate, ...people(c.people), ...augieIn(content, c, true), ...each(c.enemies).flatMap((id) => bodies(artIdOf(id), true)), ...foes(c.enemies), ...waits],
+    later: [...augieIn(content, c, false), ...c.people.filter((p) => figureIn(id, p) !== awakeIn(id, p)).flatMap((p) => stands("person", awakeIn(id, p))), ...each(c.enemies).flatMap((id) => bodies(artIdOf(id), false)), ...c.beats.flatMap((b) => [...(b.place === undefined ? [] : [b.place.plate]), ...people(b.people ?? []), ...(b.panel === undefined ? [] : [b.panel.replace(".", "/")])]), ...any(come).flatMap((who) => bodies(who, true)), ...foes(come)],
   };
 }
 
@@ -195,7 +205,7 @@ export function openingKeys(content: Content): readonly string[] {
     const foes = [c.enemies, ...c.waves.map((w) => w.enemies)].flat();
     // A foe under somebody's name is that person's own figure (resolve.ts `castFigure`).
     const named = foes.flatMap((e) => (e.cast?.cast !== "fixed" ? [] : [castFigure(e.enemy, e.cast.name, []), CAST_AS[e.cast.name]])).filter((f) => f != null);
-    return [...opens, ...later, ...[...foes.map((e) => e.enemy), ...named].flatMap((e) => [`char/${e}/idle`, `bust/${e}`]), ...c.people.flatMap((p) => [`person/${p.who}`, `bust/${p.who}`])];
+    return [...opens, ...later, ...[...foes.map((e) => e.enemy), ...any(foes).filter((who) => firstOf(who) !== null), ...named].flatMap((e) => [`char/${e}/idle`, `bust/${e}`]), ...c.people.flatMap((p) => [`person/${p.who}`, `bust/${p.who}`])];
   });
   return [...scenes, "char/augie/idle", "bust/augie", "bg/act/1", ...cards([...content.starterDeck, content.hardJunk]), ...opening()];
 }

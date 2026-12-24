@@ -461,5 +461,5 @@ function SpeakerFace(props: { readonly m: EncounterModel; readonly line: Line; r
   const person = w.cast === undefined ? null : (CAST[w.cast] ?? null);
   if (person !== null) return <PersonFace person={person} act={m.act} size={size} ring="var(--on-paper)" />;
   const on = m.pv.enemies.find((e) => saysIt(m, line, e.uid));
-  return <EnemyFace enemy={(on === undefined ? null : m.drawnAs(on.uid)) ?? w.enemy} act={m.act} size={size} ring="var(--on-paper)" />;
+  return <EnemyFace enemy={(on === undefined ? m.extras.find((e) => extraSays(line, e))?.figure : m.drawnAs(on.uid)) ?? w.enemy} act={m.act} size={size} ring="var(--on-paper)" />;
 }

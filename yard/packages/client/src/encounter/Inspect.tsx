@@ -100,7 +100,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
           {/* Rule 54: one just in sits the coming enemy turn out; what he shows is the turn after's. */}
           <span className="display small">{e.justIn ? "NEXT TURN" : "NOW"}</span>
           {(e.justIn ? nextTurnChips(intentChips(i, ctx)) : intentChips(i, ctx)).map((c, k) => (
-            <IntentChip key={k} chip={c} u={u * 0.85} act={m.act} reduced later={e.justIn} />
+            <IntentChip key={k} chip={c} u={u * 0.85} m={m} reduced later={e.justIn} />
           ))}
         </div>
       )}
@@ -151,7 +151,7 @@ function ScenePanel(props: { readonly m: EncounterModel }) {
         <div data-inspect-now="true" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <span className="display small">NOW</span>
           {intentChips(i, ctx).map((c, k) => (
-            <IntentChip key={k} chip={c} u={u * 0.85} act={m.act} reduced />
+            <IntentChip key={k} chip={c} u={u * 0.85} m={m} reduced />
           ))}
         </div>
       )}

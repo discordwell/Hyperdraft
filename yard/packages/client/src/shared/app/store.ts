@@ -29,7 +29,7 @@ import { CASE_NAME_MS, READ_MS_PER_WORD, beatTimings, wordsIn } from "../timelin
 import { Timeline, type Replay } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent, stageSettled } from "./stage.ts";
-import { castFigure, wearing } from "../assets/resolve.ts";
+import { newcomer } from "../assets/resolve.ts";
 import type { CityDistrict, Told } from "@yard/content-noir";
 import { INTRO_VERSION, noirStory } from "@yard/content-noir";
 import type { RunLogBox } from "../session/runlog.ts";
@@ -60,11 +60,11 @@ export type EndGuard = "kills" | "ask";
 /**
  * `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. `figure`: the
  * person a cast enemy is drawn as (art top-up 3: the Debtor as June Lacey or one of three yard men), fixed as it comes
- * in (resolve.ts `castFigure`), or null for its own kind's art. `coat`: how many in this fight wore that picture before him,
+ * in (resolve.ts `newcomer`), or null for its own kind's art. `coat`: how many in this fight wore that picture before him,
  * the beaten among them (stage/coats.ts). `floor`: how many lots of them had come into an emptied room before his
- * (layout/encounter.ts `enemyCentres`).
+ * (layout/encounter.ts `enemyCentres`). `comes`: the replay that brings him in has not shown it yet.
  */
-export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null; readonly coat: number; readonly floor: number };
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null; readonly coat: number; readonly floor: number; readonly comes?: true };
 
 
 /** A card's reference is its held explanation (shared/ui/TipLayer.tsx), which every card face opens. */
@@ -633,18 +633,11 @@ export class Store {
     if (fresh) this.known = new Map(this.enemies);
   }
 
-  /**
-   * What tells enemy `uid`, new here, from those before him in this fight: a figure none of them has, while his kind has one
-   * left, else the coat of the next to wear it. Regression (2026-12-24): of the beaten nothing was counted,
-   * and the next man was the same man.
-   */
+  /** What tells enemy `uid`, new here, from those before him in this fight. */
   private seen(uid: number, enemy: string, cast: string | null, standing: Iterable<number>): Pick<KnownEnemy, "figure" | "coat" | "floor"> {
     const before = [...this.enemies].flatMap(([u, k]) => (u === uid ? [] : [k]));
-    const figures = (them: readonly KnownEnemy[]): readonly string[] => them.flatMap((k) => k.figure ?? []);
-    const there = new Set(standing);
-    // One with a name of his own who comes back is the same man.
-    const figure = castFigure(enemy, cast, figures(before)) ?? (cast === null ? null : castFigure(enemy, cast, figures([...this.enemies].flatMap(([u, k]) => (u !== uid && there.has(u) ? [k] : [])))));
-    return { figure, coat: wearing(before, figure ?? enemy), floor: Math.max(0, ...before.map((k) => k.floor)) };
+    const there = [...standing].flatMap((u) => (u === uid ? [] : (this.enemies.get(u) ?? [])));
+    return { ...newcomer(enemy, cast, before, there), floor: Math.max(0, ...before.map((k) => k.floor)) };
   }
 
   /**
@@ -672,13 +665,22 @@ export class Store {
           been = true;
           const name = this.game.content.enemies[x.def]?.name ?? x.def;
           const known = this.enemies.get(x.enemy) ?? { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, ...this.seen(x.enemy, x.def, x.cast, standing) };
-          this.enemies.set(x.enemy, { ...known, floor });
+          this.enemies.set(x.enemy, { ...known, floor, comes: true });
           fresh = true;
         }
       }
     };
     walk(events);
     if (fresh) this.known = new Map(this.enemies);
+  }
+
+  /** The replay has shown enemy `uid` come in. */
+  private hasCome(uid: number): void {
+    const k = this.enemies.get(uid);
+    if (k?.comes === undefined) return;
+    const { comes: _, ...now } = k;
+    this.enemies.set(uid, now);
+    this.known = new Map(this.enemies);
   }
 
   nameOf(key: string): string {
@@ -1462,6 +1464,7 @@ export class Store {
         // The won run's ending (R9) plays through the cutscene player, over the account, from its first picture (K7).
         this.cutscene = endingScene(obs);
       }
+      if (e.e === "arrived") this.hasCome(e.enemy);
       if (e.e === "encounterStarted") {
         this.presentedScreen = "encounter";
         this.still = null;
