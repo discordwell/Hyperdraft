@@ -613,7 +613,7 @@ export function mapBox(box: Box): Rect {
 }
 
 /** What the run page's rock is drawn from on a desk (hillmap.tsx), its box `size`; null without a map. */
-export function deskRock(m: Model, size: Size): Rock | null {
+export function deskRock(m: Model, size: Size): Rock<ActionKey> | null {
   const o = pageObs(m), { layer: { map }, stops } = runParts(m);
   return o === null || map === undefined ? null : { map, open: stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: deskPlaces(map, mapBox({ size, form: "desk" })), room: overBelt(size, "desk"), form: "desk" };
 }

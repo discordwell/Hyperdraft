@@ -181,7 +181,7 @@ function HerLamp(props: { readonly hill: Hill; readonly cell: number; readonly w
 }
 
 /** What the act's rock is drawn from, over `room`, the whole of the page over her belt. */
-export type Rock = { /** It is drawn over another page (map-over.tsx), and keeps a picture of its own. */ readonly over?: true; readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
+export type Rock<Way = unknown> = { /** It is drawn over another page (map-over.tsx), and keeps a picture of its own. */ readonly over?: true; readonly map: MapFacts; readonly open: Readonly<Record<string, Way>>; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
 /** The picture of it, on a screen of `px` of its own pixels to one of the page's. */
 function rockPicture(rock: Rock, px: number): Picture & { readonly hill: Hill; readonly cell: number } {
   const { map, open, act, dug, heads, places, room, form } = rock, cell = cellOf(room.h, px, CELLS[form]);
