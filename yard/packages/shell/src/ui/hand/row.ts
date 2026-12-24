@@ -36,8 +36,10 @@ const end = (row: readonly Strip[], i: number): number => row[i]!.x + inSight(ro
 /** What stands between a card and the one after it: nothing where they overlap. */
 const between = (row: readonly Strip[], i: number): number => Math.max(0, row[i + 1]!.x - end(row, i));
 
+/** From where to where across the row. */
+type Span = { readonly from: number; readonly to: number };
 /** From where to where a card's place answers the pointer: what the next one leaves in sight of it, and half way over to each neighbour. */
-export function answers(row: readonly Strip[], i: number): { readonly from: number; readonly to: number } {
+export function answers(row: readonly Strip[], i: number): Span {
   return { from: i === 0 ? row[i]!.x : end(row, i - 1) + between(row, i - 1) / 2, to: end(row, i) + (i === row.length - 1 ? 0 : between(row, i) / 2) };
 }
 
@@ -218,9 +220,19 @@ export function stays<S extends Strip>(was: Row<S>, now: Row<S>, x: number, { ro
           return { ...(gives < 1 ? narrower(spot, stop - x) : spot), x };
         }),
       );
-  if (next === undefined || placeAt(spots, at) === a) return { uids: now.uids, spots, off: was.off ?? 0 };
-  const [start, over] = [spots[a]!.x, spots[a]!.x + inSight(spots, a)];
-  return { uids: now.uids, spots, off: (at < start ? start + IN : over - IN) - x };
+  return { uids: now.uids, spots, off: (next === undefined ? at : within(at, answers(was.spots, under), answers(spots, a))) - x };
+}
+
+/**
+ * Where in a place the pointer is taken to be that was at `at` in the place it `had`: as deep in it from either end as it was,
+ * or a quarter of the way through, and nowhere else than it is where that is so.
+ * Regression (2026-12-23): in the middle of a hand of five one more was drawn, and the pointer was at the very end of its
+ * card's new place: a px on, and the next card was up.
+ */
+function within(at: number, had: Span, has: Span): number {
+  const quarter = (has.to - has.from) / 4;
+  const [left, right] = [Math.min(quarter, at - had.from), Math.min(quarter, had.to - at)];
+  return at < has.from + left ? has.from + Math.max(IN, left) : at > has.to - right ? has.to - Math.max(IN, right) : at;
 }
 
 /** What a place says of its card's shape, for one that comes to stand as the others do: as wide as the card is. */
