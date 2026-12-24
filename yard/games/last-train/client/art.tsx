@@ -489,8 +489,10 @@ export const stage: StageTable = {
   pool: null,
 };
 
-/** The alpha boxes of the two cars that are no finals: the bare flatcar's (gear/flatcar.webp) and the menu's. */
-const OWN_BOX: Readonly<Record<string, { readonly w: number; readonly h: number }>> = { [ART.flat]: { w: 1144, h: 255 }, [ART.menu]: MENU_BOX };
+/** The bare flatcar's alpha box (gear/flatcar.webp). */
+export const FLAT_BOX = { w: 1144, h: 255 } as const;
+/** The alpha boxes of the two cars that are no finals: the bare flatcar's and the menu's. */
+const OWN_BOX: Readonly<Record<string, { readonly w: number; readonly h: number }>> = { [ART.flat]: FLAT_BOX, [ART.menu]: MENU_BOX };
 
 /** A figure's idle box in its own pixels: what its sheet holds, or null for a figure with no picture. */
 function idleBox(key: string): { readonly w: number; readonly h: number } | null {

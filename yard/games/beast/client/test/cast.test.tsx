@@ -19,7 +19,7 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { SCENE_ART, look } from "../art.tsx";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { figureOf } from "../skin/cast.ts";
+import { figureOf, makeCast } from "../skin/cast.ts";
 import { framedOf, layoutFrom, sceneAsideOf, sizeOf } from "../table.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { cast, inFight } from "../skin/theatre.tsx";
@@ -102,11 +102,44 @@ describe("the Beast in a fight", () => {
     const past = SIZE_GRID.map(([w, h]) => {
       const box = boxFor({ w, h });
       if (!box.ok) throw new Error(`no box at ${w} by ${h}`);
-      const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box, o), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
+      const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box), roster: [1], sizes: new Map(), stands: new Map(), fallen: [] });
       const at = l.stands.get(HERO)!;
       return { size: `${w} by ${h}`, px: Math.round(l.stage.x - (at.feet.x + left * at.height * DRAWN)) };
     });
     expect(past.filter((p) => p.px > 0)).toEqual([]);
+  });
+});
+
+describe("the Beast and what stands still while he looks at it", () => {
+  it("has his head on it without a blink for as long, and off it for a moment once he looks elsewhere", () => {
+    const him = makeCast("hero");
+    const head = (): THREE.Object3D => him.root.getObjectByName("head")!;
+    /** The joint of his two whites, which holds that of his pupils. */
+    const eyes = head().children.find((x) => x.position.z === 21 && x.children.some((y) => y.type === "Group"))!;
+    /** How far round to it his face is, in the room, and how far open his eyes are, over a stretch of time. */
+    const over = (from: number, to: number) => {
+      const seen: { readonly turned: number; readonly open: number }[] = [];
+      for (let t = from; t < to; t += 1 / 60) {
+        him.animate(t, 0, 0);
+        him.root.updateMatrixWorld(true);
+        const facing = new THREE.Vector3(0, 0, 1).applyQuaternion(head().getWorldQuaternion(new THREE.Quaternion()));
+        seen.push({ turned: Math.atan2(facing.x, facing.z), open: eyes.scale.y });
+      }
+      return seen;
+    };
+    const plain = over(1, 9);
+    expect(Math.min(...plain.map((x) => x.open)), "he blinks").toBeLessThan(0.3);
+    him.watches!(true);
+    over(9, 10);
+    const on = over(10, 18);
+    expect(Math.min(...on.map((x) => x.turned))).toBeGreaterThan(Math.max(...plain.map((x) => x.turned)) + 0.3);
+    expect(Math.max(...on.map((x) => x.turned)) - Math.min(...on.map((x) => x.turned))).toBeLessThan(0.15);
+    expect(Math.min(...on.map((x) => x.open)), "no blink").toBeGreaterThan(0.9);
+    him.watches!(false);
+    const off = over(18, 19.2);
+    expect(Math.min(...off.map((x) => x.turned))).toBeLessThan(Math.min(...plain.map((x) => x.turned)) - 0.3);
+    over(19.2, 20);
+    expect(Math.min(...over(20, 24).map((x) => x.turned))).toBeGreaterThan(Math.min(...plain.map((x) => x.turned)) - 0.05);
   });
 });
 

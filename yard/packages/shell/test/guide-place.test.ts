@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { placeTip } from "../src/ui/Tip.tsx";
-import { guidePlace, waitsFor } from "../src/wiki/Tutorial.tsx";
+import { guidePlace, mayStay, seenIn, waitsFor } from "../src/wiki/Tutorial.tsx";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -65,6 +65,16 @@ describe("the guide's place", () => {
       expect(things.some((x) => meets({ ...guidePlace(cards[4]!, words, skipOf, desk, cards), ...words }, x))).toBe(true);
     });
 
+    // Regression (measured 2026-12-23): every place of the page was told whole, over and over while a card was in the air,
+    // 25 to 50 ms of each step of a first fight.
+    it("is found without telling at every place what it covers", () => {
+      let asked = 0;
+      const counted = things.map((x) => ({ ...x, get h() { asked++; return x.h; } }));
+      guidePlace(cards[4]!, words, skipOf, desk, cards, counted);
+      const places = Math.ceil((desk.w - words.w) / 8) * Math.ceil((desk.h - words.h) / 8);
+      expect(asked / things.length).toBeLessThan(places / 4);
+    });
+
     it("covers a control before what its words speak about, where no place is clear of both", () => {
       const room = { w: 600, h: 200 };
       const t = { x: 0, y: 150, w: 60, h: 40 };
@@ -86,6 +96,19 @@ describe("the guide's place", () => {
     expect(Math.abs(p.x + 178 - (whole.x + whole.w / 2))).toBeLessThan(40);
   });
 
+  // Regression (filmed, 2026-12-23): as a card was taken up the guide stood in up to four places within a second.
+  it("stays where it was put for the whole step, unless that is on what it points at now, on more of what it speaks about, or its Skip on a control", () => {
+    const put = at({ x: 300, y: 60 }), thing = { x: 520, y: 40, w: 100, h: 120 };
+    const stays = (t: Box, controls: readonly Box[] = hand, about: readonly Box[] = [thing], on = 0): boolean => mayStay(put, t, skip, room, controls, about, on);
+    for (const t of [...hand, thing, fire]) expect(stays(t), JSON.stringify(t)).toBe(true);
+    expect(stays(hand[1]!, [...hand, { x: 310, y: 70, w: 60, h: 30 }]), "a card on its way under its words").toBe(true);
+    expect(stays({ x: 480, y: 40, w: 100, h: 120 })).toBe(false);
+    expect(stays(hand[1]!, [undo, { x: 440, y: 70, w: 52, h: 30 }])).toBe(false);
+    const comes = { x: 460, y: 40, w: 100, h: 120 };
+    expect(stays(hand[1]!, hand, [comes])).toBe(false);
+    expect(stays(hand[1]!, hand, [comes], 40 * 60), "it lay there from the first").toBe(true);
+  });
+
   it("stands where it is while cards in the air make another place the best one for a moment, and goes there once it stays the best", () => {
     let w = waitsFor(null, { x: 342, y: 750 }, 0);
     for (const [x, y, now] of [[241, 750, 250], [143, 808, 350], [143, 808, 600]] as const) {
@@ -94,5 +117,12 @@ describe("the guide's place", () => {
     }
     expect(w).not.toBeNull();
     expect(waitsFor(w, { x: 143, y: 808 }, 700)).toBeNull();
+  });
+
+  it("knows what it points at is out of the picture for a moment, and does not take it for something in the corner", () => {
+    const at = (left: number, top: number, width: number, height: number) => ({ offsetWidth: width, getBoundingClientRect: () => ({ left, top, width, height }) }) as unknown as HTMLElement;
+    const box = at(10, 10, 864, 467);
+    expect(seenIn(box, at(110, 60, 20, 10))).toEqual({ x: 100, y: 50, w: 20, h: 10 });
+    expect(seenIn(box, at(0, 0, 0, 0))).toBeNull();
   });
 });

@@ -4,26 +4,28 @@
 // words are its hover's.
 //
 // One more is always on offer (the coordinator, 2026-12-22, from the players' count: 7 of 19 ended the turn at once, and
-// nobody got to three). At the feet of each thing left out stands what it would add and what its door would then cost
-// him (`Mores`), and over END TURN what he leaves behind by ending now (`Leaving`), shorter with each one he shuts in.
+// nobody got to three). At the feet of each thing left out stands what its door would then cost him, and in a room that
+// asks which, what it sleeps on (`Mores`); what one more would add in a room that asks how many hangs on the cage's tag, and
+// a thing's sign says it with its price.
 
-import { Fragment } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Intent, Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
-import { VALUE } from "./shape.tsx";
+import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 type Room = NonNullable<CageView["oneHand"]>;
 type Rung = Room["rungs"][number];
 
-const ASLEEP_LINE = "It's asleep. It hits nobody unless a card of yours frightens it. Noise doesn't.";
+const ASLEEP_LINE = "It hits nobody unless a card of yours frightens it. Noise doesn't wake it.";
 const BEHIND_LINE = "It's awake, but of those left outside only the one that hits hardest gets to you.";
 const ASLEEP: Intent = { chips: [{ glyph: "asleep", n: null, times: 1, tip: ASLEEP_LINE }], unread: false };
 const BEHIND: Intent = { chips: [{ glyph: "lost", n: null, times: 1, tip: BEHIND_LINE }], unread: false };
@@ -131,7 +133,7 @@ export function sleepRows(room: RoomNow | undefined, turn: CageTurn | null, uid:
  * two with a stroke between them for one of the two. Regression (a player, 2026-12-22, in the Service Lift): a trophy's
  * picture stood there alone, a little figure nobody could tell for what it was.
  */
-function Pays(props: { readonly r: Rung; readonly size: number; /** The number is a sign's own already, and this one repeats it. */ readonly plain?: boolean }) {
+function Pays(props: { readonly r: Rung; readonly size: number }) {
   const { r, size } = props;
   if (r.pays === "trophy")
     return (
@@ -145,18 +147,16 @@ function Pays(props: { readonly r: Rung; readonly size: number; /** The number i
         ))}
       </>
     );
-  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "exhausted"} size={size} />;
+  if (r.pays !== "money") return <Glyph name={r.pays === "page" ? "raised" : r.pays === "copy" ? "deck" : "gone"} size={size} />;
   return (
     <>
       <Glyph name="prize" size={Math.round(size * 0.8)} />
-      <span data-value-of={props.plain === true ? undefined : VALUE.rungPays}>{r.n}</span>
+      <span data-value-of={VALUE.rungPays}>{r.n}</span>
     </>
   );
 }
 
 const PAPER: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: `2.5px solid ${PALETTE.pink}`, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
-/** A sign of what would be and is not yet. */
-const WOULD: CSSProperties = { border: `2px dashed ${PALETTE.pink}` };
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
 
 /** One head as the tag counts it: a small figure. As asked, 2026-12-23: a row of dots under a prize was not read as anybody. */
@@ -207,23 +207,24 @@ export const besideWide = (room: Room | undefined, uid: number): number => (room
  * How big a thing's sign is drawn, and what it takes across with what it costs beside it, a few px over what the page
  * draws it at: its paper, each prize, and the cost at two figures.
  */
-const addSize = (phone: boolean, bed: boolean): number => (phone ? 13 : bed ? 46 : 30);
+const addSize = (phone: boolean): number => (phone ? 13 : 46);
 const signFont = (phone: boolean, bed: boolean): number => (phone ? 11 : bed ? 24 : 20);
 const signGap = (phone: boolean): number => (phone ? 2 : 3);
 /** The most a copied card's name takes in its sign on a phone, where the desk has the card itself. */
 const NAME_MOST = 78;
 function addWide(rungs: readonly Rung[], costs: number | null, phone: boolean, bed: boolean): number {
-  const size = addSize(phone, bed);
+  if (!bed) return costs === 0 ? 0 : phone ? 36 : 76;
+  const size = addSize(phone);
   const font = signFont(phone, bed);
-  const paper = phone ? (bed ? 12 : 11) : bed ? 22 : 68;
+  const paper = phone ? 12 : 22;
   const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, 0.7 * font * r.card.name.length)));
-  const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 36 : bed ? 98 : 93;
+  const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 36 : 98;
   return paper + pays.reduce((a, b) => a + b, 0) + cost;
 }
 
 /** How high a sign stands with its paper, and how much further up each row of them stands than the one before it. */
-const signTall = (phone: boolean, bed: boolean): number => addSize(phone, bed) + (phone ? 10 : 16);
-const rowUp = (phone: boolean, bed: boolean): number => addSize(phone, bed) * 1.6;
+const signTall = (phone: boolean, bed: boolean): number => (bed ? addSize(phone) + (phone ? 10 : 16) : phone ? 17 : 32);
+const rowUp = (phone: boolean, bed: boolean): number => (bed ? addSize(phone) * 1.6 : phone ? 19 : 36);
 
 /**
  * Where the signs of a one-hand room stand along the floor's front (`homes`: each thing and the middle of its home; the
@@ -271,36 +272,45 @@ function CopySign(props: { readonly r: Rung; readonly size: number; readonly dra
 }
 
 /**
- * What one thing would add, before it: its own bed in a room that asks which, the cage's next sign in one that asks how
- * many. After it what the door would then cost him, once the bars would not hold: its health, by the hand on the door, or a
- * burst he could not hold. A bed's sign is the prize itself; the other's is only what would be, so it is dashed as a card's
- * foretold numbers are, and says it from the cage on. Regression (a player, 2026-12-22): "a card out, 6 health", solid
- * under the Night Guard, looked like a price on a button. On a phone it is dashed and no more, so that a row of four fits
- * side by side before things who are hardly taller than it.
+ * Before one thing: what it sleeps on, in a room that asks which, and what its door would cost him once the bars would
+ * not hold: his health, by the hand on the door, or a burst he could not hold. In a room that asks how many only that
+ * price stands there, and nothing where the bars hold: what one more adds is on the cage's tag, and in the price's words.
+ *
+ * It comes in with its thing, as the thing's line does, and from then on stays: one that is his stands there after its
+ * thing went into the cage. Regression (filmed, 2026-12-23): the prices stood on an empty floor for a second before anybody came.
  */
 function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; /** Null once it is in. */ readonly then: Then | null; readonly name: string; readonly at: Feet; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
   const { rungs, now, phone, then, name } = props;
   const costs = costOf(then);
   const words = addsTip(rungs, name, now === "lit" ? null : then);
   const tip = useTip(words, { focusable: false });
-  const size = addSize(phone, props.bed);
+  const size = addSize(phone);
+  const arrived = useAlong(thingFigure(props.uid)), stood = useRef(false);
+  useLayoutEffect(() => { if (arrived) stood.current = true; }, [arrived]);
+  // No cross by the minus, as under END TURN (as asked, 2026-12-23: it read as a plus): the held door says whose price it is.
+  const price = now !== "lit" && costs !== 0 && (
+    <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)", lineHeight: 1, whiteSpace: "nowrap" }}>
+      <Glyph name={costs === null ? "burst" : "hold"} size={phone ? 11 : 20} />
+      {costs !== null && `−${costs}`}
+    </span>
+  );
+  if (!props.bed && price === false) return null;
   // A whole card stands past its thing, in the room its home keeps for it, for it is as tall as the thing; what it costs
   // stands under it: beside it the last thing's went past the edge of the picture.
   const whole = props.drawn !== undefined && rungs.some((r) => r.card != null);
   const stands: CSSProperties = { position: "absolute", left: whole ? props.at.beside : props.at.x, top: props.at.y, transform: whole ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
   return (
-    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...(props.bed ? {} : WOULD), ...stands, padding: phone ? 1 : 2, fontSize: signFont(phone, props.bed) }}>
-      <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: signGap(phone), padding: whole ? 0 : phone ? 1 : "2px 6px", ...inkOf(now) }}>
-        {!props.bed && !phone && <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Glyph name="cage" size={20} />→</span>}
-        {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
-        {now !== "lit" && costs !== 0 && (
-          <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: whole ? 0 : phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
-            {/* No cross by the minus, as under END TURN (as asked, 2026-12-23: it read as a plus): the held door says whose price it is. */}
-            <Glyph name={costs === null ? "burst" : "hold"} size={phone ? 11 : 20} />
-            {costs !== null && `−${costs}`}
+    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...(props.bed ? { ...PAPER, padding: phone ? 1 : 2 } : {}), ...stands, ...arrivedStyle(arrived || stood.current), fontSize: signFont(phone, props.bed) }}>
+      {props.bed ? (
+        <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: phone ? 3 : whole ? 3 : 7, padding: whole ? 0 : phone ? 1 : "2px 6px", ...inkOf(now) }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: signGap(phone) }}>
+            {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
           </span>
-        )}
-      </span>
+          {price}
+        </span>
+      ) : (
+        price
+      )}
     </div>
   );
 }
@@ -332,25 +342,4 @@ export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn 
   const rows = signRows(inRow.map((x) => { const wide = addWide(x.rungs, costOf(x.then), phone, x.bed); return { x: x.at.x - wide / 2, wide }; }));
   const up = (x: (typeof signs)[number]): number => rows[inRow.indexOf(x)] ?? 0;
   return <>{signs.map((x) => <Adds key={x.uid} {...x} at={{ ...x.at, y: x.at.y - up(x) * rowUp(phone, x.bed) }} phone={phone} drawn={props.drawn} />)}</>;
-}
-
-/**
- * What he leaves behind by ending the turn now, by END TURN: every sign that is not his as the cage stands. Nothing once
- * all are. `inControl`: small, inside a phone's END TURN, whose own hold is read there. Its words stand in two short
- * lines beside the signs. Regression (2026-12-23): in one line, over four signs, it was wider than the ends' room, and
- * the hand's last card cut it off.
- */
-export function Leaving(props: { readonly room: Room | undefined; readonly inControl?: true }) {
-  const left = (props.room?.rungs ?? []).filter((r) => r.now === undefined);
-  const small = props.inControl === true;
-  const tip = useTip({ title: "You leave behind", line: left.map((r) => rungTip(r, null).line).join(" ") }, { focusable: false });
-  if (left.length === 0) return null;
-  return (
-    <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
-      {!small && <span style={{ width: "min-content", whiteSpace: "normal", textAlign: "right", fontSize: 13 }}>YOU LEAVE</span>}
-      <span style={{ ...PAPER, borderWidth: 0, gap: small ? 3 : 6, padding: small ? "1px 3px" : "2px 6px" }}>
-        {left.map((r, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Pays r={r} size={small ? 13 : 22} plain /></span>)}
-      </span>
-    </span>
-  );
 }

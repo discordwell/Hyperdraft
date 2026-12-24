@@ -16,12 +16,14 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, manyHits, numberWord, readMakes, removal, restHeals, share } from "./pack.ts";
+import { trophyId } from "../content/keys.ts";
+import { TROPHIES } from "../content/relics.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardPrices, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, inSomeActs, manyHits, numberWord, ownMarkup, readMakes, removal, restHeals, share, trophyPrices } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
 const hypeOf = (k: "hype_man" | "turn_it_up"): number => cardSays(k, "hype");
-/** What three Loud 1 cards and one of the big noise's least have in common. */
+/** The least a loud card is for what reads "each Loud of 3 or more". */
 const big = cage.bigLoud;
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
@@ -35,7 +37,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "ran-in-alone",
       q: "Why did a thing run into the cage when I didn't aim at it?",
-      a: "A thing you didn't aim at runs into the cage when other Fright breaks it: a card's Loud, a card that frightens every loose thing, or its Creeped Out. A few things run in with another, and each says so on it.",
+      a: "A thing you didn't aim at runs into the cage when other Fright breaks it: a card's Loud, a card that frightens every loose thing, or its Chills. A few things run in with another, and each says so on it.",
       also: ["Why did it run in on its own?", "Why did the other one go in the cage?"],
     },
     {
@@ -93,12 +95,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How do I bring the count of my deck down?", "Can I undo the bag check?", "How do I get under the free cards?"],
     },
   ],
-  "t:jittery": [
+  "t:more-fright": [
     {
       id: "hits-count",
       q: "Does a card that frightens a thing three times count as three cards?",
-      a: "Each time counts as a card you aim at it, so Jittery, Megaphone and On Camera answer each time, and Got You Again counts them all. It is still one card, so its Loud lands once.",
-      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does Jittery work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
+      a: "Each time counts as a card you aim at it. So the more Fright it takes when aimed at, Megaphone's Fright and the Hype a thing gives come each time, and Got You Again counts each time too. Its Loud lands once.",
+      also: ["Does Over Your Shoulder count twice?", "Does Peekaboo count as three cards?", "Does more Fright when aimed at work on each hit?", "Does Megaphone work on every hit of a card?", "What does each time counts as a card you aim at it mean?"],
     },
   ],
   "t:cage": [
@@ -172,6 +174,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "A card's Loud lands on everything not shut in, not only on the thing you aim at.",
       also: ["Why did Loud hit the other one?", "Can I choose what Loud lands on?"],
     },
+    {
+      id: "loud-three",
+      q: `Is one Loud ${big} card better than ${numberWord(big)} Loud 1 cards?`,
+      a: `They frighten each thing the same, ${big}, and cards that count this turn's Loud count them the same. But ${cardName("make_noise")} and ${cardName("speaker_stack")} only work with a Loud of ${big} or more.`,
+      also: [`Why does Loud ${big} matter?`, "Do small Loud numbers add up?", "What is this turn's Loud?"],
+    },
   ],
   "t:quiet": [
     {
@@ -179,14 +187,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "Is a quiet card better than a loud one?",
       a: "They do different things. While everything is loose, a loud card's Loud frightens all of it. Once something is in the cage, Loud adds extra push there, and a quiet card adds none.",
       also: ["Should I play loud or quiet cards?", "When should I play a quiet card?"],
-    },
-  ],
-  "t:big-noise": [
-    {
-      id: "loud-three",
-      q: `Is one Loud ${big} card better than ${numberWord(big)} Loud 1 cards?`,
-      a: `One Loud ${big} card and ${numberWord(big)} Loud 1 cards frighten each thing the same, ${big}. But only a card of Loud ${big} or more counts as big noise, which cards like ${cardName("air_horn")} and ${cardName("wall_of_sound")} use.`,
-      also: [`Why does Loud ${big} matter?`, "Do small Loud numbers add up to big noise?"],
     },
   ],
   "t:calm": [
@@ -207,13 +207,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "next-move",
       q: "How do I know what a thing will do next?",
-      a: `The sign over a thing shows its next move. A spiky mark with a number is a hit for that much, and ${manyHits.times}×${manyHits.amount} is ${numberWord(manyHits.times)} hits of ${manyHits.amount}.`,
-      also: ["What are the signs over their heads?", "What does the spiky mark mean?"],
+      a: `The sign over a thing shows its next move. A fist with a number is a hit for that much, and ${manyHits.times}×${manyHits.amount} is ${numberWord(manyHits.times)} hits of ${manyHits.amount}.`,
+      also: ["What are the signs over their heads?", "What does the fist mean?"],
     },
     {
       id: "winds-up",
-      q: "What does the hourglass over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hourglass is what it hits for next turn, or the turn after next where its sign says so. A thing shut in before then never lands it, and Block takes it as any hit.",
+      q: "What does the hollow fist over a thing mean?",
+      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -225,7 +225,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "call-sign",
       q: "What does the door with an arrow over a thing mean?",
-      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure at the door is who comes next, and the number by its hourglass is what it hits for first.",
+      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure is who comes next. At the door on Hard, the number over it is what it hits for first.",
       also: ["Why did another one come in?", "What is the arrow and door sign?"],
     },
   ],
@@ -233,7 +233,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hiding-mark",
       q: "What does the question mark over a thing mean?",
-      a: `The question mark means the thing is hiding, so you can't see its next move. Aim any card at it and its move shows. ${cardName("found_you")} finds every hiding thing at once.`,
+      a: `The question mark means the thing is hiding, so you can't see its next move. Aim any card at it and its move shows.`,
       also: ["How do I find a hiding thing?", "How do I see a hidden intent?", "Why can't I see what it will do?"],
     },
   ],
@@ -247,8 +247,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-get",
       q: "How do I get more Hype?",
-      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. A thing On Camera gives you Hype each time a card frightens it. A card that stays a turn joins your next five.`,
-      also: ["Which cards give Hype?", "How do I build Hype?", "What does it mean that a card stays a turn?"],
+      a: `Cards give you Hype: ${cardName("hype_man")} gives ${hypeOf("hype_man")} and ${cardSays("hype_man", "hypeByLoose")} more for each loose thing, ${cardName("turn_it_up")} gives ${hypeOf("turn_it_up")}, ${cardName("wait_for_it")} gives ${cardSays("wait_for_it", "hypeByLeft")} for each card left in your hand as your turn ends, and ${cardName("go_viral")} doubles what you have. After ${cardName("thumbnail")} or ${cardName("like_sub")}, a thing gives you Hype each time a card frightens it.`,
+      also: ["Which cards give Hype?", "How do I build Hype?"],
     },
   ],
   "t:cell": [
@@ -285,7 +285,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "out-harder",
       q: "Why does a thing hit harder after it gets out?",
-      a: `A thing that got out in a burst is Cornered. It hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
+      a: `A thing that got out in a burst hits ${share(cage.cornerBps)} again as hard for each burst it got out in, until a door shuts on it.`,
       also: ["Why did its attack go up?", "Why is it angrier now?"],
     },
   ],
@@ -313,6 +313,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:shop": [
     {
+      id: "tray-price",
+      q: "What does a tray in the Shop cost?",
+      a: `A tray costs what the dearer of its two things costs, and one tray is at half price. Cards cost ${cardPrices} by rarity, the Shop's own ${ownMarkup} more, and trophies ${trophyPrices}.`,
+      also: ["How much does a trophy cost?", "How much is a card in the Shop?", "Is anything on sale?"],
+    },
+    {
       id: "removal-price",
       q: "Does taking a card out of my deck cost more each time?",
       a: `Taking a card out costs ${removal.base} prize money the first time in a run, and ${removal.step} more each time after that. The Shop takes out one card a visit.`,
@@ -323,8 +329,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "red-ring",
       q: "What does a red ring on the map mean?",
-      a: `A red ring on the map is a Hard fight, and the number on its door is the SCP inside. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}.`,
-      also: ["What is a Hard fight?", "Is a Hard fight worth it?", "What does a Hard fight pay?"],
+      a: `A red ring on the map is a Hard fight, and the number on its door is the SCP inside. It pays a trophy, one of ${hardTrophies}, and ${hardPays} more prize money. Each act has ${hardAnAct}. Take another stop on its row, and its thing waits for you at the last boss.`,
+      also: ["What is a Hard fight?", "What happens if I skip a Hard fight?", "Is a Hard fight worth it?", "What does a Hard fight pay?"],
     },
     {
       // The last act stays the wiki's secret (packages/wiki/src/ask.ts `hiddenAct`): its number is said and its name is not.
@@ -357,4 +363,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       [{ id: `${id.replace(/^beast_/, "").replaceAll("_", "-")}-comes`, q: `When can I be offered ${name}?`, a: `${name} is offered ${from}.`, also: [`Where do I get ${name}?`, `Why do I never see ${name}?`] }],
     ]),
   ),
+  // 2026-12-24: left its words for its page.
+  [`r:${trophyId("clearance")}`]: [
+    {
+      id: "clearance-last",
+      q: `Can ${TROPHIES.clearance.name} end my run?`,
+      a: "No. It never takes your last health.",
+      also: [`What if I have 1 health with ${TROPHIES.clearance.name}?`],
+    },
+  ],
 };

@@ -194,12 +194,17 @@ describe("the probe pack ports the simulation", () => {
 // ADDENDUM-18 (2026-12-20; LN671): the hill is the mountain the owner named, and Bear in the Hill is named for it.
 const STORY_FOES: Readonly<Record<FoeKey, string>> = {
   wolf: "Starving Wolf", stone: "Risen Stone", noonman: "Digger", bear: "Woken Bear", thaw: "The Thaw", tor: "The Great Tor",
-  pebble: "Fieldstone", ringstone: "Standing Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
+  pebble: "Fieldstone", ringstone: "Leaning Stone", dam: "Den Mother", delver: "Great Digger", gnawer: "Root Gnawer",
   eel: "Lake Eel", shell: "Coiled Shell-Beast", crawler: "Crawler", watch: "Stair Watch", serpent: "Lake Serpent", maren: "The Mason",
   hod: "Hod-carrier", climber: "Ravine Climber", foreman: "Foreman",
-  household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King",
-  hound: "Stone Hound", toll: "Toll-taker", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner",
+  household: "King's Miner", tender: "Mender", tender2: "Mender", hungry: "Lamp-eater", stowe: "The King", kinghouse: "The King", kinggold: "The King",
+  hound: "Stone Hound", toll: "Toll-taker", hornblower: "Horn-blower", thief: "Lamp-thief", bearer: "Shield-bearer", hallminer: "Hall Miner", delver2: "Great Digger",
 };
+// Regression (2026-12-23): a card and a foe were both called Standing Stone, side by side on three pages of the wiki.
+it("no foe is called what a card or a keepsake is", () => {
+  const held = new Set([...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name));
+  expect(Object.values(game.content.enemies).map((e) => e.name).filter((n) => held.has(n))).toEqual([]);
+});
 const STORY_FIGHTS: readonly string[] = [
   "Wolves at the Door", "An Old Tunnel", "The Burrow", `Bear in ${MOUNTAIN}`, "Three Wolves", "The Ice Cave", "The Great Tor",
   "Out of the Lake", "The Shell-Beast", "Crawlers", "Watch on the Shelf", "Shell and Eel", "The Thing in the Lake", "The Mason",
@@ -268,10 +273,11 @@ describe("the probe pack", () => {
     expect(cards.filter((c) => c.type !== "junk").map((c) => c.id).sort()).toEqual(Object.keys(KINDS).map((k) => kindId(k as keyof typeof KINDS)).sort());
     expect(cards.filter((c) => c.type === "junk")).toHaveLength(1);
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
-    // A4 (2026-12-18): the simulation's seventeen and fourteen new; twenty fights an act in the meadow, fifteen in the
-    // caves, twelve in the Old Country. 2026-12-23: two more middles in the meadow, and in the caves.
-    expect(FOE_KEYS).toHaveLength(31);
-    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([22, 17, 12]);
+    // A4 (2026-12-18): the simulation's seventeen and fifteen new; twenty fights an act in the meadow, fifteen in the
+    // caves, twelve in the Old Country. 2026-12-23: two more middles in the meadow, and in the caves,
+    // and one in the Old Country with a digger of its own. 2026-12-24: two more ways The King comes, in his walking house and in gold, each a foe of its own.
+    expect(FOE_KEYS).toHaveLength(34);
+    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([22, 17, 15]);
     for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
     expect(game.content.acts.map((a) => a.name)).toEqual(["The Long Meadow", "The King's Stair", "The Old Country"]);
