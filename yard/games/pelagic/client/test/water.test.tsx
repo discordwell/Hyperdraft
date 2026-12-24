@@ -319,6 +319,7 @@ describe("a fish held where it may not act", () => {
         }
         // Regression (a stranger, 2026-12-24): on a hunt's first turn he led two fry into the strikes of the next, and nothing said a word.
         if (scene.lanes.size === 0) for (const l of scene.next.values()) no(say(along(l.way, l.way.len * 0.6)), "ahead", "before a strike of the next turn");
+        if (scene.lanes.size === 0) for (const l of scene.next.values()) { const p = along(l.way, l.way.len * 0.6); no(say({ x: p.x, y: p.y + l.wide * 0.5 + 10 }), "ahead", "with its back on a strike of the next turn"); }
       }
     }
     for (const why of ["never", "new", "tired", "empty", "ahead"]) expect(met.get(why) ?? 0, why).toBeGreaterThan(0);

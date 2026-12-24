@@ -94,13 +94,16 @@ export function refusedAt(s: Scene, p: Pt, f: Fish, finger: Pt = p): Refusal | n
   if (bed) return f.order.kind === "e" || s.may(f.id, { kind: "e" }) ? null : "empty";
   if (f.view.last && ways.length > 0) return "last";
   // A stranger's first turn of Act 3 (2026-12-24): she led two fry into next turn's strikes, and nothing said a word.
-  if (ways.length === 0 && !strikes && inTheWay(s, [...s.next.values()], p).length > 0) return "ahead";
+  // This turn has no strike of its own then, so one whose body is on it is on it.
+  if (s.lanes.size === 0 && !strikes && inTheWay(s, [...s.next.values()], p, BODY).length > 0) return "ahead";
   return null;
 }
 
 /** The strikes in whose way `p` is. */
 const waysAt = (s: Scene, p: Pt) => inTheWay(s, [...s.lanes.values()].map((l) => l.way), p);
-const inTheWay = (s: Scene, ways: readonly LaneWay[], p: Pt): readonly LaneWay[] => ways.filter(({ way, wide }) => p.x > s.m.maren.x + 96 && p.x < way.pts[0]!.x && nearWay(way, p) < wide * 0.5);
+const inTheWay = (s: Scene, ways: readonly LaneWay[], p: Pt, over = 0): readonly LaneWay[] => ways.filter(({ way, wide }) => p.x > s.m.maren.x + 96 && p.x < way.pts[0]!.x && nearWay(way, p) < wide * 0.5 + over);
+/** Half of a small fish, from its middle to its back. */
+const BODY = 16;
 
 /** Where in the attack zone, or on which side of the food, a fish was let go. */
 export const spotAt = (s: Scene, p: Pt, side: 1 | -1, at: number): { readonly x: number; readonly y: number; readonly side: 1 | -1; readonly at: number } => ({ ...ofZone(s.m, p), side, at });
