@@ -56,6 +56,10 @@ export const ICONS = {
   spent: [['M15.4 0.6L15.8 3.6L18.2 6.9L20.8 12.5A1.6 1.6 0 0 1 18 13.9L15.4 8.3L17.3 13.3L17.9 19.9A1.5 1.5 0 0 1 14.9 20.1L14.3 13.5L13.9 14L13.9 22.2A1.5 1.5 0 0 1 10.9 22.2L10.9 14L10.5 13.7L10.1 21.5A1.5 1.5 0 0 1 7.1 21.3L7.5 13.5L7.3 12.2L6.6 18.2A1.4 1.4 0 0 1 4 17.8L4.7 11.8L5.4 8.2L7.6 3.6L8 0.6Z']],
   /** A disc, one half lit and one dark (asked for so, 2026-12-23). */
   day: [['M12 1.6A10.4 10.4 0 1 0 12 22.4A10.4 10.4 0 1 0 12 1.6ZM12.8 4.2A7.85 7.85 0 0 1 12.8 19.8Z']],
+  /** The cut of a blow, and the sign of times: the number after it says how many times as large the next one is (asked for so, 2026-12-24). */
+  swells: [['M17.4 0.8C13 1.6 4.6 6.4 0.8 11.8C6.8 11 15.2 5.6 17.4 0.8Z'], ['M7 13.2L18.6 23.2M18.6 13.2L7 23.2', 3.2]],
+  /** A thick plate, and a small dart that glances off it (asked for so, 2026-12-24). */
+  thick: [['M19.2 2.4V21.6', 5.2], ['M2.2 3.6L13.4 11.6L7 16.2', 2.8], ['M1.4 20.6L3.8 12.4L9.6 19.8Z']],
   box: [['M1 6H23V18.6H1ZM4 8.4V16.2H5.6V8.4ZM8.3 8.4V16.2H9.9V8.4ZM12.6 8.4V16.2H14.2V8.4ZM16.9 8.4V16.2H18.5V8.4Z']],
 } as const satisfies Readonly<Record<string, readonly Layer[]>>;
 export type Icon = keyof typeof ICONS;

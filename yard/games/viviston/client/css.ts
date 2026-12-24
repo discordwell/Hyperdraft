@@ -32,7 +32,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 
 .hf { position: absolute; inset: 0 auto auto 0; font-family: var(--font-body); font-size: 16px; line-height: 1.32; color: var(--game-chalk); user-select: none; -webkit-user-select: none; --on: var(--game-chalk); }
 /* No word on a desk is smaller than this: 16.3 pixels in a window 934 high, 18.8 in one 1080 high, for a page grows with its window (asked for so by the lead, 2026-12-23). */
-.hf, :root { --least: 15.7px; } .hf[data-form="phone"] { --least: 0px; } @media (max-height: 500px) { :root { --least: 0px; } }
+.hf, :root { --least: 15.7px; --sign: 14px; } .hf[data-form="phone"] { --least: 0px; --sign: 12px; } @media (max-height: 500px) { :root { --least: 0px; --sign: 12px; } }
 .hf h1, .hf h2, .hf h3 { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: none; letter-spacing: 0; line-height: 1.05; }
 .hf p { margin: 0; }
 .hf small { font-size: max(var(--least), .82em); }
@@ -100,6 +100,8 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 /* What lies open over a page has its own water, hands and whale. What a fight says beside the pointer waits under it. */
 .hf-opens { position: absolute; overflow: hidden; background: #0d0310; transform-origin: 0 0; pointer-events: none; } .hf-opened, .hf-opened > div { position: absolute; inset: 0; overflow: hidden; } .hf-opened > .hf-sheet { opacity: 1; } .hf-opened .pl-ground, .hf-opened .pl-ground > canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .hf-opened-signs { position: absolute; z-index: 6; top: 0; right: 0; }
 body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidden !important; }
+/* The pages of before have one water and one whale, which lie under all of them: nothing goes before them there. */
+:root:not([data-look="new"]) .hf-opens { background: none; } :root:not([data-look="new"]) [data-drawer-beside]:has(+ [data-spread]) { background: none !important; } :root:not([data-look="new"]) .hf-her-crew { margin-right: 190px; }
 
 /* The page, and the line that moves it on. */
 .hf-main { position: absolute; inset: var(--bar) 0 0 0; }
@@ -160,6 +162,8 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 /* On a picture that has a dark ground of its own it is light. */
 .hf-card[data-ground="true"] > .hf-grip-of { color: #f1f5f7; } .hf-card[data-ground="true"] > .hf-grip-of b { text-shadow: 0 0 .1em #14181d, 0 0 .2em #14181d, 0 0 .3em #14181d; } .hf-card[data-ground="true"] > .hf-grip-of > span { filter: drop-shadow(0 0 2px #14181d); } .hf-card[data-ground="true"] > .hf-grip-of[data-changed="true"] { color: #a9e3d3; }
 .hf-card-name > i { display: block; font-size: max(var(--least), .8em); font-weight: 400; } .hf-times { font-size: .92em; color: var(--game-faded); white-space: nowrap; }
+/* The sign of a part that was made better, on paper and on the dark: it is never smaller than this, however small its name is, and its line is as high as without it. */
+.hf-signed { white-space: nowrap; } .hf-plus { font: 700 max(var(--sign), 1.1em)/0 var(--font-display); margin-left: .05em; color: var(--game-plus); --edge: #2a1018; text-shadow: .05em 0 var(--edge), -.05em 0 var(--edge), 0 .05em var(--edge), 0 -.05em var(--edge), 0 0 .22em var(--edge); }
 /* Whose it was, and how rare it is. */
 .hf-kin { display: flex; align-items: center; gap: .5em; font-size: max(var(--least), 12px, .84em); line-height: 1.2; color: var(--game-faded); white-space: nowrap; }
 .hf-grain { display: flex; gap: 4px; height: 4px; } .hf-grain > i { width: 12px; height: 3px; border-radius: 3px; background: ${T("ink", 34)}; }
@@ -261,11 +265,11 @@ body:has([data-region^="drawer-"]) :is(.hff-note, .hff-tell) { visibility: hidde
 .tip { font-family: var(--font-body); border: none !important; border-radius: 12px 10px 14px 9px !important; background: var(--game-chalk) !important; color: var(--game-ink); box-shadow: 0 8px 24px ${T("abyss", 50)} !important; } .tip .display { font-family: var(--font-display); font-weight: 700; text-transform: none !important; letter-spacing: 0 !important; }
 
 /* Its drawer on the paper of the pages: words as they are written, thin lines, and what is chosen filled instead of ringed. */
-[data-region^="drawer-"] { background: linear-gradient(172deg, var(--game-chalk), var(--game-bone) 38%, #e0d7c8) !important; border-left: 1px solid var(--game-ash) !important; color: var(--game-ink) !important; font-family: var(--font-body); }
-[data-region^="drawer-"] :is(h2, legend, button) { text-transform: lowercase !important; letter-spacing: 0 !important; } [data-region^="drawer-"] :is(h2, legend, button)::first-letter { text-transform: uppercase; }
-[data-region^="drawer-"] h2 { font-family: var(--font-display); font-weight: 700; font-size: 28px; } [data-region^="drawer-"] legend { font-family: var(--font-display); font-weight: 700; font-size: 17px !important; color: var(--game-ink) !important; }
-[data-region^="drawer-"] .small { font-size: max(var(--least), 13px); } [data-region^="drawer-"] button { display: inline-block; font-family: var(--font-body); font-weight: 700; font-size: max(var(--least), 15px); color: var(--game-ink); background: transparent; border: 1px solid ${T("ink", 30)}; border-radius: 10px 14px 8px 16px; box-shadow: none; outline: none; }
-[data-scroll-more] { background: ${T("linen", 90)} !important; border-top: 1px solid var(--game-ash) !important; } [data-region^="drawer-"] button:hover { background: ${T("linen", 60)}; } [data-region^="drawer-"] button[aria-checked="true"] { color: var(--game-chalk); background: var(--game-wine); border-color: var(--game-wine); box-shadow: none; outline: none; } [data-region^="drawer-"] button:focus-visible { outline: 2px solid var(--game-teal); outline-offset: 2px; }
+[data-region^="drawer-"]:not([data-spread]) { background: linear-gradient(172deg, var(--game-chalk), var(--game-bone) 38%, #e0d7c8) !important; border-left: 1px solid var(--game-ash) !important; color: var(--game-ink) !important; font-family: var(--font-body); }
+[data-region^="drawer-"]:not([data-spread]) :is(h2, legend, button) { text-transform: lowercase !important; letter-spacing: 0 !important; } [data-region^="drawer-"]:not([data-spread]) :is(h2, legend, button)::first-letter { text-transform: uppercase; }
+[data-region^="drawer-"]:not([data-spread]) h2 { font-family: var(--font-display); font-weight: 700; font-size: 28px; } [data-region^="drawer-"]:not([data-spread]) legend { font-family: var(--font-display); font-weight: 700; font-size: 17px !important; color: var(--game-ink) !important; }
+[data-region^="drawer-"]:not([data-spread]) .small { font-size: max(var(--least), 13px); } [data-region^="drawer-"]:not([data-spread]) button { display: inline-block; font-family: var(--font-body); font-weight: 700; font-size: max(var(--least), 15px); color: var(--game-ink); background: transparent; border: 1px solid ${T("ink", 30)}; border-radius: 10px 14px 8px 16px; box-shadow: none; outline: none; }
+[data-scroll-more] { background: ${T("linen", 90)} !important; border-top: 1px solid var(--game-ash) !important; } [data-region^="drawer-"]:not([data-spread]) button:hover { background: ${T("linen", 60)}; } [data-region^="drawer-"]:not([data-spread]) button[aria-checked="true"] { color: var(--game-chalk); background: var(--game-wine); border-color: var(--game-wine); box-shadow: none; outline: none; } [data-region^="drawer-"]:not([data-spread]) button:focus-visible { outline: 2px solid var(--game-teal); outline-offset: 2px; }
 
 /* A phone on its side. */
 .hf[data-form="phone"] { font-size: 12px; }

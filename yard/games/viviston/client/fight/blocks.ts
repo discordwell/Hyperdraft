@@ -15,8 +15,8 @@ export const slabIn = (v: Fight): Foe | undefined => v.foes.find((f) => f.kind =
 
 /** Its picture has a block in each cell, with as much of its left side and its underside as is seen; the lengths are pixels of a page 1728 wide on the last turn. */
 const COLS = 6, ROWS = 2, CELL = { w: 240, h: 196, left: 18, right: 4, top: 4, low: 42 } as const, MANY = COLS * ROWS;
-/** Which comes loose after which, as row and column: from its ends to the middle, where its number stands. */
-const ORDER = [[1, 0], [0, 5], [1, 5], [0, 0], [1, 4], [0, 1], [1, 1], [0, 4], [1, 2], [0, 3], [1, 3], [0, 2]] as const;
+/** Which comes loose after which, as row and column: from its ends to the middle, where its number stands. The last are of the lower row, for that is where hands hold it. */
+const ORDER = [[1, 0], [0, 5], [1, 5], [0, 0], [1, 4], [0, 1], [1, 1], [0, 4], [0, 3], [0, 2], [1, 3], [1, 2]] as const;
 /** The turns it waits before each fall, the light in it, and how large it is on the first turn for what it is on the last. */
 const WAITS = 3, GOLD = "255,214,138", FAR = 0.56, /** So much lower it hangs on the last. */ LOWERS = 58;
 /** Seconds: it moves a step nearer and stands; it draws back, and is down on her; it lies there. */
@@ -65,7 +65,7 @@ export class Blocks {
   }
   /** Its middle, and half as wide and half as high as it is. */
   lies(room: Room): { readonly x: number; readonly y: number; readonly wide: number; readonly high: number; readonly k: number } {
-    const near = this.near ?? 0, first = room.foot - LOWERS * room.k, /* on its first turn all of it is in the picture */ far = Math.min(FAR * room.k, 0.7 * (room.foot - room.bar) / (1.55 * CELL.h), (first - room.bar - 10 * room.k) / (ROWS * CELL.h)), /* on its last half of the upper row is still in it: what is missing there is to be seen, on a phone too */ last = Math.min(room.k, (room.foot - room.bar) / (1.55 * CELL.h)), k = far + (last - far) * near, high = (ROWS * CELL.h * k) / 2;
+    const near = this.near ?? 0, sky = room.foot - room.bar, /* on its last turn half of the upper row is still in the picture: what is missing there is to be seen, on a phone too */ last = Math.min(room.k, sky / (1.55 * CELL.h)), far = Math.min(FAR * room.k, 0.7 * last), /* and on its first all of it: where there is no room for that it begins less high, and not smaller */ first = room.foot - Math.max(8 * room.k, Math.min(LOWERS * room.k, sky - 10 * room.k - ROWS * CELL.h * far)), k = far + (last - far) * near, high = (ROWS * CELL.h * k) / 2;
     return { x: room.w * 0.475, y: first + (room.foot - first) * near - high, wide: (COLS * CELL.w * k) / 2, high, k };
   }
   /** Where its number stands: in the middle of what is seen of it, over the hands that are on it. */
@@ -73,10 +73,10 @@ export class Blocks {
   /** Where a block was, and half as wide as it is. */
   cell(n: number, at: Spot, room: Room): Spot & { readonly r: number } { const { k } = this.lies(room), [row, col] = ORDER[Math.min(n, MANY - 1)]!; return { x: at.x + (col + 0.5 - COLS / 2) * CELL.w * k, y: at.y + (row + 0.5 - ROWS / 2) * CELL.h * k, r: 0.5 * CELL.w * k }; }
 
-  /** What is left of its lower edge, from its middle on to both sides, and how far under its middle that is at such a place: under a column of one block it is higher. */
-  edge(f: Foe, room: Room): { readonly from: number; readonly to: number; low(x: number): number } {
-    const { high, k } = this.lies(room), w = CELL.w * k, there = this.there(f), cols = there.map((cell) => cell % COLS), first = Math.min(...cols), last = Math.max(...cols);
-    return { from: (first - COLS / 2) * w, to: (last + 1 - COLS / 2) * w, low: (x) => (there.includes(COLS + Math.max(first, Math.min(last, Math.floor(x / w + COLS / 2)))) ? high : 0) };
+  /** Its lower edge, from its middle on to both sides and under it, as far as its lowest blocks go: an upper block beside them is at the height of what is said of it, and there no hand has room (asked for so, 2026-12-24). */
+  edge(f: Foe, room: Room): { readonly from: number; readonly to: number; readonly low: number } {
+    const { high, k } = this.lies(room), w = CELL.w * k, cols = this.there(f).filter((cell) => cell >= COLS).map((cell) => cell - COLS);
+    return { from: (Math.min(...cols) - COLS / 2) * w, to: (Math.max(...cols) + 1 - COLS / 2) * w, low: high };
   }
 
   /** It lets go of the sky. */
@@ -85,6 +85,8 @@ export class Blocks {
   rises(now: number): void { this.rose = now; }
   /** So far under its place it is, with its number and the hands that are on it. */
   get drops(): number { return this.under; }
+  /** It lies on her, down to her back, and does not lift off yet: what is under it is not seen. */
+  flat = false;
   /** It has come down on her, and is not up again. */
   get lying(): boolean { return this.fell !== null && this.under > 0 && (this.rose !== null || this.landed); }
   /** So far above its place, less than 0, or under it, 1 as it lies on her. */
@@ -96,7 +98,7 @@ export class Blocks {
   breaks(f: Foe, at: Spot, room: Room, now: number, said: readonly Said[], /** What had come loose of it and is in no hand goes with it. */ free: readonly (Spot & { readonly r: number; readonly lean: number })[]): void {
     const { k } = this.lies(room), there = this.there(f), column = (cell: number): number => COLS / 2 - 0.5 - Math.abs((cell % COLS) - (COLS / 2 - 0.5)), rank = (cell: number): number => column(cell) + (cell < COLS ? 0 : 0.5), first = Math.min(...there.map(rank)), row = there.toSorted((a, b) => rank(a) - rank(b));
     const all = [...free.map((q, i): Piece => ({ cell: COLS - 1, k: q.r / (0.5 * CELL.w), x: q.x, y: q.y, lean: q.lean, dark: -1, slides: DARKENS + 0.12 * i })), ...there.map((cell): Piece => ({ cell, k, lean: 0, x: at.x + ((cell % COLS) + 0.5 - COLS / 2) * CELL.w * k, y: at.y + this.under + (Math.floor(cell / COLS) + 0.5 - ROWS / 2) * CELL.h * k, dark: ((DARKENS - 0.25) * row.indexOf(cell)) / Math.max(1, row.length - 1), slides: DARKENS + COLUMN * (rank(cell) - first) }))];
-    this.apart = { t: now, all, room, said, over: Math.max(...all.map((q) => q.slides)) + SLIDES }; this.fell = this.rose = null; this.under = 0;
+    this.apart = { t: now, all, room, said, over: Math.max(...all.map((q) => q.slides)) + SLIDES }; this.fell = this.rose = null; this.under = 0; this.flat = false;
   }
   private there(f: Foe): readonly number[] { const gone = new Set(ORDER.slice(0, loose(f)).map(([row, col]) => row * COLS + col)); return Array.from({ length: MANY }, (_, i) => i).filter((i) => !gone.has(i)); }
 
@@ -107,8 +109,8 @@ export class Blocks {
   /** `at`: its middle, as it hangs and shakes there; `back`: how high the line of her back is there. True: with this picture it sets out one step nearer. */
   draw(g: CanvasRenderingContext2D, f: Foe | undefined, at: Spot | null, room: Room, back: number, now: number, calm: boolean, how: { readonly alpha: number; readonly comes: Drawn | null }): boolean {
     if (this.apart !== null) this.scatters(g, now, calm);
-    if (f === undefined || at === null) { this.under = 0; return false; }
-    const anew = this.near === null, near = this.steps(f, now, calm), { k } = this.lies(room), w = CELL.w * k, h = CELL.h * k, x0 = at.x - (COLS * w) / 2, under = (this.under = this.down(now) * Math.max(0, back - room.foot + 0.12 * h)), y0 = at.y - (ROWS * h) / 2 + under, { line, joints, stone } = how.comes ?? WHOLE, gone = loose(f), there = new Set(this.there(f));
+    if (f === undefined || at === null) { this.under = 0; this.flat = false; return false; }
+    const down = this.down(now); this.flat = down === 1; const anew = this.near === null, near = this.steps(f, now, calm), { k } = this.lies(room), w = CELL.w * k, h = CELL.h * k, x0 = at.x - (COLS * w) / 2, under = (this.under = down * Math.max(0, back - room.foot + 0.12 * h)), y0 = at.y - (ROWS * h) / 2 + under, { line, joints, stone } = how.comes ?? WHOLE, gone = loose(f), there = new Set(this.there(f));
     if (gone < this.went.size) this.went.clear(); for (let n = this.went.size; n < gone; n++) this.went.set(n, /* those that were gone before one sees it shine no more */ anew ? -99 : now);
     g.save(); g.globalAlpha = how.alpha * stone;
     // As a block goes the light in it shines out of the gap, and then it is only seen on the stone beside it.

@@ -168,8 +168,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "If it lives.",
   },
   longNose: {
-    as: "The first one is hit for the number as it is. A ship that breaks takes nothing off it. Ships to the left of the first one are not hit, and one that nothing can reach is passed over and adds nothing. After the last ship it is gone, as after any throw. A ship it holds is thrown as by any hand: at one ship, and not in the turn of the grab.",
-    own: "As large as it was in the hand, less what the ships took. Also when every ship it hit has broken. What the ships and other parts add to the throw does not come back. The hand has not let go, and can throw it again next turn.",
+    as: "Each of them is hit for the whole number, also behind a ship that breaks. Ships to the left of the first one are not hit, and one that nothing can reach is passed over. The hand holds it again at once, as large as it was, and can throw it again next turn. A ship it holds is thrown as by any hand: at one ship, not in the turn of the grab, and it does not come back.",
+    own: "From the last ship back to the first. A ship that broke on the way out is passed over.",
     metal: "The ships behind are hit for that much more. Those wrecks are gone, and pay nothing.",
   },
   niceGun: {
@@ -183,9 +183,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Until that hand is empty.",
   },
   goodBoots: {
-    as: "At once, with the grip that hand has then, and besides its squeeze as the turn ends. Whatever made the other hand let go, but not when one slips. A hand on a wound closes it by that much. That hand does not tire. The Overdrive does.",
+    as: "At once, and besides its squeeze as the turn ends. The first time by its grip, then each time harder than the last, on into the next turns, until the Overdrive lets go. Whatever made the other hand let go, but not when one slips. It catches by its grip alone. A hand on a wound closes it by that much. That hand does not tire. The Overdrive does.",
     own: "As the turn ends. First with all its grip, then with 1 less, down to 1. The grip is gone at once. A ship that only this hand had caught still does nothing on that turn, and is free on the next.",
-    metal: "One right after the other. If the ship breaks by the first, there is no second.",
+    metal: "One right after the other, both as hard. If the ship breaks by the first, there is no second.",
   },
   bagOfBolts: {
     as: "Their numbers are added. If a wreck is among them, the whole is a wreck, and pays as one: the largest. If not, each container in it is still paid by itself when the fight ends. A missile on its way is not taken. If something else stands at a bay beside it, that is struck.",
@@ -437,7 +437,7 @@ export const EXACT_FOES: Readonly<Record<string, readonly string[]>> = {
   bailiff: ["A plate in a hand of yours, too.", "What it leaves with is lost, and so is its own wreck. Caught or broken before that, it drops what it took."],
   blockship: ["While it is there, no hand can take hold of another ship. Hands that are on one already stay, and a hit goes past it as a throw does.", "The {hands:word} hands haul it away as the turn ends, whatever their grip. Its wreck is in the strongest of them."],
   bosun: ["Each blow of the others comes a second time, at a bay of its own that the line shows. Caught or broken before the turn ends, the Adjutant takes all of these second blows away."],
-  bouncer: ["What it sends back is gone from you. It comes in that same turn as one more blow, as large as its number was, and the line shows where. A ship that is thrown at it is not sent back, and a hit hurts it."],
+  bouncer: ["Each hand's squeeze is asked by itself, after every part has had its say. So is every throw, every hit and what it bleeds.", "A ship thrown at it counts with all the hull it has."],
   bumboat: ["A ship that is thrown flies past it. Caught or broken, it drops what it has."],
   cable: ["Its hull is the lengths that are still out. A hand hauls in as much with a grip of 1 as with more, and nothing else moves it: no throw and no hit.", "A card that says \"ship\" means a Tether, too."],
   station: ["A card that says \"ship\" means a Shutter, too."],

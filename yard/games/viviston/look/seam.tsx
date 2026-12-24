@@ -31,8 +31,8 @@ const small = (p: Piece): Piece => ({ ...p, at: [140 + 0.5 * (p.at[0] - 190), 30
 /** By the ship; of one that has no pieces yet none are seen. */
 const BEHIND: Readonly<Record<string, readonly Piece[]>> = {
   usualChannels: HARROW.map(small),
-  // Its two jaws have come off: each of its three pictures is as large as the whole ship.
-  capstan: ([['body', 230, 340, 12, -7], ['beak', 250, 270, -22, 40], ['jaw', 210, 400, 40, -50]] as const).map(([of, x, y, turn, by]) => small({ src: `capstan-${of}`, at: [x, y], wide: 620, turn, by })),
+  // Half of its press has come off.
+  capstan: ([['hull', 230, 340, 620, 12, -7], ['bow', 420, 190, 150, -34, 50]] as const).map(([of, x, y, wide, turn, by]) => small({ src: `capstan-${of}`, at: [x, y], wide, turn, by })),
   // Its bow half went to pieces before; this is the half that was left.
   properDistance: [{ src: 'winter-garden-broken', at: [310, 350], wide: 460, turn: 16, by: -12 }],
 };

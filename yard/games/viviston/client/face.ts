@@ -4,12 +4,14 @@
 import { tongue } from "../content/game.ts";
 import { shortOf } from "../content/shorts.ts";
 import type { CardInDeck, CardOffer, Use, Way } from "../rules/types.ts";
+import { plusOf } from "../rules/plus.ts";
 import type { CardView } from "../rules/verbs.ts";
 import type { Laid } from "./fit.ts";
 import { LEAST, NAME, letters } from "./fit.ts";
 
 export type PartFace = {
   readonly id: string;
+  /** With the sign of a part that was made better (`Signed`). */
   readonly name: string;
   /** The name of the way it has gone, or null. */
   readonly way: string | null;
@@ -28,7 +30,7 @@ const WAY: Readonly<Record<Way, string>> = { own: "your way", metal: "the metal'
 /** `both`: it has grown its other way as well. */
 export function faceOf({ id, way, both }: Pick<CardOffer, "id" | "way"> & { readonly both?: true }): PartFace {
   const v = tongue.card(id, both === true ? "both" : way);
-  return { id, name: v.name, way: way === null ? null : v.called || WAY[way], grip: v.grip, gripChanged: v.gripChanged, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
+  return { id, name: `${v.name}${plusOf({ way, both })}`, way: way === null ? null : v.called || WAY[way], grip: v.grip, gripChanged: v.gripChanged, places: v.places, family: v.family, rarity: v.rarity, text: v.text, spans: v.spans };
 }
 type Shown = Parameters<typeof faceOf>[0];
 /** The same with the short form of its rule, as it stands under a hand in a fight. */

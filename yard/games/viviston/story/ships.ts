@@ -98,8 +98,8 @@ export const SHIPS = {
   kettle: {
     name: "Peregrine", act: 2,
     looks: "One long lance with its spars swept back, climbing.",
-    does: "After every turn that ends with no hand on it, its blow is twice as large.",
-    asks: "What gets worse if you leave it?",
+    does: "Until it's caught, its blow is twice as large every turn.",
+    asks: "Can you catch what pulls harder than your first hands?",
     parts: ["kettleLid", "teaUrn", "bigLoudOne"],
   },
   loft: {
@@ -112,8 +112,8 @@ export const SHIPS = {
   bouncer: {
     name: "Lyrebird", act: 2,
     looks: "One great dished fan of radiator blades, dull red at the edge.",
-    does: "Sends back whatever we throw at it, until it's caught.",
-    asks: "What can't be thrown at?",
+    does: "A small hurt hardly scratches it, caught or not.",
+    asks: "What do we have that is large enough?",
     parts: ["umbrella", "bootScraper", "bigShutters"],
   },
   tick: {

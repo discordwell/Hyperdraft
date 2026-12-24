@@ -49,14 +49,15 @@ export const cutter = foe({
   },
 });
 
-/** What gets worse if you leave it? */
+/**
+ * Can you catch what pulls harder than the hands you set out with? They reach 16 to 19 on one ship. A grip that grows, a hand that takes no place, a hook that no pull
+ * shakes off: that is what it asks for (asked for so, 2026-12-24).
+ */
 export const kettle = foe({
-  act: 2, hull: 53, pull: 15, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2, tires: 2 },
-  text: "After every turn that ends with no hand on it, its blow is {times:times} as large. It pulls hard: hands on it tire by {tires} a turn.",
-  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }],
-  on: {
-    tire: (_c, _f, n) => n.tires,
-    night: (c, f, n) => { if (c.holders(f.id).length === 0) c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times); } },
+  act: 2, hull: 53, pull: 24, wreck: 8, parts: CARRIES.kettle, n: { first: 8.4, times: 2 }, asks: { icon: "catch", n: 24 },
+  text: "Until it's caught, its blow is {times:times} as large every turn.",
+  plan: (f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: Number(f.memo["n"] ?? n.first) }, { t: "swells", n: n.times }],
+  does: { swells: { text: "Unless it's caught, its next blow is {n:times} as large.", run: (c, f, n) => c.memo(f, "n", Number(f.memo["n"] ?? n.first) * n.times) } },
 });
 
 /** What gets worse if you hurry? */
@@ -76,12 +77,19 @@ export const pigeon = foe({
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });
 
-/** What can't be thrown at? */
+/**
+ * What do you have that is large enough? A plain hand is 3 and a container 7: what has grown, or is thrown harder, is what it asks for. Its first turn only shows the plate:
+ * whoever has the answer is through in two or three, and pays for it once or twice (asked for so, 2026-12-24).
+ */
 export const bouncer = foe({
-  act: 2, blunt: true, hull: 51, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3 },
-  text: "Strikes {bays:word} bays side by side. Sends back whatever you throw at it, until it's caught.",
-  plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
-  on: { thrownAt: (c, f, _n, t) => (t.to === f.id && c.thing(t.id) && !c.caught(f) ? "back" : undefined) },
+  act: 2, blunt: true, hull: 31, pull: 14, wreck: 9, parts: CARRIES.bouncer, n: { hit: 4.5, bays: 3, least: 12, scratch: 1 }, asks: { icon: "thick", n: 12 },
+  text: "Caught or not, it strikes {bays:word} bays side by side from the second turn on, and what hurts it for less than {least} takes only {scratch} off its hull. Each hand counts alone.",
+  plan: (_f, turn, roll, n) => [...(turn === 1 ? [] : row(roll, n.bays, n.hit).map((a) => ({ ...a, always: true }))), { t: "thick", n: n.least, always: true }],
+  does: { thick: { text: "What hurts it for less than {n} takes only 1 off its hull. Each hand counts alone.", run: () => {} } },
+  on: {
+    squeezed: (_c, _f, n, x) => (x < n.least ? Math.min(n.scratch, x) : x),
+    hurts: (_c, _f, n, x, by, whole) => (by !== "hands" && whole < n.least ? Math.min(n.scratch, x) : x),
+  },
 });
 
 /** Will you spend hands on yourself to hurt it? One of the two that burn (common.ts): it drinks, that is all it does. */

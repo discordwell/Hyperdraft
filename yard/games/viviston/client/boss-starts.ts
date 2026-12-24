@@ -9,7 +9,7 @@ const BEFORE = runs as unknown as Readonly<Record<string, RunState>>;
 /** The three that were there first are asked for by the names people know. */
 const KNOWN: Readonly<Record<string, string>> = { harrow: "usualChannels", winterGarden: "properDistance", absolute: "everythingInItsPlace" };
 /** What the ships of those runs took, for they were written before a run remembered it. */
-const COST = { picket: 12, kettle: 21, seenAndNotHeard: 34 };
+const COST = { picket: 12, cutter: 21, seenAndNotHeard: 34 };
 const bosses = Object.entries(GROUPS).filter(([, g]) => g.rank === "boss").map(([id]) => id);
 
 const before = (group: string) => (): RunState => {

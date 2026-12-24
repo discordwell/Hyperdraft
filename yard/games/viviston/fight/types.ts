@@ -148,6 +148,8 @@ export type Foe = {
 /** `was`: its largest since it opened. `by`: who made it, a foe's id or a hand's. */
 /** From here on a pull is no number, but says that no grip catches that ship. */
 export const NEVER = 90;
+/** The pull of a ship that another one guards (`guards`): out of reach of any grip there is, for as long as that lasts. */
+export const GUARDED = 10 * NEVER;
 
 export type Wound = { n: number; was: number; by: string | null; /** The kind of ship that opened it: what it bleeds is that one's doing, also once it is broken. */ of?: string };
 
@@ -294,8 +296,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): boolean;
-  /** What it throws loses nothing by a ship while there is another behind it, and hits that one so much harder than the last. undefined: it is a throw as any other. */
-  pierces?(c: C, a: Hand, n: N, id: string): number | undefined;
+  /** true: what it throws loses nothing by a ship while it flies on to another. */
+  pierces?(c: C, a: Hand, n: N, id: string): boolean;
   /** Where what is left of its throw flies next, `done` being those it has hit. */
   fliesOn?(c: C, a: Hand, n: N, id: string, done: readonly string[]): string | null;
   /**
@@ -466,12 +468,12 @@ export type FoeHooks<N = Numbers> = {
   caught?(c: C, f: SeenFoe, n: N, yes: boolean): boolean;
   /** What one hand's squeeze is worth on it, each hand by itself, before they are added. */
   squeezed?(c: C, f: SeenFoe, n: N, x: number, a: Hand): number;
-  /** What it loses by a hurt. `by` is "hands" for the squeeze, added up; else the id of what hurt it. */
-  hurts?(c: C, f: SeenFoe, n: N, x: number, by: string): number;
+  /** What it loses by a hurt. `by` is "hands" for the squeeze, added up; else the id of what hurt it. `whole`: how large that was, though it had less hull left than that for a throw to take. */
+  hurts?(c: C, f: SeenFoe, n: N, x: number, by: string, whole: number): number;
   /** So much came at it, before `hurts` says what it loses by that: for one that hands it on. */
   felt?(c: C, f: SeenFoe, n: N, x: number, by: string): void;
-  /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. "back": it comes back at her as a shot. */
-  thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | "back" | undefined;
+  /** Something is thrown at `t.to`, any foe. "mine": it is hit instead. "keeps": it takes the thing, whole, and nobody is hit. */
+  thrownAt?(c: C, f: SeenFoe, n: N, t: { readonly id: string; readonly to: string; readonly n: number }): "mine" | "keeps" | undefined;
   /** true: this act of hers is put off until the next turn begins. Asked before every grab, pass and throw. */
   putsOff?(c: C, f: SeenFoe, n: N, act: Did): boolean;
   /** true: she cannot do this at all now. */
@@ -566,6 +568,8 @@ export type FoeOf<N> = {
   readonly n: N;
   /** Its rule, in a line, with `{x}` from `n`. */
   readonly text: string;
+  /** What it asks for that the first hands do not have, for the chart to say before she gets there: an icon (look/icons.ts) and its number (asked for so, 2026-12-24). */
+  readonly asks?: { readonly icon: "catch" | "thick"; readonly n: number };
   /** Who is locked up in it: a person's id. */
   readonly frees?: string;
   /** The fight is won though it is not broken. */
@@ -735,8 +739,8 @@ export interface C {
   rest(): void;
   /** It may act again this turn. */
   again(a: Hand): void;
-  /** It squeezes what it holds now. */
-  squeeze(a: Hand): void;
+  /** It squeezes what it holds now. `more`: so much harder than by its grip. */
+  squeeze(a: Hand, more?: number): void;
   /** Throws this now, held or not. Uses no act. `times`: it hurts so many times over. */
   hurl(id: string, to: string, times?: number): void;
   /** For this fight it is this part. */

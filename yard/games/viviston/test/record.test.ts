@@ -7,10 +7,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { readRunLog } from "../../../packages/protocol/src/index.ts";
 import { replayShellRun } from "../../../packages/shell/node/replay.ts";
 import type { Difficulty } from "../../../packages/shell/src/game.ts";
-import { namespaceOf } from "../../../packages/shell/src/game.ts";
+import { namespaceOf, openEnvelope } from "../../../packages/shell/src/game.ts";
 import { RunLogBox } from "../../../packages/shell/src/session/runlog.ts";
 import { memoryStore, readSlot } from "../../../packages/shell/src/session/save.ts";
-import { Session } from "../../../packages/shell/src/session/session.ts";
+import { expectOf, Session } from "../../../packages/shell/src/session/session.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 import { Hosted, LIMITS, notABrowsersLine, notAPerson } from "../../../tools/play-server/hosted.ts";
 import type { Shape } from "../client/engine.ts";
@@ -19,6 +19,7 @@ import type { Profile } from "../client/streak.ts";
 import { profiles } from "../client/streak.ts";
 import { book } from "../content/game.ts";
 import { pilot } from "../players/run.ts";
+import type { State } from "../fight/types.ts";
 import type { RunState } from "../rules/types.ts";
 
 const game = { id: "viviston", ns: namespaceOf("viviston"), engine };
@@ -33,8 +34,8 @@ function begin(seed: number, difficulty: Difficulty, profile: Profile, variant: 
   const transport = { post: (_url: string, body: string) => { sent.push(body); return Promise.resolve(200); }, beacon: (_url: string, body: string) => { sent.push(body); return true; } };
   const box = new RunLogBox({ ns: game.ns, storage: store, url: "http://play.test/runlog", transport, commit: "abc12345", now: () => NOW, randomId: () => `0000-test-${String(++ids).padStart(4, "0")}`, enabled: true });
   const s = Session.newRun<Shape>(game, { seed, difficulty, variant }, { mode: "run", store, profile, runlog: box, client: { speed: "normal", input: "mouse", width: 1728, height: 934, dpr: 2 } });
-  const state = (): RunState => { const slot = readSlot<Shape>(store, { game: game.ns, schema: engine.schema, contentHash: engine.contentHash }); if (slot.kind !== "ok") throw new Error(slot.kind); return slot.envelope.state; };
-  return { s, box, sent, state };
+  const slot = () => { const it = readSlot<Shape>(store, { game: game.ns, schema: engine.schema, contentHash: engine.contentHash }); if (it.kind !== "ok") throw new Error(it.kind); return it.envelope; }, state = (): RunState => slot().state;
+  return { s, box, sent, state, slot };
 }
 
 describe("the record of a run", () => {
@@ -68,6 +69,32 @@ describe("the record of a run", () => {
     const { runId } = JSON.parse(sent[0]!) as { runId: string };
     const { log } = readRunLog(readFileSync(join(dir, "runlogs", `${runId}.jsonl`), "utf8"));
     const r = replayShellRun(game, log, null);
+    if (!r.ok) throw new Error(r.refusal.reason);
+    expect(engine.observe(r.run.final)).toEqual(s.obs());
+  });
+
+  it("plays again with acts that were taken back by themselves or done elsewhere, and goes on from its save with UNDO", () => {
+    const { s, state, slot } = begin(7, "regular", fresh), next = pilot(), turns = new Set<string>(), did = { back: 0, elsewhere: 0 };
+    while (s.legal().length > 0 && (did.back < 3 || did.elsewhere < 3)) {
+      expect(s.act(next(state())).ok).toBe(true);
+      const { place, day } = state(), since = place.at === "fight" ? place.since : undefined, first = since?.acts.find((key) => key.startsWith("grab:")), turn = place.at === "fight" ? `${day} ${(place.fight as State).turn}` : "";
+      if (place.at !== "fight" || since === undefined || since.acts.length < 2 || first === undefined || turns.has(turn)) continue;
+      turns.add(turn);
+      const [, hand = "", on = ""] = first.split(":"), before = s.obs(), others = did.elsewhere <= did.back ? (place.fight as State).foes.filter((f) => f.id !== on).map((f) => `f:back:${hand}:grab:${hand}:${f.id}`) : [];
+      const key = [...others, `f:back:${hand}`].find((k) => s.act(k).ok);
+      if (key === undefined) continue;
+      did[key === `f:back:${hand}` ? "back" : "elsewhere"]++;
+      // Regression (2026-12-24): opened by the next build, a turn had lost its UNDO, and nothing of it could be taken back.
+      for (const contentHash of [slot().contentHash, "another build"]) {
+        const it = openEnvelope<Shape>(JSON.stringify({ ...slot(), contentHash }), expectOf(game)); if (it.kind !== "ok") throw new Error(it.kind);
+        const again = Session.resume<Shape>(game, it.envelope, { store: null });
+        expect(again.obs()).toEqual(s.obs());
+        expect(again.undoDepth()).toBe(s.undoDepth());
+        if (again.undoDepth() > 0) { expect(again.undo()).toBe(true); expect(again.obs()).toEqual(before); }
+      }
+    }
+    expect([did.back >= 3, did.elsewhere >= 3]).toEqual([true, true]);
+    const r = replayShellRun(game, readRunLog((s.recordLines() ?? []).map((l) => JSON.stringify(l)).join("\n")).log, null);
     if (!r.ok) throw new Error(r.refusal.reason);
     expect(engine.observe(r.run.final)).toEqual(s.obs());
   });

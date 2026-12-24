@@ -13,7 +13,7 @@ type Seen = { readonly t: string; readonly id?: string; readonly by?: string; re
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
   graze: /burns you/i, shot: /strikes/i, mend: /mends|whole again/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
-  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i,
+  tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i, spreads: /gets stronger/i, stiffens: /gets stronger/i, drinks: /gets stronger/i, thick: /what hurts it for less/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
 /** What of this was the doing of the two ships of the test. */
@@ -52,12 +52,20 @@ describe("a caught ship does nothing that its own line does not say aloud", () =
     for (const f of s.foes) f.memo = { ...f.memo, job };
     expect(unsaid("relief", deeds(s, 5))).toEqual([]);
   });
-  it("bouncer: what is thrown at it hits", () => {
-    const at = (caught: boolean): State => board({ hand: ["palm:9"], foes: [caught ? { kind: "bouncer", caught } : "bouncer"], things: [{ kind: "crate", in: "a0" }] });
-    const hull = (s: State): number => press(s, `throw:${s.things[0]!.id}:f1`).foes[0]!.hull;
-    expect(hull(at(true))).toBeLessThan(KINDS["bouncer"]!.hull);
-    expect(hull(at(false))).toBe(KINDS["bouncer"]!.hull);
+  it("bouncer: a hurt of less than its number takes only 1 off it, caught or not, each hand by itself; one at its last is broken by what is large enough, though little hull is left", () => {
+    const { hull, n } = KINDS["bouncer"]!, least = Number(n["least"]);
+    const thrown = (size: number, more: object): number | undefined => { const s = board({ hand: ["palm:9"], foes: [{ kind: "bouncer", ...more }], things: [{ kind: "crate", n: size, in: "a0" }] }); return press(s, `throw:${s.things[0]!.id}:f1`).foes[0]?.hull; };
+    for (const caught of [{ caught: true }, {}]) expect([thrown(least - 1, caught), thrown(least, caught)]).toEqual([hull - 1, hull - least]);
+    expect([thrown(least - 1, { hull: 5 }), thrown(least, { hull: 5 })]).toEqual([4, undefined]);
+    const squeezed = (hands: readonly string[]): number => hull - (end(board({ hand: hands, foes: ["bouncer"], on: Object.fromEntries(hands.map((_, i) => [`a${i}`, "f1"])), blood: 200 })).foes[0]?.hull ?? 0);
+    expect([squeezed([`palm:${least}`]), squeezed([`palm:${least - 1}`, "palm:6"])]).toEqual([least, 2]);
   });
+});
+
+// A Chain Stopper says that it never tires, and tired on these: the ship's number took the place of the hand's (2026-12-24).
+it.each(["fireship", "ram"])("%s: a hand on it tires by more, and one that never tires does not", (kind) => {
+  const s = end(board({ hand: ["palm:9", "coldHands:3"], foes: [kind], on: { a0: "f1", a1: "f1" }, blood: 200 }));
+  expect(["a0", "a1"].map((id) => s.arms.find((a) => a.id === id)?.grip)).toEqual([9 - Number(KINDS[kind]?.n["tires"]), 3]);
 });
 
 // Late in a fight every hand she had was too big for it, and nothing could end it (2026-12-22).

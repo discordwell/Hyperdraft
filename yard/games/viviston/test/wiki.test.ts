@@ -688,11 +688,10 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([came(t), came(press(t, `grab:${freeHands(t)[0]}:f1`))]).toEqual([2, 1].map((k) => k * numberOf("bouncer", "bays") * Math.round(numberOf("bouncer", "hit"))));
   },
   bouncer: () => {
-    const t = board({ hand: ["palm", "palm+metal", "palm:20"], foes: ["bouncer", { hull: 60, pull: 5 }], things: [{ kind: "crate", n: 4, in: "a0" }] }), s = press(t, `throw:${t.things[0]?.id}:f1`);
-    expect([s.things.length, hullOf(s), shotsOf(s).map((a) => [a.n, typeof a.rib])]).toEqual([0, hullOf(t), [...Array.from({ length: numberOf("bouncer", "bays") }, () => [Math.round(numberOf("bouncer", "hit")), "number"]), [4, "number"]]]);
-    expect(hullOf(press(t, "strike:a1:f1"))).toBeLessThan(hullOf(t));
-    const near = end(press(t, "grab:a2:f2"));
-    expect(hullOf(press(near, "throw:f2:f1")), "a ship").toBeLessThan(hullOf(near));
+    const least = numberOf("bouncer", "least"), t = board({ hand: ["palm", "palm", `palm:${least}`, "palm:9"], foes: ["bouncer", { hull: least + 2, pull: 5 }], things: [{ kind: "crate", n: 4, in: "a0" }], on: { a1: "f1", a2: "f1" } });
+    expect([press(t, `throw:${t.things[0]?.id}:f1`).things.length, hullOf(press(t, `throw:${t.things[0]?.id}:f1`)), hullOf(end(t))]).toEqual([0, hullOf(t) - 1, hullOf(t) - 1 - least]);
+    const near = end(press(board({ hand: ["palm:9"], foes: ["bouncer", { hull: least + 2, pull: 5 }] }), "grab:a0:f2")), left = near.foes[1]?.hull ?? 0;
+    expect([left < least, hullOf(near) - hullOf(press(near, "throw:f2:f1"))], "a ship, by the hull it has left").toEqual([true, 1]);
   },
   bumboat: () => {
     const t = board({ hand: ["palm", "palm:3"], foes: ["bumboat", {}], things: [{ kind: "crate", in: "a0" }] }), s = press(t, `throw:${t.things[0]?.id}:f2`);
@@ -880,8 +879,8 @@ const NAMED: Readonly<Record<string, () => void>> = {
     const first = numberOf("kettle", "first"), times = numberOf("kettle", "times"), plain = [first, first * times, first * times * times], siege = SIEGE.at(-1);
     expect(shots(40)).toEqual(plain.map(Math.round));
     expect(shots(siege?.lights ?? 0)).toEqual(plain.map((n) => Math.round(n) + (siege?.harder ?? 0)));
-    const held = end(end(board({ hand: ["palm+own:9"], foes: ["kettle"] })));
-    expect(shotsOf(end(press(held, "grab:a0:f1")))[0]?.n, "with a hand on it").toBe(shotsOf(held)[0]?.n);
+    const pull = KINDS["kettle"]?.pull ?? 0, next = (grip: number): number | undefined => shotsOf(end(press(board({ hand: [`palm:${grip}`], foes: ["kettle"] }), "grab:a0:f1")))[0]?.n;
+    expect([next(pull), next(pull - 1)], "caught, and with a hand on it that does not catch it").toEqual([plain[0], plain[1]].map((n) => Math.round(n ?? 0)));
   },
   turretB: () => harder("turretB"), turretC: () => harder("turretC"), turretD: () => harder("turretD"),
   knowYourStation: () => {

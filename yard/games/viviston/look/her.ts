@@ -19,6 +19,7 @@ import { footAt, palmOf, restOf } from './stand.ts';
 import { eyeOn } from './eye.ts';
 import { eyesOn } from './eyes.ts';
 import { FOOT, machineIn, machineOf, painted, type Piece, piece, pieceOf, type Twin } from './pieces.ts';
+import { crossed } from './plus.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { hideOf, stow, type Stowed } from './stow.ts';
 import { FLANK as F, onBox, SITS } from './flank.ts';
@@ -26,6 +27,8 @@ import { type Cargo, cargoOn } from './cargo.ts';
 
 /** At the foot of a rib a blow ends so far over her strip, and the number of its wound stands so far below the middle of that: one under the other, clear of the pieces to both sides (asked for so, 2026-12-23). */
 const ENDS = 22, BLEEDS = 10;
+/** The sign of a part that was made better is so high on the page, and stands at no piece that is less high than that. */
+const SIGN = 10, SIGNED = 30;
 /** So far apart, in dots of her picture, two arms stand on one post. */
 const SHARE = 34;
 /** Beside a wall stand the posts of the cubicles: on so much of them a number may stand too. */
@@ -231,6 +234,8 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   /** What her parts have left on her strip. What is only thought of stands there faintly. */
   function strip(bays: Bays): void {
     stands.clear(); for (const q of parts) { const im = q.seat === undefined || away(q) ? null : pieceIn(q.what ?? ''); if (im === null) continue; if (closed(q.id).in > 0) stands.add(q.id); touches(q.id); piece(g, { at: seatAt(bays, q.seat!), picture: im, hide: gum, lit: q.id === MAYBE ? 0 : q.lit ?? 0, faint: q.id === MAYBE, ...closed(q.id), twin: twinOf(q) }); }
+    // One that was made better has its sign at the lower right of its piece, over the pieces beside it, and only where she is large enough that it can be read: not on a phone, and not beside a list (asked for so, 2026-12-24).
+    for (const { id, seat, level = 0 } of parts) if (seat !== undefined && level > 0 && stands.has(id)) { const { x, y, wide, high } = seatAt(bays, seat); if (high * k < SIGNED) continue; g.save(); g.globalAlpha = (id === MAYBE ? 0.6 : 1) * closed(id).in; crossed(g, { x: x + wide / 2 - (4.5 * level) / k, y: y + high / 2 - 6 / k, high: SIGN / k, many: level }); g.restore(); }
   }
   /** What is drawn in her and need not be here from the first; null: its picture is on its way, and she is drawn again when it is here. */
   const come = new Map<string, HTMLImageElement | null>();

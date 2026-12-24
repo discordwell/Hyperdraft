@@ -1,6 +1,6 @@
 // The Capstan, one of the last ships of the first act (asked for so, 2026-12-23): its chain is in her side, five lengths of it, and it winds. One link is heard at a time, and between
 // two of them there is time to be afraid of the next. Held, the chain stands and nothing moves but her own muscle; let go, a length comes in; and with the last one the press shuts,
-// which has been silent until then. Said by the board (`sound.hauls`, `sound.stands`, `sound.shutsOn`, mouth.ts).
+// which has been silent since it came. Said by the board (`sound.hauls`, `sound.stands`, `sound.presses`, mouth.ts).
 
 import { cracks, rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
@@ -16,9 +16,6 @@ function link(b: Bench, at: number, freq: number, loud: number, out: AudioNode):
     thud(b, at + after, freq * 1.15 * f, freq * 0.5, 0.17, 0.8 * loud * l, out);
   }
 }
-/** When each of the five lengths goes tight as it comes: every one takes longer than the last, and with the fifth the ship is where it stays (client/fight/entry.ts). s */
-const TIGHT = [0.06, 0.2, 0.41, 0.69, 1.05] as const;
-
 export const CAPSTAN = {
   /** The first there is of it: a hook, thrown from somewhere in the dark, goes into her flank and turns in it. */
   "capstan.hooked": {
@@ -32,16 +29,41 @@ export const CAPSTAN = {
       trembles(b, [[0.05, 0], [0.16, 0.6], [0.7, 0]], 52, g);
     },
   },
-  /** Then the chain rises out of the dark behind the hook, length after length, each lower and heavier than the one before it, and draws the ship after it; and with the fifth she is drawn a hand's breadth out of her place, and it stands. */
+  /** Its weight comes onto the chain, out of the dark, before anything of it is seen: no link yet, for each of its five hauls is heard as it is seen (`sound.tugs`; asked for so, 2026-12-24). Who cuts it short hears this alone. */
   "capstan.comes": {
-    bus: "effects", takes: 1, ms: 2900, level: -2,
+    bus: "effects", takes: 1, ms: 1500, level: -11,
     draw: (b, _take, out) => {
-      const g = near(b, 0.4, out), hard = b.strain(1.8, g), last = TIGHT[4];
-      for (const [i, at] of TIGHT.entries()) link(b, at, 132 * 0.86 ** i, 0.56 + i * 0.11, i > 2 ? hard : g);
-      yields(b, last, last + 0.7, [[0, 96], [0.45, 148], [0.7, 122]], 1, g);
-      thud(b, last + 0.02, 74, 32, 0.6, 1.1, hard);
-      trembles(b, [[last, 0], [last + 0.3, 0.8], [last + 0.8, 0.5], [last + 1.5, 0]], 46, g);
-      grind(b, [[last, 43], [last + 0.7, 38]], [[last, 0], [last + 0.15, 0.5], [last + 0.7, 0]], g);
+      const g = near(b, 0.4, out);
+      gust(b, [[0, 0], [0.16, 0.7], [0.5, 0.9], [1.4, 0]], "lowpass", [[0, 120], [0.5, 310], [1.4, 100]], 0.7, g);
+      grind(b, [[0.02, 36], [0.5, 45], [1.3, 38]], [[0.02, 0], [0.2, 0.5], [0.6, 0.6], [1.3, 0]], g);
+      trembles(b, [[0, 0], [0.3, 0.5], [1.4, 0]], 41, g);
+    },
+  },
+  /** It winds itself in: one link, over the drum. Lower and heavier with each of the first four. */
+  "capstan.tugs": { bus: "effects", takes: 1, ms: 620, level: -3, draw: (b, _take, out) => link(b, 0, 105, 0.8, b.strain(1.5, near(b, 0.4, out))) },
+  /** And the fifth, with which it stands: that one draws her a hand's breadth out of her place. */
+  "capstan.drawn": {
+    bus: "effects", takes: 1, ms: 1800, level: -1,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.4, out), hard = b.strain(1.8, g);
+      link(b, 0, 72, 1, hard);
+      thud(b, 0.02, 74, 32, 0.6, 1.1, hard);
+      yields(b, 0, 0.7, [[0, 96], [0.45, 148], [0.7, 122]], 1, g);
+      trembles(b, [[0, 0], [0.3, 0.8], [0.8, 0.5], [1.5, 0]], 46, g);
+      grind(b, [[0, 43], [0.7, 38]], [[0, 0], [0.15, 0.5], [0.7, 0]], g);
+    },
+  },
+  /** Its press shuts before her, on nothing, to show what waits at the end of the chain: plate on plate, no flesh between them, and she has it along the chain, which shivers with it. */
+  "capstan.clacks": {
+    bus: "effects", takes: 1, ms: 1300, level: -2.5,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.3, out), hard = b.strain(2, g);
+      for (const [after, f, l] of [[0, 104, 0.6], [0.016, 88, 0.7]] as const) {
+        thud(b, after, f, 46, 0.2, l, hard);
+        for (const [i, r] of [1, 1.6, 2.5, 3.9].entries()) slab(b, after + i * 0.002, 132 * r, 1.1 - i * 0.12, hard, 0.3 - i * 0.03);
+      }
+      trembles(b, [[0.02, 0], [0.07, 0.9], [0.4, 0.3], [1.1, 0]], 62, g);
+      stretch(b, 0.05, 0.42, [[0, 236], [0.42, 172]], [[0, 110], [0.42, 12]], 0.4, g);
     },
   },
   /** Nobody holds it, and it winds: four teeth of the drum, one length over it, and all of her is dragged along. It stops as it began, all at once. */
