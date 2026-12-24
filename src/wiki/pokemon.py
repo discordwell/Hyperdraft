@@ -47,11 +47,11 @@ MANUAL = (
         "You also win when the other side has no Pokémon left in play, and when it has no card to draw as its turn begins.",
     ), (
         ("What if both sides win at the same moment?", "Whoever wins in more ways at once wins: the last Prize card taken and nobody left "
-         "on the other side beats the last Prize card alone. If that is equal too, nobody wins."),
-        ("Do I choose which Prize card I take?", "No. They lie face down, and none is better than another until you see it."),
+         "on the other side beats the last Prize card alone. If that is equal too, nobody wins.", "both win at once", "who wins when both take the last prize", "sudden death"),
+        ("Do I choose which Prize card I take?", "No. They lie face down, and none is better than another until you see it.", "pick a prize card", "can i look at my prize cards"),
         ("What are the Prize cards?", "The blue cards at the top: {PRIZES} of your own, face down. For each Pokémon you Knock Out you take one into your hand, for a Pokémon ex "
          "{EX_PRIZES}. Whoever takes the last one wins.",
-         "what are the prize cards", "row of blue cards at the top with a number", "the blue cards", "how do i get a prize card"),
+         "what are the prize cards", "row of blue cards at the top with a number", "the blue cards", "how do i get a prize card", "how do i get prize cards", "how do i take a prize card"),
         ("Why did they take {EX_PRIZES} Prize cards?", "Your Pokémon was an ex. Whoever Knocks one out takes {EX_PRIZES}. The two red and white boxes beside its Hit Points say so.",
          "why did i lose two prize cards", "they took 2 prizes for one pokemon", "two prizes at once",
          "my pokemon died and they got 2 cards", "they got two cards for it"),
@@ -65,7 +65,7 @@ MANUAL = (
         "more on its Bench as it likes. They lie face down until both sides are ready. Then the Prize cards are laid out.",
     ), (
         ("What if there is no Basic Pokémon in my hand?", "The hand is shown, shuffled into the deck and dealt again. For each time "
-         "that only you had to, the other side draws one more card."),
+         "that only you had to, the other side draws one more card.", "no basic at the start", "hand without a pokemon", "why did they get an extra card at the start", "mulligan"),
         ("What does going first cost?", "On the very first turn there is no attack and no Supporter.",
          "go first or second", "why do they go first", "is it good to go first", "attack in the first turn", "why cant i attack in the first turn"),
     ), "test_the_first_turns"),
@@ -74,14 +74,15 @@ MANUAL = (
         "Items and Tools. Once in a turn each: attach an Energy card from your hand, play a Supporter, play a Stadium, retreat.",
         "Attack last. An attack ends the turn; you may also end it without one.",
     ), (
-        ("Does an Energy card that a card or an Ability attaches count as the one for the turn?", "No. Only the one you attach from your hand by yourself."),
+        ("Can I attach two Energy cards in one turn?", "Only one from your hand by yourself. What a card or an Ability attaches does not count, such as Electric Generator or Infernal Reign of Charizard ex.",
+         "can i give 2 energy in one turn", "how many energy per turn", "attach more than one energy", "does energy from a card count as the one for the turn"),
         ("How many cards may I hold?", "As many as you like.",
          "hand limit", "how many cards can i hold"),
         ("How do I put a Pokémon on the Bench?", "Drag a Basic Pokémon from your hand onto it, as many a turn as there is room for. The Bench holds {BENCH}.",
          "how do i get more pokemon on the bench", "how do i play a pokemon", "bench is full what now", "how many pokemon can i have",
          "how many fit on the bench"),
         ("Why did my turn end?", "You attacked. An attack always ends the turn, so do everything else first.",
-         "why did my turn end after attacking", "my turn was over after the attack", "can i attack twice", "why did my turn just end", "why is it their turn now", "my turn ended by itself"),
+         "why did my turn end after attacking", "my turn was over after the attack", "can i attack twice", "why did my turn just end", "why is it their turn now", "my turn ended by itself", "can i play cards after i attack", "is my turn over after an attack"),
         ("How do I draw more cards?", "You draw one when your turn begins. More come from Supporters and Abilities that say so.",
          "how do i draw more cards", "no cards left in hand", "my hand is empty", "get more cards"),
         ("Why did all my cards change?", "A card such as Iono was played: both sides put their hand under their deck and draw as many cards as they have Prize cards left.",
@@ -92,8 +93,8 @@ MANUAL = (
         "until a retreat, a card or a Knock Out takes it away.",
         "The star, Colorless, is paid by any Energy. Every other sign needs its own kind.",
     ), (
-        ("How much Energy can one Pokémon hold?", "Any amount, of any kinds."),
-        ("Can I move Energy to another Pokémon?", "Only with a card or an Ability that says so."),
+        ("How much Energy can one Pokémon hold?", "Any amount, of any kinds.", "how many energy can a pokemon have", "energy limit", "too much energy on one pokemon", "can i put more energy than the attack needs"),
+        ("Can I move Energy to another Pokémon?", "Only with a card or an Ability that says so.", "move energy", "take energy off a pokemon", "energy on the wrong pokemon"),
         ("How do I attack?", "Drag the attack from your Pokémon in front onto theirs. It needs the Energy that stands beside the attack, and it ends your turn.",
          "how do i attack", "how does attacking work", "use an attack", "hit their pokemon"),
         ("Why can’t I attack?", "The Pokémon in front lacks Energy for it: the dashed circles show what is missing, and a coloured sign needs its own kind. Or it is Asleep or "
@@ -110,31 +111,31 @@ MANUAL = (
         ("Where did my Energy go?", "Retreating is paid with it. When a Pokémon is Knocked Out, everything on it goes to the discard pile too.",
          "my energy disappeared when i switched", "energy gone after my pokemon died", "my energy is gone"),
         ("What are the round signs under a Pokémon?", "The Energy it holds. It pays for the attacks and stays there.",
-         "round thing with a water drop under my pokemon", "the balls under my pokemon", "the circles under a pokemon"),
+         "round thing with a water drop under my pokemon", "the balls under my pokemon", "the circles under a pokemon", "what do the colors mean", "which color is which energy"),
     ), "test_an_attack_needs_its_energy_and_keeps_it"),
     ("evolving", "Evolving", (
         "A {STAGE_1} card goes on top of the Pokémon it names, and a {STAGE_2} on top of that {STAGE_1}. The Pokémon keeps its Energy, its "
         "Tool and its damage. Special Conditions end.",
         "A Pokémon evolves once a turn at most, never on the turn it came into play, and nobody evolves on their own first turn.",
     ), (
-        ("Can I still use the attacks of the card underneath?", "No. Only the card on top counts."),
-        ("What does Rare Candy change?", "It puts a {STAGE_2} straight onto the Basic. The Pokémon must have been in play since before this turn all the same."),
+        ("Can I still use the attacks of the card underneath?", "No. Only the card on top counts.", "attacks of the old pokemon", "can charizard still use charmanders attack", "use the attack of the basic after evolving"),
+        ("What does Rare Candy change?", "It puts a {STAGE_2} straight onto the Basic. The Pokémon must have been in play since before this turn all the same.", "skip stage 1", "evolve twice at once"),
         ("How do I evolve?", "Drag the evolved Pokémon from your hand onto the one it names. It keeps its Energy and its damage.",
          "how do i evolve", "how does evolving work", "make my pokemon evolve",
          "how do you evolve", "put the bigger one on top"),
         ("When can I evolve?", "From your second turn on, and only a Pokémon that was in play before this turn. Each evolves once a turn at most.",
-         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet"),
+         "when can i evolve", "why cant i evolve", "wont let me evolve", "cannot evolve yet", "why cant i evolve him i have the card"),
     ), "test_a_pokemon_does_not_evolve_on_the_turn_it_came_or_twice"),
     ("damage", "Damage and Knock Outs", (
         "Damage stays on a Pokémon until something heals it. When it has no Hit Points left it is Knocked Out: it goes to the discard pile "
         "with everything on it, the other side takes its Prize cards, and its owner sends in a new Active Pokémon from the Bench.",
         "In front, a Pokémon takes {TIMES} the damage from attacks of the type it is weak to, and {RESISTANCE} less from the type it resists.",
     ), (
-        ("Do Weakness and Resistance count on the Bench?", "No. Only for the Active Pokémon."),
-        ("In which order is it counted?", "First what a Tool or another card adds, then Weakness, then Resistance."),
+        ("Do Weakness and Resistance count on the Bench?", "No. Only for the Active Pokémon.", "weakness on the bench", "does the bench take double damage"),
+        ("In which order is it counted?", "First what a Tool or another card adds, then Weakness, then Resistance.", "how is damage counted", "weakness and tool which first", "how do they work out the damage"),
         ("Is a damage counter the same as damage?", "It is {COUNTER} damage that is put there, not done by a blow. Weakness, Resistance and what "
-         "protects from attack damage do not change it."),
-        ("Can one attack Knock Out several Pokémon?", "Yes, and you take the Prize cards for all of them."),
+         "protects from attack damage do not change it.", "what is a damage counter", "put damage counters", "counters or damage"),
+        ("Can one attack Knock Out several Pokémon?", "Yes, and you take the Prize cards for all of them.", "knock out two at once", "two knock outs in one attack", "take two prizes at once"),
         ("What happens when my Pokémon is Knocked Out?", "It goes to the discard pile with everything on it, they take a Prize card, and you choose who comes to the front from your Bench.",
          "what happens when my pokemon is knocked out", "my pokemon died", "why did my pokemon die", "where did my pokemon go"),
         ("Why did it do double damage?", "The Pokémon in front is weak to that type. It then takes {TIMES} the damage.",
@@ -146,7 +147,7 @@ MANUAL = (
          "how do i heal", "heal my pokemon", "get hit points back", "does it heal by itself"),
         ("What is the bar over a Pokémon?", "Its Hit Points, the health that is left. It turns from green to red. At nothing the Pokémon is Knocked Out.",
          "green bar over the pokemon", "the green bar", "what are hit points", "what is hp", "how much health does it have", "the number over a pokemon",
-         "the damage numbers on my pokemon"),
+         "the damage numbers on my pokemon", "how many hit points do i have", "how much life does my pokemon have"),
     ), "test_weakness_doubles_the_active_and_never_the_bench"),
     ("retreating", "Changing who stands in front", (
         "Once a turn you may retreat: discard as much Energy from your Active Pokémon as its Retreat Cost says, and send in another from the "
@@ -154,15 +155,15 @@ MANUAL = (
         "Cards like Switch cost no Energy, and are not your retreat for the turn. Boss's Orders, Counter Catcher and Prime Catcher bring one "
         "of theirs to the front.",
     ), (
-        ("Can a Pokémon that is Asleep or Paralyzed go back?", "Not by retreating. A card like Switch moves it."),
+        ("Can a Pokémon that is Asleep or Paralyzed go back?", "Not by retreating. A card like Switch moves it.", "retreat while asleep", "my pokemon is asleep what can i do", "get rid of paralyzed", "switch a sleeping pokemon"),
         ("How do I switch my Pokémon?", "Drag the one in front onto one on your Bench. It costs as much Energy as its Retreat Cost says, once a turn. A card like Switch does it for nothing.",
-         "how do i switch my pokemon", "how do i retreat", "change the pokemon in front", "two arrows button", "swap my pokemon"),
+         "how do i switch my pokemon", "how do i retreat", "change the pokemon in front", "two arrows button", "swap my pokemon", "how do i swap the front one with one from the side"),
         ("Why can’t I retreat?", "It lacks Energy for its Retreat Cost, or you retreated already this turn, or your Bench is empty. Asleep and Paralyzed Pokémon cannot retreat either.",
          "why cant i retreat", "cant swap my pokemon out", "retreat does not work"),
         ("How do I block?", "Nobody blocks here: an attack hits the Pokémon in front. Put one there that you can best lose, or that holds the most.",
          "how do i block", "how do i defend", "protect my pokemon", "protect the bench"),
         ("Why did my Pokémon come to the front?", "They played a card such as Boss’s Orders: it brings one from your Bench to the front. In your turn you can switch it back for its Retreat Cost.",
-         "they pulled my weak one to the front", "who moved my pokemon", "my bench pokemon is in front now"),
+         "they pulled my weak one to the front", "who moved my pokemon", "my bench pokemon is in front now", "they pulled one of my waiting pokemon to the front"),
     ), "test_what_a_turn_allows_once"),
     ("conditions", "Special Conditions", (
         "They only touch the Active Pokémon. Going to the Bench or evolving ends them all.",
@@ -170,8 +171,8 @@ MANUAL = (
         "Confused: when it attacks, a coin is flipped, and on tails it hurts itself for {CONFUSION} instead.",
         "Poisoned: it loses {POISON} between turns. Burned: it loses {BURN} between turns, and then a coin is flipped: heads puts the fire out.",
     ), (
-        ("Can it have several at once?", "Asleep, Confused and Paralyzed push each other out: the newest stays. Poison and burns come on top."),
-        ("Can a Pokémon be Knocked Out between turns?", "Yes, and the other side takes its Prize cards as always."),
+        ("Can it have several at once?", "Asleep, Confused and Paralyzed push each other out: the newest stays. Poison and burns come on top.", "asleep and poisoned together", "two conditions at once", "burned and poisoned"),
+        ("Can a Pokémon be Knocked Out between turns?", "Yes, and the other side takes its Prize cards as always.", "can poison knock out", "dies of poison", "knocked out by burn"),
         ("How do I wake my Pokémon?", "A coin is flipped between turns, and heads wakes it. Sending it to the Bench with a card or evolving it wakes it at once.",
          "how do i wake up my pokemon", "my pokemon sleeps", "asleep what now", "how do i cure my pokemon", "get rid of poison"),
     ), "test_conditions_between_turns"),
@@ -179,8 +180,8 @@ MANUAL = (
         "Items: as many a turn as you like. Supporters: one a turn. A Tool goes on one of your Pokémon and stays there; each can hold one. "
         "A Stadium is the place you both play in, and stays until another is played.",
     ), (
-        ("Can I play the Stadium that is already there?", "No, only one with another name."),
-        ("What is a Technical Machine?", "A Tool that gives its Pokémon one more attack. It is discarded at the end of the turn."),
+        ("Can I play the Stadium that is already there?", "No, only one with another name.", "two stadiums", "second stadium", "what happens to the old stadium", "replace their stadium"),
+        ("What is a Technical Machine?", "A Tool that gives its Pokémon one more attack. It is discarded at the end of the turn.", "technical machine tool", "what does a tm do"),
         ("What is the difference between an Item and a Supporter?", "You may play as many Items a turn as you like, but only one Supporter. Nobody plays a Supporter on the very first turn.",
          "whats the difference between item and supporter", "why can i only play one of the people cards", "how many supporters can i play",
          "the cards with people", "what is a supporter"),
@@ -211,9 +212,9 @@ MANUAL = (
         "While you lay things down: {{less}}takes one back. The coin: {{heads}}heads, {{tails}}tails.",
     ), (
         ("What is the number behind the Hit Points?", "What is left after the move you are about to make. With a question mark, a coin or a card "
-         "that nobody has seen yet decides."),
+         "that nobody has seen yet decides.", "second number on the hp bar", "small number at the hit points"),
         ("Why is the number on an attack not the printed one?", "Weakness, Resistance, Tools and all that is in play are in it. Point at it to read "
-         "how it came to be."),
+         "how it came to be.", "attack number changed", "why does it do more damage than the card says", "why does my attack do less"),
         ("What are the round signs by my hand?", "What you may do once a turn: give an Energy, play a Supporter, play a Stadium, retreat. A grey one is done, or cannot be done now.",
          "round buttons bottom right with a person", "the flag and the arrows by my hand", "the four little signs"),
     ), "test_the_signs_as_the_wiki_tells_it"),
