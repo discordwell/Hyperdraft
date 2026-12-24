@@ -2864,6 +2864,8 @@ test("a fight begins with its ships flying in: what is written on them waits unt
     await opens(stage);
     let now = 1000; for (let i = 0; i < 3; i++) frame?.((now += 16));
     expect([off() > 100, ...has("17", "8", `${s.blood}`), written.filter((q) => q.s === "6").length], `turn ${turn}`).toEqual([arrives, !arrives, true, true, /* the blow, and what it opens */ arrives ? 0 : 2]);
+    // Nothing is pointed at before they are there, wherever the pointer rests: it opened the text of one that passed, and the others went pale (asked for so, 2026-12-24).
+    const hot = (): string | null => (stage as unknown as { hot: string | null }).hot; stage.move({ ...(seen.pos.get("f1") as Spot) }); frame?.((now += 16)); expect(hot(), `turn ${turn}`).toBe(arrives ? null : "f1");
     // It can be taken up in the first picture already.
     stage.move({ ...(seen.home.get("a0") as Spot) }); expect(stage.canTake).toBe(true); stage.leave();
     for (let i = 0; i < 80; i++) frame?.((now += 16));

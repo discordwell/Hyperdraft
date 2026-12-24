@@ -1,6 +1,6 @@
 // The Shadow: the Still, between the city and its light. Who they are is in story/ships.ts.
 
-import { type Act, type C, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
+import { type Act, type Did, foe, type FoeKind, type SeenFoe } from "../../fight/types.ts";
 import { CARRIES } from "../parts/found.ts";
 import { row, strewn } from "./common.ts";
 
@@ -11,7 +11,7 @@ export const monitor = foe({
   plan: (_f, turn, roll, n) => [...row(roll, n.bays, n.hit), turn % n.every === 0 ? { t: "light", n: n.lights, always: true } : { t: "load", in: n.every - (turn % n.every), always: true }],
 });
 
-const open = (f: SeenFoe): boolean => f.memo["held"] === 1 || f.acts.some((a) => a.t === "shot");
+export const open = (f: { readonly memo?: Readonly<Record<string, unknown>>; readonly acts: readonly { readonly t: string }[] }): boolean => f.memo?.["held"] === 1 || f.acts.some((a) => a.t === "shot");
 /** Do you wait for it, or leave a hand there? */
 export const oyster = foe({
   act: 3, blunt: true, hull: 64, pull: 20, wreck: 9, parts: CARRIES.oyster, n: { hit: 7.8, every: 2, blows: 3 },
@@ -53,15 +53,15 @@ export const ram = foe({
 });
 
 /** How much can one hand do? */
-const metIt = (c: C, f: SeenFoe): boolean => c.s.did.some((d) => d.verb !== "drop" && (d.on === f.id || d.at === f.id));
+export const metIt = (did: readonly Did[], id: string): boolean => did.some((d) => d.verb !== "drop" && (d.on === id || d.at === id));
 export const duellist = foe({
   act: 3, hull: 57, pull: 12, wreck: 8, parts: CARRIES.duellist, n: { hit: 20 },
   text: "Caught or not, it lets one hand near it a turn, to take hold or to throw. Once only Champions are left, they leave a turn later, caught or not.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
   on: {
     turn: (c, f) => { if (c.s.foes.every((g) => g.kind === f.kind)) c.setActs(f, [...f.acts, { t: "leave", always: true }]); },
-    canGrab: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
-    canHit: (c, f, _n, g) => (g.id === f.id && metIt(c, f) ? false : undefined),
+    canGrab: (c, f, _n, g) => (g.id === f.id && metIt(c.s.did, f.id) ? false : undefined),
+    canHit: (c, f, _n, g) => (g.id === f.id && metIt(c.s.did, f.id) ? false : undefined),
   },
 });
 
