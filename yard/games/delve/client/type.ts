@@ -1,5 +1,5 @@
 // Delve!'s two typefaces, by name and by measure: what everything that reckons with letters reads (reckon.ts, phone/rect.tsx,
-// the width of a plate's figures or of a title's capitals). The files are cut and measured by fonts/cut.py; faces.ts brings
+// the width of a plate's figures or of a title's capitals). The files are cut and measured by fonts/cut.py; typefaces.ts brings
 // them to the page.
 
 import { WIDTHS } from "./fonts/widths.ts";
