@@ -542,8 +542,9 @@ export type Rig = {
   pulls: boolean;
   /** When a Block threw its last blow off, or null. */
   thrown: number | null;
-  /** When it is there to stand over one its blow has ended, or null. */
+  /** When it is there to stand over one its blow has ended, or null; and whether the scene has it stand so (game.ts `StageFigure.over`). */
   over: number | null;
+  overs: boolean;
   /** How long it stands where it struck for its next attack, ms at the most (game.ts Beat "attack" `holds`). */
   holds: number | null;
   /** When it is in its place again after its last blow, ms from it, where its attack says (game.ts Beat "attack" `home`). */
@@ -711,6 +712,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     pulls: false,
     thrown: null,
     over: null,
+    overs: false,
     holds: null,
     back: null,
     born: Number.NaN,
@@ -982,6 +984,7 @@ export class Director {
     r.ready = f.ready ?? null;
     r.mood = f.mood ?? null;
     r.shows = f.shows ?? null;
+    r.overs = f.over === true;
     r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
@@ -1038,6 +1041,12 @@ export class Director {
     }
     const was = r.art, fought = r.kind === "fighter";
     this.name(r, f);
+    // Its place is where its own steps have brought it by now: it stands there, and takes none.
+    if (f.over === true && Math.abs(r.slot.final() + r.side * r.lunge.final() - x) < 1) {
+      r.slot.place(x);
+      r.lunge.reset();
+      r.approach = 0;
+    }
     if (r.kind !== "fighter") {
       // A waiting figure (or a bystander) joins the fight: into the light and to full colour.
       r.kind = "fighter";
@@ -2168,7 +2177,7 @@ export class Director {
   /** What a figure that answers with its own body is told at `t`, or null. */
   toldOf(r: Rig, t: number): Told | null {
     const does = this.ofItsBody(r, t), saw = this.sawBy(r, t), mood = r.mood !== null && this.answers(r) ? r.mood : null;
-    const over = r.over === null || t <= r.over ? null : ease.inOut(Math.min(1, (t - r.over) / LOOKS_DOWN));
+    const over = r.over === null ? (r.overs ? 1 : null) : t <= r.over ? null : ease.inOut(Math.min(1, (t - r.over) / LOOKS_DOWN));
     const body = r.ready === null && saw === null && mood === null && r.shows === null && over === null ? does : { ...does, ...(r.ready === null ? {} : { ready: r.ready }), ...(saw === null ? {} : { saw }), ...(mood === null ? {} : { mood }), ...(r.shows === null ? {} : { shows: r.shows }), ...(over === null ? {} : { over }) };
     if (this.reduced || !this.answers(r)) return body === null ? null : { struck: null, walked: null, ...body };
     const { struck: s, walked: w } = r;

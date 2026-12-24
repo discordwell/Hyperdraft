@@ -56,7 +56,7 @@ describe("a lost run's last page", () => {
     expect(o.screen.view).toBe("over");
     expect(stood.foes.map((f) => f.uid)).toContain(stood.by);
     for (const size of sizes) {
-      const box = boxOf(size), { hero, him, part, l } = laidEnd(o, stood, "lost", box), k = size.w / part.w, scene = client.views.stage(m, box, "ending")!;
+      const box = boxOf(size), { hero, him, part, l } = laidEnd(m, "lost", box), k = size.w / part.w, scene = client.views.stage(m, box, "ending")!;
       expect(scene.figures.map((f) => f.id)).toEqual([FIG.hero, FIG.foe(stood.by!)]);
       expect(scene.shot!.who).toEqual(scene.figures.map((f) => f.id));
       const across = (x: number): number => (x - part.x) * k, down = (y: number): number => (y - l.stage.y - part.y) * k;
@@ -64,7 +64,7 @@ describe("a lost run's last page", () => {
       expect(down(him!.feet.y)).toBeLessThan(kerb);
       expect(down(him!.feet.y - him!.height)).toBeGreaterThanOrEqual(0);
       expect(across(hero.feet.x - hero.height * 0.6)).toBeGreaterThanOrEqual(0);
-      expect(across(him!.feet.x + him!.height * 0.35)).toBeLessThan(size.w * 0.6);
+      expect(across(him!.feet.x + him!.height * 0.35)).toBeLessThan(size.w * 0.62);
     }
   });
 

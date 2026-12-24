@@ -6,7 +6,7 @@
 // What the run counted for it is in counted.ts.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { difficultyLine } from "../../../packages/shell/src/app/NewRun.tsx";
 import { LIT, WAY, WAY_CONTROL } from "../../../packages/shell/src/app/begins.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -14,6 +14,7 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Difficulty, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { ease } from "../../../packages/shell/src/stage/motion.ts";
 import { useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -26,11 +27,12 @@ import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { KERB, KERB_H, KerbStone, PHONE_KERB_H } from "./kerb.tsx";
+import { lightOf, paintDark } from "./last.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import { overPictures } from "./over.tsx";
 import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
-import { PLATE, pageObs } from "./shape.tsx";
+import { FIG, PLATE, pageObs } from "./shape.tsx";
 import { Meant, ON_HARD } from "./skin/boards.tsx";
 import type { Ending, Laid } from "./stood.ts";
 import { COMES_NEARER, endingAs, laidEnd } from "./stood.ts";
@@ -43,9 +45,10 @@ const BRASS = "var(--game-brass, var(--hot))";
 /** "The Receiver" inside a sentence. */
 const inside = (name: string): string => name.replace(/^The /, "the ");
 
-/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. */
-const WORDS: Readonly<Record<Ending, { readonly from: number; readonly to: number; readonly title: readonly [desk: number, phone: number] }>> = {
+/** What the page's words are laid out by: where they stand, in shares of the page across, and how large its title is, px of a page 1728 by 934 and of a phone's 390 high. `apart`: over her, where whoever felled her stands across the place. */
+const WORDS: Readonly<Record<Ending | "apart", { readonly from: number; readonly to: number; readonly title: readonly [desk: number, phone: number] }>> = {
   lost: { from: 0.6, to: 0.975, title: [168, 74] },
+  apart: { from: 0.025, to: 0.5, title: [150, 62] },
   won: { from: 0.54, to: 0.975, title: [190, 84] },
   deals: { from: 0.335, to: 0.978, title: [104, 38] },
 };
@@ -57,12 +60,12 @@ export function EndingPage(props: ViewProps<Shape>) {
   useNextRun();
   usePaceVars();
   if (o?.screen.view !== "over" || m.scene < overPictures(m).length) return null;
-  const as = endingAs(o), at = laidEnd(o, m.stood ?? null, as, box);
+  const as = endingAs(o), at = laidEnd(m, as, box);
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Ground at={at} as={as} box={box} />
-      <Words as={as} box={box}>
-        {as === "lost" ? <Lost o={o} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
+      <Words as={at.apart ? "apart" : as} box={box}>
+        {as === "lost" ? <Lost as={at.apart ? "apart" : "lost"} o={o} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
       <Foot o={o} as={as} offers={offers} box={box} send={send} />
     </div>
@@ -71,37 +74,64 @@ export function EndingPage(props: ViewProps<Shape>) {
 
 // ---- what stands behind it -------------------------------------------------------------------------------------------------
 
-/** The dark of a fight she lost (last.tsx), which goes along with the picture as that comes nearer; after a win only as much as the words need. Where no stage is here yet, the place alone. */
+/** What lies between the stage and the words: after a loss the dark the fight ended in, after a win only as much of it as the words need. Where no stage is here yet, the place alone. */
 function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox }) {
-  const { at, as, box } = props, { w, h } = box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
-  const { part, hero, him, l } = at, k = w / part.w, lost = as === "lost";
-  const place = !store.hasStage && <Art artKey={PLATE[at.place]} w={w} h={h} fit="cover" style={{ position: "absolute", inset: 0 }} />;
-  if (!lost) return <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>{place}<div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${WORDS[as].from * 100 - 14}%, rgb(8 8 18 / .74) ${WORDS[as].from * 100 + 6}%)` }} /></div>;
-  // Where the light is on them in the fight's picture, and so on this one.
-  const from = hero.feet.x - hero.height * 0.85, to = him === null ? hero.feet.x + hero.height * 0.6 : him.feet.x + him.height * 0.42, high = Math.max(hero.height, him?.height ?? 0) * 1.12;
-  const x = (from - part.x) * k, y = (hero.feet.y + hero.height * 0.14 - high - l.stage.y - part.y) * k;
+  const { at, as, box } = props, { w, h } = box.size, from = WORDS[as].from * 100;
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-      {place}
-      {pace > 0 && <style>{`@keyframes skate-dark-goes { from { transform: translate(${from - x}px, ${y / k + part.y + l.stage.y - y}px) scale(${1 / k}); } }`}</style>}
-      <div style={{ position: "absolute", left: x, top: y, width: (to - from) * k, height: high * k, borderRadius: "46%", transformOrigin: "0 0", boxShadow: `0 0 ${h * 0.16}px ${2 * w}px rgb(4 5 12 / .84), inset 0 0 ${h * 0.14}px ${h * 0.06}px rgb(4 5 12 / .84)`, ...(pace > 0 ? { animation: `skate-dark-goes ${COMES_NEARER * pace}ms cubic-bezier(.65,0,.35,1) backwards` } : {}) }} />
+      {!useStore().hasStage && <Art artKey={PLATE[at.place]} w={w} h={h} fit="cover" style={{ position: "absolute", inset: 0 }} />}
+      {as === "lost" ? <Dark at={at} box={box} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
     </div>
+  );
+}
+
+/** How many pictures the way of the dark is told in: between two of them it goes evenly. */
+const STEPS = 12;
+
+/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer. */
+function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
+  const { hero, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
+  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, comes = last !== null && pace > 0;
+  const on = ({ feet, height }: Laid["hero"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
+  const her = on(hero), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
+  // Half a page more on every side: nearer or further, all of the page lies in it.
+  useLayoutEffect(() => {
+    paintDark(canvas.current, lightOf({ her, him: his }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
+    paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
+  });
+  let way = "";
+  if (comes) {
+    // The part of the fight's picture that filled the page before.
+    const nearer = last.her.height / hero.height, was = { x: hero.feet.x - last.her.feet.x / nearer, y: hero.feet.y - last.her.feet.y / nearer, w: w / nearer };
+    way = Array.from({ length: STEPS + 1 }, (_, i) => {
+      const goes = ease.inOut(i / STEPS), go = (a: number, b: number): number => a + (b - a) * goes, now = w / go(was.w, part.w);
+      return `${(i * 100) / STEPS}% { transform: translate(${(part.x - go(was.x, part.x)) * now}px, ${(part.y - go(was.y, part.y)) * now}px) scale(${now / k}); }`;
+    }).join(" ");
+  }
+  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, transformOrigin: `${w / 2}px ${h / 2}px`, ...(comes ? { animation: `skate-dark-goes ${COMES_NEARER}ms linear` } : {}) };
+  return (
+    <>
+      {comes && <style>{`@keyframes skate-dark-goes { ${way} } @keyframes skate-dark-lifts { from { opacity: 1; } }`}</style>}
+      <canvas ref={canvas} data-region="last-light" style={lies} />
+      {/* Nobody struck her last: whoever stands there comes out of the dark. */}
+      {dawns && <canvas ref={alone} style={{ ...lies, opacity: 0, animation: `skate-dark-goes ${COMES_NEARER}ms linear, skate-dark-lifts ${COMES_NEARER}ms ease-in` }} />}
+    </>
   );
 }
 
 // ---- its words ---------------------------------------------------------------------------------------------------------------
 
-function Words(props: { readonly as: Ending; readonly box: DesignBox; readonly children: ReactNode }) {
+function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly children: ReactNode }) {
   const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals";
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = (phone ? PHONE_KERB_H : KERB_H) + (phone ? 6 : 22);
   return (
-    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? 6 : deals ? 14 : 20, fontSize: phone ? 17 : 28, lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
+    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "apart" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? 6 : deals ? 14 : 20, fontSize: phone ? 17 : 28, lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
       {props.children}
     </div>
   );
 }
 
-function Title(props: { readonly as: Ending; readonly children: ReactNode }) {
+function Title(props: { readonly as: keyof typeof WORDS; readonly children: ReactNode }) {
   const px = WORDS[props.as].title[useForm() === "phone" ? 1 : 0];
   return <h1 className="display" style={{ margin: 0, fontSize: px, lineHeight: 0.86, textWrap: "balance" }}>{props.children}</h1>;
 }
@@ -114,11 +144,11 @@ export function lossLine(act: number): { readonly by: string; readonly text: str
 }
 
 /** What is said of a lost run: what the run itself proves of how it would have held, and where it proves nothing how close a boss was. */
-function Lost(props: { readonly o: SkateObs; readonly left: Left | null; readonly hindsight: string | null }) {
+function Lost(props: { readonly as: "lost" | "apart"; readonly o: SkateObs; readonly left: Left | null; readonly hindsight: string | null }) {
   const said = lossLine(props.o.run.act);
   return (
     <>
-      <Title as="lost">You lost</Title>
+      <Title as={props.as}>You lost</Title>
       {said !== null && (
         <div data-loss-act={props.o.run.act}>
           <Captions lines={[said]} words="story" />

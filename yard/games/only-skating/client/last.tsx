@@ -64,6 +64,21 @@ export const leftStanding = (): LastPicture | null => left;
 
 /** The dark is painted this many times smaller than the page: it has no edge anywhere. */
 const COARSE = 6;
+/** Paints the dark round a light on a canvas; `x` and `y`: where its corner is in px of the page. */
+export function paintDark(el: HTMLCanvasElement | null, light: ReturnType<typeof lightOf>, x = 0, y = 0): void {
+  const pen = el?.getContext("2d");
+  if (el == null || pen == null || light === null) return;
+  const w = Math.max(1, Math.ceil(el.clientWidth / COARSE)), h = Math.max(1, Math.ceil(el.clientHeight / COARSE));
+  if (el.width !== w || el.height !== h) (el.width = w), (el.height = h);
+  const dark = pen.createImageData(w, h);
+  for (let down = 0, i = 0; down < h; down++) for (let across = 0; across < w; across++, i += 4) {
+    dark.data[i] = 4;
+    dark.data[i + 1] = 5;
+    dark.data[i + 2] = 12;
+    dark.data[i + 3] = Math.round(255 * darkAt(light, x + (across + 0.5) * COARSE, y + (down + 0.5) * COARSE));
+  }
+  pen.putImageData(dark, 0, 0);
+}
 
 function LastLight(props: { readonly ends: Extract<Ends, { readonly how: "lost" }>; readonly layout: FightLayout }) {
   const { ends, layout } = props, store = useStore(), canvas = useRef<HTMLCanvasElement>(null);
@@ -73,18 +88,7 @@ function LastLight(props: { readonly ends: Extract<Ends, { readonly how: "lost" 
   const light = lightOf(picture, t - ends.lies);
   useLayoutEffect(() => {
     left = picture;
-    const el = canvas.current, pen = el?.getContext("2d");
-    if (el == null || pen == null || light === null) return;
-    const w = Math.max(1, Math.ceil(el.clientWidth / COARSE)), h = Math.max(1, Math.ceil(el.clientHeight / COARSE));
-    if (el.width !== w || el.height !== h) (el.width = w), (el.height = h);
-    const dark = pen.createImageData(w, h);
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
-      dark.data[i] = 4;
-      dark.data[i + 1] = 5;
-      dark.data[i + 2] = 12;
-      dark.data[i + 3] = Math.round(255 * darkAt(light, (x + 0.5) * COARSE, (y + 0.5) * COARSE));
-    }
-    pen.putImageData(dark, 0, 0);
+    paintDark(canvas.current, light);
   });
   return <canvas ref={canvas} data-region="last-light" data-dark={light === null ? 0 : light.dark.toFixed(2)} aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", visibility: light === null ? "hidden" : undefined }} />;
 }

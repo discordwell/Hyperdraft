@@ -5,10 +5,12 @@
 import type { Committed, DesignBox, Point, Rect, StageFigure, StageScene } from "../../../packages/shell/src/game.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { game } from "../content/index.ts";
-import { LIFTS, look } from "./art.tsx";
+import { BUILT, LIFTS, look } from "./art.tsx";
 import { topOf } from "./bodies.ts";
 import { overHer } from "./counted.ts";
 import { KERB_H, PHONE_KERB_H } from "./kerb.tsx";
+import type { LastPicture } from "./last.tsx";
+import { leftStanding } from "./last.tsx";
 import { overPictures } from "./over.tsx";
 import type { FightLayout, FightPlace, LaidFoe, Model, Shape, SkateObs } from "./shape.tsx";
 import { FIG, PLATE, heroArt, pageObs, placeOfFight } from "./shape.tsx";
@@ -34,37 +36,65 @@ export function stoodRead(raw: unknown): Stood | null {
   return known ? { place: place as FightPlace, foes: foes as readonly LaidFoe[], by } : null;
 }
 
-/** The part of a last page they stand in, in shares of the page: the middle of them across, and how high they may come. The rest is the words'. */
-type Stand = { readonly x: number; readonly tall: number; /** No nearer than so many times what the fight has them at. */ readonly most: number };
-const STANDS = { lost: { x: 0.33, tall: 0.7, most: 2 }, won: { x: 0.28, tall: 0.6, most: 3 }, deals: { x: 0.165, tall: 0.54, most: 3 } } as const satisfies Record<string, Stand>;
-export type Ending = keyof typeof STANDS;
+/** The part of a last page they stand in, in shares of the page: the middle of them across, how wide they may be together, and how high they may come. The rest is the words'. */
+type Stand = { readonly x: number; readonly wide: number; readonly tall: number; /** No nearer than so many times what the fight has them at. */ readonly most: number };
+/** `apart`: a run lost to one who stands where he stood, across the place from her: the picture has the whole page, and the words are over her. */
+const STANDS = {
+  lost: { x: 0.32, wide: 0.56, tall: 0.72, most: 2.2 },
+  apart: { x: 0.5, wide: 0.94, tall: 0.8, most: 1.5 },
+  won: { x: 0.28, wide: 0.5, tall: 0.6, most: 3 },
+  deals: { x: 0.165, wide: 0.3, tall: 0.54, most: 3 },
+} as const satisfies Record<string, Stand>;
+export type Ending = Exclude<keyof typeof STANDS, "apart">;
 
 /** Their feet are so far over the kerb, a share of the page's height. */
 const OVER_KERB = 0.035;
-/** How long the picture takes to come nearer to them from where the fight left it, ms at Normal. */
+/** How long the picture takes to come nearer to them from where the fight left it, ms. */
 export const COMES_NEARER = 900;
+/** What of the page each of them takes, in their own heights from where their feet stand: she lies on her back behind it, or stands on it. */
+const TAKES = { lies: [1.6, 0.3], stands: [0.55, 0.55] } as const;
+/** Whoever stands over her has his middle so far from where she stood, a share of his height, as the fight's last picture has him (the shell's stage/director.ts `STANDS_OVER`). */
+const OVER_HER = 0.3;
+/** With so much of the page between them he stands apart from her. */
+const APART = 0.2;
 
-/** Where he stands who felled her, at her feet, in the fight's own px: as near to her as he comes to strike. */
-function standsOver(l: FightLayout, by: number): { readonly feet: Point; readonly height: number } | null {
-  const his = l.foes.find((f) => f.uid === by), { hero } = l;
-  if (his === undefined) return null;
-  return { height: his.height, feet: { x: Math.min(his.feet.x, hero.feet.x + hero.height * 0.45 + his.height * 0.3), y: hero.feet.y } };
+type Standing = { readonly feet: Point; readonly height: number };
+/** Everything the last page is laid out by: who stands where in the fight's px, and the part of the fight's picture that fills the page. */
+export type Laid = {
+  readonly l: FightLayout;
+  readonly place: FightPlace;
+  readonly hero: Standing;
+  readonly him: (Standing & { readonly uid: number; readonly enemy: string; /** Over her, or in the place he had. */ readonly over: boolean }) | null;
+  readonly part: Rect;
+  readonly apart: boolean;
+  /** The fight's last picture, where this page comes straight out of it. */
+  readonly last: LastPicture | null;
+};
+
+/** What a page that ended so shows of the last fight. */
+export function laidEnd(m: Pick<Model, "obs" | "shown" | "stood" | "ends">, ending: Ending, box: DesignBox): Laid {
+  const stood = m.stood ?? null, act = pageObs(m)?.run.act ?? 1, place = stood?.place ?? placeOfFight(act, ""), l = layoutAt(box, stood?.foes ?? [], place), { w: W, h: H } = box.size, { hero } = l;
+  const last = ending === "lost" && m.ends?.how === "lost" ? leftStanding() : null;
+  const at = l.foes.find((f) => (last?.him == null ? f.uid === stood?.by : FIG.foe(f.uid) === last.him.who)), enemy = stood?.foes.find((f) => f.uid === at?.uid)?.enemy;
+  const him = at === undefined || enemy === undefined ? null : { uid: at.uid, enemy, height: at.height, ...cameTo(at, hero, enemy, last) };
+  const lies = ending === "lost", [back, fore] = TAKES[lies ? "lies" : "stands"], from = hero.feet.x - back * hero.height;
+  const to = Math.max(hero.feet.x + fore * hero.height, him === null ? 0 : him.feet.x + TAKES.stands[1] * him.height);
+  const apart = him !== null && him.feet.x - TAKES.stands[0] * him.height - hero.feet.x > W * APART;
+  const { x, wide, tall, most } = STANDS[apart ? "apart" : ending], crown = him === null ? hero.height * (lies ? 0.6 : 1) : him.height * (topOf(look.figureArt(him.enemy)) ?? 1);
+  const k = Math.max(1, Math.min(most, (H * tall) / crown, (W * wide) / (to - from))), w = W / k, h = H / k;
+  const foot = H - (box.form === "phone" ? PHONE_KERB_H : KERB_H) - H * OVER_KERB;
+  // Never past the picture's edge, above her or to her left.
+  return { l, place, hero, him, apart, last, part: { x: Math.max(0, (from + to) / 2 - x * w), y: Math.max(0, hero.feet.y - foot / k), w, h } };
 }
 
-/** Everything the last page is laid out by: who stands where in the fight's px, and the part of the fight's picture that fills the page. */
-export type Laid = { readonly l: FightLayout; readonly place: FightPlace; readonly hero: { readonly feet: Point; readonly height: number }; readonly him: { readonly uid: number; readonly enemy: string; readonly feet: Point; readonly height: number } | null; readonly part: Rect };
-
-/** What a page that ended so shows of `o`'s last fight. */
-export function laidEnd(o: SkateObs, stood: Stood | null, ending: Ending, box: DesignBox): Laid {
-  const place = stood?.place ?? placeOfFight(o.run.act, ""), l = layoutAt(box, stood?.foes ?? [], place), { w: W, h: H } = box.size;
-  const foe = stood?.foes.find((f) => f.uid === stood.by), at = foe === undefined ? null : standsOver(l, foe.uid), hero = l.hero;
-  const him = foe === undefined || at === null ? null : { uid: foe.uid, enemy: foe.enemy, ...at };
-  const { x, tall, most } = STANDS[ending], crown = him === null ? hero.height : him.height * (topOf(look.figureArt(him.enemy)) ?? 1);
-  const k = Math.min(most, (H * tall) / (ending === "lost" ? Math.max(crown, hero.height) : hero.height));
-  const mid = him === null ? hero.feet.x : (hero.feet.x - hero.height * 0.6 + him.feet.x + him.height * 0.35) / 2;
-  const foot = H - (box.form === "phone" ? PHONE_KERB_H : KERB_H) - H * OVER_KERB, w = W / k, h = H / k;
-  // Never past the picture's edge, above her or to her left.
-  return { l, place, hero, him, part: { x: Math.max(0, mid - x * w), y: Math.max(0, hero.feet.y - l.stage.y - foot / k), w, h } };
+/** Where he stands who felled her: where the fight's last picture has him, or as that would have him: over her, but for one that has no legs. */
+function cameTo(his: Standing, hero: Standing, enemy: string, last: LastPicture | null): { readonly feet: Point; readonly over: boolean } {
+  const { y } = his.feet, stays = { feet: his.feet, over: false };
+  if (last !== null) {
+    const x = last.him === null ? his.feet.x : hero.feet.x + ((last.him.feet.x - last.her.feet.x) * hero.height) / last.her.height;
+    return Math.abs(x - his.feet.x) < 1 ? stays : { feet: { x, y }, over: true };
+  }
+  return BUILT.has(look.figureArt(enemy)) ? stays : { feet: { x: Math.min(his.feet.x, hero.feet.x + OVER_HER * his.height), y }, over: true };
 }
 
 /** How the last page stands: after a win on Hard the boards Wheels lays out take most of it (ui/Again.tsx `useEndingOffer`). */
@@ -74,11 +104,11 @@ export const endingAs = (o: SkateObs): Ending => (o.screen.view === "over" && o.
 export function endScene(m: Model, box: DesignBox): StageScene | null {
   const o = pageObs(m);
   if (o?.screen.view !== "over") return null;
-  const ending = endingAs(o), { l, place, hero, him, part } = laidEnd(o, m.stood ?? null, ending, box), { stage } = l;
+  const ending = endingAs(o), { l, place, hero, him, part, last } = laidEnd(m, ending, box), { stage } = l;
   const local = (p: Point): Point => ({ x: p.x - stage.x, y: p.y - stage.y });
   const lost = ending === "lost", art = heroArt(godsHeld(o.gods)), playing = m.scene < overPictures(m).length;
   const her: StageFigure = { id: lost ? FIG.hero : FIG.won, art, faces: "right", feet: local(hero.feet), height: hero.height, weight: "small", kind: "fighter", dark: false, mood: lost ? { down: 1 } : { glad: 1 }, ...(LIFTS[art] === undefined ? {} : { lifts: LIFTS[art] }) };
-  const his = him === null ? null : ({ id: FIG.foe(him.uid), art: look.figureArt(him.enemy), faces: "left", feet: local(him.feet), height: him.height, weight: weightOf(him.enemy), kind: "fighter", dark: false } satisfies StageFigure);
+  const his = him === null ? null : ({ id: FIG.foe(him.uid), art: look.figureArt(him.enemy), faces: "left", feet: local(him.feet), height: him.height, weight: weightOf(him.enemy), kind: "fighter", dark: false, ...(him.over ? { over: true } : {}) } satisfies StageFigure);
   const figures = playing ? [] : his === null ? [her] : [her, his];
   return {
     rect: stage,
@@ -89,7 +119,7 @@ export function endScene(m: Model, box: DesignBox): StageScene | null {
     below: Math.max(0, box.size.h - stage.y - stage.h),
     ground: groundOf(l, place),
     ...(lost ? { quiet: { alive: figures.map((f) => f.id) } } : {}),
-    ...(playing ? {} : { shot: { part, who: figures.map((f) => f.id), stands: true, over: lost ? COMES_NEARER : 0 } }),
+    ...(playing ? {} : { shot: { part, who: figures.map((f) => f.id), stands: true, over: last === null ? 0 : COMES_NEARER } }),
   };
 }
 

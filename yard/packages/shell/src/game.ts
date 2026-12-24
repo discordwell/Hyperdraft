@@ -980,6 +980,8 @@ export type StageFigure = {
   readonly mood?: Readonly<Record<string, number>>;
   /** The address of a picture it has up for all to see, for a stage of the game's own (`Theatre`) whose figures have a place for one: the frame in its hand. The shell's stage reads none of it. */
   readonly shows?: string;
+  /** It stands over one its blow has ended (Beat "hit" `ends`), wherever it has come from: it looks down at them. */
+  readonly over?: true;
 };
 
 /** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
