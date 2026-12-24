@@ -89,20 +89,19 @@ export const SLOT = { w: 120, h: 170, gap: 10 } as const;
 export const SLOT_MOST = { w: 172, h: 200 } as const;
 /** The dearest reaches up to the line and not under it. */
 export const HAND_TALLEST = 222;
-/** Room over the tallest head for its intent's row, whose foot stands `foot` of it off the head. */
-const INTENT_ROOM = 72;
-/** How much more over the head of one who asks a debt back, which stands over his row: on a perch in Next in Line it stood half off the page. */
-const ASKS_ROOM = 20;
 /**
  * How far along the page's top the place's sign may reach, in px of the page as drawn, with a gap after it: at the Last Park
  * it says what every kind does there, and Velvet stands under its end. How far down it hangs.
  */
 const SIGN = { to: 425, last: 551, foot: 76 } as const;
 const signTo = (place: FightPlace): number => (place === "last-park" ? SIGN.last : SIGN.to);
+/** How high the row over a head is, and how much more with what a debt asks, which stands over it: on a perch in Next in Line that stood half off the page. */
+const ROW = { high: 72, asks: 24 } as const;
 /** How far over a head that row stands. */
 const OVER_HEAD = 6;
-/** The same for a foe who stands under the signs at the page's corner: his row, so high, is under them, and what a debt asks over it. */
-const ROW = { high: 72, asks: 24 } as const;
+/** Room over the tallest head for the whole of it: with less, `layoutOf` took a foe as high as the stage for one under the signs, and drew the fight a fifth smaller. */
+const INTENT_ROOM = ROW.high + OVER_HEAD;
+/** The same for a foe who stands under the signs at the page's corner. */
 const roomUnder = (W: number, asks: boolean, k: number): number => Math.max(underCorner(W, false), Math.ceil(SIGN.foot * k)) + (asks ? ROW.asks : 0) + ROW.high + OVER_HEAD;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
 const FOES_FROM = 0.44;
@@ -433,7 +432,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ASKS_ROOM : 0));
+  const roomOver = (i: number): number => (low[i] === true ? roomUnder(W, foes[i]!.asks === true, u) : INTENT_ROOM + (foes[i]!.asks === true ? ROW.asks : 0));
   const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - roomOver(i)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
