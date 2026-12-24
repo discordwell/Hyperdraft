@@ -2,6 +2,7 @@
   "id": "four-dollars",
   "title": "Harrow, 1931",
   "hook": "You’re a hard-drinking private eye with a missing girl to find. Play your cards to crack skulls or pitch them to crack the case.",
+  "icon": { "picture": "yard/games/four-dollars/icon.webp", "crop": [215, 48, 330], "ground": "#D2312B" },
   "cover": "yard/games/four-dollars/cover.webp",
   "pack": { "module": "yard/packages/content-noir/src/index.ts", "export": "noir" },
   "story": "noirStory",

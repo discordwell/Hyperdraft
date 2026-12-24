@@ -69,6 +69,12 @@ const PLAIN: OwnEntries["plain"] = {
   shaken: "Its hits do a third less. It wears off, a turn at a time.",
   bleeding: "It loses that much health at the start of its turn, and one less each time.",
   goes: "You can use that card once in a fight.",
+  "stop-fight": "You fight whoever is there. When they are all dead you get money, and you may take a new card.",
+  "stop-hard": "Whoever is there is much harder to beat than the others on the road. You get more money for it, and a relic.",
+  "stop-event": "You read what is going on and choose one thing to do about it, or walk on. Every choice says what it costs.",
+  "stop-shop": "You spend your money here. You can also pay to be rid of a card you don't want.",
+  "stop-rest": "Nobody fights you. Get some of your health back, or make one of your cards better.",
+  "stop-chest": "It has three relics in it. You take one and pay nothing.",
 };
 const STOP_WORD: Readonly<Record<string, string>> = { fight: "stop-fight", hard: "stop-hard", event: "stop-event", shop: "stop-shop", rest: "stop-rest", chest: "stop-chest" };
 const WORD_SIGNS: OwnEntries["wordSigns"] = { holds: "guard", moult: "moult", soft: "soft", limb: "limb", cast: "cast", energy: "energy", goes: "goes", ...Object.fromEntries(Object.entries(STOP_WORD).map(([kind, word]) => [word, kind])) };

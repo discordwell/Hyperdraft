@@ -53,7 +53,7 @@ import {
 import type { Act, Bolted, By, Drew, FoeView, HandCard, Hears, StandingName, TrainCtx, TrainPort, TrainState } from "../types.ts";
 import { TRAIN, at, carsNamed, flatActs, hearsOf } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
-import { dropCinders, panOf, takeCinder } from "../ash/pan.ts";
+import { dropCinders, emptyPan, panOf, takeCinder } from "../ash/pan.ts";
 import { ashTuning } from "../ash/tuning.ts";
 import { boltedOf, foeInFight } from "./bolted.ts";
 import { cardData, dataOf, foeDataOf } from "./data.ts";
@@ -132,10 +132,10 @@ export function carsAimed(es: EncSim, s: TrainState): number[] {
   return carsNamed({ foes: port.foes, names: (foe) => namesBy(es, s, foe) });
 }
 
-/** The flatcars one foe's shown intent names on a train `s`. */
+/** The flatcars one foe's shown intent names on a train `s`: none while it is hidden, for a card that counted them would tell it, and the forecast (forecast.ts), which leaves it out, could not say what that card gives. */
 function namesBy(es: EncSim, s: TrainState, foe: number): number[] {
   const e = enemyByUid(es, foe as EnemyUid);
-  return e === null || e.hp <= 0 ? [] : namesOf(es, e, asItFinds(es, { s, port: portOf(es), ...tablesOf(es) }, foe), foesOn(es));
+  return e === null || e.hp <= 0 || intentHidden(es, e.uid) ? [] : namesOf(es, e, asItFinds(es, { s, port: portOf(es), ...tablesOf(es) }, foe), foesOn(es));
 }
 
 /** The train as a foe finds it when it moves: each before it that climbs on this turn stands on its carriage by then. Regression: of two that climbed on together both wore the brackets of one carriage, and the second took another. */
@@ -302,6 +302,7 @@ export function portOf(es: EncSim): TrainPort {
     pan: () => panOf(es),
     drop: (n) => dropCinders(es, n),
     takeCinder: () => takeCinder(es),
+    emptyPan: () => emptyPan(es),
     flag: (foe, n) => stacks(foe, "takesMore", n),
     rattle: (foe, n) => stacks(foe, "dealsLess", n),
     strength: (foe, n) => stacks(foe, "hitBonus", n),

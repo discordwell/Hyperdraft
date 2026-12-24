@@ -18,6 +18,7 @@ import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encou
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BERTH, fitting } from "../content/keys.ts";
 import { game } from "../content/index.ts";
+import type { Bet } from "../mechanics/train/foe-words/bets.ts";
 import { startState } from "../content/starts.ts";
 import { layPayload } from "../mechanics/train/lays.ts";
 import { payloadOf } from "../mechanics/train/payload.ts";
@@ -29,14 +30,14 @@ import { TRAIN } from "../mechanics/types.ts";
 import { neverActs, strikesFirst } from "./ahead.tsx";
 import { CREDITS } from "./credits.ts";
 import { seamOf } from "./engine.tsx";
-import { foeSign, signNumber } from "./foe-signs.ts";
+import { BET_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
 import { INTRO } from "./intro.ts";
 import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
 import { movedOff } from "./struck.tsx";
 import type { TurnAhead } from "./shape.tsx";
 import { FIG, VALUE, ZONE, inPictures, keptDeck } from "./shape.tsx";
-import { townWork } from "./table.tsx";
+import { asItLands, isBet, townWork } from "./table.tsx";
 
 // ---- the facts -----------------------------------------------------------------------------------------------------
 
@@ -69,10 +70,14 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
   }
 }
 
-/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`). */
-export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number): readonly ReturnType<typeof heldChip>[] => {
+/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`), and a bet with how much of it there is and the hit it is while it is not met (`betChips`). */
+export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number, bets: readonly Bet[] = []): readonly ReturnType<typeof heldChip>[] => {
   const town = townWork(turn, uid);
-  return parts.flatMap((p) => {
+  const act = turn?.acts.find((a) => a.foe === uid) ?? null;
+  if (act?.bursts !== undefined) return [{ glyph: "bursts", n: act.bursts, times: 1 }];
+  const bet = act?.bet ?? bets.find((b) => b.foe === uid);
+  return asItLands(parts, act).flatMap((p) => {
+    if (bet !== undefined && isBet(p)) return [{ glyph: BET_SIGNS[bet.on], n: bet.count, times: 1 }, ...(bet.count >= bet.n ? [] : [{ ...heldChip(p), glyph: "hit", n: act?.hits[0]?.amount ?? heldChip(p).n }])];
     if (p.part !== "mech" || p.ev !== "town" || town === undefined) return [heldChip(p)];
     return [...(town === null ? [] : [{ ...heldChip(p), n: town }]), ...["hit", "car-hit"].map((glyph) => ({ glyph, n: p.n, times: 1 }))];
   });
@@ -85,11 +90,11 @@ export const facts: FactsTable<Shape> = {
   // The client template's budgets but two; the fight's is the owner's, from the targets, never the game's. The water
   // tower's page is the chart with the heal and the stoker's line over it, so it takes the chart's 40; an ending says
   // its two lines of the story by their speakers (Devil and Daisy, Clinker and Daisy), so it takes delve's 20. His wins in
-  // a row (2026-12-22) are 8 words more on the title and 14 on the new-run page with what a new run gives up; an ending
+  // a row (2026-12-22) are 8 words more on the title; an ending
   // says them, what beat her and the two ways to another run in 18 more.
-  budgets: { title: 24, newRun: 30, run: 40, reward: 30, service: 40, rest: 40, ending: 38 },
+  budgets: { title: 24, run: 40, reward: 30, service: 40, rest: 40, ending: 38 },
   // What a play paid, from its step's log: the first energy event, a payment when it takes energy. A card that gives
-  // energy back (Blowdown, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
+  // energy back (Second Wind, the Dining Car) would otherwise read as costing what it nets, and its cost mark as untrue.
   paid: (field, log) => {
     if (field !== VALUE.energy) return undefined;
     for (const cue of cuesOf(log)) if (cue.t === "event" && cue.event.e === "energy") return Math.max(0, -cue.event.delta);
@@ -142,7 +147,7 @@ export const facts: FactsTable<Shape> = {
     if (sc.view !== "encounter") return [];
     const end = o.fight?.end ?? null;
     const aboard = new Set((o.fight?.train.flatcars ?? []).flatMap((f) => (f.laid ?? f.card)?.uid ?? []));
-    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid), end, uid, aboard), end, uid);
+    const signs = (uid: number, parts: readonly PartView[]) => strikesFirst(movedOff(heldChips(parts, end, uid, o.fight?.train.bets), end, uid, aboard), end, uid);
     return [
       { figure: FIG.hero, statuses: held(sc.statuses), intent: null },
       ...sc.enemies.map((x) => ({
@@ -380,7 +385,7 @@ export const REMOVING_TAG = "removing";
 const made = new Map<string | null, readonly FrameRecord[]>();
 
 /**
- * The frames: the title, its settings, the new-run page and the credits (when any); the introduction's screens; a
+ * The frames: the title, its settings and the credits (when any); the introduction's screens; a
  * seeded run played by the fixed policy (one lay a turn on the next free flatcar, every play that keeps it, then the
  * whistle; the first lead; a card or a fitting taken) with the first page of each kind it meets and each act seam it
  * crosses (a seam the content declares no picture for plays none), and a run played the same way at Daisy's own health
@@ -394,7 +399,6 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
-    { id: "new-run", tags: ["page:newRun"], save: null },
     // The credits page, for a game that credits what it takes (credits.ts).
     ...(CREDITS.length > 0 ? [{ id: "title-credits", tags: ["drawer:credits"], save: null }] : []),
   ];
@@ -652,7 +656,7 @@ const tagValue = (tags: readonly string[], name: string): string | undefined => 
 export const frames: FrameSource<Shape> = {
   scripted,
   vocabulary: [],
-  // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`) and the introduction itself. Here:
+  // The shell opens a drawer (`drawer:<name>`) and the introduction itself. Here:
   // `rest:<n>` opens the page a station that healed n opens; `seam:<n>` goes on from n pictures the step played (its act seam, its row's scenes); `aim:<uid>`
   // picks up that card, waiting for its foe; `won:` says what the fight paid; `berthed:` says the Berth's card just set;
   // `picked:<n>` says the Pick-up just made; `removing` opens the shop's deck to take a card off Daisy's hands.

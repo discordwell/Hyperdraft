@@ -22,6 +22,7 @@ import { fallRunOf } from "../mechanics/state.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { Build, Colour, FightDeed, PelagicTuning } from "../mechanics/types.ts";
 import { marks } from "../skin/marks.ts";
+import { p } from "../skin/palette.ts";
 import { LIKELIER } from "./odds.ts";
 
 /** A run as it starts, its deck with this one card taken. */
@@ -161,7 +162,7 @@ export const own: OwnPlan = {
     boss: deeds("boss"),
     [STOP.unknown]: {
       mayPay: true,
-      gives: ["Two or three ways on, each with its price. You take one."],
+      gives: ["Two to four ways on, each with its price. You take one."],
       // Dealt from the act's pool in the map's own order (mechanics/fall/gang.ts `unknownOrder`), so each is as likely as the next.
       hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}, 1 in ${unknownPool(act).length} each`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
     },
@@ -184,3 +185,19 @@ export const own: OwnPlan = {
     },
   },
 };
+
+/** So much of the ink in the paper. */
+const faint = (n: number): string => `color-mix(in srgb, ${p.ink} ${n}%, ${p.paper})`;
+/**
+ * The plan inside the game's own wiki, which lies on pale paper (client/skin-wiki.tsx) and not on the deep green of the page
+ * beside the game: dark letters there, on a desk none under the wiki's own size, and on a phone each stop's sign as wide as
+ * its bar.
+ *
+ * Regression (2026-12-24, seen in a build at 1728x934): it kept the pale letters of the page beside the game, on the pale
+ * paper, so its headings, its tabs and half of its rows could not be read.
+ */
+export const css = `
+:root.pl-in { --pl-paper: ${p.paper}; --pl-panel: ${faint(8)}; --pl-ink: ${p.ink}; --pl-soft: ${p.scale}; --pl-line: ${faint(38)}; --pl-hard: ${p.wine}; --pl-bar: ${p.deep}; --pl-mark: ${p.leaf}; }
+@media (min-width: 1200px) { .pl-in .pl { zoom: 1.2; } }
+@media (max-width: 1199px) { .pl-in .pl-bars li > svg { width: 100%; height: 11px; } }
+`;

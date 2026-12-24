@@ -44,7 +44,8 @@ import { encounterOf, layoutFor, sceneOf } from "../table.tsx";
 import { BOOT, LEAVES } from "../skin/below/names.ts";
 import { BOSS_GOES, inLine, trickFor } from "../skin/plays.ts";
 import { DIE, RISE, STRIKES } from "../skin/below/names.ts";
-import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
+import { landLine } from "../bill-words.ts";
+import { claimsOf, leavesAt, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
 
@@ -841,7 +842,7 @@ describe("a ride and their turn", () => {
   });
 
   // Regression (seen on film, 2026-12-24): her health went as the cart began to tip, half a second before any sand, with no number of hers.
-  it("has the sand of the Deep Pool cost her as it reaches her, a blow with its number", () => {
+  it("has the sand of the Deep End cost her as it reaches her, a blow with its number", () => {
     const s = plays(spotFight("a3-deep"), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state;
     const { laid } = take(s, "endTurn:ride"), cart = only(laid.filter((c) => c.beats.some((b) => b.beat === "hold" && b.ms === SAND_CART.strikes)), "carts");
     const sand = laid.find((c) => c.seq > cart.seq && c.cue.t === "event" && c.cue.event.e === "hp")!;
@@ -986,7 +987,7 @@ describe("a boss who gets back up", () => {
     const end = turnOf(s)!.ends.find((e) => e.foe === him)!;
     const full = read(game, s).enc.enemies.find((e) => e.uid === him)!.maxHp;
     expect([leavesAt(end, full), upAt(end)]).toEqual([0, Math.ceil(full / 2)]);
-    expect(tookWords(end.took, () => "He")).toBe(`He takes ${full}, falls and gets back up with ${Math.ceil(full / 2)}`);
+    expect(landLine(end, () => "He", full, s.run.hp)).toContain(`He falls and gets back up with ${Math.ceil(full / 2)}.`);
     // What the page claims of his health is no plain loss, so it claims none.
     expect(claimsOf(end).some((c) => c.what === "hits")).toBe(false);
   });

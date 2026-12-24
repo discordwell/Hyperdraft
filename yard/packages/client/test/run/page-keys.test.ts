@@ -6,13 +6,13 @@ import { createElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { pageKey } from "../../src/shared/app/page-keys.ts";
-import { BETWEEN } from "../../src/shared/app/parts.ts";
+import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import { MapOver } from "../../src/run/hub/MapOver.tsx";
 import { RESTS_MS, titleComes } from "../../src/run/title-key.ts";
 import { mounted } from "../../../shell/test/mounted.ts";
-import { assets, frameAt } from "../encounter/helpers.ts";
+import { assets, enc, frameAt, s1 } from "../encounter/helpers.ts";
 import { frameSessions } from "../shared/frames.ts";
 import { testStore } from "../shared/store-runs.ts";
 
@@ -39,6 +39,21 @@ describe("a key over a page", () => {
     expect(store.getSnapshot().drawer).toBeNull();
     press(store, "j");
     expect(store.getSnapshot().prologue).not.toBe(first);
+  });
+
+  // Regression (2026-12-24): E ended the turn, and K opened his deck, with a card still held over a man.
+  it("does nothing under a card in the air, and all it does once that is let go", async () => {
+    await FIGHT.load();
+    const { store } = s1();
+    const uid = enc(store).hand[0]!.uid, at = { x: 0, y: 0, w: 1, h: 1 }, drag = FIGHT.got()!.dragOf(store);
+    const before = store.getSnapshot();
+    drag.set({ uid, from: "hand", x: 0, y: 0, took: at, home: at, zone: null, target: null });
+    for (const key of ["e", "k", "m", "1", "p"]) press(store, key);
+    const now = store.getSnapshot();
+    expect([now.drawer, now.selected, enc(store).turn]).toEqual([null, null, before.view!.encounter!.turn]);
+    drag.set(null);
+    press(store, "k");
+    expect(store.getSnapshot().drawer).toBe("deck");
   });
 
   it("puts a lead's card on the map back first, and then the map", async () => {

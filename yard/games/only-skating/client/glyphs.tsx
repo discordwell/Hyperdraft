@@ -23,6 +23,7 @@ import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { godMark, icons } from "./skin/flat.ts";
 import { MARKS, THINGS, struck } from "./skin/spot-things.ts";
+import { splash } from "./skin/splash.ts";
 import { STOP_SIGNS, UNDERCITY_SIGN, cut, dot } from "./skin/stop-signs.ts";
 
 type G = { readonly svg: string; readonly title: string };
@@ -66,7 +67,9 @@ const board = (y = 14, x0 = 4, x1 = 20): string => cut(`M${x0 - 1.5} ${y - 3}h3.
 /** What a sign strikes out as well as shows. */
 const UNKNOWN = cut("M5.5 8.5C5.5 4 8.2 1.5 12.2 1.5c4 0 6.8 2.4 6.8 6 0 4-4.7 5-4.7 8h-4.6c0-5 4.6-5.3 4.6-7.7 0-1.3-.9-2.1-2.2-2.1-1.5 0-2.3 1-2.3 2.8ZM9.7 17.8h4.6v4.7H9.7Z");
 const LANDS = cut("M10 1h4v6h4l-6 6.5L6 7h4Z") + board(17);
-const HIT = look("sword"), TRICK = board(13);
+/** The splash that stands over a foe, in the glyph's 24. */
+const splashed = (struck?: boolean): string => `<g transform="translate(12 12) scale(.225 .205)">${splash(struck)}</g>`;
+const HIT = splashed(), TRICK = board(13);
 /** A grab come down from above: what it closes on, he takes. */
 const CLAW = cut("M10.4 0H13.6V2H17.2Q22 2.5 23.7 7.8L22.4 13.6L19 11.6L19.6 8.4Q18.6 5.2 15.5 5H8.5Q5.4 5.2 4.4 8.4L5 11.6L1.6 13.6L.3 7.8Q2 2.5 6.8 2H10.4Z");
 /** A fist, closed on what stands out of it: he has it until he falls. */
@@ -186,7 +189,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   hush: { svg: cut("M9.5 .6C14 .6 15.4 3.4 15.2 6.6L17.4 10.6L15 11.6V13.2H10.8V15H15V17.2Q15 19.6 12.6 19.6H10.8V23.5H3Q3.3 19 1.8 16Q.6 13.5 .6 10.2C.6 4.6 4 .6 9.5 .6ZM10.4 6.2A1.5 1.5 0 1 0 10.4 9.2A1.5 1.5 0 1 0 10.4 6.2ZM18.8 9.8A1.8 1.8 0 0 1 22.4 9.8V16H23.6V22L22.4 24H16.6V18.2H18.8Z"), title: "Shh" },
   ...NO,
   // ---- what a place's rule does ----
-  spares: { svg: struck(HIT), title: "Doesn't hit you" },
+  spares: { svg: splashed(true), title: "Doesn't hit you" },
   strikes: { svg: MARKS.strikes, title: "Hits them" },
   over: { svg: MARKS.over, title: "The fight is over" },
   // Somebody, head and shoulders, struck out: the man in his door is a blot under the red.
@@ -202,7 +205,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   whistle: { svg: cut("M.8 6h14a8 8 0 1 1-7.7 10.3H.8ZM14.8 11a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 1 0 0-6.6Z"), title: "Whistle" },
   armour: { svg: look("shield"), title: "Block" },
   mend: { svg: cut("M8.7 1.5h6.6v7.2h7.2v6.6h-7.2v7.2H8.7v-7.2H1.5V8.7h7.2Z"), title: "Mend" },
-  cue: { svg: [[8.6, 10.2], [15.6, 15]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(.9) translate(-12 -12)">${HIT}</g>`).join(""), title: "Hit, twice if you ride" },
+  cue: { svg: [[7.4, 7.4], [16.4, 16.4]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(.66) translate(-12 -12)">${HIT}</g>`).join(""), title: "Hit, twice if you ride" },
   fee: { svg: cut("M1.5 2h15v9.5a7 7 0 0 0-6 9.5h-9ZM4.5 5.5v2.4h9V5.5ZM4.5 10v2.4h5V10ZM17 13a5.3 5.3 0 1 0 0 10.6A5.3 5.3 0 1 0 17 13ZM17 15.9a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 1 1 0-4.8Z"), title: "Fee" },
   net: { svg: `<g transform="translate(0 4) rotate(-14)">${cut("M15.5 1.2C20.5 1.2 23.6 3 23.6 5.6Q23.6 7.2 22.6 8.2Q21.5 16 15.5 23.5Q9.5 16 8.4 8.2L7.6 7.3H-2V3.9H7.6C8.6 2.2 11.5 1.2 15.5 1.2ZM15.5 3.8C12.5 3.8 10.3 4.5 10.3 5.6S12.5 7.4 15.5 7.4S20.7 6.7 20.7 5.6S18.5 3.8 15.5 3.8ZM12.6 9.4L10.9 11.2L12.9 13.4L14.6 11.5ZM18.4 9.4L16.4 11.5L18.1 13.4L20.1 11.2ZM15.5 12.7L13.6 14.8L15.5 17.2L17.4 14.8Z")}</g>`, title: "Net" },
   sign: { svg: cut("M16.5.8l5.3 3.7-8.5 12.7L7 19.5l.8-6.5ZM1.5 20h15v3h-15Z"), title: "Sign here" },
@@ -215,7 +218,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   scout: { svg: ring(9.5, 9.5, 6.7, 3.6) + cut("M13.5 16.3l2.8-2.8 7 7-2.8 2.8Z"), title: "Look" },
   // ---- a hit that is more than a hit: it takes coin where it gets through, and it hits once for every trick she played ----
   hit_coin: { svg: hitWith(look("coin")), title: "Hit, and takes coin" },
-  penance: { svg: `<g transform="translate(11.2 6.4) rotate(45) scale(.9) translate(-12 -12)">${HIT}</g>` + board(18.4, 3, 21), title: "Hit for each trick" },
+  penance: { svg: `<g transform="translate(12 8) scale(.7) translate(-12 -12)">${HIT}</g>` + board(18.4, 3, 21), title: "Hit for each trick" },
   // ---- the map: each kind of stop, and each spot's shape ----
   fight: { svg: STOP_SIGNS.fight, title: "Fight" },
   hard: { svg: STOP_SIGNS.hard, title: "Hard fight" },

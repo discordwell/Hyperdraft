@@ -29,11 +29,12 @@ function turnRound(ctx: TrainCtx): void {
   s.cars = turned(s.cars);
   s.boarders = turned(s.boarders);
   s.holds = turned(s.holds);
+  if (s.shut !== undefined) s.shut = s.shut.map((f) => last + 1 - f);
   s.next.back = s.next.back.map((b) => ({ ...b, flatcar: last + 1 - b.flatcar }));
   port.emit("turned", coupledFlatcars(ctx).length, { flatcar: last });
 }
 
 export const MOVE_WORDS: Readonly<Record<Extract<FoeWord, "freeze" | "turn">, FoeWordRow>> = {
-  freeze: { does: freeze, says: (_n, car) => `makes ${FOE_CAR[car ?? "newest"]} sit out the next pass`, names: frozen },
+  freeze: { does: freeze, says: (_n, car) => `makes ${FOE_CAR[car ?? "newest"]} sit out once`, names: frozen },
   turn: { does: turnRound, says: () => "turns your train round, so your back carriage is your front one" },
 };

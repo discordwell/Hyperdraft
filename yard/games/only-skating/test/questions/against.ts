@@ -2,7 +2,7 @@
 // is written: test/helpers/proof.ts.
 
 import { expect } from "vitest";
-import type { ActNo, EnemyState, GameState, LogEntry, Profile, RunState } from "../../../../packages/core/src/index.ts";
+import type { ActNo, EnemyState, EnemyView, GameState, LogEntry, Observation, Profile, RunState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, SCHEMA, actionDef, contentHash, dealTable, gameForRun, initialRun, intentHidden, legalActions, makeMap, newRun, observe, profileAfterRun, rollFenceStock, seed, step } from "../../../../packages/core/src/index.ts";
 import { owing } from "../../client/doors.ts";
 import { game } from "../../content/index.ts";
@@ -32,6 +32,8 @@ const room = (key: string, { hard, deck, block, ...o }: Room = {}): GameState =>
     es.enc.player.block = block ?? es.enc.player.block;
   });
 const enemies = (s: GameState): readonly EnemyState[] => read(game, s).enc.enemies;
+/** The foes as she sees them. */
+const viewsOf = (s: GameState): readonly EnemyView[] => (observe(game, s).screen as Extract<Observation["screen"], { readonly view: "encounter" }>).enemies;
 const on = (s: GameState): boolean => s.screen.screen === "encounter";
 const placeOf = (s: GameState, k: FoeKey): number => enemies(s).findIndex((e) => e.enemy === foe(k));
 const his = (s: GameState, k: FoeKey): EnemyState => enemies(s)[placeOf(s, k)]!;
@@ -124,6 +126,22 @@ const DEALS = dealTable(game)!;
 
 export const PROOFS: Proofs = {
   // ---- a fight, and who is in it ------------------------------------------------------------------------------------------
+  "red-splash": {
+    says: "fact",
+    shows: "whoever shows a hit hits her for just that as she lands, and her Block comes off it; two who have only just come in hit her for nothing, and on the turn after it for what they showed",
+    run: () => {
+      const shown = (x: GameState): number[] => viewsOf(x).flatMap((e) => (e.intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : [])));
+      const land = (x: GameState): string => `land:${enemies(x)[0]!.uid}`, up = lined(room(AT_PLAIN), 1), just = lined(room("a1-new-boots"), 1);
+      expect(shown(up).length).toBeGreaterThan(0);
+      expect(hitsOn(up, land(up))).toEqual(shown(up));
+      expect(hp(blockIs(up, 0)) - hp(lands(blockIs(up, 0)))).toBe(shown(up).reduce((a, b) => a + b, 0));
+      expect(hp(up) - hp(lands(blockIs(up, 3)))).toBe(shown(up).reduce((a, b) => a + b, 0) - 3);
+      expect(viewsOf(just).every((e) => e.justIn === true)).toBe(true);
+      expect(hitsOn(just, land(just))).toEqual([]);
+      const then = lined(lands(just), 1);
+      expect(hitsOn(then, land(then))).toEqual(shown(just));
+    },
+  },
   "hidden-move": {
     says: "fact",
     shows: "a Long Mask's move is hidden after a ride with a trick up, not after one with none, and shows again on the turn after a landing; nobody else hides his",
@@ -474,7 +492,7 @@ export const PROOFS: Proofs = {
   },
   "one-shot-the-lord": {
     says: "fact",
-    shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep Pool he gets up on steps 1 and 2 and stays down on step 3",
+    shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep End he gets up on steps 1 and 2 and stays down on step 3",
     run: (a) => {
       const ready = (s: GameState): GameState => edit(game, s, (es) => void (lineIn(game, es.state).spot.trick!.n = Math.max(9, lineIn(game, es.state).spot.trick!.n)));
       let [ups, s] = [0, ready(room("a3-boss"))];
