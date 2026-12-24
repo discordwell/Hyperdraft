@@ -39,7 +39,7 @@ describe("UNDO while a replay plays", () => {
   it("during a replay the player did not start, a press on it skips that replay and takes nothing back", () => {
     // A play the engine counts as not the player's own: its replay is skipped by a press, as the foe's turn is.
     const { store } = testStore({ speed: "normal", game: { ...tiny, engine: { ...tiny.engine, own: () => false } } });
-    store.newRun("regular", { seed: 1, mode: "fixture" });
+    store.newRun("hard", { seed: 1, mode: "fixture" });
     expect(store.press(play(store))).toBeNull();
     expect(store.getSnapshot().shell.replayKind).toBe("other");
     expect(live(undoTag(store)), "drawn live, never flipping as the replay ends").toBe(true);
@@ -48,5 +48,20 @@ describe("UNDO while a replay plays", () => {
     store.skipToEnd();
     expect(store.send({ kind: "undo" })).toBeNull();
     expect(store.getSnapshot().shell.undoDepth).toBe(0);
+  });
+
+  it("the page it leaves is drawn by whoever takes the card home, where there is one", () => {
+    const depths: number[] = [];
+    const { store } = testStore({
+      undone: (draw) => {
+        depths.push(store.getSnapshot().shell.undoDepth);
+        draw();
+        depths.push(store.getSnapshot().shell.undoDepth);
+      },
+    });
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.press(play(store))).toBeNull();
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(depths).toEqual([1, 0]);
   });
 });

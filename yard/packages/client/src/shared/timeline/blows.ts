@@ -1,0 +1,80 @@
+// What a replay's blows come to, read ahead before it is laid out: whether a blow fells the one it strikes, and where it
+// stands in the row of blows of its deed. The layout gives a felling blow its longer stop and lets the fall run on under
+// what follows, and closes a row up (durations.ts `hit`); the stage, the numbers and the sounds read the same of its cue
+// (cue.ts `EventCue.blow`).
+
+import type { BlockKind, GameEvent, LogEntry } from "@yard/core";
+import type { Cue } from "./cue.ts";
+
+/** Whom a blow fells: a foe, the fight's last one standing in the way, or Augie. */
+export type Fells = "foe" | "last" | "augie";
+
+export type Blow = {
+  readonly fells: Fells | null;
+  /** Which of its deed's blows it is, from 0, and how many there are. */
+  readonly nth: number;
+  readonly of: number;
+};
+
+/** Whether the deed goes on to another blow after this one. */
+export const goesOn = (b: Blow | undefined): boolean => b !== undefined && b.nth < b.of - 1;
+
+/**
+ * How the fight ends with a stamp that has just come down on a step, read off what is still to be shown, and who goes off
+ * before it does: null while another stamp or a blow is still to fall.
+ */
+export function endsOnStamp(pending: Iterable<{ readonly cue: Cue }>): { readonly how: "won" | "lost"; readonly goes: ReadonlySet<number> } | null {
+  const goes = new Set<number>();
+  for (const { cue } of pending) {
+    if (cue.t !== "event") continue;
+    if (cue.event.e === "stepFilled" || cue.event.e === "hit") return null;
+    if (cue.event.e === "defeated") goes.add(cue.event.enemy);
+    if (cue.event.e === "encounterEnded") return { how: cue.event.result === "victory" ? "won" : "lost", goes };
+  }
+  return null;
+}
+
+/** The blocks that are one deed: its blows are one row. */
+const DEEDS: ReadonlySet<BlockKind> = new Set<BlockKind>(["play", "enemyAct", "sceneAct", "trigger"]);
+
+type HitEvent = Extract<GameEvent, { readonly e: "hit" }>;
+
+/** Every hit of a replay with what it comes to, and every `defeated` with that of the blow that felled him. */
+export function blowsIn(entries: readonly LogEntry[]): ReadonlyMap<GameEvent, Blow> {
+  const all: { readonly event: GameEvent; readonly deed: object }[] = [];
+  const flat = (xs: readonly LogEntry[], deed: object): void => {
+    for (const x of xs) {
+      if ("block" in x) flat(x.children, DEEDS.has(x.block) ? x : deed);
+      else all.push({ event: x, deed });
+    }
+  };
+  flat(entries, entries);
+  const rows = new Map<object, HitEvent[]>();
+  for (const { event, deed } of all) if (event.e === "hit") rows.set(deed, [...(rows.get(deed) ?? []), event]);
+  const won = all.findIndex(({ event }) => event.e === "encounterEnded" && event.result === "victory");
+  const lastHit = all.reduce((at, { event }, i) => (event.e === "hit" && (won === -1 || i < won) ? i : at), -1);
+  const out = new Map<GameEvent, Blow>();
+  all.forEach(({ event, deed }, i) => {
+    if (event.e !== "hit") return;
+    const row = rows.get(deed)!;
+    const blow: Blow = { fells: fells(all, i, won !== -1 && i === lastHit), nth: row.indexOf(event), of: row.length };
+    out.set(event, blow);
+    if (blow.fells === null || event.target.unit !== "enemy") return;
+    const uid = event.target.uid;
+    const falls = all.slice(i + 1).find((x) => x.event.e === "defeated" && x.event.enemy === uid);
+    if (falls !== undefined) out.set(falls.event, blow);
+  });
+  return out;
+}
+
+/** Whether the hit at `i` leaves its target nothing: read off the `hp` that comes with it, before any other blow. */
+function fells(all: readonly { readonly event: GameEvent }[], i: number, last: boolean): Fells | null {
+  const hit = all[i]!.event as HitEvent;
+  for (const { event } of all.slice(i + 1)) {
+    if (event.e === "hit") return null;
+    if (event.e !== "hp" || event.cause !== "damage" || event.unit.unit !== hit.target.unit) continue;
+    if (event.unit.unit === "enemy" && hit.target.unit === "enemy" && event.unit.uid !== hit.target.uid) continue;
+    return event.after > 0 ? null : event.unit.unit === "player" ? "augie" : last ? "last" : "foe";
+  }
+  return null;
+}

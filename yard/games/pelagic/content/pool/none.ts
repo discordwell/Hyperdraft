@@ -14,7 +14,7 @@ export const NONE: Cards = {
       rule: ["cast: mana(1+(inkedturn>0)); draw(1 if inkedturn else 0)"],
     },
     practised: {
-      text: "Gain 1 mana of any colour, or 2 if you inked this turn. When you ink with other cards, this comes back to your hand.",
+      text: "Gain 1 mana of any colour, or 2 if you inked this turn. Whenever you ink other cards, this comes back to your hand.",
       rule: ["cast: mana(1+(inkedturn>0))", "spent ink if not myink: tohand(me)"],
     },
   }),
@@ -23,12 +23,12 @@ export const NONE: Cards = {
     name: "Feel Around", rarity: "common", step: 2, builds: ["ink", "bones"],
     cost: cost(1),
     plain: {
-      text: "Put any number of cards from your hand in the spent pile. Draw as many, and one more.",
+      text: "Spend any cards from your hand. Draw as many, and one more.",
       rule: ["cast: k=spend(picked); draw(k+1)"],
       ask: anyOf("hand"),
     },
     practised: {
-      text: "Put any number of cards from your hand in the spent pile. Draw as many, and one more for each trick you have played this turn, this one too.",
+      text: "Spend any cards from your hand. Draw as many, and one more for each trick this turn, this one too.",
       rule: ["cast: k=spend(picked); draw(k+tricks)"],
       ask: anyOf("hand"),
     },
@@ -72,7 +72,7 @@ export const NONE: Cards = {
       rule: ["static hold: 3"],
     },
     practised: {
-      text: "It holds all the mana you leave unspent, turn after turn, until you want it.",
+      text: "It holds all mana you leave unspent until you spend it.",
       rule: ["static hold: all"],
     },
     fact: "Fills its gills with water, swells up, and holds it for minutes.",
@@ -82,11 +82,11 @@ export const NONE: Cards = {
     name: "Megamouth", animal: "megamouth", rarity: "common", step: 4, builds: ["shoal", "rise", "gulp"],
     cost: cost(5), body: [4, 5], keywords: ["Young 3"],
     plain: {
-      text: "Young 3. When it joins, each of your other followers grows 1.",
+      text: "Young 3. When it joins, your others each grow 1.",
       rule: ["joins: growall(1)"],
     },
     practised: {
-      text: "Young 3. When it joins, each of your other followers grows 1 for each follower that joined this turn.",
+      text: "Young 3. When it joins, your others each grow 1 for each that joined this turn, counting itself.",
       rule: ["joins: growall(joined)"],
     },
     fact: "Five metres of shark that nobody had seen before 1976.",
@@ -131,7 +131,7 @@ export const NONE: Cards = {
       ask: some("sources", 1, 2),
     },
     practised: {
-      text: "Take any number of your sources back to your hand. You can lay that many more this turn.",
+      text: "Take any of your sources back to your hand. You can lay that many more this turn.",
       rule: ["cast: k=carry(all); morelay(k)"],
       ask: anyOf("sources"),
     },
@@ -162,7 +162,7 @@ export const NONE: Cards = {
       rule: ["cast: again(1)"],
     },
     practised: {
-      text: "The next trick you play this turn happens once more for each trick you played before it.",
+      text: "The next trick this turn happens once more for each trick before it.",
       rule: ["cast: again(tricks)"],
     },
   }),
@@ -171,11 +171,11 @@ export const NONE: Cards = {
     name: "Black Water", rarity: "uncommon", step: 3, builds: ["ink"],
     cost: cost(2),
     plain: {
-      text: "The hunter takes 3 for each ink this fight.",
+      text: "The hunter takes 3 for each time you inked this fight.",
       rule: ["cast: hit(hunter,3*inks)"],
     },
     practised: {
-      text: "The hunter takes 3 for each card you have inked with this fight.",
+      text: "The hunter takes 3 for each card you inked with this fight.",
       rule: ["cast: hit(hunter,3*inkcards)"],
     },
   }),
@@ -196,14 +196,14 @@ export const NONE: Cards = {
 
   "nine-brains": trick({
     name: "Nine Brains", rarity: "uncommon", step: 3, builds: ["ink"],
-    cost: cost(2),
+    cost: cost(1),
     plain: {
-      text: "For the rest of the fight, when you draw a card, the hunter takes 1.",
-      rule: ["keep: draws: hit(hunter,1)"],
+      text: "This fight: when you draw a card, the hunter takes 1. Draw a card.",
+      rule: ["keep: draws: hit(hunter,1)", "cast: draw(1)"],
     },
     practised: {
-      text: "For the rest of the fight, when you draw a card, the hunter takes 1 for each card you drew this turn.",
-      rule: ["keep: draws: hit(hunter,drawn)"],
+      text: "This fight: when you draw a card, each foe takes 1. Draw a card.",
+      rule: ["keep: draws: hit(foes,1)", "cast: draw(1)"],
     },
     fact: "An octopus has one brain for itself and one for every arm.",
   }),
@@ -212,12 +212,12 @@ export const NONE: Cards = {
     name: "Leave It to Wait", rarity: "uncommon", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
-      text: "Set a card from your hand aside. After as many turns as half its cost, you play it for nothing.",
+      text: "Set aside a card from your hand. After half its cost in turns, you play it free.",
       rule: ["cast: wait(picked,half=1)"],
       ask: one("hand"),
     },
     practised: {
-      text: "Set a card from your hand aside. Next turn you play it for nothing, whatever it costs.",
+      text: "Set aside a card from your hand. Next turn, you play it free.",
       rule: ["cast: wait(picked,half=0)"],
       ask: one("hand"),
     },
@@ -227,11 +227,11 @@ export const NONE: Cards = {
     name: "Bloody-Belly", animal: "bloody-belly", rarity: "uncommon", step: 2, builds: ["ink", "rise", "bones"],
     cost: cost(2), body: [1, 3],
     plain: {
-      text: "When it joins, it swallows the dearest trick in your hand. When it leaves your floor, that trick happens, free.",
+      text: "When it joins, it swallows the dearest trick in your hand. When it leaves, that trick happens, free.",
       rule: ["joins: swallowtrick()", "leaves: casttrick(1)"],
     },
     practised: {
-      text: "When it joins, it swallows the dearest trick in your hand. When it leaves your floor, that trick happens twice, free.",
+      text: "When it joins, it swallows the dearest trick in your hand. When it leaves, that trick happens twice, free.",
       rule: ["joins: swallowtrick()", "leaves: casttrick(2)"],
     },
     fact: "Its belly is red to hide the glow of what it has swallowed.",
@@ -241,11 +241,11 @@ export const NONE: Cards = {
     name: "Shape in the Ink", rarity: "uncommon", step: 3, builds: ["ink", "gulp"],
     cost: cost(1),
     plain: {
-      text: "For the rest of the fight, when you ink, a copy of your biggest follower joins until your next turn ends.",
+      text: "This fight: when you ink, a copy of your biggest follower joins until your next turn ends.",
       rule: ["keep: ink: ghostcopy(1)"],
     },
     practised: {
-      text: "For the rest of the fight, when you ink, a copy of your biggest follower joins, and stays.",
+      text: "This fight: when you ink, a copy of your biggest follower joins, and stays.",
       rule: ["keep: ink: ghostcopy(0)"],
     },
     fact: "Thick ink holds the shape of an octopus while the octopus leaves.",
@@ -257,11 +257,11 @@ export const NONE: Cards = {
     name: "Eight Arms", rarity: "rare", step: 5, builds: ["ink"],
     cost: cost(3),
     plain: {
-      text: "For the rest of the fight, the first other trick you play each turn happens twice.",
+      text: "This fight: the first other trick you play each turn happens twice.",
       rule: ["keep: firstagain=1"],
     },
     practised: {
-      text: "For the rest of the fight, the first other trick you play each turn happens once more for each trick in your arms.",
+      text: "This fight: the first other trick you play each turn happens once more for each trick in your arms.",
       rule: ["keep: firstagain=held"],
     },
   }),
@@ -285,12 +285,12 @@ export const NONE: Cards = {
     name: "Mimic Octopus", animal: "mimic octopus", rarity: "rare", step: 5, builds: ["rise", "gulp"],
     cost: cost(4), body: [0, 1],
     plain: {
-      text: "It joins as a copy of any creature on the floor, theirs too, with all it has grown.",
+      text: "It joins as a copy of any creature, theirs too, growth and all.",
       rule: ["joins: mimic(aim,0)"],
       ask: one("any"),
     },
     practised: {
-      text: "It joins as a copy of any creature on the floor, theirs too, with all it has grown, and is Quick.",
+      text: "It joins as a copy of any creature, theirs too, growth and all, and is Quick.",
       rule: ["joins: mimic(aim,1)"],
       ask: one("any"),
     },
@@ -305,7 +305,7 @@ export const NONE: Cards = {
       rule: ["cast: alltricks(0)"],
     },
     practised: {
-      text: "Take every trick in your spent pile back to your hand. The next trick you play that costs mana costs nothing.",
+      text: "Take every trick back from your spent pile. The next trick you play that costs mana is free.",
       rule: ["cast: alltricks(1)"],
     },
   }),
@@ -319,7 +319,7 @@ export const NONE: Cards = {
       ask: one("kin"),
     },
     practised: {
-      text: "A kin joins you, and every other of its kind with it. They are yours for the run.",
+      text: "A kin joins you, with every other of its kind. They are yours for the run.",
       rule: ["cast: turnkin(aim,1)"],
       ask: one("kin"),
     },

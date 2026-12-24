@@ -8,7 +8,7 @@ import { CHAIRMAN, COMPANY_GUARD, DOT, DUNNE, NELL, SHIFT_BOSS, STRAND, STRIKERS
 import { LAPEL_LAMP, PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, RANG_MIDPOINT, SPECIAL_POLICE, STRIKE_BROKEN, SURVEY_READ, WALT_HOME } from "./flags.ts";
 import { LAST_WAVE_TURN, action, advance, allEnemies, apply, attack, cycle, damage, defeat, fleeAll, heHesitates, later, player, rewrite, rewritten, says, self, setFlag, step, symbols, together, wave } from "../dsl.ts";
 import { GOON } from "../act1/enemies.ts";
-import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
+import { CALL_THE_LINE, DEEP_SHIFT, DIVER, MAYOR_HALE, PALE_CRAWLER_ACT2, PICKET_CAPTAIN, PRECINCT_DICK, RELOAD, SANDHOG, SIGN, TORPEDO } from "./enemies.ts";
 
 export const SECTION_FOUR = caseId("section_four");
 export const DOWN_NUMBER_NINE = caseId("down_number_nine");
@@ -76,7 +76,7 @@ const A_MAN = 2;
  */
 export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
-  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
+  mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { pic: "lift" }, { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
   place: deepHeading,
   opening: null,
   people: [{ who: NELL, at: 0.06 }],
@@ -136,7 +136,8 @@ export const unionHallTheLastRally: CaseDef = {
   // Torpedo comes on turn 2.
   enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(SPECIAL_POLICE, PICKET_CAPTAIN)],
   waves: [
-    wave([later(STRIKE_BROKEN, TORPEDO)], 2),
+    // On Hard the last men come a turn sooner, right behind him, so he puts the drum in first: turn 2 is the hall's own, and his bullets fly beside theirs.
+    wave([{ ...later(STRIKE_BROKEN, TORPEDO), hardAtIt: RELOAD.id }], 2),
     // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
     wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
   ],
@@ -148,7 +149,7 @@ export const unionHallTheLastRally: CaseDef = {
         step("the_mens_debts", "The men's debts", [symbols(3, "lens", "book")], {
           at: 0.2, pose: "book", faces: "left", subject: { thing: "the steward's file box", at: 0.06 },
           onFill: [fleeAll(SANDHOG), { op: "swapAction", actor: { actor: "enemy", enemy: PICKET_CAPTAIN }, from: CALL_THE_LINE.id, to: SIGN.id }],
-          line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." },
+          line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. I'll let the lake in." },
         }),
         step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips", subject: { thing: "the floor microphone", at: 0.36 } }),
       ],

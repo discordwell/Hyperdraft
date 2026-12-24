@@ -1,4 +1,4 @@
-// Day Twenty (fights.md 18): a man has sat on a flagpole for twenty days on a bet, and every swing you take shakes the
+// The Man on the Flagpole (fights.md 18): a man has sat on a flagpole for twenty days on a bet, and every swing you take shakes the
 // pole. A case for a deck that need not hit: what it pays is what is left of the bet.
 
 import type { Amount, Condition } from "@yard/core";
@@ -29,9 +29,9 @@ export const dayTwenty: Fight = {
   }],
   people: [{ id: QUINN, name: "Sparrow Quinn" }],
   case: {
-    id: CASE, name: "Day Twenty", act: 1, tier: "normal", street: false,
+    id: CASE, name: "The Man on the Flagpole", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`Each Attack you play is 1 Sway, and so is each man on the saw. At ${FALLS} he comes down, and nobody pays.`, "Each Attack you play: 1 Sway", {
+    mech: says(`Each Attack you play is 1 Sway, and so is each man on the saw. At ${FALLS} he comes down, and nobody pays.`, "Each Attack you play: 1 Sway", { pic: "saw" }, {
       rule: { id: "sway", falls: FALLS, each: 1, kind: KIND },
     }),
     place: { plate: "bg/case/day_twenty", mirror: false, ways: [] },
@@ -53,7 +53,7 @@ export const dayTwenty: Fight = {
     ],
   },
   lead: {
-    id: leadId("a1_day_twenty"), act: 1, kind: "pool", title: "Day Twenty",
+    id: leadId("a1_day_twenty"), act: 1, kind: "pool", title: "The Man on the Flagpole",
     lifespan: 3, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
   card: { says: "Sparrow Quinn's up a flagpole on a bet, and the man who'd have to pay sent two fellows up with a saw.", by: "bust/vendor", pin: "bust/vendor" },

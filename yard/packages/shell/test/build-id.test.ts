@@ -17,14 +17,15 @@ const SHELL = join(import.meta.dirname, "..");
 const out = testDir("yard-build-id-");
 afterAll(() => rmSync(out, { recursive: true, force: true }));
 
-/** The stub built as the commit `commit` names it, into a folder of its own. */
-async function builtAt(commit: string): Promise<string> {
+/** The stub built as the commit `commit` names it, into a folder of its own; `changed`: with one more word in this source. */
+async function builtAt(commit: string, changed?: string): Promise<string> {
   const dir = join(out, commit);
   const was = { game: process.env["YARD_GAME"], commit: process.env["VITE_YARD_COMMIT"] };
   process.env["YARD_GAME"] = "stub";
   process.env["VITE_YARD_COMMIT"] = commit;
   try {
-    await build({ root: SHELL, configFile: join(SHELL, "vite.config.ts"), logLevel: "error", build: { outDir: dir, emptyOutDir: true, sourcemap: false } });
+    const word = { name: "one-more-word", transform: (code: string, id: string) => (changed !== undefined && id.endsWith(changed) ? `${code}\nglobalThis.oneMoreWord = 1;\n` : undefined) };
+    await build({ root: SHELL, configFile: join(SHELL, "vite.config.ts"), logLevel: "error", plugins: [word], build: { outDir: dir, emptyOutDir: true, sourcemap: false } });
   } finally {
     for (const [k, v] of [["YARD_GAME", was.game], ["VITE_YARD_COMMIT", was.commit]] as const) {
       if (v === undefined) delete process.env[k];
@@ -33,6 +34,8 @@ async function builtAt(commit: string): Promise<string> {
   }
   return dir;
 }
+
+const readBuildFile = (dir: string) => JSON.parse(readFileSync(join(dir, BUILD_FILE), "utf8")) as { commit: string; page: string };
 
 describe("the build's id", () => {
   it("is the same for two builds of one source, whatever commit each names, and the commit stands beside the page", async () => {
@@ -44,10 +47,25 @@ describe("the build's id", () => {
     expect(assets(b)).toEqual(assets(a));
     for (const f of assets(a)) expect(readFileSync(join(a, "assets", f), "utf8").includes("aaaaaaaa"), f).toBe(false);
     // Where a person reads it, beside the page's first script, by which a page left open finds a newer build (app/newest.ts).
-    const page = /<script type="module"[^>]* src="\.\/([^"]+)"/.exec(readFileSync(join(a, "index.html"), "utf8"))![1]!;
+    const page = /<(?:script type="module"[^>]* src|link [^>]*data-early-script href)="\.\/([^"]+)"/.exec(readFileSync(join(a, "index.html"), "utf8"))![1]!;
     expect(assets(a)).toContain(page.replace("assets/", ""));
     expect(JSON.parse(readFileSync(join(a, BUILD_FILE), "utf8"))).toEqual({ commit: "aaaaaaaa", page });
     expect(JSON.parse(readFileSync(join(b, BUILD_FILE), "utf8"))).toEqual({ commit: "bbbbbbbb-dirty", page });
+  }, 120_000);
+
+  // Regression (2026-12-23): the scripts asked for each other by their files' names, so one word changed in the shell
+  // gave nearly every file a new name, and a player with yesterday's build fetched 650 to 730 KB again, on the owner's
+  // line nine seconds, several times a day.
+  it("changes with one source, and of the scripts only the file that holds it and the page's own start are new", async () => {
+    const was = await builtAt("cccccccc");
+    const is = await builtAt("dddddddd", join("shell", "src", "ui", "settings.ts"));
+    const scripts = (d: string) => readdirSync(join(d, "assets")).filter((f) => f.endsWith(".js"));
+    const anew = scripts(is).filter((f) => !scripts(was).includes(f)).map((f) => f.replace(/-[\w-]{8}\.js$/, "")).sort();
+    expect(scripts(is).length).toBeGreaterThan(3);
+    expect(anew).toEqual(["index", "shell"]);
+    // An open page finds the newer build by its start's name, which would stay without build-file.ts.
+    const page = (d: string) => readBuildFile(d).page;
+    expect(page(is)).not.toBe(page(was));
   }, 120_000);
 
   it("is read by the page from the file beside it, and is nothing without one", async () => {

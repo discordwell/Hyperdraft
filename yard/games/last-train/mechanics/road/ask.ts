@@ -17,6 +17,8 @@ type AskRow = {
   readonly says: (at: At, most?: number) => string;
   readonly asks?: (at: At) => string;
   readonly choices: (at: At) => AskChoice[];
+  /** Why the choice that asks can't be taken where there is nothing to tell it. */
+  readonly none: string;
   readonly does: (sim: Sim, r: TrainRun, it: string) => TrainRun;
   /** What she says to stop, once she has told it one, where it takes more. */
   readonly enough?: string;
@@ -45,6 +47,9 @@ export function takeable(game: Game, run: RunState): CardUid[] {
   });
 }
 
+/** Those of them somebody pays for: none the player started with, which leave a deck only at the price of a removal. */
+export const sellable = (game: Game, run: RunState): CardUid[] => takeable(game, run).filter((uid) => !["starter", "special"].includes(cardDef(game.content, run.deck[uid]!.card).rarity));
+
 const RANK = ["rare", "uncommon", "common", "starter", "special"];
 /** Those cards, one of each name and tier, best first. */
 export function listed(game: Game, run: RunState, uids: readonly CardUid[] = takeable(game, run)): { readonly uid: CardUid; readonly label: string }[] {
@@ -66,13 +71,11 @@ const taken = (sim: Sim, it: string): void => (isFitting(it) ? dropFitting(sim, 
 const REPENTING = 5;
 const FAVOUR = { run: true } as const;
 
-/** What the Devil pays for a card left on his siding, as the rules say it; he says it himself as he offers it. */
-export const SIDING_PAYS = "Leave a card on that siding, and he pays you twice what it's worth.";
-
 export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   siding: {
-    says: () => `${SIDING_PAYS} He nails a bill of sale to the card that has activated most of those you keep.`,
+    says: () => "He pays you twice what the card is worth. He nails a bill of sale to a card you keep: the one that has activated most.",
     asks: () => "a card and a bill of sale",
+    none: "You have no card to leave and another for his bill.",
     choices: ({ game, run, r }) =>
       listed(game, run).flatMap(({ uid, label }) => {
         const on = nextBilled(game, run, r, 1, uid);
@@ -87,7 +90,8 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
     },
   },
   repent: {
-    says: (_at, most = 3) => `Take up to ${most} cards out of your deck, at ${REPENTING} health for good each.`,
+    says: (_at, most = 3) => `Take up to ${most} cards out of your deck. Each costs ${REPENTING} health for good.`,
+    none: "You have nothing left to give up.",
     choices: ({ game, run }) =>
       run.maxHp <= REPENTING + 1 ? [] : listed(game, run).map(({ uid, label }) => ({ it: String(uid), name: `Give up ${label}`, price: `${REPENTING} health for good`, gives: `${label} leaves your deck.`, worth: leaves(game, run, uid) - once(run, REPENTING * 1.3) })),
     does: (sim, r, it) => {
@@ -98,10 +102,11 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
     enough: "That's enough repenting",
   },
   sell: {
-    says: () => "She buys any fitting for its full price, and any card for half.",
+    says: () => "She buys any fitting for its full price, and any card for half, but none you started with.",
+    none: "You have nothing to sell.",
     choices: ({ game, run }) => [
       ...fittings(run).map((id) => ({ it: id, name: `Sell ${fittingName(game, id)}`, price: "", gives: `Get ${fittingPrice(game, id)} ${money(game)}.`, worth: moneyWorth(run, fittingPrice(game, id)) - fits(game, run, id as RelicId) })),
-      ...listed(game, run).map(({ uid, label }) => ({ it: String(uid), name: `Sell ${label}`, price: "", gives: `Get ${halfPrice(game, run, uid)} ${money(game)}.`, worth: moneyWorth(run, halfPrice(game, run, uid)) + leaves(game, run, uid) })),
+      ...listed(game, run, sellable(game, run)).map(({ uid, label }) => ({ it: String(uid), name: `Sell ${label}`, price: "", gives: `Get ${halfPrice(game, run, uid)} ${money(game)}.`, worth: moneyWorth(run, halfPrice(game, run, uid)) + leaves(game, run, uid) })),
     ],
     does: (sim, r, it) => {
       const pays = isFitting(it) ? fittingPrice(sim.game, it) : halfPrice(sim.game, sim.state.run, Number(it) as CardUid);
@@ -113,6 +118,7 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   favour: {
     says: ({ game }) => `Give him a rare card or a fitting. ${owedWords(game, "deaths_favour", FAVOUR)}`,
     asks: () => "a rare card or a fitting",
+    none: "You have no rare card and no fitting.",
     choices: ({ game, run }) => {
       const gives = owedWords(game, "deaths_favour", FAVOUR);
       const rares = takeable(game, run).filter((uid) => cardDef(game.content, run.deck[uid]!.card).rarity === "rare");

@@ -37,13 +37,14 @@ import { edit, fightOf as fightIn, lineIn, read } from "../../test/helpers/fight
 import { canvasOf, look } from "../art.tsx";
 import { script } from "../facts.tsx";
 import { Fight, fightKeys, playAt, playsOf } from "../fight.tsx";
+import { DebtCount } from "../bar.tsx";
 import client from "../index.tsx";
 import { landingAt, landings } from "../line.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, CONTROL, DROP, END, VALUE } from "../shape.tsx";
 import { SPANS } from "../spans.ts";
 import { figureId } from "../standins.tsx";
-import { debtChip, intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
+import { intentOf, layoutOf, partyOf, scaleOf } from "../table.tsx";
 import { godsOf, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lay as layIn, owing } from "./pack.tsx";
 
@@ -120,11 +121,13 @@ describe("the fight's layout, by what each figure's drawing takes", () => {
       for (const f of fights) {
         const l = layoutOf(box, f.foes);
         const drawn = drawnBoxes(l, f.foes);
+        // A crowd too wide for the window at the least a figure reads at stands closer than its rooms, each two fifths behind the next at the most (table.tsx `LEAST_TALLEST`): three of the largest men at 1024 wide.
+        const crowd = Math.max(l.hero.height, ...l.foes.map((x) => x.height)) <= Math.ceil(0.23 * box.size.h);
         for (const [i, d] of drawn.entries()) {
           expect(d.lo, `${f.name}: foe ${i + 1}'s left at ${size}`).toBeGreaterThanOrEqual(l.hero.feet.x);
           expect(d.hi, `${f.name}: foe ${i + 1}'s right at ${size}`).toBeLessThanOrEqual(box.size.w);
           // A swarm is a heap: its heaps, and the brood it calls in, stand close.
-          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi);
+          if (i > 0 && !swarm(f.foes)) expect(d.lo, `${f.name}: foe ${i + 1} over foe ${i} at ${size}`).toBeGreaterThanOrEqual(drawn[i - 1]!.hi - (crowd ? 0.4 * (d.hi - d.lo) : 0));
         }
       }
   });
@@ -215,15 +218,24 @@ describe("a foe's intent", () => {
     expect(chip.n).toBe(3);
     expect(chip.times).toBe(2);
   });
+
+  // Regression: the chip counted the kinds that come and not how many of each, so three men called in read as one.
+  it("counts everybody a call brings in, three of a kind as three", () => {
+    const e = enc();
+    const one = e.enemies[0]!;
+    const three = { part: "call", arrivals: [{ enemy: one.enemy, name: one.name, count: 3 }] } as unknown as PartView;
+    expect(intentOf({ ...one, intent: { ...one.intent!, parts: [three] } } as EnemyView, e)!.chips[0]!.n).toBe(3);
+  });
 });
 
-describe("the debts' chip under her plate", () => {
+describe("the debts' count on the kerb", () => {
   // M27: the chip counting one too many passed.
   it("counts the debts she owes", () => {
-    const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, bailiff: null, asks: "Land 4 spins in one line." })), letGo: 0, seen: [], line: null }) as never;
-    expect(debtChip(owed(0))).toBeNull();
-    expect(debtChip(owed(1))!.n).toBe(1);
-    expect(debtChip(owed(3))!.n).toBe(3);
+    const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, stands: null, asks: "Land 4 spins in one line.", ways: [], shut: null })), letGo: 0, seen: [], line: null }) as never;
+    const store = storeOf(troopers()) as unknown as Store<GameShape>;
+    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), px: 20 })));
+    expect(drawn(0)).toBe("");
+    for (const n of [1, 3]) expect(drawn(n)).toContain(`data-value-of="${VALUE.debts}">${n}<`);
   });
 });
 
@@ -337,10 +349,10 @@ describe("undo", () => {
   it("is offered after a play that revealed nothing, and never after one that drew a card", () => {
     const action = { t: "play", card: 1, target: null } as never;
     const moved = (from: string, to: string) => ({ e: "cardMoved", uid: 1, from, to });
-    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never;
-    expect(engine.undoable!(action, log(moved("hand", "discard")))).toBe(true);
-    expect(engine.undoable!(action, log(moved("unseen", "hand")))).toBe(false);
-    expect(engine.undoable!(action, log({ e: "shuffled" }))).toBe(false);
+    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = null as never;
+    expect(engine.undoable!(action, log(moved("hand", "discard")), before)).toBe(true);
+    expect(engine.undoable!(action, log(moved("unseen", "hand")), before)).toBe(false);
+    expect(engine.undoable!(action, log({ e: "shuffled" }), before)).toBe(false);
   });
 
   // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and
@@ -375,18 +387,18 @@ describe("undo", () => {
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
 describe("the opening stash", () => {
-  // Found 2: the composed home was a flat panel; the stash's plate, Wheels and Velvet were drawn by no view.
-  it("is drawn at home: the stash's plate, Wheels standing and Velvet sitting, and no other reward is", () => {
+  // Found 2: the composed home was a flat panel; the stash's plate and Wheels were drawn by no view.
+  it("is drawn at home: the stash's plate and Wheels standing, and no other reward is", () => {
     const { frames } = script();
     const save = (id: string): GameState => frames.find((f) => f.id === id)!.save as GameState;
     const home = page(save("stash"));
     expect(tagsWith(home, "data-region").map((t) => t.value)).toContain("home");
     const arts = tagsWith(home, "data-art").map((t) => t.value);
-    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and its two people.
+    // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and whose cart it is.
     expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
-    for (const key of ["char/mentor/idle", "char/villain/sit"]) expect(arts, key).toContain(key);
+    expect(arts).toContain("char/mentor/idle");
     const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
-    expect(people.length).toBeGreaterThanOrEqual(2);
+    expect(people.length).toBeGreaterThanOrEqual(1);
     expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");
   });

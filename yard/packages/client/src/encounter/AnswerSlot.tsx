@@ -1,25 +1,72 @@
 // What stops an enemy's move, at the end of his row (core engine/answer.ts; docs/yard/four-dollars/fights.md, part 8):
 // a dashed slot, the spend tray's own look, holding the symbol a card must show; a card dragged there, or raised and
 // then the slot pressed, answers him, and he does nothing this turn. A price is a coin and its number, and a press
-// pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card that answers: beside it, on his row, his figure or his plate, a card plays.
+// pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card
+// that answers. Beside it, on his row, his figure or his plate, a card plays, but one with his symbol that is aimed at
+// nobody answers him there too (answer.ts `answersHim`), and the slot lights for it. A move he shows a turn ahead has
+// the same slot in grey (`later`), which takes the same card now: he does nothing next turn, and the slot stands filled
+// (`Stopped`). Of somebody who is not here yet it only says what will stop him (`StopLater`).
 
+import type { StopView } from "@yard/core";
 import { answerThing } from "@yard/core";
+import type { CSSProperties } from "react";
 import { useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { answerFor, answerKey, answerTakes } from "./answer.ts";
+import { aimed, answerFor, answerKey, answerTakes } from "./answer.ts";
 import { dragOf } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 
-export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: number; readonly reduced: boolean }) {
+/** The slot's look, whoever may press it. */
+const box = (u: number): CSSProperties => ({
+  position: "relative",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 3 * u,
+  height: 44 * u,
+  minHeight: 0,
+  minWidth: 38 * u,
+  padding: `0 ${5 * u}px`,
+  marginLeft: 2 * u,
+  borderRadius: 6 * u,
+  boxShadow: "0 0 0 1.5px var(--chip-ring)",
+});
+
+/** What will stop the move of somebody at the door, beside its grey chips: a card let go on it goes home. */
+export function StopLater(props: { readonly stop: StopView; readonly uid: number | null; readonly u: number; readonly reduced: boolean }) {
+  const { stop, u } = props;
+  const what = answerThing(stop, {});
+  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: "He takes it once he is here." }, { reduced: props.reduced, holderClicks: true });
+  return (
+    <span {...tip} data-answer-of={props.uid ?? undefined} data-answer-later="true" data-stop={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--panel)" } as object), ...box(u), background: "var(--panel)", color: "var(--paper)", border: "var(--stroke) dashed var(--paper)", filter: "grayscale(0.9)" }}>
+      <Sym name={stop.symbol ?? "coin"} size={26 * u} />
+      {stop.gold !== null && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1 }}>{stop.gold}</span>}
+    </span>
+  );
+}
+
+/** The slot of a move he was stopped from a turn before he makes it, filled with what stopped him. */
+export function Stopped(props: { readonly stop: StopView; readonly who: string; readonly u: number; readonly reduced: boolean }) {
+  const { stop, u } = props;
+  const tip = useTip({ page: "t:stop-move", title: "Stopped", line: `${props.who} does nothing next turn.` }, { reduced: props.reduced, holderClicks: true });
+  return (
+    <span {...tip} data-stopped={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--spot)" } as object), ...box(u), background: "var(--spot)", color: "var(--on-spot)", border: "var(--stroke) solid var(--spot)" }}>
+      <Sym name={stop.symbol ?? "coin"} size={26 * u} />
+    </span>
+  );
+}
+
+/** The slot he takes a card in now: for the move he makes this turn, or (`later`) for the one he shows for the next, in grey and at its row's size. */
+export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: number; readonly later?: boolean; readonly u?: number; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
-  const { m, uid } = props;
-  const u = m.layout.u;
-  const a = answerFor(m, uid);
+  const { m, uid, later = false } = props;
+  const u = props.u ?? m.layout.u;
+  const a = answerFor(m, uid, later);
   const who = m.enemyName(uid);
   const what = a === null ? "" : answerThing(a, {});
   const afford = a !== null && a.symbol === null && a.afford;
@@ -30,24 +77,27 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         ? { title: `${what} stops this${a.cards.length > 0 ? ", or your dearest card" : ""}`, line: `${afford ? "Press to pay." : `You have not got ${what}.`}${a.cards.length > 0 ? " Or drag him the dearest card in your hand: he keeps it for good, and it uses no spend." : ""} ${who} does nothing this turn.` }
         : a.does !== undefined
           ? { title: `${a.does.name}: spend ${what} here`, line: a.does.says }
-          : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing this turn.` };
+          : { title: `Spend ${what} here to stop this`, line: `It uses one of your spends, and the case gets nothing from it. ${who} does nothing ${later ? "next" : "this"} turn.` };
   const tip = useTip({ page: "t:stop-move", ...words }, { reduced: props.reduced, acts: true });
   if (a === null) return null;
   const card = dragging?.uid ?? snap.selected;
-  const takes = card !== null && answerTakes(m, uid, card);
-  const hot = dragging !== null && dragging.zone === "answer" && dragging.target === uid;
+  const takes = card !== null && answerTakes(m, uid, card, later);
+  const hot = dragging !== null && dragging.zone === (later ? "ahead" : "answer") && dragging.target === uid;
+  // A blow is let go beside it as well as on it: it comes to meet one.
+  const meets = dragging !== null && takes && aimed(m, dragging.uid);
   /** What a press sends now: the raised card that answers him, or his price. */
-  const sends = snap.selected !== null && answerTakes(m, uid, snap.selected) ? answerKey(uid, snap.selected) : afford ? answerKey(uid, null) : null;
+  const sends = snap.selected !== null && answerTakes(m, uid, snap.selected, later) ? answerKey(uid, snap.selected, later) : afford ? answerKey(uid, null) : null;
   const press = () => {
     if (sends !== null) store.press(sends);
-    else if (a.symbol === null) store.setStatus(`${who} wants ${what}. You have not got it.`);
-    else store.setStatus(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
+    else if (a.symbol === null) store.refuse(`${who} wants ${what}. You have not got it.`);
+    else store.refuse(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
   };
   return (
     <button
       type="button"
       {...tip}
       data-answer-of={uid}
+      data-answer-later={later ? "true" : undefined}
       data-action-key={sends ?? undefined}
       data-answer-takes={takes ? "true" : undefined}
       aria-label={`${words.title}. ${words.line}`}
@@ -61,23 +111,24 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         background: hot ? "var(--aim-ring)" : "var(--panel)",
         color: hot ? "var(--aim-halo)" : "var(--paper)",
         border: `var(--stroke) ${takes ? "solid" : "dashed"} ${takes ? "var(--aim-ring)" : "var(--paper)"}`,
-        boxShadow: "0 0 0 1.5px var(--chip-ring)",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 3 * u,
-        height: 44 * u,
-        minHeight: 0,
-        minWidth: 38 * u,
-        padding: `0 ${5 * u}px`,
-        marginLeft: 2 * u,
-        borderRadius: 6 * u,
+        ...box(u),
         cursor: "pointer",
         // Closed: nothing in the hand answers him, or no spend is left.
         opacity: a.open ? 1 : 0.6,
+        // Next turn's, until a card for it is in the air or raised.
+        filter: later && !takes ? "grayscale(0.9)" : undefined,
+        transform: meets ? "scale(1.25)" : undefined,
+        transformOrigin: "50% 100%",
+        zIndex: meets ? 1 : undefined,
       }}
     >
       <Sym name={a.symbol ?? "coin"} size={26 * u} />
+      {/* The spend slots' own mark: a symbol asked for here is spent here, and not on the case. */}
+      {a.symbol !== null && (
+        <span aria-hidden="true" data-spent-here="true" style={{ position: "absolute", right: -9 * u, top: -9 * u, display: "grid", placeItems: "center", width: Math.max(16, 22 * u), height: Math.max(16, 22 * u), borderRadius: "50%", background: "var(--spot)", color: "var(--on-spot)", boxShadow: "0 0 0 1.5px var(--chip-ring)" }}>
+          <Sym name="spend" size={Math.max(11, 15 * u)} />
+        </span>
+      )}
       {a.gold !== null && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1, opacity: afford ? 1 : 0.5 }}>{a.gold}</span>}
       {a.gold !== null && a.cards.length > 0 && (
         <>

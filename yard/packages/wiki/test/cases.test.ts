@@ -2,12 +2,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, CaseTier, Game, PatternDef } from "@yard/core";
-import { actionId, enemyId, enemyMaxHp, goldText, observe, stepKey } from "@yard/core";
+import { actionId, enemyId, enemyMaxHp, dollars, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
+import { game as delve } from "../../../games/delve/content/index.ts";
 import { plainSentence } from "../src/behaviour.ts";
-import { caseFacts, describeScene, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
+import { caseFacts, describeScene, describeWaves, flagFacts, foesOf, openingFlags, paysText } from "../src/cases.ts";
 import { foesSaid } from "../src/plan/words.ts";
 
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
@@ -38,7 +39,7 @@ describe("Scene sentences", () => {
     const arrive = { id: actionId("second_buzzard"), name: "Another Buzzard", effect: [{ op: "summon" as const, enemy: enemyId("jungle_buzzard"), count: 1, upTo: null }] };
     const quiet = { id: actionId("quiet"), name: "Quiet", effect: [] };
     const swapping: PatternDef = { actions: [arrive, quiet], opener: [arrive.id], then: { kind: "cycle", order: [quiet.id] }, swaps: [{ when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: arrive.id, to: quiet.id }] };
-    expect(describeScene(noir, swapping).sentences.map(plainSentence)).toContain("Once the step “Not a bull” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
+    expect(describeScene(noir, swapping).sentences.map(plainSentence)).toContain("Once the step “Not a cop” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
   });
 
   // Review R37: a Scene's pick goes through the same odds as an enemy's, so its first pick is given apart too.
@@ -104,6 +105,23 @@ describe("a fight's foes in a line", () => {
     expect(line({ ...plain, enemies: [slot("sewer_rat")], waves })).toBe(`Sewer Rat (${rat}). On turn 2, or once the room is clear: Sewer Rat (${rat}). Once the room is clear: Sewer Rat (${rat}, only if you have closed 3 ordinary cases by beating everybody).`);
   });
 
+  // 2026-12-23: core's `hardWaves`.
+  it("says of those who come in on Hard alone that it is so, with Hard's health, in the line and among the waves", () => {
+    const c: CaseDef = { ...plain, enemies: [slot("sewer_rat")], hardWaves: [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] };
+    expect(line(c)).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+    expect(describeWaves(noir, c)).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, or sooner if the room is cleared \(rule 180\): Victor comes in\. It is the last wave/)]);
+  });
+
+  // 2026-12-23: the one more foe of Delve!'s ordinary rooms may stand there before the room's own second wave has come.
+  it("calls no wave the last while one before it still waits for the cleared room", () => {
+    const said = (id: string) => describeWaves(delve, delve.content.cases[id as never]!);
+    const both = said("delve_fight_8"), alone = said("delve_fight_13");
+    expect([both.length, alone.length]).toEqual([2, 1]);
+    expect(both[0]).toMatch(/ It is the last wave on Regular\.$/);
+    expect(both[1]).toMatch(/^On Hard, as turn 2 starts, .* The fight is won once the room is clear and nobody is left to come \(rule 181\)\.$/);
+    expect(alone[0]).toContain("It is the last wave: clear the room after it and the fight is won (rule 181).");
+  });
+
   it("names those a move of the fight calls in, where none of them is there already", () => {
     // The Ragman's own move brings Debtors.
     const man = `The Ragman (${hp("ragman", "regular")}, on Hard ${hp("ragman", "hard")})`, debtor = `Debtor (${hp("debtor", "regular")})`;
@@ -116,6 +134,12 @@ describe("a fight's foes in a line", () => {
     const grows = Object.values(cases).filter((c) => c.grows !== undefined && c.enemies.length > 0).find((c) => on(c, c.grows!.days[1]) > on(c, c.grows!.days[0]))!;
     const [first, last] = grows.grows!.days;
     expect(foesOf(noir, grows)[0]!.foes[0]!.health).toBe(`${on(grows, first)} to ${on(grows, last)}`);
+  });
+
+  it("gives the health the game's own module sets a foe to in this fight (2026-12-23, Only Skating's Bailiffs)", () => {
+    const c = { ...plain, enemies: [slot("ragman")] };
+    expect(foesOf(noir, c, (id, at) => (id === "ragman" && at === c.id ? "160" : null))[0]!.foes[0]).toMatchObject({ health: "160" });
+    expect(foesOf(noir, c, () => null)).toEqual(foesOf(noir, c));
   });
 
   it("says the health alone of one who gives the fight its name, and nothing of a fight with nobody in it", () => {
@@ -131,11 +155,11 @@ describe("on-fill sentences", () => {
 
   it("are the screen's, swaps included", () => {
     // The steps and moves by the words table's names (2026-12-09).
-    expect(steps("the_ledger_cage").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(steps("the_ledger_cage").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
     expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
-    expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
-    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
+    expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Fire does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });
@@ -167,6 +191,15 @@ describe("case facts", () => {
       "“Mr. Ashworth's Letter”, a follow-up lead, which joins the board when you close Down in the Wine Cellar, by its route “The Ashworth Study” (the other route closes, rule 147): open 2 days on Regular, and if it goes cold: The butler burns the letter.",
       "Its lead can come as Quiet Job or Evidence, which says what it pays, risks and changes (the manual, “Kinds of lead”).",
     ]);
+  });
+});
+
+describe("a boss's page in a game with a map", () => {
+  it("says that a run meets one of several, where its act has several, and nothing of it where the act has one", () => {
+    const [first, second] = delve.content.acts, reached = (g: Game, id: CaseId): readonly string[] => caseFacts(g).find((c) => c.def.id === id)!.reachedBy;
+    const [, ...later] = delve.content.acts, two: Game = { ...delve, content: { ...delve.content, acts: [{ ...first!, others: { ...first!.others, bosses: [second!.boss] } }, ...later] } };
+    expect(reached(delve, first!.boss.fallback).join(" ")).not.toContain("a run meets one of them");
+    expect(reached(two, first!.boss.fallback).join(" ")).toContain("every path ends there. The act has 2, and a run meets one of them: one you have not met yet, or the one you met longest ago.");
   });
 });
 
@@ -221,7 +254,7 @@ describe("what a case pays", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
     expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
     for (const c of bosses) {
-      expect(c.pays, c.def.name).toBe(`${goldText(eco.gold.boss)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
+      expect(c.pays, c.def.name).toBe(`${dollars(eco.gold.boss)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
     }
   });
 
@@ -233,18 +266,18 @@ describe("what a case pays", () => {
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
     // Acts 2 and 3 pay their own gold (content ActDef `gold`).
-    const elite = (act: number) => `${goldText(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    const elite = (act: number) => `${dollars(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
     for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite(c.def.act)}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
-    expect(normal.pays).toBe(`${goldText(eco.gold.normal)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+    expect(normal.pays).toBe(`${dollars(eco.gold.normal)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 
   // LN540 (BRIEF 5.56): a tier's gold may be a range (core content `Gold`); the page says it as one, never as an object.
   it("says a tier's gold range as a range", () => {
     const ranged: Game = { ...noir, content: { ...noir.content, economy: { ...eco, gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } } } } };
     const at = (tier: CaseTier) => paysText(ranged, Object.values(noir.content.cases).find((c) => c.tier === tier && c.act === 1)!);
-    expect(at("normal")).toMatch(/^10 to 20 gold; /);
-    expect(at("elite")).toMatch(/^25 to 35 gold; /);
-    expect(at("boss")).toMatch(/^95 to 105 gold; /);
+    expect(at("normal")).toMatch(/^\$10 to \$20; /);
+    expect(at("elite")).toMatch(/^\$25 to \$35; /);
+    expect(at("boss")).toMatch(/^\$95 to \$105; /);
   });
 
   // Regression (the fourth game's W1, 2026-12-21): a Hard fight that offers one keepsake said "a choice of 1 keepsakes".

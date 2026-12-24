@@ -8,11 +8,11 @@ import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
  * The course's tuning the unit tests run on: the shipped tuning with Temper counting only the edges raised past the
  * starter's metal (`temperBar` "raised", once called "worked") and Temper's step of 1 rising (`temperPer`,
  * `temperShape`: 1, 3, 6), the arm the unit tests' numbers were written on: their bluesilver edges count and their stone
- * edges do not, and the lift's arithmetic is the same under every bar. A4 r2 (LN456) ships the bar and the steps the
+ * edges do not, and the lift's arithmetic is the same under every bar. 2026-12-23: and at every Work alike (`temperGrows`). A4 r2 (LN456) ships the bar and the steps the
  * smith's measure chose (mechanics/course/tuning.ts); they are held by test/pool/edge.test.ts, the examples
  * (examples/spikes.ts) and the tests that play the pack (`game`).
  */
-export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising" };
+export const COURSE_TUNING: CourseTuning & { readonly temperPer: number } = { ...SHIPPED, temperBar: "raised", temperPer: 1, temperShape: "rising", temperGrows: 0 };
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
 import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, InHand, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";
@@ -219,7 +219,7 @@ export const ROOTS = 4;
 /** A card of kind `key` laid with its first block at `at` (from 0), at `tier` (stone unless said); a spike keeps `spikeWidth` blocks. */
 export function lay(uid: number, key: KindKey, at: number, tier = STONE, t: CourseTuning = COURSE_TUNING): LaidCard {
   const course: CourseCardData = KINDS[key].course;
-  return { uid, at, card: kindId(key), width: course.kind === "spike" ? t.spikeWidth : KINDS[key].width, tier, data: course };
+  return { uid, at, card: kindId(key), width: course.kind === "spike" ? Math.max(KINDS[key].width, t.spikeWidth) : KINDS[key].width, tier, data: course };
 }
 
 /** A card of kind `key` in the hand, as the row sees it. */

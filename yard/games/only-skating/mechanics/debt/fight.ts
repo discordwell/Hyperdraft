@@ -1,19 +1,17 @@
 // The debt in a fight (synthesis 2.8, 9.2; promises 23, 25 to 28, 44, 45): the Bailiffs who come for her, their manners, the
-// feats heard and settled, the Bailiffs on her side, the blessings that touch the chassis, and the Oathless's Sign Here.
+// feats heard and settled, the blessings that touch the chassis, and the Oathless's Sign Here.
 // Every member runs under the engine's L62 comparison of the line's state (promise 27). Unit `debt-fight`.
 //
 // **They come for her.** As a fight opens (`debtInit`, before the first intents show) as many Bailiffs stand there as the
 // act's number, the oldest debts' first (`atTheDoor`), and one more walks in at the end of each of her turns (`waiting`): a
 // short fight in Act 1 meets one, a long one meets them all. At the Last Park the rails' Bailiffs sit down too.
-// Each one's hit is set again at every turn's start (`bailiff.ts` `sizeHits`). One knocked out is gone for the fight and his
-// debt stands.
+// They take turns, one hit of theirs a turn (`bailiff.ts` `lineUp`). Each one's hit is set again at every turn's start (`sizeHits`). One knocked out is gone for the fight and his
+// debt is still owed.
 //
-// **They come over to her.** At her turn's end the debt hears the line's `landed`, reads the bar it carries, and settles it by
-// `feats.ts` `settle` on the debts whose Bailiff stood as she landed (7.1: "the bar is read before the damage, while both
-// Bailiffs stand"). Each debt let go takes its Bailiff off the foes' side, the gods say the owner's line, and from that
-// landing on he is hers for the run (`state.ts` `bailiffsYours`). After each landing every Bailiff on her side hits the foe
-// she landed on, or if it fell the one with the most health, for `perTrick` for each trick of his god's kind she has landed
-// this fight (`s.landed`). None of them ever takes Velvet's last health.
+// **Paid, they go.** At her turn's end the debt hears the line's `landed`, reads the bar it carries, and settles it by
+// `feats.ts` `settle` on every debt she owes: what he asks, landed, pays it, whether he stands, has not walked in yet or is
+// knocked out. With each debt let go its Bailiff leaves the fight and the run, and the gods say the owner's line.
+// 2026-12-23, the owner: "The 'Baliffs' do not need to fight on your side; having the blessings is sufficient."
 //
 // Chassis blessings, from the moment she holds them: Frenzy's energy after the draw (LN344: core's afterDraw), Callus's
 // Block at each turn's start, Overgrowth's Block kept and its Block as a fight opens, More's cards. Regrowth is the run's
@@ -28,8 +26,7 @@ import { featName, settle } from "../feats.ts";
 import { blessingWorks, debtRunOf, featsInput } from "../state.ts";
 import type { BlessingId, Debt, DebtFrom, DebtState, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, KINDS, LINE, LINE_EV, dueFlag, emptyBar, unpackBar } from "../types.ts";
-import { away, awayWords } from "./away.ts";
-import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, markOut, seatRails, sendOff, sizeHits, sizePlaced, waitsFirst, walkIn, yoursHits } from "./bailiff.ts";
+import { DUES, DUES_STATUS, SIGNED_GOD, atTheDoor, bailiffName, bailiffOf, bringBailiff, faceHit, godOf, leastHit, lineAtDoor, lineUp, markOut, seatRails, sendOff, sizeHits, waitsFirst, walkIn } from "./bailiff.ts";
 import { hurtable } from "../line/effects.ts";
 import { blessingNumbers } from "./blessings.ts";
 import { foeLabel } from "../line/payload.ts";
@@ -85,11 +82,10 @@ export function debtInit(es: EncSim): DebtState {
     out: [],
     arrived: false,
     said: [],
-    landed: emptyBar(),
   };
   // Promise 44: a debt's Bailiff comes to every fight until it goes. Promise 28 follows: none outlives the run.
-  sizePlaced(es);
   for (const debt of s.owed.slice(0, atTheDoor(es.game, es.run.act))) bringBailiff(es, s, debt);
+  lineAtDoor(es, s);
   seatRails(es, s);
   s.arrived = true;
   if (blessingWorks(es, "overgrowth")) addBlock(es, { unit: "player" }, sized(es.game, "overgrowth", "block"));
@@ -105,9 +101,10 @@ export function openDebt(es: EncSim, s: DebtState, god: Kind, blessing: Blessing
   return debt;
 }
 
-/** Her turn's start: Bailiffs knocked out are marked out (promise 45); the one a fight opens with waits turn 1 out; every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
+/** Her turn's start: Bailiffs knocked out are marked out (promise 45); the one who had his turn goes to the back of the line; the one a fight opens with waits turn 1 out; every Bailiff's hit is set for this turn, doubling (promise 45); Callus's Block. */
 export function debtTurnStart(es: EncSim, s: DebtState): void {
   markOut(es, s);
+  lineUp(es, s);
   waitsFirst(es, s);
   sizeHits(es, s);
   if (blessingWorks(es, "callus")) addBlock(es, { unit: "player" }, sized(es.game, "callus", "block"));
@@ -122,7 +119,7 @@ export function debtAfterDraw(es: EncSim, s: DebtState): void {
   es.log.emit({ e: "energy", delta: n, after: es.enc.player.energy });
 }
 
-/** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff comes over to her, the owner's line once; promises 19 to 23, 44), says "we've seen that"; the Bailiffs on her side hit; then the next who is after her walks in. */
+/** The turn's end: hears `landed`, settles by `feats.ts` `settle` on `state.ts` `featsInput`, lets each debt go (his Bailiff leaves, the owner's line once; promises 19 to 23, 44); then the next who is after her walks in. */
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   debtHears(es, s, end.heard);
   markOut(es, s);
@@ -139,38 +136,14 @@ function waiting(s: DebtState): readonly Debt[] {
 /** What the gods do of a landing they hear, at her turn's end or from a card in the middle of it. */
 export function debtHears(es: EncSim, s: DebtState, heard: readonly MechEvent[]): void {
   const landed = heard.find((e) => e.by === LINE && e.ev === LINE_EV.landed);
-  if (landed === undefined) return;
+  if (landed === undefined || s.owed.length === 0) return;
   const bar = unpackBar(landed.n);
-  if (s.owed.length > 0) {
-    const unpaid = away(es, bar)[0];
-    // `featsInput` reads the debt's own list of who stood, so a Bailiff the landing felled still takes his feat (7.1).
-    const settlement = settle(featsInput(es, bar));
-    for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
-    for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
-    if (settlement.refused.length > 0) emitMech(es, DEBT, DEBT_EV.seen, 1, () => "“We've seen that.”");
-    else if (unpaid !== undefined) emitMech(es, DEBT, DEBT_EV.away, KINDS.indexOf(unpaid.god), () => awayWords(unpaid.god));
-  }
-  for (const k of KINDS) s.landed[k] += bar[k];
-  yoursHit(es, landed.about?.foe ?? null);
+  const settlement = settle(featsInput(es, bar));
+  for (const seen of settlement.seen) if (!s.seen.includes(seen)) s.seen.push(seen);
+  for (const { debt: id, feat } of settlement.letGo) letGo(es, s, id, featName(feat));
 }
 
-/**
- * Every Bailiff on her side hits once: the foe she landed on, or if it is down the one with the most health of those it
- * was landed among. One they fell is felled by the landing (line/habits.ts `getUp`). Who steps in as a landing clears the room was not there for it, so nothing of it carries on to them.
- */
-function yoursHit(es: EncSim, on: EnemyUid | null): void {
-  for (const { hits: n, ...his } of yoursHits(es, emptyBar())) {
-    if (es.enc.outcome !== null) return;
-    const open = es.enc.enemies.filter((e) => hurtable(es, e.uid) > 0);
-    const foe = open.find((e) => e.uid === on) ?? open.filter((e) => !e.justIn).sort((a, b) => b.hp - a.hp)[0];
-    if (n <= 0 || foe === undefined) continue;
-    emitMech(es, DEBT, DEBT_EV.helps, his.debt, () => `${capital(bailiffName(his.god))} hits ${foeLabel(es, foe.uid)} for you.`, { foe: foe.uid });
-    dealHit(es, { src: "module", id: DEBT }, null, { unit: "enemy", uid: foe.uid }, Math.min(n, hurtable(es, foe.uid) + foe.block), false);
-    if (es.run.relics.includes(part("crossed_ledger"))) partDid(es, "crossed_ledger", n);
-  }
-}
-
-/** A debt let go by a feat, or by a place (line/spots2.ts, the Bought): owed no more, the owner's line said once with the feat that paid it named, and its Bailiff on her side from now on. */
+/** A debt let go by a feat, or by a place (line/spots2.ts, the Bought): owed no more, the owner's line said once with the feat that paid it named, and its Bailiff gone. */
 export function letGo(es: EncSim, s: DebtState, id: number, feat: string): void {
   const debt = s.owed.find((d) => d.id === id);
   if (debt === undefined) return;
@@ -183,7 +156,6 @@ export function letGo(es: EncSim, s: DebtState, id: number, feat: string): void 
     emitMech(es, DEBT, DEBT_EV.letGo, id, () => `${capital(gods[debt.god].name)} lets the debt go for ${feat}. “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
   }
   if (his !== undefined) sendOff(es, s, his.uid as EnemyUid);
-  if (s.blessings.some((b) => b.debt === id)) emitMech(es, DEBT, DEBT_EV.turned, id, () => `${capital(bailiffName(debt.god))} fights for you now.`, { own: { god: debt.god } });
 }
 
 /** Up the Sleeve: the first card she plays each turn costs less (core `playCost` reads it). Reads, never writes. */
@@ -251,7 +223,7 @@ export function debtCheck(game: Game): readonly MechFault[] {
   const t = debtTuning(game);
   const path = "tuning.mech.debt";
   const fault = (code: string, at: string, message: string) => out.push({ code, path: at, message });
-  for (const k of ["hp", "hit"] as const) {
+  for (const k of ["hp", "hit", "most"] as const) {
     const xs = t.bailiff[k];
     if (xs.length !== 4 || !xs.every((x) => Number.isInteger(x) && x >= 1)) fault("tuning", `${path}.bailiff.${k}`, `bailiff.${k} is [${xs.join(", ")}]: Acts 1 to 4, each a whole number of 1 or more`);
   }
@@ -259,7 +231,6 @@ export function debtCheck(game: Game): readonly MechFault[] {
   if (!(t.bailiff.times >= 1)) fault("tuning", `${path}.bailiff.times`, `bailiff.times is ${t.bailiff.times}: 1 or more, so his hit never shrinks`);
   if (!(t.manners.cut >= 1)) fault("tuning", `${path}.manners.cut`, `manners.cut is ${t.manners.cut}: 1 or more`);
   if (!(t.manners.rot >= 0 && t.manners.rot <= 1)) fault("tuning", `${path}.manners.rot`, `manners.rot is ${t.manners.rot}: a share of her Block from 0 to 1`);
-  if (t.yours.per.length !== 4 || !t.yours.per.every((x) => Number.isInteger(x) && x >= 0)) fault("tuning", `${path}.yours.per`, `yours.per is [${t.yours.per.join(", ")}]: Acts 1 to 4, each a whole number, 0 or more`);
   if (!(Number.isInteger(t.park.rails) && t.park.rails >= 0 && t.park.hp >= 1 && t.park.hit >= 0)) fault("tuning", `${path}.park`, "park: rails a whole number from 0, hp 1 or more, hit 0 or more");
 
   // A Bailiff for each god, wearing his god's flag on his hits, his face's hit no more than the debt's least size.

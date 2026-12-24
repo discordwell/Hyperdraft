@@ -17,7 +17,7 @@ import { forgetPages, setPagesFile } from "../../../../packages/shell/src/wiki/p
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
-import { frames, script } from "../facts.tsx";
+import { frames } from "../facts.tsx";
 import { PILE_TIPS } from "../fight.tsx";
 import client from "../index.tsx";
 import { TabMarks } from "../phone/marks.tsx";
@@ -25,7 +25,8 @@ import { PHONE_CSS, PhoneSheet } from "../phone/parts.tsx";
 import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
 import { DRAWER, VALUE, ZONE, thingFigure } from "../shape.tsx";
-import { cageOf, cardNumbers, encounterOf, presentedHand } from "../table.tsx";
+import { cageOf, cardNumbers, encounterOf, faceOf, presentedHand } from "../table.tsx";
+import { script } from "./scripted.ts";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -92,7 +93,7 @@ describe("a keyword's meaning under a finger", () => {
   // Fault 1 (the beast-phone verifier, r1): the card's sheet and the band over the hand drew their words plain and the
   // sheet's face drew its keywords without their words, so no keyword's meaning (Frighten, Loud, bar, door...) could be
   // read anywhere on a phone.
-  it("marks every keyword in the band over the hand and in the card's sheet, face and words, each with its meaning", () => {
+  it("marks every keyword in the band over the hand and on the card's sheet, each with its meaning", () => {
     const store = framed("fight");
     const o = engine.observe(record("fight").save as never) as BeastObs;
     const hand = encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[] | undefined;
@@ -103,14 +104,13 @@ describe("a keyword's meaning under a finger", () => {
       const band = between(drawn(store, PHONE), "data-band-line", 'data-control="band-close"');
       expect(band, `the band over ${card.name}`).not.toBe("");
       const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
-      const face = between(sheet, "data-sheet-face", "data-sheet-words");
-      const words = between(sheet, "data-sheet-line", 'data-control="sheet-close"');
-      for (const [where, part] of [["band", band], ["sheet's face", face], ["sheet's words", words]] as const) {
+      const face = between(sheet, "data-sheet-face", 'data-control="sheet-close"');
+      for (const [where, part] of [["band", band], ["sheet", face]] as const) {
         for (const k of keywords(part)) expect(k.words, `${card.name}: ${k.name} in its ${where}`).toBeTruthy();
       }
-      if (keywords(band).length > 0 && keywords(face).length > 0 && keywords(words).length > 0) read++;
+      if (keywords(band).length > 0 && keywords(face).length > 0) read++;
     }
-    expect(read, "a hand card with a keyword in its band, its sheet's face and its sheet's words").toBeGreaterThan(0);
+    expect(read, "a hand card with a keyword in its band and on its sheet").toBeGreaterThan(0);
   });
 });
 
@@ -191,6 +191,16 @@ describe("the cards out this turn on a phone", () => {
     expect(played).toContain(PILE_TIPS.played.title);
     for (const c of out) expect(played, "the drawer's played cards").toContain(c.name);
     expect(between(markup, `data-pile-section="${ZONE.exhausted}"`, "</section>")).toContain(PILE_TIPS.exhausted.title);
+  });
+});
+
+describe("his deck opened at the Shop's take-out on a phone", () => {
+  // Regression (2026-12-23): two changes met without a conflict and left the list reading a style that was gone, so the
+  // page fell as it opened; no test drew it on a phone.
+  it("opens, each of his cards in it with its words", () => {
+    const store = framed("shop-take-out"), o = modelOf(store).obs!;
+    const deck = between(drawn(store, PHONE), 'data-region="take-out-deck"', "data-take-out-side").replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ").replaceAll("&#x27;", "'");
+    for (const c of o.run.deck) expect(deck, c.name).toContain(faceOf(c, c.uid, o).text);
   });
 });
 

@@ -1,15 +1,16 @@
-// The pictures of the events and of the bunk's nights. A card's is a still of its own act (still.ts).
+// The pictures of the events. A card's is a still of its own act (still.ts).
 
 import type { BuiltLook, FelledLook, Place } from "../shape.tsx";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { construction, implement } from "./equipment.ts";
 import { keepsake } from "./keepsakes.ts";
+import { villager } from "./portraits.ts";
 import { courseStone } from "./rooms.ts";
 import { Model, Raster, cached, noise } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
 
-type ObjectName = Tool | Exclude<BuiltLook, FelledLook> | "ore" | "forge" | "box" | "heavypack" | "lantern" | "bunk" | "fire"
-  | "rubble" | "anvil" | "bench" | "well" | "pail" | "arrow" | "bedroll" | "pan" | "cups" | "table" | "painting" | "ladder";
+type ObjectName = Tool | Exclude<BuiltLook, FelledLook> | "ore" | "forge" | "box" | "heavypack"
+  | "tinker" | "rubble" | "anvil" | "bench" | "well" | "pail" | "arrow" | "bedroll" | "pan" | "cups" | "table" | "painting" | "ladder";
 type Item = [Place, ObjectName | null, string?, ObjectName?];
 
 /**
@@ -18,15 +19,10 @@ type Item = [Place, ObjectName | null, string?, ObjectName?];
  */
 const EVENT_ITEMS: Readonly<Record<string, Item>> = {
   cottage: ["fell","rubble",I.iron,"anvil"], seam: ["salt","ore",I.iron,"lamp"], bench: ["fell","bench",I.iron,"wall"],
-  tinker: ["fell","box",I.iron,"heavypack"], well: ["fell","well",I.iron,"pail"], chalk: ["salt","arrow"],
-  camp: ["salt","bedroll",I.iron,"pan"], cups: ["salt","cups"], melt: ["hall","forge",I.iron,"pick"],
+  tinker: ["fell","box",I.iron,"tinker"], well: ["fell","well",I.iron,"pail"], chalk: ["salt","arrow"],
+  camp: ["salt","bedroll",I.iron,"pan"], cups: ["salt","cups",I.iron,"tinker"], melt: ["hall","forge",I.iron,"pick"],
   table: ["hall","table",I.iron,"painting"], sky: ["hall","ladder",I.iron,"pick"],
 };
-
-/** The bunk's nights (2026-12-22), by their art key `night/<id>` (client/bunk.tsx): the bunk under its lamp, the forge with room at its left for Keld, and the fire a card burns on. */
-const NIGHT_ITEMS: Readonly<Record<string, Item>> = { "night/sleep": ["fell","bunk",I.iron,"lantern"], "night/sit": ["fell",null,I.iron,"forge"], "night/burn": ["fell","fire"] };
-
-const recipe = (key: string) => NIGHT_ITEMS[key] ?? EVENT_ITEMS[key.slice("event/".length)];
 
 export function monolith(metal: string) {
   const m = new Model();
@@ -40,25 +36,6 @@ export function monolith(metal: string) {
 
 function object(name: ObjectName, place: Place, metal: string, scale = 1) {
   switch (name) {
-    case "bunk": {
-      const m = new Model();
-      for (const x of [0,20]) m.add(I.wood,x,0,0,2,9,8,"grain");
-      m.add(I.oak,2,3,0,18,2,8,"grain");
-      m.add(I.mist,2,5,0,18,2,8,"weave");
-      m.add(I.mantle,7,6,-1,13,2,10,"weave");
-      m.add(I.paper,2,7,1,5,2,6,"weave");
-      return m.project(false,scale);
-    }
-    case "fire": {
-      const m = new Model();
-      m.add(I.stone,-3,0,2,20,13,4,"bed");
-      m.add(I.coal,0,0,1,14,10,1);
-      for (const x of [1,7]) m.add(I.wood,x,0,0,6,2,2,"grain");
-      m.add(I.amber,2,2,0,10,5,1,"glass");
-      m.add(I.flame,4,2,-1,6,4,1,"glass");
-      m.add(I.amber,6,7,0,3,2,1,"glass");
-      return m.project(false,scale);
-    }
     // Keld's cottage as the giant left it: its stones flat, its roof on top of them and its door on its side.
     case "rubble": {
       const m = new Model();
@@ -104,6 +81,8 @@ function object(name: ObjectName, place: Place, metal: string, scale = 1) {
       return m.project(false,scale);
     }
     case "box": case "heavypack": return keepsake(name,.7*scale)!;
+    // The tinker, on his feet beside what he sells or plays for.
+    case "tinker": return villager("tinker",true).project(false,.5*scale);
     // Marl's arrow, pointing down, and a line of his writing under it.
     case "arrow": {
       const m = new Model();
@@ -175,7 +154,6 @@ function object(name: ObjectName, place: Place, metal: string, scale = 1) {
     case "ore": return courseStone({ place, face: place === "hall" ? "roots-metal" : "bluesilver", frozen: false });
     case "wall": case "wall-flat": case "turf": case "turf-flat": case "hurdle": case "stands": case "lamp": case "light-room": case "lode": case "fault": case "spike": case "temper":
       return construction(name,place);
-    case "lantern": return implement("lamp");
     default: return implement(name,metal);
   }
 }
@@ -189,6 +167,15 @@ export function forge(scale = 1) {
   return m.project(false,scale);
 }
 
+/** The forge's hammer by itself, its head up (raise.tsx). */
+export function hammer() {
+  const m = new Model();
+  m.joint(0,0,0, () => tool(m,"hammer"));
+  return m.project(false,1);
+}
+
+/** Whether an event has things of its own. */
+export const knownEvent = (id: string): boolean => id in EVENT_ITEMS;
 /** What an event is about, `scale` times as large as in its picture: one thing, or two side by side. */
 export function eventThings(id: string, scale: number): readonly Raster[] {
   const [place, name, metal = I.iron, second] = EVENT_ITEMS[id] ?? ["fell","arrow"];
@@ -221,7 +208,7 @@ function lowSky(r: Raster) {
 // Use a short, quiet slice of the landscape. The object takes almost the
 // entire height of the window even when the shell shows a small hand.
 export const vignette = cached(64, key => {
-  const [place, name, metal = I.iron, second] = recipe(key) ?? ["fell","ore"];
+  const [place, name, metal = I.iron, second] = EVENT_ITEMS[key.slice("event/".length)] ?? ["fell","ore"];
   const r = new Raster(52,26);
   const g = GROUND[place];
   r.fill(0,0,r.w,r.h,g.sky);
@@ -236,6 +223,6 @@ export const vignette = cached(64, key => {
   if (key === "event/sky") lowSky(r);
   if (second === "painting") stamp(r,object(second,place,metal),38,8);
   if (name !== null) stamp(r,object(name,place,metal),second ? 15 : 26);
-  if (second && second !== "painting") stamp(r,object(second,place,metal),37);
+  if (second && second !== "painting") stamp(r,object(second,place,metal),second === "tinker" ? 41 : 37);
   return r;
 });

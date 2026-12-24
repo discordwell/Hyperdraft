@@ -6,6 +6,7 @@ import type { Json, MechanicId } from "./mechanic.ts";
 import type { ActionId, CardId, CaseId, EnemyId, FavorId, FlagId, JobId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Amount, Condition, DeckWork, Effect, Passives, RewardGrant, Trigger } from "./ops.ts";
 import type { CardSymbol, NonEmpty, Sym, Symbols } from "./symbols.ts";
+import { SYMBOLS } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { Bps } from "./math.ts";
 
@@ -21,8 +22,12 @@ export type Difficulty = "regular" | "hard";
  * `fleeting`: the card lives only in the hand. When the turn ends, or anything would move it to a pile, it leaves the
  * run; one played or Exhausted is Exhausted. `unplayable`: it takes a place in the hand and cannot be played.
  */
-/** `steady`: an Attack that never misses, however drunk you are (rule 167). */
-export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady";
+/**
+ * `steady`: an Attack that never misses, however drunk you are (rule 167). `onceATurn`: once played it stays in the
+ * discard pile until the turn ends, whatever is shuffled, so what a card gives for nothing is not had again and again in
+ * one turn.
+ */
+export type Keyword = "exhaust" | "both" | "pocket" | "fleeting" | "unplayable" | "steady" | "onceATurn";
 
 export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
 export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
@@ -224,6 +229,8 @@ export type ActionDef = {
   readonly how?: HowDone;
   /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
   readonly answer?: Answer;
+  /** He shows it a turn before he does it as well, beside what he does now (`EnemyView.next`): it is a move on what you are at, and wants time to answer, or a blow nothing else would tell of in time. */
+  readonly ahead?: true;
   /** Another of his pattern's actions, which he does instead this turn once you do what he minds (engine/second.ts). */
   readonly second?: SecondMove;
 };
@@ -237,7 +244,8 @@ export type SecondMove = { readonly when: "hit" | "anyHit" | { readonly reach: N
  */
 export type Answer = { /** `wild`: any card that shows a symbol. */ readonly symbol: CardSymbol; /** What giving it does, where the room's rule makes it more than a stop: a name for the slot ("Say he's dead") and its line. */ readonly does?: AnswerDoes } | { readonly gold: number; readonly more: number; /** Or the dearest card in your hand, which uses no spend; he keeps it, and it leaves the deck as the case closes. */ readonly orCard?: true };
 
-export type AnswerDoes = { readonly name: string; readonly says: string };
+/** `once`: it is done as it is given, so one who Hesitates has nothing left to be given. */
+export type AnswerDoes = { readonly name: string; readonly says: string; readonly once?: true };
 
 export type PickOption = {
   readonly action: ActionId;
@@ -272,6 +280,8 @@ export type PatternDef = {
   readonly swaps: readonly PatternSwap[];
   /** Which of its actions comes is the room's rule to say (`FoeRules.move`), never this order: a page about him says so. */
   readonly ruled?: true;
+  /** He is at it as you walk in: his first move comes on turn 1, where nobody swings (Tuning.firstInWait). For one whose first move is no swing. */
+  readonly atIt?: true;
 };
 
 /** Rule 188: a trait an enemy carries, drawn where statuses sit; no count, never changes, does nothing by itself. `says` is its tooltip (rules text); `hardSays`, that on Hard, where a number in it is one Hard changes (`hardEffect`). `while: "covered"`: it stands only while somebody is in front of him (`behind`). */
@@ -298,7 +308,12 @@ export type EnemyDef = {
    * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
    * the case is done (engine/down.ts). Absent: beaten is beaten.
    */
-  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
+  readonly getsUp?: {
+    readonly after: number;
+    readonly healthBps: Bps;
+    /** On Hard, with none of these standing, he is up with your next turn whatever `after` says. */
+    readonly soonWithout?: EnemyId;
+  };
   /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */
@@ -383,6 +398,8 @@ export type StepDef = {
   readonly goals: StepGoals;
   /** Rule 138: happens the moment the step fills, before remaining symbols move on. */
   readonly onFill: Effect;
+  /** On Hard, that in place of `onFill` (as an action's `hardEffect`). */
+  readonly hardOnFill?: Effect;
   /** Rule 141: progress at the start of the encounter for each set flag, capped at the step's size. */
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
   /**
@@ -406,18 +423,23 @@ export type Life = { readonly enemy: EnemyId; readonly each: number; readonly ri
 /** Whom a step pays off (StepDef `payroll`), what one costs, and what a symbol is worth while one of them lies beaten. */
 export type Payroll = { readonly enemy: EnemyId; readonly each: number; readonly down: number };
 
+/** More than any step holds: whatever stands on it (StepGrowth `back`). */
+export const EVERYTHING = 99;
+
 /**
  * Rules 44 and 142, a Rewrite told by what it does to the step it aims at, so one enemy type can aim at a different step
  * in each case: the step asks `grow` more symbols, and with `orDefeat` it also fills when the acting enemy is defeated
  * (under his cast name when he has one). Act 2's Bouncer (Bar the Door) and Bookkeeper (Cook the Books) and Act 3's
  * Usher (Hush): act2-staged.md section 7, "his case's step asks 1 more, once", and "becomes 'Defeat the Bookkeeper,
  * or' that step plus 1". Below 0 it asks so many fewer (Hanratty's crank at the Tin Derby).
+ * `back`: so many of the symbols that stand on it come off, all of them if it is more. `turned`: it takes every symbol
+ * but the ones it took, and what stands on it stays.
  */
-export type StepGrowth = { readonly grow: number; readonly orDefeat?: true };
+export type StepGrowth = { readonly grow: number; readonly orDefeat?: true; readonly back?: number; readonly turned?: true };
 
 /** The step a growth makes of `def`, `actor` being the enemy whose Defeat way `orDefeat` adds (none when it has one). */
 export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | null): StepDef {
-  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: Math.max(0, goal.count + g.grow) } : goal));
+  const goals = def.goals.map((goal) => (goal.goal === "symbols" ? { ...goal, count: Math.max(0, goal.count + g.grow), ...(g.turned === true ? { accepts: SYMBOLS.filter((s) => !goal.accepts.includes(s)) as unknown as SymbolsGoal["accepts"] } : {}) } : goal));
   const sym = goals.find((goal): goal is SymbolsGoal => goal.goal === "symbols");
   const hasDefeat = goals.some((goal) => goal.goal === "defeat");
   const next: StepGoals = g.orDefeat === true && actor !== null && !hasDefeat && sym !== undefined ? [{ goal: "defeat", enemy: actor }, sym] : (goals as unknown as StepGoals);
@@ -627,6 +649,18 @@ export type EnemySlot = {
   readonly skip?: number;
   /** Moves of its kind it makes once, in this order, before its own order begins (the Beast, 2026-12-22: the room says who winds up first, and its order says nothing of it); absent, none. */
   readonly opensWith?: readonly ActionId[];
+  /** The health he has in this room, where it isn't his kind's (only-skating, 2026-12-23: a Bailiff who comes for nobody's debt). */
+  readonly hp?: number;
+  /**
+   * On Hard, a move of his kind he makes once before he begins his order: one of the first wave is at it as you walk in,
+   * on turn 1, where nobody swings (Tuning.firstInWait), and one who comes in later comes to make it. For a move that is no swing.
+   */
+  readonly hardAtIt?: ActionId;
+  /**
+   * On Hard, what he does as he comes in with a wave, the first time it comes and after what the wave itself does
+   * (WaveDef.onIn), whose tell and preview say it too. One a wave: the first of those who come who has something.
+   */
+  readonly hardOnIn?: Effect;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
@@ -655,6 +689,8 @@ export type WaveDef = {
    * number alone." Its tell and the cleared room's preview say it.
    */
   readonly onIn?: Effect;
+  /** On Hard, that in place of `onIn` (as an action's `hardEffect`). */
+  readonly hardOnIn?: Effect;
   /**
    * Rule 180, for a room cleared inside the defining module's turn end (delve's Work, 2026-12-22, as asked: "what comes in
    * must not be struck by the rest of the row that felled the first"): it comes in once that turn end is done, before the
@@ -776,6 +812,8 @@ export type CaseDef = {
   readonly dealt?: number;
   /** Beating everybody closes nothing: you are still shut in. Only the steps end it. */
   readonly shut?: true;
+  /** On Hard, filling the last step does not stop a man in the middle of his swing: whoever shows a blow lands it as the turn ends, and then the case closes (engine/enemy-turn.ts `blowsToCome`). */
+  readonly lastBlows?: true;
   /** The fall of the one it asks you to beat does not end this one (`Content.fallEndsCase`): why, a sentence its page says. */
   readonly goesOn?: string;
   /** Somebody in the room who is not an enemy at heart: beat them, and the case pays no relic. */
@@ -845,6 +883,11 @@ export type ActDef = {
   readonly name: string;
   /** Rules 107, 150: the profile picks one; a seeded replay names it. */
   readonly coldOpens: NonEmpty<CaseId>;
+  /**
+   * The cold opens a run on Hard may start on, some of `coldOpens`: one that is a fair first fight on Regular may cost a new
+   * run on Hard near half its health. Absent, all of them. The first act's only.
+   */
+  readonly coldOpensHard?: NonEmpty<CaseId>;
   /**
    * The cold open of a player's very first run, in place of the others: a softer fight a newcomer learns in. It stands in
    * no pool and is dealt to no later run. The first act's only.
@@ -1416,10 +1459,12 @@ export type MapRules = {
   readonly passed?: Readonly<Record<CaseId, FlagId>>;
   /** Scenes each played as the run comes to a row of an act's map, whatever stop it then takes. */
   readonly scenes?: readonly RowScene[];
-  /** The scenes of no row: what is said at an event stop that waits, as its module names them (mechanic.ts `HubActs.scenes`), by id. */
+  /** The scenes of no row, by id: what is said at an event stop that waits, or as a module's acts come to stand on the board, as the module names them (mechanic.ts `HubActs.scenes`, `opens`). */
   readonly stopScenes?: Readonly<Record<string, readonly EndingSlot[]>>;
   /** The lowest row each case may stand on, by case, counted from 0 as the spacing counts (a pool piece's own row). */
   readonly caseRows?: Readonly<Record<CaseId, number>>;
+  /** On this many of the first act's first rows stands no fight the player's last run opened with (deal.ts `Deal.opened`), while another may stand there. */
+  readonly unlikeLast?: number;
   /**
    * A follow-up and the case it follows, by case: it is dealt only once its first piece has been closed this run, so
    * it stands only on a kind dealt as the player enters (`StopKindDef.dealt`).
@@ -1545,6 +1590,8 @@ export type RowScene = {
   readonly act: ActNo;
   /** The row, counted from 0 as the spacing counts (`MapSpacing`); the map shows it as row + 1, the run's day. */
   readonly row: number;
+  /** Only a run these hold for sees it, or has done what it does. Absent: every run. */
+  readonly when?: readonly Condition[];
   /** Its pictures, each the first choice whose conditions hold (rule 105), as an act's cutscenes are. */
   readonly panels: readonly EndingSlot[];
   /**

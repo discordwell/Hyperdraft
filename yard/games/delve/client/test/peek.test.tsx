@@ -134,7 +134,7 @@ describe("a card's next tier", () => {
   // raised." and their peek differed only by the tier's number, where the forge, which raises only a card whose words a
   // tier changes (course/forge.ts `raisable`), never offered them. A raise adds to both now (2026-12-22), so the card
   // with no raise is one whose words are made the same a tier up.
-  it("is none, and its card says nothing of one, where a tier up changes nothing of the card", () => {
+  it("is none where a tier up changes nothing of the card, and no card's own words say how to open one", () => {
     const o = observe(game, REGULAR);
     const pool = Object.values(game.content.cards).filter((d) => d.type !== "junk");
     for (const d of pool) {
@@ -143,12 +143,11 @@ describe("a card's next tier", () => {
       const c = ob.run.deck.find((x) => (x.uid as unknown as number) === 9001)!;
       const said = faceOf(c, 9001, ob).said.line;
       if (raisesTo(c)) {
-        expect(said, d.name).toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).not.toBeNull();
       } else {
-        expect(said, d.name).not.toContain(PEEK_LINE);
         expect(nextFace(c, 9001, ob), d.name).toBeNull();
       }
+      expect(said, d.name).not.toContain(PEEK_LINE);
     }
     // The Lampstone and the Cairn, as the finding names them.
     for (const name of ["Lampstone", "Cairn"]) {
@@ -158,7 +157,6 @@ describe("a card's next tier", () => {
       expect(raisesTo(c), name).toBe(true);
       const same = { ...c, upgrade: { ...c.upgrade!, to: c.upgrade!.from } };
       expect(raisesTo(same), name).toBe(false);
-      expect(faceOf(same, 9002, observe(game, s)).said.line, name).not.toContain(PEEK_LINE);
       expect(nextFace(same, 9002, observe(game, s)), name).toBeNull();
     }
     expect(o.run.deck.length).toBeGreaterThan(0);
@@ -231,9 +229,9 @@ describe("a peek", () => {
     for (const t of [0, 1, 2]) {
       const c = { ...card, tier: t };
       const page = drawn(store, c, uid, o);
-      expect(page.slice(0, page.indexOf(`data-the-card="${uid}"`)), `tier ${t}`).toContain(`--card-frame:var(--game-metal-${TIER_NAMES[t]})`);
+      expect(page.slice(0, page.indexOf(`data-the-card="${uid}"`)), `level ${t}`).toContain(`--card-frame:var(--game-metal-${TIER_NAMES[t]})`);
       const laid = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Peekable, { card: c, uid, o, w: 120, h: 168, frame: false, children: createElement("div") })));
-      expect(laid, `tier ${t} laid`).not.toContain("--card-frame");
+      expect(laid, `level ${t} laid`).not.toContain("--card-frame");
     }
   });
 
@@ -644,11 +642,11 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
 // The owner's fresh player, 2026-12-22: the right-click's own view, open on the raised faces, still said "Right-click it to
 // see it raised."
 describe("a card's words once they are held", () => {
-  const words = { title: "Pick", line: `Hit the front foe for 5. ${PEEK_LINE}` };
+  const words = { title: "Pick", line: `Hit 5 or dig 2. ${PEEK_LINE}` };
 
   it("no longer say how to open what is open, by a mouse or a finger", () => {
-    expect(heldFor("mouse", words)).toEqual({ ...words, held: "Hit the front foe for 5." });
-    expect(heldFor("touch", words)).toMatchObject({ line: "Hit the front foe for 5. Hold it to see it raised.", held: "Hit the front foe for 5." });
+    expect(heldFor("mouse", words)).toEqual({ ...words, held: "Hit 5 or dig 2." });
+    expect(heldFor("touch", words)).toMatchObject({ line: "Hit 5 or dig 2. Hold it to see it raised.", held: "Hit 5 or dig 2." });
   });
 
   it("keep a phone's hand card's way to its faces, a tap, and any other words as they are", () => {

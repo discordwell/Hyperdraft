@@ -1,25 +1,26 @@
 // A press spends only what he saw under it (shared/ui/aim.ts). Regression (a player of the whole run, 2026-12-22): he was
 // clicking on through the pictures between the acts, the office came up with somebody's three answers, and the click
-// took the middle one.
+// took the middle one. And (a player's first half hour, 2026-12-23): clicking the opening's pictures on at about one a
+// second, his first turn was over before he had seen the room, the question END TURN asks answered too.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { Aim, SETTLE_MS, STILL_MS, STILL_PX } from "../../src/shared/ui/aim.ts";
+import { Aim, SETTLE_MS, STAND_MS, STILL_MS, STILL_PX } from "../../src/shared/ui/aim.ts";
 
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 const ALL: Box = { left: 0, top: 0, right: 1728, bottom: 934 };
 
 /** An element of the page as the rule reads one: its attributes, what it stands in, and where. */
 class El {
-  readonly attrs: Readonly<Record<string, string>>;
+  attrs: Readonly<Record<string, string>>;
   readonly parentElement: El | null;
-  readonly box: Box;
+  box: Box;
   constructor(attrs: Readonly<Record<string, string>>, parentElement: El | null = null, box: Box = ALL) {
     this.attrs = attrs;
     this.parentElement = parentElement;
     this.box = box;
   }
   matches(selector: string): boolean {
-    return selector.split(", ").some((s) => {
+    return selector.replace(/^button:enabled:is\((.*)\)$/, "$1").split(", ").some((s) => {
       const [, name, value] = /^\[([\w-]+)(?:="?([^"\]]*)"?)?\]$/.exec(s)!;
       return name! in this.attrs && (value === undefined || this.attrs[name!] === value);
     });
@@ -27,17 +28,96 @@ class El {
   closest(selector: string): El | null {
     return this.matches(selector) ? this : (this.parentElement?.closest(selector) ?? null);
   }
+  getAttribute(name: string): string | null {
+    return this.attrs[name] ?? null;
+  }
   hasAttribute(name: string): boolean {
     return name in this.attrs;
   }
   getBoundingClientRect(): Box {
     return this.box;
   }
+  querySelectorAll(): El[] {
+    return [];
+  }
+  /** How often it has begun to come to its light: from the dark, each time. */
+  dark = 0;
+  animate(): object {
+    this.dark++;
+    const from = (): void => void this.dark++;
+    return { set currentTime(_: number) { from(); }, get currentTime() { return 0; }, playState: "running", effect: { getTiming: () => ({ duration: 1 }) }, finish: () => {}, updatePlaybackRate: () => {}, play: () => {}, pause: () => {} };
+  }
 }
 const at = (el: El): EventTarget => el as unknown as EventTarget;
 
 const HERE = { x: 1050, y: 470 };
 const picture = new El({ "data-region": "cutscene", "data-panel": "2" });
+
+describe("END TURN, come up under a hand that turned the pictures before it", () => {
+  const CORNER = { x: 1688, y: 892 };
+  const END: Box = { left: 1505, top: 845, right: 1710, bottom: 925 };
+  let aim: Aim;
+  let fight: El;
+  let corner: El;
+  let end: El;
+  beforeAll(() => {
+    vi.stubGlobal("Element", El);
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+  });
+  afterAll(() => void vi.unstubAllGlobals());
+  /** The fight comes at `ms`, and is drawn there. */
+  const comes = (ms: number) => {
+    aim.turned(at(new El({})) as unknown as Element);
+    aim.came(fight, ms, ms);
+  };
+  beforeEach(() => {
+    aim = new Aim();
+    fight = new El({ "data-region": "encounter" });
+    corner = new El({ "data-region": "end-turn" }, fight, END);
+    end = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, corner, END);
+  });
+
+  it("takes none of the clicks that go on at one a second, and takes the one he comes back to it for", () => {
+    aim.moved(CORNER);
+    expect(aim.press(at(picture), 1000, CORNER)).toBe(true);
+    comes(1040);
+    for (const ms of [2000, 3000, 4000, 9000, 60_000]) expect(aim.press(at(end), ms, { x: CORNER.x + 3, y: CORNER.y - 2 }), `at ${ms}`).toBe(false);
+    aim.moved({ x: 900, y: 700 });
+    aim.moved(CORNER);
+    expect(aim.press(at(end), 60_400, CORNER)).toBe(true);
+    // The question it asks stands in its place, and is his to answer there.
+    const anyway = new El({ "data-action-key": "end", "data-move-on": "end-turn" }, corner, END);
+    aim.came(anyway, 60_410, 60_410);
+    expect(aim.press(at(anyway), 60_600, CORNER)).toBe(false);
+    expect(aim.press(at(anyway), 60_410 + SETTLE_MS, CORNER)).toBe(true);
+  });
+
+  it("nor where the pictures' last went by itself and the mouse lay there", () => {
+    aim.moved({ x: 300, y: 300 });
+    aim.press(at(picture), 1000, { x: 300, y: 300 });
+    aim.moved(CORNER);
+    comes(3000);
+    expect(aim.press(at(end), 4000, CORNER)).toBe(false);
+  });
+
+  it("takes a finger's once the finger has stopped going on, or comes from elsewhere", () => {
+    expect(aim.press(at(picture), 1000, CORNER, true)).toBe(true);
+    comes(1040);
+    for (const ms of [2000, 3000, 4000, 5000]) expect(aim.press(at(end), ms, CORNER, true), `at ${ms}`).toBe(false);
+    expect(aim.press(at(end), 5000 + STILL_MS, CORNER, true)).toBe(true);
+    comes(9000);
+    aim.press(at(new El({}, fight)), 9600, { x: 500, y: 700 }, true);
+    expect(aim.press(at(end), 9700, CORNER, true)).toBe(true);
+  });
+
+  it("nor while the hand is dealt", () => {
+    comes(1040);
+    corner.attrs = { ...corner.attrs, "data-dealing": "true" };
+    expect(aim.press(at(end), 2000, CORNER)).toBe(false);
+    corner.attrs = { "data-region": "end-turn" };
+    expect(aim.press(at(end), 2100, CORNER)).toBe(true);
+  });
+});
 
 describe("a press on a page that has just followed another", () => {
   let aim: Aim;
@@ -54,9 +134,16 @@ describe("a press on a page that has just followed another", () => {
     aim.came(office, 1040, 1010);
   });
 
-  it("does not take the answer that came up under his hand, however he goes on clicking", () => {
+  it("does not take the answer that came up under his hand till it has stood there", () => {
     for (const ms of [120, 400, 700, 1000, 1300, 1600]) expect(aim.press(at(middle), 1040 + ms, HERE), `${ms} ms after it came`).toBe(false);
-    expect(aim.press(at(middle), 1040 + 1600 + STILL_MS, HERE), "once his hand has rested").toBe(true);
+  });
+
+  // Regression (a player, 2026-12-23): he clicked on every 1.2 s, and got nothing from an answer that stood lit.
+  it("nor from a hand that clicks on in one place: each press in vain puts its light out, and what is lit takes the next", () => {
+    for (const ms of [1200, 2400, 3600, 4800]) expect(aim.press(at(middle), 1040 + ms, HERE), `${ms} ms after it came`).toBe(false);
+    expect(middle.dark).toBe(4);
+    expect(aim.press(at(middle), 1040 + 4800 + STILL_MS, HERE), "he has stopped, and seen it").toBe(true);
+    expect(aim.click(at(middle), 1040 + 4880 + STILL_MS)).toBe(true);
   });
 
   it("takes it sooner once his hand has moved, and not before the page has stood a moment", () => {
@@ -69,6 +156,29 @@ describe("a press on a page that has just followed another", () => {
   it("takes one he goes to elsewhere at once: he saw it come", () => {
     const first = new El({ "data-action-key": "answer:1" }, office, { left: 788, top: 200, right: 1322, bottom: 280 });
     expect(aim.press(at(first), 1200, { x: 1000, y: 240 })).toBe(true);
+  });
+
+  // Regression (a player, 2026-12-23): the page still moved, and the answer that slid under his hand was taken.
+  it("takes no answer until it stands where it is drawn, wherever his hand comes from", () => {
+    const [marks, coat] = [{ left: 788, top: 540, right: 1322, bottom: 640 }, { left: 788, top: 436, right: 1322, bottom: 536 }];
+    const answer = new El({ "data-action-key": "answer:coat" }, office, coat);
+    const there = { x: 1000, y: 580 };
+    aim.drawn(answer as unknown as Element, 2000);
+    expect(aim.press(at(answer), 2000 + STAND_MS, { x: 1000, y: 480 })).toBe(true);
+    answer.box = marks;
+    expect(aim.press(at(answer), 2500, there), "it slides, and nobody has noted where to").toBe(false);
+    aim.drawn(answer as unknown as Element, 2520);
+    expect(aim.press(at(answer), 2520 + STAND_MS - 20, there)).toBe(false);
+    expect(aim.press(at(answer), 2520 + STAND_MS, there)).toBe(true);
+  });
+
+  it("nor a click whose press came down on something else, or on the answer that stood there before", () => {
+    const late = 1040 + STILL_MS + SETTLE_MS;
+    aim.press(at(new El({})), late, HERE);
+    expect(aim.click(at(middle), late + 80)).toBe(false);
+    expect(aim.press(at(middle), late + STILL_MS, HERE)).toBe(true);
+    middle.attrs = { "data-action-key": "answer:3" };
+    expect(aim.click(at(middle), late + STILL_MS + 80)).toBe(false);
   });
 
   it("nor does a click go to what came up between its press and its lift", () => {

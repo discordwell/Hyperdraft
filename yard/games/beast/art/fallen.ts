@@ -27,8 +27,6 @@ export type FallenPerson = {
   /** How many of the Beast's videos they liked, and whether they were a subscriber (LN205). */
   readonly liked: number;
   readonly subscribed: boolean;
-  /** Where on the floor, as a share of the stage's width from its left: a spot of its own, apart from the others'. */
-  readonly at: number;
 };
 
 /**
@@ -41,11 +39,7 @@ export const LATER = 0.12;
 /** The most videos one of them liked. */
 export const LIKED_MOST = 300;
 
-/** The floor's spots, as shares of the stage's width: each body takes one, a little either side of it. */
-const SPOTS: readonly number[] = [0.06, 0.28, 0.5, 0.72, 0.94];
-const JITTER = 0.02;
-
-/** Invented names: none is the Foundation's, the cast's (Nan, Gus, Ruth) or on the research's belongs lists. */
+/** Invented names: none is the Foundation's, the cast's (Gus, Ruth) or on the research's belongs lists. */
 const SURNAMES: readonly string[] = [
   "Pell", "Haskell", "Okafor", "Venn", "Marsh", "Doyle", "Kowalczyk", "Brennan", "Adeyemi", "Holt", "Sato", "Ferreira",
   "Lund", "Whitlock", "Nakamura", "Abbott", "Moreau", "Petrov", "Varga", "Ibarra", "Tull", "Grieve", "Osei", "Hardy",
@@ -101,12 +95,8 @@ export function fallenIn(runSeed: number, act: number, row: number, caseId: stri
   if (roll() >= (first ? FIRST_ROOMS[row - 1]! : LATER)) return [];
   const u = roll();
   const count = first ? 1 + (u < 0.55 ? 1 : 0) + (u < 0.2 ? 1 : 0) : 1 + (u < 0.15 ? 1 : 0);
-  const free = [...SPOTS];
-  const spots: number[] = [];
-  for (let i = 0; i < count; i++) spots.push(free.splice(Math.floor(roll() * free.length), 1)[0]!);
-  spots.sort((a, b) => a - b);
   const said = new Set<string>();
-  return spots.map((spot, i): FallenPerson => {
+  return Array.from({ length: count }, (_, i): FallenPerson => {
     const role = pick(FALLEN_ROLES, roll());
     let who = badge(role, act, roll);
     // Two people of one room never wear one badge.
@@ -114,7 +104,6 @@ export function fallenIn(runSeed: number, act: number, row: number, caseId: stri
     said.add(who);
     const liked = roll() < 0.2 ? 0 : Math.floor(Math.exp(roll() * Math.log(LIKED_MOST + 1)));
     const subscribed = roll() < 0.2 + 0.6 * Math.min(1, liked / 100);
-    const at = Math.min(1, Math.max(0, spot + (roll() - 0.5) * 2 * JITTER));
-    return { id: `fallen:${i + 1}`, role, who, liked: Math.min(LIKED_MOST, liked), subscribed, at };
+    return { id: `fallen:${i + 1}`, role, who, liked: Math.min(LIKED_MOST, liked), subscribed };
   });
 }

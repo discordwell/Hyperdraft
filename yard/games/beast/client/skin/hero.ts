@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { shaking } from './fear.ts';
+import { saysNo } from './no.ts';
 import { walkMs, type Act } from '../../../../packages/shell/src/stage/director.ts';
+import type { Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import type { Kit, Motion as Move, Piece } from './kit.ts';
 import { chalk, cream, grape, ink, lilac, navy, plum, pool, sides, steel, teal, white } from './kit.ts';
 import type { CardAct } from './acts.ts';
@@ -9,6 +12,8 @@ import { MOTIONS, READY } from './motions.ts';
 import { BACK, ROOM, meets, placeFor, type Place, type Room } from './places.ts';
 import { HEAD_WORN, LETTERED, PAIRED, buildProp, type PropName } from './props.ts';
 import { LIT_Z, isDark, makeFlies } from './flies.ts';
+import { mouthOf } from './saying.ts';
+import { STEPS_FAR } from '../room-door.ts';
 
 // The Beast: Codex's figure of beast-v0.5 (LN367) as he stood in cast.ts, with legs that step and hair that swings
 // (2026-12-22), and the acts he plays for his cards (acts.ts has the table, motions.ts the motions). At rest he is the
@@ -21,6 +26,7 @@ import { LIT_Z, isDark, makeFlies } from './flies.ts';
 
 const { sin, cos, PI, abs, min, max, sign, round } = Math;
 const clamp = (v: number, low = 0, high = 1): number => min(high, max(low, v));
+const by = (far: number | undefined, place: Place): Place => (far === undefined ? place : { ...place, x: place.x + far });
 /** 0 at `from`, 1 at `to`, slow at both ends. */
 const over = (from: number, to: number, v: number): number => { const u = clamp((v - from) / (to - from)); return u * u * (3 - 2 * u); };
 /** 0 at `from`, 1 at `to`, fast and then slow. */
@@ -53,6 +59,14 @@ const running = (phase: number, creeps: boolean): Loose => {
   return s;
 };
 
+/** How he walks when nothing hurries him: upright, his weight over each foot in turn, his arms hanging. */
+const walking = (phase: number): Loose => {
+  const w = sin(phase), c = cos(phase);
+  const s = loose(READY);
+  Object.assign(s, { yaw: 1.2, bow: .1, lean: .05 * w, nod: .1, tilt: -.04 * w, jaw: .05, eyes: .9, crouch: .06 + .1 * abs(w), curl: .5, near: [31, -24, 6 - 13 * w], far: [-31, -24, 6 + 13 * w], stepNear: .62 * w, stepFar: -.62 * w, liftNear: 7 * max(0, c), liftFar: 7 * max(0, -c) });
+  return s;
+};
+
 /** How high he may leap with his head still in the picture. */
 const HEADROOM = 0.34;
 
@@ -72,6 +86,8 @@ const HOME: Placed = { x: 0, up: 0, z: 0, squash: 0, roll: 0, pitch: 0 };
 
 /** The arm's two lengths and how they lie at rest (his build below): shoulder to elbow, elbow to palm. */
 const UPPER = new THREE.Vector3(21, -7, 4), FORE = new THREE.Vector3(0, 24, 3);
+/** How large his hands are against the kit's. */
+const HAND = 1.14;
 const UPPER_LONG = UPPER.length(), FORE_LONG = FORE.length();
 
 export type Hero = {
@@ -81,7 +97,15 @@ export type Hero = {
   readonly act: (time: number, act: Act | null, room?: Room) => readonly [number, number];
   /** Whether he has an act of his own for this one. */
   readonly plays: (act: Act | null) => boolean;
+  /** How far the act he plays has his eyes in the lens (motions.ts `lens`), 0 to 1. */
+  readonly lens: () => number;
+  /**
+   * Stands him in a stance no act has, for a card's picture (staged.ts), with what he holds in his hand, until he is next
+   * animated. `palms`: how each hand is turned on its arm, the one to the right first, where the stance's `curl` does not do.
+   */
+  readonly poses: (stance: Stance, held?: Held, palms?: readonly [Spot, Spot]) => void;
 };
+export type Held = { readonly name: PropName; readonly size?: number; readonly grip?: Motion['grip'] };
 /** The shell's question: `goes` for every act of his, for each carries him there and back by itself. */
 export const actGoes = (name: string): false | 'goes' => (actNamed(name) === null ? false : 'goes');
 
@@ -89,7 +113,7 @@ export const actGoes = (name: string): false | 'goes' => (actNamed(name) === nul
  * Builds him on `kit`: `root` holds what flies and what he has let go of, `mover` carries him about, `close` keeps his
  * raised hand in by his head. `finish` closes a piece's shape in his own gloss.
  */
-export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void }): Hero {
+export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly eyes: (...at: Parameters<Kit['eyes']>) => Piece; readonly root: THREE.Group; readonly mover: THREE.Group; readonly close: boolean; readonly finish: (piece: Piece) => void; /** What he sees now. */ readonly sight: () => Sight; /** How afraid he is, 0 to 1. */ readonly fear?: () => number }): Hero {
   const { body, joint, hand, root, mover, close } = kit;
   const legs: Piece[] = [], feet: Piece[] = [];
   for (const side of sides) {
@@ -127,13 +151,17 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   head.box(chalk, -25, 14, 12, 5, 20, 5, .51);
   head.ball(0xff9ede, -29.5, 22.5, 12, 2.4, 1.3, 2.5, .51);
   const eyes = kit.eyes(head, 6, 21, 7.2, 4.1);
-  head.ball(ink, 0, -6, 19, 22, 10, 5);
+  // His grin is a joint of its own, as his jaw is: afraid, he shuts both, and what is left is a small crooked mouth.
+  const grin = joint(head), lips = joint(head, 0, -8, 0);
+  grin.ball(ink, 0, -6, 19, 22, 10, 5);
+  lips.ball(grape, 0, 0, 17, 15, 7, 5.5);
+  lips.cord(lilac, 1.5, [-10, -3.2, 20.4], [-5, .6, 22.2], [0, -.6, 23], [5, 1, 22.2], [10, -3.2, 20.4]);
   const jaw = joint(head, 0, -11, 20);
   jaw.ball(grape, 0, -2, -3, 18, 7, 6);
   jaw.ball(ink, 0, 1, 0, 17, 6, 4);
   jaw.ball(0xb64c80, 0, .4, 4, 8, 2, 1);
   for (let tooth = -3; tooth <= 3; tooth++) {
-    head.box(white, tooth * 5.55, -4 + tooth ** 2 * .46, 24 - tooth ** 2 * .29, 5.35, 6.6, 3.1, tooth * .15);
+    grin.box(white, tooth * 5.55, -4 + tooth ** 2 * .46, 24 - tooth ** 2 * .29, 5.35, 6.6, 3.1, tooth * .15);
     jaw.box(cream, tooth * 5, -.3 + tooth ** 2 * .45, 4.6 - tooth ** 2 * .25, 4.8, 4.1, 2.7, tooth * .15);
   }
   const arms = sides.map((side) => {
@@ -145,17 +173,27 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const elbow = joint(arm, side * 21, -7, 4);
     elbow.ball(plum, 0, 9, 1, 9, 17, 10);
     for (const edge of sides) elbow.tuft(grape, edge * 6, 8, 4, 4, 14, edge * .64 + PI);
-    const palm = hand(elbow, [0, 24, 3], 1.14, plum, -side, 4, wave);
+    const palm = hand(elbow, [0, 24, 3], HAND, plum, -side, 4, wave);
     return { side, wave, arm, elbow, palm };
   });
 
-  /** As he stands between cards, and as the shell's own blow leans him: the figure's first motions, unchanged. */
+  /** Shuts his grin by so much: gone at a half, and his small mouth there from then on. */
+  const shuts = (f: number): void => {
+    const open = max(.001, 1 - 2 * f), small = max(.001, 2 * f - 1);
+    // Shut, they are a point and no longer a line: teeth of no height are two white lines across his face still.
+    const wide = open > .001 ? 1 : .001;
+    grin.scale.set(wide, open, wide);
+    jaw.scale.set(wide, open, wide);
+    lips.scale.set(small, small, 1);
+  };
+
+  /** As he stands between cards, and as the shell's own blow leans him: the figure's first motions, unchanged; and afraid. */
   const rest: Move = (time, attack, hit) => {
     suit.position.y = -9;
     suit.rotation.set(0, 0, .035 * sin(time * 2) - .29 * attack + .26 * hit);
     head.rotation.set(.12 * attack - .17 * hit, -.17 + .31 * attack, .07 * cos(time * 2.6) + hit * .2);
     head.position.y = 31 + sin(time * 3) - 3 * hit;
-    jaw.position.y = -11 - .7 * sin(time * 4) - 5 * attack + 1.5 * hit;
+    jaw.position.y = -11 - .7 * sin(time * 4) - 5 * attack + 1.5 * hit - 6.5 * mouthOf('him', time);
     ruff.rotation.set(0, 0, 0);
     fringe.rotation.set(0, 0, 0);
     legs.forEach((leg, k) => { leg.position.set(15 * sides[k]!, -22, 0); leg.rotation.set(0, 0, 0); feet[k]!.rotation.set(0, 0, 0); });
@@ -163,8 +201,80 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       arm.rotation.set(0, -side * (wave ? (close ? .75 : 0) * (1 - attack) + 1.21 * attack : .22 + .5 * attack), side * (.07 * sin(time * 2) + hit * .52));
       elbow.rotation.set(.16 + .32 * attack, 0, (wave ? (close ? 0 : .18) : -1.14) + (wave ? -1.77 : -.46) * attack);
       palm.rotation.set(.95 * attack, 0, (wave ? .33 * sin(time * 5) : .27) * (1 - attack));
+      arm.position.y = 9;
     }
+    // Under a quarter of his health (asked for so, 2026-12-23): "his mouth shuts, his shoulders sink, he breathes fast"; and he trembles.
+    const f = (kit.fear?.() ?? 0) * (1 - attack);
+    const no = saysNo(performance.now()) * (1 - attack);
+    shuts(max(f, no));
+    eyes.scale.x = 1 + .14 * f;
+    if (f === 0) eyes.scale.y = min(1, eyes.scale.y);
+    else cowers(f, time);
+    look(kit.sight(), time);
+    if (no > 0) refuses(no);
   };
+  /** His No by `f` (no.ts): his empty palms out to the lens on both sides of him, his shoulders up and his head on one side. */
+  function refuses(f: number): void {
+    suit.position.y += 2 * f;
+    head.position.y -= 3 * f;
+    head.rotation.z += .16 * f;
+    for (const { side, arm, elbow, palm } of arms) {
+      arm.position.y += 4 * f;
+      arm.rotation.y = mix(arm.rotation.y, 0, f);
+      arm.rotation.z = mix(arm.rotation.z, side * -.12, f);
+      elbow.rotation.set(mix(elbow.rotation.x, .1, f), 0, mix(elbow.rotation.z, side * -.62, f));
+      palm.rotation.set(0, 0, mix(palm.rotation.z, side * -.3, f));
+    }
+  }
+  /** Afraid by `f`, over how he stands. */
+  function cowers(f: number, time: number): void {
+    // Wide, and he blinks twice as often.
+    eyes.scale.y = (1 + .2 * f) * (1 - .95 * max(0, sin(time * 3.3)) ** 130);
+    const breath = sin(time * 9.5);
+    suit.position.y -= f * (3.5 - 1.3 * breath);
+    suit.rotation.x += .13 * f;
+    head.position.y -= f * (5 + .8 * breath);
+    head.rotation.x += .06 * f;
+    // He trembles, and the bars with him.
+    const shiver = f * shaking();
+    suit.rotation.z += .055 * shiver;
+    head.rotation.z -= .13 * shiver;
+    for (const { side, wave, arm, elbow, palm } of arms) {
+      arm.position.y -= f * (5 - 1.6 * breath);
+      // His hands come in: the one he waves with to his mouth, the other before his belly.
+      arm.rotation.z = mix(arm.rotation.z, side * -.34, f) + side * .09 * shiver;
+      arm.rotation.y = mix(arm.rotation.y, -side * (wave ? 1.05 : .95), f);
+      elbow.rotation.z = mix(elbow.rotation.z, side * (wave ? .5 : 1.25), f);
+      palm.rotation.z = mix(palm.rotation.z, 0, f) + .3 * shiver;
+    }
+  }
+  /**
+   * At his own business he watches the door he is there to shut, on the title behind his raised hand. Then straight into the
+   * lens with his head and his eyes (cast.ts `eyes`), and the hand he waves with out at what he shows.
+   */
+  function look({ lens, away, taps, points, x, y }: Sight, time: number): void {
+    head.rotation.y -= away * (.3 + .07 * sin(time * .7));
+    // The camera looks along the world's own depth, so a head that faces it is turned by nothing in the world.
+    if (lens > 0) head.quaternion.slerp(suit.getWorldQuaternion(straight).invert(), lens);
+    const { arm, elbow, palm } = arms[0]!;
+    palm.scale.set(HAND * (1 - .34 * points), HAND * (1 + .12 * points), HAND);
+    const w = max(points * points * (3 - 2 * points), min(1, taps));
+    if (w === 0) return;
+    const was = [arm, elbow, palm].map((j) => j.quaternion.clone());
+    if (taps > 0) {
+      // Flat against the glass. The stage has no nearer and farther, so a hand there is a larger one, and larger still as it
+      // knocks.
+      palm.scale.setScalar(HAND * (1 + .5 * min(1, taps) + .22 * max(0, taps - 1)));
+      reach(0, [-30, 22, 36], 0);
+      palm.quaternion.copy(elbow.getWorldQuaternion(straight).invert());
+      [arm, elbow, palm].forEach((j, k) => { j.quaternion.slerp(was[k]!, 1 - w); });
+      return;
+    }
+    // From his shoulder on the straight way there, as long as his arm is; a height of his is about a hundred and fifteen.
+    way.set(x * 115 - arm.position.x, y * 115 - arm.position.y, 0).normalize().setZ(.3).normalize().multiplyScalar(UPPER_LONG + FORE_LONG - 2).add(arm.position);
+    reach(0, [way.x, way.y, way.z], 0);
+    [arm, elbow, palm].forEach((j, k) => { j.quaternion.slerp(was[k]!, 1 - w); });
+  }
 
   // ---- what he holds, and what flies ------------------------------------------------------------------------------------
   const holder = new THREE.Group();
@@ -195,14 +305,14 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
   }
 
   // ---- a stance on his joints -------------------------------------------------------------------------------------------
-  const joints: readonly THREE.Group[] = [body, suit, head, jaw, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm])];
+  const joints: readonly THREE.Group[] = [body, suit, head, jaw, grin, lips, eyes, ruff, fringe, ...legs, ...feet, ...arms.flatMap((a) => [a.arm, a.elbow, a.palm])];
   type Still = { readonly p: THREE.Vector3; readonly q: THREE.Quaternion; readonly s: THREE.Vector3 }[];
   const still = (): Still => joints.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() }));
   const last = still(), from = still(), idle = still();
   const keep = (into: Still): void => joints.forEach((j, k) => { into[k]!.p.copy(j.position); into[k]!.q.copy(j.quaternion); into[k]!.s.copy(j.scale); });
   const toward = (one: Still, w: number): void => { if (w > 0) joints.forEach((j, k) => { j.position.lerp(one[k]!.p, w); j.quaternion.slerp(one[k]!.q, w); j.scale.lerp(one[k]!.s, w); }); };
 
-  const shoulder = new THREE.Vector3(), aim = new THREE.Vector3(), pole = new THREE.Vector3(), elbowAt = new THREE.Vector3(), rest0 = new THREE.Vector3(), way = new THREE.Vector3();
+  const straight = new THREE.Quaternion(), shoulder = new THREE.Vector3(), aim = new THREE.Vector3(), pole = new THREE.Vector3(), elbowAt = new THREE.Vector3(), rest0 = new THREE.Vector3(), way = new THREE.Vector3();
   const back = new THREE.Quaternion(), turned = new THREE.Quaternion(), euler = new THREE.Euler();
   const palms = [new THREE.Vector3(), new THREE.Vector3()];
   /** Puts a palm at a spot by the two bones of its arm, its elbow out and down; one out of reach goes as far as it can. */
@@ -231,7 +341,8 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     head.rotation.set(s.nod, s.turn, s.tilt);
     head.position.y = 31 - 3 * low;
     jaw.position.y = -10.5 - 7 * s.jaw;
-    eyes.scale.y = max(.05, s.eyes);
+    eyes.scale.set(1, max(.05, s.eyes), 1);
+    shuts(0);
     ruff.rotation.z = swing * .5;
     fringe.rotation.z = swing;
     legs.forEach((leg, k) => {
@@ -284,13 +395,14 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     const t = throughOf(act, room), o = clamp((t - .5) * 2), waits = stays(act.name);
     const chases = row.motion === 'chase', lets = row.lets ?? motion.lets;
     const dark = isDark(row.fly ?? motion.fly), to = act.to?.who ?? '';
-    const place = (to === '' ? undefined : places.get(to)) ?? placeFor(row.stand ?? motion.stand, act, room, row.motion === 'selfie', dark);
+    // One that stays as it leaves him keeps the place it began in, whatever becomes of the room behind a page.
+    const place = (to === '' && motion.lies !== true ? undefined : places.get(to)) ?? by(motion.by, placeFor(row.stand ?? motion.stand, act, room, row.motion === 'selfie', dark));
     places.set(to, place);
     const far = abs(place.x - left.x), leaps = motion.go === 'leap', creeps = motion.go === 'creep';
     // The way there: a step for a step's room, two to five for more, one bound for a leap.
     const arrive = far < .06 ? .12 : leaps ? .45 : far < .6 ? .3 : .39;
     const gone = far < .06 ? 1 : leaps ? clamp((t - .06) / (arrive - .06)) : over(.04, arrive, t);
-    const home = waits ? 0 : abs(place.x) < .06 ? 1 : over(.34, .94, o);
+    const home = waits ? 0 : abs(place.x) < .06 ? 1 : motion.lies === true ? 0 : over(.34, .94, o);
     // The blow comes down in the last moment before its frame, faster and faster; each blow after the first, the same.
     const snap = lets === 'throws' ? .15 : row.motion === 'stomp' ? .09 : .055;
     const { landed, of, next } = act.blows;
@@ -329,6 +441,10 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       const run = far < .06 ? 0 : (left.x - spot.x) / far;
       const legs = over(.01, .08, run) * (1 - over(.9, 1, run));
       if (legs > 0) s = blend(s, Object.assign(mirrored(running((left.x - spot.x) / .55 * PI, false)), { near: [...s.near], far: [...s.far] }), legs);
+    } else if (motion.off !== undefined) {
+      const far = motion.off(t);
+      spot.x = -far;
+      s = blend(s, mirrored(walking(far / STEPS_FAR * PI)), over(0, .3, far));
     } else if (moving > 0 && !(leaps && goes)) {
       let run = running(u * steps * PI, creeps && goes);
       if (way < 0) run = mirrored(run);
@@ -339,14 +455,17 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
       s.stepNear += .7 * sin(gone * PI); s.stepFar -= .7 * sin(gone * PI);
     }
     // A jolt as it lands.
-    if (o > 0 && o < .3) spot.x += .018 * sin(o * 120) * (1 - o / .3);
+    if (o > 0 && o < .3 && motion.lies !== true) spot.x += .018 * sin(o * 120) * (1 - o / .3);
     // His hair swings on behind the way he goes.
     const speed = clamp((spot.x - before) * 6, -.8, .8);
     before = spot.x;
     swing = mix(swing, speed, .45);
     stand(s, spot);
-    const rested = waits ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
+    const rested = waits || motion.lies === true ? 0 : over(length > .06 || (chases && far > .06) ? .82 : .55, 1, o);
     toward(idle, rested);
+    // No grin at that door, nor as he goes from it.
+    if (motion.off !== undefined) shuts(1);
+    if (motion.lens === true) head.quaternion.copy(suit.getWorldQuaternion(straight).invert()).multiply(back.setFromEuler(euler.set(s.nod, 0, s.tilt)));
     const fresh = 1 - over(0, .13, t);
     toward(from, fresh);
     for (const key of ['up', 'squash', 'roll', 'pitch'] as const) spot[key] = mix(mix(spot[key], 0, rested), left[key], fresh);
@@ -363,29 +482,35 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     else goal.set(act.to.across, -.5 + act.to.tall * .55, .4);
   }
 
-  /** What he holds: in his hand and turned as the stance turns it, thrown so that it lands on the blow, or left where the blow put it. */
+  /** What he holds, `size` large: in his hand and turned as the stance turns it, or on his head. */
+  function grasp(name: PropName | undefined, grip: Motion['grip'], face: 1 | -1, s: Loose, size: number): void {
+    const near = face > 0 ? 1 : 0, worn = name !== undefined && HEAD_WORN.has(name);
+    if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
+    else {
+      if (grip === 'both' && !twin.visible) holder.position.copy(palms[0]!).add(palms[1]!).multiplyScalar(.5);
+      else holder.position.copy(palms[grip === 'far' ? 1 - near : near]!);
+      // Turned in the picture: what his body and his suit turn it by is taken off again.
+      turned.copy(body.quaternion).multiply(suit.quaternion).invert();
+      holder.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], s.held[1] * face, s.held[2] * face)));
+    }
+    holder.scale.set(max(.001, size) * (worn || (name !== undefined && LETTERED.has(name)) ? 1 : face), max(.001, size), max(.001, size));
+    if (twin.visible) {
+      twin.position.copy(palms[grip === 'far' ? near : 1 - near]!);
+      twin.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], -s.held[1] * face, -s.held[2] * face)));
+      twin.scale.copy(holder.scale);
+    }
+  }
+
+  /** What he holds as an act goes on: in his hand, thrown so that it lands on the blow, or left where the blow put it. */
   function hold(act: Act, t: number, o: number, s: Loose, place: Place, motion: Motion, row: CardAct, room: Room): void {
     const size = row.size ?? 1, lets = row.lets ?? motion.lets;
     const worn = row.hand !== undefined && HEAD_WORN.has(row.hand);
     // The door he slammed is the cage's own from then on.
     const door = (row.stand ?? motion.stand) === 'door';
-    const shown = out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
+    // His own thumb is there as he is, and stays with him (`thumb`).
+    const shown = motion.lies === true ? out(.1, .18, t) : out(.02, .14, t) * (1 - over(worn ? .7 : door ? .06 : .62, worn ? .9 : door ? .2 : .82, o));
     if (!let_go) {
-      const near = place.face > 0 ? 1 : 0;
-      if (worn) { if (holder.parent !== head) head.add(holder); holder.position.set(0, 0, 0); holder.quaternion.identity(); }
-      else {
-        if (motion.grip === 'both' && !twin.visible) holder.position.copy(palms[0]!).add(palms[1]!).multiplyScalar(.5);
-        else holder.position.copy(palms[motion.grip === 'far' ? 1 - near : near]!);
-        // Turned in the picture: what his body and his suit turn it by is taken off again.
-        turned.copy(body.quaternion).multiply(suit.quaternion).invert();
-        holder.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], s.held[1] * place.face, s.held[2] * place.face)));
-      }
-      holder.scale.set(max(.001, shown * size) * (worn || (row.hand !== undefined && LETTERED.has(row.hand)) ? 1 : place.face), max(.001, shown * size), max(.001, shown * size));
-      if (twin.visible) {
-        twin.position.copy(palms[motion.grip === 'far' ? near : 1 - near]!);
-        twin.quaternion.copy(turned).multiply(back.setFromEuler(euler.set(s.held[0], -s.held[1] * place.face, -s.held[2] * place.face)));
-        twin.scale.copy(holder.scale);
-      }
+      grasp(row.hand, motion.grip, place.face, s, shown * size);
       if (row.hand !== undefined && ((lets === 'throws' && t >= .41) || (lets !== undefined && t >= .5))) {
         root.updateWorldMatrix(true, true);
         root.attach(holder);
@@ -444,5 +569,19 @@ export function buildHero(kit: Pick<Kit, 'body' | 'joint' | 'hand'> & { readonly
     joints.forEach((_, k) => { from[k]!.p.copy(last[k]!.p); from[k]!.q.copy(last[k]!.q); from[k]!.s.copy(last[k]!.s); });
     Object.assign(left, spot);
   }
-  return { rest, act, plays: (one) => one !== null && actNamed(one.name) !== null };
+  const poses: Hero['poses'] = (stance, held, turns) => {
+    playing = null;
+    let_go = false;
+    flies.none();
+    suit.add(holder);
+    take(held?.name);
+    const s = loose(stance), at = { ...HOME };
+    stand(s, at);
+    if (turns !== undefined) turns.forEach((turn, k) => arms[1 - k]!.palm.rotation.set(...turn));
+    carry(at);
+    if (held !== undefined) grasp(held.name, held.grip ?? 'near', 1, s, held.size ?? 1);
+    // The next act or none finds him somewhere he did not walk to, and brings him home at once.
+    away = true;
+  };
+  return { rest, act, poses, lens: () => (playing?.motion.lens === true ? 1 : 0), plays: (one) => one !== null && actNamed(one.name) !== null };
 }

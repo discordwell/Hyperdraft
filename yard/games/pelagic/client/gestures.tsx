@@ -35,7 +35,7 @@ import type { FallAct } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { actKey } from "./board/act.ts";
 import { namesOf, placesTo as pressedFor } from "./play.ts";
-import { PRACTISE } from "./practise.tsx";
+import { PRACTISE } from "./hub.ts";
 import type { OrderChoice, PgObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, mechOf, readKey } from "./shape.tsx";
 import { ahead, orderOf } from "./turn.tsx";
@@ -136,7 +136,7 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   // deck open, everything else the cleaners offer is reached through its way back, which costs nothing.
   if (a?.t === "removeCard") return { kind: "click", at: sel.action(key), via: [sel.control(CONTROL.removal)] };
   // A card of hers is moved on the deck's page (deck.tsx), and practised at the cleaners through their practice (practise.tsx).
-  if (a?.t === "setting") return { kind: "click", at: sel.action(key), via: [sel.control("gang")] };
+  if (a?.t === "setting") return { kind: "click", at: sel.action(key), via: [sel.control("deck")] };
   if (obs?.screen.view === "fence" && key.startsWith(PRACTISE)) return { kind: "click", at: sel.action(key), via: [sel.control(CONTROL.removal)] };
   if (obs?.screen.view === "fence") return { kind: "click", at: sel.action(key), via: [sel.control(CONTROL.back)] };
   return { kind: "click", at: sel.action(key) };

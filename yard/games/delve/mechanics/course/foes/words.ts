@@ -23,7 +23,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "stone":
       return `${foe} leaves a stone on ${at}.`;
     case "breaks":
-      return "card" in on ? `${at} is spent on the stone and does not fire.` : `The stone on ${at} breaks.`;
+      return "card" in on ? `${at} is spent on the stone and does not activate.` : s.n === undefined ? `The stone on ${at} breaks.` : `${foe}'s step on ${at} breaks, so he won't tread it for ${n}.`;
     case "lamp":
       return `${foe}'s lamp moves to ${at}.`;
     case "spear":
@@ -33,7 +33,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "snaps":
       return s.n === 0 ? `${foe} snaps back at ${at}. Your Guard takes it.` : `${foe} snaps back at ${at}, and ${n} gets past your Guard.`;
     case "pick":
-      return `${foe}'s pick fires on ${at}${for_}.`;
+      return `${foe}'s pick activates on ${at}${for_}.`;
     case "stops":
       return `${foe} stops ${at}.`;
     case "ring":
@@ -61,7 +61,7 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "gnaws":
       return `${foe} brings down ${at}.`;
     case "past":
-      return `${foe}'s pick comes up from under ${at}, which does not meet it.`;
+      return `${foe} strikes from under ${at}, which does not meet it.`;
     case "pushes":
       return `${foe} pushes ${at}.`;
     case "takes":
@@ -87,14 +87,14 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
     case "comes":
       return `${foe} comes to ${at}.`;
     case "steps":
-      return `${s.by === undefined ? "" : `${thing(s.by)} breaks a notch. `}${foe} steps onto ${at}: nothing there fires until he is felled.`;
+      return `${s.by === undefined ? "" : `${thing(s.by)} breaks a notch. `}${foe} steps onto ${at}: nothing there activates until he is felled.`;
     // 2026-12-23, as asked, of The King's staff: "A loss she did not see coming is the one thing this must never be."
     case "sets":
-      return `${foe}'s staff cracks ${at}. His next blow comes up through it, unless something stands there.`;
+      return `${foe}'s staff cracks ${at}. His next blow comes up through it, harder than the last, unless something stands there.`;
     case "heaves":
-      return `${foe}'s blow comes up through ${at} at you${for_}, past your walls and your Guard.`;
+      return s.by === undefined ? `${foe}'s blow comes up through ${at} at you${for_}, past your walls and your Guard.` : `What ${thing(s.by)} can't hold of ${foe}'s blow comes up at you${for_}, past your Guard.`;
     case "holds":
-      return `${s.by === undefined ? "What stands there" : thing(s.by)} holds ${foe}'s blow${s.n === undefined ? "" : ` of ${s.n}`} off you.`;
+      return `${s.by === undefined ? "What stands there" : thing(s.by)} holds ${s.n === undefined ? "" : `${s.n} of `}${foe}'s blow off you.`;
     case "nears":
       return `${foe} runs on to ${at}.`;
     case "shakes":

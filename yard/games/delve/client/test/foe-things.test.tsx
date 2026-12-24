@@ -74,8 +74,12 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
   });
 
-  it("has a Miner's pick behind the wall he digs under, so the wall's health is read over it", () => {
-    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: 5 }]))).toEqual([["pick", 1, "behind"]]);
+  // 2026-12-23, as asked: "the player must see BEFORE the blow that the Hound goes in after the Miner": behind the wall both were under its chips.
+  it("has a hole at the foot of the wall a Miner digs under, with his pick in it until it strikes and the head of the Hound that goes in after him", () => {
+    const c = course([{ uid: 8, ask: "household", at: 1, mines: 5 }, { uid: 7, ask: "hound", at: 1, mines: 5 }]);
+    expect(seen(c)).toEqual([["hole", 1, "front"], ["pick-under", 1, "front"], ["hound", 1, "front"]]);
+    expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 18 }, { foe: 7, kind: "bite", on: { block: 1 }, n: 28 }])).toEqual([["hole", 1, "front"], ["hound-bites", 1, "front"]]);
+    expect([...headsOver(c)]).toEqual([]);
     expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: "next" }]))).toEqual([["pick", 1, "front"]]);
   });
 
@@ -218,8 +222,9 @@ describe("what a foe holds or does on the stage", () => {
 
   // Regression (2026-12-22, seen at the Risen Stone): the rules tell no hit of a blow a foe stops, so she never swung with that
   // card, and the Stone's health was gone before she had set out.
-  it.each(["stone", "shell"])("strikes with a card that a foe's own rule stops, and what comes of it waits for the blow (%s)", (key) => {
-    const f = foeFight([{ key }, { key: "household" }], ["pick", "pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (key === "stone" && (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "stone", n: 2 } } as never)) });
+  // And again at a Shell with rings on it (2026-12-23): the card that breaks one was fired, and nobody struck.
+  it.each([["stone", 2], ["shell", 0], ["shell", 2]] as const)("strikes with a card that a foe's own rule stops, and what comes of it waits for the blow (%s, %i)", (key, n) => {
+    const f = foeFight([{ key }, { key: "household" }], ["pick", "pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (n > 0 && (c.foes = { [es.enc.enemies[0]!.uid]: { ask: key, n } } as never)) });
     const { laid } = flights({ inner: f.s, row: f.uids.map((uid, at) => ({ uid: uid as unknown as number, at })) });
     const who = foeFigure(f.foes[0]!), stopped = laid.findIndex((c) => c.beats.some((b) => b.beat === "own" && b.who === who && b.move === STOPPED));
     const swings = laid.slice(0, stopped).filter((c) => c.beats.some((b) => b.beat === "attack" && b.who === HERO && b.at.includes(who)));
@@ -346,6 +351,9 @@ describe("what a foe holds or does on the stage", () => {
     expect(goesBy(doneTo([{ foe: 7, kind: "sticks", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
     expect(does({ ask: "stone", n: 1 }, { done: [sign("sticks")] })).toBe("stuck-2");
     expect(does({ ask: "stone", n: 2 }, { done: [sign("sticks"), sign("splits")] })).toBe("split");
+    // As asked on 2026-12-23: before the press "the card is seen sticking in him".
+    expect([does({ ask: "stone" }, {}), does({ ask: "stone" }, { will: [sign("sticks")] }), does({ ask: "stone", n: 2 }, { will: [sign("sticks"), sign("splits")] })]).toEqual([null, "stuck-0-comes", "stuck-2-comes"]);
+    expect(does({ ask: "stone", n: 1 }, { will: [sign("sticks")], done: [sign("sticks")] })).toBe("stuck-2");
   });
 
   it("turns the shield as its bearer does, and has it for no other foe", () => {
@@ -446,7 +454,7 @@ describe("what a foe holds or does on the stage", () => {
 
   it("gets a foe the fight already had up where it lay, and walks one called in onto the stage, though each has its place in the line", () => {
     const came = { e: "arrived", enemy: 3, def: "delve_household", hp: 45, cast: null, from: null, at: 0 } as unknown as DelveEvent;
-    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { foes: had.map((uid) => ({ uid })) } as unknown as DelveObs })[0];
+    const beat = (had: readonly number[]) => cues.beats({ t: "event", event: came, within: [] }, { view: { row: [] } as unknown as DelveView, obs: null, before: { foes: had.map((uid) => ({ uid })), inner: { screen: {} } } as unknown as DelveObs })[0];
     expect(beat([1, 3])).toMatchObject({ beat: "own", move: "gets-up", who: foeFigure(3) });
     expect(beat([1])).toMatchObject({ beat: "arrive", who: foeFigure(3) });
   });
@@ -465,7 +473,7 @@ describe("what a foe holds or does on the stage", () => {
 // 2026-12-23, as asked: "the man standing on her block (what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her)", and of one who stepped down, "he no longer stands in front: say which it is on his figure."
 describe("a Hall Miner on her course", () => {
   const RANK = [{ key: "hallminer", move: "Strike" }, { key: "hallminer", move: "Close Ranks" }], OUT = { size: { w: 1280, h: 800 }, form: "desk" } as const;
-  /** A row whose first card, a Chisel, takes the King past both his notches at one blow. */
+  /** A row whose first card, a Chisel, takes the King past two of his notches at one blow. */
   function row(): DelveState {
     const lay = (king: { readonly hp: number; readonly maxHp: number }): DelveState => {
       const f = foeFight([...RANK, { key: "stowe" }], ["chisel", null, "pick", "pick", "pick", "pick"], { hard: true, lit: true, len: 6, before: (es) => void Object.assign(es.enc.enemies.at(-1)!, king) });
@@ -478,7 +486,7 @@ describe("a Hall Miner on her course", () => {
       return s;
     };
     const f = foeFight([...RANK, { key: "stowe" }], ["chisel"], { hard: true, lit: true, len: 6 });
-    const strikes = asShown(f).hits[0]![1], part = Math.floor((strikes - 1) / (KING.parts - 2));
+    const strikes = asShown(f).hits[0]![1], part = strikes - 1;
     return lay({ hp: part * (KING.parts - 1) + 1, maxHp: part * KING.parts });
   }
 

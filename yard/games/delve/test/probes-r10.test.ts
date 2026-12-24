@@ -50,20 +50,22 @@ describe("F2: the stage lines do not say the fight ends while someone who waits 
 describe("R4: each road's count has no top, and its words say how it climbs", () => {
   // 2026-12-23, as asked for shorter words: Drive Home and the Fold say their first two steps, and the forecast on the
   // course shows the rest; the Fold's rule goes on past its last number.
-  it("Drive Home's and the Fold's words say their first two steps, and the Fold's rule goes on past its last number", () => {
+  // The Fold's card says what it gives with no other wall since the same day; its words' tip says that more walls give more.
+  it("Drive Home's words say its first two steps, the Fold's say its first, and the Fold's rule goes on past its last number", () => {
     for (const tier of [0, 1, 3]) expect([tier, words("drive", tier)]).toEqual([tier, expect.stringMatching(/, twice with one Cairn, 4 times with two\.$/)]);
-    expect(words("fold")).toContain("give 5, 15 with two others: left mends, right hits.");
+    expect(words("fold")).toContain("Cards beside walls: left adds 5, right hits 5.");
+    expect(terms.terms.find((x) => x.id === "beside-walls")?.short).toContain("Both grow with your other walls.");
     expect(course.rules.find((r) => r.id === "course.fold-strike")!.text).toContain("10 times with four, and more after.");
-    // A4 r2 (2026-12-18; LN456): Temper's steps are flat, 2 an edge, so "per edge" has no top to go past.
-    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringContaining("gain 2 tiers per edge there")]);
+    // Temper's is one step by its own metal and more each turn, which has no top to go past (2026-12-23).
+    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringMatching(/gain (?:a level|4 levels), and [16] more each turn\./)]);
   });
 });
 
 describe("F3: the Fold's words say it is not one of the walls it counts", () => {
   it("the Fold's count is of the other walls, not counting itself", () => {
     // A1 (ask T7-card-words-long): "not counting this one" said as "other". A3 r1 (the true-text judge's T4): the counted
-    // word is "wall", every card that feeds it; 2026-12-23: "walls ... two others", in the 22 words asked for.
-    expect(words("fold")).toMatch(/beside walls give .* with two others:/);
+    // word is "wall", every card that feeds it; 2026-12-23: said by the tip of the card's words, "your other walls".
+    expect(terms.terms.find((x) => x.id === "beside-walls")?.short).toContain("your other walls");
   });
 });
 
@@ -71,7 +73,7 @@ describe("F4: Temper's words say whose metal counts: the edges laid in the same 
   // A3 r1 (bold B1; the true-text judge's T3): the edges counted are those to its right in the Work. A4 r2 (LN449,
   // LN456): no word "worked"; where the bar counts fewer than every edge, the card names the metal.
   it("the bar is read on the edges to its right, not on 'them'", () => {
-    expect(words("temper")).toMatch(/gain (a tier|\d+ tiers) (with one|per) edge( of \S+ or better)? there/);
+    expect(words("temper")).toMatch(/^Tools to its right gain a level, and 1 more each turn\./);
     expect(words("temper")).not.toMatch(/\bworked\b/);
     expect(words("temper")).not.toContain("if one of them is");
   });

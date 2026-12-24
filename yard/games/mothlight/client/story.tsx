@@ -1,6 +1,6 @@
 // The story a run begins with, a screen at a time (intro.ts has its words). It is told over the sea the title stands on:
-// the first screen is that sea with Pip on it, each picture after it comes up over the one before, and the last goes off
-// the sea again, where the lanterns wait. Where the sea is not drawn its first picture stands in for it.
+// each picture comes up over the one before, the first over that sea, and the last goes off the sea again, where the
+// lanterns wait.
 
 import type { CSSProperties, ReactElement } from "react";
 import { useLayoutEffect, useRef } from "react";
@@ -9,7 +9,6 @@ import { introLine } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { INTRO } from "./intro.ts";
 import { overWindow, windowIn } from "./phone/edges.ts";
-import { useSea } from "./sea.tsx";
 import { unitOf } from "./shore.tsx";
 import { fadeAway } from "./turning.ts";
 
@@ -18,7 +17,7 @@ const SCREENS = INTRO.screens;
 const GOES_MS = 460;
 
 function Story({ screen, box, level, skip, dots, go }: IntroDrawn): ReactElement {
-  const sea = useSea(), at = SCREENS.indexOf(screen), still = level === "off";
+  const at = SCREENS.indexOf(screen), still = level === "off";
   const page = useRef<HTMLDivElement>(null), stays = useRef(still);
   stays.current = still;
   useLayoutEffect(() => {
@@ -31,9 +30,9 @@ function Story({ screen, box, level, skip, dots, go }: IntroDrawn): ReactElement
   }, []);
   const { w, h } = windowIn(box);
   // The next picture is there, unseen, before it is asked for.
-  const drawn = SCREENS.map((s, i) => ({ ...s, i })).filter(({ i }) => i <= at + 1 && !(sea && i === 0));
+  const drawn = SCREENS.map((s, i) => ({ ...s, i })).filter(({ i }) => i <= at + 1);
   return (
-    <div ref={page} className="story" data-still={still ? "" : undefined} data-long={screen.lines.length > 1 ? "" : undefined} style={{ "--u": `${unitOf(box)}px` } as CSSProperties}>
+    <div ref={page} className="story" data-still={still ? "" : undefined} style={{ "--u": `${unitOf(box)}px` } as CSSProperties}>
       <div className="story-sky" style={overWindow(box)}>
         {drawn.map(({ picture, i }) => (
           <div key={picture} className="story-picture" {...(i === at ? { "data-region": "intro-picture" } : i > at ? { "data-next": "" } : {})}>

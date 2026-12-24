@@ -11,8 +11,11 @@ function houseCases(): readonly string[] {
 }
 
 export const act3Look: ActLook = {
-  asleep: ["the_midnight_incline"],
+  asleep: { the_midnight_incline: { nell: "nell_asleep", doc: "doc_asleep", rosa: "rosa_asleep", tuesday: "tuesday_asleep", ida: "ida_asleep" } },
   onHisBack: ["ten_cards"],
+  // The room as painted is a box with its lid up out of the picture, so he sits in it, a step back. In a picture that shows the
+  // lid under him, at 52% of its height, his seat is at 0.3.
+  seats: { ten_cards: { man_on_the_lid: { x: 0.65, lift: 0.03 } } },
   settings: {
     the_civic_improvement_ball: s("crown_hill", "room", "hearth", "the Civic Improvement Ball in the Athenaeum's ballroom"),
     the_reading_room: s("crown_hill", "room", "shelves", "the Athenaeum's reading room at night"),
@@ -65,7 +68,6 @@ export const act3Look: ActLook = {
     "the muscle": null,
     "the big one": null,
     "the little one": null,
-    "the new man": null,
     "a footman": null,
     "the night porter": null,
     "the man in the rain": null,
@@ -82,6 +84,9 @@ export const act3Look: ActLook = {
     "the hymn-singer": null,
   },
   paintedAs: {
+    // The same new man as at the fire in Act 1, in his red blanket.
+    man_at_the_fire: "jungle_buzzard",
+    dummy_in_the_door: "window_dummy_1",
     // Graves is Act 1's butler, the same man; Ashworth's Reflection is Ashworth's own poses, silvered by the stage
     // (stage/figure-shade.ts; Her Mark 4c, rulings 11 and 12).
     graves: "butler",
@@ -143,7 +148,9 @@ export const act3Look: ActLook = {
     lamplighter_after_tuesday: "lamplighter",
     caspar_lund_masked: "masked_guest",
   },
-  painted: { buckled_shoes: "judge_amory", hobnailed_boots: "commissioner_haig", crocodile_shoes: "mr_lindauer", red_sandals: "bishop_carrow", man_under_a_towel: "gray_spats", ward_sleeper: "quiet_sleeper", the_other_sloane: "other_mr_sloane", night_sorter: "mail_sorter", orderly: "clinic_orderly", window_dummy: ["window_dummy_1", "window_dummy_2"], hired_mourner: ["hired_mourner_1", "hired_mourner_2"], tall_man_in_gray_gloves: ["gray_glove_1", "gray_glove_2"], old_tuesday: "tuesday", the_colonel: "seance_colonel", the_widow: "seance_widow", the_typist: "seance_typist", the_banker: "seance_banker", the_priest: "seance_priest", the_man_at_the_gate: "the_tollman" },
+  // Who goes for the case is told apart by the body: at Lindauer's the lady with an arm out among the gentlemen (a player,
+  // 2026-12-23: "All five are the same plum dummies").
+  painted: { buckled_shoes: "judge_amory", hobnailed_boots: "commissioner_haig", crocodile_shoes: "mr_lindauer", red_sandals: "bishop_carrow", man_under_a_towel: "gray_spats", ward_sleeper: "quiet_sleeper", the_other_sloane: "other_mr_sloane", night_sorter: "mail_sorter", orderly: "clinic_orderly", window_dummy: "window_dummy_1", dummy_in_the_door: "window_dummy_2", hired_mourner: ["hired_mourner_1", "hired_mourner_2"], tall_man_in_gray_gloves: ["gray_glove_1", "gray_glove_2"], old_tuesday: "tuesday", the_colonel: "seance_colonel", the_widow: "seance_widow", the_typist: "seance_typist", the_banker: "seance_banker", the_priest: "seance_priest", the_man_at_the_gate: "the_tollman" },
   keeps: { buckled_shoes: "towel", hobnailed_boots: "towel", crocodile_shoes: "towel", red_sandals: "towel", man_under_a_towel: "towel" },
   // One make of chair, five times: each by how much of his picture it takes with its steam and its raised hand (its height on
   // the canvas, in pixels, over 583). A chair larger than the others would say who sits in it.

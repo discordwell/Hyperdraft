@@ -25,6 +25,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
+import { script } from "./scripted.ts";
 
 /** An element of rendered markup: its tag, its attributes, the element it stands in, and its own words. */
 type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; readonly kids: El[]; text: string };
@@ -67,6 +68,18 @@ function anchorsTip(e: El): boolean {
   for (let x: El | null = e; x !== null; x = x.parent) if (tipped(x)) return true;
   // Inside it over its middle: in markup, the one element it holds (a card's face filling the button that plays it).
   for (let x: El | undefined = e.kids.length === 1 ? e.kids[0] : undefined; x !== undefined; x = x.kids.length === 1 ? x.kids[0] : undefined) if (tipped(x)) return true;
+  return false;
+}
+
+/** A card in a list says its words on its own face and stands large beside the list when it is pointed at (2026-12-23): no tooltip, and a label for a reader. */
+function saidInAList(e: El): boolean {
+  for (let x: El | null = e; x !== null; x = x.parent) if ("data-list-card" in x.attrs) return (e.attrs["aria-label"] ?? "").trim() !== "";
+  return false;
+}
+
+/** A card of the hand that can be played comes up whole under the pointer and says its words on its own face (2026-12-23): no tooltip over it, and its name in its button for a reader. */
+function saidByItsFace(e: El): boolean {
+  for (let x: El | null = e; x !== null; x = x.parent) if (x.attrs["data-fan"] === "hand") return `${e.attrs["aria-label"] ?? ""}${e.text}`.trim() !== "";
   return false;
 }
 
@@ -118,9 +131,9 @@ describe("the tips test's reading of markup", () => {
 });
 
 describe("every control this client draws", () => {
-  const frames = client.frames.scripted();
+  const frames = script().frames;
 
-  it("anchors a tooltip with words, on every scripted frame at every size of the grid", () => {
+  it("anchors a tooltip with words, or is a card that says them on its face, in a list or in the hand, on every scripted frame at every size of the grid", () => {
     const bare: string[] = [];
     let read = 0;
     for (const f of frames) {
@@ -128,7 +141,7 @@ describe("every control this client draws", () => {
       for (const [w, h] of SIZE_GRID) {
         for (const e of elements(rendered(store, w, h)).filter(isControl)) {
           read++;
-          if (!anchorsTip(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
+          if (!anchorsTip(e) && !saidInAList(e) && !saidByItsFace(e)) bare.push(`${f.id} at ${w}x${h}: ${nameOf(e)}`);
         }
       }
     }
@@ -136,27 +149,26 @@ describe("every control this client draws", () => {
     expect([...new Set(bare)]).toEqual([]);
   });
 
+  // Regression (seen by mouse on 8bbf89a62e5, 2026-12-23): the button of a card that can be played had no note any more, and
+  // the card inside it opened its own: the same words a second time, over the card that had just come up whole.
+  it("says a card of his hand once: resting on it opens no note with the words it comes up with", () => {
+    let read = 0;
+    const twice: string[] = [];
+    for (const f of frames.filter((x) => x.id === "fight" || x.id.startsWith("fight-hand") || x.id.startsWith("encounter-"))) {
+      const store = loaded(f);
+      for (const [w, h] of [[1728, 934], [1024, 768]] as const)
+        for (const e of elements(rendered(store, w, h))) {
+          if (e.attrs["data-card-zone"] !== "hand" || e.attrs["data-card"] === undefined) continue;
+          read++;
+          if (e.attrs["data-read"] === undefined) twice.push(`${f.id} at ${w}x${h}: ${e.attrs["data-card"]}`);
+        }
+    }
+    expect(read).toBeGreaterThan(20);
+    expect([...new Set(twice)]).toEqual([]);
+  });
+
   it("reads the shell's own title, settings and new-run pages and the introduction", () => {
     const ids = new Set(frames.filter((f) => f.save === null || f.tags.includes(INTRO_TAG)).map((f) => f.id));
     expect(ids.size).toBeGreaterThan(2);
-  });
-});
-
-// LN160 (ask T7-kind-tip; the first-timer, T7 r1 p1: the kind tag's tooltip said "SKILL / Megaphone", the card's name
-// again). The shell draws a kind tag's tooltip only where the game's words give the kind a meaning (GameWords.kinds), by
-// the word the face shows; a face whose word has none draws a bare tag. Not a control, so the test above never reads it.
-describe("every card's kind tag", () => {
-  it("says what its kind means, on every scripted frame that draws a card", () => {
-    const [w, h] = SIZE_GRID[0]!;
-    const bare: string[] = [];
-    let read = 0;
-    for (const f of client.frames.scripted()) {
-      for (const e of elements(rendered(loaded(f), w, h)).filter((x) => (x.attrs["class"] ?? "").split(/\s+/).includes("card-kind"))) {
-        read++;
-        if ((e.attrs["data-tip-line"] ?? "").trim() === "") bare.push(`${f.id}: ${e.text.trim()}`);
-      }
-    }
-    expect(read).toBeGreaterThan(0);
-    expect([...new Set(bare)]).toEqual([]);
   });
 });

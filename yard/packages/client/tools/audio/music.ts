@@ -21,10 +21,10 @@ import { BED_IDS } from "../../src/audio/beds.ts";
 import type { AudioFile } from "../../src/audio/files.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
+import { RATE, limit } from "./limit.ts";
 import { ebur128, seconds as probeSeconds } from "./measure.ts";
 import { CACHE_DIR, CREDITS_FILE, MANIFEST_FILE, MUSIC_DIR, writeIndex } from "./paths.ts";
 
-const RATE = 48_000;
 /** A generic browser string: OpenGameArt refuses clients without one (audio.md notes). Nothing here names the user. */
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 /** Gain leaves this much under -1 dBTP before encoding, because a lossy codec lifts true peak a little. */
@@ -39,8 +39,11 @@ export type Source =
   | { readonly site: "freesound"; readonly page: string };
 
 export type Cut =
-  /** Leading and trailing silence cut; plays as it is, looping at its end. */
-  | { readonly kind: "track" }
+  /**
+   * Leading and trailing silence cut; plays as it is, looping at its end. `even`: its swells held down and its hollows
+   * brought up, so that no 400 ms of it stands more than this many dB over the whole (absent: as published).
+   */
+  | { readonly kind: "track"; readonly even?: number }
   /** `seconds` taken from the steadiest stretch, its tail crossfaded over its head so it loops without a seam. */
   | { readonly kind: "loop"; readonly seconds: number; readonly xfade: number };
 
@@ -229,54 +232,6 @@ export function bakeLoop(x: Float32Array, ch: number, start: number, len: number
   return out;
 }
 
-/**
- * A look-ahead peak limiter in place: no sample passes `ceilingDb` dBFS (sample
- * peak, with the codec headroom standing in for the inter-sample margin). The
- * gain is the minimum required over the next `look` frames, averaged over
- * `look` frames so it ramps down before a peak instead of stepping, and it
- * recovers over about 80 ms. Returns the most it reduced, in dB.
- */
-export function limit(x: Float32Array, ch: number, ceilingDb: number): number {
-  const c = 10 ** (ceilingDb / 20);
-  const frames = x.length / ch;
-  const look = Math.round(0.005 * RATE);
-  const need = new Float32Array(frames);
-  for (let f = 0; f < frames; f++) {
-    let p = 0;
-    for (let k = 0; k < ch; k++) p = Math.max(p, Math.abs(x[f * ch + k]!));
-    need[f] = p > c ? c / p : 1;
-  }
-  // h[f]: the least gain needed over [f, f + look) (a sliding minimum, by a monotonic queue), recovering toward 1 after a peak.
-  const h = new Float32Array(frames);
-  const rel = 1 - Math.exp(-1 / (0.08 * RATE));
-  const q = new Int32Array(frames + look);
-  let qh = 0;
-  let qt = 0;
-  let held = 1;
-  for (let f = 0; f < frames + look - 1; f++) {
-    if (f < frames) {
-      while (qt > qh && need[q[qt - 1]!]! >= need[f]!) qt--;
-      q[qt++] = f;
-    }
-    const start = f - look + 1;
-    if (start < 0) continue;
-    while (q[qh]! < start) qh++;
-    held = Math.min(need[q[qh]!]!, held + (1 - held) * rel);
-    h[start] = held;
-  }
-  // g[f], the average of h over [f - look + 1, f], is never above need[f] (each of those h covers f), and has no step.
-  let sum = 0;
-  let most = 1;
-  for (let f = 0; f < frames; f++) {
-    sum += h[f]!;
-    if (f >= look) sum -= h[f - look]!;
-    const g = sum / Math.min(f + 1, look);
-    most = Math.min(most, g);
-    for (let k = 0; k < ch; k++) x[f * ch + k]! *= g;
-  }
-  return most < 1 ? -20 * Math.log10(most) : 0;
-}
-
 // ---------------------------------------------------------------------------
 // Building one bed
 
@@ -291,6 +246,41 @@ function runFfmpeg(args: readonly string[], input: Buffer): string {
 
 function eburPcm(raw: Buffer, ch: number): string {
   return runFfmpeg(["-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-", "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], raw);
+}
+
+/** The loudness of each 400 ms, one every 100 ms and each by its end (LUFS), and of the whole. */
+function momentary(x: Float32Array, ch: number): { readonly each: readonly number[]; readonly whole: number } {
+  const text = runFfmpeg(["-v", "verbose", "-f", "f32le", "-ar", String(RATE), "-ac", String(ch), "-i", "-", "-af", "ebur128=framelog=verbose", "-f", "null", "-"], Buffer.from(x.buffer, x.byteOffset, x.byteLength));
+  return { each: [...text.matchAll(/\bM:\s*(-?[\d.]+|-?inf|nan)\s+S:/g)].map((m) => (Number.isFinite(Number(m[1])) ? Number(m[1]) : -120)), whole: integratedIn(text) };
+}
+const loudestOver = (x: Float32Array, ch: number): number => {
+  const { each, whole } = momentary(x, ch);
+  return Math.max(...each) - whole;
+};
+
+/**
+ * Its swells pressed down under `even` dB over the whole, the more the higher they stand, and what lies more than 6 dB
+ * under it brought half the way up, by 8 at most. The gain moves over half a second, ahead of what it answers, and round
+ * the loop's end into its beginning.
+ */
+function evened(x: Float32Array, ch: number, even: number): Float32Array {
+  const { each, whole } = momentary(x, ch);
+  const n = each.length, at = (i: number): number => ((i % n) + n) % n;
+  const want = each.map((m) => {
+    const over = m - whole;
+    return over > 0 ? -(over - even * (1 - Math.exp(-over / even))) : over < -6 ? Math.min(8, (-6 - over) / 2) : 0;
+  });
+  // The least of what is near, so a swell is held from before it begins; then round.
+  const near = want.map((_, i) => Math.min(...[-3, -2, -1, 0, 1, 2, 3, 4, 5].map((k) => want[at(i + k)]!)));
+  const round = near.map((_, i) => [-3, -2, -1, 0, 1, 2, 3].reduce((sum, k) => sum + near[at(i + k)]!, 0) / 7);
+  const out = new Float32Array(x.length), step = RATE / 10;
+  for (let f = 0; f < x.length / ch; f++) {
+    // Each value stands for the middle of its 400 ms.
+    const i = f / step + 1, k = Math.floor(i), w = i - k;
+    const g = 10 ** ((round[at(k)]! * (1 - w) + round[at(k + 1)]! * w) / 20);
+    for (let c = 0; c < ch; c++) out[f * ch + c] = x[f * ch + c]! * g;
+  }
+  return out;
 }
 
 /**
@@ -343,6 +333,11 @@ export function masterBed(audioPath: string, ch: 1 | 2, cut: Cut, lufs: number, 
     const r = trimSilence(x, ch);
     x = r.pcm;
     trim = r.leadS < 0.01 && r.tailS < 0.01 ? "as published" : `silence cut: ${r.leadS.toFixed(2)} s lead, ${r.tailS.toFixed(2)} s tail`;
+    if (cut.even !== undefined) {
+      const was = loudestOver(x, ch);
+      for (let pass = 0; pass < 3; pass++) x = evened(x, ch, cut.even);
+      trim += `; evened: its loudest 400 ms ${was.toFixed(1)} dB over the whole, now ${loudestOver(x, ch).toFixed(1)}`;
+    }
   } else {
     const len = Math.round(cut.seconds * RATE);
     const xf = Math.round(cut.xfade * RATE);
@@ -429,10 +424,15 @@ const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 function parseSummary(text: string): { readonly integrated: number; readonly truePeak: number } {
   const s = text.slice(text.lastIndexOf("Summary:"));
-  const i = /I:\s+(-?[\d.]+) LUFS/.exec(s);
   const p = /Peak:\s+(-?[\d.]+) dBFS/.exec(s);
-  if (i === null || p === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
-  return { integrated: Number(i[1]), truePeak: Number(p[1]) };
+  if (p === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
+  return { integrated: integratedIn(text), truePeak: Number(p[1]) };
+}
+function integratedIn(text: string): number {
+  const s = text.slice(text.lastIndexOf("Summary:"));
+  const i = /I:\s+(-?[\d.]+) LUFS/.exec(s);
+  if (i === null) throw new Error(`ebur128: ${s.slice(0, 300)}`);
+  return Number(i[1]);
 }
 
 /** What decides a bed's output; a change rebuilds it. */
@@ -468,7 +468,7 @@ function credits(files: readonly AudioFile[]): string {
     "",
     "Written by `tools/audio/music.ts`. Every music and ambience file below is CC0 1.0: the script read the licence from the page named under Evidence on the date given, and refuses any other licence. Credit is not required by CC0; it is given anyway.",
     "",
-    "The sound effects are not here: `tools/audio/render-sfx.ts` synthesizes them from seeded patches, and no recording is used.",
+    "The sound effects are not here: the page draws them itself from seeded patches (`src/audio/patches.ts`), and no recording is used.",
     "",
     "| File | Title | Author | Licence | Evidence | Checked | Source file | sha256 | Prepared |",
     "|---|---|---|---|---|---|---|---|---|",
@@ -535,4 +535,4 @@ async function main(): Promise<void> {
   if (problems.length > 0 && !ensure) process.exitCode = 1;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (import.meta.main) await main();

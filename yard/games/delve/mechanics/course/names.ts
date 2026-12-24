@@ -23,7 +23,7 @@ function kindAt(g: Game, caseId: string, origin: string): string | null {
   const slot = /^s(\d+)$/.exec(origin);
   if (slot !== null) return kase?.enemies[Number(slot[1])]?.enemy ?? null;
   const wave = /^w(\d+)(?:r\d+)?s(\d+)$/.exec(origin);
-  if (wave !== null) return kase?.waves[Number(wave[1])]?.enemies[Number(wave[2])]?.enemy ?? null;
+  if (wave !== null) return [...(kase?.waves ?? []), ...(kase?.hardWaves ?? [])][Number(wave[1])]?.enemies[Number(wave[2])]?.enemy ?? null;
   return /^[^/]+\/(.+)#\d+$/.exec(origin)?.[1] ?? null;
 }
 

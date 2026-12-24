@@ -284,7 +284,8 @@ export const PART_KEYS = [
   "stamp_of_approval",
 ] as const;
 export type PartKey = (typeof PART_KEYS)[number];
-export const part = (k: PartKey): RelicId => relicId(k);
+const PARTS = new Map<PartKey, RelicId>(PART_KEYS.map((k) => [k, relicId(k)]));
+export const part = (k: PartKey): RelicId => PARTS.get(k)!;
 
 // ---- foes (sim7.py `F`; 4.1's parties) -------------------------------------------------------------------------------
 
@@ -305,6 +306,7 @@ export const FOES = {
   shrine_walker: { party: "priests", act: 1, kind: "hard", sim: "cathedral" },
   knight_captain: { party: "knights", act: 1, kind: "hard", sim: "unbending" },
   pay_wagon: { party: "conscripts", act: 1, kind: "boss", sim: "pay_wagon" },
+  unpaid: { party: "conscripts", act: 1, kind: "plain", sim: "none" },
   // The undercity, Act 1's side road. The simulation knew none of them.
   many: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   handful: { party: "undercity", act: 1, kind: "plain", sim: "none" },
@@ -313,6 +315,11 @@ export const FOES = {
   inspector: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   lost: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   old_no: { party: "undercity", act: 1, kind: "hard", sim: "none" },
+  // Old No's signs, one against each kind of trick: he plants them (mechanics/line/spots-hard.ts).
+  no_spin: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_grind: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_hands: { party: "undercity", act: 1, kind: "plain", sim: "none" },
+  no_flip: { party: "undercity", act: 1, kind: "plain", sim: "none" },
   // Act 2, No Man's Land
   brute: { party: "brutes", act: 2, kind: "plain", sim: "greedygut" },
   crawler: { party: "swarm", act: 2, kind: "plain", sim: "teeming" },
@@ -421,3 +428,6 @@ export type ActPack = {
   readonly leads: readonly import("../../../packages/core/src/index.ts").LeadDef[];
   readonly act: import("../../../packages/core/src/index.ts").ActDef;
 };
+
+/** The scene that says who sells for the gods and that they collect: it plays over their first offer of a run, before anything of theirs is taken. */
+export const FIRST_OFFER_SCENE = "a1-home";

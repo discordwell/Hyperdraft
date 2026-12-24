@@ -97,7 +97,6 @@ const PICTURES: Readonly<Record<string, string>> = {
   "card/beast_hundred_days": "card/hundred_days",
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
-  "person/beast_trader": "char/trader/idle",
   "person/beast_runner": "char/runner/idle",
 };
 
@@ -149,7 +148,7 @@ export const wikiData: PackWikiData = {
     different: [
       {
         title: "Nothing is killed",
-        text: "Your cards Frighten things. When a thing's Fright reaches its nerve, it runs into your cage, after the card that did it. No card can aim at a thing in the cage.",
+        text: "Your cards Frighten things. A thing breaks at the number shown on it and runs into your cage, after the card that did it. No card can aim at a thing in the cage.",
         rules: rules("cage.nerve", "cage.run-in"),
       },
       {
@@ -163,12 +162,12 @@ export const wikiData: PackWikiData = {
         title: "Loud cards scare everything",
         // W1 r1 (looker-rules F8, looker-first-timer surprise 4): Quiet cards frighten what their words say; only their
         // noise is none.
-        text: "When a card has done its act, everything not shut in takes the card's Loud number as Fright, in the cage or out, its own target too. A Quiet card makes no noise: it frightens only what its words say.",
+        text: "When a card has done its act, everything not shut in takes the card's Loud number as Fright, in the cage or out, its own target too. A card with no Loud number on it is quiet: it frightens only what its words say.",
         rules: rules("cage.loud"),
       },
       {
         title: "Bars against push",
-        text: "Things in the cage push its bars, each with the push shown on it. Fright past a thing's nerve is panic, and in the cage every point of it pushes one harder. Calming the cage takes panic off: Duck takes half, and any other card that calms takes it all.",
+        text: "Things in the cage push its bars, each with the push shown on it. Fright past what a thing breaks at is extra push: in the cage every point of it pushes one harder. Calming the cage takes that off: Duck takes half, and any other card that calms takes it all.",
         rules: rules("cage.push", "cage.panic"),
       },
       {
@@ -178,7 +177,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Short on bars",
-        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half its nerve, Cornered. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up. A Cornered thing hits harder for each time it got out.`,
+        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half the Fright it breaks at, Cornered. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up. A Cornered thing hits harder for each time it got out.`,
         rules: rules("cage.short", "cage.cornered"),
       },
       {
@@ -201,7 +200,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Your deck keeps the basics",
-        text: "Nan, who runs the Shop, never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck. The first hand of a fight holds a Quiet Block card when your deck has one.",
+        text: "Every deck keeps its last Put Up Bars, its last Duck and its last Hello, Everybody!, so the Shop never takes them out. The first hand of a fight holds a Quiet Block card when your deck has one.",
         rules: rules("cage.kept", "cage.first-hand"),
       },
       // W1 r1, looker-first-timer surprises 1 to 3: what changed outcomes in Act 1 that the front page did not say.

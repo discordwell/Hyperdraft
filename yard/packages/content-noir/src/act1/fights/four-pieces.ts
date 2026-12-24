@@ -30,7 +30,7 @@ export const fourPieces: Fight = {
   case: {
     id: CASE, name: "Four Pieces of a Letter", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Four Torn Pages are in your deck, 2 books each. Every turn he burns the card on top of your draw pile.", "He burns your top card", { rule: { id: "burns", who: POPS } }),
+    mech: says("Four Torn Pages are in your deck, 2 books each. Every turn he burns the card on top of your draw pile.", "He burns your top card", { pic: "stove" }, { rule: { id: "burns", who: POPS } }),
     shuffledIn: [TORN_PAGE, TORN_PAGE, TORN_PAGE, TORN_PAGE],
     faceUp: 1,
     place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
@@ -51,7 +51,7 @@ export const fourPieces: Fight = {
   where: { district: "lantern_row", spot: [0.44, 0.63] },
   close: {
     speaker: "augie", knows: ["lantern", "house"],
-    cracked: ["It was to her mother. \"If a man in gray gloves comes, don't let him in.\""],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "phone", circles: ["lantern", "house"] },

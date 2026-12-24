@@ -63,7 +63,7 @@ describe("the session's run", () => {
   });
   it("takes back an order of a turn, and none once the turn has ended", () => {
     const s = Session.fixture<Shape>(game, inFight, engine.profiles.fresh);
-    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log); })!;
+    const order = engine.legal(inFight).find((l) => { const r = engine.step(inFight, l.key); return r.ok && engine.undoable(r.action, r.log, inFight); })!;
     s.act(order.key);
     expect(s.undo()).toBe(true);
     expect(s.obs()).toEqual(inFight);
@@ -162,6 +162,49 @@ describe("Undo at a stop", () => {
   });
 });
 
+// "I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss!" (the
+// owner, 2026-12-24.) How far back it goes is the shell's (packages/shell/src/session/way.ts); what it asks of this game is here.
+describe("Undo on Regular", () => {
+  it("leads out of a lost run, over its turns, its fights and its stops to where it began, and the run goes on from there", () => {
+    const s = Session.newRun<Shape>(game, { seed: 7, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: engine.profiles.fresh });
+    const stood: string[] = [];
+    let n = 7;
+    while (s.obs().end === null) {
+      stood.push(JSON.stringify(s.obs()));
+      const legal = run.legal(s.obs()).filter((k) => !(k as { again?: boolean }).again);
+      n = (Math.imul(n, 1103515245) + 12345) >>> 0;
+      expect(s.act((legal.find((k) => k.key === "sail") ?? legal[(n >>> 8) % legal.length]!).key).ok).toBe(true);
+    }
+    expect(s.obs().end).toBe("lost");
+    expect(s.undo()).toBe(true);
+    expect(s.act("end").ok).toBe(true); // the turn that lost her, played again
+    expect(s.obs().end).toBe("lost");
+    const places = new Set<string>();
+    while (s.undo()) {
+      expect(JSON.stringify(s.obs())).toBe(stood[s.undoDepth()]);
+      places.add(`${s.obs().place} ${s.obs().at}`);
+    }
+    expect(JSON.stringify(s.obs())).toBe(stood[0]);
+    expect(places.size).toBeGreaterThan(2);
+  });
+  it("goes no further back than the captain at the end of an act", () => {
+    const met = engine.starts!["carrier"]!(7);
+    const f = met.fight as unknown as { readonly him: object };
+    const envelope = openEnvelope<Shape>(left({ ...met, hard: "regular", fight: { ...f, him: { ...f.him, lights: 0 } } } as unknown as Run), now);
+    if (envelope.kind !== "ok") throw new Error(envelope.kind);
+    const s = Session.resume<Shape>(game, { ...envelope.envelope, run: { difficulty: "regular", fought: true } }, { store: memoryStore() });
+    if (run.legal(s.obs())[0]!.key === "his") s.act("his");
+    expect(s.act("end").ok).toBe(true);
+    expect([s.obs().act, s.obs().place]).toEqual([1, "stop"]);
+    expect(s.undoDepth()).toBe(0);
+    const begun = copy(s.obs());
+    s.act(engine.legal(s.obs())[0]!.key);
+    expect(s.undo()).toBe(true);
+    expect(copy(s.obs())).toEqual(begun);
+    expect(s.undo()).toBe(false);
+  });
+});
+
 describe("a match that is over", () => {
   it("is played back from the saved run as it was, turn by turn", () => {
     const stood: unknown[] = [];
@@ -222,7 +265,7 @@ describe("a match against a captain", () => {
     expect(s.match!.keys.filter((k) => k.startsWith("his:")).length).toBe(2);
     expect(run.replay(copy(s.match!)).map((b) => copy(b.state))).toEqual(stood);
     const r = engine.step(began, his(began) as ActionKey);
-    expect(r.ok && engine.undoable(r.action, r.log)).toBe(false);
+    expect(r.ok && engine.undoable(r.action, r.log, began)).toBe(false);
   });
   it("is recorded as away, neither won nor lost, when he gets away", () => {
     let s: Run = { ...began, hull: began.of, fight: { ...began.fight, turn: 40, lights: began.of } as Run["fight"] };

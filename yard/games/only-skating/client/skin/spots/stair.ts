@@ -130,7 +130,7 @@ const set: SpotSet = {
       const at = heads[2]!, frame = k.pin(U, at.at[1], at.z);
       for (const s of [-1, 1]) { box(frame, P.bark, s*128, 84, 0, 24, 220, 26); rod(frame, P.bark, [s*122, 120, 0], [s*66, 176, 0], 8); box(frame, P.iron, s*128, 150, 14, 32, 10, 6); }
       box(frame, P.bark, 0, 192, 0, 330, 28, 32); plate(frame, P.shadow, [[-184, 204], [0, 268], [184, 204]], -40, 80, 2);
-      const bell = k.part(frame, 0, 180, 20); smallBell(bell, 164, P.rubbed);
+      const bell = k.part(frame, 0, 184, 20); bell.scale.setScalar(1.5); smallBell(bell, 164, P.rubbed);
       const rope = k.part(k.pin(U, at.at[1]+.004, 1.5));
       cord(rope, P.linen, [[0, 0, 0], [15, -60, 0], [21, -150, 0], [15, -260, 0], [5, -340, 0], [0, -372, 0]], 2.6);
       egg(rope, P.scar, 0, -350, 0, 6, 26, 6);
@@ -164,8 +164,13 @@ const set: SpotSet = {
       };
       still.push(() => play['pram']!(0));
     } else {
-      // Left on the second step.
-      const p = k.part(k.pin(.388, .655, 2.45)); p.rotation.set(0, .34, .03); p.scale.setScalar(.92); pram(p);
+      // Left on the second step, till she comes down on somebody at the foot of it: then it goes down the last of them on its own.
+      const at = k.pin(.388, .655, 2.45), p = k.part(at); p.scale.setScalar(.92); pram(p);
+      play['pram'] = (t) => {
+        const s = t*t*(3-2*t), hop = t<=0 || t>=1 ? 0 : Math.abs(Math.sin(s*Math.PI*2))*.022*(1-s*.5);
+        k.move(at, { x: .388+.03*s, y: .655+(floor-.012-.655)*s-hop }); p.rotation.set(0, .34+.3*s, .03*(1-s)+(t<=0 || t>=1 ? 0 : .14*Math.sin(s*19)*(1-s)));
+      };
+      still.push(() => play['pram']!(0));
       // Two hats that went on without the men under them.
       const hats = [[.05, .3], [.09, -.5]].map(([off, turn], i) => {
         const pin = k.pin(U, .43, 2.75), hat = k.part(pin); tinHat(hat, 118, i ? P.khaki : P.lightGreen); hat.visible = false;

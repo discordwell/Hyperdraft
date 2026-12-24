@@ -1,24 +1,25 @@
-// The audio engine (SPEC §8.7, §8.8, §9.7): one AudioContext started on the
-// first press; five buses (master, then music, ambience, effects and
-// interface, each with the player's volume) into a limiter at -1 dBTP; event
-// sounds placed on the audio clock; music and ambience beds crossfaded by
-// screen. The rules it plays by (voices, the 40 ms rule, ducking) live in
-// mixer.ts. It never feeds anything back into the game.
+// The audio engine (SPEC §8.7, §8.8, §9.7): one AudioContext started on the first press; five buses (master, then music,
+// ambience, effects and interface, each with the player's volume), held down at the end so that nothing leaves the page
+// over its ceiling; every sound drawn in the page (takes.ts) and placed on the audio clock; and under them the tune, the
+// air of the place and its rain, each faded into the next. How loud what is, is mix.ts's; the rules it plays by (voices,
+// the tune giving way) are mixer.ts's. It never feeds anything back into the game.
 
-import type { Content } from "@yard/core";
 import type { Settings, Volumes } from "../shared/session/save.ts";
-import type { Errand } from "../shared/assets/ahead.ts";
 import { ahead } from "../shared/assets/ahead.ts";
+import { AGAIN_MS, again, bytes } from "../shared/assets/retry.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
-import { skin } from "../shared/theme/skin.ts";
+import type { AirId } from "./airs.ts";
 import type { BedId, Beds } from "./beds.ts";
-import type { Sound, SoundId } from "./cues.ts";
+import type { Heard, Sound, SoundCtx, SoundId } from "./cues.ts";
 import { busOf, markSounds, soundsFor } from "./cues.ts";
-import type { AudioFile, AudioIndex, BedFormat, SfxFormat } from "./files.ts";
-import { BED_TYPES, audioIndex, bedUrl, sfxUrl } from "./files.ts";
+import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
+import { BED_TYPES, audioIndex, bedUrl } from "./files.ts";
 import { AUDIO_MANIFEST } from "./manifest.gen.ts";
-import type { Duck, Voice } from "./mixer.ts";
-import { dbToGain, drunkCents, mergeDuck, VoicePolicy } from "./mixer.ts";
+import { MIX } from "./mix.ts";
+import type { Dip, Voice } from "./mixer.ts";
+import { dbToGain, drunkCents, mergeDip, VoicePolicy } from "./mixer.ts";
+import { Takes } from "./takes.ts";
+import { inTune } from "./tunes.ts";
 
 type Bus = keyof Volumes;
 
@@ -29,63 +30,85 @@ export type Outcome =
   | "deduped"
   /** Every voice it could take held a higher-ranked sound. */
   | "voices"
-  /** No rendered file, or the file failed to load or decode. */
+  /** It could not be drawn, or drew silence. */
   | "missing"
-  /** The file decoded to silence. */
-  | "silent"
-  /** Its buffer decoded too late to play in time. */
+  /** It was drawn too late for its moment. */
   | "late"
   /** Before the first press: no audio context yet. */
   | "locked"
   /** A skipped replay or Instant: no sound (SPEC §8.1). */
   | "snap";
 
-export type SoundLog = { readonly replay: number; readonly seq: number; readonly event: string; readonly sound: SoundId; readonly outcome: Outcome; readonly file: string | null };
+export type SoundLog = { readonly replay: number; readonly seq: number; readonly event: string; readonly sound: SoundId; readonly outcome: Outcome; /** Which take of it, `<sound>.<take>`. */ readonly file: string | null; /** dB over the level it was drawn at. */ readonly gain: number; /** How long after its cue it is heard, ms. */ readonly after: number };
 
 /** What the output meter read since its last reading. */
 export type Meter = { readonly peak: number; readonly duck: number };
 
-export type BedState = { readonly id: BedId | null; readonly playing: boolean; readonly error: string | null; readonly detune: number };
+export type BedState = { readonly id: BedId | AirId | null; readonly playing: boolean; readonly error: string | null; readonly detune: number };
 
 export type EngineState = {
   readonly context: AudioContextState | "none";
   readonly buses: Readonly<Record<Bus, number>>;
   readonly music: BedState;
   readonly ambience: BedState;
+  readonly rain: BedState;
   readonly voices: number;
+  /** Takes drawn so far, and all there are to draw. */
   readonly loaded: number;
+  readonly all: number;
 };
 
 /** Every sound plays this long after the frame that delivered its cue, minus how late that frame was, so frame jitter never moves it. */
 const LEAD = 0.025;
+/** Where the tune's own filter stands while nothing is the matter with him, and while something is, Hz. */
+const CLEAR = 20_000;
+const DULL = 520;
+/** Airs held past their place, so that a walk home and back draws nothing again. */
+const AIRS_KEPT = 3;
+/** What is heard all the time, and drawn first: the hand, the page and the case, what is swung and what a fist does. */
+const OFTEN = (id: SoundId): boolean => /^(?:card|ui|sym|case|swing|step)\.|^blow\.(?:fist|club)|^guard\.blunt|^hurt/.test(id);
+const isAir = (id: BedId | AirId): id is AirId => id.startsWith("air.");
+/** Resolves when the page has a moment to spare, and at the latest soon. */
+const idle = (): Promise<void> => new Promise((go) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => go(), { timeout: 200 }) : setTimeout(go, 12)));
 /** SPEC §8.7: a skip ramps playing sounds out over 20 ms. */
 const FADE = 0.02;
-/** A decoded file under this peak counts as silent. */
-export const SILENT_DB = -50;
+/** A take drawn within this much of its moment still plays, s; one of a page or a thing in it, which is there to be looked at, within longer. */
+const LATE = 0.08, LATE_PAGE = 0.4;
+const ofPage = (id: SoundId): boolean => /^(?:page|paint|map|door|book|shop|phone|relic|act|run)\.|^case\.(?:open|closed)/.test(id);
 const LOG_MAX = 20_000;
 
-type Loaded = { readonly ok: true; readonly buf: AudioBuffer; readonly peakDb: number } | { readonly ok: false; readonly error: string };
+type Loaded = { readonly ok: true; readonly buf: AudioBuffer } | { readonly ok: false; readonly error: string };
 
 type Playing = { readonly voice: Voice; readonly src: AudioBufferSourceNode; readonly gain: GainNode };
 
-function peakDb(buf: AudioBuffer): number {
-  let peak = 0;
-  for (let c = 0; c < buf.numberOfChannels; c++) for (const s of buf.getChannelData(c)) peak = Math.max(peak, Math.abs(s));
-  return peak > 0 ? 20 * Math.log10(peak) : Number.NEGATIVE_INFINITY;
+/** A sound somebody asks for: `inMs` from now on the player's own clock, `into` it already (a swing with no time to be swung from its start). */
+export type Ask = Omit<Heard, "sound"> & { readonly id: SoundId; readonly into?: number; readonly duck?: Sound["duck"]; readonly stopMusic?: true };
+
+/** What leaves the page never goes over the ceiling: straight until near it, and round from there. */
+function ceilingCurve(): Float32Array<ArrayBuffer> {
+  const top = dbToGain(MIX.ceiling), knee = top * 0.72, n = 4097, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = (i / (n - 1)) * 2 - 1, a = Math.abs(x);
+    out[i] = Math.sign(x) * (a <= knee ? a : knee + (top - knee) * Math.tanh((a - knee) / (top - knee)));
+  }
+  return out;
 }
 
 /** One bed bus: the bed playing, the ones parked for later, and their crossfades. */
 class BedLayer {
   private readonly engine: AudioEngine;
-  readonly out: GainNode;
-  private current: { readonly id: BedId; readonly gain: GainNode; el: HTMLAudioElement | null; src: AudioBufferSourceNode | null; error: string | null } | null = null;
-  private readonly parked = new Map<BedId, { readonly gain: GainNode; readonly el: HTMLAudioElement }>();
+  readonly out: AudioNode;
+  /** How long one goes over into the next, s. */
+  private readonly fade: number;
+  private current: { readonly id: BedId | AirId; readonly gain: GainNode; el: HTMLAudioElement | null; src: AudioBufferSourceNode | null; error: string | null } | null = null;
+  private readonly parked = new Map<BedId | AirId, { readonly gain: GainNode; readonly el: HTMLAudioElement }>();
   private cents = 0;
   private stopped = false;
 
-  constructor(engine: AudioEngine, out: GainNode) {
+  constructor(engine: AudioEngine, out: AudioNode, fadeMs: number) {
     this.engine = engine;
     this.out = out;
+    this.fade = fadeMs / 1000;
   }
 
   state(): BedState {
@@ -95,12 +118,12 @@ class BedLayer {
     return { id: c.id, playing, error: c.error, detune: this.cents };
   }
 
-  set(id: BedId | null): void {
+  set(id: BedId | AirId | null): void {
     if (this.current?.id === id && !this.stopped) return;
     this.stopped = false;
     const ctx = this.engine.context();
     if (ctx === null) return;
-    const fade = skin.audio.musicCrossfade / 1000;
+    const { fade } = this;
     const now = ctx.currentTime;
     const old = this.current;
     if (old !== null) {
@@ -122,8 +145,8 @@ class BedLayer {
     }
     this.current = null;
     if (id === null) return;
-    const file = this.engine.fileFor(id);
-    if (file === null) {
+    const file = isAir(id) ? null : this.engine.fileFor(id);
+    if (file === null && !isAir(id)) {
       this.current = { id, gain: ctx.createGain(), el: null, src: null, error: "no file" };
       this.engine.noteBedError(id, "no file");
       return;
@@ -141,15 +164,38 @@ class BedLayer {
       gain.gain.setValueAtTime(gain.gain.value, at);
       gain.gain.linearRampToValueAtTime(1, at + fade);
     };
+    const loop = (buf: AudioBuffer, end: number) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      src.loopEnd = end;
+      src.detune.value = this.cents;
+      src.connect(gain);
+      src.start();
+      cur.src = src;
+      fadeIn(ctx.currentTime);
+    };
+    if (file === null) {
+      // The air of a place is drawn here, and is there as soon as it is.
+      void this.engine.air(id as AirId).then((buf) => {
+        if (this.current !== cur || this.stopped) return;
+        if (buf === null) cur.error = "not drawn";
+        else loop(buf, buf.duration);
+      });
+      return;
+    }
     // A bed is a third of a megabyte or more: it lets the scene it plays under come first, and one already passed by is
     // never fetched.
     if (file.meta.play === "element") {
       const start = (el: HTMLAudioElement) => {
         cur.el = el;
         el.playbackRate = 2 ** (this.cents / 1200);
+        if (el.error !== null) el.load();
         el.play().then(
           () => fadeIn(ctx.currentTime),
           (e: unknown) => {
+            // A file that did not come is asked for again below.
+            if (el.error !== null) return;
             cur.error = String(e);
             this.engine.noteBedError(id, cur.error);
           },
@@ -162,7 +208,15 @@ class BedLayer {
         el.loop = true;
         el.preload = "auto";
         el.preservesPitch = false;
+        let times = 0;
         el.addEventListener("error", () => {
+          const ms = AGAIN_MS[times++];
+          if (ms !== undefined) {
+            setTimeout(() => {
+              if (this.current === cur && !this.stopped) start(el);
+            }, ms);
+            return;
+          }
           cur.error = `media error ${el.error?.code ?? "?"}`;
           this.engine.noteBedError(id, cur.error);
         });
@@ -177,16 +231,8 @@ class BedLayer {
           this.engine.noteBedError(id, l.error);
           return;
         }
-        const src = ctx.createBufferSource();
-        src.buffer = l.buf;
-        src.loop = true;
         // The loop ends at the length music.ts encoded, not at the codec's padded frame.
-        src.loopEnd = Math.min(file.meta.seconds, l.buf.duration);
-        src.detune.value = this.cents;
-        src.connect(gain);
-        src.start();
-        cur.src = src;
-        fadeIn(ctx.currentTime);
+        loop(l.buf, Math.min(file.meta.seconds, l.buf.duration));
       });
     }
   }
@@ -210,38 +256,38 @@ class BedLayer {
 }
 
 export class AudioEngine {
-  private readonly content: Content;
   private ctx: AudioContext | null = null;
   private buses: Partial<Record<Bus, GainNode>> = {};
-  private duckNode: GainNode | null = null;
+  private dips: { readonly music: GainNode; readonly air: GainNode; readonly dull: BiquadFilterNode } | null = null;
   private analyser: AnalyserNode | null = null;
   private music: BedLayer | null = null;
   private ambience: BedLayer | null = null;
+  private rain: BedLayer | null = null;
   private index: AudioIndex | null = null;
   private format: BedFormat = "webm";
-  private sfxAs: SfxFormat = "wav";
   /** Media elements loaded inside the first press, so a browser that wants a gesture per element (iOS Safari) lets the beds play later. */
   private readonly elements: HTMLAudioElement[] = [];
   private readonly buffers = new Map<string, Promise<Loaded>>();
-  private readonly decoded = new Map<string, Loaded>();
+  private readonly airs = new Map<AirId, Promise<AudioBuffer | null>>();
+  private readonly takes: Takes;
   private readonly policy = new VoicePolicy();
   private readonly playing = new Map<number, Playing>();
-  private duck: Duck | null = null;
-  /** How many times each sound has played, so its variants take turns (SPEC §8.7). */
-  private readonly serial = new Map<SoundId, number>();
+  private dip: Dip | null = null;
   private settings: Settings;
-  private beds: Beds = { music: null, ambience: null };
+  private beds: Beds = { music: null, ambience: null, rain: false };
   private drunk = 0;
   private lastSnapReplay = -1;
+  /** The moment of the replay being told, and how many events of each kind it has had. */
+  private moment = { at: Number.NaN, seen: new Map<string, number>() };
   private readonly entries: SoundLog[] = [];
   private readonly faults: string[] = [];
   private meterPeak = 0;
   private meterDuck = 1;
   private meterTimer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(content: Content, settings: Settings) {
-    this.content = content;
+  constructor(settings: Settings) {
     this.settings = settings;
+    this.takes = new Takes((channels, length, rate) => new OfflineAudioContext(channels, length, rate), idle);
   }
 
   context(): AudioContext | null {
@@ -274,29 +320,37 @@ export class AudioEngine {
     const ctx = new AudioContext({ latencyHint: "interactive" });
     this.ctx = ctx;
     this.applySession();
-    const limiter = ctx.createDynamicsCompressor();
-    limiter.threshold.value = skin.audio.truePeak;
-    limiter.knee.value = 0;
-    limiter.ratio.value = 20;
-    limiter.attack.value = 0.002;
-    limiter.release.value = 0.12;
+    const hold = ctx.createDynamicsCompressor();
+    hold.threshold.value = MIX.hold;
+    hold.knee.value = 3;
+    hold.ratio.value = 12;
+    hold.attack.value = 0.002;
+    hold.release.value = 0.14;
+    const ceiling = ctx.createWaveShaper();
+    ceiling.curve = ceilingCurve();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 2048;
-    limiter.connect(analyser).connect(ctx.destination);
+    hold.connect(ceiling).connect(analyser).connect(ctx.destination);
     this.analyser = analyser;
     const master = ctx.createGain();
-    master.connect(limiter);
+    master.connect(hold);
     this.buses.master = master;
     for (const b of ["music", "ambience", "effects", "ui"] as const) {
       const g = ctx.createGain();
       g.connect(master);
       this.buses[b] = g;
     }
-    const duck = ctx.createGain();
-    duck.connect(this.buses.music!);
-    this.duckNode = duck;
-    this.music = new BedLayer(this, duck);
-    this.ambience = new BedLayer(this, this.buses.ambience!);
+    const dull = ctx.createBiquadFilter();
+    dull.type = "lowpass";
+    dull.Q.value = 0.5;
+    dull.frequency.value = CLEAR;
+    const music = ctx.createGain(), air = ctx.createGain();
+    dull.connect(music).connect(this.buses.music!);
+    air.connect(this.buses.ambience!);
+    this.dips = { music, air, dull };
+    this.music = new BedLayer(this, dull, MIX.crossfade.music);
+    this.ambience = new BedLayer(this, air, MIX.crossfade.air);
+    this.rain = new BedLayer(this, air, MIX.crossfade.air);
     this.applyVolumes(this.settings.volumes, 0);
     // One element per streamed bed, unlocked now, inside the press.
     for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length; i++) {
@@ -307,17 +361,14 @@ export class AudioEngine {
     const probe = document.createElement("audio");
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
-    void audioIndex()
-      .then((j) => {
-        this.index = j;
-        this.sfxAs = j.sfxAs.includes("flac") && probe.canPlayType("audio/flac") !== "" ? "flac" : "wav";
-        this.setBeds(this.beds, true);
-        // Every effect decoded before its first hit, but behind the scene's pictures and a few at a time: one take of each
-        // first. A cue that needs a sound sooner loads it itself.
-        const takes = (which: (v: number) => boolean): Errand[] =>
-          Object.entries(j.sfx).flatMap(([id, n]) => Array.from({ length: n }, (_, v) => v).filter(which).map((v) => ({ name: sfxUrl(id, v, this.sfxAs), go: () => this.loadEffect(id, v) })));
-        ahead.wantSounds(takes((v) => v === 0), takes((v) => v > 0));
-      });
+    void this.takes
+      .open(async () => (await again(() => import("./patches.ts"))).PATCHES)
+      .then(() => this.takes.all(OFTEN))
+      .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
+    void audioIndex().then((j) => {
+      this.index = j;
+      this.setBeds(this.beds, true);
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -333,7 +384,7 @@ export class AudioEngine {
   private applyVolumes(v: Volumes, tc: number): void {
     const ctx = this.ctx;
     if (ctx === null) return;
-    const g = skin.audio.gain;
+    const g = MIX.gain;
     for (const b of ["master", "music", "ambience", "effects", "ui"] as const) {
       const node = this.buses[b];
       if (node === undefined) continue;
@@ -359,11 +410,25 @@ export class AudioEngine {
 
   /** The beds the presented screen wants (beds.ts). Before the first press they wait. */
   setBeds(b: Beds, force = false): void {
-    if (!force && b.music === this.beds.music && b.ambience === this.beds.ambience) return;
+    if (!force && b.music === this.beds.music && b.ambience === this.beds.ambience && b.rain === this.beds.rain) return;
     this.beds = b;
     if (this.ctx === null || this.index === null) return;
     this.music?.set(b.music);
     this.ambience?.set(b.ambience);
+    this.rain?.set(b.rain ? "rain" : null);
+  }
+
+  /** The air of a place, drawn once and kept while it is one of the last few heard. */
+  air(id: AirId): Promise<AudioBuffer | null> {
+    let p = this.airs.get(id);
+    this.airs.delete(id);
+    p ??= again(() => import("./airs.ts")).then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id)).catch((e: unknown) => {
+      this.noteError(`${id}: ${String(e)}`);
+      return null;
+    });
+    this.airs.set(id, p);
+    for (const old of [...this.airs.keys()].slice(0, -AIRS_KEPT)) this.airs.delete(old);
+    return p;
   }
 
   /** The presented Drunk: 3 detunes the music 15 cents, 4 detunes it 30 (SPEC §8.8). */
@@ -388,7 +453,7 @@ export class AudioEngine {
     return { url: bedUrl(meta.file, format), meta };
   }
 
-  noteBedError(id: BedId, error: string): void {
+  noteBedError(id: BedId | AirId, error: string): void {
     this.noteError(`${id}: ${error}`);
   }
 
@@ -399,124 +464,94 @@ export class AudioEngine {
   // -------------------------------------------------------------------------
   // Effects
 
-  /** An effect's take; where the browser says it reads FLAC and then does not, its WAV, and the WAVs from then on. */
-  private loadEffect(id: string, take: number): Promise<Loaded> {
-    if (this.sfxAs === "wav") return this.load(sfxUrl(id, take, "wav"));
-    return this.load(sfxUrl(id, take, "flac"), async (ctx) => {
-      this.sfxAs = "wav";
-      return ctx.decodeAudioData(await (await fetch(sfxUrl(id, take, "wav"))).arrayBuffer());
-    });
-  }
-
-  /** Fetches and decodes a file once. `unread`: what to play in place of one the browser cannot decode. */
-  load(url: string, unread?: (ctx: AudioContext) => Promise<AudioBuffer>): Promise<Loaded> {
+  /** Fetches and decodes a bed's file once. */
+  load(url: string): Promise<Loaded> {
     const ctx = this.ctx;
     if (ctx === null) return Promise.resolve({ ok: false, error: "no context" });
     let p = this.buffers.get(url);
     if (p === undefined) {
-      p = fetch(url)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: HTTP ${r.status}`))))
-        .then((b) => ctx.decodeAudioData(b).catch((e: unknown) => (unread === undefined ? Promise.reject(e) : unread(ctx))))
-        .then((buf): Loaded => ({ ok: true, buf, peakDb: peakDb(buf) }))
-        .catch((e: unknown): Loaded => ({ ok: false, error: String(e) }))
-        .then((l) => {
-          this.decoded.set(url, l);
-          return l;
-        });
+      p = bytes(url)
+        .then((b) => ctx.decodeAudioData(b))
+        .then((buf): Loaded => ({ ok: true, buf }))
+        .catch((e: unknown): Loaded => ({ ok: false, error: String(e) }));
       this.buffers.set(url, p);
     }
     return p;
   }
 
   /**
-   * A timeline cue (SPEC §8.5): each sound its event makes, placed on the audio
-   * clock. `lateMs` is how far the replay had already run past the cue when the
-   * frame delivered it; the drunk level is read from the presented View.
+   * A timeline cue (SPEC §8.5): each sound its event makes, placed on the audio clock. `lateMs` is how far the replay had
+   * already run past the cue when the frame delivered it; `factor` its speed; the drunk level is read from the presented
+   * View. `ahead`: what the cue lets be heard before the cues to come, a blow's swing (swings.ts).
    */
-  onCue(d: Delivered, lateMs: number, speedFactor: number): void {
+  onCue(d: Delivered, c: Omit<SoundCtx, "nth" | "within" | "actor" | "blow">, lateMs: number, factor: number, swings: readonly Ask[] = []): void {
     if (d.view.encounter !== null) this.setDrunk(d.view.encounter.drunk);
     if (d.snap && d.replay !== this.lastSnapReplay) {
       this.lastSnapReplay = d.replay;
       this.skip();
     }
+    const told = (event: string, asks: readonly Ask[]) => {
+      for (const a of asks) this.play(a, { replay: d.replay, seq: d.seq, event }, d.snap, lateMs);
+    };
+    told("swing", swings);
     if (d.cue.t === "mark") {
       const id = markSounds[d.cue.mark.mark];
-      if (id === "silent") return;
-      const what = `mark:${d.cue.mark.mark}`;
-      const log = (outcome: Outcome, file: string | null = null) => this.record({ replay: d.replay, seq: d.seq, event: what, sound: id, outcome, file });
-      if (d.snap) log("snap");
-      else this.play({ id }, log, lateMs, speedFactor);
+      if (id !== "silent") told(`mark:${d.cue.mark.mark}`, [{ id }]);
       return;
     }
     if (d.cue.t !== "event") return;
-    const event = d.cue.event;
-    for (const s of soundsFor(event, { within: d.cue.within, content: this.content })) {
-      const log = (outcome: Outcome, file: string | null = null) => this.record({ replay: d.replay, seq: d.seq, event: event.e, sound: s.id, outcome, file });
-      if (d.snap) {
-        log("snap");
-        continue;
-      }
-      this.play(s, log, lateMs, speedFactor);
-    }
+    const { event, within, actor, blow } = d.cue;
+    if (d.at !== this.moment.at) this.moment = { at: d.at, seen: new Map() };
+    const kind = event.e === "cardMoved" ? `${event.from}>${event.to}` : event.e, nth = this.moment.seen.get(kind) ?? 0;
+    this.moment.seen.set(kind, nth + 1);
+    told(event.e, soundsFor(event, { ...c, within, actor, nth, ...(blow === undefined ? {} : { blow }) }).map(({ delay, ...a }) => ({ ...a, inMs: (delay ?? 0) * factor })));
   }
 
-  /**
-   * A sound of the interface, not of an event: staging a card in the clip (SPEC §6.3's paper clip), returning it.
-   * It plays now; `what` names it in the log.
-   */
-  playUi(id: SoundId, what: string): void {
-    this.play({ id }, (outcome, file = null) => this.record({ replay: -1, seq: -1, event: what, sound: id, outcome, file }), 0, 1);
+  /** A sound of the page or of a picture, not of an event: `what` names it in the log. */
+  hear(a: Ask, what: string): void {
+    this.play(a, { replay: -1, seq: -1, event: what }, false, 0);
   }
 
-  private play(s: Sound, log: (outcome: Outcome, file?: string | null) => void, lateMs: number, speedFactor: number): void {
+  private play(a: Ask, from: Pick<SoundLog, "replay" | "seq" | "event">, snap: boolean, lateMs: number): void {
+    const after = Math.round(a.inMs ?? 0), log = (outcome: Outcome, file: string | null = null) => this.record({ ...from, sound: a.id, outcome, file, gain: Math.round((a.db ?? 0) * 10) / 10, after });
     const ctx = this.ctx;
-    if (ctx === null || this.index === null) {
-      log("locked");
-      return;
-    }
-    const n = this.index.sfx[s.id] ?? 0;
-    if (n === 0) {
-      log("missing");
-      return;
-    }
-    const k = this.serial.get(s.id) ?? 0;
-    this.serial.set(s.id, k + 1);
-    const url = sfxUrl(s.id, k % n, this.sfxAs);
-    const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + ((s.delay ?? 0) * speedFactor) / 1000;
-    const ready = this.decoded.get(url);
-    if (ready !== undefined) log(this.start(s, ready, at), url);
-    else
-      void this.loadEffect(s.id, k % n).then((l) => {
-        // A buffer that arrives within 80 ms still plays; later, it would land on the wrong moment.
-        log(ctx.currentTime > at + 0.08 ? "late" : this.start(s, l, Math.max(at, ctx.currentTime)), url);
-      });
+    if (snap) return log("snap");
+    if (ctx === null || !this.takes.isOpen()) return log("locked");
+    const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + (a.inMs ?? 0) / 1000;
+    const { take, now, later } = this.takes.next(a.id), file = `${a.id}.${take}`;
+    if (now !== undefined) return log(now === null ? "missing" : this.start(a, now, at), file);
+    void later.then((b) => log(b === null ? "missing" : ctx.currentTime > at + (ofPage(a.id) ? LATE_PAGE : LATE) ? "late" : this.start(a, b, Math.max(at, ctx.currentTime)), file));
   }
 
-  private start(s: Sound, l: Loaded, at: number): Outcome {
-    const ctx = this.ctx!;
-    if (!l.ok) return "missing";
-    if (l.peakDb < SILENT_DB) return "silent";
-    const rate = 2 ** ((s.detune ?? 0) / 1200);
-    const dur = l.buf.duration / rate;
-    const admit = this.policy.admit(s.id, at, dur);
+  private start(a: Ask, buf: AudioBuffer, asked: number): Outcome {
+    const ctx = this.ctx!, at = this.policy.turn(a.id, asked);
+    const cents = (a.detune ?? 0) + (a.note === undefined ? 0 : inTune(this.tune(), a.note)), into = (a.into ?? 0) / 1000;
+    const dur = Math.max(0.01, (buf.duration - into) / 2 ** (cents / 1200));
+    const admit = this.policy.admit(a.id, at, dur);
     if (admit.kind !== "play") return admit.kind;
     for (const v of admit.steal) this.fadeOut(v.key, at);
     const src = ctx.createBufferSource();
-    src.buffer = l.buf;
-    src.detune.value = s.detune ?? 0;
+    src.buffer = buf;
+    src.playbackRate.value = 2 ** (cents / 1200);
     const gain = ctx.createGain();
-    gain.gain.value = s.gain ?? 1;
-    src.connect(gain).connect(this.buses[busOf(s.id)]!);
+    gain.gain.value = dbToGain(a.db ?? 0);
+    src.connect(gain).connect(this.buses[busOf(a.id)]!);
     const key = admit.voice.key;
     this.playing.set(key, { voice: admit.voice, src, gain });
     src.onended = () => {
       this.playing.delete(key);
       this.policy.release(key, ctx.currentTime);
     };
-    src.start(at);
-    if (s.duck !== undefined) this.duckMusic(s.duck, at, dur);
-    if (s.stopMusic === true) this.music?.stop(at);
+    src.start(at, into);
+    if (a.duck !== undefined) this.giveWay(a.duck, at);
+    if (a.stopMusic === true) this.music?.stop(at);
     return "played";
+  }
+
+  /** The tune that is on, for what is played in its key. */
+  private tune(): BedId | null {
+    const id = this.music?.state().id ?? null;
+    return id === null || isAir(id) ? null : id;
   }
 
   /** Ramps one voice out over 20 ms from `at`; one that has not started yet never starts. */
@@ -542,18 +577,26 @@ export class AudioEngine {
     this.policy.clear();
   }
 
-  private duckMusic(db: number, at: number, hold: number): void {
-    const ctx = this.ctx;
-    const node = this.duckNode;
-    if (ctx === null || node === null) return;
-    const d = skin.audio.duckMusic;
-    this.duck = mergeDuck(this.duck, { db, at, until: at + hold });
-    const g = node.gain;
-    const now = ctx.currentTime;
-    g.cancelScheduledValues(now);
-    g.setValueAtTime(g.value, now);
-    g.setTargetAtTime(dbToGain(this.duck.db), Math.max(now, this.duck.at), d.downMs / 3000);
-    g.setTargetAtTime(1, this.duck.until, d.upMs / 3000);
+  /** The tune sinks under a sound, and the air under it half as far; it comes back once the sound has had its say. */
+  private giveWay(duck: NonNullable<Sound["duck"]>, at: number): void {
+    const ctx = this.ctx, dips = this.dips;
+    if (ctx === null || dips === null) return;
+    this.dip = mergeDip(this.dip, { db: duck.db, at, until: at + (duck.holdMs ?? 60) / 1000, up: (duck.upMs ?? MIX.duck.upMs) / 1000 });
+    const now = ctx.currentTime, { db, until, up } = this.dip;
+    // A moment after where it stands is written down: two things at one moment have no order everywhere.
+    const from = Math.max(now + 0.001, this.dip.at);
+    for (const [g, to] of [[dips.music.gain, db], [dips.air.gain, db / 2]] as const) {
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.setTargetAtTime(dbToGain(to), from, MIX.duck.downMs / 3000);
+      g.setTargetAtTime(1, until, up / 3);
+    }
+    if (duck.dull !== true) return;
+    const f = dips.dull.frequency;
+    f.cancelScheduledValues(now);
+    f.setValueAtTime(f.value, now);
+    f.setTargetAtTime(DULL, from, 0.02);
+    f.setTargetAtTime(CLEAR, until + 0.15, up / 2);
   }
 
   // -------------------------------------------------------------------------
@@ -571,7 +614,7 @@ export class AudioEngine {
 
   /** Beds that failed to load or play, and any fault in handling a cue. */
   errors(): readonly string[] {
-    return this.faults;
+    return [...this.faults, ...this.takes.faults];
   }
 
   state(): EngineState {
@@ -581,8 +624,10 @@ export class AudioEngine {
       buses: { master: bus("master"), music: bus("music"), ambience: bus("ambience"), effects: bus("effects"), ui: bus("ui") },
       music: this.music?.state() ?? { id: null, playing: false, error: null, detune: 0 },
       ambience: this.ambience?.state() ?? { id: null, playing: false, error: null, detune: 0 },
+      rain: this.rain?.state() ?? { id: null, playing: false, error: null, detune: 0 },
       voices: this.ctx === null ? 0 : this.policy.sounding(this.ctx.currentTime).length,
-      loaded: [...this.decoded.values()].filter((l) => l.ok).length,
+      loaded: this.takes.count().ready,
+      all: this.takes.count().all,
     };
   }
 
@@ -592,7 +637,7 @@ export class AudioEngine {
    */
   meter(): Meter {
     const a = this.analyser;
-    const duck = this.duckNode;
+    const duck = this.dips?.music ?? null;
     if (a === null || duck === null) return { peak: Number.NEGATIVE_INFINITY, duck: 0 };
     if (this.meterTimer === null) {
       const data = new Float32Array(a.fftSize);

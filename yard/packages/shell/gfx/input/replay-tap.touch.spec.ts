@@ -11,7 +11,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, cardsUp, fightWhere, finger, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -42,6 +42,8 @@ async function foesTurn(page: Page, press: (p: Point) => Promise<void>): Promise
   await expect.poll(() => busy(page), { message: "the foe's turn plays after END TURN", timeout: ACT_MS }).toBe(true);
   const after = await revision(page);
   expect(after).toBeGreaterThan(before);
+  // A press there within half a second is END TURN's made twice, and hurries nothing (app/App.tsx `pressedTwice`).
+  await page.waitForTimeout(600);
   return { ...s, after };
 }
 
@@ -51,6 +53,25 @@ test.describe("by finger", () => {
     const f = await finger(page, browserName);
     const tapAt = (p: Point) => tap(f, p);
     const t = await foesTurn(page, tapAt);
+    await tapAt(t.end);
+    await expect.poll(() => busy(page), { message: "the tap ended the foe's turn", timeout: ACT_MS }).toBe(false);
+    await page.waitForTimeout(600);
+    expect(await revision(page), "the new turn was not ended").toBe(t.after);
+  });
+
+  // Regression (a game's lead, 2026-12-23): a game that draws END TURN without its action's key while the foe's turn plays
+  // had it known by its control's name alone, and a tap on it ended the NEXT turn.
+  test("nor does one on END TURN drawn without its key while the foe's turn plays", async ({ page, browserName }) => {
+    const f = await finger(page, browserName);
+    const tapAt = (p: Point) => tap(f, p);
+    const t = await foesTurn(page, tapAt);
+    await page.evaluate(() => {
+      const b = document.querySelector<HTMLElement>("button[data-move-on][data-action-key]"), key = b?.dataset["actionKey"];
+      if (b === null || key === undefined) return; // the game served draws it so itself
+      b.dataset["control"] ??= "end-turn";
+      delete b.dataset["actionKey"];
+      new MutationObserver(() => void (document.body.getAttribute("data-busy") === "false" && (b.dataset["actionKey"] = key))).observe(document.body, { attributes: true, attributeFilter: ["data-busy"] });
+    });
     await tapAt(t.end);
     await expect.poll(() => busy(page), { message: "the tap ended the foe's turn", timeout: ACT_MS }).toBe(false);
     await page.waitForTimeout(600);
@@ -84,6 +105,21 @@ test.describe("by mouse, as on the desk", () => {
     expect(await revision(page), "the new turn was not ended: its controls are still a moment").toBe(t.after);
   });
 
+  // Regression (a game's lead, 2026-12-23): in the moment after a replay a click did nothing on what it would have pressed
+  // while the replay still played.
+  test("a click that came from elsewhere is taken in the still moment after the foe's turn too", async ({ page }) => {
+    const click = (p: Point) => page.mouse.click(p.x, p.y);
+    const still = () => page.evaluate(() => document.body.getAttribute("data-inert") === "true");
+    const t = await foesTurn(page, click);
+    test.skip(t.deck === null, "the fight draws no deck control");
+    await click(t.end);
+    await click(t.end);
+    await expect.poll(() => busy(page), { message: "two clicks end the foe's turn", timeout: ACT_MS }).toBe(false);
+    expect(await still(), "the clock is held, and the moment with it").toBe(true);
+    await click(t.deck!);
+    await expect.poll(still, { message: "the click ended it", timeout: ACT_MS }).toBe(false);
+  });
+
   test("a click on the deck during the foe's turn ends the replay and opens the deck, in one click", async ({ page }) => {
     const click = (p: Point) => page.mouse.click(p.x, p.y);
     const t = await foesTurn(page, click);
@@ -100,27 +136,28 @@ test.describe("by mouse, as on the desk", () => {
     const click = (p: Point) => page.mouse.click(p.x, p.y);
     const t = await foesTurn(page, click);
     let card: (Point & { readonly uid: string }) | null = null;
+    // A game may leave the hand he ended the turn with standing as its replay begins: those cards go.
+    const gone = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')].map((el) => el.dataset["cardUid"]!));
     for (let i = 0; i < 600 && card === null; i++) {
       await page.evaluate(() => (window as unknown as Win).__yard.clock.advance(50));
       if (!(await busy(page))) break;
-      card = await page.evaluate(() => {
+      card = await page.evaluate((gone) => {
         const live = new Set((window as unknown as Win).__yard.legal().map((l) => l.key));
         if (live.size === 0) return null;
         for (const el of document.querySelectorAll<HTMLElement>('[data-card-zone="hand"][data-card-uid]')) {
           const b = el.closest<HTMLButtonElement>("button");
-          if (b === null || b.disabled) continue;
+          if (b === null || b.disabled || gone.includes(el.dataset["cardUid"]!)) continue;
           const r = el.getBoundingClientRect();
           const p = { x: r.left + Math.min(r.width / 2, 20), y: r.top + Math.min(r.height / 2, 40) };
           if (document.elementFromPoint(p.x, p.y)?.closest("[data-card-uid]") === el) return { ...p, uid: el.dataset["cardUid"]! };
         }
         return null;
-      });
+      }, gone);
     }
     test.skip(card === null, "the turn's replay ends as its cards are dealt");
     await click(card!);
     await expect.poll(() => busy(page), { message: "the click ended the turn's replay", timeout: ACT_MS }).toBe(false);
-    const lifted = () => page.evaluate((uid) => document.querySelector(`[data-card-zone="hand"][data-card-uid="${uid}"]`)?.closest('[data-selected="true"], [aria-pressed="true"]') !== null, card!.uid);
-    await expect.poll(lifted, { message: "and lifted the card", timeout: ACT_MS }).toBe(true);
+    await expect.poll(async () => (await cardsUp(page)).includes(card!.uid), { message: "and lifted the card", timeout: ACT_MS }).toBe(true);
     expect(await revision(page), "and spent nothing").toBe(t.after);
   });
 });

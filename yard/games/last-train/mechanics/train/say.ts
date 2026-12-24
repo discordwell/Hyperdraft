@@ -42,7 +42,7 @@ export function andList(cs: readonly string[]): string {
 export const sentence = (s: string): string => `${capital(s)}${/[.!?]$/.test(s) ? "" : "."}`;
 
 /** A carriage the train's rules name, on a card. The owner's Double Shift says "the preceding carriage" (`activate`). */
-export const CAR: Readonly<Record<CarName, string>> = { ahead: "the carriage ahead", behind: "the next carriage", rear: "your back carriage", front: "your front carriage" };
+export const CAR: Readonly<Record<CarName, string>> = { ahead: "the carriage ahead", behind: "the carriage behind", rear: "your back carriage", front: "your front carriage" };
 
 /** Where a carriage's name looks from a carriage, as a sentence says it. */
 export const SIDE: Readonly<Record<CarName, string>> = { ahead: "ahead of it", behind: "behind it", front: "at the front", rear: "at the back" };
@@ -52,9 +52,12 @@ export const isCarName = (who: unknown): who is CarName => typeof who === "strin
 /** The carriage a name reaches from a place, or null. */
 export const reach = (name: CarName, p: Place): number | null => carNamed(p.coupled, name, p.flatcar);
 
-/** 2026-12-13, LN216: the owner's Coal Shovel, "Generate 2 Heat.": a carriage generates its Heat; a card played gains it. */
-export const makes = (w: Saying): string => (w.face === "coupled" ? "generate" : "gain");
-export const madeBy = (w: Saying): string => (w.face === "coupled" ? "your train has made this pass" : "your train made in the last pass");
+/**
+ * 2026-12-13, LN216: the owner's Coal Shovel, "Generate 2 Heat.": Heat is generated, by a card played as by a carriage, and
+ * by no other word. "In the last pass", never bare "last pass", here and in every tally: the latest pass is as a rule this
+ * same turn's, and bare it read as last turn's.
+ */
+export const madeBy = (w: Saying): string => (w.face === "coupled" ? "your train generated this pass" : "your train generated in the last pass");
 export const asMuch = (k: number): string => (k === 1 ? "as much" : `${times(k)} as much`);
 
 /** The carriage a thing heard is about, as a listener names it: "a carriage", "another carriage". */
@@ -104,7 +107,7 @@ export function carriagesOf(who: Who, w: Saying): string {
     case "allAhead":
       return "every carriage ahead";
     case "heaters":
-      return w.face === "coupled" ? "every carriage that has made Heat this pass" : "every carriage that made Heat in the last pass";
+      return w.face === "coupled" ? "every carriage that generated Heat this pass" : "every carriage that generated Heat in the last pass";
     case "cowed":
       return "every carriage with a cow aboard";
   }

@@ -11,11 +11,12 @@
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
 import type { EncounterCounts, EncounterLayout } from "./encounter.ts";
-import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
+import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, PAYS, ROW_CLEAR, SCENE_MIN, SLIP, enemyCentres, favorRects, laneBubbles, lieOver, slipTall, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
-import { rect, right } from "./screens.ts";
-import { STAGE, markLift, standAt } from "./stand.ts";
+import { hisPlaces } from "./his.ts";
+import { bottom, rect, right } from "./screens.ts";
+import { STAGE, markLift, seatAt, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
 
 /** The phone's encounter sizes, in design (= CSS) pixels. */
@@ -30,8 +31,8 @@ export const PHONE_ENC = {
   slot: { w: 44, h: 48 },
   /** The left column's width: the energy burst and the piles, each a press. */
   column: 56,
-  /** The run bar's buttons at the top right: the relics, the deck, the casebook, the log and the menu. */
-  bar: 300,
+  /** At the top right: the first thing he keeps, how many there are, and the three tabs. */
+  bar: 214,
   /**
    * What the last act's kit adds to the bar: four slots and their gaps. Regression (unit hermark-phone, mend r1): in
    * act 3 the bar ran 66 px left of its 300 (more with ten relics), its Relics over the band's optional-step press.
@@ -39,11 +40,15 @@ export const PHONE_ENC = {
   kit: 84,
   /** An enemy's plate: its HP bar and number, its statuses under. */
   plateH: 44,
+  /** How far a tab that serves the open step stands over the others. */
+  stands: 9,
   /** The widest a hand tab is: a long name on one line. */
   tabMax: 132,
 } as const;
 
 const GAP = 4;
+/** The slip with his health under the file: over the heads it is read as fast as the steps are. */
+export const HEALTH = { w: 104, h: 40 } as const;
 const TAB_GAP = 4;
 
 /**
@@ -127,9 +132,9 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const bandTop = E.edge;
   const panelH = (2 * BAND.pad + 2 * BAND.tray + BAND.tile) * u + 4;
   const barW = E.bar + (c.kit === true ? E.kit : 0);
-  const runBar = rect(W_ - barW, 0, barW, PHONE.tap);
+  const runBar = rect(W_ - barW, 0, barW, Math.max(PHONE.tap, Math.ceil(hisPlaces(f.size, "phone").tab.h)));
   const band = rect(E.edge, bandTop, W_ - barW - 2 * E.edge, panelH);
-  const stripFoot = Math.max(bandTop + panelH, PHONE.tap) + GAP;
+  const stripFoot = Math.max(bandTop + panelH, bottom(runBar)) + GAP;
   const caseBand = rect(0, 0, W_, stripFoot);
 
   // The bottom row: the hand's tabs, the clip and END TURN, on the screen's foot.
@@ -150,7 +155,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const tabH = rows === 1 ? E.row : PHONE.tap;
   const handY = rows === 1 ? rowY : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
   const hand = rect(handX, handY, handW, H_ - E.edge - handY);
-  const tableTop = handY - GAP;
+  const tableTop = handY - (rows === 1 ? E.stands : 0) - GAP;
   const handCards: Rect[] = [];
   if (c.hand > 0) {
     const first = rows === 1 ? c.hand : Math.ceil(c.hand / 2);
@@ -158,7 +163,9 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     for (let i = 0; i < c.hand; i++) {
       const row = i < first ? 0 : 1;
       const k = row === 0 ? i : i - first;
-      handCards.push(rect(handX + k * (tabW + TAB_GAP), handY + row * (tabH + TAB_GAP), tabW, tabH));
+      // In a hand of two rows none stands up, or it would lie on the row over it.
+      const up = rows === 1 && c.stands?.[i] === true ? E.stands : 0;
+      handCards.push(rect(handX + k * (tabW + TAB_GAP), handY + row * (tabH + TAB_GAP) - up, tabW, tabH));
     }
   }
   // A card's whole face where it stands raised over its tab, and as it is carried: the desk's wide card, over the
@@ -183,23 +190,26 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const tallest = Math.max(1, c.tallest, ...c.heights);
   const base = Math.min(ruling, feetY - ceiling);
   const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * base));
-  const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  const heights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+  // Between the case band's panel and the menu there is nothing over a seat but the screen's edge.
+  const seats = heights.map((h, i) => (c.seats?.[i] ? seatAt(picture, c.seats[i], h, 2 * GAP) : null));
+  const enemyHeights = heights.map((h, i) => seats[i]?.height ?? h);
 
   const spot = standAt(picture, c.augie);
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ruling) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear, c.near);
+  const shares = enemyCentres(c.heights.length, clear, c.near).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
-  const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
+  const enemyFeet = shares.map((s, i) => ({ x: s * W_, y: seats[i]?.y ?? feetY }));
   const fits = slotW - 8;
   const plateW = Math.min(ENEMY_PLATE_MAX * u, fits);
   const enemyPlates = enemySlots.map((s) => rect(Math.min(W_ - E.edge - plateW, s.x + (s.w - plateW) / 2), plateY, plateW, plateH));
   const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
   const heads = enemyFeet.map((p, i) => {
     const h = enemyDrawn[i]!;
-    return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+    return p.y - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, p.y - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
   const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
@@ -219,7 +229,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const chips = spans.map((sp, i) => {
     const head = heads[i];
     const over = enemyFeet[i]!.x;
-    const top = feetY - enemyDrawn[i]! * (1 + skin.motion.breathScale);
+    const top = enemyFeet[i]!.y - enemyDrawn[i]! * (1 + skin.motion.breathScale);
     const at = { x: sp.from, w: sp.to - sp.from, over };
     if (head === null || head === undefined) return { ...at, foot: Math.max(laneFoot, top - GAP), align: "centre" as const };
     return { ...at, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? ("end" as const) : ("start" as const) };
@@ -232,11 +242,14 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const plateTo = (enemyPlates[0]?.x ?? W_) - 2 * GAP - pw;
   const playerPlate = rect(Math.max(E.edge + leftColumnW + 2 * GAP, Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The left column: the piles over the energy, from the bottom row's foot up.
-  const columnH = Math.min(tableTop - below, 3 * (PHONE.tap + GAP) + E.row + 8);
+  const columnH = Math.min(tableTop - below, 3 * (PHONE.tap + GAP) + E.row + 8, H_ - E.edge - (below + 2 + HEALTH.h + PHONE.tap + 2 * GAP));
   const leftColumn = rect(E.edge, H_ - E.edge - columnH, leftColumnW, columnH);
   // Beside the left column, from under the strip to over the plate: the cards in play, or who owes you one from its foot
   // up, with no heading, or before the detective where he stands there; in more columns than one where that is too low for them.
-  const margin = rect(E.edge + leftColumnW + 2 * GAP, below + GAP, 110, Math.max(0, playerPlate.y - GAP - (below + GAP)));
+  // His health hangs under the file, and in his first turn under the odd rule's slip, which comes out from there.
+  const health = rect(E.edge, below + (c.says === undefined ? 2 : slipTall(c.says, SLIP.widths[0] * u, SLIP.phone, PAYS.tabs * u) + GAP), HEALTH.w, HEALTH.h);
+  const marginY = bottom(health) + GAP;
+  const margin = rect(E.edge + leftColumnW + 2 * GAP, marginY, 110, Math.max(0, playerPlate.y - GAP - marginY));
   const owed = c.owed ?? 0;
   const owedAt = (x: number): Rect[] => {
     const columns = Math.ceil(owed / Math.max(1, Math.floor(margin.h / (PHONE.tap + OWED.gap))));
@@ -246,8 +259,15 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const before = owedAt(ahead.from + 2 * GAP);
   const onHim = (r: Rect): boolean => right(r) > augieBack + GAP;
   const favors = inMargin.some(onHim) && before.every((r) => right(r) <= ahead.to) ? before : inMargin;
-  // The cards in play: where they would lie on him or on those, a count of them over the left column (InPlayRail.tsx).
-  const inPlay = !onHim(margin) && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
+  // Whoever stands by there is seen whole (Dot behind him, out of the cage).
+  const rail = { ...margin, h: (c.inPlay ?? 0) * (PHONE.tap + GAP) };
+  const onSomebody = (c.inPlay ?? 0) > 0 && (c.by ?? []).some((mark) => {
+    const s = standAt(picture, mark);
+    const tall = figureH * s.scale;
+    return lieOver(rail, rect(s.x - tall / 8, s.y - tall, tall / 4, tall));
+  });
+  // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx).
+  const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
 
   return {
     u,
@@ -279,10 +299,13 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     enemyPlates,
     chips,
     playerPlate,
+    health,
     bottom: rect(0, tableTop, W_, H_ - tableTop),
     leftColumn,
     hand,
     handCards,
+    raisedTop: handY - E.stands,
+    raisedW: card.w,
     card,
     clip,
     clipSlots,

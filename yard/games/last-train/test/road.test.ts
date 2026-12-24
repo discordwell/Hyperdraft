@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, createCard, createLog, deckCards, encSim, mapView, observe, relicId, relicPool, starterTier } from "../../../packages/core/src/index.ts";
+import { cardDef, cloneState, createCard, createLog, deckCards, encSim, mapView, observe, relicId, relicPool, relicText, starterTier } from "../../../packages/core/src/index.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import type { EventKey } from "../content/events/index.ts";
 import { OFFER_KEYS } from "../content/events/offers.ts";
@@ -55,7 +55,7 @@ const SENTENCES: readonly (readonly [RegExp, (m: RegExpMatchArray, before: GameS
   [/^(\d+) more health for good$/, (m) => ({ has: { most: Number(m[1]), health: Number(m[1]) } })],
   [/^One more carriage$/, () => ({ has: { carriages: 1 } })],
   [/^(\d+) more carriages$/, (m) => ({ has: { carriages: Number(m[1]) } })],
-  [/^An Ear Tag goes into your deck$/, () => ({ has: { cards: 1 } })],
+  [/^An Ear Tag joins your deck for good: a card that can't be played$/, () => ({ has: { cards: 1 } })],
   [/^Choose 1 of (\d+) (?:commons|rare cards), upgraded$/, (m) => ({ has: {}, page: { cards: Number(m[1]), upgraded: true } })],
   [/^Choose 1 of (\d+) [a-z ]+ fittings$/, (m) => ({ has: {}, page: { fittings: Number(m[1]) } })],
   [/^Choose any rare fitting$/, (_m, s) => ({ has: {}, page: { fittings: relicPool(game, s.run, ["rare"]).length } })],
@@ -85,6 +85,8 @@ function keepsItsWord(before: GameState, choice: string): GameState {
   const { state: after } = choose(before, choice);
   const want: Partial<Record<keyof Has, number>> = {};
   let page: Page | undefined;
+  /** What the fitting named says of itself, which may be more than one sentence. */
+  let fitting = "";
   for (const said of sentencesOf(way)) {
     const read = SENTENCES.find(([re]) => re.test(said));
     // A fitting there for the taking is named, and hers.
@@ -92,8 +94,10 @@ function keepsItsWord(before: GameState, choice: string): GameState {
     if (relic !== undefined) {
       expect(after.run.relics).toContain(relic.id);
       want.fittings = 1;
+      fitting = relicText({ game, combat: null }, relic);
       continue;
     }
+    if (fitting.includes(said)) continue;
     if (read === undefined) {
       told(said, before, after);
       continue;
@@ -231,11 +235,8 @@ describe("the riders", () => {
       const then = asks(next).ways.slice(0, -1).map((w) => w.payload.slice("road:".length));
       expect(then[0]).toBe(two[1]);
       expect(two).not.toContain(then[1]);
-      // She says something else the second time she is come to, and what she said the first time is said once.
-      const words = [`ride/${two[1]!}`, `ride/${two[1]!}/again`].map((id) => JSON.stringify(STOP_SCENES[id]));
-      expect(asks(next).scenes).toContain(`ride/${two[1]!}/again`);
-      expect(asks(next).scenes).toContain(`ride/${then[1]!}`);
-      expect(words[0]).not.toBe(words[1]);
+      // What she said the first time is said once: come to again she says nothing, and the one beside her hails.
+      expect(asks(next).scenes).toEqual([`ride/${then[1]!}`]);
     }
   });
 
@@ -304,7 +305,7 @@ const RUN: Term = { run: true };
 /** What each debt, or rider, of rules does as a fight opens: `act` and the fight it is met in. */
 const OPENING: readonly (readonly [RiderKey | OwedKey, FightKey, 1 | 2 | 3, Term | null, Record<string, number>])[] = [
   ["cow_on_the_line", "a1_gate", 1, null, { block: 5 }],
-  ["top_pen", "a3_drovers", 3, null, { cab: 4 }],
+  ["top_pen", "a3_drovers", 3, null, { cab: 2 }],
   ["devils_energy", "a1_gate", 1, RUN, { energy: 2 }],
   ["bum_steer", "a1_gate", 1, { left: 1 }, { drag: 2 }],
   ["signed_daisy", "a1_inspector", 1, { act: 1, hard: true }, { strength: 2 }],
@@ -454,7 +455,7 @@ describe("a stop that asks which one", () => {
     expect([changed(at, once), once.run.day]).toEqual([{ most: -5, cards: -1 }, at.run.day + 1]);
   });
 
-  it("the Auction buys any fitting for its full price and any card for half, as many as she likes", () => {
+  it("the Auction buys any fitting for its full price and any card but her first ones for half, as many as she likes", () => {
     const at = choose(standing("unknown", { ...RICH, act: 3, stands: "a3-auction" }), "sell").state;
     const { relicPrice, cardPrice } = game.content.economy;
     const lamp = (relicPrice as Record<string, number>)[game.content.relics[relicId("cab_lantern")]!.rarity]!;
@@ -464,15 +465,11 @@ describe("a stop that asks which one", () => {
     const two = choose(one, `it/${uidOf(one, "Dead Man's Switch")}`).state;
     expect(changed(one, two)).toEqual({ cards: -1, money: Math.floor(cardPrice.rare / 2) });
     expect(choose(two, "enough").state.run.day).toBe(at.run.day + 1);
-  });
-
-  // Its answer was said only as the last thing she could sell went, so nobody heard it.
-  it("a stop that takes as many as she likes answers her when she says that is all", () => {
-    for (const [stands, choice] of [["a3-auction", "sell"], ["a3-tent", "repent"]] as const) {
-      const at = choose(standing("unknown", { ...RICH, act: 3, stands }), choice).state;
-      const done = choose(choose(at, `it/${uidOf(at, "Headbutt")}`).state, "enough").state;
-      expect(mapView(game, done.run)!.scenes!.map((x) => x.id)).toEqual([`${stands}/${choice}`]);
-    }
+    // Regression (2026-12-24): it bought the cards she started with as well, so a deck of 16 left it as one Headbutt and an Ear
+    // Tag, with 424 money for it, one stop before the Devil. Those go by a removal alone, at its price.
+    const kinds = asks(at).ways.filter((w) => w.payload.startsWith("road:it/") && /^\d+$/.test(w.payload.slice("road:it/".length))).map((w) => cardDef(game.content, at.run.deck[Number(w.payload.slice("road:it/".length)) as CardUid]!.card).rarity);
+    expect(kinds.length).toBeGreaterThan(0);
+    expect(kinds.filter((k) => k === "starter" || k === "special")).toEqual([]);
   });
 
   it("Death takes a rare card or a fitting for his favour, and nothing else", () => {
@@ -623,7 +620,7 @@ describe("a fight that a stop starts or puts on the line", () => {
 
   it("late: the next plain fight she comes to is a hard one, and the one after is plain again", () => {
     const s = choose(standing("unknown", { act: 3, stands: "a3-moon" }), "look").state;
-    expect(owes(s)).toContain("You are late: the next plain fight you come to is a hard one.");
+    expect(owes(s)).toContain("The next plain fight you come to is a hard one.");
     const { stops, at } = s.run.map!;
     const ahead = stops.filter((x) => stops.find((y) => y.id === at)!.to.includes(x.id));
     expect(ahead.filter((x) => x.kind === "fight")).toEqual([]);
@@ -658,17 +655,17 @@ describe("a fight that a stop starts or puts on the line", () => {
     expect(after.run.day).toBe(row + 3);
   });
 
-  it("the tab: what she earns pays it first, and what is left at the end of the act is a fight where the last Water was", () => {
+  it("the tab: what she earns pays it first, and what is left at the end of the act is a fight where the last station was", () => {
     const s = standing("unknown", { act: 2, stands: "a2-store", money: 0 });
     const opened = choose(s, "tab").state;
     const on = take(opened, legalKeys(opened)[0]!).state;
-    expect(owes(on)).toContain("You owe the Company Store 150 money, and what you earn pays it first.");
+    expect(owes(on)).toContain("You owe the Company Store 150 money, and what you earn from now on pays it first.");
     const won = winFight(inFight(on, "a2_gang")).state;
     const paid = 150 - (runTrain(won).road!.tab ?? 0);
     expect(paid).toBeGreaterThan(0);
     expect(won.run.gold).toBe(0);
     /** The last row of the act, as the train comes to it owing this much. */
-    const lastRow = (tab: number): string[] => {
+    const lastRow = (tab: number): (readonly [kind: string, name: string | null | undefined])[] => {
       let x = standing("unknown", { act: 2, stands: "a2-store", train: { road: { tab } } });
       x = cloneState(x);
       const nine = x.run.map!.stops.find((y) => y.row === 9)!;
@@ -677,9 +674,9 @@ describe("a fight that a stop starts or puts on the line", () => {
       const r = winFight(inFight(x, "a2_gang")).state;
       let y = r;
       for (let i = 0; i < 6 && y.run.day === 10; i++) y = take(y, legalKeys(y).find((k) => /^(skip|leave)/.test(k)) ?? legalKeys(y)[0]!).state;
-      return y.run.map!.stops.filter((z) => z.row === 10).map((z) => z.kind);
+      return mapView(game, y.run)!.stops.filter((z) => z.row === 10).map((z) => [z.kind, z.name] as const);
     };
-    expect(lastRow(1000)).toEqual(["fight"]);
-    expect(lastRow(5)).toEqual(["water"]);
+    expect(lastRow(1000)).toEqual([["fight", expect.stringContaining("The Repossession men, for what you owe the Company Store")]]);
+    expect(lastRow(5).map(([kind]) => kind)).toEqual(["water"]);
   });
 });

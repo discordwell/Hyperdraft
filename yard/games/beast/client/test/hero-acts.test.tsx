@@ -5,12 +5,14 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
-import { ACTS, CHASE, DOOR, actNamed, goesTo, keyOf } from "../skin/acts.ts";
+import { ACTS, CHASE, DOOR, FALLS, WON, actNamed, goesTo, keyOf } from "../skin/acts.ts";
 import type { Act } from "../../../../packages/shell/src/stage/director.ts";
 import type { Room } from "../skin/places.ts";
 import { ROOM } from "../skin/places.ts";
-import { MOTIONS } from "../skin/motions.ts";
+import { LANDS, MOTIONS } from "../skin/motions.ts";
 import { PROP_NAMES } from "../skin/props.ts";
+import { SCENERY_NAMES } from "../skin/scenery.ts";
+import { STAGED } from "../skin/staged.ts";
 import { inFight, roomOf } from "../skin/theatre.tsx";
 import { isDark } from "../skin/flies.ts";
 import type { Shape } from "../shape.tsx";
@@ -59,11 +61,13 @@ describe("the Beast's acts", () => {
     expect([...seen.values()].filter((ids) => ids.length > 1)).toEqual([]);
   });
 
-  it("names no card the pack does not have, and builds nothing no card holds", () => {
+  it("names no card the pack does not have, and builds nothing that no card holds and no picture shows", () => {
     const ids = new Set(Object.keys(game.content.cards).map(keyOf));
     expect(Object.keys(ACTS).filter((key) => !ids.has(key))).toEqual([]);
-    const held = new Set(NAMES.map((name) => actNamed(name)?.hand));
-    expect(PROP_NAMES.filter((name) => !held.has(name))).toEqual([]);
+    const shown = new Set(Object.values(STAGED).flatMap(({ him, things = [] }) => [him?.holds?.name, ...things.map(({ name }) => name)]));
+    const held = new Set([...NAMES, ...Object.values(WON)].map((name) => actNamed(name)?.hand));
+    expect(PROP_NAMES.filter((name) => !held.has(name) && !shown.has(name))).toEqual([]);
+    expect(SCENERY_NAMES.filter((name) => !shown.has(name))).toEqual([]);
   });
 
   it("goes to the thing for every card that aims at one", () => {
@@ -99,6 +103,22 @@ describe("the Beast's acts", () => {
     expect(Math.abs(first - cut)).toBeLessThan(0.15);
     for (let t = 1.62; t < 2.1; t += 0.017) him.animate(t, 0, 0, null);
     expect(him.animate(2.1, 0, 0, null)).toEqual([0, 0]);
+  });
+
+  it("goes down by the run's last blow and stays down, above the floor", () => {
+    const him = inFight(HERO), at3 = new Vector3();
+    const head = (at: number): number => {
+      him.animate(1 + at * 2.4, 0, 0, act(FALLS, at));
+      him.root.updateMatrixWorld(true);
+      return him.root.getObjectByName("head")!.getWorldPosition(at3).y;
+    };
+    const stood = head(0), lies: number[] = [];
+    for (let at = 0; at <= 1; at += 0.01) {
+      const y = head(at);
+      if (at > LANDS * 1.9) lies.push(y);
+    }
+    expect(Math.max(...lies)).toBeLessThan(stood - 0.4);
+    expect(Math.min(...lies)).toBeGreaterThan(-0.5);
   });
 
   it("is asked for his cards alone: a pose that is no card's keeps the stage's own blow", () => {

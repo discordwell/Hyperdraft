@@ -146,7 +146,7 @@ describe("a Work as it is replayed", () => {
   });
 
   it("takes the shade away as the shield comes down, and says so before Work", () => {
-    const f = foeFight([{ key: "bearer", move: "Bash" }], ["pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
+    const f = foeFight([{ key: "bearer", move: "Shove" }], ["pick"], { hard: true, len: 6, lit: true, before: (es, c) => void (c.foes = { [es.enc.enemies[0]!.uid]: { ask: "bearer", from: 3, to: 5 } } as never) });
     const s: DelveState = { inner: f.s, row: laysOf(f) };
     const obs = engine.observe(s), turn = (obs.inner.screen as { readonly turn: number }).turn, { signs } = obs.turn!.after;
     const lowered = signs.findIndex((x) => x.kind === "lowers");
@@ -200,7 +200,7 @@ describe("one mark a thing", () => {
     const on = signsOn([s("bite", { block: 2 }, 16), s("shakes", { card: 5 }), s("pick", { block: 2 }, 24), s("bite", { block: 2 }, 22, 2), s("takes", { card: 5 })]);
     expect(tagOf(on.block.get(2))).toMatchObject({ kind: "pick", n: 24 });
     expect(tagOf(on.card.get(5))?.kind).toBe("takes");
-    expect(signsListed(on.block.get(2), { foe: (foe) => (foe === 1 ? "King's Miner" : "Stone Hound"), thing: () => "Pick" }).map((x) => [x.line, x.n])).toEqual([["King's Miner's pick fires on block 3 for 24.", 24], ["Stone Hound bites at block 3 for 22.", 22], ["King's Miner bites at block 3 for 16.", 16]]);
+    expect(signsListed(on.block.get(2), { foe: (foe) => (foe === 1 ? "King's Miner" : "Stone Hound"), thing: () => "Pick" }).map((x) => [x.line, x.n])).toEqual([["King's Miner's pick activates on block 3 for 24.", 24], ["Stone Hound bites at block 3 for 22.", 22], ["King's Miner bites at block 3 for 16.", 16]]);
   });
 
   it("counts each blow: two Hounds' bites on one wide card, one foe's two on one block, and no other kind twice", () => {
@@ -227,7 +227,7 @@ describe("one mark a thing", () => {
     expect([0, 1, 2].map((b) => signsAt(bare, b, null).map((x) => x.kind))).toEqual([["lies"], ["lies"], ["lies"]]);
     const on = signsOn(signsOf(at(lays)));
     expect(lays.map((x) => tagOf(signsAt(on, x.at, x.uid))?.kind)).toEqual([undefined, "breaks"]);
-    expect(signsListed(signsAt(on, 1, lays[1]!.uid), namesOn(at(lays))).map((x) => [x.title, x.line])).toEqual([["Spent on the stone", "Brace is spent on the stone and does not fire."]]);
+    expect(signsListed(signsAt(on, 1, lays[1]!.uid), namesOn(at(lays))).map((x) => [x.title, x.line])).toEqual([["Spent on the stone", "Brace is spent on the stone and does not activate."]]);
   });
 
   it("is drawn once for a card whose every hit is stopped", () => {

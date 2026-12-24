@@ -37,20 +37,20 @@ export const act2Cases: readonly CaseStory[] = [
   {
     case: UNION_HALL_THE_LAST_RALLY, speaker: "bust/chairman", knows: ["cut", "docks"],
     picture: { cracked: "close/last_rally" },
-    cracked: ["We're going down to sit in Number Nine until election day. Nobody digs for Hale till then."],
+    cracked: ["Nobody pays, then, and nobody digs. We sit down in Number Nine until election day."],
   },
 
   // --- The pool leads' cases
   {
     case: MOLLY_B, speaker: "bust/stevedore", knows: ["docks", "river"],
     picture: { cracked: "close/molly_b" },
-    cracked: ["That whisky's going up to the company store at Number Nine. The miners pay double for it."],
+    cracked: ["The miners pay double for it."],
     hands: {},
   },
   {
     case: STEWARD, speaker: "bust/nell", knows: ["cut"],
     picture: { cracked: "close/stewards_report" },
-    cracked: ["Four reports, and every one is stamped. So they read them."],
+    cracked: [],
     passed: [],
   },
   {
@@ -62,7 +62,7 @@ export const act2Cases: readonly CaseStory[] = [
   {
     case: ROSA_HEARS, speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
     picture: { cracked: "close/sergeants_game" },
-    cracked: ["That bookkeeper does the payroll for the city's new special police. They get double what strikebreakers get."],
+    cracked: ["That bookkeeper does the payroll for the city's new special police."],
     hands: {},
   },
   {
@@ -192,12 +192,11 @@ export const act2Leads: readonly LeadStory[] = [
 export const act2DaysOff: readonly DayOffStory[] = [
   // Pictures with no words (seams.pictures.md, Act 2's office): Doc at six sewing Augie's arm; Dot across the desk with
   // the colliery's safety reports; Rosa behind her bar at the Gilded Bell, pouring.
-  { act: 2, kind: "rest", picture: "dayoff/rest.a2", speaker: "augie", knows: [], line: [] },
-  { act: 2, kind: "study", picture: "dayoff/study.a2", speaker: "augie", knows: [], line: [] },
+  { act: 2, kind: "rest", picture: "dayoff/rest.a2", speaker: "augie", line: [] },
+  { act: 2, kind: "study", picture: "dayoff/study.a2", speaker: "augie", line: [] },
   {
-    act: 2, kind: "fence", picture: "dayoff/shop.a2", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
+    act: 2, kind: "fence", picture: "dayoff/shop.a2", speaker: "bust/rosa",
     line: [],
-    hands: {},
   },
 ];
 

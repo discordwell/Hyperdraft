@@ -5,6 +5,10 @@
 // desk's own pages are the other tests'. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-pages.test.tsx
 
+import { readsFirst } from "../named.tsx";
+import { EVENTS } from "../../content/events.ts";
+import { eventAt } from "./event-at.ts";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -21,38 +25,45 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { layerOf } from "../grid.tsx";
+import { cardData, cardWidth } from "../../mechanics/course/data.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
+import { NOISE } from "../../mechanics/types.ts";
 import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
+import { STRIP } from "../listed.tsx";
 import { HINTS } from "../hints.tsx";
 import { tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
-import { LINE_GAP, PEEK_LINE, cellAt, chipHeight, layoutOfModel } from "../table.tsx";
-import { INTENT_PRESS_TOP, PHONE_CHIP_U, isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
-import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
+import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
+import { isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
+import { AFTER_TITLE, RIM_TITLE, figureBox } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
 import { PHONE_BAR_CSS } from "../phone/bar.tsx";
 import { PHONE_MARKS_CSS, anchorOf, marksAnchor, phoneMarksScales } from "../phone/course.tsx";
 import type { MarksRow } from "../phone/course.tsx";
 import { metalName } from "../bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
-import { FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
-import { BAR_H, PHONE_SIZES, TAP, lineH, wrap } from "../phone/rect.tsx";
+import { COL_W, FORGE_LEAST, KEEPSAKE_PIC, TILE, phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
+import { BAR_H, PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, HAND_PEEK_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
-import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine, traderLine } from "../stall.tsx";
+import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
+import { STALL_WHYS } from "./stall-whys.ts";
 import { choiceLine, forgeRaises, forgeShort, offerWords } from "../views.tsx";
 import { OWN_CAPTION } from "../phone/views.tsx";
 import type { FenceView } from "../../../../packages/core/src/index.ts";
 import { gameForRun, makeMap } from "../../../../packages/core/src/index.ts";
 import { minePhoneStyle, mineStyle } from "../skin/theatre.tsx";
+import { figureAspect, look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { keepersHeld } from "../stats.tsx";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
+import { foeFight } from "../../test/helpers/foe-fight.ts";
 import { script } from "./scripted.ts";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
@@ -86,8 +97,8 @@ const frame = (id: string): DelveState => {
 };
 
 /** The page's store on a state. */
-function storeOn(state: DelveState): Store<Shape> {
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+function storeOn(state: DelveState, clock = new ManualClock()): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
   return store;
@@ -119,37 +130,27 @@ const boxOf = (tag: string): Rect => {
   return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
 };
 
-/** A phone foe line's place as fight.tsx `onFoot` stands it: its left, its foot (`top`) and the most it stands across. */
-const footOf = (tag: string): { readonly x: number; readonly foot: number; readonly w: number } => {
-  const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
-  return { x: n("left"), foot: n("top"), w: n("max-width") };
-};
-
-/** A foe line's room on a phone page (fight.tsx `onFoot`, `data-line-room`), or null where it has none. */
-const roomOf = (markup: string, fig: string): ReturnType<typeof footOf> | null => {
-  const t = tagsWith(markup, { "data-line-room": fig })[0];
-  return t === undefined ? null : footOf(t);
-};
-
 /** The figure a tag carrying `attr` is of. */
 const figOf = (tag: string, attr: string): string => new RegExp(`${attr}="([^"]*)"`).exec(tag)![1]!;
 
+/** Where a foe's intent's foot stands on a phone page, and its centre. */
+const headFoot = (markup: string, fig: string): { readonly x: number; readonly foot: number } => (({ x, y }) => ({ x, foot: y }))(boxOf(tagsWith(markup, { "data-head-of": fig })[0]!));
+
 /**
- * Where a foe's intent's foot stands on a phone page, and its centre, when its line (`room`, the line's room on its foot)
- * is `h` tall as the browser lays it: in the room over the line's rows (fight.tsx `headOver`: `bottom` the most of its
- * figure's head and the rows' top, the rows' top no higher than its press under the run bar allows), or alone where its
- * own style stands it.
+ * A button's markup without the lines that read a tapped word first (named.tsx `readsFirst`), and without what a card's own
+ * words say, on its face or in a list: no word of those looks like one to press (the shell's card/style.ts `data-worded`),
+ * and all of the card is pressed for it.
  */
-function headFoot(markup: string, fig: string, room: { readonly x: number; readonly foot: number } | null, h: number): { readonly x: number; readonly foot: number } {
-  const held = tagsWith(markup, { "data-head-room": fig })[0];
-  if (held !== undefined && room !== null) {
-    const m = /bottom:max\((-?[\d.]+)px, min\(calc\(100% \+ ([\d.]+)px\), (-?[\d.]+)px\)\)/.exec(held);
-    if (m === null) throw new Error(`${fig}: no bottom in ${held}`);
-    return { x: room.x + Number(/left:(-?[\d.]+)/.exec(held)![1]), foot: room.foot - Math.max(Number(m[1]), Math.min(h + Number(m[2]), Number(m[3]))) };
-  }
-  const own = tagsWith(markup, { "data-head-of": fig })[0]!;
-  return { x: Number(/left:(-?[\d.]+)/.exec(own)![1]), foot: Number(/top:(-?[\d.]+)/.exec(own)![1]) };
-}
+const pressing = (button: string): string => {
+  const line = /<(span|div)\b[^>]* data-(?:reads-first|worded)=/.exec(button);
+  if (line === null) return button;
+  const [, tag] = line, from = line.index;
+  let depth = 0;
+  for (const m of button.slice(from).matchAll(new RegExp(`<${tag}\\b|</${tag}>`, "g"))) if ((depth += m[0].startsWith("</") ? -1 : 1) === 0) return pressing(button.slice(0, from) + button.slice(from + m.index + m[0].length));
+  throw new Error("an unclosed line");
+};
+/** Every button of a page's markup. */
+const buttonsOf = (markup: string): readonly string[] => markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
 
 /** The inner markup of the div whose opening tag starts at `from`. */
 const innerDiv = (markup: string, from: number): string => {
@@ -163,6 +164,9 @@ const innerDiv = (markup: string, from: number): string => {
   }
   throw new Error("an unclosed div");
 };
+
+/** How many blocks each card takes as a run begins with it, by its name. */
+const WIDE = new Map(Object.values(game.content.cards).map((c) => [c.name, cardWidth(c, cardData(game, c.id)!, courseTuning(game))] as const));
 
 const near = (a: Rect, b: Rect, what: string): void => {
   for (const k of ["x", "y", "w", "h"] as const) expect(Math.abs(a[k] - b[k]), `${what}: ${k} ${a[k]} against ${b[k]}`).toBeLessThanOrEqual(1);
@@ -180,9 +184,10 @@ describe("the fight on a phone", () => {
       // No hand card is drawn as a card on a phone: each is a tab.
       const tabs = tagsWith(markup, { "data-tab": null });
       expect(tabs.length, at(s)).toBeGreaterThan(0);
+      expect(tabs.filter((t) => !t.includes("data-tip-through")), "a press on a card while words are open is the card's (2026-12-23)").toEqual([]);
       expect(markup).not.toContain('data-peekable="');
       const names = tabs.map((t) => /aria-label="([^"]*)"/.exec(t)![1]!.replaceAll("&#x27;", "'"));
-      const slots = phoneHandSlots(l, names);
+      const slots = phoneHandSlots(l, names, names.map((x) => WIDE.get(x)!));
       tabs.forEach((t, i) => {
         near(boxOf(t), slots.slots[i]!, `${at(s)} tab ${i + 1}`);
         expect(Math.min(slots.slots[i]!.w, slots.slots[i]!.h)).toBeGreaterThanOrEqual(TAP);
@@ -257,6 +262,36 @@ describe("the run's pages on a phone", () => {
     }
   });
 
+  // Regression (2026-12-23): over the sign, as he stood, he lay on the place's name above the act's first row.
+  it("stands who waits in the next fight under each sign he may be at, clear of the place's name and of the other signs", () => {
+    const run = frame("run"), { mech } = run.inner.run;
+    const woken = { ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...mech, [NOISE]: { act: run.inner.run.act, count: 3, next: { kind: "delve_wolf", level: 1 } } } } } } as DelveState;
+    for (const s of PHONES) {
+      const { markup } = onPhone(woken, s), signs = tagsWith(markup, { "data-stop": null }).map(boxOf), waits = tagsWith(markup, { "data-next-wait": "" });
+      expect(waits.length, at(s)).toBeGreaterThan(0);
+      for (const w of waits) {
+        const left = Number(/left:([\d.]+)px/.exec(w)![1]), top = Number(/top:([\d.]+)px/.exec(w)![1]);
+        const column = signs.filter((b) => Math.abs(b.x + b.w / 2 - left) < 1), over = column.filter((b) => b.y + b.h <= top + 1);
+        expect(over.some((b) => Math.abs(b.y + b.h - top) <= 1), at(s)).toBe(true);
+        expect(column.every((b) => over.includes(b) || b.y >= top + 18), at(s)).toBe(true);
+      }
+    }
+  });
+
+  // Regression (2026-12-23): in Act 3 a raise's three prices stood under each other beside its tiers, five lines in a tile
+  // of 60 px, and every tile's name and last price were cut.
+  it("says a raise's prices in one line that a card of the forge's column has room for beside its picture", () => {
+    const run = frame("run");
+    const deep = { ...run, inner: { ...run.inner, run: { ...run.inner.run, act: 3, mech: { ...run.inner.run.mech, course: { ore: { "2": 9, "3": 9, "4": 9 } } } } } } as unknown as DelveState;
+    for (const s of PHONES) {
+      const { markup } = onPhone(deep, s);
+      const tiles = markup.split("data-tile-name").slice(1).map((t) => [...t.matchAll(/data-tile-ore="\d+:(\d+)"/g)].map((m) => m[1]!));
+      expect(tiles.some((prices) => prices.length === 3), at(s)).toBe(true);
+      // A price is its ore's 14 px, 2 px and its number; 4 px lie between two. The picture is 44 px, the frame and the room round the words 16.
+      for (const prices of tiles) expect(prices.reduce((w, n) => w + 16 + textW(n.length, 13), 4 * (prices.length - 1)), at(s)).toBeLessThanOrEqual(COL_W - 8 - 44 - 16);
+    }
+  });
+
   it("stands the reward's cards at the layout's read face, Skip in the column", () => {
     for (const s of PHONES) {
       const { markup } = onPhone(frame("reward"), s);
@@ -264,6 +299,9 @@ describe("the run's pages on a phone", () => {
       expect(cards, at(s)).toBeGreaterThan(0);
       const widths = [...markup.matchAll(/data-zone="reward"[^>]*>(.*?)data-card-zone="reward"/gs)];
       expect(widths.length).toBeGreaterThan(0);
+      // A card dealt onto the row, or taken off it, is cut only where the row scrolls (seen in a film, 2026-12-23).
+      const row = tagsWith(markup, { "data-zone": "reward" })[0]!;
+      expect(row.includes("overflow-y:hidden"), at(s)).toBe(row.includes("overflow-x:auto"));
       const skip = tagsWith(markup, { "data-move-on": "skip" });
       expect(skip.length, at(s)).toBe(1);
       expect(boxOf(skip[0]!).h).toBeGreaterThanOrEqual(TAP);
@@ -276,7 +314,7 @@ describe("the run's pages on a phone", () => {
     for (const s of PHONES) {
       const { markup } = onPhone(frame("trader"), s);
       const fence = fenceOf(frame("trader"));
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, line: "", leftover: 0 });
       // Her cards are drawn at the read face, not the desk's 152 by 212 where the room is short.
       expect(markup).toContain(`width:${l.face.w}px;height:${l.face.h}px`);
       expect(tagsWith(markup, { "data-drop": DROP.takeOut }).length, at(s)).toBe(1);
@@ -300,7 +338,7 @@ const quiet = (tag: string): boolean => /pointer-events:none/.test(tag);
 const listsOf = (tag: string): readonly string[] => (/data-lists="([^"]*)"/.exec(tag)?.[1] ?? "").replaceAll("&#x27;", "'").split(" | ").filter((x) => x !== "");
 
 describe("what a finger presses on a phone (verify-r1)", () => {
-  it("lists each forecast tag in its figure's column, the tag over the figure's plate, taking no press of its own", () => {
+  it("lists each forecast tag in its figure's column, the tag at its plate's foot, taking no press of its own", () => {
     let tagged = 0;
     for (const id of ["fight", "salt-row", "salt-crawlers"])
       for (const s of TWO) {
@@ -308,16 +346,16 @@ describe("what a finger presses on a phone (verify-r1)", () => {
         const l = layoutOfModel(model, box);
         if (!isPhone(l)) throw new Error("no phone layout");
         const tags = tagsWith(markup, {}).filter((t) => t.includes(`aria-label="${AFTER_TITLE}:`));
+        const lines = tagsWith(markup, { "data-marks-of": null }), foes = lines.filter((t) => innerDiv(markup, markup.indexOf(t)).includes(`aria-label="${AFTER_TITLE}:`));
         // Fault 1: a foe's tag lay in its line, which takes no press, and its column's words left it out.
         const listing = tagsWith(markup, { "data-column-of": null }).filter((t) => listsOf(t).includes(AFTER_TITLE));
         expect(listing.length, `${id} ${at(s)}`).toBe(tags.length);
-        // Fault 4: Wren's stood at her plate's foot over her lights' chip, and a foe's wrapped under its plate, out of
-        // its column; each stands over its plate's top, inside its column, and takes no press.
-        const tops = l.figures.map((f) => f.plate.y - AFTER_OVER);
-        for (const t of tags) {
-          expect(quiet(t), `${id} ${at(s)}`).toBe(true);
-          expect(tops, `${id} ${at(s)}`).toContain(boxOf(t).y);
-        }
+        // Fault 4: a foe's wrapped under its plate, out of its column: it stands in its line, which takes no press. Wren's
+        // stands at her plate's foot (2026-12-23: over the plates' tops they lay on the bodies).
+        for (const t of foes) expect(t.includes('aria-hidden="true"') && t.includes("pointer-events:none"), `${id} ${at(s)}`).toBe(true);
+        const hers = tags.filter(quiet), plate = l.figures[0]!.plate;
+        expect(foes.length + hers.length, `${id} ${at(s)}`).toBe(tags.length);
+        for (const t of hers) expect(boxOf(t).y, `${id} ${at(s)}`).toBe(plate.y + plate.h - 1);
         tagged += tags.length;
         // No column reaches over the course's top, where the blocks' marks are read.
         for (const t of tagsWith(markup, { "data-column-of": null })) expect(boxOf(t).y + boxOf(t).h, `${id} ${at(s)}`).toBeLessThanOrEqual(l.course.y);
@@ -407,16 +445,19 @@ describe("what a finger presses on a phone (verify-r1)", () => {
     }
   });
 
-  it("says the card the trader took out in the take-out tile's place, not a card cut to a strip", () => {
+  it("says which card the crusher took on all of the crusher, a finger's size, the card's picture going down in it", () => {
     for (const s of TWO) {
       const { markup } = onPhone(frame("trader-removed"), s, "mouse", (store) => {
         const k = store.getSnapshot().legal.find((x) => x.action.t === "inner" && (x.action.action as { readonly t: string }).t === "removeCard")!.key;
         expect(store.press(k)).toBeNull();
       });
-      const row = tagsWith(markup, { "data-gone-row": null });
-      expect(row.length, at(s)).toBe(1);
-      expect(boxOf(row[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
-      expect(markup).not.toContain('data-card-zone="removed"');
+      const crusher = tagsWith(markup, { "data-removal": "used" });
+      expect(crusher.length, at(s)).toBe(1);
+      expect(Math.min(boxOf(crusher[0]!).w, boxOf(crusher[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
+      expect(tagsWith(markup, { "data-removed": null }).length, at(s)).toBe(1);
+      const says = /aria-label="([^"]+) is out of your deck"/.exec(markup)?.[1];
+      expect(says, at(s)).toBeDefined();
+      expect(markup, at(s)).toContain(`The crusher took ${says}. It&#x27;s out of your deck for good.`);
     }
   });
 
@@ -437,6 +478,25 @@ describe("what a finger presses on a phone (verify-r1)", () => {
       const { markup } = onPhone(frame(FRAME.bossWay), s, "mouse", into);
       expect(markup, at(s)).toContain("data-opening=");
       expect(tagsWith(markup, { "data-stage-line": null }), at(s)).toEqual([]);
+    }
+  });
+
+  // Regression (2026-12-23, seen at 844 by 390): its place was taken while no foe stood there yet, across the whole stage,
+  // so the Great Tor rose under "THE GREAT TOR", and a plain fight's foe walked in under its name.
+  it("lets a fight's opening down off the foes who have still to come in", () => {
+    for (const s of TWO) {
+      const clock = new ManualClock(), store = storeOn(frame(FRAME.bossWay), clock);
+      store.setSettings({ speed: "normal" });
+      const { markup, model, box } = onPhone(frame(FRAME.bossWay), s, "mouse", (on) => {
+        on.press(on.getSnapshot().legal.find((x) => x.action.t === "inner" && (x.action.action as { readonly t: string }).t === "travel")!.key);
+        for (let i = 0; i < 400 && ((on.getSnapshot().model as unknown as Model).view?.inner.encounter ?? null) === null; i++) clock.advance(10);
+      }, store);
+      expect(model.view?.inner.encounter?.enemies, `${at(s)}: nobody stands yet`).toEqual([]);
+      const card = boxOf(tagsWith(markup, { "data-opening": null })[0]!);
+      const l = layoutOfModel(model, box);
+      const foes = l.figures.filter((f) => f.id !== HERO).map((f) => figureBox(f, figureAspect(look.figureArt("delve_tor" as never))));
+      expect(foes.length, at(s)).toBeGreaterThan(0);
+      for (const f of foes) expect(meets(card, f), `${at(s)}: ${JSON.stringify([card, f])}`).toBe(false);
     }
   });
 });
@@ -485,14 +545,15 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
       const from = markup.indexOf(`data-night-done="${work}"`);
       expect(from, work).toBeGreaterThan(0);
       const done = innerDiv(markup, from);
-      const card = spentCard(model, model.obs!)!.card;
+      const { card, n } = spentCard(model, model.obs!)!;
+      expect(n, work).toBe(work === "burn" ? pick!.alike : undefined);
       expect(card.tier, work).toBe(pick!.card.tier + (work === "sit" ? 1 : 0));
       expect(tagsWith(done, { "data-card-zone": work === "sit" ? "sit" : "removed" }), work).toHaveLength(1);
-      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card));
+      expect(done.replace(/<[^>]*>/g, ""), work).toContain(spentWords(work, card, n));
     }
   });
 
-  it("draws an event's page laid out for a phone: its keeper, name and picture, each choice a finger tall with its price at rest", () => {
+  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its price at rest", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;
     if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
@@ -509,22 +570,18 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
         // A choice that cannot be taken says why on its face: a phone has no hover for the reason.
         if (c.short !== null) expect(markup, c.label).toContain(html(c.short));
       }
-      if (ev.host !== null) {
-        const host = tagsWith(markup, { "data-host": ev.host });
-        expect(host.length, at(size)).toBe(1);
-        expect(Math.min(boxOf(host[0]!).w, boxOf(host[0]!).h), at(size)).toBeGreaterThanOrEqual(TAP);
-      }
     }
   });
 
   it("says what came of an event's choice on a phone, and Go on a finger's size", () => {
     const after = frame(FRAME.cache);
     const done = client.engine.observe(after).event;
-    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    if (done === undefined || done.chose === null) throw new Error("the cache's frame took no choice");
     for (const size of TWO) {
       const { markup } = onPhone(after, size);
-      expect(textOf(markup), at(size)).toContain(html(done.said));
-      expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(1);
+      if (done.said !== null) expect(textOf(markup), at(size)).toContain(html(done.said));
+      expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(done.said === null ? 0 : 1);
+      if (done.said === null) expect(tagsWith(markup, { "data-gave": null }).length, at(size)).toBe(1);
       const go = tagsWith(markup, { "data-move-on": "leave" });
       expect(go.length, at(size)).toBeGreaterThan(0);
       for (const t of go) expect(boxOf(t).h, `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);
@@ -596,8 +653,51 @@ describe("what the second touch player left open (delve-merge)", () => {
     for (const size of TWO)
       for (const r of raises) {
         const { markup } = onPhone(with2, size, "touch", (store) => store.send({ kind: "local", msg: { t: "peek", card: r.card.uid as unknown as number } }));
-        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "and the next one 1 more" : "fires twice and gains a tier");
+        expect(textOf(/<div data-sheet-note=""[^>]*>(.*?)<\/div><\/div>/s.exec(markup)![1]!), at(size)).toContain(r.card.name === "Cairn" ? "the next one 1 more" : "activates twice and gains a level");
       }
+  });
+
+  // Fault (the first act by finger, 2026-12-23): a tap on a marked word under a pair took the pair, and the first fight began.
+  it("keeps the marked words under the first morning's pairs out of the buttons that take them", () => {
+    const { markup } = onPhone(frame(FRAME.opening), PHONE_SIZES[0]!);
+    const buttons = markup.match(/<button\b[\s\S]*?<\/button>/g) ?? [];
+    expect(tagsWith(markup, { "data-pair-says": null }).length).toBe(3);
+    expect(buttons.filter((b) => b.includes("data-pair-says")).length).toBe(0);
+  });
+
+  // Fault (the first act by finger, 2026-12-23): at the stonecutter's a tap on "Cairn", to read what one is, paid 45 gold for it.
+  it("reads a marked word of an event's choice to a finger, and leaves the mouse's click and a tap beside the word to the choice", () => {
+    const button = {};
+    const chooses = (pointerType: string, onWord: boolean): boolean => {
+      let goes = true;
+      const e = { currentTarget: { closest: () => button }, target: { closest: () => (onWord ? {} : null) }, nativeEvent: { pointerType }, preventDefault: () => {}, stopPropagation: () => void (goes = false) };
+      readsFirst({ title: "Buy a Cairn", line: "Pay 45 gold, get a Cairn." }).onClickCapture(e as unknown as Parameters<ReturnType<typeof readsFirst>["onClickCapture"]>[0]);
+      return goes;
+    };
+    expect([chooses("touch", true), chooses("touch", false), chooses("mouse", true)]).toEqual([false, true, true]);
+    expect(tips.get()?.words.title).toBe("Buy a Cairn");
+    tips.clear();
+  });
+
+  it("has no marked word on any event's page that presses its choice, in every act it comes in, with gold and without", () => {
+    const words = new Map<string, number>();
+    for (const ev of EVENTS)
+      for (const act of ev.acts)
+        for (const gold of [0, 200]) {
+          const buttons = buttonsOf(onPhone(eventAt(ev.id, { act, gold }), PHONE_SIZES[0]!, "touch").markup);
+          expect(buttons.map(pressing).filter((b) => b.includes("data-names-card") || b.includes("data-keyword")), `${ev.id}, act ${act}, ${gold} gold`).toEqual([]);
+          words.set(ev.id, (words.get(ev.id) ?? 0) + buttons.join("").split('class="kw"').length - 1);
+        }
+    // Each event with choices to read has a marked word in them, so the page was drawn and looked at.
+    expect(EVENTS.filter((e) => e.choices.length > 0 && words.get(e.id) === 0).map((e) => e.id)).toEqual([]);
+  });
+
+  // Regression (the stall by finger, 2026-12-23): a tap on a marked word of a keepsake for sale bought it.
+  it("has no marked word on any page of the game that presses the action whose button it stands in", () => {
+    frame("fight");
+    const pressed = staged!.flatMap((f) => (f.save === null ? [] : buttonsOf(onPhone(frame(f.id), PHONE_SIZES[0]!, "touch").markup).filter((b) => / data-action-key="/.test(b) && / data-(?:keyword|names-card)=/.test(pressing(b))).map((b) => `${f.id}: ${/ data-action-key="([^"]*)"/.exec(b)![1]}`)));
+    expect(pressed).toEqual([]);
+    expect(buttonsOf(onPhone(frame("trader"), PHONE_SIZES[0]!, "touch").markup).filter((b) => b.includes("data-keepsake-ware") && b.includes("data-reads-first")).length).toBeGreaterThan(0);
   });
 
   // Fault (5d): at 800 and 750 the opening's two lines took the whole column, the forge drew nothing, and its line of
@@ -652,28 +752,56 @@ describe("what the second touch player left open (delve-merge)", () => {
     }
   });
 
-  // Fault (5b): a foe's status line stood in its plate's foot as on the desk, where a phone's plate has no room, and its
-  // rows ran down into the course's marks at 750.
-  it("stands each foe's status line over its plate's top, inside its column, clear of the course", () => {
-    let lines = 0;
-    for (const id of ["salt-crawlers", "names-faces", "hall-menders"])
-      for (const s of PHONES.filter((x) => x.w <= 844 && x.w !== 800)) {
-        const { markup, model, box } = onPhone(frame(id), s);
+  // Regression (2026-12-23, four wolves at 844 by 390): two rows of signs over each plate covered the wolves' bodies. As
+  // asked: "BODIES FIRST ... No box over a head or over a body", "nothing hides behind dots: a small number says how many
+  // more there are", with four of the widest foes of Act 2 and Act 3 side by side.
+  it("stands nothing over a body: a foe's blow over its head, its signs in its plate under its health, and a count of the rest", () => {
+    const four = (keys: readonly string[], lit: boolean): DelveState => {
+      const f = foeFight(keys.map((key) => ({ key })), ["pick", "mattock", null, "pick", null], { hard: true, lit, before: (es) => {
+        for (const e of es.enc.enemies) e.statuses = { ...e.statuses, rise: 4, cracks: 12, exposed: 2 } as never;
+      } });
+      return { inner: f.s, row: [[0, 0], [1, 1], [3, 4]].map(([i, at]) => ({ uid: f.uids[i!] as unknown as number, at: at! })) } as unknown as DelveState;
+    };
+    const stood: [string, DelveState][] = [
+      ...["fight", "salt-crawlers", "salt-shore", "names-faces", "hall-menders", "fell-broken", "encounter-delve_a2_ravine"].map((id): [string, DelveState] => [id, frame(id)]),
+      ...[true, false].flatMap((lit): [string, DelveState][] => [["the widest of Act 2", four(["crawler", "shell", "climber", "eel"], lit)], ["the widest of Act 3", four(["hound", "thief", "hungry", "bearer"], lit)]]),
+    ];
+    let more = 0;
+    for (const [name, state] of stood)
+      for (const s of PHONES) {
+        const { markup, model, box } = onPhone(state, s);
         const l = layoutOfModel(model, box);
         if (!isPhone(l)) throw new Error("no phone layout");
-        for (const t of tagsWith(markup, { "data-marks-of": null })) {
-          const fig = figOf(t, "data-marks-of");
-          const plate = l.figures.find((f) => f.id === fig)!.plate;
-          // The line stands on its foot (fight.tsx `onFoot`), in its room with its foe's intent (verify-r2): `top` is its
-          // foot, `max-width` the most it stands across.
-          const r = roomOf(markup, fig) ?? footOf(t);
-          expect(r.foot, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBeLessThanOrEqual(plate.y);
-          expect(r.foot, `${id} ${at(s)} ${fig}`).toBeGreaterThanOrEqual(BAR_H);
-          expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: line ${JSON.stringify(r)} plate ${JSON.stringify(plate)}`).toBe(true);
-          lines++;
+        // Her lights stand under her health, at the left of what her next turn finds of her: beside her bar they lay on the red "→ 0".
+        const hers = tagsWith(markup, { "data-line-of": "hero" })[0]!;
+        expect(boxOf(hers).y, `${name} ${at(s)}`).toBeGreaterThanOrEqual(l.figures[0]!.plate.y + 20);
+        expect(innerDiv(markup, markup.indexOf(hers)), `${name} ${at(s)}`).toContain('data-status="lamp"');
+        expect(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-plate-of": "hero" })[0]!)), `${name} ${at(s)}`).not.toContain("data-status-of");
+        for (const f of l.figures.slice(1)) {
+          const what = `${name} ${at(s)} ${f.id}`, top = f.feet.y - f.height;
+          const line = tagsWith(markup, { "data-marks-of": f.id })[0]!, r = boxOf(line);
+          expect(r.x >= f.plate.x && r.x + r.w <= f.plate.x + f.plate.w && r.y >= f.plate.y + 20 && r.y + r.h <= f.plate.y + f.plate.h, `${what}: line ${JSON.stringify(r)} plate ${JSON.stringify(f.plate)}`).toBe(true);
+          expect(line, what).toContain("flex-wrap:nowrap");
+          expect(f.plate.y, what).toBeGreaterThanOrEqual(f.feet.y);
+          // Over its head its blow or one sign, clear of it and under the run bar.
+          const head = tagsWith(markup, { "data-head-of": f.id });
+          if (head.length > 0) {
+            const chips = [...innerDiv(markup, markup.indexOf(head[0]!)).matchAll(/data-chip-glyph="([^"]*)"/g)].map((m) => m[1]!);
+            expect(chips.length === 1 || chips.every((g) => ["hit", "reach", "behind", "unread"].includes(g)), `${what}: ${chips.join(" ")}`).toBe(true);
+            expect(headFoot(markup, f.id).foot, what).toBeLessThanOrEqual(top);
+          }
+          // Every sign it counts is in its column.
+          const folded = /data-lists="([^"]*)"[^>]*data-folded[^>]*>\+?(\d+)<span/.exec(innerDiv(markup, markup.indexOf(line)));
+          if (folded === null) continue;
+          more++;
+          const lists = listsOf(tagsWith(markup, { "data-column-of": f.id })[0]!);
+          const counted = folded[1]!.split(" | ");
+          expect(counted.length, what).toBe(Number(folded[2]));
+          for (const title of counted) expect(lists, what).toContain(title);
         }
+        expect(markup, name).not.toContain("…");
       }
-    expect(lines).toBeGreaterThan(10);
+    expect(more).toBeGreaterThan(20);
   });
 
   it("stands those words whole under the sheet's face on every phone, the line at the rules' size or more", () => {
@@ -704,7 +832,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const st = rich(frame(FRAME.trader), 999);
       const fence = fenceOf(st);
       const { markup } = onPhone(st, s);
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: fence.relics.length, line: "", leftover: 0 });
       // Each card stands on its shelf's zone, at the read face (its rules at 12 px), every ware where the layout puts it.
       expect(tagsWith(markup, { "data-zone": "shop" }).length, at(s)).toBe(4);
       expect(tagsWith(markup, { "data-zone": "own" }).length, at(s)).toBe(2);
@@ -717,13 +845,11 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       for (const w of l.wares) expect(Math.min(w.r.w, w.r.h), at(s)).toBeGreaterThanOrEqual(TAP);
       // Every price is drawn, a keepsake's whether or not the gold reaches it.
       for (const r of fence.relics) expect(markup, `${at(s)} ${r.name}`).toContain(`<span>${r.price}</span>`);
-      // Every card of the pack stands in the column as a tab a finger tall, one of them dragged across, never pressed.
-      const tabs = tagsWith(markup, { "data-pack-card": null });
-      expect(tabs.length, at(s)).toBe(st.inner.run.deck === undefined ? 0 : Object.keys(st.inner.run.deck).length);
-      for (const t of tabs) {
-        expect(boxOf(t).h, at(s)).toBeGreaterThanOrEqual(TAP);
-        expect(t, at(s)).toContain("touch-action:pan-y");
-      }
+      // Every kind of card in the pack stands in the column at least a finger tall, dragged across onto a ware.
+      const pack = tagsWith(markup, { "data-pack-card": null });
+      expect(pack.flatMap((t) => /data-pack-card="([\d ]+)"/.exec(t)![1]!.split(" ")).length, at(s)).toBe(Object.keys(st.inner.run.deck).length);
+      for (const t of pack) expect(t, at(s)).toContain("touch-action:pan-y");
+      expect(STRIP.least).toBeGreaterThanOrEqual(TAP);
       // Where her shelf is wider than the room it scrolls across, inside the room.
       const shelf = tagsWith(markup, { "data-shelves": null });
       expect(shelf.length).toBe(1);
@@ -739,7 +865,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     // The longest keepsake's name and words of the game's whole pool stand in a ware at every phone.
     const relics = Object.values(gameForRun(game, {}).content.relics ?? {});
     for (const s of PHONES) {
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, line: "", leftover: 0 });
       for (const r of relics) {
         const w = wrap(`${r.name} ${r.says ?? ""}`, 12, l.keepsake.w - 12);
         expect(w.fits && 6 + KEEPSAKE_PIC + 4 + w.lines * lineH(12) + 6 <= l.keepsake.h, `${at(s)} ${r.name}`).toBe(true);
@@ -747,23 +873,24 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
     }
   });
 
-  it("captions her own shelf in one line over it", () => {
+  it("captions her own shelf in one line over the first of its cards, whole while the second is out of sight", () => {
     for (const s of PHONES) {
-      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line: "", leftover: 0 });
+      const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, line: "", leftover: 0 });
       expect(l.caption).not.toBeNull();
-      expect(wrap(OWN_CAPTION, 12, l.caption!.w).lines, at(s)).toBe(1);
+      expect(wrap(OWN_CAPTION, 12, l.face.w - 16).lines, at(s)).toBe(1);
     }
   });
 
-  it("opens the deck only on a press of the tile, and Back, a finger's size, shuts it with nothing taken", () => {
+  it("opens the deck only on a press of the crusher, and Back, a finger's size, shuts it with nothing taken", () => {
     const st = rich(frame(FRAME.trader), 999);
     for (const s of PHONES) {
       const shut = onPhone(st, s).markup;
       const offer = tagsWith(shut, { "data-control": TAKE_OUT.open });
       expect(offer.length, at(s)).toBe(1);
-      // The press is the whole of its tile, whose box is a finger's size.
-      expect(offer[0], at(s)).toContain("width:100%;height:100%");
-      expect(boxOf(tagsWith(shut, { "data-removal": "open" })[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
+      // The press is the whole of its picture, a finger's size.
+      const crusher = boxOf(tagsWith(shut, { "data-removal": "open" })[0]!);
+      expect(offer[0], at(s)).toContain(`width:${crusher.w}px;height:${crusher.h}px`);
+      expect(Math.min(crusher.w, crusher.h), at(s)).toBeGreaterThanOrEqual(TAP);
       expect(shut).not.toContain('data-region="take-out"');
       // The harness reaches a card of her deck through the tile, the first control of its gesture (gestures.tsx `via`).
       for (const l of removeKeys(st)) expect(client.gestures(l, engine.observe(st))).toMatchObject({ via: [`[data-control="${TAKE_OUT.open}"]`, expect.stringContaining("pick-out:")] });
@@ -777,7 +904,9 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
       const back = tagsWith(open, { "data-control": WAY_BACK });
       expect(back.length, at(s)).toBe(1);
       expect(back[0], at(s)).toContain(`min-height:${TAP}px`);
-      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(removeKeys(st).length);
+      // Cards just alike stand once.
+      const kinds = new Set(removeKeys(st).map((l) => { const g = client.gestures(l, engine.observe(st)); return g.kind === "click" ? g.via?.at(-1) : undefined; }));
+      expect(open.split('data-control="pick-out:').length - 1, at(s)).toBe(kinds.size);
       // Regression (his phone, 2026-12-22; gfx/input/phone-play.touch.spec.ts): a second quick tap where the tile had been
       // landed on a card of the deck it opened, and took it out. No removal is on the page before a card is picked.
       expect(open, at(s)).not.toContain('data-action-key="inner:removeCard');
@@ -796,7 +925,7 @@ describe("the lane's Trader on a phone (delve-merge, ADDENDUM-5; LN538, LN539, L
   });
 
   // 2026-12-22: under the pack, a finger on its way to the tile scrolled the pack, and the card was never lifted.
-  it("stands the take-out tile across from the pack, a finger's size, with its price and why no card may go", () => {
+  it("stands the crusher across from the pack, a finger's size, with its price and why no card may go", () => {
     for (const [gold, stock] of [[999, "open"], [40, "short"]] as const)
       for (const s of PHONES) {
         const st = rich(frame(FRAME.trader), gold);
@@ -824,10 +953,10 @@ describe("a fight's gold as a range on a phone (delve-merge, ADDENDUM-5; LN540)"
       for (const s of PHONES) {
         const { markup } = onPhone({ ...base, inner }, s);
         // A stop that pays gold says how much (a fight's); the Trader's says what gold does there.
-        const stops = tagsWith(markup, { "data-stop": null }).filter((t) => /data-tip="[^"]*\d+ (to \d+ )?gold/.test(t));
+        const stops = tagsWith(markup, { "data-stop": null }).filter((t) => /data-tip-line="[^"]*\d+ (to \d+ )?gold/.test(t));
         expect(stops.length, `act ${act} ${at(s)}`).toBeGreaterThan(0);
         for (const t of stops) {
-          const tip = /data-tip="([^"]*)"/.exec(t)![1]!;
+          const tip = /data-tip-line="([^"]*)"/.exec(t)![1]!;
           expect(tip, `act ${act} ${at(s)}`).toMatch(/\b\d+ to \d+ gold/);
           expect(tip.replaceAll(/\d+ to \d+ gold/g, ""), `act ${act} ${at(s)}`).not.toMatch(/\d+ gold/);
           expect(Math.min(boxOf(t).w, boxOf(t).h), `act ${act} ${at(s)} ${t}`).toBeGreaterThanOrEqual(TAP);
@@ -870,8 +999,7 @@ describe("a foe's intent as a finger presses it (delve-merge, the phone checks)"
     let rows = 0;
     for (const s of PHONES) {
       const { markup } = onPhone(frame("encounter-delve_a2_ravine"), s);
-      // A head stands alone, or in its line's room (fight.tsx `headOver`, verify-r2): its centre either way.
-      const heads = tagsWith(markup, { "data-head-of": null }).map((t) => figOf(t, "data-head-of")).map((id) => ({ id, x: headFoot(markup, id, roomOf(markup, id), 0).x }));
+      const heads = tagsWith(markup, { "data-head-of": null }).map((t) => figOf(t, "data-head-of")).map((id) => ({ id, x: headFoot(markup, id).x }));
       expect(heads.length, at(s)).toBeGreaterThan(1);
       const chips = (id: string): number => (markup.split(`data-intent-of="${id}"`)[1]!.split("</div>")[0]!.match(/data-chip-glyph=/g) ?? []).length;
       for (const row of tagsWith(markup, { "data-intent-of": null })) {
@@ -972,82 +1100,6 @@ describe("the marks over the course at the phone's floor (delve-merge, the phone
 // ---- delve-merge mend r1: what the verifier's touch player met (verify-r1) ------------------------------------------
 
 describe("what the verifier met on a phone (delve-merge mend r1)", () => {
-  // Regression (verify-r1, blocking): a foe's line stood in a box the size of its estimate; its chips drawn wider than
-  // reckoned wrapped into a row more, and the line's reversed rows spilled it down over the plate's health ("50" under
-  // Ravenous 3, "11/16" under Rise 2) in both browsers at every phone size.
-  it("stands each foe's line on its foot over the plate, as tall as its chips, so a row more grows up and never over the health", () => {
-    let lines = 0;
-    for (const id of ["salt-shore", "fell-broken"])
-      for (const s of PHONES) {
-        const { markup, model, box } = onPhone(frame(id), s);
-        const l = layoutOfModel(model, box);
-        if (!isPhone(l)) throw new Error("no phone layout");
-        for (const line of tagsWith(markup, { "data-marks-of": null })) {
-          const fig = figOf(line, "data-marks-of");
-          const plate = l.figures.find((f) => f.id === fig)!.plate;
-          // The line stands on its foot (fight.tsx `onFoot`), in its room with its foe's intent since verify-r2.
-          const t = tagsWith(markup, { "data-line-room": fig })[0] ?? line;
-          // No height of its own: the box is its chips' rows, as many as the browser lays.
-          expect(t, `${id} ${at(s)} ${fig}`).not.toMatch(/[;"]height:/);
-          expect(line, `${id} ${at(s)} ${fig}`).not.toMatch(/[;"]height:/);
-          // Its foot over the plate's top, and its rows growing up from there.
-          expect(t, `${id} ${at(s)} ${fig}`).toContain("transform:translateY(-100%)");
-          expect(t, `${id} ${at(s)} ${fig}`).toContain("width:max-content");
-          expect(line, `${id} ${at(s)} ${fig}`).toContain("flex-wrap:wrap-reverse");
-          const r = footOf(t);
-          expect(r.foot, `${id} ${at(s)} ${fig}`).toBeLessThanOrEqual(plate.y);
-          expect(r.x >= plate.x && r.x + r.w <= plate.x + plate.w, `${id} ${at(s)} ${fig}: ${JSON.stringify(r)} in ${JSON.stringify(plate)}`).toBe(true);
-          lines++;
-        }
-      }
-    expect(lines).toBeGreaterThan(10);
-  });
-
-  // Regression (verify-r2, blocking): the intent stood at its figure's head alone, and the line's rows, growing up from
-  // the line's foot, reached it. At 750 by 340 a crawler's line took three rows in its 64 px and lay over its intent's
-  // "3x8": a player read "x8", one hit of 8 where three were coming.
-  it("stands each foe's intent clear over its line's top, however many rows the browser lays the line's chips in", () => {
-    const rowH = chipHeight(PHONE_CHIP_U);
-    let heads = 0;
-    let lifted = 0;
-    let stopped = 0;
-    for (const id of ["salt-crawlers", "salt-row", "salt-shore", "salt-serpent", "fell-broken"])
-      for (const s of PHONES) {
-        const { markup } = onPhone(frame(id), s);
-        for (const t of tagsWith(markup, { "data-marks-of": null })) {
-          const fig = figOf(t, "data-marks-of");
-          // The line's room: its own tag where it stands alone (before verify-r2), its room's where the intent stands in it.
-          const room = roomOf(markup, fig) ?? footOf(t);
-          if (tagsWith(markup, { "data-head-of": fig }).length === 0 || !markup.includes(`data-intent-of="${fig}"`)) continue;
-          const natural = headFoot(markup, fig, room, 0).foot;
-          // As many rows as the line has chips, at most: each row a chip's height, a gap between.
-          const chips = (innerDiv(markup, markup.indexOf(t)).match(/ data-(status|mark)="/g) ?? []).length;
-          for (let rows = 1; rows <= chips; rows++) {
-            const h = rows * rowH + (rows - 1) * LINE_GAP;
-            const top = room.foot - h;
-            const head = headFoot(markup, fig, room, h);
-            const what = `${id} ${at(s)} ${fig}: ${rows} rows of the line (${h} px) from ${room.foot}, its top at ${top}; the intent's foot at ${head.foot}, ${natural} at its figure's head`;
-            // Never into the run bar: its press under the bar.
-            expect(head.foot - INTENT_PRESS_TOP, what).toBeGreaterThanOrEqual(BAR_H - 0.01);
-            if (top - 2 - INTENT_PRESS_TOP >= BAR_H) {
-              // Room over the rows: the intent's foot over the line's top.
-              expect(head.foot, what).toBeLessThanOrEqual(top - 2);
-            } else {
-              // None: as high as its press allows, drawn after the line in its room, over its top row.
-              expect(head.foot - INTENT_PRESS_TOP, what).toBeLessThanOrEqual(BAR_H + 0.01);
-              expect(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-line-room": fig })[0]!)).indexOf("data-head-room"), what).toBeGreaterThan(innerDiv(markup, markup.indexOf(tagsWith(markup, { "data-line-room": fig })[0]!)).indexOf("data-marks-of"));
-              stopped++;
-            }
-            if (head.foot < natural) lifted++;
-          }
-          heads++;
-        }
-      }
-    expect(heads).toBeGreaterThan(20);
-    expect(lifted).toBeGreaterThan(0);
-    expect(stopped).toBeGreaterThan(0);
-  });
-
   // Regression (delve-wiki, 2026-12-21; chromium at 932 by 430 with Names on, the deck opened in the first fight: React's
   // error 185 and a blank page): the drawer's cards scrolled in a box of their own inside the drawer's, so the drawer's
   // box never overflowed while a card's words crossed its foot, and the shell's ScrollMore gave room at that foot and
@@ -1083,8 +1135,7 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
         const { markup } = onPhone(save, s, "mouse", undefined, store);
         for (const t of tagsWith(markup, { "data-head-of": null })) {
           const fig = figOf(t, "data-head-of");
-          // Highest: a line of as many rows as it likes under it, where the intent stands in its line's room.
-          const foot = headFoot(markup, fig, roomOf(markup, fig), 1e4).foot;
+          const { foot } = headFoot(markup, fig);
           const head = innerDiv(markup, markup.indexOf(t));
           // Each chip's press (the shell's `chipRoom`): a tap high, given back above its ink by its negative top margin.
           for (const m of head.matchAll(/min-height:([\d.]+)px;justify-content:center;margin-top:(-?[\d.]+)px/g)) {
@@ -1100,10 +1151,10 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
 
   // Regression (verify-r1, blocking): her line, drawn in the display face's capitals, was measured in the body face: it
   // took a line more than its room in WebKit.
-  it("gives her line the room it takes in the face it is drawn in, over her cards", () => {
+  it("gives why a card trades for nothing the room it takes in the face it is drawn in, over the cards", () => {
     for (const s of PHONES)
-      for (const line of [traderLine(true, true, true)!, traderLine(false, true, true)!, traderLine(false, false, true)!]) {
-        const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, pack: 11, line, leftover: 0 });
+      for (const line of STALL_WHYS) {
+        const l = phoneTraderLayout(s, { first: 4, own: 2, keepsakes: 3, line, leftover: 0 });
         const r = l.parts.find((p) => p.name === "line")!.r;
         expect(wrap(line, 12, r.w, "display").lines, `${at(s)} "${line}"`).toBe(1);
         expect(r.y + r.h, `${at(s)} "${line}"`).toBeLessThanOrEqual(l.wares[0]!.r.y);

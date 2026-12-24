@@ -14,13 +14,15 @@
 //                                                             deck and one on the card: ADDENDUM-12, LN539; a card
 //                                                             Keld raises at the bunk, after a click on her choice)
 //   inner  a drag of a card of the pack at the trader's onto the one of hers it pays for (stall.tsx; onto the take-out
-//                                                             tile too, the same as picking it in the deck)
+//                                                             tile it opens the deck with that card picked). Cards just
+//                                                             alike stand once, so it is a drag of the first of them
 
 import type { Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { NIGHT_ACT } from "../mechanics/course/bunk.ts";
-import type { Shape } from "./shape.tsx";
+import { eachOnce } from "./listed.tsx";
+import type { DelveObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
 
 /** A laid card's selector: the card on its first block. */
@@ -28,6 +30,9 @@ export const laidCard = (uid: number, at: number): string => `${sel.card(uid)}[d
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer or on a block. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
+
+/** The card that stands for `uid` in a list of the deck: the first of those just like it (listed.tsx `eachOnce`). */
+const firstAlike = (uid: number, o: DelveObs): number => Math.min(...(eachOnce(o.inner.run.deck, o.inner).find((k) => k.uids.includes(uid))?.uids ?? [uid]));
 
 /**
  * The block a card held by its middle is let go over to lie from block `at` on (table.tsx `liesOn`): a card two blocks
@@ -48,11 +53,11 @@ export const gestures: Gestures<Shape> = (l, o) => {
       return { kind: "click", at: sel.control(CONTROL.work) };
     case "inner": {
       // 2026-12-22 (stall.tsx): at the trader's a card of the pack is dragged onto the one it pays for.
-      if (a.action.t === "tradeCard") return { kind: "drag", from: handCard(a.action.give), to: sel.drop(DROP.trade(a.action.card)) };
+      if (a.action.t === "tradeCard") return { kind: "drag", from: handCard(firstAlike(a.action.give, o)), to: sel.drop(DROP.trade(a.action.card)) };
       // A card the trader takes out, one that burns, or one Keld raises in a night at the bunk is picked in what a press
       // opens (takeout.tsx, bunk.tsx `NightList`), and the button beside it takes it.
       const out = (open: string, uid: number) => ({ kind: "click", at: sel.action(l.key), via: [sel.control(open), sel.control(TAKE_OUT.pick(uid))] }) as const;
-      if (a.action.t === "removeCard") return out(TAKE_OUT.open, a.action.card as unknown as number);
+      if (a.action.t === "removeCard") return out(TAKE_OUT.open, firstAlike(a.action.card as unknown as number, o));
       const [, night, uid] = (a.action.t === "mech" ? NIGHT_ACT.exec(a.action.payload) : null) ?? [];
       if (night === "burn" || night === "sit") return out(CONTROL[night], Number(uid));
       return { kind: "click", at: sel.action(l.key) };

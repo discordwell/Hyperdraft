@@ -159,17 +159,24 @@ const PAPER: CSSProperties = { display: "inline-flex", alignItems: "center", bac
 const WOULD: CSSProperties = { border: `2px dashed ${PALETTE.pink}` };
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
 
-/** One sign of the cage's tag: what it pays over a dot for each head it asks, or over the push it asks. */
+/** One head as the tag counts it: a small figure. As asked, 2026-12-23: a row of dots under a prize was not read as anybody. */
+const Head = (props: { readonly h: number }) => (
+  <svg data-head="" aria-hidden="true" width={props.h * 0.8} height={props.h} viewBox="0 0 8 10" style={{ display: "block", flex: "none" }}>
+    <circle cx="4" cy="2.4" r="2.3" fill={PALETTE.ink} />
+    <path d="M0.3 10V9a3.7 3.7 0 0 1 7.4 0v1Z" fill={PALETTE.ink} />
+  </svg>
+);
+
+/** One sign of the cage's tag: what it pays over a small figure for each head it asks, or over the push it asks. */
 function TagRung(props: { readonly r: Rung; readonly now: "lit" | "held" | "off"; readonly phone: boolean }) {
   const { r, now, phone } = props;
   const tip = useTip(rungTip(r, null), { focusable: false });
-  const dot = phone ? 3 : 5;
   return (
     <span {...tip} role="img" aria-label={`${rungTip(r, null).title}: ${rungPays(r)}`} data-rung={r.push ?? r.heads} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: phone ? 1 : 3, padding: phone ? "1px 2px" : "3px 6px", ...inkOf(now) }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}><Pays r={r} size={phone ? 16 : 30} /></span>
       <span aria-hidden="true" style={{ display: "inline-flex", gap: phone ? 1 : 3 }}>
         {r.push !== undefined && <><Glyph name="push" size={phone ? 9 : 16} /><span style={{ fontSize: phone ? 10 : 17 }}>{r.push}</span></>}
-        {Array.from({ length: r.heads ?? 0 }, (_, i) => <span key={i} style={{ width: dot, height: dot, borderRadius: "50%", background: PALETTE.ink }} />)}
+        {Array.from({ length: r.heads ?? 0 }, (_, i) => <Head key={i} h={phone ? 7 : 12} />)}
       </span>
     </span>
   );
@@ -188,15 +195,56 @@ export function RungTag(props: { readonly room: Room; readonly plays: Plays; rea
   );
 }
 
-interface Feet { readonly x: number; readonly y: number }
+/** The floor before a thing's home, where its sign stands, and past the thing itself, where a whole card does (table.tsx `FightLayout.signs`). */
+export interface Feet { readonly x: number; readonly y: number; readonly beside: number }
 
-/** How big a thing's sign is drawn, and about how much of the row it takes with what it costs beside it. */
-const addSize = (phone: boolean, bed: boolean): number => (phone ? 15 : bed ? 54 : 30);
-const addWide = (rungs: readonly Rung[], costs: number | null, size: number, bed: boolean): number =>
-  rungs.reduce((w, r) => w + (r.pays === "money" ? size * 1.8 : size * (r.trophies === undefined ? 1 : 0.8 + 1.3 * r.trophies.length)), size * (bed ? 0.7 : 2.2)) + (costs === 0 ? 0 : size * (costs === null ? 1 : 2.6));
+/** The card a copy would be of, drawn whole on the desk with a second one looking out from behind it (twice.tsx), in px. */
+export const WHOLE = { w: 104, h: 148, out: 9 } as const;
+/** What a thing's home keeps clear beside it for the card it sleeps on, in its paper: none but the Wrong Copy's. */
+export const besideWide = (room: Room | undefined, uid: number): number => (room?.rungs.some((r) => r.on === uid && r.pays === "copy") === true ? WHOLE.w + WHOLE.out + 14 : 0);
 
 /**
- * The row each of these signs stands in, 0 at its thing's feet: one that would lie over the next stands a row higher,
+ * How big a thing's sign is drawn, and what it takes across with what it costs beside it, a few px over what the page
+ * draws it at: its paper, each prize, and the cost at two figures.
+ */
+const addSize = (phone: boolean, bed: boolean): number => (phone ? 13 : bed ? 46 : 30);
+const signFont = (phone: boolean, bed: boolean): number => (phone ? 11 : bed ? 24 : 20);
+const signGap = (phone: boolean): number => (phone ? 2 : 3);
+/** The most a copied card's name takes in its sign on a phone, where the desk has the card itself. */
+const NAME_MOST = 78;
+function addWide(rungs: readonly Rung[], costs: number | null, phone: boolean, bed: boolean): number {
+  const size = addSize(phone, bed);
+  const font = signFont(phone, bed);
+  const paper = phone ? (bed ? 12 : 11) : bed ? 22 : 68;
+  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, 0.7 * font * r.card.name.length)));
+  const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 36 : bed ? 98 : 93;
+  return paper + pays.reduce((a, b) => a + b, 0) + cost;
+}
+
+/** How high a sign stands with its paper, and how much further up each row of them stands than the one before it. */
+const signTall = (phone: boolean, bed: boolean): number => addSize(phone, bed) + (phone ? 10 : 16);
+const rowUp = (phone: boolean, bed: boolean): number => addSize(phone, bed) * 1.6;
+
+/**
+ * Where the signs of a one-hand room stand along the floor's front (`homes`: each thing and the middle of its home; the
+ * last one's no further than `right`, or what it costs went past the picture), and how far back the things stand from it (`deep`): behind every sign the room may put there, so none hides who it belongs to, however small
+ * it lies. By the widest each sign gets, so the things keep their places while the hand is played. Regression (a fresh
+ * player, 2026-12-23): in the Post Room the Lab Rat lay almost whole behind its own.
+ */
+export function signsLaid(room: Room | undefined, homes: readonly { readonly uid: number; readonly x: number }[], right: number, phone: boolean): { readonly deep: number; readonly x: ReadonlyMap<number, number> } {
+  if (room === undefined) return { deep: 0, x: new Map() };
+  const bed = room.rungs.some((r) => r.on !== undefined);
+  const wide = (rungs: readonly Rung[]): number => Math.max(...rungs.map((r) => addWide([{ ...r, card: null }], 1, phone, bed) + (phone && r.pays === "copy" ? NAME_MOST : 0)));
+  const signs = homes.flatMap(({ uid, x }) => {
+    // What asks for every one of them is the last one's alone, with room on both its sides.
+    const of = bed ? room.rungs.filter((r) => r.on === uid) : room.rungs.filter((r) => (r.heads ?? 0) < homes.length);
+    return of.length === 0 ? [] : [{ uid, x: Math.min(x, right - wide(of) / 2) - wide(of) / 2, wide: wide(of) }];
+  });
+  return { deep: signs.length === 0 ? 0 : Math.max(...signRows(signs)) * rowUp(phone, bed) + signTall(phone, bed), x: new Map(signs.map((s) => [s.uid, s.x + s.wide / 2])) };
+}
+
+/**
+ * The row each of these signs stands in, 0 the front one: one that would lie over the next stands a row higher,
  * and so hides neither that sign nor the thing it belongs to. Regression (2026-12-22, a phone in Room for One More): five in a row put the last two so near together that the
  * second's sign hid what the first would cost.
  */
@@ -219,37 +267,37 @@ type DrawCopy = (uid: number) => ReactNode;
 function CopySign(props: { readonly r: Rung; readonly size: number; readonly drawn: DrawCopy | undefined }) {
   const card = props.r.card ?? null;
   if (card !== null && props.drawn !== undefined) return <>{props.drawn(card.uid)}</>;
-  return <><Pays r={props.r} size={props.size} />{card !== null && <span>{card.name}</span>}</>;
+  return <><Pays r={props.r} size={props.size} />{card !== null && <span style={{ maxWidth: NAME_MOST, overflow: "hidden", textOverflow: "ellipsis" }}>{card.name}</span>}</>;
 }
 
 /**
- * What one thing would add, at its feet: its own bed in a room that asks which, the cage's next sign in one that asks how
+ * What one thing would add, before it: its own bed in a room that asks which, the cage's next sign in one that asks how
  * many. After it what the door would then cost him, once the bars would not hold: its health, by the hand on the door, or a
  * burst he could not hold. A bed's sign is the prize itself; the other's is only what would be, so it is dashed as a card's
  * foretold numbers are, and says it from the cage on. Regression (a player, 2026-12-22): "a card out, 6 health", solid
- * under the Night Guard, looked like a price on a button. On a phone, where the things are as small as the sign, it stands beside its feet and hides none.
+ * under the Night Guard, looked like a price on a button. On a phone it is dashed and no more, so that a row of four fits
+ * side by side before things who are hardly taller than it.
  */
-function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; /** Null once it is in. */ readonly then: Then | null; readonly name: string; readonly at: Feet | null; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
+function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; readonly bed: boolean; readonly now: "lit" | "held" | "off"; /** Null once it is in. */ readonly then: Then | null; readonly name: string; readonly at: Feet; readonly phone: boolean; readonly drawn?: DrawCopy | undefined }) {
   const { rungs, now, phone, then, name } = props;
   const costs = costOf(then);
   const words = addsTip(rungs, name, now === "lit" ? null : then);
   const tip = useTip(words, { focusable: false });
   const size = addSize(phone, props.bed);
-  // In a row of its own (`at` null) it stands where the row puts it.
-  // A whole card stands beside its feet too, for it is as tall as the thing, and what it costs stands under it: beside it
-  // the last thing's went past the edge of the picture.
+  // A whole card stands past its thing, in the room its home keeps for it, for it is as tall as the thing; what it costs
+  // stands under it: beside it the last thing's went past the edge of the picture.
   const whole = props.drawn !== undefined && rungs.some((r) => r.card != null);
-  const beside = phone ? 8 : whole ? 70 : null;
-  const stands: CSSProperties = props.at === null ? {} : { position: "absolute", left: props.at.x + (beside ?? 0), top: props.at.y, transform: beside === null ? "translate(-50%, -100%)" : "translateY(-100%)", zIndex: 2 };
+  const stands: CSSProperties = { position: "absolute", left: whole ? props.at.beside : props.at.x, top: props.at.y, transform: whole ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
   return (
-    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...(props.bed ? {} : WOULD), ...stands, padding: phone ? 1 : 2, fontSize: phone ? 11 : props.bed ? 24 : 20 }}>
-      <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: 3, padding: phone ? 1 : "2px 6px", ...inkOf(now) }}>
-        {!props.bed && <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Glyph name="cage" size={phone ? 11 : 20} />→</span>}
+    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...PAPER, ...(props.bed ? {} : WOULD), ...stands, padding: phone ? 1 : 2, fontSize: signFont(phone, props.bed) }}>
+      <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: signGap(phone), padding: whole ? 0 : phone ? 1 : "2px 6px", ...inkOf(now) }}>
+        {!props.bed && !phone && <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Glyph name="cage" size={20} />→</span>}
         {rungs.map((r, i) => (r.pays === "copy" ? <CopySign key={i} r={r} size={size} drawn={props.drawn} /> : <Pays key={i} r={r} size={size} />))}
         {now !== "lit" && costs !== 0 && (
           <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: whole ? 0 : phone ? 1 : 4, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)" }}>
+            {/* No cross by the minus, as under END TURN (as asked, 2026-12-23: it read as a plus): the held door says whose price it is. */}
             <Glyph name={costs === null ? "burst" : "hold"} size={phone ? 11 : 20} />
-            {costs !== null && <>−{costs}<Glyph name="health" size={phone ? 9 : 16} /></>}
+            {costs !== null && `−${costs}`}
           </span>
         )}
       </span>
@@ -259,8 +307,8 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
 
 /**
  * What each thing left out would add, and what the ones in a room that asks which sleep on. With one card held over one
- * thing, as they stand once it is played. On a phone those already his stand in one row before the cage, whose things are
- * nearer together than their signs are wide. `feetOf`: where a thing stands, null once it is shut away.
+ * thing, as they stand once it is played. A sign that is his already stays before its thing's home, as its nerve's line
+ * does: in the cage it would cover it. `feetOf`: the floor before a thing's home, null where it has none.
  */
 export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn | null; readonly plays: Plays; readonly feetOf: (uid: number) => Feet | null; readonly drawn?: DrawCopy }) {
   const phone = useForm() === "phone";
@@ -279,23 +327,19 @@ export function Mores(props: { readonly cage: CageView; readonly turn: CageTurn 
     const now = own >= 0 ? stateOf(room.rungs[own]!, own, props.plays) : goesIn ? "held" : "off";
     return [{ uid, rungs: rungs.map((i) => ({ ...room.rungs[i]!, ...copiedThen(room.rungs[i]!, i, props.plays) })), bed: own >= 0, now, then: now !== "off" || more === undefined ? null : doorOf(more, play), name, at } as const];
   });
-  const row = phone ? signs.filter((x) => x.now === "lit") : [];
-  const loose = signs.filter((x) => !row.includes(x));
-  const up = signRows(loose.map((x) => ({ x: x.at.x, wide: addWide(x.rungs, costOf(x.then), addSize(phone, x.bed), x.bed) })));
-  const mid = row.reduce((sum, x) => sum + x.at.x / row.length, 0);
-  return (
-    <>
-      {loose.map((x, i) => <Adds key={x.uid} {...x} at={{ x: x.at.x, y: x.at.y - up[i]! * addSize(phone, x.bed) * 1.6 }} phone={phone} drawn={props.drawn} />)}
-      {row.length > 0 && (
-        <div style={{ position: "absolute", left: mid, top: Math.max(...row.map((x) => x.at.y)), transform: "translate(-50%, -100%)", display: "flex", zIndex: 2 }}>
-          {row.map((x) => <Adds key={x.uid} {...x} at={null} phone={phone} />)}
-        </div>
-      )}
-    </>
-  );
+  // A whole card stands in no row.
+  const inRow = signs.filter((x) => props.drawn === undefined || !x.rungs.some((r) => r.card != null));
+  const rows = signRows(inRow.map((x) => { const wide = addWide(x.rungs, costOf(x.then), phone, x.bed); return { x: x.at.x - wide / 2, wide }; }));
+  const up = (x: (typeof signs)[number]): number => rows[inRow.indexOf(x)] ?? 0;
+  return <>{signs.map((x) => <Adds key={x.uid} {...x} at={{ ...x.at, y: x.at.y - up(x) * rowUp(phone, x.bed) }} phone={phone} drawn={props.drawn} />)}</>;
 }
 
-/** What he leaves behind by ending the turn now, by END TURN: every sign that is not his as the cage stands. Nothing once all are. `inControl`: small, inside a phone's END TURN, whose own hold is read there. */
+/**
+ * What he leaves behind by ending the turn now, by END TURN: every sign that is not his as the cage stands. Nothing once
+ * all are. `inControl`: small, inside a phone's END TURN, whose own hold is read there. Its words stand in two short
+ * lines beside the signs. Regression (2026-12-23): in one line, over four signs, it was wider than the ends' room, and
+ * the hand's last card cut it off.
+ */
 export function Leaving(props: { readonly room: Room | undefined; readonly inControl?: true }) {
   const left = (props.room?.rungs ?? []).filter((r) => r.now === undefined);
   const small = props.inControl === true;
@@ -303,7 +347,7 @@ export function Leaving(props: { readonly room: Room | undefined; readonly inCon
   if (left.length === 0) return null;
   return (
     <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
-      {!small && "YOU LEAVE"}
+      {!small && <span style={{ width: "min-content", whiteSpace: "normal", textAlign: "right", fontSize: 13 }}>YOU LEAVE</span>}
       <span style={{ ...PAPER, borderWidth: 0, gap: small ? 3 : 6, padding: small ? "1px 3px" : "2px 6px" }}>
         {left.map((r, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Pays r={r} size={small ? 13 : 22} plain /></span>)}
       </span>

@@ -84,12 +84,12 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(row.slice(0, 2)).toEqual(["wall@0", "fold@1"]);
     const now = strongRow(pack, state);
     expect(blockOf(now, "fold")).toBeLessThan(blockOf(now, "wall"));
-  }, 120_000);
+  });
 
   it("break: the search that grows by insertion alone, caught by the wall laid before the Fold again", () => {
     const now = strongRow(withCourse(insertOnly, pack, pack.rules.mechanics.risk), saved("r9-fold-first").state);
     expect(blockOf(now, "wall")).toBeLessThan(blockOf(now, "fold"));
-  }, 120_000);
+  });
 
   // The cairn road with Read the Grain given after fight 2, Hard, dev seed 1000003, the Great Tor: "Cairn, wall, Grain,
   // Pick". Laid before the wall, Read the Grain builds it a tier up, with more health.
@@ -98,7 +98,7 @@ describe("R1: the strong player lays a card that lifts the cards to its right be
     expect(row).toEqual(["cairn@0", "wall@1", "grain@2", "pick@3"]);
     const now = strongRow(pack, state);
     expect(blockOf(now, "grain")).toBeLessThan(blockOf(now, "wall"));
-  }, 120_000);
+  });
 
   // Since 2026-12-22 Read the Grain gives the first card to its right nothing, so that row alone no longer tells the
   // leaf's term from none: the term is read on the wall it builds.
@@ -156,7 +156,7 @@ describe("R7: a spike's words say the noise it makes as often as it rings", () =
     expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/ Noise 1\.$/);
     expect(course.rules.find((r) => r.id === "noise.heard")).toBeUndefined();
     const heard = pack.rules.mechanics.risk!.rules.find((r) => r.id === "noise.heard")!.text;
-    expect(heard).toMatch(/each time it fires/);
+    expect(heard).toMatch(/each time it activates/);
   });
 });
 
@@ -166,19 +166,21 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   const words = (k: Parameters<typeof kindId>[0]) => cardText(pack, pack.content.cards[kindId(k)]!, 1)!;
 
   // F6: a Pick laid to finish a wolf behind the Great Tor hit the Tor's Guard; "Hit 5." never said whom.
-  it("F6: every card that hits names the foe it hits", () => {
-    // A3 r2 (the true-text C7): an edge says it is one first.
-    expect(words("pick")).toMatch(/^Edge\. Hit the front foe for \d+\./);
-    expect(words("mattock")).toMatch(/Hit the front foe for \d+\./);
-    expect(words("drive")).toMatch(/^Hit the front foe for \d+, twice with one Cairn/);
-    expect(words("chisel")).toMatch(/Hit the farthest foe for \d+\./);
+  // 2026-12-23, as asked for plain words: a hit on the front foe is "Hit 5", as somebody who knows the genre reads it, and
+  // the card in the hand lights whom it hits; a card that hits any other foe names it.
+  it("F6: every card that hits another foe than the front one names it", () => {
+    expect(words("pick")).toMatch(/^Hit \d+ or dig \d+\./);
+    expect(words("mattock")).toMatch(/^Hit \d+ or dig \d+\./);
+    expect(words("drive")).toMatch(/^Hit \d+, twice with one Cairn/);
+    expect(words("sledge")).toMatch(/Hit every foe for \d+\./);
+    expect(words("chisel")).toMatch(/Hit the last foe for \d+\./);
   });
 
   // F5 (b): "It makes 1 noise when you lay it, and at each Work it lifts a card" read as a second thing it does.
   it("F5: Temper's words say when it rings, not a second thing it does, in fewer words than the 113 they were", () => {
     const t = words("temper");
     expect(t).not.toMatch(/at each Work it lifts a card/);
-    expect(t).toMatch(/ Noise 1 when laid or lifting\. The forge can't raise it\.$/);
+    expect(t).toMatch(/ Noise 1 when it lifts\.$/);
     expect(t.split(/\s+/).length).toBeLessThan(113);
   });
 

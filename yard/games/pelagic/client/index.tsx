@@ -17,8 +17,8 @@
 // The shell's keywords, explanations and in-game wiki (LN2092, LN2094; T7 r2): the game's terms
 // (`GameWords.terms`, its wiki/terms.ts, the gameplay lane's and read unchanged, LN2087) with its things' names read
 // first, so a term's word inside a card's or a foe's name is not marked; a card's face for the wiki's pages
-// (`wiki.cardFace`); and each card's practised face (`upgradesOf`). No popout or wiki page of the game's own, and no
-// handler of the game's own takes a right click.
+// (`wiki.cardFace`), its front and its signs (lore.tsx); and each card's practised face (`upgradesOf`). No popout of the game's
+// own, and no handler of the game's own takes a right click.
 
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
@@ -28,19 +28,20 @@ import manifest from "../game.json" with { type: "json" };
 import { pelagicAudio } from "../audio/play.ts";
 import { art, stage } from "./art.tsx";
 import { bedAt, heldOf } from "./audio.ts";
-import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { printedFaceOf, upgradesOf } from "./cards.tsx";
-import { runSaid } from "./ended.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { INTRO } from "./intro.ts";
 import { hadTheGuide } from "./lesson/had.ts";
+import { cues } from "./later.tsx";
 import { lesson } from "./lesson/waters.ts";
+import { lore } from "./lore.tsx";
+import { goesOn, runSaid } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -84,11 +85,11 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   turn,
   runSaid,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0) },
+  goesOn,
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), ...lore },
   upgradesOf,
-  // A look at her deck is drawn in the water by the game's own page (looking.tsx), so the shell is told of none and draws no
-  // panel over it (packages/shell/src/ui/sort.ts `lookIn`).
-  sort: { observation: () => null },
+  // A look at her deck is drawn in the water by the game's own page (looking.tsx).
+  sort: "own",
 };
 
 /**

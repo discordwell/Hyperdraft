@@ -19,11 +19,11 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { DARE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { LOST_DARE, runSaid } from "../ran.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { WON_WORDS, endingPagesOf } from "../views.tsx";
+import { script } from "./scripted.ts";
 
 const DESK: Size = { w: 1440, h: 900 };
 const PHONE: Size = { w: 750, h: 340 };
@@ -119,6 +119,10 @@ describe("the ending's last page", () => {
       const m = draw(store, size);
       const px = (region: string, side: string): number => Number(new RegExp(`data-region="${region}"[^>]*style="[^"]*[;"]?${side}:(\\d+)px`).exec(m)![1]);
       expect(px("deals", "bottom")).toBeGreaterThan(px("ending-ways", "bottom") + px("ending-ways", "height"));
+      // Regression (2026-12-23): nothing on that page said the run was won. It stands over them, clear of them.
+      const won = new RegExp(`data-ending="won"[^>]*?top:(\\d+)px[^>]*><span[^>]*?font-size:(\\d+)px[^>]*?padding:(\\d+)px[^>]*>${WON_WORDS}<`).exec(m);
+      expect(won).not.toBeNull();
+      expect(Number(won![1]) + Number(won![2]) + 2 * Number(won![3])).toBeLessThanOrEqual(px("deals", "top"));
       const ways = between(m, 'data-region="ending-ways"', 'data-region="deals"');
       for (const at of ["to-title", "choose-run", "again"]) {
         expect(ways, at).toContain(`data-control="${at}"`);

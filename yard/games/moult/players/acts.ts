@@ -1,6 +1,6 @@
 // The rest of a run from the start of an act: the runs' own decks as they stood there, and in their place decks somebody thought out, under the same roads and deals.
 //
-//   node games/moult/players/acts.ts save --seeds 1-40 --pilot knows > starts.jsonl
+//   node games/moult/players/acts.ts save --seeds 1-40 --pilot knows > starts.jsonl        or --seeds 203,207,219: these alone
 //   node games/moult/players/acts.ts play --from starts.jsonl --who "own=knows;shut=never:rivet,plate+,...|gauge,sinkers" --act 2 > ends.jsonl
 
 import { spawn } from "node:child_process";
@@ -61,9 +61,9 @@ if (part < 0) {
   const n = Number(flag("workers", "7"));
   await Promise.all(Array.from({ length: n }, (_, k) => new Promise<void>((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), mode!, ...argv, "--part", `${k}/${n}`], { stdio: ["ignore", "inherit", "inherit"] }).on("close", () => ok()))));
 } else if (mode === "save") {
-  const [from, to] = flag("seeds", "1-40").split("-").map(Number) as [number, number];
-  for (let n = from; n <= to; n++) {
-    if (n % of !== part) continue;
+  const seeds = flag("seeds", "1-40"), [from, to] = seeds.split("-").map(Number) as [number, number];
+  for (const [i, n] of (seeds.includes(",") ? seeds.split(",").map(Number) : Array.from({ length: to - from + 1 }, (_, k) => from + k)).entries()) {
+    if (i % of !== part) continue;
     const p = PILOTS[flag("pilot", "knows")]!();
     let state = newRun(game, { seed: seed(n), difficulty: "hard" }), act = 1;
     for (let guard = 0; guard < 6000 && state.screen.screen !== "over"; guard++) {
@@ -83,6 +83,9 @@ if (part < 0) {
     const [name, how] = who.split("=") as [string, string];
     const [pilot, planted] = how.split(":") as [string, string | undefined];
     let state = structuredClone(b.state) as GameState;
+    // `--health 2`: so much more of it, and room for it.
+    state.run.maxHp += Number(flag("health", "0"));
+    state.run.hp += Number(flag("health", "0"));
     let p = PILOTS[pilot.replace(/\W.*/, "")]!();
     if (planted !== undefined) {
       const [cards, relics, way, wants] = planted.split("|") as [string, string?, string?, string?];
@@ -105,7 +108,8 @@ if (part < 0) {
       if (next.screen.screen === "encounter") turn = next.screen.enc.turn;
       if (next.run.act > state.run.act) hp.push(next.run.hp);
       state = next;
-      if (turn > 80) break;
+      // `--to 2`: the end of Act 2 is far enough.
+      if (turn > 80 || state.run.act > Number(flag("to", "3"))) break;
     }
     const won = state.screen.screen === "over" && (state.screen as { result?: string }).result === "won";
     process.stdout.write(`${JSON.stringify({ who: name, seed: b.seed, start: b.act, won, act: state.run.act, by: won ? null : id, hp, fights, deck: Object.values(state.run.deck).map((c) => `${c.card}${c.tier > 0 ? "+" : ""}`), relics: state.run.relics })}\n`);

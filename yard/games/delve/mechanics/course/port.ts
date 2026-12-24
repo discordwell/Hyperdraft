@@ -50,6 +50,7 @@ export function emitAbout(es: EncSim, ev: CourseEvent, n: number, about: About =
     ...(about.card === undefined ? {} : { card: about.card as CardUid }),
     ...(about.block === undefined || about.block < 0 ? {} : { block: about.block }),
     ...(about.foe === undefined ? {} : { foe: about.foe as EnemyUid }),
+    ...(about.relic === undefined ? {} : { relic: about.relic }),
   };
   emitMech(
     es,
@@ -91,6 +92,8 @@ export type WorkWatch = {
   readonly fired: (at: number, card: number, tier: number, times: number) => void;
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
   readonly hitting: (card: number, foe: number, deal: () => void) => void;
+  readonly stopped: (card: number, foe: number, amount: number) => void;
+  readonly lifts: NonNullable<WorkPort["lifts"]>;
   readonly guarded: (gained: number, by?: number) => void;
   readonly counts: NonNullable<WorkPort["counts"]>;
 };
@@ -112,6 +115,8 @@ export function watchingWork<T>(w: WorkWatch, run: () => T): T {
 /** The port the course module gives the Work: core's verbs on this encounter. */
 export function coursePort(es: EncSim): WorkPort {
   const foesAsk = foesInWork(es, () => courseState(es));
+  /** What a hit of `n` is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its hit dealt past the foe, not its own size). */
+  const onFoe = (n: number, e: NonNullable<ReturnType<typeof enemyByUid>>): number => computeHit(n, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
   return {
     foes: () => es.enc.enemies.map((e) => e.uid),
     night: (foe) => {
@@ -139,10 +144,8 @@ export function coursePort(es: EncSim): WorkPort {
       const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
       const e = enemyByUid(es, foe as EnemyUid);
       if (amount <= 0 || e === null) return null;
-      // What the hit is with Rise and the foe's statuses in it, as core deals it (2026-12-22: a Crowbar carries on what its
-      // hit dealt past the foe, not its own size).
       const guard = e.block;
-      const out: { amount: number; lost: number; guard: number } = { guard: 0, amount: computeHit(amount, es.enc.player.statuses, e.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), lost: 0 };
+      const out: { amount: number; lost: number; guard: number } = { guard: 0, amount: onFoe(amount, e), lost: 0 };
       const deal = (): void => {
         out.lost = dealHit(es, card === OF_THE_COURSE ? { src: "module", id: COURSE } : { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true, [], most);
       };
@@ -157,6 +160,11 @@ export function coursePort(es: EncSim): WorkPort {
       watch?.guarded(es.enc.player.block - was, by);
     },
     counts: (card, count, n) => watch?.counts(card, count, n),
+    ...(watch === null ? {} : { lifts: watch.lifts }),
+    stopped: (card, foe, n) => {
+      const e = watch === null ? null : enemyByUid(es, foe as EnemyUid);
+      if (e !== null) watch!.stopped(card, foe, onFoe(atPoint("hit", { es, c: courseState(es), n }), e));
+    },
     stone: (foe) => hesitate(es, foe as EnemyUid),
     built: (card) => leaveHand(es, card),
     usedUp: (card) => leaveHand(es, card),

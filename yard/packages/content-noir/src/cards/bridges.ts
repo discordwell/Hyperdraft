@@ -94,8 +94,8 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("mean_streak"), name: "Mean Streak", rarity: "uncommon", archetype: "bridge", type: "habit", symbols: ["boot", "lips"],
-    base: habit(1, meanStreak),
-    upgraded: habit(1, meanStreak, [{ op: "gainGrit", n: 2 }]),
+    base: habit(1, meanStreak, [{ op: "gainGrit", n: 2 }]),
+    upgraded: habit(0, meanStreak, [{ op: "gainGrit", n: 2 }]),
   },
   {
     id: cardId("knock_heads"), name: "Knock Heads", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
@@ -115,8 +115,8 @@ export const bridgeCards: readonly CardDef[] = [
   },
   {
     id: cardId("spotter"), name: "Spotter", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "key"],
-    base: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: 1 }])]),
-    upgraded: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: { base: 0, per: 1, of: window } }])]),
+    base: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: 1 }])], ["onceATurn"]),
+    upgraded: face(0, [scry(2), ifPaired([{ op: "gainGrit", n: { base: 0, per: 1, of: window } }])], ["onceATurn"]),
   },
   {
     id: cardId("cast_a_wide_net"), name: "Cast a Wide Net", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lens", "book"],
@@ -126,7 +126,7 @@ export const bridgeCards: readonly CardDef[] = [
   {
     id: cardId("three_card_monte"), name: "Three-Card Monte", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "key"],
     base: face(1, [draw(1), { op: "setPaired", all: true }]),
-    upgraded: face(0, [draw(1), { op: "setPaired", all: true }]),
+    upgraded: face(0, [draw(1), { op: "setPaired", all: true }], ["onceATurn"]),
   },
   {
     id: cardId("get_it_in_writing"), name: "Get It in Writing", rarity: "uncommon", archetype: "bridge", type: "skill", symbols: ["lips", "book"],

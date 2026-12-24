@@ -15,15 +15,15 @@ import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
 import { COURSE_TUNING } from "../helpers/fake-port.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
 import { KEEPSAKE_WORDS } from "../../mechanics/course/keepsakes.ts";
-import { EDGE_OPS, countedCard, edgeBarWords } from "../../mechanics/course/ops/edges.ts";
+import { EDGE_OPS, edgeBarWords } from "../../mechanics/course/ops/edges.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
-import { temperTiers } from "../../mechanics/course/standing.ts";
+import { temperStep, temperTiers } from "../../mechanics/course/standing.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { cardText, courseText } from "../../mechanics/course/words.ts";
 import { work } from "../../mechanics/course/work.ts";
 import type { CourseState, CourseTuning, LaidCard } from "../../mechanics/types.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { callsOf, courseOf, eventsOf, fakeFight, lay } from "../helpers/fake-port.ts";
+import { BLUESILVER, callsOf, courseOf, eventsOf, fakeFight, lay } from "../helpers/fake-port.ts";
 import type { FakeFight } from "../helpers/fake-port.ts";
 import { STONE, laid, move, rulesWith, unwritten, workOnce } from "./kit.ts";
 
@@ -41,7 +41,7 @@ const whole: Partial<CourseTuning> = { temperSet: "whole" };
 const every: Partial<CourseTuning> = { ...whole, temperBar: "every" };
 const raised: Partial<CourseTuning> = { ...whole, temperBar: "raised" };
 /** Temper's lift for `k` edges counted, in the Work it is set, at the unit fixture's step. */
-const lift = (k: number) => temperTiers({ ...COURSE_TUNING, ...whole }, k, true);
+const lift = (k: number) => temperTiers({ ...COURSE_TUNING, ...whole }, k, true, 0, STONE);
 
 describe("A4 r2: what Temper counts (LN456), with no mark on any edge", () => {
   it("under the bar 'every', Temper counts every edge to its right whatever its metal: two stone Picks lift each other", () => {
@@ -59,12 +59,45 @@ describe("A4 r2: what Temper counts (LN456), with no mark on any edge", () => {
     expect([tiersOf(works(rows, raised).f, 3), tiersOf(works(rows, every).f, 3)]).toEqual([[STONE, STONE + 1], [STONE + lift(1), STONE + 1 + lift(1)]]);
   });
 
-  it("outside a Work (the first hand, the leaf), as inside it: by the bar alone, never by the card's name, and never a move", () => {
-    const at = (key: keyof typeof KINDS, tier: number, t: Partial<CourseTuning>) => countedCard(KINDS[key].course, tier, { ...COURSE_TUNING, ...t }, STONE, 2);
-    expect([at("pick", STONE, every), at("heirloom", STONE, every), at("hone", STONE + 3, every)]).toEqual([true, true, false]);
-    expect([at("pick", STONE, raised), at("heirloom", STONE, raised), at("pick", STONE + 1, raised)]).toEqual([false, false, true]);
-    // Bar-by-place (a closed fork's arm): as hard as the seam, bluesilver here.
-    expect([at("pick", STONE, { temperBar: "place" }), at("pick", STONE + 1, { temperBar: "place" })]).toEqual([false, true]);
+});
+
+describe("Temper lifts by its own metal, and more in every later Work (2026-12-23)", () => {
+  const shipped: Partial<CourseTuning> = { temperBar: SHIPPED.temperBar, temperPer: SHIPPED.temperPer, temperShape: SHIPPED.temperShape, temperGrows: SHIPPED.temperGrows };
+  const picks = (n: number) => Array.from({ length: n }, (_, i) => lay(2 + i, "pick", 1 + i));
+
+  it("at stone a tier in the Work it is laid and one more in each after, however many edges are there", () => {
+    const { f } = works([[lay(1, "temper", 0), ...picks(3)], picks(1), picks(2), picks(3)], shipped);
+    expect(tiersOf(f, 2)).toEqual([1, 2, 3, 4].map((n) => STONE + n));
+  });
+
+  // Regression (a stranger, 2026-12-23): "A Pick says 8 in my hand and 156 on the block", on turn two of an Act 1 fight.
+  it("beside a stone Temper a stone Pick hits for no more than twice what it hit for the Work before", () => {
+    const hits = [1, 2, 3, 4].map((n) => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, STONE + n));
+    expect(hits).toEqual([8, 12, 24, 36]);
+    for (const [i, n] of hits.slice(1).entries()) expect(n).toBeLessThanOrEqual(2 * hits[i]!);
+  });
+
+  it("a higher metal starts higher, 1, 1, 2, 4 and 8 tiers, and gains 1, 1, 3, 6 and 12 with each Work it stands", () => {
+    const first = TIER_NAMES.map((_, own) => tiersOf(works([[lay(1, "temper", 0, own), lay(2, "pick", 1)], [lay(2, "pick", 1)]], shipped).f, 2).map((n) => n - STONE));
+    expect(first).toEqual([[1, 2], [1, 2], [2, 5], [4, 10], [8, 20]]);
+  });
+
+  it("beside a level 2 Temper a stone Pick hits for 12, 48, 84 and 120, a level 2 Pick for 24, 60, 96 and 132", () => {
+    const hits = (own: number) => tiersOf(works([[lay(1, "temper", 0, BLUESILVER), lay(2, "pick", 1, own)], ...[1, 2, 3].map(() => [lay(2, "pick", 1, own)])], shipped).f, 2).map((n) => sizeAt(COURSE_TUNING, { m: 1, plus: 0 }, n));
+    expect([hits(STONE), hits(BLUESILVER)]).toEqual([[12, 48, 84, 120], [24, 60, 96, 132]]);
+  });
+
+  it("the Works it stood with no edge to lift count too, and a second Temper counts its own", () => {
+    const { f } = works([[lay(1, "temper", 0)], [], [lay(9, "temper", 1), lay(2, "pick", 2)], [lay(2, "pick", 2)]], shipped);
+    expect(tiersOf(f, 2)).toEqual([STONE + 3 + 1, STONE + 4 + 2]);
+  });
+
+  it("its words say its step at its own metal, in a card's 20 words", () => {
+    const said = (own: number) => courseText(KINDS.temper.course, own, { ...COURSE_TUNING, ...shipped });
+    expect(said(STONE)).toBe("Tools to its right gain a level, and 1 more each turn. Noise 1 when it lifts.");
+    expect(said(BLUESILVER)).toBe("Tools to its right gain 2 levels, and 3 more each turn. Noise 1 when it lifts.");
+    expect(said(4)).toContain("Tools to its right gain 8 levels, and 12 more each turn.");
+    for (const own of TIER_NAMES.keys()) expect(said(own).split(" ").length).toBeLessThanOrEqual(20);
   });
 });
 
@@ -77,11 +110,15 @@ describe("A4 r2: the smith's cards act on what the row shows (LN456)", () => {
     ]);
   });
 
-  it("Keld's Mark stands, and after each Work in which an edge to its right fired, every edge fires a tier higher and no move does", () => {
+  it("Keld's Mark leaves its block, and after each Work with a later edge every edge fires a tier higher and no move does (2026-12-23)", () => {
     const { f, c } = works([[lay(1, "pick", 0), lay(2, "mark", 1), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0), lay(3, "pick", 2), lay(4, "brace", 3)], [lay(1, "pick", 0)], [lay(3, "pick", 2)]]);
-    // The third Work has no edge to its right, so the fourth fires where the third did.
-    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4)]).toEqual([[STONE, STONE + 1, STONE + 2], [STONE, STONE + 1, STONE + 2], [STONE, STONE]]);
-    expect([c.edgeUp, c.built.find((b) => b.uid === 2)?.n, c.kept]).toEqual([3, 3, undefined]);
+    // Beside the course every block is to its right, so the third Work's one edge on block 1 earns a tier too.
+    expect([tiersOf(f, 1), tiersOf(f, 3), tiersOf(f, 4)]).toEqual([[STONE, STONE + 1, STONE + 2], [STONE, STONE + 1, STONE + 3], [STONE, STONE]]);
+    expect([c.edgeUp, c.built.find((b) => b.uid === 2), c.kept]).toEqual([4, expect.objectContaining({ at: -1, n: 4 }), undefined]);
+    // Loud once, as it is laid.
+    expect(eventsOf(f.calls, "rang")).toEqual([1, 1]);
+    // In the Work it is laid an edge before it earns nothing, and a Work with no edge none either.
+    expect(works([[lay(1, "pick", 0), lay(2, "mark", 1)], [lay(4, "brace", 0)]]).c.edgeUp).toBeUndefined();
   });
 
   it("Keld's Heirloom fires a tier higher each time it has fired, for the rest of the fight: its reason to be a rare", () => {
@@ -157,17 +194,17 @@ describe("A4 r2: the smith's words (LN445, LN449, LN450, LN451)", () => {
   const say = (data: Parameters<typeof courseText>[0]) => courseText(data, STONE, SHIPPED);
 
   it("each smith card says what it does to what the row shows", () => {
-    expect(say(KINDS.hone.course)).toBe("The next card gains a tier each fire, all fight.");
-    expect(say(KINDS.anvil.course)).toBe("Stays. Every edge to its right fires two tiers higher.");
-    expect(say(KINDS.mark.course)).toBe("Stays. After a Work with an edge to its right, your edges fire a tier higher all fight. Noise 2.");
-    expect(say(KINDS.drawedge.course)).toBe("The next card is an edge this Work, counts as one more and gains a tier.");
-    expect(say(KINDS.edgeonedge.course)).toBe("Edges left in your hand fire too, one per edge in a row to its right.");
-    expect(say(KINDS.heirloom.course)).toMatch(/^Edge\. Hit the front foe for \d+, \+1 tier each fire\. Returns next turn\. The forge raises it two tiers\./);
+    expect(say(KINDS.hone.course)).toBe("The next card gains a level each time it activates, all fight.");
+    expect(say(KINDS.anvil.course)).toBe("Tools to its right gain 2 levels.");
+    expect(say(KINDS.mark.course)).toBe("Each turn you lay a tool, all tools gain a level. Noise 2.");
+    expect(say(KINDS.drawedge.course)).toBe("The next card gains a level and counts as one more tool.");
+    expect(say(KINDS.edgeonedge.course)).toBe("Tools left in hand activate too: one for each tool laid right after it.");
+    expect(say(KINDS.heirloom.course)).toMatch(/^Hit \d+ or dig \d+\. Returns next turn, a level higher\.$/);
   });
 
   it("what Temper counts is said only where it is fewer than every edge, by the metal a card shows", () => {
     expect(edgeBarWords({ ...SHIPPED, temperBar: "every" }, STONE)).toBeNull();
-    expect(edgeBarWords({ ...SHIPPED, temperBar: "raised" }, STONE)).toBe(`Temper counts only the edges of ${TIER_NAMES[STONE + 1]} or better`);
+    expect(edgeBarWords({ ...SHIPPED, temperBar: "raised" }, STONE)).toBe(`Temper counts only the tools of ${TIER_NAMES[STONE + 1]} or better`);
   });
 
   // The regression for LN449 and LN451 (the owner: "We are overloading the word 'work' / I thought it was an upgraded

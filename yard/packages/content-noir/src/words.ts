@@ -55,7 +55,11 @@ export const noirWords: Words = {
   pass: "close",
   passed: "closed",
   ruleNumbers: true,
+  // 2026-12-23: dollars on every page, and nobody in Harrow pays in gold.
+  money: "money",
+  sums: "dollars",
   bossBeaten: "the act's boss case closes",
+  thrownTakenBy: "the hatchet",
   dayOff: "day off",
   daysOff: "days off",
   dayOffName: { rest: "Rest", study: "Study", fence: "Shop" },

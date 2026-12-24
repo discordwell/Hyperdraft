@@ -377,14 +377,14 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
 
 describe("words, worth and growth", () => {
   it("each card says its own words at both faces, its readers in the words plan.scalesSaid holds", () => {
-    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each time counts as a card you aim at it. Quiet.");
-    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, and 6 more for each Starstruck on any loose thing, then take them all off. Loud 2.");
-    expect(textAt("got_you", 0)).toContain("4 more for each time you have already aimed a card at it this turn");
-    expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, and 1 more for every 5 things shut in this run. Quiet.");
-    expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card at the start of each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, and 6 more as your next turn starts. Nothing can cut your bars until then. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage. The next 2 cards you play this turn are quiet. Draw a card, and 1 more for every 8 panic calmed. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, and 4 more for each turn before this one. Find every hiding thing. Loud 2.");
+    expect(textAt("peekaboo", 0)).toBe("Frighten a thing 1 and give it 1 Jittery, three times. Each counts as a card you aim. Quiet.");
+    expect(textAt("short_circuit", 1)).toBe("Frighten a thing 5, +6 for each Starstruck on any loose thing, then take them off. Loud 2.");
+    expect(textAt("got_you", 0)).toContain("+4 for each card already aimed at it this turn");
+    expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, +1 for every 5 things shut in this run. Quiet.");
+    expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card each turn. Used up. Quiet.");
+    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, +6 as your next turn starts. Nothing cuts your bars until then. Quiet.");
+    expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card, +1 per 8 push calmed. Quiet.");
+    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, +4 for each turn before this one. Find every hiding thing. Loud 2.");
     expect(textAt("lose_count", 0)).toBe("Take off a thing's Cornered and count. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
     expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery. Draw a card. Quiet.");

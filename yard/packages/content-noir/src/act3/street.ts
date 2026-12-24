@@ -14,7 +14,7 @@ import { SNEAKY_PETE } from "../act1/cards.ts";
 import { LAST_WAVE_TURN, action, allEnemies, apply, chosen, cycle, damage, defeat, face, fleeCast, inOrder, later, player, says, self, step, summon, symbols, together, wave } from "../dsl.ts";
 import { SEWER_RAT } from "../act1/enemies.ts";
 import { LEAGUE_KNOWS, TENANTS_OUT } from "./flags.ts";
-import { CART_PASSENGER, CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MASKED_GUEST, PALE_CRAWLER, USHER } from "./enemies.ts";
+import { CART_PASSENGER, CHORISTER, GUEST_FROM_BELOW, LAMPLIGHTER, MAN_AT_THE_FIRE, MASKED_GUEST, PALE_CRAWLER, USHER } from "./enemies.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const cast = (enemy: EnemyId, name: string): EnemySlot => ({ enemy, cast: { cast: "fixed", name }, ownStep: null });
@@ -153,7 +153,7 @@ const ABOARD = 4;
  */
 export const deadCart: CaseDef = {
   id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: false,
-  mech: says(`While the driver is up, one gets off his cart every turn. Put anybody on it, and you get ${A_BODY} gold.`, `Back on the cart: ${A_BODY} gold`, { rule: { id: "cart", driver: { enemy: LAMPLIGHTER, cast: CARTER }, pays: A_BODY, off: CART_PASSENGER, aboard: ABOARD, from: CART_TAIL } }),
+  mech: says(`While the driver is up, one gets off his cart every turn. Put anybody on it, and you get $${A_BODY}.`, `Back on the cart: $${A_BODY}`, { pic: "cart" }, { rule: { id: "cart", driver: { enemy: LAMPLIGHTER, cast: CARTER }, pays: A_BODY, off: CART_PASSENGER, aboard: ABOARD, from: CART_TAIL } }),
   place: { plate: "bg/case/the_dead_cart_act3", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "The League pays a dollar a body." },
   people: [],
@@ -169,7 +169,6 @@ export const deadCart: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-const NEW_MAN = "the new man";
 const morningJungle: Place = { plate: "bg/case/coffee_in_the_jungle_act1", mirror: false, ways: [] };
 
 /** Coffee on the side; the new man at Tuesday's fire is a Tenant, and his bindle holds a vanished man's boots. */
@@ -178,7 +177,7 @@ export const jungleCoffee3: CaseDef = {
   place: morningJungle,
   opening: null,
   people: [{ who: TUESDAY, at: 0.07 }],
-  enemies: [cast(GUEST_FROM_BELOW, NEW_MAN), slot(LAMPLIGHTER), leagueFirst],
+  enemies: [slot(MAN_AT_THE_FIRE), slot(LAMPLIGHTER), leagueFirst],
   waves: [wave([slot(SEWER_RAT), slot(SEWER_RAT), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(GUEST_FROM_BELOW), slot(USHER), leagueLast], LAST_WAVE_TURN.normal)],
   scene: { name: "The Jungle", pattern: null },
   beats: [
@@ -204,7 +203,7 @@ export const act3StreetCards: readonly CardDef[] = [
  */
 export const lastCar: CaseDef = {
   id: LAST_CAR, name: "The Last Car Up the Hill", act: 3, tier: "normal", street: false,
-  mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at the hat", { rule: { id: "hat", hat: CHALKED_HAT } }),
+  mech: says("The marked man wants you to have his hat, every turn. They swing at whoever wears it.", "They swing at the hat", { pic: "wont_go_first" }, { rule: { id: "hat", hat: CHALKED_HAT } }),
   place: { plate: "bg/case/dips_on_the_trolley_act1", mirror: false, ways: [] },
   opening: null,
   people: [{ who: MARKED_MAN, at: 0.08 }],

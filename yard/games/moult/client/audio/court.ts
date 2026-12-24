@@ -24,6 +24,14 @@ export const COURT = {
     t.creak(0, 0.3, { slips: [40, 90], body: horn(270, 0.04), peak: 0.5, rise: 0.5, fall: 0.1 });
     t.band(0.33, 0.34, { f: [3200, 1500], q: 0.7, peak: 0.9, rough: 0.3, shape: (u) => swell(u, 0.06, 0.4) });
   }),
+  /** Struck, it goes off at once (stage/told.ts SQUIRTS): no creak before it, a short wet spurt 150 ms in, and at 300 it is on her shell and bites into the wax. */
+  "vinegaroon.squirts": fx(600, -7, 3, (t) => {
+    t.band(0.145, 0.16, { f: [2300, 1100], q: 0.7, peak: 0.8, rough: 0.6, shape: (u) => swell(u, 0.06, 0.5) });
+    t.wet(0.15, 0.15, { f: [900, 520], peak: 0.7, bubbles: 7, shape: (u) => swell(u, 0.08, 0.5) });
+    t.strike(0.3, [{ f: 240, t: 0.02, a: 1 }, { f: 690, t: 0.012, a: 0.7 }], 0.5, 0.004, 0.5);
+    t.wet(0.3, 0.1, { f: [1300, 700], peak: 0.7, bubbles: 6 });
+    seethes(t, 0.31, 0.24, 0.22);
+  }),
   /** It has landed, and goes on working. */
   "vinegaroon.burns": fx(1050, -4, 2, (t) => {
     t.band(0, 0.09, { f: [1900, 700], q: 0.6, peak: 0.8, shape: (u) => (1 - u) ** 1.5 });
@@ -123,6 +131,20 @@ export const COURT = {
     t.wet(0.02, 0.1, { f: [900, 600], peak: 0.35, bubbles: 1 });
     t.strike(0.46, [{ f: 690, t: 0.05, a: 1 }, { f: 1480, t: 0.03, a: 0.6 }, { f: 2510, t: 0.015, a: 0.3 }], 0.7, 0.0012);
     t.strike(0.55, [{ f: 700, t: 0.04, a: 1 }], 0.25, 0.0012);
+  }),
+  /** In, through and drawn tight, three times. */
+  "barber.sews": fx(1150, -7, 2, (t) => {
+    for (const [at, f] of [[0, 620], [0.34, 660], [0.68, 700]] as const) {
+      t.crack(at, { f: 1900, bits: 2, spread: 0.012, peak: 0.8, give: 0.2 });
+      t.creak(at + 0.05, 0.22, { slips: [150, 340], body: [{ f, t: 0.012, a: 1 }, { f: f * 2.4, t: 0.007, a: 0.6 }], peak: 0.7, rise: 0.6, fall: 0.05 });
+    }
+  }),
+  /** All of it out at once. */
+  "barber.seam": fx(620, -3, 1, (t) => {
+    for (let i = 0; i < 9; i++) t.crack(0.026 * i, { f: 1500 - 70 * i, bits: 2, spread: 0.014, peak: 0.6 + 0.04 * i, give: 0.5 });
+    t.creak(0, 0.26, { slips: [120, 300], body: [{ f: 420, t: 0.02, a: 1 }, { f: 960, t: 0.01, a: 0.6 }], peak: 0.7, rise: 0.7, fall: 0.05 });
+    t.wet(0.24, 0.2, { f: [620, 340], peak: 0.7, bubbles: 3 });
+    t.thump(0.24, 88, 0.14, 0.7);
   }),
   "barber.razor": fx(400, -1, 2, (t) => {
     t.band(0, 0.1, { f: [4200, 2400], q: 1.4, peak: 0.6, shape: (u) => (1 - u) ** 1.2 });

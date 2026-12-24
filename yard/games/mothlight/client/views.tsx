@@ -1,38 +1,44 @@
 import type { ReactNode } from "react";
+import { SPENT, buttons } from "../content/economy.ts";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { moodBehind, moodOf } from "./skin/light.ts";
-import { tellsOf } from "./skin/tells.ts";
+import type { Does } from "./skin/light.ts";
+import { AHEAD, AT, DEED, DOES, PACE, PLACES, WARMED, doneSaid, moodBehind, moodOf } from "./skin/light.ts";
+import { healthOf, tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
-import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { foesAhead, placesAhead } from "./ahead.ts";
 import { BETWEEN } from "./art.tsx";
-import type { Model, Shape } from "./engine.tsx";
+import type { Model, MothObs, Shape } from "./engine.tsx";
+import { SettingsPage } from "./lamp-room.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
-import { Fight, Held, endTurnKey, framedOf } from "./fight.tsx";
-import { BehindItem, layerOf } from "./grid.tsx";
-import { LanternItem } from "./lantern.tsx";
-import { Deck } from "./pages/deck.tsx";
+import { Boat } from "./boat.tsx";
+import { Fight, endTurnKey, framedOf } from "./fight.tsx";
+import { layerOf } from "./grid.tsx";
+import { paceOf } from "./pace.ts";
+import { withLesson } from "./lesson/page.tsx";
+import { Deck, PilesOf } from "./pages/deck.tsx";
 import { windowIn } from "./phone/edges.ts";
 import { PhoneFightPage } from "./phone/fight.tsx";
 import { phoneFight } from "./phone/layout.ts";
 import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.tsx";
-import { Strip } from "./phone/strip.tsx";
-import { scaled } from "./skin/phone.ts";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { beaconLit } from "./shore.tsx";
-import { pipOn } from "./water.ts";
+import { lostFigures, lostStood, pipHome, pipOn } from "./water.ts";
+import type { PartKind } from "./road/deed.ts";
+import { EndAhead } from "./road/ending.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
-import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
+import { LightString, Quay } from "./string.tsx";
+import { HERO, encounterOf, enemyId, foesOn, layoutOf, tellerOf, topOf, weightOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -40,43 +46,29 @@ const pageObs = (m: Model) => m.shown ?? m.obs;
 
 type Dressed = Props & { readonly dress: Dress | null };
 
-function Bar(props: Dressed) {
-  const o = pageObs(props.model);
+/** What is over every page of a run and beside it: the string of lights, and Pip's boat with what is owned in it. */
+function Bar({ box, model, send }: Dressed) {
+  const o = pageObs(model);
   if (o === null) return null;
-  const hp = props.model.view?.hp ?? o.run.hp;
-  const dress = props.dress;
-  if (props.box.form === "phone") return <PhoneBar {...props} o={o} hp={hp} />;
+  // Between fights gold is told as it comes, too; the most health, the lantern and the relics as the drawing of an answer has got them there.
+  const { gold = o.run.gold } = model.view ?? {};
+  // What a lit beacon heals is there with the next chart, which says so.
+  const hp = model.lit?.run.hp ?? model.view?.hp ?? o.run.hp;
+  const { deed, landed, obs } = model, now = (what: PartKind) => (deed !== null && obs !== null && landed.includes(what) ? obs : o), most = now("most").run.maxHp, kept: MothObs = { ...o, lantern: now("light").lantern, run: { ...o.run, relics: now("relic").run.relics } };
   return (
-    <RunBar
-      style={{ position: "absolute", left: 0, top: 0, right: 0, height: framedOf(dress, props.box, o)?.bar ?? BAR_H }}
-      {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
-      left={<BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
-      right={
-        <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
-          <LanternItem o={o} />
-          <Held o={o} />
-          <BehindItem o={o} />
-          {o.run.map !== undefined && <MapButton send={props.send} />}
-        </>
-      }
-      variant={o.run.tuning?.name ?? null}
-    />
+    <>
+      <LightString box={box} o={kept} />
+      <Boat box={box} send={send} gold={gold} health={{ hp, most }} />
+    </>
   );
 }
 
-function PhoneBar({ o, hp, box, send, model }: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>>; readonly hp: number }) {
-  const health = <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />;
-  return (
-    <div className="ph" style={{ position: "absolute", left: 0, right: 0, top: 0, ...scaled(box) }}>
-      <Strip o={o} send={send} left={health} middle={o.screen.view === "board" ? game.content.acts[o.run.act - 1]?.name : undefined} chart={model.chart} />
-    </div>
-  );
-}
-
-export function MapButton(props: { readonly send: Props["send"] }) {
-  return <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => props.send({ kind: "local", msg: { t: "chart", open: true } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />;
+/** The deck, the map, the rules and the settings, at the end of that string. Between fights the cards are told as they come. */
+function Corner({ box, model }: Props) {
+  const o = pageObs(model);
+  if (o === null) return null;
+  const cards = o.screen.view === "encounter" ? o.owned.length : model.view?.deck?.length ?? o.owned.length;
+  return <Quay box={box} cards={cards} map={o.run.map === undefined ? null : onChart(model) ? "here" : "away"} back={o.screen.view !== "encounter" && model.shell.undoDepth > 0} />;
 }
 
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
@@ -84,11 +76,12 @@ const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null :
 const onPhone = ({ box }: Dressed): boolean => box.form === "phone";
 const barred = (props: Dressed) => ({ ...props, bar: <Bar {...props} /> });
 
-const Run = (props: Dressed) => (onPhone(props) ? <PhoneRoad {...barred(props)} /> : <><Bar {...props} /><RoadPage {...props} /></>);
+const Run = (props: Dressed) => (onPhone(props) ? <PhoneRoad {...barred(props)} /> : <><RoadPage {...props} /><Bar {...props} /></>);
 
-const Fence = (props: Dressed) => (onPhone(props) ? <PhoneShop {...barred(props)} /> : <><Bar {...props} /><Shop {...props} /></>);
+const Fence = (props: Dressed) => (onPhone(props) ? <PhoneShop {...barred(props)} /> : <><Shop {...props} /><Bar {...props} /></>);
 
-const ChartOpen = (props: Dressed) => (onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <ChartOver {...props} />);
+/** The chart over any other page, as it is on its own. */
+const MapOpen = (props: Dressed) => (onPhone(props) ? <PhoneChartOver {...barred(props)} /> : <><ChartOver {...props} /><Bar {...props} /></>);
 
 const Ending = (props: Dressed) => (onPhone(props) ? <PhoneEnding {...props} /> : <LastPage {...props} />);
 
@@ -103,7 +96,7 @@ function SceneOver(props: Dressed) {
   const picture = pictures[n];
   if (picture === undefined) return null;
   const { w, h } = props.box.size;
-  const rect = windowOf(props) ?? { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  const rect = windowOf(props) ?? { x: 16, y: topOf(props.box) + 8, w: w - 32, h: h - topOf(props.box) - 24 };
   return <ScenePanel at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
 }
 
@@ -125,13 +118,16 @@ export function route(m: Model): Route {
   }
 }
 
+/** The page is the chart itself, and no dark water that asks something. */
+const onChart = (m: Model): boolean => route(m).view === "run" && pageObs(m)?.road.choice === null;
+
 export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress: Dress | null = null): StageScene | null {
   const o = pageObs(m);
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = box.form === "phone" ? phoneFight(box, enemies.map((e) => e.uid)) : layoutOf(box, enemies, framedOf(dress, box, o));
+  const enemies = foesOn(m);
+  const l = box.form === "phone" ? phoneFight(box, enemies.map((e) => e.uid)) : layoutOf(box, enemies, framedOf(dress, box));
   // The sea runs under the hand and the bar to every edge of the window: the page's own parts lie over it.
   const sea = windowIn(box);
   return {
@@ -140,7 +136,7 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
     backdrop: game.content.cases[enc.case.id]!.place.plate,
     figures: l.figures.map((f) => {
       const e = enemies.find((x) => enemyId(x.uid) === f.id);
-      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood: e === undefined ? { block: v?.block ?? enc.block } : tellsOf(o, v, e) };
+      return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: e === undefined ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood: e === undefined ? { ...healthOf(o, m.view?.hp), block: v?.block ?? enc.block } : tellsOf(tellerOf(m, e.uid) ?? o, v, e) };
     }),
     acting: null,
     bandTop: l.bandTop - sea.y,
@@ -151,20 +147,61 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
 const OPEN: ReadonlySet<PageKind> = new Set(["title", "newRun", "reward"]);
 
 /**
+ * The last page of a run that was lost is the sea it was lost on: every light is out but the eyes of who put it out, and
+ * nothing is cut (2026-12-23: a drawing of another sea came up over it). Null where nobody is known to have.
+ */
+function lostSea(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m), left = lostStood(m);
+  if (o === null || left === null) return null;
+  const sea = windowIn(box), at = o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind;
+  return {
+    rect: sea,
+    mood: { ...moodBehind(o, false, false), tier: at === LAST_STOP ? 2 : 0, alive: 0, dark: 1, flame: 0 },
+    backdrop: BETWEEN,
+    figures: lostFigures(box, left).map((f, i) => ({ id: f.id, art: i === 0 ? "hero" : `enemy/${left[i - 1]!.enemy}`, faces: i === 0 ? "right" : "left", feet: { x: f.feet.x - sea.x, y: f.feet.y - sea.y }, height: f.height, weight: i === 0 ? "medium" : weightOf(left[i - 1]!.enemy), kind: "fighter", dark: false, ...(i === 0 ? { mood: healthOf(o, 0) } : {}) })),
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
+/** The last page of a run that was won stands on the sea too, once that has the scene for it (skin/scenes/end.ts). */
+function wonSea(m: Model, box: DesignBox): StageScene | null {
+  const o = pageObs(m);
+  if (o?.screen.view !== "over" || o.screen.result !== "won") return null;
+  const sea = windowIn(box), pip = pipHome(box);
+  return {
+    rect: sea,
+    mood: { ...moodBehind(o, false, true), flame: 5, alive: 1, lit: 0, near: 1, home: paceOf(m) },
+    backdrop: BETWEEN,
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
+/**
  * The sea behind a page between fights, with Pip on it: the fight's own stage, which so lasts from the title to the end of
  * a run, and no page before a fight or after it is a cut to another picture. Null where it can't be drawn.
  */
 export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | null {
   if (unavailable()) return null;
-  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box);
+  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box), ended = page === "ending" ? lostSea(m, box) ?? wonSea(m, box) : null;
+  if (ended !== null) return ended;
   // Pip stood off the pages of a cove or a shop, and stays off while the chart comes over the last of them.
   const map = o?.run.map, stop = map?.stops.find((s) => s.id === map.at)?.kind, pip = pipOn(page === "run" && (stop === "cove" || stop === "shop") ? "service" : page, box);
-  const study = page === "service" && o?.screen.view === "study";
+  const study = page === "service" && o?.screen.view === "study", fence = page === "service" && o?.screen.view === "fence";
+  // A cove is a place on the sea's own stage, once that has it ready: till then it is a picture over the sea. The chart lies over the sleeper.
+  // So is the trading boat, and he sits on her rail. What stands in the dark water is one too; what its answer does is seen in it.
+  const dark = page === "run" ? o?.road.choice ?? null : null, does: Does | null = dark !== null ? "stands" : o === null ? null : fence ? "sits" : stop !== "cove" ? null : page === "rest" ? (m.legal.some((l) => l.action.t === "offDuty") ? "sits" : "sleeps") : study ? "works" : null, bed = o?.road.given;
   return {
     rect: sea,
     mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
     backdrop: BETWEEN,
-    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    scenery: {
+      [AHEAD]: foesAhead(o).join(" "), [PLACES]: placesAhead(o).join(" "),
+      ...(does === null ? {} : { [AT]: dark === null ? `${fence ? "shop" : "cove"}-${o!.run.act}` : `dark:${dark.id}`, [DOES]: does, ...(dark === null || m.deed?.choice !== dark.id ? {} : { [DEED]: doneSaid(m.deed) }), [WARMED]: bed?.answer === "bed" && bed.act === o!.run.act && bed.stop === map!.at ? 1 : 0, [PACE]: paceOf(m) }),
+    },
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false, ...(o === null ? {} : { mood: healthOf(o) }) }],
     acting: null,
     bandTop: sea.h,
   };
@@ -173,23 +210,26 @@ export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | n
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
-  return {
+  return withLesson({
     deals: DEALS_DRESS,
     title: Title,
     newRun: NewRun,
     run: at(Run),
     layer: layerOf,
-    fight: at((p) => (p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />)),
+    fight: at((p) => <>{p.box.form === "phone" ? <PhoneFightPage {...p} /> : <Fight {...p} />}<EndAhead o={pageObs(p.model)} /></>),
     reward: at((p) => <Reward {...p} bar={<Bar {...p} />} />),
     rest: at(Run),
     services: { fence: at(Fence), study: at((p) => <Study {...p} bar={<Bar {...p} />} />) },
     ending: at(Ending),
-    drawers: { deck: Deck },
+    drawers: { deck: Deck, map: at(MapOpen), draw: PilesOf("draw"), discard: PilesOf("discard"), burned: PilesOf("burned"), piles: PilesOf("draw", "discard", "burned") },
+    full: { map: (box: DesignBox) => ({ x: 0, y: 0, ...box.size }) },
+    corner: Corner,
+    settings: SettingsPage,
     route,
-    over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
+    over: (m) => (m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView, bar: true } : null),
     stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),
     keys,
-  };
+  });
 }
 
 const keys: Views<Shape>["keys"] = (e, m, send) => {

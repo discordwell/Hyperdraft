@@ -26,19 +26,25 @@ describe("the hand", () => {
 
   // Regression (2026-12-22): only the row knew that it held its places, so after a play the aim line and the tutorial's
   // arrow started at the card beside the one they were about.
-  it("keeps every card's place after a play while the pointer is over the hand, and lets go when it leaves", () => {
+  it("keeps the card under the pointer in its place after a play, for whoever asks, and lets go when the pointer leaves", () => {
     const { store } = s1();
     const frame = frameAt(1440, 900);
     const model = () => encounterModel(store.getSnapshot(), frame, store.game.content)!;
     const places = handPlaces(store);
-    places.setOver(true);
-    const before = new Map(places.of(model()));
-    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.card === uidOf(store, "Jab"))!.key);
+    const jab = uidOf(store, "Jab");
+    const rest = [...places.of(model())].findLast(([uid]) => uid !== jab)!;
+    const [on, r] = rest;
+    places.move(true, { x: r.x + r.w / 2, y: r.y + r.h / 2 });
+    expect(places.pointed()).toBe(on);
+    store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.card === jab)!.key);
     store.timeline.finish();
     const after = model();
-    expect(after.hand.length).toBeLessThan(before.size);
-    for (const h of after.hand) expect(places.of(after).get(h.uid)).toEqual(before.get(h.uid));
-    places.setOver(false);
+    expect(after.hand.map((h) => h.uid)).not.toContain(jab);
+    const now = places.of(after).get(on)!;
+    expect(Math.abs(now.x - r.x), "it lies where it lay, to the pixel").toBeLessThan(1);
+    expect({ ...now, x: r.x }).toEqual(r);
+    expect(places.pointed()).toBe(on);
+    places.move(false, null);
     after.hand.forEach((h, i) => expect(places.of(after).get(h.uid)).toEqual(after.layout.handCards[i]));
   });
 

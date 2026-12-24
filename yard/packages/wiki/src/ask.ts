@@ -16,8 +16,8 @@ import { foeHealth, foeOrder, foeRules, healthBy, sameOnHard } from "./behaviour
 import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
-import type { AskFile, AskPage, AskRule, GameTerm, GameTerms, LaterPage, MetPage, Ref } from "./registry.ts";
-import { OTHER_WORDS, compileTerms, moveNames, pageOf, questionLine } from "./registry.ts";
+import type { AskFile, AskPage, AskRule, GameTerm, GameTerms, LaterPage, MetPage, OwnPage, Ref } from "./registry.ts";
+import { OTHER_WORDS, compileTerms, moveNames, ownPage, pageOf, questionLine } from "./registry.ts";
 import type { OwnPart } from "./own.ts";
 import { placed } from "./own.ts";
 import type { ComesBack, PackWikiData } from "./pack.ts";
@@ -64,7 +64,8 @@ function foeText(game: Game, d: EnemyDef, health: string, own: AskOwn): string {
   const same = sameOnHard(game, d, parts);
   const lines = (parts: readonly OwnPart[]): string[] => parts.flatMap((p) => p.lines);
   const body = mechFoeBody(game, d.id);
-  const { regular, hard, byDay } = foeHealth(game, d);
+  const sized = own.health?.(d.id, null) ?? null;
+  const { regular, hard, byDay } = sized === null ? foeHealth(game, d) : { regular: sized, hard: null, byDay: false };
   return [
     `${body ?? `${health} ${regular}${hard === null ? "" : `, ${hard} on Hard`}`}.`,
     ...(body === null && byDay ? [healthBy(game, d)] : []),
@@ -99,6 +100,8 @@ export function askBuild(s: string): string {
 export type AskOwn = {
   /** Its own parts of a foe's page, by the foe's id (own.ts `enemyParts`: what its module's data says of it). */
   readonly parts?: (enemyId: string) => readonly OwnPart[];
+  /** A foe's health where the game's module sets it (own.ts `health`). */
+  readonly health?: NonNullable<PackWikiData["own"]>["health"];
   /** When the moves come that only a fight itself sets (own.ts `OwnLines.called`). */
   readonly called?: Called;
   /** The first act whose foes the file holds back (`foldsFrom`), and whether the last act's are in no part of it. */
@@ -111,6 +114,7 @@ export type AskOwn = {
 /** What the file takes of a game's wiki module. */
 export const askOwn = (data: PackWikiData): AskOwn => ({
   ...(data.own?.enemyParts === undefined ? {} : { parts: data.own.enemyParts }),
+  ...(data.own?.health === undefined ? {} : { health: data.own.health }),
   ...(data.own?.lines?.called === undefined ? {} : { called: data.own.lines.called }),
   ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
   ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
@@ -129,20 +133,24 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const back = own.comesBack ?? {};
   const opens = new Set<string>(Object.values(c.cases).flatMap((k) => k.enemies.map((e) => e.enemy)));
   const shapes = new Set(Object.values(back).flat().filter((id) => !opens.has(id)));
-  const metIn = new Map(held.map((d) => [pageOf({ kind: "foe", id: d.id }), firstMet(d)]));
+  // The game's own pages that tell of an act held back wait for it as its foes do.
+  const waits = (p: OwnPage): boolean => (p.act ?? 1) >= from;
+  const [open, toCome] = [(input.terms.pages ?? []).filter((p) => !waits(p)), (input.terms.pages ?? []).filter(waits)];
+  const metIn = new Map([...held.map((d) => [pageOf({ kind: "foe", id: d.id }), firstMet(d)] as const), ...toCome.map((p) => [ownPage(p), p.act!] as const)]);
   const health = cap(healthSaid(game));
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
   const foeDraft = (d: EnemyDef): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health, own), extra: [] });
+  const ruleDraft = (r: Pick<OwnPage, "id" | "title" | "text" | "event">): Draft => ({ id: ownPage(r), kind: "rule", title: r.title, text: r.text, extra: [] });
   const drafts: Draft[] = [
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map(cardLine).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
     ...foes.filter((d) => !shapes.has(d.id)).map(foeDraft),
-    ...[...input.rules, ...(input.terms.pages ?? [])].map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
+    ...[...input.rules, ...open].map(ruleDraft),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
   const has = (id: string): boolean => titles.has(id);
-  const asks: Readonly<Record<string, readonly string[]>> = { ...input.terms.asks, ...Object.fromEntries((input.terms.pages ?? []).map((p) => [`u:${p.id}`, p.asks])) };
+  const asks: Readonly<Record<string, readonly string[]>> = { ...input.terms.asks, ...Object.fromEntries((input.terms.pages ?? []).map((p) => [ownPage(p), p.asks])) };
   const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   for (const page of Object.keys(questions)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);
@@ -192,11 +200,11 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   const all = itemsWith(held.map(foeNamed));
   const by = (act: number) => (id: string): boolean => has(id) || (metIn.get(id) ?? Infinity) <= act;
   const isShape = (page: string): boolean => shapes.has(page.slice("e:".length));
-  const later = held.filter((d) => !shapes.has(d.id)).map((d): LaterPage => {
-    const act = firstMet(d);
-    const page = pageFrom(foeDraft(d), all, (id) => by(act)(id) && !isShape(id));
+  const laterOf = (d: Draft, act: number): LaterPage => {
+    const page = pageFrom(d, all, (id) => by(act)(id) && !isShape(id));
     return { ...page, act, ...(input.terms.unsaid?.includes(page.id) === true ? { unsaid: true } : {}) };
-  });
+  };
+  const later = [...held.filter((d) => !shapes.has(d.id)).map((d) => laterOf(foeDraft(d), firstMet(d))), ...toCome.map((p) => laterOf(ruleDraft(p), p.act!))];
   // Each foe one comes back as once it has stood, and the page of the one that does with the ways to them, once every one has.
   const told = [...foes, ...held].filter((d) => shapes.has(d.id) || back[d.id]?.some((id) => shapes.has(id)) === true);
   const met = told.map((d): MetPage => ({ ...pageFrom(foeDraft(d), all, by(firstMet(d))), met: [...new Set(shapes.has(d.id) ? [d.id] : back[d.id]!)].map((id) => pageOf({ kind: "foe", id })) }));

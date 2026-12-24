@@ -52,7 +52,7 @@ export const electionNight: Fight = {
     id: ELECTION_NIGHT, name: "Election Night", act: 2, tier: "boss", street: false,
     mech: says(
       `Beat a Hale with your hands, and the next takes half from hits. Fill his step instead, and the next one's step asks ${MORE} more.`,
-      "Each learns from the last",
+      "Each learns from the last", { pic: "takes_half" },
       { rule: { id: "learns", men: [{ enemy: HALE_1889, step: FIRST_WARD }, { enemy: HALE_1909, step: THE_THIRD }, { enemy: HALE_1929, step: THE_CUT }], takesBps: 5000, more: MORE } },
     ),
     place: { plate: "bg/case/election_night", mirror: false, ways: [] },
@@ -73,5 +73,5 @@ export const electionNight: Fight = {
   enemies: people,
   leads: [],
   spot: { district: "crown_hill", spot: [0.86, 0.17] },
-  story: { speaker: "bust/ninth_ward_voters", knows: [], cracked: [], hands: {} },
+  story: { speaker: "bust/ninth_ward_voters", knows: [], cracked: ["Hale went down Number Nine to burn the ballots, and the lake came in on top of him."], hands: {} },
 };

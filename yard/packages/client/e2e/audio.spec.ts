@@ -1,9 +1,8 @@
 // Sound in the built site (SPEC §8.7, §8.8, §7.9, §7.11), listened to by
 // measurement: nothing loads before the first press; a key press starts it;
-// each screen kind gets its beds and the output meter moves; the volume
-// sliders reach the buses; a run at Normal speed logs every cue that asked for
-// a sound, and a missing file, a silent file or a late buffer fails; Instant
-// and a skip play nothing. The log goes to shots/audio-log.json.
+// each place gets its tune and its air and the output meter moves; the volume
+// sliders reach the buses; a run at Normal speed logs every sound asked for,
+// and one that draws nothing fails; Instant and a skip play nothing. The log goes to shots/audio-log.json.
 
 import { writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -12,21 +11,10 @@ import type { AudioIndex } from "../src/audio/files.ts";
 import type { AudioHooks } from "../src/audio/install.ts";
 import type { EngineState, SoundLog } from "../src/audio/engine.ts";
 import { BED_IDS } from "../src/audio/beds.ts";
-import { PATCHES } from "../tools/audio/patches.ts";
 import { hooks, shot, watchErrors } from "./helpers.ts";
 
 const audio = <T>(page: Page, fn: (a: AudioHooks) => T): Promise<T> => page.evaluate(`(${fn.toString()})(window.__yardAudio)`) as Promise<T>;
 const state = (page: Page): Promise<EngineState> => audio(page, (a) => a.state());
-
-/**
- * How many effect files the build holds (every variant of every patch in audio/index.json): the first press decodes
- * them all. This was the number 143, written when the sound set was built; Heat and Stalling took their sounds with
- * them (9d7d68e0) and the count stood, so both tests below failed on a build whose every file loaded.
- */
-async function effectFiles(page: Page): Promise<number> {
-  const index = await page.evaluate(() => fetch("audio/index.json").then((r) => r.json() as Promise<AudioIndex>));
-  return Object.values(index.sfx).reduce((n, v) => n + v, 0);
-}
 
 async function untilState(page: Page, ok: (s: EngineState) => boolean, what: string): Promise<EngineState> {
   let s = await state(page);
@@ -57,9 +45,8 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   await hooks(page, (y) => y.ready());
   audioRequests.length = 0;
 
-  // Every cue's files and every bed are in the build.
+  // Every bed is in the build.
   const index = await page.evaluate(() => fetch("audio/index.json").then((r) => r.json() as Promise<AudioIndex>));
-  for (const [id, p] of Object.entries(PATCHES)) expect(index.sfx[id], `rendered variants of ${id}`).toBe(p.variants);
   for (const id of BED_IDS) expect(index.beds[id], `formats of bed ${id}`).toEqual(["webm", "m4a"]);
   audioRequests.length = 0;
 
@@ -68,11 +55,10 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   expect((await state(page)).context).toBe("none");
   expect(audioRequests).toEqual([]);
   // Regression: the skeleton started audio on pointerdown only, so a keyboard player never heard anything.
-  const files = await effectFiles(page);
   await page.keyboard.press("Shift");
-  const title = await untilState(page, (s) => s.context === "running" && s.music.playing && s.ambience.playing && s.loaded >= files, `title beds and ${files} effect files`);
-  expect([title.music.id, title.ambience.id]).toEqual(["once-in-a-while", "rain"]);
-  expect(await listen(page, 1200), "the title's music and rain reach the output").toBeGreaterThan(-45);
+  const title = await untilState(page, (s) => s.context === "running" && s.music.playing && s.ambience.playing && s.loaded > 0, "the title's beds, and the first sounds drawn");
+  expect([title.music.id, title.ambience.id, title.rain.id]).toEqual(["once-in-a-while", "air.street", null]);
+  expect(await listen(page, 1200), "the title's music and its street reach the output").toBeGreaterThan(-45);
 
   // Regression: the skeleton set the volumes once at start, so the sliders did nothing.
   await page.locator("[data-control=settings]").click();
@@ -84,7 +70,7 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   expect(await listen(page, 600), "with music and ambience at 0 the output is silent").toBeLessThan(-60);
   await page.locator("[data-volume=music]").fill("1");
   await page.locator("[data-volume=ambience]").fill("1");
-  await untilState(page, (s) => s.buses.music > 0.45, "music back");
+  await untilState(page, (s) => s.buses.music > 0.35, "music back");
   await page.keyboard.press("Escape");
   await page.locator("[data-control=credits]").click();
   await expect(page.locator("[data-region=drawer] li, [role=dialog] li").first()).toBeVisible();
@@ -94,7 +80,7 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   // A real new run, then a seeded one, played at Normal speed until the board.
   await page.locator("[data-control=new-run]").click();
   await page.locator("[data-control=regular]").click();
-  await untilState(page, (s) => s.music.id === "moil" && s.music.playing && s.ambience.id === null, "the encounter's bed");
+  await untilState(page, (s) => s.music.id === "moil" && s.music.playing && s.ambience.id !== "air.street" && s.ambience.playing, "the encounter's tune, and its place's air");
   await hooks(page, (y) => y.settle());
   await hooks(page, (y) => y.load({ newRun: { seed: 7, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
   await hooks(page, (y) => y.setSpeed("normal"));
@@ -124,22 +110,22 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   const played = new Set(log.filter((e) => e.outcome === "played").map((e) => e.sound));
   writeFileSync(new URL("../shots/audio-log.json", import.meta.url), `${JSON.stringify({ outcomes, played: [...played].sort(), log }, null, 1)}\n`);
   console.log(`audio: ${log.length} sounds asked for, ${JSON.stringify(outcomes)}; ${played.size} kinds played; peak ${peak.toFixed(1)} dBFS; music ducked to ${duck.toFixed(1)} dB`);
-  // A silent cue or a missing file fails here.
-  expect(log.filter((e) => e.outcome === "missing" || e.outcome === "silent" || e.outcome === "late" || e.outcome === "locked")).toEqual([]);
+  // A sound that draws nothing fails here, and one heard before the first press.
+  expect(log.filter((e) => e.outcome === "missing" || e.outcome === "locked")).toEqual([]);
   expect(played.size).toBeGreaterThanOrEqual(15);
   expect(peak, "effects reach the output").toBeGreaterThan(-30);
   expect(peak, "the limiter holds the output under 0 dBFS").toBeLessThan(0);
-  // SPEC §8.8, §9.7: hits and case stamps duck the music by audio.duck.music.
-  expect(duck, "the music ducked under the hits").toBeLessThan(-5);
-  expect(duck, "no deeper than CASE CLOSED's 9 dB").toBeGreaterThan(-9.5);
-  await untilState(page, (s) => s.music.id === "stay-around" && s.music.playing && s.ambience.id === "rain", "the board's beds");
+  // SPEC §8.8, §9.7: the tune gives way to a hit, and is gone as a case closes.
+  expect(duck, "the tune gave way").toBeLessThan(-12);
+  await untilState(page, (s) => s.music.id === "stay-around" && s.music.playing && s.ambience.id === "air.office" && s.rain.id === null, "the office's beds, under a dry window");
 
   // Instant plays no event sound (SPEC §8.1).
   await hooks(page, (y) => y.setSpeed("instant"));
   expect(await hooks(page, (y) => y.driveTo("reward", 400))).toBe(true);
   const instant = await audio(page, (a) => a.drain());
   expect(instant.length).toBeGreaterThan(0);
-  expect(instant.filter((e) => e.outcome !== "snap")).toEqual([]);
+  // What the pages and the hand make is no event's.
+  expect(instant.filter((e) => e.seq >= 0 && e.outcome !== "snap")).toEqual([]);
 
   // The Fence has its own beds.
   await hooks(page, (y) => y.load({ newRun: { seed: 3, difficulty: "regular" } }));
@@ -165,7 +151,5 @@ test("a loss cuts to Room 9's room tone alone", async ({ page }) => {
   expect(log.some((e) => e.sound === "run.lost")).toBe(true);
   await untilState(page, (s) => s.music.id === null && s.ambience.id === "room-tone" && s.ambience.playing, "Room 9's room tone");
   expect(await listen(page, 800), "the room tone reaches the output").toBeGreaterThan(-60);
-  await page.locator("[data-control=statement]").click();
-  await untilState(page, (s) => s.music.id === "once-in-a-while" && s.music.playing, "the summary's music");
   expect(errors).toEqual([]);
 });

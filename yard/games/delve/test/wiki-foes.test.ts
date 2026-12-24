@@ -32,10 +32,12 @@ describe("what the plan says of an act", () => {
     expect(cases.length).toBeGreaterThan(8);
     for (const c of cases) {
       const text = foesSaid("", told.find((w) => w.name === c.name)!.foes!, { health: "health", named: (f) => f.name });
-      for (const { enemy } of [...c.enemies, ...c.waves.flatMap((w) => w.enemies)]) {
+      const both = ["regular", "hard"] as const;
+      const slots = [{ on: both, enemies: c.enemies }, ...c.waves.map((w) => ({ on: both, enemies: w.enemies })), ...(c.hardWaves ?? []).map((w) => ({ on: ["hard"] as const, enemies: w.enemies }))];
+      for (const { on, enemy } of slots.flatMap((s) => s.enemies.map(({ enemy }) => ({ on: s.on, enemy })))) {
         const foe = game.content.enemies[enemy]!;
         expect(text).toContain(foe.name);
-        for (const difficulty of ["regular", "hard"] as const) expect(text).toMatch(new RegExp(`\\b${enemyMaxHp(game, { difficulty, day: 1 }, foe, c)}\\b`));
+        for (const difficulty of on) expect(text).toMatch(new RegExp(`\\b${enemyMaxHp(game, { difficulty, day: 1 }, foe, c)}\\b`));
       }
     }
   });
@@ -69,14 +71,15 @@ describe("what the plan says of an act", () => {
 describe("what a fight's page of cards names", () => {
   const naming = NAMES.map((n) => [n, new Set(rewardCards(game).filter((c) => names(c.id, n)).map((c) => c.id))] as const);
   it.each(["normal", "elite"] as const)("%s: as often as in 10,000 pages core deals", (tier) => {
-    const RUNS = 10_000, fresh = newRun(game, { seed: seed(1222), difficulty: "regular" }).run;
+    // In Act 1 the four cards that wait for a Cairn or for Cracks (course/offers.ts) make those two a little rarer.
+    const RUNS = 10_000, fresh = { ...newRun(game, { seed: seed(1222), difficulty: "regular" }).run, act: 2 as const };
     const met = new Map(NAMES.map((n) => [n, 0]));
     for (let i = 0; i < RUNS; i++) {
       const page = rollCardOffer(game, { ...fresh, rarePity: game.content.economy.rarePity.start }, `offer/named-${tier}-${i}` as RngKey, tier);
       for (const [n, cards] of naming) if (page.some((o) => cards.has(o.card))) met.set(n, met.get(n)! + 1);
     }
     for (const n of NAMES) expect(Math.abs(met.get(n)! / RUNS - pageNames(tier, n, game.content.economy.offerSize!)), n).toBeLessThan(0.02);
-  }, 120_000);
+  });
 });
 
 describe("the page of a foe that asks something of its own in one room", () => {
@@ -98,7 +101,7 @@ describe("The King's page", () => {
     if (pattern.then.kind !== "cycle") throw new Error("The King's moves go round in order");
     const met = [...pattern.opener, ...pattern.then.order];
     expect(text.split(KIT_FLAGS.find((f) => f.id === KIT.dew)!.meaning.replace(/^You/, "you"))).toHaveLength(2);
-    expect(turns!.lines).toHaveLength(met.length + 3);
+    expect(turns!.lines).toHaveLength(met.length + 4);
     expect(turns!.lines[1]).toContain("block his staff has cracked");
     expect(pattern.actions.some((a) => !met.includes(a.id))).toBe(true);
     for (const id of met) expect(text).toContain(`${pattern.actions.find((a) => a.id === id)!.name}: `);

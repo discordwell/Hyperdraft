@@ -45,6 +45,17 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
   on.addEventListener("keydown", done, { capture: true });
 }
 
+/**
+ * The click a press was meant as, where the browser makes none (ui/kept-click.ts), one that lands elsewhere (ui/drag.ts) or
+ * one too early (ui/kept-press.ts): a true one, which every guard on a press's click meets as it would the browser's.
+ * `mark` has it before it is made.
+ */
+export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">, mark?: (click: Event) => void): void {
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY });
+  mark?.(click);
+  on.dispatchEvent(click);
+}
+
 const pressAt = (e: Event): PressAt => ({ x: (e as Partial<MouseEvent>).clientX ?? 0, y: (e as Partial<MouseEvent>).clientY ?? 0, at: e.timeStamp });
 
 /** The last click on the page, whatever it landed on: what opens over the page asks which press opened it. */
@@ -90,6 +101,16 @@ export function swallowAgain(first: PressAt, on: EventTarget = window, frames: (
     { capture: true, once: true },
   );
 }
+
+/**
+ * A close mark's press: the second of two quick ones presses nothing of the page that comes to stand under it. Regression (a
+ * player's run, 2026-12-23): the rules' mark and a drawer's stand where the menu's button is, so a second press as either
+ * went opened the settings.
+ */
+export const closes = (close: () => void, on?: EventTarget) => (e: Pick<MouseEvent, "detail" | "clientX" | "clientY" | "timeStamp">): void => {
+  if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp }, on);
+  close();
+};
 
 /** For what a press opens over the page: the second of two quick presses, made where the one that opened it was, presses nothing on it. */
 export function useOpenedByPress(): void {

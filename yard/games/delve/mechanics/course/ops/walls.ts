@@ -12,8 +12,9 @@ import type { Built, CourseCardData, CourseState, CourseTuning, FoeHit, FoeRef, 
 import type { ScaleWord } from "../scales.ts";
 import { sizeAt, standingTier, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
-import { freeBeside, isWall, onCourse } from "./counts.ts";
+import { freeBeside, guardsNow, isWall, onCourse } from "./counts.ts";
 import { is, reachesBlock } from "./family.ts";
+import { levels } from "../who.ts";
 import type { Family, WorkCtx } from "./family.ts";
 
 // Written out and typed, as the other families write them: a value import of scales.ts or value.ts from a family closes
@@ -35,7 +36,7 @@ export function gain(x: WorkCtx, w: Built, amount: number): void {
   if (amount <= 0) return;
   w.health += amount;
   x.port.emit("mended", amount, { card: w.uid, block: w.at });
-  if (x.r.data(w.card).wall?.guards === true) x.port.guard(amount);
+  if (guardsNow(x.c, x.r.data, w)) x.port.guard(amount);
 }
 
 /** Under a Fold a wall hits `who` for `amount`, for a card laid to its right: every foe where the wall is the card after a Cast the Light. It keeps its health. */
@@ -61,8 +62,6 @@ function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number,
 /** The walls standing where a thing's word reaches, at the leaf. */
 const wallsAt = (where: Where, thing: Built, r: Reading): Built[] => r.c.built.filter((w) => stands(w, r.data) && onCourse(thing) && reachesBlock(where, thing, w.at));
 
-/** What a Gatepost does for the walls it reaches besides their health (2026-12-22): words.ts joins it to the health before it. */
-export const UNBATTERED: Readonly<Record<Where, string>> = { right: "No hit batters them or reaches past them", next: "No hit batters it or reaches past it" };
 
 /**
  * A card laid in blocks `b` to `end` has hit a foe (work.ts, once a fire): each wall next to it with `strikeOff` hits the
@@ -95,7 +94,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
         if (x.port.over()) return;
       }
     },
-    words: (op, s) => (op.at === "all" ? `every wall gains ${s.n(op.size)} health` : `${op.at === "next" ? "if the next card is a wall, it gains" : "walls to its right gain"} ${s.n(op.size)} health each Work`),
+    words: (op, s) => (op.at === "all" ? `every wall gains ${s.n(op.size)} health` : `${op.at === "next" ? "if the next card is a wall, it gains" : "walls to its right gain"} ${s.n(op.size)}${s.each}`),
     worth: (op, _n, thing, r) => {
       const walls = op.at === "all" ? r.c.built.filter((w) => stands(w, r.data)) : wallsAt(op.at, thing, r);
       return Math.min(walls.length * sizeAt(r.t, op.size, thing.tier), r.b.threat);
@@ -118,7 +117,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
       }
       x.hit(x.foes(op.who), () => hits);
     },
-    words: (op, s) => `every wall loses half its health. Hit the front foe for ${s.n(op.size)} and for all they lose`,
+    words: (op, s) => `hit ${s.n(op.size)} plus half your walls' health, which they lose`,
     // A move: its hit and what the walls have left are in the state the leaf reads.
     worth: () => 0,
     scales: () => [],
@@ -128,7 +127,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: { at: is.word("right") },
     fire: () => undefined,
-    words: (op) => (op.at === "next" ? "no hit batters the next card or reaches past it" : "no hit batters walls to its right or reaches past them"),
+    words: (op) => (op.at === "next" ? "no hit passes the next card" : "no hit passes the walls to its right"),
     // What it spares is in the leaf's HP after the foes' turn, through the course's own hit (index.ts).
     worth: () => 0,
     scales: () => [],
@@ -149,7 +148,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
     part: "P-mason",
     fields: {},
     fire: () => undefined,
-    words: () => "joins a hit beside it, losing half",
+    words: () => "hits with the card beside it",
     // A strike a Work beside it, where there is room for one, at the health it has once it has fired.
     worth: (_op, _n, thing, r) => (freeBeside(r.c, thing) === 0 ? 0 : FOE_HP_AT_LEAF * STRIKES_BESIDE * (thing.health + sizeAt(r.t, r.data(thing.card).wall!.mend, thing.tier))),
     scales: () => [],
@@ -168,7 +167,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
       x.hit(x.foes("front"), () => w.health);
     },
     // "Broken" is the walls' own word for it: a Turf Wall at 0 health lies flat, and stays (2026-12-22).
-    words: (op, s) => `throw the wall just left at the front foe. Fallen walls and Cairns return next turn, ${s.n(op.n) === 1 ? "a tier" : `${s.n(op.n)} tiers`} higher`,
+    words: (op, s) => `each turn, throw the wall on its left. What falls returns ${levels(s.n(op.n))} higher`,
     // At each Work the wall before it, or about a wall's first two gains once one has come back to be laid there; and a
     // wall that a turn's hits bring down is a card more in the next hand: about a card's work.
     worth: (_op, _n, thing, r) => {
@@ -192,7 +191,7 @@ export const WALL_OPS: Family<"mendWalls" | "robWalls" | "unbatter" | "hitBack" 
         before = w;
       }
     },
-    words: (op, s) => `each wall after the first gains the health of the one before it, and ${s.n(op.size)} more`,
+    words: (op, s) => `each wall gains the health of the wall before it, and ${s.n(op.size)} more`,
     // A move: the health it gives is the walls', which the leaf reads as they stand.
     worth: () => 0,
     scales: () => [WALLS_SCALE],

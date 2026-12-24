@@ -10,28 +10,43 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { runlogHandler } from "../../tools/play-server/handler.ts";
-// The shell's home-screen files, taken whole: node:zlib only, nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
+// The shell's home-screen files and the file that names the build, taken whole: nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
+import { buildFile } from "../shell/node/build-file.ts";
 import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
-import { weighsFirstScene } from "./scripts/first-scene.ts";
+import { firstScripts, weighsFirstScene } from "./scripts/first-scene.ts";
 import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
+import { firstAgain } from "./src/run/first-again.ts";
+import { titleWaits } from "./src/run/waiting.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
 const OUT = fileURLToPath(new URL("dist", import.meta.url));
 const PUBLIC = fileURLToPath(new URL("public", import.meta.url));
 
-const ASK = fileURLToPath(new URL("../wiki/bin/ask.ts", import.meta.url));
+/** The wiki's files beside the page, by name: what makes each, and where that puts it under the folder it is given. */
+const WIKI_FILES = {
+  ask: { bin: fileURLToPath(new URL("../wiki/bin/ask.ts", import.meta.url)), under: "" },
+  entries: { bin: fileURLToPath(new URL("../wiki/bin/entries.ts", import.meta.url)), under: "/wiki" },
+} as const;
+type WikiFile = keyof typeof WIKI_FILES;
+const making = (name: WikiFile, dir: string): string[] => [WIKI_FILES[name].bin, "--game", "four-dollars", "--out", `${dir}${WIKI_FILES[name].under}`];
 
-/** The game's wiki beside the page: the file its pages in the game are read from, and its own site where it is built. */
+/** The game's wiki beside the page: the files its pages in the game are read from, and its own site where it is built. */
 function wikiBesideThePage(): Plugin {
   return {
     name: "yard-wiki",
     apply: "build",
     closeBundle() {
-      execFileSync(process.execPath, [ASK, "--game", "four-dollars", "--out", OUT], { stdio: "inherit" });
+      execFileSync(process.execPath, making("ask", OUT), { stdio: "inherit" });
+      // As the shell's build has it (packages/wiki/bin/entries.ts `writeEntries`): a page without this file still shows its wiki.
+      try {
+        execFileSync(process.execPath, making("entries", OUT), { stdio: "inherit" });
+      } catch (e) {
+        console.warn(`The wiki has no entries.json: ${e instanceof Error ? e.message : String(e)}`);
+      }
       if (!existsSync(`${WIKI}/index.html`)) {
         console.warn("The wiki is not built (pnpm wiki:build), so the settings' link to it has no page to open.");
         return;
@@ -41,19 +56,20 @@ function wikiBesideThePage(): Plugin {
   };
 }
 
-/** The dev server makes the file the wiki's pages in the game are read from as it is asked for. */
+/** The dev server makes the files the wiki's pages in the game are read from as each is asked for. */
 function wikiInDev(): Plugin {
   return {
     name: "yard-wiki-dev",
     apply: "serve",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        if (!(req.url ?? "").split("?")[0]!.endsWith("/wiki/ask.json")) return next();
+        const name = /\/wiki\/(ask|entries)\.json$/.exec((req.url ?? "").split("?")[0]!)?.[1] as WikiFile | undefined;
+        if (name === undefined) return next();
         const dir = fileURLToPath(new URL(".wiki", import.meta.url));
-        execFile(process.execPath, [ASK, "--game", "four-dollars", "--out", dir], (err) => {
+        execFile(process.execPath, making(name, dir), (err) => {
           if (err !== null) return next(err);
           res.setHeader("content-type", "application/json");
-          res.end(readFileSync(`${dir}/wiki/ask.json`));
+          res.end(readFileSync(`${dir}/wiki/${name}.json`));
         });
       });
     },
@@ -109,8 +125,8 @@ function homeScreen(): Plugin {
     name: "yard-home-screen",
     transformIndexHtml: {
       order: "post",
-      // Until the script has come the page shows the game's name (packages/shell/node/waiting.ts).
-      handler: (html) => ({ html: withWaitingPage(html, title, inks), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
+      // Until the script has come the page is the title already (src/run/waiting.ts).
+      handler: (html) => ({ html: withWaitingPage(html, title, inks, titleWaits), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
     },
     generateBundle() {
       for (const f of files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
@@ -143,7 +159,16 @@ function titleFace(): Plugin {
   };
 }
 
-/** Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first run opens on. */
+/** The page asks again for its first script and sheet when they fail (src/run/first-again.ts): it listens before either is asked for. */
+function firstFiles(): Plugin {
+  return { name: "yard-first-again", apply: "build", transformIndexHtml: { order: "post", handler: (html) => html.replace("</title>", () => `</title>\n    <script>${firstAgain}</script>`) } };
+}
+
+/**
+ * Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first
+ * run opens on. And the other scripts a run's first scene waits for, which a tab left open on an older build has ready
+ * before a run begins on this one (the shell's src/app/newest.ts `bring`).
+ */
 function comesNext(): Plugin {
   return {
     name: "yard-comes-next",
@@ -151,9 +176,11 @@ function comesNext(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler: (_html, ctx) => {
-        const game = Object.values(ctx.bundle ?? {}).find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
+        const scripts = firstScripts(ctx.bundle ?? {}).filter((c) => !c.isEntry);
+        const game = scripts.find((c) => c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
         const place = carries.picture(carries.opens()[0]!);
-        return Object.entries({ game, place }).flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
+        const named = [["game", game], ["place", place], ...scripts.filter((c) => c.fileName !== game).map((c) => ["scene", c.fileName] as const)] as const;
+        return named.flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
       },
     },
   };
@@ -163,11 +190,12 @@ function comesNext(): Plugin {
 const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) });
 
 const carries = carriesItsFiles(PUBLIC, OUT);
+const COMMIT = buildCommit();
 
 export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), comesNext(), weighsFirstScene(PUBLIC, carries.opens)],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), ...(command === "serve" ? await inDev() : {}) },
+  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), firstFiles(), comesNext(), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(COMMIT), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {

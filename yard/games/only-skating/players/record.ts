@@ -9,7 +9,7 @@
 //     Grip spent, a wipe-out, decay, the health she lost before her next turn, the debts owed, a Bailiff standing, and,
 //     where read, how the same turn ends against the matched neutral foes;
 //   - a fight: its act, tier and party, won, run to the turn cap, health and most health in and out, the blessings held
-//     and owed as it started, 720s, Ultimates by kind, debts let go and seen, Bailiffs who came in and
+//     and owed as it started, 720s, Ultimates by kind, debts let go, Bailiffs who came in and
 //     the health their hits took, Velvet stopped at 1, the Receiver, the secret ending;
 //   - a run: its result, its fights, each offer answered, each debt opened with how it ended, the blessings held, its
 //     deck read for its kinds, its parts, its most health, whether it ended free and clear;
@@ -90,9 +90,8 @@ export type FightRecord = {
   /** Landings that were a 720, and Ultimates landed by kind. */
   readonly seven20s: number;
   readonly ultimates: Readonly<Record<Kind, number>>;
-  /** Debts let go by a feat, feats the gods had seen (LN569). */
+  /** Debts let go by a feat. */
   readonly letGo: number;
-  readonly seen: number;
   /** Bailiffs who came in, and the health their hits took from her. */
   readonly bailiffs: number;
   readonly bailiffHp: number;
@@ -222,7 +221,6 @@ export type StepRead = {
   readonly wipedOut: boolean;
   readonly decayed: number;
   readonly letGo: number;
-  readonly seen: number;
   /** Bailiffs who came in, by uid. */
   readonly bailiffs: readonly number[];
   readonly velvet: boolean;
@@ -247,7 +245,6 @@ export function readStep(entries: readonly LogEntry[]): StepRead {
     wipedOut: n(LINE_EV.wipedOut).length > 0,
     decayed: n(LINE_EV.decayed).reduce((s, e) => s + e.n, 0),
     letGo: n(DEBT_EV.letGo, DEBT).length,
-    seen: n(DEBT_EV.seen, DEBT).length,
     bailiffs: n(DEBT_EV.bailiff, DEBT).flatMap((e) => (e.about?.foe === undefined ? [] : [e.about.foe as number])),
     velvet: n(LINE_EV.velvet).length > 0,
     receiver: n(LINE_EV.receiver).length > 0,
@@ -384,6 +381,7 @@ export function neutralState(state: GameState): GameState {
     line.sand = 0;
     line.marked = false;
     line.heckled = false;
+    line.lifted = [];
     line.cards = line.cards.map(({ framed: _framed, ...c }) => c);
     line.seized = [];
     line.spot = { ...line.spot, bonus: true };
@@ -461,7 +459,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const caseId = start.screen.enc.caseId as string;
   const def = caseDef(game.content, caseId as CaseId);
   const gods = godsOf(start);
-  const sums = { seven20s: 0, letGo: 0, seen: 0, bailiffHp: 0 };
+  const sums = { seven20s: 0, letGo: 0, bailiffHp: 0 };
   const ultimates: Record<Kind, number> = { spin: 0, grind: 0, hands: 0, flip: 0 };
   const flags = { velvet: false, receiver: false, skated: false };
   // Every Bailiff seen in the fight: those standing as it starts (they come in as the fight opens), each the debt says
@@ -516,7 +514,6 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     const read = readStep(r.events);
     for (const uid of [...read.bailiffs, ...standingIn(r.state)]) bailiffUids.add(uid);
     sums.letGo += read.letGo;
-    sums.seen += read.seen;
     for (const k of read.ultimates) ultimates[k] += 1;
     // A Bailiff's acts are labelled by his name, which a content fight's own collectors may share: read only in a fight
     // where a debt's Bailiff has stood.

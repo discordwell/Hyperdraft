@@ -29,7 +29,7 @@ import { CRISP } from "../../mechanics/cage/tuning.ts";
 import type { CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { CageCounts } from "../cage.tsx";
-import { engine } from "../engine.tsx";
+import { counted, engine } from "../engine.tsx";
 import { facts } from "../facts.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { BeastObs, BeastState, PlayPreview } from "../shape.tsx";
@@ -41,15 +41,23 @@ function fightOf(k: KindKey, upgraded: boolean, relics: readonly string[] = []):
   return encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: relics.map((r) => trophyId(r as never)), flags: [], hp: game.content.economy.maxHp }, 1) as BeastState;
 }
 
+/** What the page shows of a state, read once: this file asks each state several things, and changes none it has asked (2026-12-23). */
+const looked = new WeakMap<BeastState, BeastObs>();
+function look(s: BeastState): BeastObs {
+  const o = looked.get(s) ?? engine.observe(s);
+  looked.set(s, o);
+  return o;
+}
+
 /** The plays offered now, by key. */
-const playsOf = (s: BeastState): readonly ActionKey[] => engine.legal(engine.observe(s)).flatMap((l) => (l.action.t === "play" ? [l.key] : []));
+const playsOf = (s: BeastState): readonly ActionKey[] => engine.legal(look(s)).flatMap((l) => (l.action.t === "play" ? [l.key] : []));
 
 /** The counts a preview stands for, by the fields the page draws them under. */
 function countsOf(pv: PlayPreview): Readonly<Record<string, number | null>> {
   const out: Record<string, number | null> = { [VALUE.bars]: pv.bars, [VALUE.push]: pv.push, [VALUE.short]: pv.door.short, [VALUE.hype]: pv.hype, [VALUE.noise]: pv.noise, [VALUE.chalk]: pv.chalk, [valueField.block(HERO)]: pv.block };
   for (const [uid, x] of Object.entries(pv.things)) {
     const fig = thingFigure(Number(uid));
-    Object.assign(out, { [VALUE.fright(fig)]: x.fright, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push });
+    Object.assign(out, { [VALUE.fright(fig)]: x.fright, [VALUE.thingPush(fig)]: x.push });
   }
   return out;
 }
@@ -63,13 +71,14 @@ function changed(before: BeastObs, after: BeastObs, fields: readonly string[]): 
 
 /** Every play offered at `s` whose step leaves a fight: each count it changes on the page, held to its preview. */
 function holdPreviews(s: BeastState, name: string): number {
-  const o = engine.observe(s);
+  const o = look(s);
   const previews = o.turn?.previews ?? {};
   let held = 0;
   for (const key of playsOf(s)) {
     const r = engine.step(s, key);
     if (!r.ok) throw new Error(`${name}: ${key} was refused`);
-    const after = engine.observe(r.state);
+    // Its counts alone: what every card would do from there is read by nobody, and was most of this file's time (2026-12-23).
+    const after = counted(r.state);
     if (after.screen.view !== "encounter") continue;
     const pv = previews[key as string];
     expect(pv, `${name}: ${key} has a preview`).toBeDefined();
@@ -90,7 +99,7 @@ describe("a card's preview (LN675)", () => {
       for (const upgraded of [false, true]) {
         const name = `${k}${upgraded ? "+" : ""}`;
         const s0 = fightOf(k, upgraded);
-        const before = engine.observe(s0);
+        const before = look(s0);
         held += holdPreviews(s0, name);
         const first = playsOf(s0)[0];
         if (first === undefined) continue;
@@ -98,7 +107,7 @@ describe("a card's preview (LN675)", () => {
         if (!r.ok || r.state.screen.screen !== "encounter") continue;
         held += holdPreviews(r.state as BeastState, `${name}, its second`);
         // The cards that raise Hype in a deck that reads none: the bug's own class.
-        if ((engine.observe(r.state).hype ?? 0) > (before.hype ?? 0) && facts.truth(before)[VALUE.hype] === undefined) hype.push(name);
+        if ((counted(r.state).hype ?? 0) > (before.hype ?? 0) && facts.truth(before)[VALUE.hype] === undefined) hype.push(name);
       }
     expect(held).toBeGreaterThan(KIND_KEYS.length);
     expect(hype.length, "a card of the pool raises Hype in a deck that reads none").toBeGreaterThan(0);
@@ -124,7 +133,7 @@ describe("a card's preview (LN675)", () => {
           const held = holdPreviews(s, name);
           if (panic > 0) expect(held, name).toBeGreaterThan(0);
           // The panic it leaves, on the thing's line before the play: half with Duck, none with any other.
-          const pv = engine.observe(s).turn!.previews[playsOf(s)[0] as string]!;
+          const pv = look(s).turn!.previews[playsOf(s)[0] as string]!;
           expect([name, pv.things[String(caged!.uid)]!.panic]).toEqual([name, k === "duck" ? Math.floor(panic / 2) : 0]);
         }
   });
@@ -133,9 +142,9 @@ describe("a card's preview (LN675)", () => {
     const s = cloneState(fightOf("put_up_bars", false, ["chalk"]) as GameState) as BeastState;
     if (s.screen.screen !== "encounter") throw new Error("no fight");
     (s.screen.enc.mech![CAGE] as unknown as CageState).chalk.ready = 3;
-    expect(facts.truth(engine.observe(s))[VALUE.chalk]).toBe(3);
+    expect(facts.truth(look(s))[VALUE.chalk]).toBe(3);
     expect(holdPreviews(s, "Put Up Bars with the chalk waiting")).toBeGreaterThan(0);
-    const pv = engine.observe(s).turn!.previews[playsOf(s)[0] as string]!;
+    const pv = look(s).turn!.previews[playsOf(s)[0] as string]!;
     expect(pv.chalk).toBe(0);
   });
 });
@@ -196,7 +205,7 @@ describe("a turn under a deal (2026-12-22)", () => {
       // The last card Buffering cannot be is in his hand, so the next may be it.
       t.screen.enc.turnState.played = CRISP.safe - 1;
       piles.unseen = [...piles.unseen].sort((a, b) => (Number(isJunk(b as unknown as number)) - Number(isJunk(a as unknown as number))) * (junkFirst ? 1 : -1));
-      return { pv: engine.observe(t).turn!.previews, after: engine.step(t, playsOf(t)[0]!) };
+      return { pv: look(t).turn!.previews, after: engine.step(t, playsOf(t)[0]!) };
     });
     expect(shown[0]!.pv).toEqual(shown[1]!.pv);
     // The play itself is told apart: Buffering lets out what is in the cage.
@@ -214,7 +223,7 @@ describe("a turn under a deal (2026-12-22)", () => {
     caged!.hp = 0;
     near!.hp = 5;
     (s.screen.enc.mech![CAGE] as unknown as CageState).inCage.push(caged!.uid as unknown as number);
-    const { cage, previews } = engine.observe(s).turn!;
+    const { cage, previews } = look(s).turn!;
     const marks = (pv: PlayPreview | null) => cage.things.map((x) => plateMarks(x, pv === null ? null : pv.things[String(x.uid)]!).map((m) => m.id).filter((id) => id === "paired" || id === "leftOver").join());
     expect([marks(null), cage.push]).toEqual([["leftOver", "", ""], 8]);
     // It breaks the second moth to the point, and the third flies in behind it.
@@ -229,7 +238,7 @@ describe("a turn under a deal (2026-12-22)", () => {
 function holdEnds(s: BeastState, name: string): { readonly held: number; readonly state: BeastState } {
   let held = 0;
   let after = s;
-  for (const e of engine.observe(s).turn?.ends ?? []) {
+  for (const e of look(s).turn?.ends ?? []) {
     const r = engine.step(s, e.key);
     if (!r.ok) throw new Error(`${name}: ${e.key} was refused`);
     expect([name, e.key, r.state.screen.screen !== "encounter"], `${name}: ${e.key} clears the room`).toEqual([name, e.key, e.clears || e.endsRun]);
@@ -258,7 +267,7 @@ const ghost = (n: number): RegExp => new RegExp(`data-preview=""[^>]*>→${n}<`)
 describe("the counts by his plate, with a card held", () => {
   it("draw the Hype a card would give, in a deck that reads none and from none", () => {
     const s = fightOf("reaction_shot", false);
-    const o = engine.observe(s);
+    const o = look(s);
     const t = o.turn!;
     expect(t.cage.hype).toBeNull();
     const pv = t.previews[playsOf(s)[0] as string]!;
@@ -275,7 +284,7 @@ describe("the counts by his plate, with a card held", () => {
     const s = cloneState(fightOf("put_up_bars", false, ["chalk"]) as GameState) as BeastState;
     if (s.screen.screen !== "encounter") throw new Error("no fight");
     (s.screen.enc.mech![CAGE] as unknown as CageState).chalk.ready = 3;
-    const t = engine.observe(s).turn!;
+    const t = look(s).turn!;
     const pv = t.previews[playsOf(s)[0] as string]!;
     expect(render(createElement(CageCounts, { cage: t.cage, chalk: t.chalk, box: BOX, preview: pv }))).toMatch(ghost(0));
   });

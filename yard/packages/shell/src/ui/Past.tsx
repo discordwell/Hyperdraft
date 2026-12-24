@@ -5,10 +5,11 @@
 // new-run page and ending place them already.
 
 import type { CSSProperties } from "react";
+import { useRef } from "react";
 import type { Difficulty } from "../game.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import type { PastRun } from "../session/past.ts";
+import type { GivenUp, PastRun } from "../session/past.ts";
 import { DIFFICULTIES, endLine, givesUpLine, pastRunWords, streakLine } from "../session/past.ts";
 import { PHONE } from "../theme/css.ts";
 import { FoePicture } from "./Foe.tsx";
@@ -55,14 +56,23 @@ function Mark(props: { readonly run: PastRun; readonly side: number }) {
   );
 }
 
-/** His last runs in one line, newest first, each a mark whose tooltip says how it ended, how far it got and what beat it. */
-export function LastRuns(props: { readonly most?: number; readonly style?: CSSProperties | undefined }) {
+/**
+ * His last runs in one line, newest first, each a mark whose tooltip says how it ended, how far it got and what beat it.
+ * `named`: "Last runs" stands before them, for a page that says nothing else of them (a player's three runs, 2026-12-23: a
+ * tick under "Your first win on Hard." told him nothing).
+ */
+export function LastRuns(props: { readonly named?: boolean; readonly most?: number; readonly style?: CSSProperties | undefined }) {
   const store = useStore();
   const phone = useForm() === "phone";
   const runs = store.past.last.slice(0, props.most ?? (phone ? PHONE_MARKS : undefined));
   if (runs.length === 0) return null;
   return (
-    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ display: "flex", flexWrap: "nowrap", ...props.style }}>
+    <div role="group" aria-label="Your last runs, the newest first" data-region="last-runs" style={{ display: "flex", flexWrap: "nowrap", alignItems: "center", ...props.style }}>
+      {props.named === true && (
+        <span style={{ marginRight: 6, whiteSpace: "nowrap", fontSize: "max(var(--fs-xs), .8em)" }}>
+          Last runs
+        </span>
+      )}
       {runs.map((run, i) => (
         <Mark key={`${run.at ?? ""}:${i}`} run={run} side={phone ? PHONE.tap : MARK_PX} />
       ))}
@@ -102,7 +112,10 @@ export function BeatBy(props: { readonly size?: number; readonly style?: CSSProp
 /** On the new-run page: the run a new one gives up, and the wins in a row that ends, said before he presses START. */
 export function GivesUp(props: { readonly style?: CSSProperties | undefined }) {
   useSnap();
-  const run = useStore().givesUp();
+  const store = useStore(), said = useRef<GivenUp | null>(null);
+  // While this page stands for a fight that is on its way (app/turn.ts), the run just begun is none to give up.
+  if (store.turning !== "goes") said.current = store.givesUp();
+  const run = said.current;
   return run === null ? null : (
     <p className="small" data-region="replaces-save" style={{ ...LINE, maxWidth: "36em", textAlign: "center", ...props.style }}>
       {givesUpLine(run)}

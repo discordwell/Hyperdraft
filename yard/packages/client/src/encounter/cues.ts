@@ -4,7 +4,7 @@
 // compile until it has an entry; `null` means the redraw from the presented
 // View is all it needs.
 
-import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey } from "@yard/core";
+import type { CardId, CardSymbol, CardUid, EnemyUid, StepKey, UnitRef } from "@yard/core";
 import type { EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 
 export type FxRequest =
@@ -12,6 +12,10 @@ export type FxRequest =
   | { readonly fx: "play"; readonly uid: CardUid }
   /** A card leaves the play point: to a pile, to the IN PLAY rail, or burns. */
   | { readonly fx: "leave"; readonly uid: CardUid; readonly to: "discard" | "habits" | "exhausted" | "window" | "unseen" }
+  /** A card goes to a pile, unplayed: out of your hand, with all the rest of it as a turn ends, or off the scry's panel. The one furthest right goes first. */
+  | { readonly fx: "gathered"; readonly uid: CardUid; readonly off: "hand" | "scry"; readonly to: "discard" | "exhausted" | "window" | "unseen" }
+  /** The discard pile is squared up and laid under the draw pile, `n` cards of it. */
+  | { readonly fx: "squared"; readonly n: number }
   /** A drawn card slides into the hand from the draw pile (face down) or the window. */
   | { readonly fx: "draw"; readonly uid: CardUid; readonly from: "unseen" | "window" }
   /** Somebody takes a card out of the hand, or it comes back from him (core engine/taken.ts). */
@@ -20,7 +24,7 @@ export type FxRequest =
   | { readonly fx: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   /** A spent card, its symbols gone, leaves the clip for the discard pile. */
   | { readonly fx: "spentLeaves"; readonly uid: CardUid }
-  /** Hunch or the Floor: a stamp in the clip and wild tokens join the pool. */
+  /** Wilds the spend is given (rules 26 and 29): a stamp in the clip, and wild tokens join the pool. */
   | { readonly fx: "wilds"; readonly label: string; readonly n: number }
   /** Tokens leave the pool for a step's rings. */
   | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
@@ -32,6 +36,12 @@ export type FxRequest =
    * opens the beat mid-turn (game2-check: "Held: 3 on Out the rag chute").
    */
   | { readonly fx: "held"; readonly added: number }
+  /** The case is closed: its file comes to the middle and is stamped with these words. */
+  | { readonly fx: "closed"; readonly words: string }
+  /** What somebody loses, at his chest, as large as it is much; `blocked`: what his Block took of a blow it stopped whole. `nth`: which of a row. */
+  | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number }
+  /** What it pays flies into the purse. */
+  | { readonly fx: "coins"; readonly gold: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
   /** `hold`: it stays up this long, ms, where it is words to read. */
   | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down"; readonly hold?: number }
@@ -49,9 +59,11 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
     if (e.from === "resolving" && (e.to === "discard" || e.to === "habits" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "leave", uid: e.card, to: e.to };
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { fx: "draw", uid: e.card, from: e.from };
     if (e.from === "hand" && e.to === "discard" && d.cue.t === "event" && d.cue.within.includes("spend")) return { fx: "spentLeaves", uid: e.card };
+    if (e.from === "hand" && (e.to === "discard" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "gathered", uid: e.card, off: "hand", to: e.to };
+    if ((e.from === "revealed" || e.from === "window") && (e.to === "discard" || e.to === "window" || e.to === "unseen")) return { fx: "gathered", uid: e.card, off: "scry", to: e.to };
     return null;
   },
-  shuffled: null,
+  shuffled: (e) => (e.from === "discard" ? { fx: "squared", n: e.order.length } : null),
   paired: null,
   marked: null,
   mech: null,
@@ -60,9 +72,14 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   cardRemoved: null,
   favor: null,
   cardUpgraded: null,
-  hit: (e) => ({ fx: "pop", target: unitTarget(e.target), text: e.absorbed > 0 && e.amount === 0 ? `BLOCKED ${e.absorbed}` : e.absorbed > 0 ? `-${e.amount} · BLOCKED ${e.absorbed}` : `-${e.amount}`, dir: "down" }),
-  hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "pop", target: unitTarget(e.unit), text: `${e.delta}`, dir: "down" }),
-  block: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} BLOCK`, dir: "up" } : null),
+  // Only what got through is the number. What Block took is counted down on the shield, and a blow it took whole stands there.
+  hit: (e, d) => {
+    const through = Math.max(0, e.amount - e.absorbed);
+    return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: d.cue.t === "event" ? (d.cue.blow?.nth ?? 0) : 0 };
+  },
+  hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0 }),
+  // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`).
+  block: null,
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
@@ -84,8 +101,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
   answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
-  hunch: (e) => ({ fx: "wilds", label: `HUNCH +${e.wilds} WILD`, n: e.wilds }),
-  floor: (e) => ({ fx: "wilds", label: `BAD HAND +${e.wilds} WILD`, n: e.wilds }),
+  hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
+  floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
   unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
@@ -97,10 +114,9 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   meterFull: () => ({ fx: "stamp", target: "[data-region=case-band]", text: "THE TRACK FILLS", size: "lg" }),
   encounterStarted: null,
   turnStarted: null,
-  // Rule 181: a case passed by fighting is stamped PASSED over the case band, whose fist showed the way through; one whose
-  // last step filled is CASE CLOSED.
-  encounterEnded: (e) => (e.result !== "victory" ? null : e.way === "unpaid" ? { fx: "stamp", target: "[data-region=case-band]", text: "EMPTY-HANDED", size: "lg", hold: 1 } : e.way === "passed" ? { fx: "stamp", target: "[data-band]", text: "CASE CLOSED", size: "lg", hold: 1 } : { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 }),
-  gold: null,
+  // Rule 181: one passed by fighting, or whose last step filled, is CASE CLOSED; one whose pay had gone is not.
+  encounterEnded: (e) => (e.result !== "victory" ? null : { fx: "closed", words: e.way === "unpaid" ? "EMPTY-HANDED" : "CASE CLOSED" }),
+  gold: (e, d) => (e.delta > 0 && d.cue.t === "event" && d.cue.within.includes("reward") ? { fx: "coins", gold: e.delta } : null),
   flag: null,
   // Acts 2 and 3 (the gameplay side's smallest edit for a contract change, loops/README.md): new events with no cue
   // until the screen gives them one (notes/acts-client-asks.md).

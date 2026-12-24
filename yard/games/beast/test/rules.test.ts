@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { applyCardEv, breakBars, canHold, cagePush, corneredStacks, emptyCage, endOfTurn, holdPrice, loose, pickLock, pickRunners, short, turnStartRules } from "../mechanics/cage/rules.ts";
+import { PLAIN } from "../content/relics.ts";
 import type { CagePort, CageState, RuleCtx, ScalesCount, ThingView } from "../mechanics/types.ts";
 import { ctxOf, fakeRoom, playFace, playKind, tuning } from "./helpers/fake-room.ts";
 import type { TestFace } from "./helpers/fake-room.ts";
@@ -627,18 +628,18 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     const plugs = fakeRoom([BIG, at(MOTH)], { inside: [2], ctx: ctxOf({}, ["earplugs"]) });
     playFace(plugs, { ops: [["scareLoose", 2]], loud: 2 });
     expect([plugs.fright(1), plugs.fright(2)]).toEqual([2 + 2, 8]);
-    // T5 r8 (LN139, LN297): the starter's own Surprise! draws nothing. B8: every card of Loud 3 or more draws, not only
-    // the first of the turn.
+    // T5 r8 (LN139, LN297): the starter's own Surprise! draws nothing, but as a fight's first loud card (2026-12-23). B8:
+    // every card of Loud 3 or more draws, not only the first of the turn.
     const popper = fakeRoom([BIG], { ctx: ctxOf({}, ["popper"]) });
     playFace(popper, SURPRISE, 1);
     playFace(popper, SURPRISE, 1);
     playFace(popper, { ops: [["scareLoose", 2]], loud: 2 });
-    expect(popper.hero.hand).toBe(0);
+    expect(popper.hero.hand).toBe(PLAIN.popper.draw);
     playFace(popper, BIG_CARD, 1);
     playFace(popper, BIG_CARD, 1);
     playFace(popper, { loud: 5 });
     // What a trophy draws counts too: Previously On reads every card drawn after his five (the cards round, 2026-12-22).
-    expect([popper.hero.hand, popper.s.drawn]).toEqual([3, 3]);
+    expect([popper.hero.hand, popper.s.drawn]).toEqual([PLAIN.popper.draw + 3, PLAIN.popper.draw + 3]);
   });
 });
 
@@ -660,7 +661,7 @@ describe("the run-in (2.4)", () => {
     applyCardEv(r.s, r.port, "echo", 33, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect([r.s.inCage, r.fright(2)]).toEqual([[1], 1 + 10]);
-    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by a third of its own nerve");
+    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by ⅓ of the Fright it broke at");
   });
 
   it("Fright past the nerve is panic, kept by the cage while the chassis's nerve stops at 0", () => {
@@ -707,21 +708,21 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
 
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn, which Fright's sentence
   // does not say (content.counts-explained), and a loose thing it took past its nerve stayed loose through the things' turn.
-  it("Ring Light and The Crowd Goes Wild pay Hype at a door; a door of two or more readies The Stick of Chalk for each head past the first (the fixer's F1), whose Fright lands with the next card; no turn's end raises Fright", () => {
+  it("Ring Light and The Crowd Goes Wild pay Hype at a door; a door readies The Stick of Chalk for each head shut in, whose Fright lands with the next card; no turn's end raises Fright", () => {
     const r = fakeRoom([at(MOTH), at(MOTH), at(MOTH), { ...MOTH, fright: 3 }], { inside: [1, 2, 3], s: { bars: 12 }, ctx: ctxOf({}, ["ring_light", "chalk"]) });
     applyCardEv(r.s, r.port, "wild", 1, null, r.ctx);
     endOfTurn(r.s, r.port, "press", r.ctx);
     expect(r.s.hype).toBe(T.ringLight + 3);
-    // Three heads: two past the first.
-    expect([r.fright(4), r.s.panic, r.s.chalk]).toEqual([3, {}, { ready: 2 * T.chalk, pending: 0 }]);
+    // For each head it shut on: a door on one gave nothing, and most doors shut on one (2026-12-23).
+    expect([r.fright(4), r.s.panic, r.s.chalk]).toEqual([3, {}, { ready: 3 * T.chalk, pending: 0 }]);
     expect(r.s.inCage).toEqual([]);
     // His next card, a quiet one, lands it, and a thing it brings to its nerve runs in after the card.
     playFace(r, { ops: [["bars", 6]], loud: 0 });
-    expect([r.fright(4), r.s.chalk, r.s.inCage]).toEqual([3 + 2 * T.chalk, { ready: 0, pending: 0 }, 3 + 2 * T.chalk >= MOTH.nerve ? [4] : []]);
-    // A door of one: Ring Light pays, and the chalk stays in his pocket.
+    expect([r.fright(4), r.s.chalk, r.s.inCage]).toEqual([3 + 3 * T.chalk, { ready: 0, pending: 0 }, 3 + 3 * T.chalk >= MOTH.nerve ? [4] : []]);
+    // A door of one: Ring Light pays, and the chalk is ready for one.
     const one = fakeRoom([at(MOTH), BIG], { inside: [1], s: { bars: 8 }, ctx: ctxOf({}, ["ring_light", "chalk"]) });
     endOfTurn(one.s, one.port, "press", one.ctx);
-    expect([one.s.hype, one.fright(2), one.s.chalk]).toEqual([T.ringLight, 0, { ready: 0, pending: 0 }]);
+    expect([one.s.hype, one.fright(2), one.s.chalk]).toEqual([T.ringLight, 0, { ready: T.chalk, pending: 0 }]);
   });
 
   it("the words that read the cage: heads, classes, the push, the bars", () => {

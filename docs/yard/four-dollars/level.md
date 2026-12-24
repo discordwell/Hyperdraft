@@ -6,20 +6,77 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 
 - `CASES` and `MEN` hold the fights and people with a level of their own.
 - A number that a fight's line says ("21 an energy") stands in the fight's file, with Hard's beside it.
-- On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there.
+- On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there. A boss does it where `MEN` gives him a number: Hale at the sluice gate, and Ashworth in his house and on the Incline.
 - The ordinary people of an act stand in its hard cases and beside its bosses too. Raise them, and those rooms cost more, unless `MEN` holds the man at his old number.
 - `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
 
 **What moves a fight's cost.**
 
-- Turns do. Nobody in an ordinary case swings on turn 1, and a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
+- Turns do. Nobody in an ordinary case swings on turn 1. On Regular, and in Act 1, a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
+- On Hard an ordinary case of Acts 2 and 3 no longer closes under a swing. Whoever showed a blow as your turn began, and still does when the last step fills, lands it as the turn ends, at you or at somebody your Block keeps (Old Tuesday, the strikers), and then the case closes. You have the rest of that turn to block it, to put him down or to hold him still. With nobody left to swing, the case closes at once. Whatever happens whenever a step fills happens at the last one too, before those blows: Closing Argument hits, the Getaway Car leaves them Shaken, a Faceless Guest goes back into the dark. A move that a filled step turns into a blow in the middle of your turn is none of them: it may come with the very pitch that closes the case, and nothing can be done after a pitch (the Union Men's Picket Sign in The Last Rally, and somebody each in The Funhouse, Lot Thirty-One and The Client Wants to Go). Five rooms are left out (`lastBlows: false` in `CASES`): three are dear already, and two end in a way of their own.
+- In Act 3 on Hard, whoever comes in later does something as he comes, so he has done it however soon he is down (`STEPS_IN` in `level.ts`). A Faceless Guest or a Mover takes 1 off the open step, an usher leaves you Shaken 2, a lamplighter Exposed 2. It is never a blow: the owner does not want a newcomer to attack at once. The sign of who comes says it the turn before. One man does it for each wave. A place in a case can have a trick of its own instead (`hardAtIt`), shown over him the turn after he comes, with a symbol that stops it: the Lamplighters of The Midnight Reading and Every Death in Harrow hold up the lamp (Exposed 2, boot), so the blows that go with it come a turn later, and the Bailiff's Movers carry out your newest Habit (boot).
+- On Hard Amos Crale nails up your best card on turn 1 (key), and his box gives it back free. A strong deck has his other steps done before he falls, so getting up sooner never came up on eight boards and is not in.
+- On Hard the man of three hard cases is at something on turn 1, where nobody swings (`hardAtIt` on his place in the case). Matron Pruce locks the linen room (2 more, boot). Orr stands you a drink (3 Drunk, and 1 more energy next turn, lips). The Recorder finds your page (2 symbols on the October books for you, and 1 less energy next turn, lips). The last two give as well as take, so whether to stop them depends on your hand.
+- Somebody left to swing as the last step fills matters more than a bigger blow. On Hard the men's step of The Steward's Report brings both of the Steward's men (`hardOnFill`). It costs in a room that is dear already: when the October books of Every Death in Harrow brought its Lamplighter and its Usher in, the room took 25 from the strongest on twelve boards, and 11 without, so there they come on their own turn.
 - One symbol more on one step is often one turn more. A fight that lasts to turn 5 costs a strong deck about 18. Ask for a symbol before you add health, make the blows heavier with it, and change one thing at a time in a full room.
 - About half of the ordinary cases of Acts 2 and 3 still cost a strong deck nothing: it blocks or beats everybody before the second blow. The mean comes from the other half, and one of those can take a third of your health.
 - A hard case and a boss's case end with their man. There his health is the length of the fight, and the steps are help against him.
+- A deck that stops every blow stops a heavier one too. Before the raise of 2026-12-23 the two strongest players lost nothing in 46 of 108 hard cases and bosses, and up to 46 health in the others. So a heavier blow moves the decks in the middle. For the ones at the top, make a blow of a turn that was free: the man who hits as he gets ready, the house that hits harder each turn, the stake the Croupier takes on either color.
 
-**How to measure one** (`yard/tools/level/bench.ts`; its head has every command). Play whole runs with `take`: it keeps the run as each fight begins. Then play any case on those boards with `play`: an ordinary case on boards that came to an ordinary case, a boss on boards that came to a boss. Every row is then a real deck with the health it really had. Twelve runs do not tell two settings apart; forty do.
+**How to measure one** (`yard/tools/level/bench.ts`; its head has every command). Play whole runs with `take`: it keeps the run as each fight begins. Then play any case on those boards with `play`: an ordinary case on boards that came to an ordinary case, a boss on boards that came to a boss. Every row is then a real deck with the health it really had. After a change to Acts 2 and 3 only, `on` plays whole runs from the first fight of Act 2 that `take` kept, so both settings start from the same decks and Act 1 is not played twice.
 
-**Whole runs on Hard**, on the table as it stands (528b4ca99; the Reading Room has been eased a little since). Before is the morning of 2026-12-22, before the table.
+**What thirty runs can tell.** Fifteen won of thirty means a player who wins somewhere from 33 to 67 of 100. Two counts of thirty have to stand about eight wins apart before it is more than luck. So thirty runs tell seven in ten from four in ten. They do not tell 45 from 35, and they say nothing about one fight, which each run meets once or never. For a fight, play the same boards before and after.
+
+**Raised on 2026-12-23: the hard cases and the last bosses.** The players' own count that morning (3e338e7b0) had the strongest winning 22 of 30 and a person's habits 21 of 30. No hard case ended any of 418 meetings, and the last bosses ended 2 of 45. So on Hard those rooms now do more to you, and nobody was given more health to stand on. Down Number Nine was eased a little: its people grow less by the day. The first six rows below were played by the bench's quick player, a weaker one, and the House by the strongest. Each fight has the same boards before and after.
+
+| Fight | What it does now on Hard | Health it took, before | after | Boards | Lost, before and after |
+| --- | --- | --- | --- | --- | --- |
+| Sluice Gate Nine | Hale hits harder, and 10 as he opens the gate | 21 | 38 with 14 there; eased since | 8 | 1, 2 |
+| Pour Night | Gus hits harder, and 14 as he pours | 17 | 23 | 8 | 1, 2 |
+| Benny's Envelope | Benny hits harder | 24 | 29; eased a little since | 12 | 1, 2 |
+| Soldier Dace | Dace hits harder, and 12 as he ties you up | 6 | 9 | 12 | 0, 0 |
+| The Bailiff Calls | 24 a turn and 10 more a tag | 18 | 20 | 8 | 1, 1 |
+| The Midnight Incline | Ashworth hits harder, and 18 from behind his friends | 38 | 39 | 8 | 2, 2 |
+| The Ashworth House | 7 harder each turn, his blows heavier, and 16 behind the glass | 15 | 40 | 7 | 0, 2 |
+
+Ashworth's Mirrors, the Wire Chief, the Croupier, the Mayor's Special and Pruitt's court were raised too and moved by 4 health or less, up or down, on 4 to 8 boards each. The Special and the Croupier went up once more after that (his rake on black), and those two last steps have not been measured.
+
+**Whole runs since.** Both settings play on from the same first fight of Act 2, on Hard:
+
+| Who plays | Won before | Won now |
+| --- | --- | --- |
+| The strongest | 3 of 4 | 3 of 4 |
+| A person's habits | 5 of 9 | 6 of 9 |
+| The quick player | 8 of 18 | 5 of 18 |
+
+These are far fewer than thirty, and they do not show that Hard is where it should be. What they do show is the cost: a hard case or a boss took the first two players 9 health a time before (108 fights) and 12 now (98), and cost them nothing 43 times in 100 before and 34 now. Expect Hard to be still easier than wanted, until thirty runs of each say otherwise.
+
+**The last blow and the newcomers, 2026-12-23.** Both settings play on from the same first fights of Act 2, on Hard. Before is that day's build without either.
+
+| Who plays | Won before | With the last blow | With both, on seven of these starts |
+| --- | --- | --- | --- |
+| The strongest | 2 of 7 | 4 of 7 | 2 of 4 |
+| A person's habits | 2 of 6 | 3 of 6 | 2 of 3 |
+
+So few runs cannot show whether either makes a run harder to win, and no hit was raised with them. The strongest stands near half. A person's habits stand near half too, and a third is wanted. In the ordinary cases of Act 2 the strongest lost 5.8 health a fight before and 7.7 with the last blow (31 fights each), and in those of Act 3 14.5 and 13.0 (24 each). Seventy fights of Act 3 were then played on the same boards without and with the newcomers' tricks and the three men at it on turn 1: 10.9 health a fight without, 10.6 with, one fight lost of the seventy. They change what you do in a turn and not what a fight costs.
+
+**The Last Rally, 2026-12-23.** The strongest player on the same boards each time, on Hard, each fight begun as that run came to it: twelve strong decks and twelve middling ones, 43 to 87 health. Health lost a fight; no fight was lost.
+
+| The Last Rally with | Strong decks | Middling decks |
+| --- | --- | --- |
+| No last blow | 2.3 | 3.7 |
+| The last blow | 5.0 | 7.6 |
+| None from somebody who showed none as your turn began | 2.4 | 5.9 |
+| And the Torpedo of turn 2 coming in with his drum to load (`hardAtIt`) | 2.9 on ten of them, where the row above is 2.9 too | 3.3 |
+| Everybody who comes in getting ready first, tried and left out | not counted | -0.1 |
+
+An untouched hall now swings for 17 on turn 2, 48 on turn 3 and 70 on turn 4, where it was 35, 30 and 97. So turn 2 is for talking and turn 3 is the one to be ready for. Most of these fights still cost nothing, and one or two in twelve take 16 to 34 health on turn 3. The dearest of each row was played again by hand from there, and the hand had an answer to all of it: the player had chosen to close the case under the blows instead. In whole runs of that day the same fight took far more than on these boards, so count it there again before you make it heavier.
+
+What each hard case of Act 3 takes from the strongest now, on six boards each: The Bailiff Calls 0, The Undertaker 1, The Other Mr. Sloane 6, The Quiet House 8, The Athenaeum Choir 9, Every Death in Harrow 14, Ashworth's Mirrors 15, The Croupier 29. The first two were the ones to give more to, and the Croupier the one to leave alone.
+
+What the tricks of 2026-12-23 (the box, the Habit, the drink with its energy, the page, the lamp a turn later, Matron Pruce up sooner) cost the strongest, each room beside itself on the same boards, before and after: The Bailiff Calls 2.8 and 0 (6 boards), The Undertaker 8.0 and 11.1 (8), The Quiet House 6.8 and 5.2 in a turn less (5), Every Death in Harrow 9.8 and 10.2 (4), and The Croupier has the 3 Drunk he had and gives an energy with them, which is not measured (5 Drunk took 32.9 and 4 took 29.4, where the old room took 25.2, on eleven boards); of the ordinary cases The Midnight Reading 5.0 and 2.5 (8) and The Steward's Report 1.2 and 0.5 (11). They change what you decide, and hardly what a fight costs. The Steward's Report is still a walk for a strong deck: it beats everybody there in ten fights of twelve, so who comes in with a step seldom meets it. The strongest stopped the drink 5 times of 10 at 4 Drunk and 7 of 10 at 5. In Every Death it stopped 1 move of 13, page and lamp together, and with the page at 2 less energy 1 of 15, where the room took 14.3 and not 10.8 (twelve boards). It never stopped Crale's nail (0 of 11).
+
+**Whole runs on Hard on 2026-12-22**, when the table was new (528b4ca99). Before is that morning, without it.
 
 | Who plays | Won before | Won now | Lost now in Act 1, 2, 3 |
 | --- | --- | --- | --- |
@@ -27,7 +84,7 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 | A person's habits | 24 of 33 | 16 of 26 | 1, 3, 6 |
 | Never looks ahead | not read | 2 of 40 | 7, 21, 10 |
 
-One who never looks ahead is where he should be. The strongest player is at the top of his band or a little over it, and one with a person's habits still wins about twice as often as he should. The two play a fight in exactly the same way and differ only between fights, so harder people move both rows together: taken as one, they won 30 of 54.
+One who never looks ahead was where he should be. The strongest player was at the top of his band or a little over it, and one with a person's habits won about twice as often as he should. The two play a fight in exactly the same way and differ only between fights, so harder people move both rows together: taken as one, they won 30 of 54.
 
 **Health a fight takes in those runs**, the mean over all of them, before and now. In brackets: how many fights, and how many of them ended the run.
 
@@ -43,7 +100,7 @@ One who never looks ahead is where he should be. The strongest player is at the 
 | 3 | hard | 7.7 (26, 1) | 12.4 (59, 3) | 5.3 (27, 1) | 9.6 (59, 0) |
 | 3 | boss | 8.4 (9, 1) | 20.7 (15, 1) | 18.5 (6, 1) | 21.9 (20, 4) |
 
-**Every fight of Acts 2 and 3**, softest first by what it costs now. Health is the mean for one who never looks ahead / a person's habits / the strongest; the turns and the ends are of the last two. Now is every fight played on the numbers it has today, in whole runs and on boards of real runs. Most have two to fifteen fights, so read a row as soft, fair or dear and no finer.
+**Every fight of Acts 2 and 3**, softest first by what it costs now. Health is the mean for one who never looks ahead / a person's habits / the strongest; the turns and the ends are of the last two. Now is every fight played on the numbers it had on 2026-12-22, in whole runs and on boards of real runs. Most have two to fifteen fights, so read a row as soft, fair or dear and no finer.
 
 | Fight | Act | Kind | Health before | Turns | Ends | Health now | Turns | Ends |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

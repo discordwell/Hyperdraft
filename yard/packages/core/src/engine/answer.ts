@@ -1,7 +1,11 @@
 // Answering an enemy (docs/yard/four-dollars/fights.md, part 8): an action of his may name what stops it, a symbol or a
 // price in gold, which may be paid with the dearest card of the hand instead (content ActionDef.answer). Given that in your turn, he Hesitates (rule 57). A card is pitched at him: it
 // uses one of the turn's spends, gives the case nothing and counts for neither Hunch nor the Floor, and its Spent: text
-// happens. What stops him is asked for whether his intent shows or not (V34f): a room's own rule may rest on it. Unit: engine (U1).
+// happens. What stops him is asked for whether his intent shows or not (V34f): a room's own rule may rest on it.
+//
+// A move he shows a turn before he makes it (ActionDef.ahead) can be stopped as he shows it, for the same card and the same
+// spend: he Hesitates in the turn he would have made it. So such a move asks something in the turn it is told: this
+// hand's symbol for him now, or for the case, trusting the next hand to hold one. Unit: engine (U1).
 
 import type { Action } from "../actions.ts";
 import type { Answer } from "../content.ts";
@@ -10,7 +14,7 @@ import type { EncSim } from "../rules.ts";
 import type { EnemyState } from "../state.ts";
 import { hesitate } from "../ops/changeIntent.ts";
 import { runFoeAnswered } from "../mechanic.ts";
-import { actionDef, patternOf } from "./intents.ts";
+import { actionDef, intentHidden, nextOf, patternOf } from "./intents.ts";
 import { defOf, faceOf } from "./lookup.ts";
 import { runEffect } from "./interpreter.ts";
 import { dearestFirst, takeCard } from "./taken.ts";
@@ -29,9 +33,25 @@ import { noteSpent } from "./zones.ts";
 export function answerOf(es: EncSim, e: EnemyState): Answer | null {
   if (e.intent === null || e.justIn) return null;
   const a = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty).answer;
-  if (a === undefined || (e.intent.hesitate && !("does" in a && a.does !== undefined))) return null;
-  return "gold" in a ? { ...a, gold: a.gold + a.more * (es.enc.paidOff?.[e.uid] ?? 0) } : a;
+  if (a === undefined || (e.intent.hesitate && !("does" in a && a.does !== undefined && a.does.once !== true))) return null;
+  return priced(es, e.uid, a);
 }
+
+/**
+ * What stops the move this enemy shows for the turn after (ActionDef.ahead); null when he shows none, when nothing stops it,
+ * and when it is stopped already. As the player knows it: nothing of a hidden intent, nor of a pick not yet rolled.
+ */
+export function earlyAnswerOf(es: EncSim, e: EnemyState): Extract<Answer, { readonly symbol: unknown }> | null {
+  const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid });
+  if (e.nextStopped === true || e.intent === null || pattern?.actions.some((a) => a.ahead === true) !== true || intentHidden(es, e.uid)) return null;
+  const id = !e.justIn ? nextOf(es, e) : e.intent.hesitate ? null : e.intent.action;
+  if (id === null) return null;
+  const { ahead, answer } = actionDef(pattern, id, es.run.difficulty);
+  return ahead !== true || answer === undefined || "gold" in answer ? null : answer;
+}
+
+/** An answer at what it costs now: gold is dearer each time he has been paid. */
+export const priced = (es: EncSim, uid: EnemyUid, a: Answer): Answer => ("gold" in a ? { ...a, gold: a.gold + a.more * (es.enc.paidOff?.[uid] ?? 0) } : a);
 
 /** The cards of the hand that show the answer's symbol, a wild included (rule 27); for a price in gold, the one he takes in its place, if he does. */
 export function answeringCards(es: EncSim, a: Answer): CardUid[] {
@@ -52,10 +72,16 @@ export function answersTo(es: EncSim, e: EnemyState): Action[] {
   return spendLimit(es) < 1 ? [] : cards;
 }
 
-export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null): void {
+/** Every card you can give this enemy now for the move he shows for the turn after, in hand order. */
+export function earlyAnswersTo(es: EncSim, e: EnemyState): Action[] {
+  const a = spendLimit(es) < 1 ? null : earlyAnswerOf(es, e);
+  return a === null ? [] : answeringCards(es, a).map((card): Action => ({ t: "answer", enemy: e.uid, card, ahead: true }));
+}
+
+export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null, ahead?: true): void {
   const { enc, run, log } = es;
   const e = enc.enemies.find((x) => x.uid === uid);
-  const a = e === undefined ? null : answerOf(es, e);
+  const a = e === undefined ? null : ahead === true ? earlyAnswerOf(es, e) : answerOf(es, e);
   if (a === null) throw new Error(`enemy ${uid} asks nothing now`);
   if ("gold" in a && card !== null) {
     log.emit({ e: "answered", enemy: uid, card, gold: 0 });
@@ -79,11 +105,14 @@ export function giveAnswer(es: EncSim, uid: EnemyUid, card: CardUid | null): voi
   if (held === undefined) throw new Error(`card ${card} is not in the hand`);
   const paired = held.paired;
   enc.turnState.answered = (enc.turnState.answered ?? 0) + 1;
-  log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0 });
+  log.emit({ e: "answered", enemy: uid, card: held.uid, gold: 0, ...(ahead === true ? { ahead } : {}) });
   noteSpent(es, [held.uid]);
   putAway(es, held.uid);
-  hesitate(es, uid);
-  runFoeAnswered(es, uid);
+  if (ahead === true) e!.nextStopped = true;
+  else {
+    hesitate(es, uid);
+    runFoeAnswered(es, uid);
+  }
   const spent = faceOf(es.game, es.run, held.uid)?.spent ?? [];
   if (spent.length > 0) runEffect(es, spent, { source: { src: "card", card: held.uid, attack: false }, target: null, subject: { subj: "card", uid: held.uid }, paired }, null);
 }

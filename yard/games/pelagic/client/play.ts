@@ -6,6 +6,7 @@
 // - One that may name nothing stays up at its first drop on open water, what it could name lit, and goes at a second.
 // - A guest goes to one of hers that has room for it, or swims by itself.
 // - A card that may come whole or young, and can be paid for both ways, has a place for each; else all the water is its place.
+// - On a full floor a follower let go on one of hers takes that one's place (`takesPlace`); on the water a ghost, a fry or the smallest goes.
 // - A source goes to the water or to where the sources lie.
 // - Maren takes any card as ink (`giveInk`).
 
@@ -22,9 +23,9 @@ import type { InkCard } from "./shape.tsx";
 const thingAt = (drop: string): Thing => ({ t: drop[0] as Thing["t"], id: Number(/\d+$/.exec(drop)![0]) });
 
 /** The play of a card with what stands under these drops named. */
-export function playKey(card: number, named: readonly string[] = [], way: Way = { way: "whole" }): ActionKey {
+export function playKey(card: number, named: readonly string[] = [], way: Way = { way: "whole" }, place?: number): ActionKey {
   const foe = named.find((d) => d.startsWith("e"));
-  const how = howText({ way, things: named.filter((d) => d !== foe).map(thingAt) });
+  const how = howText({ way, things: named.filter((d) => d !== foe).map(thingAt), ...(place === undefined ? {} : { place }) });
   return `play:${card}${foe === undefined ? "" : `:${foe}`}${how === "" ? "" : `>${how}`}` as ActionKey;
 }
 
@@ -61,8 +62,13 @@ export function playsOf(view: HandView, takes: (key: ActionKey) => boolean, mark
     return { at, any: { of: last ? marked : names, most, go } };
   }
   if (view.kind === "source") put(DROP.pool, playKey(card));
+  // Whole where she can pay for that; its small bubble still brings the young one, for whom a ghost, a fry or the smallest goes.
+  if (takes(alone ?? playKey(card))) for (const id of takesPlace(view)) at.set(DROP.follower(id), playKey(card, [], alone === null ? { way: "whole" } : { way: "young" }, id));
   return { at };
 }
+
+/** Those of hers whose place it takes, let go on them: none for a card that names somebody there. */
+export const takesPlace = (view: Pick<HandView, "aims" | "places" | "aboard">): readonly number[] => (namesOf(view).length > 0 ? [] : view.places.filter((id) => !view.aboard.includes(id)));
 
 /** The bubbles a card that may come young is shown in: both, or the one she can pay for. */
 export const waysOf = (plays: Plays, view: Pick<HandView, "young">): readonly ("whole" | "young")[] =>
@@ -96,8 +102,14 @@ export function armsOut(fall: Pick<FallView, "ink" | "hand">, given: number): nu
   return fall.ink.done || fall.hand.length < fall.ink.takes ? 0 : Math.max(0, fall.ink.takes - given);
 }
 
-/** The cards in her arms once this one is given; the last she needs makes the ink (`inkKey`). A card of no colour is given one. */
+/** The cards in her arms once this one is given; the last she needs makes the ink (`inkOf`). A card of no colour is given the one it is let go on, or none yet. */
 export const giveInk = (view: HandView, arms: readonly InkCard[], colour: Colour | null): readonly InkCard[] => [...arms, view.clouds.length > 0 || colour === null ? { card: view.card } : { card: view.card, colour }];
+
+/** Whether a card in her arms has a colour still to be picked: it has none of its own, and she has not said which. */
+export const isOpen = (fall: Pick<FallView, "hand">, c: InkCard): boolean => c.colour === undefined && fall.hand.find((h) => h.card === c.card)?.clouds.length === 0;
+
+/** The ink the cards in her arms make; null while they want one more, or a colour. The game picks neither (a stranger's run, 2026-12-23: "The game chose for me without a word. Misread for a whole fight."). */
+export const inkOf = (fall: Pick<FallView, "ink" | "hand">, arms: readonly InkCard[]): ActionKey | null => (arms.length < fall.ink.takes || arms.some((c) => isOpen(fall, c)) ? null : inkKey(arms));
 
 /** The colour a place of Maren's gives a card: one held up for a card of no colour, or null for her own place. Undefined off her. */
 export const colourAt = (drop: string | null): Colour | null | undefined => (drop === DROP.maren ? null : COLOURS.find((c) => DROP.pearl(c) === drop));

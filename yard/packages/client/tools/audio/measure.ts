@@ -1,56 +1,45 @@
-// Listening by measurement (audio.md section 4): reports every shipped audio
-// file's peak, loudness and length, and fails on one that breaks a rule.
-// Effects (public/audio/sfx/*.wav): sample peak and maximum momentary
-// loudness, measured here. Beds (public/audio/music/*): integrated loudness,
-// true peak and length from ffmpeg's ebur128. Run by `pnpm client:audio-report`.
+// Listening by measurement (audio.md section 4): reports the peak, loudness and length of every take the page draws and of
+// every bed file, and fails on one that breaks a rule. A take: its sample peak and its loudest 400 ms, as the page levels
+// it (src/audio/takes.ts), drawn and measured here. A bed (public/audio/music/*): integrated loudness, true peak and length
+// from ffmpeg's ebur128. Run by `pnpm client:audio-report`; what a sound looks like is listen.ts's.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { SoundId } from "../../src/audio/cues.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
-import { decodeWav, measure } from "./loudness.ts";
+import { MIX, PATCHES, take } from "./draw.ts";
+import type { SoundId } from "./draw.ts";
+import type { Ebur } from "./ebur.ts";
+import { parseEbur } from "./ebur.ts";
+import { measure } from "./loudness.ts";
 import type { Measure } from "./loudness.ts";
-import { PATCHES } from "./patches.ts";
-import type { Patch } from "./patches.ts";
-import { MUSIC_DIR, SFX_DIR } from "./paths.ts";
-import { busPeak, MOMENTARY_UNDER_PEAK } from "./render-sfx.ts";
+import { MUSIC_DIR } from "./paths.ts";
 
 export type Row = { readonly file: string; readonly peak: number; readonly loudness: number; readonly seconds: number; readonly problems: readonly string[] };
 
-/** The rules an effect file must meet. */
-export function sfxProblems(id: SoundId, p: Patch, m: Measure): string[] {
-  const out: string[] = [];
-  const peakDb = busPeak(id) + p.level;
+/** The rules a take must meet, one drawn at `level` dB under the heaviest blow. */
+export function sfxProblems(level: number, m: Measure): string[] {
+  const out: string[] = [], peak = MIX.peak + level, ceiling = peak - MIX.underPeak;
   if (!Number.isFinite(m.peak)) out.push("silent");
-  if (m.peak > busPeak(id) + 0.1) out.push(`peak ${m.peak.toFixed(1)} over the bus peak ${busPeak(id)}`);
-  // Normalized: it reaches its peak, or its momentary ceiling, within 0.5 dB.
-  const ceiling = peakDb - MOMENTARY_UNDER_PEAK;
-  if (m.peak < peakDb - 0.5 && m.momentary < ceiling - 0.5) out.push(`under target: peak ${m.peak.toFixed(1)} < ${peakDb}, momentary ${m.momentary.toFixed(1)} < ${ceiling}`);
+  // Levelled: it reaches its peak, or its loudest moment's ceiling, within half a dB.
+  if (m.peak > peak + 0.1) out.push(`peak ${m.peak.toFixed(1)} over its ${peak}`);
+  if (m.peak < peak - 0.5 && m.momentary < ceiling - 0.5) out.push(`under target: peak ${m.peak.toFixed(1)} < ${peak}, momentary ${m.momentary.toFixed(1)} < ${ceiling}`);
   if (m.momentary > ceiling + 0.5) out.push(`momentary ${m.momentary.toFixed(1)} over ${ceiling}`);
-  if (m.leadMs > 5) out.push(`starts ${m.leadMs.toFixed(1)} ms late`);
+  // What is struck is there at once (test/audio/files.test.ts); what swells, a sheet or a breath, is allowed a frame.
+  if (m.leadMs > 22) out.push(`starts ${m.leadMs.toFixed(1)} ms late`);
   return out;
 }
 
-export function measureSfx(): Row[] {
+export async function measureSfx(): Promise<Row[]> {
   const rows: Row[] = [];
-  for (const [id, p] of Object.entries(PATCHES) as [SoundId, Patch][]) {
-    for (let v = 0; v < p.variants; v++) {
-      const file = `${id}.${v}.wav`;
-      const path = join(SFX_DIR, file);
-      if (!existsSync(path)) {
-        rows.push({ file, peak: Number.NaN, loudness: Number.NaN, seconds: 0, problems: ["missing"] });
-        continue;
-      }
-      const m = measure(decodeWav(readFileSync(path)).samples);
-      rows.push({ file, peak: m.peak, loudness: m.momentary, seconds: m.ms / 1000, problems: sfxProblems(id, p, m) });
+  for (const id of Object.keys(PATCHES) as SoundId[])
+    for (let v = 0; v < PATCHES[id].variants; v++) {
+      const m = measure(await take(id, v));
+      rows.push({ file: `${id}.${v}`, peak: m.peak, loudness: m.momentary, seconds: m.ms / 1000, problems: sfxProblems(PATCHES[id].level, m) });
     }
-  }
   return rows;
 }
-
-export type Ebur = { readonly integrated: number; readonly truePeak: number; readonly seconds: number };
 
 /** ffmpeg's EBU R128 reading of a file: integrated loudness, true peak and length. */
 export function ebur128(path: string): Ebur {
@@ -58,19 +47,6 @@ export function ebur128(path: string): Ebur {
   const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`ffmpeg ebur128 ${path}: ${r.stderr.slice(-300)}`);
   return parseEbur(r.stderr);
-}
-
-export function parseEbur(text: string): Ebur {
-  const summary = text.slice(text.lastIndexOf("Summary:"));
-  const num = (re: RegExp) => {
-    const m = re.exec(summary);
-    if (m === null) throw new Error(`ebur128: no ${re} in ${summary.slice(0, 400)}`);
-    return Number(m[1]);
-  };
-  const time = /time:\s*([\d.]+)/g;
-  let seconds = 0;
-  for (const m of text.matchAll(time)) seconds = Math.max(seconds, Number(m[1]));
-  return { integrated: num(/I:\s+(-?[\d.]+) LUFS/), truePeak: num(/Peak:\s+(-?[\d.]+|-inf) dBFS/), seconds };
 }
 
 /** Length by ffprobe, which reads the container rather than decoding. */
@@ -109,13 +85,13 @@ function table(title: string, unit: string, rows: readonly Row[]): string {
   return lines.join("\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const sfx = measureSfx();
+if (import.meta.main) {
+  const sfx = await measureSfx();
   const beds = measureBeds();
   console.log(table("Effects: sample peak dBFS, max momentary LUFS, seconds", "LUFS(M)", sfx));
   console.log("");
   console.log(table("Beds: true peak dBTP, integrated LUFS, seconds", "LUFS(I)", beds));
   const bad = [...sfx, ...beds].filter((r) => r.problems.length > 0);
-  console.log(`\n${sfx.length} effect files, ${beds.length} bed files, ${bad.length} with problems`);
+  console.log(`\n${sfx.length} takes, ${beds.length} bed files, ${bad.length} with problems`);
   if (bad.length > 0) process.exitCode = 1;
 }

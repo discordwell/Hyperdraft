@@ -1,48 +1,68 @@
-// A drawer over the right of the screen (SPEC §7.10): it keeps the screen
-// behind it, traps focus while open and returns it to its opener. Esc closes it.
+// A drawer over the right of the screen (SPEC §7.10): a sheet of paper laid over the page from its right side and drawn
+// back to it. It keeps the screen behind it, traps focus while open and returns it to its opener. Esc closes it.
 
-import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import { useStore } from "../app/context.tsx";
 import { useFrameNow } from "../layout/phone.ts";
 import { spare } from "../layout/screens.ts";
 
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly children: ReactNode }) {
+/** Whether a drawer is open, or lies there a moment longer: under the one that comes over it, or on its way back. */
+export const DrawerIs = createContext<"open" | "under" | "going">("open");
+
+/**
+ * What every sheet laid over the page does, however it is drawn: it takes the focus as it opens and gives it back to its
+ * opener, keeps the page behind it from the keys, and a press anywhere outside it closes it.
+ */
+export function Sheet(props: { readonly title: string; readonly kind: string; readonly className: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const store = useStore();
+  const is = useContext(DrawerIs);
+  const open = is === "open";
   const ref = useRef<HTMLDivElement>(null);
-  const frame = useFrameNow();
-  // Past 1440 a drawer takes most of what the page gained, up to four cards in a row.
-  const more = frame === null ? 0 : Math.min(160, spare(frame) * 0.7);
   useEffect(() => {
+    if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     return () => opener?.focus?.();
-  }, []);
+  }, [open]);
+  return (
+    <>
+      {open && <div data-drawer-outside="true" aria-hidden="true" onPointerDown={() => store.openDrawer(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />}
+      <div ref={ref} inert={!open} tabIndex={-1} role="dialog" aria-label={props.title} data-region={open ? `drawer-${props.kind}` : undefined} data-drawer={is} className={props.className} style={props.style}>
+        {props.children}
+      </div>
+    </>
+  );
+}
+
+/** A drawer of cards: room for three or four of them and the large one beside them, and the page behind it still in sight. */
+const OF_CARDS = "min(1180px, 82%)";
+
+/** `wide`: a drawer of two pages; `cards`: of cards, whose list scrolls by itself (run/CardRoom.tsx). `behind`: the way to the page behind it, beside its title. */
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly cards?: boolean; readonly behind?: ReactNode; readonly children: ReactNode }) {
+  const store = useStore();
+  const frame = useFrameNow();
+  const phone = frame?.form === "phone";
+  const cards = props.cards === true && !phone;
+  // Past 1440 a drawer takes most of what the page gained.
+  const more = frame === null ? 0 : Math.min(160, spare(frame) * 0.7);
   // Its title and ✕ stay at its top while its body scrolls, and a press anywhere outside it closes it: the words build's
   // screen look (2026-12-09) found the log opened at its bottom with its only ✕ 3,584 px up its own scroll, over the
   // run bar's buttons and END TURN, and a mouse player shut in (only Esc got out).
   return (
-    <>
-      <div data-drawer-outside="true" aria-hidden="true" onPointerDown={() => store.openDrawer(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
-      <div
-        ref={ref}
-        tabIndex={-1}
-        role="dialog"
-        aria-label={props.title}
-        data-region={`drawer-${props.kind}`}
-        className="ink"
-        style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: `calc(min(384px, 34vw) + ${more}px)`, zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", display: "flex", flexDirection: "column" }}
-      >
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingBottom: 6, flex: "none" }}>
-          <h2>{props.title}</h2>
+    <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width: cards ? OF_CARDS : `calc(${props.wide === true || props.cards === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)` }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingBottom: 6, flex: "none" }}>
+        <h2>{props.title}</h2>
+        <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+          {props.behind}
           <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
             ✕
           </button>
         </div>
-        <div data-drawer-body="true" style={{ overflowY: "auto", padding: 12, paddingTop: 0, flex: "1 1 auto", minHeight: 0 }}>
-          {props.children}
-        </div>
       </div>
-    </>
+      <div data-drawer-body="true" style={{ ...(cards ? { display: "flex" } : { overflowY: "auto" }), padding: 12, paddingTop: 0, flex: "1 1 auto", minHeight: 0 }}>
+        {props.children}
+      </div>
+    </Sheet>
   );
 }

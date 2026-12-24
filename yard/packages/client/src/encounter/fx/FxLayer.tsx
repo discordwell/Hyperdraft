@@ -4,10 +4,15 @@
 
 import { useSyncExternalStore } from "react";
 import { useStore } from "../../shared/app/context.tsx";
-import { Glyph, Symbols } from "../../shared/ui/Glyph.tsx";
-import { Card } from "../../shared/ui/card/Card.tsx";
+import { Glyph } from "../../shared/ui/Glyph.tsx";
+import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
-import { ease, fxOf, poseAt } from "./fx.ts";
+import { DISC, LOSS, ease, fxOf, poseAt, tokenAt } from "./fx.ts";
+import { closedAt } from "../../shared/layout/closed.ts";
+import type { Size } from "../../shared/layout/screens.ts";
+import { ClosedStamp } from "../../shared/ui/ClosedStamp.tsx";
+import { Sym } from "../../shared/ui/Sym.tsx";
+import { ClipFace } from "../ClipFace.tsx";
 
 function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; readonly t: number; readonly act: number }) {
   const { it, t } = props;
@@ -24,49 +29,83 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
     transform: `rotate(${p.rot ?? 0}deg)`,
     clipPath: burnt > 0 ? `inset(0 0 ${Math.round(burnt * 100)}% 0)` : undefined,
   };
-  if (it.mini || face === null)
+  if (face === null && it.back !== true) return null;
+  if (it.mini && face !== null)
     return (
-      <div data-fx="card" data-fx-uid={it.uid} className="enc-clip-card" style={style}>
-        <span className="display" style={{ fontSize: "var(--fs-sm)", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden" }}>
-          {face?.name}
-        </span>
-        {r.h > 30 && face !== null && <Symbols symbols={t < (it.keys[1]?.t ?? 0) ? face.symbols : []} size={20} />}
+      <div data-fx="card" data-fx-uid={it.uid} className="enc-clip-card" style={{ ...style, left: r.x + (r.w - it.size.w) / 2, top: r.y + (r.h - it.size.h) / 2, width: it.size.w, height: it.size.h, transform: `rotate(-2deg) scale(${r.w / it.size.w})`, ...({ "--cut": "var(--band)" } as object) }}>
+        <ClipFace face={face} symbols={[]} act={props.act} w={it.size.w} h={it.size.h} />
       </div>
     );
   // Scale the face rather than re-flowing it, so a shrinking card keeps its print.
-  const base = it.keys[0]!.r;
+  const base = it.size;
   const k = r.w / Math.max(1, base.w);
   return (
-    <div data-fx="card" data-fx-uid={it.uid} style={{ ...style, width: base.w, height: base.h, transform: `scale(${k}) rotate(${p.rot ?? 0}deg)`, transformOrigin: "0 0" }}>
-      <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />
+    <div data-fx="card" data-fx-uid={it.uid} style={{ ...style, width: base.w, height: base.h, left: r.x + (r.w - base.w) / 2, top: r.y + (r.h - base.h) / 2, transform: `rotate(${p.rot ?? 0}deg) scale(${k})` }}>
+      {face === null ? <CardBack w={base.w} h={base.h} /> : <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />}
       {burnt > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "var(--ink)" }} />}
     </div>
   );
 }
 
 function Token(props: { readonly it: Extract<Item, { kind: "token" }>; readonly t: number }) {
-  const p = poseAt(props.it.keys, props.t);
-  const r = p.r;
+  const p = tokenAt(props.it, props.t);
+  const x = p.r.x + p.r.w / 2 - DISC / 2;
+  const y = p.r.y + p.r.h / 2 - DISC / 2;
   return (
-    <div data-fx="token" data-fx-symbol={props.it.sym} className="ink" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, borderRadius: "50%", border: "var(--stroke-hair) solid var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", transform: `rotate(${p.rot ?? 0}deg)` }}>
-      <Glyph glyph={{ set: "symbol", name: props.it.sym }} size={Math.max(8, Math.round(r.w * 0.68))} />
+    <div data-fx="token" data-fx-symbol={props.it.sym} style={{ position: "absolute", left: 0, top: 0, width: DISC, height: DISC, borderRadius: "50%", background: "var(--paper)", color: "var(--ink)", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)", display: "flex", alignItems: "center", justifyContent: "center", transform: `translate(${x}px, ${y}px) rotate(${p.rot ?? 0}deg) scale(${p.r.w / DISC})` }}>
+      <Glyph glyph={{ set: "symbol", name: props.it.sym }} size={Math.round(DISC * 0.66)} />
     </div>
   );
 }
 
-export function FxLayer(props: { readonly act: number }) {
+/** What a blow took: bare at the chest it struck, cream on a foe and red on Augie, or in the shield that stopped it. */
+function Loss(props: { readonly it: Extract<Item, { kind: "loss" }>; readonly t: number; readonly still: boolean }) {
+  const { it, t, still } = props;
+  const rises = it.his && !it.blocked ? LOSS.his : LOSS.up;
+  const up = still ? 1 : ease(t / rises);
+  const going = still ? 0 : Math.max(0, (t - rises - LOSS.stays) / LOSS.goes);
+  const at = { x: it.starts.x + (it.at.x - it.starts.x) * up, y: it.starts.y + (it.at.y - it.starts.y) * up };
+  const edge = Math.max(5, it.size * 0.13);
+  const [fill, rim] = it.his && !it.blocked ? ["var(--hp)", "var(--paper)"] : ["var(--paper)", "var(--ink)"];
+  return (
+    <span data-fx="loss" data-loss={it.n} data-blocked={it.blocked ? "true" : undefined} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${at.x}px, ${at.y}px) translate(-50%, -50%) scale(${(0.7 + 0.3 * up) * (1 - going * going)})`, display: "inline-grid", placeItems: "center", fontSize: it.size, lineHeight: 1, color: fill, WebkitTextStroke: `${edge}px ${rim}`, paintOrder: "stroke fill", ...({ "--cut": "var(--chip-self)" } as object) }}>
+      {it.blocked && <Sym name="shield" size={it.size * 1.7} style={{ gridArea: "1 / 1", color: "var(--chip-self)", filter: "drop-shadow(2px 0 0 var(--chip-self-rim)) drop-shadow(-2px 0 0 var(--chip-self-rim)) drop-shadow(0 2px 0 var(--chip-self-rim)) drop-shadow(0 -2px 0 var(--chip-self-rim))" }} />}
+      {/* Positioned, or the shield, which its filter lifts, is drawn over its own number. */}
+      <span style={{ gridArea: "1 / 1", position: "relative" }}>{it.n}</span>
+    </span>
+  );
+}
+
+/** A coin tossed over into the purse. */
+function Coin(props: { readonly it: Extract<Item, { kind: "coin" }>; readonly t: number }) {
+  const { from, to, t0, until } = props.it;
+  const f = Math.min(1, (props.t - t0) / Math.max(1, until - t0));
+  const x = from.x + (to.x - from.x) * f;
+  const y = from.y + (to.y - from.y) * f - 60 * 4 * f * (1 - f);
+  return (
+    <span data-fx="coin" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${x - 17}px, ${y - 17}px) scale(${1 - 0.45 * f * f})`, color: "var(--spot)", ...({ "--cut": "var(--ink)" } as object) }}>
+      <Sym name="coin" size={34} />
+    </span>
+  );
+}
+
+export function FxLayer(props: { readonly act: number; /** The page's, which places the stamp of a closed case where the next page has it too. */ readonly size: Size }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const t = fx.now();
   const items = fx.active().filter((it) => !(it.kind === "stamp" && it.id.startsWith("done:")));
-  if (items.length === 0) return null;
+  const stamp = fx.closed()?.stamp ?? null;
+  if (items.length === 0 && stamp === null) return null;
   return (
     <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
+      {stamp !== null && <ClosedStamp at={closedAt(props.size, store.getSnapshot().mode === "guided").stamp} text={stamp.words} scale={stamp.scale} />}
       {items.map((it) => {
         if (it.kind === "card") return t < it.keys[0]!.t ? null : <FlyingCard key={it.id} it={it} t={t} act={props.act} />;
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;
+        if (it.kind === "coin") return t < it.t0 ? null : <Coin key={it.id} it={it} t={t} />;
         if (t < it.from) return null;
+        if (it.kind === "loss") return <Loss key={it.id} it={it} t={t - it.from} still={fx.stands()} />;
         const f = (t - it.from) / Math.max(1, it.until - it.from);
         if (it.kind === "stamp") {
           const slam = 1 + 0.8 * (1 - ease(f / 0.3));
@@ -81,7 +120,19 @@ export function FxLayer(props: { readonly act: number }) {
         }
         if (it.kind === "light") {
           const out = 10 * (1 - ease(f));
-          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: it.at.x - out, top: it.at.y - out, width: it.at.w + 2 * out, height: it.at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
+          const at = fx.found(it.on) ?? it.at;
+          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: at.x - out, top: at.y - out, width: at.w + 2 * out, height: at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
+        }
+        if (it.slip === true) {
+          // It comes up out of his notebook and stands, and goes when it has been read.
+          const up = ease((t - it.from) / 160);
+          return (
+            <div key={it.id} data-fx="slip" style={{ position: "absolute", left: it.at.x - 150, width: 300, top: it.at.y + 30 * (1 - up) - 20, textAlign: "center", transform: `scaleY(${up})`, transformOrigin: "50% 100%" }}>
+              <span className="display paper" style={{ display: "inline-block", fontSize: "var(--fs-xl)", lineHeight: 1, padding: "4px 12px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)", whiteSpace: "nowrap" }}>
+                {it.text}
+              </span>
+            </div>
+          );
         }
         const dy = it.dir === "down" ? -46 + 40 * ease(f) : -36 * ease(f);
         return (

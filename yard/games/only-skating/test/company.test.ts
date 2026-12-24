@@ -3,15 +3,17 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, RunState } from "../../../packages/core/src/index.ts";
-import { SCHEMA, closeCase, contentHash, initialRun, legalActions, makeMap, mapView, observe, seed, toHandOrDiscard } from "../../../packages/core/src/index.ts";
+import { SCHEMA, closeCase, contentHash, createCard, initialRun, legalActions, makeMap, mapView, observe, seed, toHandOrDiscard } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import type { PartKey } from "../content/keys.ts";
-import { fight, part } from "../content/keys.ts";
+import { card, fight, part } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import { noCompany } from "../mechanics/line/company.ts";
 import { lineOf, lineRunOf } from "../mechanics/state.ts";
+import type { LineView } from "../mechanics/types.ts";
 import { barSize } from "../mechanics/types.ts";
+import { lineTuning } from "../mechanics/line/tuning.ts";
 import { act, edit, endTurn, fightOf, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 
@@ -29,6 +31,12 @@ function wins(s: GameState, keys: readonly string[]): GameState {
   while (x.screen.screen === "encounter") x = endTurn(game, x, `land:${firstFoe(x)}`).state;
   return x;
 }
+/** The line as the screen has it. */
+const shown = (s: GameState): LineView => {
+  const v = observe(game, s).screen;
+  if (v.view !== "encounter") throw new Error("no fight");
+  return v.mech!["line"] as unknown as LineView;
+};
 const goesOn = (s: GameState): GameState => nextFight(game, s, fight(RAIL));
 
 describe("who came up with her", () => {
@@ -59,6 +67,13 @@ describe("who came up with her", () => {
     const won = wins(act(game, s, `mech:line:feed:${fed}`).state, ["five_forty", "ollie"]);
     expect(Object.keys(won.run.deck).map(Number)).toEqual(Object.keys(s.run.deck).map(Number).filter((uid) => uid !== fed));
     expect(lineIn(game, goesOn(won)).bar).toEqual({ spin: 3, grind: 0, hands: 0, flip: 0 });
+  });
+
+  it("the Wood Chipper and the Can of Worms leave her one card that scores between them, though one fight has the copies of the other in it", () => {
+    // Found 2026-12-23 in the rows: the chipper had one of her last two and the worms the other, and nothing could be won from there on.
+    const two = plantHand(game, fightOf(game, fight(RAIL), ["pebble", "ollie", "kickflip"], { parts: ["can_of_worms", "wood_chipper"] }), ["ollie", "kickflip"]);
+    const won = wins(act(game, two, `mech:line:feed:${one(two, "kickflip")}`).state, ["ollie"]);
+    expect(Object.values(won.run.deck).map((c) => c.card as string)).toEqual(["pebble", "ollie"]);
   });
 
   it("Finders Keepers holds the dearest card left in her hand, over the fight's end too; the fight she plays it in she has it every turn, for what it costs, once more for each turn it waited", () => {
@@ -119,6 +134,17 @@ describe("who came up with her", () => {
     expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: 2 });
   });
 
+  it("a held card is wound up as far as it goes after five turns, and waits on at that", () => {
+    const { keepTurns } = lineTuning(game).parts;
+    let s = edit(game, at(["finders_keepers"], ["ollie", "five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
+    const dear = one(s, "five_forty");
+    for (let turn = 1; turn <= keepTurns + 2; turn++) {
+      s = endTurn(game, edit(game, s, (es) => void (es.enc.player.block = 900)), "ride").state;
+      expect(lineIn(game, s).company.waits).toEqual({ uid: dear, turns: Math.min(turn, keepTurns) });
+    }
+    expect(lineIn(game, play(game, s, dear).state).cards).toHaveLength(keepTurns + 1);
+  });
+
   // A card kept and then taken out at a Shop stayed kept for the rest of the run (found by whole runs, 2026-12-22).
   it("a card that waits and has left her deck before the next fight waits no longer", () => {
     const s = at(["finders_keepers"], ["ollie", "five_forty"]);
@@ -164,6 +190,28 @@ describe("who came up with her", () => {
     expect(energy(play(game, later, fresh).state)).toBe(energy(later));
   });
 
+  it("the last five copies the Inspector made are free, and one he made before them costs what its card costs again", () => {
+    const { stampFree } = lineTuning(game).parts;
+    // Five of her tricks stand for the five he has made.
+    const s = edit(game, at(["stamp_of_approval"], ["ollie", "five_forty"]), (es) => {
+      es.enc.enemies[0]!.hp = 9000;
+      const tricks = Object.entries(es.run.deck).filter(([uid, c]) => c.card === "ollie" && !es.enc.piles.hand.some((h) => (h.uid as number) === Number(uid))).map(([uid]) => Number(uid));
+      while (tricks.length < stampFree) tricks.push(createCard(es.run, card("ollie"), 0, "run", "start") as number);
+      lineOf(es)!.company = { ...lineOf(es)!.company, stamped: tricks.slice(0, stampFree) };
+    });
+    const had = lineIn(game, s).company.stamped;
+    const holding = (x: GameState): GameState => edit(game, x, (es) => toHandOrDiscard(es, had[0] as never));
+    const held = holding(s);
+    expect(energy(play(game, held, had[0]!).state)).toBe(energy(held));
+    const landed = endTurn(game, play(game, play(game, s, one(s, "ollie")).state, one(s, "five_forty")).state, `land:${firstFoe(s)}`).state;
+    const now = lineIn(game, landed).company.stamped;
+    expect(now).toHaveLength(stampFree);
+    expect(now.slice(0, -1)).toEqual(had.slice(1));
+    // The oldest is still in her deck, a card like any other.
+    const again = holding(landed);
+    expect(energy(play(game, again, had[0]!).state)).toBeLessThan(energy(again));
+  });
+
   it("a Stash's double of one of his free copies is free too, and of a card with points of its own has them; a double of any other card is neither", () => {
     const from = at(["stamp_of_approval"], ["ollie", "five_forty"]);
     const s = edit(game, from, (es) => void (lineOf(es)!.notches = { [one(from, "five_forty")]: 6 }));
@@ -199,7 +247,7 @@ describe("who came up with her", () => {
     let s = edit(game, at(["stamp_of_approval"], ["five_forty"]), (es) => void (es.enc.enemies[0]!.hp = 9000));
     const deck = Object.values(s.run.deck).map((c) => c.card).sort();
     s = play(game, s, one(s, "five_forty")).state;
-    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).toContain("Beats the one before: 540 is free from now on.");
+    expect(landPrice(read(game, s), lineIn(game, s), firstFoe(s)).words).toContain("Beats the one before: 540 is free.");
     s = endTurn(game, s, `land:${firstFoe(s)}`).state;
     expect(Object.values(s.run.deck).filter((c) => c.lifetime === "run").map((c) => c.card).sort()).toEqual(deck);
     const [free] = lineIn(game, s).company.stamped;

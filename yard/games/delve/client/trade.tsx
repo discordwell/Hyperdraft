@@ -1,11 +1,10 @@
-// A trade by presses at Tansy's (2026-12-22): one of hers pressed and a card of the pack that pays for it, in either order,
+// A trade by presses at a stall (2026-12-22): a card on its cart pressed and a card of the pack that pays for it, in either order,
 // stand side by side over the stall with what the trade costs, and one button makes it. Until that button nothing is spent:
 // Back, Escape or a press outside leaves everything as it was. A drag of the card onto hers still trades at once (stall.tsx).
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, Size } from "../../../packages/shell/src/game.ts";
 import { WAY_BACK, saysAttrs } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
@@ -18,9 +17,9 @@ import { changes } from "./found.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { VALUE } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
-import { faceFor, faceOf } from "./table.tsx";
+import { faceOf } from "./table.tsx";
 import { GoldPrice } from "./takeout.tsx";
-import { CARD, SmallCard, SMALL_LAYOUT } from "./views.tsx";
+import { CARD, SmallCard } from "./views.tsx";
 
 /** The names of the controls (`data-control`): a card of the pack, one of hers, and the button that trades them. */
 export const TRADE = { mine: (uid: number): string => `trade-mine:${uid}`, hers: (card: string): string => `trade-hers:${card}`, take: "trade-take" } as const;
@@ -98,14 +97,12 @@ function Captioned(props: { readonly text: string; readonly h: number; readonly 
 
 /** A card of the two, in its metal, its words its explanation: laid out as in her row and drawn larger, words and all. */
 function Large(props: { readonly of: PairCard; readonly o: Observation; readonly size: Size }) {
-  const names = useSnap().shell.settings.labels;
   const f = faceOf(props.of.card, props.of.uid, props.o);
   const tip = useSaid(f.said);
-  const layout = names ? SMALL_LAYOUT : CARD;
   return (
     <span {...tip} role="img" aria-label={f.said.title} style={{ display: "block", ...cardFrame(props.of.card.tier) }}>
-      <SmallCard layout={layout} size={props.size}>
-        <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone="trade-pair" tips kindWord={false} />
+      <SmallCard layout={CARD} size={props.size}>
+        <Card face={f.face} w={CARD.w} h={CARD.h} zone="trade-pair" tips kindWord={false} />
       </SmallCard>
     </span>
   );

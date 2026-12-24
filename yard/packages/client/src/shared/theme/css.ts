@@ -2,9 +2,11 @@
 // rules every screen shares. Components use var(--...) only; the act's spot
 // switches on the root's data-act attribute.
 
+import { PAPERS } from "./papers.ts";
 import type { Skin, SpotAct } from "./skin.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
 import { TOUCH_CSS } from "./touch.ts";
+import { FOUND_CSS } from "./found.ts";
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
@@ -115,6 +117,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--stage-shadow-alpha": String(skin.stage.shadowAlpha),
     "--stage-rim": skin.stage.rim,
     "--panel": skin.stage.panel,
+    ...Object.fromEntries(Object.entries(PAPERS).map(([k, v]) => [`--${k}`, v])),
     "--font-display": skin.font.display,
     "--font-body": skin.font.body,
     "--font-type": skin.font.type,
@@ -142,6 +145,8 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--t-base": `${t.base}ms`,
     "--t-slow": `${t.slow}ms`,
     "--t-beat": `${t.beat}ms`,
+    // How long the page's own movements take against Normal: app/pace.ts sets it.
+    "--pace": "1",
     "--ease-out": skin.ease.out,
     "--ease-in": skin.ease.in,
     "--ease-snap": skin.ease.snap,
@@ -174,6 +179,8 @@ export function skinCss(skin: Skin): string {
 :root[data-act="3"] { ${spotVars(skin, 3)} }
 :root[data-act="none"] { ${spotVars(skin, "none")} }
 *, *::before, *::after { box-sizing: border-box; }
+/* A picture that has failed and is asked for again (assets/retry.ts): what lies under it shows, and no browser's sign for a broken one. */
+img[data-lost] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"); }
 html, body { margin: 0; height: 100%; overflow: clip; }
 body {
   background: var(--ground); color: var(--paper);
@@ -187,6 +194,12 @@ button {
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
+/* Every button answers the hand: under the pointer it is a little lighter and comes up to meet it, pressed it goes down on
+   that frame, and let go it comes back. \`translate\` stands beside whatever \`transform\` a button is placed by; at no weight
+   of its own, so a part that says something else of itself is heard. A hand's cards and END TURN move by their own rules. */
+:where(button) { transition: translate calc(90ms * var(--pace)) var(--ease-out), filter calc(90ms * var(--pace)) var(--ease-out); }
+@media (hover: hover) { :where(button:not(:disabled, .pennant, [data-region=encounter] [data-card-uid])):hover { translate: 0 -1px; filter: brightness(1.07); } }
+:where(button:not(:disabled, .pennant, [data-region=encounter] [data-card-uid])):active { translate: 0 2px; transition-duration: 0s; }
 ${TOUCH_CSS}
 [data-form="phone"] input[type="range"] { min-height: 44px; }
 /* A tap pad (ui/TapPad.tsx) reaches past its part only where nothing acts: inside a button or another part that acts
@@ -204,7 +217,42 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); --cut: var(--plate); }
 /* Skin B's panels and plates have round corners; skin A's radius is 0. */
 .paper, .ink, .plate { border-radius: var(--radius); }
+/* A sheet laid over the page from its right side, and drawn back to it (ui/Drawer.tsx). */
+.drawer { position: absolute; top: 0; right: 0; bottom: 0; z-index: var(--z-dialog); border-radius: 0; box-shadow: -7px 0 0 color-mix(in srgb, var(--ink) 60%, transparent); display: flex; flex-direction: column; }
+.drawer[data-drawer="open"] { animation: drawer-in calc(200ms * var(--pace)) var(--ease-out); }
+.drawer[data-drawer="going"] { animation: drawer-out calc(130ms * var(--pace)) var(--ease-in) forwards; pointer-events: none; }
+@keyframes drawer-in { from { translate: 103% 0; } }
+@keyframes drawer-out { to { translate: 103% 0; } }
+.drawer-cards { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k, 1))); gap: 14px 12px; justify-content: space-between; }
+/* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
+.dark { isolation: isolate; }
+.dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
+/* The clerk's no (ui/No.tsx): the stamp comes down, lifts, and has left nothing but its frame. */
+.no-layer { position: absolute; inset: 0; z-index: calc(var(--z-tip) + 1); pointer-events: none; }
+.no { position: absolute; width: 0; height: 0; rotate: -5deg; }
+.no > span { position: absolute; box-sizing: border-box; left: -52px; top: -22px; width: 104px; height: 44px; border-radius: 5px; }
+.no-frame { border: 3px solid color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 70%, transparent), inset 0 0 0 2px color-mix(in srgb, var(--ink) 70%, transparent); animation: no-frame var(--no) linear both; }
+.no-stamp { background: radial-gradient(circle at 47% 40%, #b07a4c 0 3px, #6f4024 11px, #35190c 15px, transparent 16px), radial-gradient(circle at 52% 60%, #1c0d06 0 16px, transparent 22px), linear-gradient(#7d4e30, #55301c 65%, #331b0f); border: 2px solid var(--ink); box-shadow: 0 6px 10px color-mix(in srgb, var(--ink) 60%, transparent); animation: no-stamp calc(var(--no) * 0.42) both; }
+.no[data-still] .no-frame { animation: no-stands var(--no) steps(1) both; }
+@keyframes no-frame { 0%, 12% { opacity: 0; } 13%, 62% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes no-stamp { 0% { translate: 0 -46px; scale: 1.7; opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5); } 10% { opacity: 1; } 31%, 55% { translate: 0 0; scale: 1; opacity: 1; } 100% { translate: 0 -38px; scale: 1.5; opacity: 0; } }
+@keyframes no-stands { from, to { opacity: 1; } }
+.lamp-up { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; animation: lamp-up calc(240ms * var(--pace)) linear forwards; }
+@keyframes lamp-up { from { opacity: var(--from, 1); } to { opacity: 0; } }
 .spot { color: var(--spot-on-ink); }
+/* Between the fights nothing on a big screen is read under 15 px: the pages, the drawers and the run bar take the small
+   sizes up to one. The cards on them keep their own, set to their faces. */
+[data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 14.5px; --fs-xs: 14.5px; --fs-sm: 14.5px; --fs-md: 15px; }
+/* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
+@media (min-width: 1600px) {
+  [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 16px; --fs-xs: 16px; --fs-sm: 16px; --fs-md: 16px; }
+  [data-form="desk"] :is(.lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .called-rule, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
+  [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: 16px !important; }
+}
+[data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }
+@media (min-width: 1600px) {
+  [data-form="desk"] .enc-card { --fs-2xs: calc(16px / var(--face-k, 1)); --fs-xs: calc(16px / var(--face-k, 1)); --fs-sm: calc(16px / var(--face-k, 1)); --fs-md: calc(16px / var(--face-k, 1)); }
+}
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
@@ -217,6 +265,7 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
   background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--card-frame);
 }
 ${KEYCAP_CSS}
+${FOUND_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
 html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }

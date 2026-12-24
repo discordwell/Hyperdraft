@@ -12,10 +12,12 @@ import { fallComing, fallEnemyOp, fallFellToWin, fallFoeBody, fallFoeDeals, fall
 import { fallHub, fallSettings } from "./gang.ts";
 import { fallDraw, wholeHand } from "./hand.ts";
 import { leanWeight } from "./lean.ts";
+import { pairWeight } from "./pairs.ts";
 import { FALL_CAUSE, fallIntentText, fallNarrate, fallObserve, fallTell } from "./observe.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallCanPlay, fallCardOp, fallPlayedTo, fallPlays } from "./play.ts";
 import { fallTurnEnd } from "./round.ts";
+import { goneOn } from "./home.ts";
 import { fallCarried, fallRunClose, fallRunInit, fallSettle, fallSitsOut } from "./run.ts";
 import { readAct, readPlay } from "./say.ts";
 import { fallScales } from "./scales.ts";
@@ -23,7 +25,7 @@ import { initFall } from "./state.ts";
 import { FALL_TUNING, fallTuning } from "./tuning.ts";
 import { fallAfterDraw, fallFoesDone, fallTurnStart } from "./turn.ts";
 import { fallCardWorth, fallProgress, fallRelicWorth, fallValue, fallWonValue } from "./value.ts";
-import { fallAmountNow, fallCardHead, fallCardText, fallRelicText, fallRules, fallTierWord, packRules } from "./words.ts";
+import { fallAmountNow, fallCardHead, fallCardText, fallRelicText, fallRules, fallTierWord, idleRules, packRules } from "./words.ts";
 
 export const fall: Mechanic<FallState, FallRun> = {
   id: FALL,
@@ -34,14 +36,18 @@ export const fall: Mechanic<FallState, FallRun> = {
   writes: [FALL, "hand", "piles", "enemies", "statuses", "hp", "gold"],
   tuning: FALL_TUNING,
   rules: fallRules(FALL_TUNING),
-  rulesAt: (game) => [...fallRules(fallTuning(game)), ...packRules(game)],
+  rulesAt: (game) => {
+    const idle = idleRules(game);
+    return [...fallRules(fallTuning(game)).filter((r) => !idle.has(r.id.slice(FALL.length + 1))), ...packRules(game)];
+  },
   check: (game) => [...fallCheck(game), ...foesCheck(game)],
   init: initFall,
-  run: { init: fallRunInit, close: fallRunClose, carried: fallCarried, settle: fallSettle },
+  run: { init: fallRunInit, close: fallRunClose, carried: fallCarried, settle: fallSettle, setsOut: (_sim, r) => goneOn(r) },
   sitsOut: fallSitsOut,
   hub: fallHub,
   settings: fallSettings,
   offerWeight: leanWeight,
+  likelier: pairWeight,
   hooks: { turnStart: fallTurnStart, afterDraw: fallAfterDraw, turnEnd: fallTurnEnd, foesDone: fallFoesDone },
   canPlay: fallCanPlay,
   plays: { ...fallPlays, read: readPlay },

@@ -101,17 +101,23 @@ describe("act two's encounters", () => {
     expect(ACT_TWO_PIECES.map(pieceCaseId)).toEqual(ACT_TWO.cases.map((c) => c.id));
   });
 
-  it("place nobody in a room the act does not name, and give every row scene's, the opening's and the closing's speakers a name", () => {
+  it("place nobody in a room the act does not name, and give the closing's speakers a name", () => {
     const people = new Set(ACT_TWO.people.map((p) => p.id as string));
     expect(ACT_TWO.cases.flatMap((c) => c.people.filter((p) => !people.has(p.who)).map((p) => `${c.id}: ${p.who}`))).toEqual([]);
-    const lines = [...ACT_TWO.scenes.flatMap((s) => s.panels.flat().flatMap((p) => saysOf(p.says))), ...[...(ACT_TWO.act.opening ?? []), ...(ACT_TWO.act.closing ?? [])].flat().flatMap((p) => saysOf(p.says))];
+    const lines = (ACT_TWO.act.closing ?? []).flat().flatMap((p) => saysOf(p.says));
     const unnamed = lines.filter((l) => l.who !== HERO && !(l.who.by === "person" ? people.has(l.who.person) : l.who.by === "enemy" && joined.content.enemies[l.who.enemy] !== undefined));
     expect(unnamed.map((l) => l.says)).toEqual([]);
   });
 
-  it("open the act on its own opening scene and close it on its own closing scene", () => {
-    expect((ACT_TWO.act.opening ?? []).length).toBeGreaterThan(0);
-    expect((ACT_TWO.act.closing ?? []).length).toBeGreaterThan(0);
+  // 2026-12-23, the coordinator: a scene is clear with its words covered, or there is none. The act's opening was an order
+  // on a loudspeaker. Its close is two moments, each in a picture of its own: Ruth let out, then O-5 behind the bars.
+  it("open the act on its card alone, and close it on its own closing scene, a picture to each half", () => {
+    expect(ACT_TWO.act.opening).toBeUndefined();
+    const closing = (ACT_TWO.act.closing ?? []).flat();
+    expect(closing.map((p) => p.panel)).toEqual(["scene/a2-close", "scene/a2-close-book"]);
+    expect(closing.flatMap((p) => saysOf(p.says).map((l) => l.says))).toEqual(sceneOf("a2-close").lines!.map((l) => l.text));
+    const by = closing.map((p) => saysOf(p.says).map((l) => (l.who !== HERO && l.who.by === "person" ? l.who.person : "him")));
+    expect(by).toEqual([["beast_keeper", "him"], ["beast_boss_2", "beast_keeper"]]);
   });
 });
 
@@ -120,8 +126,9 @@ describe("Ruth, held", () => {
   // (client/fixtures.ts `RUTH_HELD`), which the pack's middle room must set.
   it("is set as the middle room closes, under the id the client reads, and no picture shows her after it", () => {
     expect(RUTH_HELD as string).toBe("beast_ruth_held");
+    // One of three rooms stands on that row (2026-12-23), so each of them has her behind him, and sets it.
     const middle = ACT_TWO.cases.filter((c) => ACT_TWO.kinds.middle.includes(c.id));
-    expect(middle.map((c) => c.onClose.some((o) => o.op === "setFlag" && o.flag === RUTH_HELD))).toEqual([true]);
+    expect(middle.map((c) => [c.people.some((p) => p.who === "beast_keeper"), c.onClose.some((o) => o.op === "setFlag" && o.flag === RUTH_HELD)])).toEqual([[true, true], [true, true], [true, true]]);
     expect(ACT_TWO.flags.some((f) => f.id === RUTH_HELD)).toBe(true);
     // A pool room can stand past the middle row, so none shows her; nor do the last guard post and the boss.
     const after = ACT_TWO_PIECES.filter((p) => !["open", "middle"].includes(p.kind));
@@ -165,7 +172,7 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
 };
 
 describe("act two's words", () => {
-  /** What a piece's way in says: its case's opening, or the row's scene that says it. */
+  /** A piece's way in as the bible keeps it. */
   const said = (p: Piece): string => sceneOf(p.scene).opening?.text ?? "";
 
   // Regression (A4 r1): Her Desk, No Such Department and Every Warning dealt things their ways in never named, and the
@@ -177,28 +184,6 @@ describe("act two's words", () => {
     const silent = ACT_TWO_PIECES.filter((p) => !named(p).some((k) => all(p).includes(k)) && sceneOf(p.scene).opening?.by === "player").map((p) => p.key);
     expect(silent).toEqual([]);
     expect(said(ACT_TWO_PIECES.find((p) => p.kind === "post")!)).not.toMatch(/\blast guards\b/i);
-  });
-
-  it("play every line of the middle room and the last guard post, the after-the-fight lines on the next row", () => {
-    for (const kind of ["middle", "post"] as const) {
-      const p = ACT_TWO_PIECES.find((x) => x.kind === kind)!;
-      const s = sceneOf(p.scene);
-      const played = ACT_TWO.scenes.filter((r) => r.id === s.key || r.id === `${s.key}-after`).flatMap((r) => r.panels.flat().flatMap((x) => saysOf(x.says).map((l) => l.says)));
-      expect([s.key, played]).toEqual([s.key, [s.opening!, ...(s.lines ?? [])].map((l) => l.text)]);
-      const after = ACT_TWO.scenes.find((r) => r.id === `${s.key}-after`);
-      if (after !== undefined) expect(after.row).toBe(ACT_TWO.scenes.find((r) => r.id === s.key)!.row + 1);
-    }
-  });
-
-  // LN17, the owner's example: after Act 2's first fight he signs off to the shelters' screens.
-  it("sign off to the camera after the cold open, on the row after it", () => {
-    const signOff = ACT_TWO.scenes.find((r) => r.id === "a2-sign-off")!;
-    expect(signOff.row).toBe(1);
-    expect(signOff.panels.flat().flatMap((x) => saysOf(x.says).map((l) => l.says))).toEqual(["If you liked that, please shut the door behind you."]);
-  });
-
-  it("give every way out that is not his own line a scene of its own, so no room's close goes unsaid", () => {
-    expect(ACT_TWO_PIECES.map((p) => sceneOf(p.scene)).filter((s) => s.close !== undefined && s.close.by !== "player").map((s) => s.key)).toEqual([]);
   });
 });
 
@@ -236,7 +221,7 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
       ...lines,
       ...story.cast.map((c) => c.name),
       ...Object.values(joined.content.enemies).map((e) => e.name),
-      ...Object.values(joined.content.cases).flatMap((c) => [c.name, c.opening?.says ?? "", c.told ?? "", ...(c.marks ?? [])]),
+      ...Object.values(joined.content.cases).flatMap((c) => [c.name, c.opening?.says ?? "", ...(c.marks ?? [])]),
       ...Object.values(joined.content.people).map((p) => p.name),
       ...Object.values(joined.content.flags).flatMap((f) => [f.name ?? "", f.meaning ?? ""]),
       ...(joined.content.map?.scenes ?? []).flatMap((r) => r.panels.flat().flatMap((x) => saysOf(x.says).map((l) => l.says))),
@@ -311,5 +296,5 @@ describe("whole runs of act two, alone", () => {
           const r = playRun(alone, s, difficulty, rand(s), { cap: 60_000, deep: false, policy });
           expect([s, r.result]).not.toEqual([s, "capped"]);
         }
-      }, 240_000);
+      });
 });

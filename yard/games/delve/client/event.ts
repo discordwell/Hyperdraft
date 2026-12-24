@@ -2,11 +2,12 @@
 // stands at on the board between fights (mechanics/course/events.ts), its choices with their prices and what each
 // gives, and once one is taken, what it did. The page itself is views.tsx `EventPage`; this file reads the state.
 
+import { shortOf as purseLacks } from "../../../packages/shell/src/ui/short.ts";
 import type { Game, GameState, RunState } from "../../../packages/core/src/index.ts";
 import type { Find, Hears } from "../content/digs.ts";
-import type { Amount, Change as Gets, EventChoice, EventHost } from "../content/events.ts";
+import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
 import { betOf, givesOf, walksOn } from "../content/events.ts";
-import { actMetal, getWord } from "../mechanics/course/changes.ts";
+import { actMetal, getWord, pickedOut } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
 import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import type { EventHere } from "../mechanics/course/events.ts";
@@ -44,6 +45,8 @@ export type EventChoiceView = {
   readonly gives: string | null;
   /** Why the run cannot take it now (null: it can). */
   readonly short: string | null;
+  /** The same in a word or two, said where it is pressed: the gold it lacks, else `short`. */
+  readonly lacks: string | null;
   readonly walk: boolean;
   /** A gamble: `gives` names its every way. */
   readonly bet: boolean;
@@ -102,17 +105,16 @@ export type DigView = {
   readonly woken: { readonly k: "waits"; readonly who: ArrivalView } | { readonly k: "bites"; readonly hp: number };
 };
 
-/** An event the run stands at: its name, who keeps it, its way in, its choices, and once one is taken what it did. */
+/** An event the run stands at: its name, what is there, its choices, and once one is taken what it did. */
 export type EventPage = {
   readonly id: string;
   readonly name: string;
-  readonly host: EventHost | null;
-  /** Its way in: the narrator's words, or its keeper's (`by` the keeper). */
-  readonly opening: { readonly by: string; readonly text: string };
+  /** What is there, in a sentence; null where the page's picture shows it. */
+  readonly opening: string | null;
   readonly choices: readonly EventChoiceView[];
   /** The choice taken, from 0; null while it waits on one. */
   readonly chose: number | null;
-  /** What was said as the choice taken fell; null while it waits on one. */
+  /** What was said as the choice taken fell; null while it waits on one, and where the page shows what it gave. */
   readonly said: string | null;
   /** What the choice taken gave; at a site, the keepsake, the card and the raises dug out of it so far. */
   readonly gave: readonly Gave[];
@@ -124,7 +126,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
   const near = new Set(reach(d));
   const up = new Set(awake(d));
   const first = d.dug.length === 0 ? firstBlock(d.site, [...near]) : null;
-  const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x));
+  const words = (x: Shown): string | null => (x === null ? null : x.k === "between" ? `${x.from} to ${x.to} gold` : getWord(game, run, x, { stop: d.stop, k: { n: 0 } }));
   const { woken } = d.def;
   const who = nextRoom(game, run, d);
   const n = (xs: readonly number[]) => xs.length;
@@ -143,7 +145,7 @@ function digView(game: Game, run: RunState, d: Dig, event: string, got: string |
       return {
         kind, open, holds, words: words(holds),
         is: kind === "past" && d.drew?.is !== "den" ? null : (d.site.finds.get(at)?.is ?? null),
-        either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives), hp: maybe.den.hp },
+        either: maybe === null ? null : { gives: d.def.arrow!.gives, words: getWord(game, run, d.def.arrow!.gives, { stop: d.stop, k: { n: 0 } }), hp: maybe.den.hp },
         swing: s === null ? null : { payload: swingPayload(event, at), noise: s.noise, stirs: n(s.stirs), wakes: n(s.wakes), falls: s.falls, hp: s.hp, den: s.den },
       };
     }),
@@ -177,18 +179,21 @@ function shortOf(run: RunState, short: ReturnType<typeof shortfall>): string | n
       return short.risked ? "You haven't the health to risk it." : "You haven't the health to spare.";
     case "ore":
       return "You haven't the ore.";
-    case "lose":
-      return "Your deck holds none.";
+    case "picked":
+      return "Every card you have is one you started with.";
     default:
       return "Nothing is left to find.";
   }
 }
 
-/** The cards a choice of an event makes, and those of the deck it takes (`Change` card, lose). */
-function deckOf(run: RunState, c: EventChoice): { readonly deck?: Change } {
+/** What a choice lacks, as it is said where it is pressed. */
+const lacksOf = (run: RunState, short: ReturnType<typeof shortfall>): string | null => (short?.change.k === "gold" ? purseLacks(-short.change.n, run.gold) : null) ?? shortOf(run, short);
+
+/** The cards a choice of an event makes, and those of the deck it takes (`Change` card, picked). */
+function deckOf(game: Game, run: RunState, c: EventChoice): { readonly deck?: Change } {
   const adds = givesOf(c).flatMap((x) => (x.k === "card" ? [kindId(x.kind) as string] : []));
   const drops = c.pays.flatMap((x) => {
-    const mine = x.k === "lose" ? Object.values(run.deck).find((d) => d.card === kindId(x.kind)) : undefined;
+    const mine = x.k === "picked" ? pickedOut(game, run) : undefined;
     return mine === undefined ? [] : [mine.uid as unknown as number];
   });
   return adds.length + drops.length === 0 ? {} : { deck: { adds, drops } };
@@ -230,11 +235,10 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
   return {
     id: d.id,
     name: d.name,
-    host: d.host ?? null,
-    opening: { by: d.opening.by, text: d.opening.text },
+    opening: d.opening ?? null,
     choices: d.choices.map((c, i) => {
-      const price = priceWords(game, run, c);
-      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c), short: shortOf(run, shortfall(game, run, r, c)), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(run, c) };
+      const price = priceWords(game, run, c), short = shortfall(game, run, r, c);
+      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, short), lacks: lacksOf(run, short), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(game, run, c) };
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),

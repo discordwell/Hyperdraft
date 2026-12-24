@@ -129,7 +129,7 @@ export function courseCounts(): readonly CountDef[] {
         c.dug = whole(n);
         c.loose = 0;
       },
-      says: "Digging the seam's face and shaking ore loose fill it; the ore dug is mine when the fight is won, for the forge, all but half of what is dug in a Work with Burst the Vein, which goes up in its blast.",
+      says: "Digging the seam and shaking ore loose fill it; the ore dug is mine when the fight is won, for the forge, all but half of what is dug in a Work with Burst the Vein, which goes up in its blast.",
       // Raised by a dig on the face and loose ore, as the Work fires; never taken back (promise 7). Taken away, the
       // fight's progress falls with it.
       claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "objective", when: "turn-end" }] },

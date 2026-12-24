@@ -17,10 +17,10 @@ const DROP = "Drop";
 export const FALL = [0, 5] as const;
 
 export const crawler: Foe = {
-  says: (hard) => `Only a card under it reaches it, or one that hits every foe. It crawls nearer each turn.${hard ? ` Felled from under it, it drops on you for ${FALL[1]}.` : ""}`,
+  says: (hard) => `Only cards under it or hitting every foe can hit it. It crawls nearer each turn.${hard ? ` Felled from below, it hits for ${FALL[1]}.` : ""}`,
   more: [
-    "For a card or a thing standing under it, it is both the front foe and the farthest. A wide card is under it with any of its blocks. If it falls partway through a card, the card's other hits go to the foes in the line.",
-    "A card that digs on the face digs and does not strike it. A card fired from the hand misses it.",
+    "For a card or a thing standing under it, it is both the front foe and the last foe. A wide card is under it with any of its blocks. If it falls partway through a card, the card's other hits go to the foes in the line.",
+    "A card that digs on the last block digs and does not strike it. A card activated from the hand misses it.",
     "The fight's first Crawler starts over block 4 and its second over block 2, any other over the last block. After its move it crawls one block nearer to you. If it starts its turn over block 1 it Drops on you in place of its move, and goes back over the last block.",
     `On Hard, a card or a thing under it that fells it in your Work brings it down on you, for ${FALL[1]} past walls. Guard from a card further left meets it. Felled by a hit on every foe from a card that is not under it, by Cracks, in the foes' turn or with its move lost, it drops on nobody.`,
     "If it loses its move it does not crawl. Two Crawlers never hang over one block: the second takes the next one nearer to you.",

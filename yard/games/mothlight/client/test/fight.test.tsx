@@ -8,9 +8,9 @@ import { fight as room, play, withEnergy } from "../../test/table.ts";
 import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import { cues } from "../beats.tsx";
 import client from "../index.tsx";
-import { stakeOf } from "../lantern.tsx";
+import { onOne, signOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { endingOf } from "../fight.tsx";
+import { comesSaid, endingOf, energyAfter, laysBack } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -40,16 +40,16 @@ it("gives each of its pages a name of its own", () => {
 
 it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
-    const { state, html, obs, enc } = fight(id);
+    const { html, obs, enc } = fight(id);
     expect(html).toContain('data-words="prompt"');
     expect(html).not.toContain('data-control="end-turn"');
     expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
     expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
-    // Where a card is wide enough for its words, a rule's word on it explains itself.
-    expect(renderState(client, state, [1728, 934])).toContain('data-keyword="Burn"');
   }
+  // Where a card is wide enough for its words, a rule's word on it explains itself.
+  expect(renderState(client, play(room(["kiln", "kiln", "fold", "beam", "dust"]), "play:1"), [1728, 934])).toContain('data-keyword="Burn"');
 });
 
 it("counts a known top card and names it in draw order", () => {
@@ -76,10 +76,10 @@ it("keeps the Power in play on a plaque of its own, and the queued energy visibl
   expect(html).toContain(plaque);
   // In the card's own words: a count's words here were the engine's ("When catch, burnTop and gain energy equal to burnt").
   expect(html).toContain(`aria-label="${cardLabel(power)}, in play: ${power.text.replace(" Gain 3 Flame now.", "")}"`);
-  expect(html).toMatch(/data-tip="Next turn" data-tip-line="[^"]*energy/);
+  expect(html).toMatch(/aria-label="Next turn\. [^"]*energy/);
   const next = endTurn(state);
   expect(next.html).toContain(plaque);
-  expect(next.html).not.toContain('data-tip="Next turn"');
+  expect(next.html).not.toContain('aria-label="Next turn. ');
   expect(next.enc.energy).toBe(5);
 });
 
@@ -96,7 +96,7 @@ it("lights a Power's plaque as it does something, and as often", () => {
   let local = client.slice.init();
   const lit: number[] = [];
   for (const cue of cuesOf(result.log)) {
-    const next = client.slice.onCue!({ cue } as Delivered<GameEvent>, local);
+    const next = client.slice.onCue!({ cue, beats: [] as const } as unknown as Delivered<GameEvent>, local);
     if (next.fired !== local.fired) lit.push(next.fired!.uid);
     local = next;
   }
@@ -139,7 +139,7 @@ it("a card can be taken back after a foe has turned its move for it", () => {
   if (!r.ok) throw new Error(r.reason);
   const now = client.engine.observe(r.state).screen;
   expect(now.view === "encounter" && now.enemies[0]!.intent!.name).not.toBe(enc.enemies[0]!.intent!.name);
-  expect(client.engine.undoable(attack.action, r.log)).toBe(true);
+  expect(client.engine.undoable(attack.action, r.log, state)).toBe(true);
 });
 
 it("tells of a card held over a foe exactly what playing it does, in every fight", () => {
@@ -175,6 +175,34 @@ it("keeps saying on End turn what a card let go of leaves, while it is seen to l
   expect([held.would, lands.would, stands.would]).toEqual([true, false, false]);
   expect([lands.cost.short, stands.cost.short]).toEqual([held.cost.short, held.cost.short]);
   expect(says({ shown: was, obs: was }).cost.short).not.toBe(held.cost.short);
+});
+
+// From film, 2026-12-23: with 7 health left a Cocoon was lifted, End turn said "−5 health", and the press on it ended the turn without the card: 11 health, and the run.
+it("ends no turn by a press on words that count a card still in hand: the card is laid back, and End turn says what is", () => {
+  const state = room(["fold", "fold", "salt"]), obs = client.engine.observe(state), m = { shown: null, obs } as unknown as Parameters<typeof endingOf>[0], enc = encounterOf(obs)!;
+  const press = (goes: string[]) => {
+    const did: string[] = [], says = endingOf(m, enc, goes);
+    laysBack(says, () => did.push("laid back"))({ preventDefault: () => did.push("no press"), stopPropagation: () => did.push("no turn ended") } as never);
+    return did;
+  };
+  expect(press(["play:1"])).toEqual(["no press", "no turn ended", "laid back"]);
+  expect(press([])).toEqual([]);
+});
+
+// A judge of the films, 2026-12-24: a held card did not say what it leaves of the energy.
+it("says of a held card the energy the fight then has", () => {
+  let said = 0;
+  for (const state of [room(["salt", "fold", "wake", "comet", "dust", "spark"]), withEnergy(room(["fold", "wake", "salt"], { foes: [30, 9] }), 2)]) {
+    const obs = client.engine.observe(state), was = encounterOf(obs)!, m = { obs, view: { encounter: { energy: was.energy } } } as unknown as Parameters<typeof energyAfter>[0];
+    for (const h of was.hand) {
+      const keys = obs.legal.flatMap((l) => (l.action.t === "play" && l.action.card === h.uid ? [l.key] : []));
+      const then = keys.map((key) => { const r = client.engine.step(state, key as unknown as ActionKey); return r.ok && r.state.screen.screen === "encounter" ? r.state.screen.enc.player.energy : null; });
+      const says = energyAfter(m, h.uid as unknown as number, keys);
+      if (says === null) expect(then.every((n) => n === was.energy) || new Set(then).size > 1 || keys.length === 0, h.name).toBe(true);
+      else { expect(then, h.name).toEqual(keys.map(() => says)); said++; }
+    }
+  }
+  expect(said).toBeGreaterThan(5);
 });
 
 // From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.
@@ -317,18 +345,18 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
   // The second Driftwood of the two passes the line: what it held comes up, and its blow falls as the page said it would.
   const whale = at("jetty", "diver", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(whale)[0]!.hp -= 80 - 44;
-  const out = heldThenPlayed(whale, [["Slipstream", "The Whale"], ["Twin Stars"], ["Driftwood", "The Whale"], ["Echo Chamber"], ["Slipstream", "The Whale"]]);
+  const out = heldThenPlayed(whale, [["Slipstream", "The Eclipse's Whale"], ["Twin Stars"], ["Driftwood", "The Eclipse's Whale"], ["Echo Chamber"], ["Slipstream", "The Eclipse's Whale"]]);
   expect(out.map((x) => x.hand.includes("Breakwater"))).toEqual([false, false, true, true, true]);
   const over = out.at(-1)!.state;
   enemies(over)[0]!.hp = 1;
-  expect(heldThenPlayed(over, [["Kingfisher", "The Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Heart"]);
+  expect(heldThenPlayed(over, [["Kingfisher", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
 
   // The first echo fells the Ribs: the Heart takes half of that one and of all before it, and the whole of what comes after.
   const outside = at("fold", "fold", "driftwood", "fold", "fold", "fold", "fold", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(outside)[0]!.hp = 1;
   const inside = withEnergy(play(outside, "play:3:e1", "endTurn:"), 30);
   for (const e of enemies(inside).slice(0, 3)) Object.assign(e, { hp: 8, block: 0 });
-  const played = heldThenPlayed(inside, [["Slipstream", "The Heart"], ["Twin Stars"], ["Driftwood", "The Heart"], ["Echo Chamber"], ["Slipstream", "The Heart"]]);
+  const played = heldThenPlayed(inside, [["Slipstream", "The Swallowed Eclipse"], ["Twin Stars"], ["Driftwood", "The Swallowed Eclipse"], ["Echo Chamber"], ["Slipstream", "The Swallowed Eclipse"]]);
   expect(played.map((x) => x.foes.length)).toEqual([4, 4, 4, 1, 1]);
   expect(played[4]!.lost).toBeGreaterThan(played[0]!.lost);
 });
@@ -343,7 +371,7 @@ it("brings in at one go all who come in together, with what they bring", () => {
   const at = { before: client.engine.observe(outside), obs: client.engine.observe(result.state), view: { encounter: null }, level: "full" } as unknown as Parameters<typeof cues.beats>[1];
   const told = cuesOf(result.log).map((cue) => ({ cue, beats: cues.beats(cue, at) }));
   const news = (what: "arrived" | "status") => told.filter(({ cue }) => cue.t === "event" && cue.event.e === what).map(({ beats }) => beats.map((b) => b.beat));
-  expect(news("arrived")).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
+  expect(news("arrived").map((beats) => beats.filter((b) => b === "arrive"))).toEqual([["arrive", "arrive", "arrive", "arrive"], [], [], []]);
   expect(news("status")).toEqual([[], [], [], []]);
 });
 
@@ -356,15 +384,37 @@ it("says what the lantern is left with by the card that would win the fight", ()
     const over = play(state, key).run;
     expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
     expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
-    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern);
-    expect([said?.kept, said?.turns, said?.lines[0]?.says]).toEqual(energy === 1 ? [true, false, "Light stays"] : [false, false, "Light goes out"]);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern, energy);
+    expect([said.kept, said.turns, said.lines[0]!.sums[0]![0]]).toEqual(energy === 1 ? [true, false, "lantern"] : [false, false, "dark"]);
   }
   // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
   for (const [energy, kept] of [[2, true], [1, false]] as const) {
     const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
-    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern);
+    const said = signOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern, energy);
     expect([said?.kept, said?.turns]).toEqual([kept, true]);
   }
+});
+
+// A stranger, 2026-12-23: the two small lines about 1 energy, one for the turn and one for the win, were understood from their boxes only.
+it("says in one place what 1 energy is worth, on every energy, and lights what it would do now", () => {
+  const said = (energy: number, lit: number) => {
+    const state = withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit }), energy);
+    state.run.hp -= 20;
+    const obs = client.engine.observe(state);
+    return onOne(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), obs.lantern, energy).map((l) => [l.sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim()).join(", "), l.now]);
+  };
+  expect([3, 1, 0].map((energy) => said(energy, 0))).toEqual([false, true, false].map((now) => [["turn, flame +2", now], ["win, flame +2", now]]));
+  // 2026-12-23: with a line under it for what a win on any other energy heals, a stranger read "win with 1 and heal", and won two hard fights for it.
+  expect(said(1, 2)).toEqual([["turn, flame +2", true], ["win, flame +4", true]]);
+});
+
+// Regression (a judge of films, 2026-12-23): Double Wick's "1 or 2" pushed the corner to the right, and End turn and its signs ran off the window's edge.
+it("keeps End turn in the window with the longer count of Double Wick over it", () => {
+  const html = renderState(client, room(["beam", "fold", "fold", "beam", "dust"], { relics: ["doublewick"] }), [1728, 934]);
+  // The column stays as wide as End turn; the row over it hangs from the window's side and grows inward.
+  expect(/<div [^>]*data-region="turn-column" style="[^"]*"/.exec(html)?.[0]).toMatch(/right:20px.*grid-template-columns:100%/);
+  expect(html).toMatch(/justify-self:end;min-width:100%/);
+  expect(html).toContain("1–2</b>");
 });
 
 it("replaces the cancelled attack with a pause above its foe", () => {
@@ -389,4 +439,12 @@ it("in the dark the first hand shows the place of the card it is short of, until
   expect(shows(play(dark, "play:1"))).toBe(false);
   expect(shows(room(cards, { room: "2_pier", lit: 1 }))).toBe(false);
   expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
+});
+
+// 2026-12-23: "1 Now" stood by the hand and said nothing of what. It is said in signs now, by the numbers of the card's own words.
+it("says what is still to come in the signs of what it does", () => {
+  const signs = (line: string) => comesSaid(line).sums.map(([sign, n]) => `${sign} ${n ?? ""}`.trim());
+  expect(signs("Next turn, gain 2 energy and draw 1 card.")).toEqual(["later", "energy +2", "draw +1"]);
+  expect(signs("Next turn: gain 7 Flame.")).toEqual(["later", "flame +7"]);
+  expect(signs("Next turn, something else.")).toEqual(["later"]);
 });

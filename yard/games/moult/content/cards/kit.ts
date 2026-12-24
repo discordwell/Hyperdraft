@@ -56,7 +56,8 @@ export const gone: Count = { count: "exhausted" };
 export const blow: Count = { count: "blow", target: { sel: "chosen" } };
 export const blows: Count = { count: "blows" };
 export const isSoft: Condition = exactly(own("soft"), 1);
-export const kill: Condition = { cond: "targetDefeated" };
+/** Its foe has fallen to it, or the shell round him has broken and lies there (Perkin Loy). */
+export const kill: Condition = { cond: "compare", of: { count: "mech", id: MOULT, of: "aimFell" satisfies CountOf }, atLeast: 1 };
 /** `base` and `per` for each of what is counted; or `per` for each alone. */
 export const scale = (of: Count, base: number, per = 1): Amount => ({ base, per, of });
 export const just = (of: Count, per = 1): Amount => ({ base: 0, per, of });
@@ -67,9 +68,10 @@ type More = {
   readonly stays?: true | ((up: number) => boolean);
   readonly less?: (up: number) => Less | null;
   readonly needs?: (up: number) => Need | null;
-  /** It takes a limb; a foe eats what it takes, a boss two; it makes her moult; it comes back to her hand when she moults (mechanics/kinds.ts `Side`). */
+  /** It takes a limb; a foe eats what it takes, a boss two; a foe eats the cast; it makes her moult; it comes back to her hand when she moults (mechanics/kinds.ts `Side`). */
   readonly limb?: true;
   readonly fed?: true;
+  readonly bait?: true;
   readonly moults?: true;
   readonly returns?: true;
   /** Aimed only at a foe about to hit her; only at one that has struck since it last waited; while it is in her hand she can moult again and again. */
@@ -87,8 +89,8 @@ const costOf = (cost: number | ((up: number) => number), up: number): number => 
 const side = (more: More, up: number): Side => {
   const less = more.less?.(up) ?? null;
   const needs = more.needs?.(up) ?? null;
-  const { limb, fed, moults, returns, atBlow, waits, splits, holds } = more;
-  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(fed && { fed }), ...(moults && { moults }), ...(returns && { returns }), ...(holds !== undefined && { holds }), ...(atBlow && { atBlow }), ...(waits && { waits }), ...(splits && { splits: splits(up) }) };
+  const { limb, fed, bait, moults, returns, atBlow, waits, splits, holds } = more;
+  return { ...(less === null ? {} : { less }), ...(needs === null ? {} : { needs }), ...(limb && { limb }), ...(fed && { fed }), ...(bait && { bait }), ...(moults && { moults }), ...(returns && { returns }), ...(holds !== undefined && { holds }), ...(atBlow && { atBlow }), ...(waits && { waits }), ...(splits && { splits: splits(up) }) };
 };
 
 export function card(key: string, name: string, rarity: ActionCardDef["rarity"], cost: number | ((up: number) => number), effects: (up: number) => Op[], says: Says, more: More = {}): ActionCardDef {

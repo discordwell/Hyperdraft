@@ -1,10 +1,10 @@
-# Pelagic: the build of 23 December 2026 with four new rules in Act 2's hunts (4712e29ba, not hosted), read by 09:44 UTC
+# Pelagic: the new Gloves and the Man o' War in Act 1, 24 December 2026 (the live build be7baf7b8), read by 05:43 UTC
 
-- **A strong human should still win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 17 of 30 runs, so 39 to 73 in 100. On the build before (fbd4bc0d8b) it won 16 of the same 30.
-- **A player with a person's habits is now thrown out of Act 2:** 4 of 30 won, where 11 of the same runs were won before, and 19 of the 26 lost runs ended there. The careful road is a trap as before, 4 of 30.
-- **Two of the four new rules are good questions.** Cold Squid costs less than before for the bold player (9 of 80 health) and more for the others (19 and 28). A Little Lamp takes 8 to 17.
-- **The other two are only heavy.** Round Holes takes 23 to 28 health and Don't Wake It 17 to 23, on all three roads alike. The four rooms together ended 22 of 198 meetings, where they had ended 8 of 216.
-- **The bosses of Act 2:** Auntie Glim takes 23 to 30 health and ended 4 of 22 meetings; Mother Holdfast takes 19 to 22 and ended 7 of 37.
-- **Act 3's hard hunts came down, two of them too far:** The One That Hasn't Eaten takes 9 health from the bold player (29 before) and Eleven Arms 1 (22 before). Four Ribbons at 22 is right. Carmine, the last boss, takes 27 to 37 and ended 10 of 35 meetings.
-- **What to change first:** Round Holes and Don't Wake It a quarter to a third down, with their rules kept, and half of what the two light hunts of Act 3 lost given back.
-- How: 90 runs on Hard from the same 30 starts, by players that see only what a player sees. The hosted build is older and much softer.
+- **A strong human should win about half the runs on Hard.** Our strongest test player won 9 of 20. On the build before, with the same starts, it won 12.
+- **Somebody who plays by habit wins as often:** 9 of 20. So good play earns nothing over habit here that twenty runs can show.
+- **No boss of Act 1 ends a run, but each costs something now.** From the strongest player Gloves takes 15 health (3 before), Broadbill 22, the Man o' War 30 and the Bull Sea Lion 37.
+- **Carmine ends most of the strong player's lost runs:** five of eleven. His three ways ask different things: of 16 decks, six lose to one or two of his ways and beat the rest, and two lose to all three.
+- **The player of habit loses all over Acts 2 and 3.** Mother Holdfast and Carmine end two runs each, and seven others end one each.
+- **The hard hunts of Act 3 are not all hard.** One Breath takes 30 health and Long Legs 22; Four Ribbons takes 8.
+- **What to change first:** Four Ribbons.
+- How: Hard only. Twenty whole runs by each of two test players on 48ce98491; the live build has other names for cards and keepsakes and a new title page, and the same fights. Carmine's ways were each played before the same decks on b6504c031. Both players see only what a player sees.

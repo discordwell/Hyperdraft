@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { EncSim } from "../../../packages/core/src/index.ts";
 import type { DebtAsk, Settlement, SettleIn } from "../mechanics/feats.ts";
-import { COUNTER_REACH, askWords, counterWords, featsOf, featsOn, seenOf, settle, waysToPay } from "../mechanics/feats.ts";
+import { COUNTER_REACH, askWords, asked, counterWords, featsOf, featsOn, seenOf, settle, waysToPay } from "../mechanics/feats.ts";
 import { featsInput } from "../mechanics/state.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import type { Bar, Debt, DebtState, Kind, Seen } from "../mechanics/types.ts";
@@ -37,11 +37,10 @@ function fightWith(act: number, owed: readonly Debt[], standing: readonly number
     letGo: [],
     seen: [],
     nextId: owed.length + 1,
-    standing: standing.map((debt, n) => ({ uid: 100 + n, debt, god: owed.find((d) => d.id === debt)!.god })),
+    standing: standing.map((debt, n) => ({ uid: 100 + n, debt, god: owed.find((d) => d.id === debt)!.god, turn: 2 + n })),
     out: [],
     arrived: true,
     said: [],
-    landed: emptyBar(),
   };
   return {
     game: { content: { tuning: { mech: { debt: DEBT_TUNING } } } },
@@ -128,12 +127,11 @@ describe("promise 20: the act she pays in", () => {
 });
 
 describe("promise 21: the gods have seen it (LN569)", () => {
-  it("promise 21: in Act 1 a second 720, after one let a debt go, lets none go, and the gods say they have seen it", () => {
+  it("promise 21: in Act 1 a second 720, after one let a debt go, lets none go", () => {
     const first = settle(input(bar(4), 1, [{ id: 1, god: "spin" }]));
     expect(first.seen).toEqual(["ultimate-spin"]);
     const second = settle(input(bar(4), 1, [{ id: 2, god: "spin" }], { seen: first.seen }));
     expect(second.letGo).toEqual([]);
-    expect(second.refused.map(named)).toEqual(["ultimate:spin"]);
     expect(second.seen).toEqual([]);
   });
 
@@ -141,7 +139,6 @@ describe("promise 21: the gods have seen it (LN569)", () => {
     const s = settle(input(bar(8), 1, asks("spin", "spin")));
     expect(letGoOf(s)).toEqual(["1 by ultimate:spin", "2 by ultimate:spin"]);
     expect(s.seen).toEqual(["ultimate-spin"]);
-    expect(s.refused).toEqual([]);
   });
 
   it("promise 21: a feat the gods have not seen still lets the next debt go", () => {
@@ -154,7 +151,6 @@ describe("promise 21: the gods have seen it (LN569)", () => {
     // Both of the Carver's Act 1 feats seen: nothing can let his debt go in Act 1, and the counter says nothing.
     const none = settle(input(bar(4, 1, 1), 1, asks("spin"), { seen: ["ultimate-spin", "hatTrick"] }));
     expect([none.letGo.length, none.short, counterWords(none, 1)]).toEqual([0, 0, null]);
-    expect(none.refused).toHaveLength(1);
   });
 
   it("promise 21: the rule sees Act 1's feats alone, and the seen switch turns it off", () => {
@@ -163,7 +159,7 @@ describe("promise 21: the gods have seen it (LN569)", () => {
     expect(seenOf(featsOn(each(4), 3)[0]!)).toBeNull();
     expect(settle(input(bar(4, 1, 1, 1), 2, asks("spin"), { seen })).letGo).toHaveLength(1);
     const off = settle(input(bar(4), 1, asks("spin"), { seen, seenRule: false }));
-    expect([off.letGo.length, off.seen, off.refused]).toEqual([1, [], []]);
+    expect([off.letGo.length, off.seen]).toEqual([1, []]);
   });
 });
 
@@ -343,7 +339,7 @@ describe("promise 19: the settlement, against a search of every way", () => {
 
 describe("the settlement's own shape", () => {
   it("lets nothing go and misses nothing on an empty list, and never uses a symbol twice", () => {
-    expect(settle(input(each(5), 2, []))).toEqual({ letGo: [], seen: [], refused: [], missing: emptyBar(), short: 0, kind: null });
+    expect(settle(input(each(5), 2, []))).toEqual({ letGo: [], seen: [], missing: emptyBar(), short: 0, kind: null });
     for (const b of bars(4)) {
       const s = settle(input(b, 1, asks("spin", "grind", "hands")));
       const used = s.letGo.reduce((u, l) => plus(u, { ...l.feat.uses }), emptyBar());
@@ -364,16 +360,63 @@ describe("the ways to pay a debt, as the offer draws them", () => {
             const need = { ...w.needs };
             for (const k of KINDS.filter((x) => x !== god).slice(0, w.others)) need[k] += 1;
             const at = `${god} act ${act} ${w.feat} seen ${seen.join()}`;
-            expect(settle(input(need, act, asks(god), { seen })).letGo, at).toHaveLength(w.seen ? 0 : 1);
+            expect(settle(input(need, act, asks(god), { seen })).letGo, at).toHaveLength(1);
             for (const k of KINDS) if (need[k] > 0) expect(settle(input({ ...need, [k]: need[k] - 1 }, act, asks(god), { seen })).letGo, `${at}, a ${k} short`).toHaveLength(0);
           }
   });
 
   it("says them as a person would", () => {
     expect(askWords("flip", 1)).toBe("Land 4 flips in one line, or a flip and two other kinds.");
-    expect(askWords("flip", 1, ["hatTrick"])).toBe("Land 4 flips in one line. They've seen the other one.");
-    expect(askWords("flip", 1, ["hatTrick", "ultimate-flip"])).toBe("Nothing you land in Act 1 pays it: the gods have seen it all.");
+    expect(askWords("flip", 1, ["hatTrick"])).toBe("Land 4 flips in one line.");
     expect(askWords("hands", 2)).toBe("Land 4 hand tricks and one of each other kind in one line.");
     expect(askWords("grind", 3)).toBe("Land 4 of every kind in one line.");
+  });
+});
+
+// 2026-12-23, a stranger's first runs: they landed a line that paid the other debt than the one they meant, and twice
+// landed three kinds that had paid already. So each debt shows its own feats filled by what is left for it.
+describe("what each debt asks over the line as it lies", () => {
+  const two = [{ id: 1, god: "spin" }, { id: 2, god: "flip" }] as const;
+  const drawn = (i: SettleIn, before: readonly Seen[] = []) => asked(i, before).map((a) => a.ways.map((w) => `${w.feat}${w.pays ? " pays" : w.spent ? " spent" : ""} ${w.tricks.map((t) => `${t.kind ?? "other"}${t.has ? "+" : ""}`).join(" ")}`));
+
+  it("asks for every trick by its kind on an empty line, his own first", () => {
+    expect(drawn(input(bar(), 1, [two[1]]))).toEqual([["ultimate flip flip flip flip", "hatTrick flip other other"]]);
+    expect(drawn(input(bar(), 2, [two[1]]))).toEqual([["fourByFour flip flip flip flip spin grind hands"]]);
+  });
+
+  it("lights the feat that pays with the tricks it takes, and gives the other debt what is left", () => {
+    // Three kinds and a spin over: the first is paid with them, and the second's three kinds are spent as they are landed.
+    expect(drawn(input(bar(1, 1, 1, 1), 1, two))).toEqual([["ultimate spin spin spin spin", "hatTrick pays spin+ grind+ hands+"], ["ultimate flip+ flip flip flip", "hatTrick spent flip other other"]]);
+    // Four spins pay the Carver, who leaves three kinds to the Kick.
+    expect(drawn(input(bar(5, 1, 0, 1), 1, two))).toEqual([["ultimate pays spin+ spin+ spin+ spin+", "hatTrick spent spin other other"], ["ultimate flip flip flip flip", "hatTrick pays flip+ spin+ grind+"]]);
+  });
+
+  it("strikes a feat spent in this fight, and shows none spent before it", () => {
+    expect(drawn(input(bar(), 1, [two[1]], { seen: ["hatTrick"] }))).toEqual([["ultimate flip flip flip flip", "hatTrick spent flip other other"]]);
+    expect(drawn(input(bar(), 1, [two[1]], { seen: ["hatTrick"] }), ["hatTrick"])).toEqual([["ultimate flip flip flip flip"]]);
+  });
+
+  // Regression (2026-12-23, a stranger's first runs): the way that had paid went on filling as she played, and nothing
+  // said why it was struck, or why it was gone in the next fight.
+  it("fills no way that is spent, and says why it is", () => {
+    const why = (i: SettleIn, before?: readonly Seen[]) => asked(i, before).map((a) => a.shut);
+    const spent = input(bar(1, 1, 0, 1), 1, [two[1]], { seen: ["hatTrick"] });
+    expect(drawn(spent)).toEqual([["ultimate flip+ flip flip flip", "hatTrick spent flip other other"]]);
+    expect(why(spent, [])).toEqual(["Three kinds in one line already paid a debt, and in Act 1 each way pays only once."]);
+    expect(why(spent, ["hatTrick"])).toEqual(why(spent, []));
+    expect(why(input(bar(1, 1, 1, 1), 1, two))).toEqual([null, "This landing pays another debt with three kinds, and in Act 1 each way pays only once."]);
+    expect(why(input(bar(), 1, [two[1]], { seen: ["ultimate-flip"] }))).toEqual(["4 flips in one line already paid a debt, and in Act 1 each way pays only once."]);
+    expect(why(input(bar(), 1, two))).toEqual([null, null]);
+    expect(why(input(bar(), 2, [two[1]], { seen: ["hatTrick"] }))).toEqual([null]);
+  });
+
+  it("pays exactly the debts the landing pays", () => {
+    for (let n = 0; n < 5 ** 4; n++) {
+      const b = bar(n % 5, Math.floor(n / 5) % 5, Math.floor(n / 25) % 5, Math.floor(n / 125) % 5);
+      for (const act of [1, 2]) {
+        const i = input(b, act, two);
+        expect(asked(i, []).filter((a) => a.ways.some((w) => w.pays)).map((a) => a.debt), JSON.stringify([b, act])).toEqual(settle(i).letGo.map((x) => x.debt).sort());
+      }
+    }
   });
 });

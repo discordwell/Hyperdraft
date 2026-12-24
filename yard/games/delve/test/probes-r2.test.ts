@@ -22,7 +22,7 @@ describe("looker-screen S8: a rimed face is not reached", () => {
     const s = edit(fightOf("wolf", ["pick", "mattock", ...BRACES]), (_es, c) => void (c.rime = { n: 1, until: 99 }));
     const text = renderObservation(observe(fixture, s));
     expect(text).not.toMatch(/Seam: [^\n]*dig it with/);
-    expect(text).toMatch(/Seam: [^\n]*the face is frozen this turn/);
+    expect(text).toMatch(/Seam: [^\n]*the last block is frozen this turn, so nothing can be laid on it/);
   });
 });
 
@@ -73,15 +73,15 @@ describe("looker-screen S7: a status note names its status", () => {
 });
 
 describe("looker-first-timer F4: a spike's ring says what it does", () => {
-  // T4 round 4: Temper rings when it is set and in each Work it lifts a card (round 5; `temperRings`), the other spikes
+  // T4 round 4: Temper rings in each Work it lifts a card (`temperRings`; 2026-12-23), the other spikes
   // each time they fire (T5 r9 looker-rules R7: a Swing Through before one rings it twice).
   // A3 r1 (the true-text judge's T1, LN159): "Noise N." is the keyword's form, its tooltip saying it is made at each
-  // fire and what noise does (client/test/words.test.tsx); Temper says when it rings, and Struck Lode its loose ore.
+  // fire and what noise does (client/test/words.test.tsx); Temper says when it rings.
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
     expect(course.cardText!(g, g.content.cards["delve_fold" as never]!, 1)).toMatch(/ Noise 1\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid or lifting\. The forge can't raise it\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ Shake 1 ore loose\. /);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when it lifts\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ Noise 1\.$/);
   });
 });
 

@@ -20,8 +20,10 @@ import { glyphs } from "../glyphs.tsx";
 import { figureLine } from "../fight.tsx";
 import { lineChips } from "../phone/marks.tsx";
 import { wrap } from "../phone/rect.tsx";
+import { movesAhead } from "../../../../packages/wiki/src/behaviour.ts";
 import type { PlateSign } from "../plate-signs.ts";
 import { PLATE_MOST, SIGN_ORDER, foldSigns, ownSign, plateUp, wornBy } from "../plate-signs.ts";
+import { PALETTE } from "../skin.tsx";
 import type { BeastObs, CageThing, FamilyMark, PlayPreview } from "../shape.tsx";
 import { FAMILY_GLYPH, MARK_GLYPH } from "../shape.tsx";
 import { encounterOf, hoverSays } from "../table.tsx";
@@ -59,6 +61,16 @@ describe("a thing's plate", () => {
   it("shows four of its own signs, what changes this turn first, and says how many more there are", () => {
     // His push is the first of the four.
     expect(desk()).toEqual({ shown: ["keys", "deck", "cornered"], folded: ["creeped", "jittery", "spooked", "doors"], more: "4" });
+  });
+
+  // As asked, 2026-12-23: the bodies come first, and a plate never rises over the feet it stands under.
+  it("folds in a crowded room what does not stand in its one row, and a held card only brings out what it changes", () => {
+    const crowded = { ...BOX, w: 130, h: 56 };
+    expect(desk({ box: crowded })).toEqual({ shown: ["keys"], folded: ["deck", "cornered", "creeped", "jittery", "spooked", "doors"], more: "6" });
+    const preview = { fright: 5, panic: 0, push: 9, inCage: false, marks: { spooked: 5, creeped: 2, jittery: 3 } } as unknown as PlayPreview["things"][string];
+    expect(desk({ box: crowded, preview }).shown).toEqual(["keys", "spooked"]);
+    // With room for more rows, it takes them.
+    expect(desk({ box: { ...crowded, h: 104 } }).more).toBe("4");
   });
 
   it("leaves out a mark his figure wears", () => {
@@ -141,7 +153,7 @@ describe("a thing's plate", () => {
 });
 
 describe("a thing's hover", () => {
-  it("is ten lines at most with its name and its last line, whatever the thing and whatever it does next, and says what it does next", () => {
+  it("is ten lines at most with its name and its last line, whatever the thing and whatever it does next, and says what it does from there", () => {
     let seen = 0;
     for (const d of Object.values(game.content.enemies) as EnemyDef[]) {
       const { thing, enemy } = alone(d);
@@ -153,7 +165,10 @@ describe("a thing's hover", () => {
         expect(wrap(says, 14, 286).lines + 2, `${d.name}, ${a.name}: ${says}`).toBeLessThanOrEqual(10);
       }
       const says = hoverSays({ enemy: d.id as string, stands: figureLine("loose", thing), asks: asksOf(thing) !== "", next: enemy });
-      expect(says, d.name).toContain(d.pattern.actions.find((a) => a.id === enemy.intent!.action)!.name);
+      // In the turns it opens with, the sign over its head has its move, and the hover goes on from the one after.
+      const [now, then] = movesAhead(game, d, enemy.intent!.action, 2);
+      if (!says.includes("After this move")) expect(says, d.name).toContain(now);
+      else if (then !== undefined) expect(says, d.name).toContain(then);
     }
     expect(seen).toBeGreaterThan(40);
   });
@@ -164,9 +179,25 @@ describe("a thing's hover", () => {
     const [first] = doorman.traits!;
     expect(says.startsWith(`${first!.name}: `)).toBe(true);
     expect(says).toContain(`Fright ${thing!.fright} of ${thing!.nerve}`);
+    const [now, second, third] = movesAhead(game, doorman, enemy.intent!.action, 3);
     // His other rule follows where the lines still hold it.
-    expect(says).toMatch(/Next: [^.]+, then [^.]+, then [^.]+\.(?: |$)/);
+    expect(says).toContain(`Next: ${now}, then ${second}, then ${third}.`);
     // A move that is hidden is hidden here too.
-    expect(hoverSays({ enemy: doorman.id as string, stands: "", asks: false, next: { ...enemy, intentHidden: true } })).not.toContain("Next: ");
+    expect(hoverSays({ enemy: doorman.id as string, stands: "", asks: false, next: { ...enemy, intentHidden: true } })).not.toMatch(/Next: |After this move/);
+  });
+});
+
+describe("the signs on the bar's green", () => {
+  it("draw what stands on a pale sheet in an ink, never in the bar's own pale colour", () => {
+    // Regression (2026-12-23): the map's button showed a blank white sheet with a pink dot on every page, since the plan's
+    // lines were cream on cream there.
+    for (const k of ["map", "videos", "book", "onCamera"] as const) {
+      const parts = glyphs[k].svg.match(/<[^>]+>/g)!;
+      const sheet = parts.findIndex((p) => new RegExp(`fill="(${PALETTE.sheet}|${PALETTE.paper}|${PALETTE.cream})"`).test(p));
+      const on = parts.slice(sheet + 1).filter((p) => p.includes('fill="none"') || !p.includes("stroke="));
+      expect(sheet, k).toBeGreaterThanOrEqual(0);
+      expect(on.length, k).toBeGreaterThan(0);
+      for (const p of on) expect(p, k).not.toContain("currentColor");
+    }
   });
 });

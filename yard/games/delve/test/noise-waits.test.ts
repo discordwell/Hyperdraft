@@ -5,16 +5,20 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, EncSim, GameState, Json } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, observe, startEncounter } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
+import { KING } from "../content/act3/index.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { CRACKS } from "../content/statuses.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import { actSends, arrivalCost, noise, oneMore, oneMoreWords, sendAhead, waitsView, weightOf } from "../mechanics/noise/index.ts";
-import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
+import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
 import { joined } from "../mechanics/noise/waits.ts";
 import type { NoiseRun, NoiseState, Wait } from "../mechanics/types.ts";
 import { NOISE } from "../mechanics/types.ts";
 import { edit, flat, read, work } from "./helpers/course-fixture.ts";
+import type { FoeFight, FoePut, Row } from "./helpers/foe-fight.ts";
+import { asShown, foeFight } from "./helpers/foe-fight.ts";
 
 const WOLF = "delve_wolf";
 const wolf = (level: number): Wait => ({ kind: WOLF, level });
@@ -55,13 +59,13 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     expect(joined({ kind: "delve_eel", level: 1 }, [{ kind: "delve_crawler", level: 1 }])).toEqual({ kind: "delve_eel", level: 2 });
   });
 
-  it("one she dug on for makes him no heavier but by its health, and what a fight's noise told adds a level to that", () => {
+  it("one she dug on for makes him heavier by its health and a hit harder for each 20 of it, and what a fight's noise told adds a level to that", () => {
     const dug = { ...wolf(1), more: 25 };
     expect(joined(null, [dug])).toEqual(dug);
     expect(joined(dug, [{ ...wolf(1), more: 35 }], 0)).toEqual({ ...wolf(1), more: 60 });
     expect(joined(dug, [wolf(1)])).toEqual({ ...wolf(2), more: 25 });
     const run = enter(2, { act: 1, count: 0 }).run;
-    expect(weightOf(game, run, WOLF, 2, 25)).toEqual({ hp: weightOf(game, run, WOLF, 2).hp + 25, rise: weightOf(game, run, WOLF, 2).rise });
+    expect(weightOf(game, run, WOLF, 2, 25)).toEqual({ hp: weightOf(game, run, WOLF, 2).hp + 25, rise: weightOf(game, run, WOLF, 2).rise + 1 });
   });
 
   it("the boss's fight shows him from its first turn, and he steps in front of the boss as turn 2 starts, as heavy as he waited", () => {
@@ -153,5 +157,89 @@ describe("who waits with the act's boss (rule noise.waits)", () => {
     const s = enter(7, { act: 1, count: 0 });
     expect(viewOf(s).told).toEqual([]);
     expect(kindsOf(work(s, "", game).state)).toEqual(["delve_tor"]);
+  });
+});
+
+// 2026-12-23, as asked, from a first player's run (the Mason at 689 fell to the first Work, and the Eel nine digs had fed
+// never came in): "who waits with the act's boss steps in front of him at the start of turn 2, as now, OR as soon as the
+// boss has lost half his health, in the middle of her Work, whichever comes first."
+describe("who waits steps in as soon as the boss has lost half his health (rule noise.waits)", () => {
+  const EEL = "delve_eel", MASON = "delve_maren";
+  /** A boss with the Eel waiting beside him; each Pick hits for 5. */
+  const fight = (boss: Omit<FoePut, "key"> & { readonly key?: string }, row: Row, o: { readonly nobody?: true; readonly before?: (es: EncSim) => void } = {}): FoeFight =>
+    foeFight([{ key: "maren", ...boss }], row, { before: (es) => {
+      const n = es.enc.mech![NOISE] as unknown as NoiseState;
+      if (o.nobody !== true) n.told = [{ kind: EEL, level: 1, due: NOISE_TUNING.waitTurn, waited: "boss" }];
+      o.before?.(es);
+    } });
+  /** The turn as it was shown: whom each hit struck, by its place in the line of those who came, and who stands after it. */
+  const played = (f: FoeFight) => {
+    const { hits, next, said } = asShown(f);
+    const order = [...new Set(hits.map(([foe]) => foe))];
+    return { struck: hits.map(([foe]) => (foe === f.foes[0] ? "boss" : `other${order.indexOf(foe)}`)), next, said };
+  };
+  const PICKS: Row = ["pick", "pick", "pick", "pick"];
+
+  it("at half exactly he steps in, and the rest of the Work lands on him; he acts from the next turn on", () => {
+    const { struck, next } = played(fight({ full: 20 }, PICKS));
+    expect(struck).toEqual(["boss", "boss", "other1", "other1"]);
+    const [eel, mason] = read(next, game).enc.enemies;
+    expect([eel!.enemy, mason!.enemy, mason!.hp]).toEqual([EEL, MASON, 10]);
+    expect(eel!.maxHp - eel!.hp).toBe(10);
+    // Just in as the Work ran, he sat out the foes' turn after it, and strikes in this one.
+    expect([read(next, game).enc.turn, eel!.justIn]).toEqual([2, false]);
+    expect(viewOf(next).told).toEqual([]);
+  });
+
+  it("with one more than half left he does not yet", () => {
+    expect(played(fight({ full: 21 }, PICKS)).struck).toEqual(["boss", "boss", "boss", "other1"]);
+    const waits = played(fight({ full: 60 }, PICKS));
+    expect(waits.struck).toEqual(["boss", "boss", "boss", "boss"]);
+    // As turn 2 starts he does, as before.
+    expect(read(waits.next, game).enc.enemies.map((e) => [e.enemy, e.justIn])).toEqual([[EEL, true], [MASON, false]]);
+  });
+
+  it("one hit from over half to nothing wins the fight, and he never comes; with nobody waiting the whole Work is the boss's", () => {
+    const f = fight({ full: 9, hp: 5 }, PICKS);
+    const { struck, next } = played(f);
+    expect(struck).toEqual(["boss"]);
+    expect(next.screen.screen).not.toBe("encounter");
+    expect(played(fight({ full: 20 }, ["pick", "pick", "pick"], { nobody: true })).struck).toEqual(["boss", "boss", "boss"]);
+  });
+
+  it("health a card makes the boss lose without a hit counts too", () => {
+    const f = fight({ full: 60 }, ["split", "pick"], { before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [CRACKS]: 30 }) });
+    expect(played(f).struck).toEqual(["other0"]);
+  });
+
+  it("Brace the Door holds him for a turn if it fires before the hit that takes the boss past half, and does not put him back after", () => {
+    const first = played(fight({ full: 20 }, ["door", "pick", "pick", "pick"]));
+    expect(first.struck).toEqual(["boss", "boss", "boss"]);
+    expect(kindsOf(first.next)).toEqual([EEL, MASON]);
+    expect(played(fight({ full: 20 }, ["pick", "pick", "door", "pick"])).struck).toEqual(["boss", "boss", "other1"]);
+    // Held with the boss still over half, he is a turn late, and in that turn the boss's half calls him.
+    const late = played(fight({ full: 60 }, ["door", "pick"]));
+    expect(viewOf(late.next).told.map((a) => a.turns)).toEqual([1]);
+  });
+
+  it("the page is told the health of the boss that calls him; of The King's it is his middle notch, past the one a Hall Miner alone comes at", () => {
+    const f = fight({ full: 689 }, PICKS);
+    expect(viewOf(f.s).told.map((a) => a.low)).toEqual([{ foe: f.foes[0], hp: 344 }]);
+    expect([NOISE_TUNING.waitPart, KING.parts % NOISE_TUNING.waitPart]).toEqual([2, 0]);
+    const king = (hp: number): string[] => kindsOf(played(fight({ key: "stowe", full: 300, hp }, ["pick"], { before: (es) => void (es.run.hp = es.run.maxHp = 500) })).next);
+    // Turn 2 has started in both, so who stands in front of whom tells when he came: before the Miner his turn calls.
+    expect(king(154)[0]).toBe(EEL);
+    const at = (hp: number): readonly number[] => read(asShown(fight({ key: "stowe", full: 300, hp }, ["pick", "pick"], { before: (es) => void (es.run.hp = es.run.maxHp = 500) })).next, game).enc.enemies.filter((e) => e.enemy === EEL).map((e) => e.maxHp - e.hp);
+    expect([at(229), at(154)]).toEqual([[0], [5]]);
+  });
+
+  it("the log says who steps in and why", () => {
+    const f = fight({ full: 20 }, PICKS);
+    const told = flat(work(f.s, f.payload, game).events).flatMap((e) => (e.e === "mech" && e.by === NOISE && e.ev === "forward" ? [e.told] : []));
+    expect(told).toEqual(["The Lake Eel steps in front of the Mason: he has lost half his health."]);
+  });
+
+  it("a fight saved before the rule, its boss already past half, goes on: the next hit brings him in", () => {
+    expect(played(fight({ full: 20, hp: 9 }, ["pick", "pick"])).struck).toEqual(["boss", "other1"]);
   });
 });

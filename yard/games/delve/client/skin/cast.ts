@@ -52,6 +52,11 @@ const nameOf = (key: string) => plain(key).replace(/^enemy\//, "").replace(/^del
 const look = (key: string) => cast[nameOf(key)] ?? cast["household"]!;
 export const ownLook = (key: string) => Object.hasOwn(cast, nameOf(key));
 export const familyOf = (key: string): Family => look(key).family;
+/** What flies off it where it is struck. */
+export function inksOf(key: string): readonly string[] {
+  const l = look(key);
+  return l.family === "person" ? [l.coat, l.hood, l.coat] : [l.hide, l.accent, l.hide];
+}
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
@@ -84,13 +89,24 @@ const DOING: Readonly<Record<string, Partial<Blow>>> = {
   "hears-1": { nod: 12, reach: -1, low: 1 },
   "hears-2": { tilt: 11, rise: -4, low: 3, jaw: 4, stride: 14 },
   "hears-3": { tilt: 26, nod: -14, rise: -6, reach: -2, low: 4, jaw: 6, stride: 34 },
+  // He who waits with the boss, as her digs feed him (../digon.tsx): his mouth opens further with each.
+  fed1: { jaw: 1, nod: 3 },
+  fed2: { jaw: 2, nod: 5 },
+  fed3: { jaw: 3, nod: 7 },
+  fed4: { jaw: 4, nod: 9, low: 1 },
+  fed5: { jaw: 5, nod: 11, low: 1 },
+  fed6: { jaw: 6, nod: 13, low: 2 },
 };
+/** How long his teeth have grown on it, in cells over his own. */
+const fedOf = (s: { readonly doing: string }): number => Number(/^fed(\d)$/.exec(s.doing)?.[1] ?? 0);
+/** The most that can be seen of it. */
+export const MOST_FED = 6;
 
-/** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame. The shell moves the feet. */
+/** Three poses of a strike, the recoil and the fall, for a picture; or a blow's body as it is on this frame, its eyes closed where it is `felled`. The shell moves the feet. */
 function stance(pose: string, blow: Blow = STILL, key = "") {
   const doing = key.split("+")[1] ?? "", body = blow === STILL && pose === "idle" ? DOING[doing] : undefined;
   if (body !== undefined) blow = { ...STILL, ...body };
-  if (blow !== STILL) return { ...blow, doing, strike: false, lift: blow.jaw >= 2, down: false, hit: false };
+  if (blow !== STILL) return { ...blow, doing, strike: false, lift: blow.jaw >= 2, down: false, hit: pose === "felled" };
   const strike = pose === "contact", lift = pose === "attack", down = pose === "defeat", hit = pose === "hit";
   return {
     ...STILL,
@@ -407,6 +423,12 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   b(p.hide, 0,0,0, 10,tall,9, grain);
   const pricked = s.doing.startsWith("hears") ? 3 : 0;
   for (const x of [0,7]) {
+    // The ear away from her, turned to what is behind it.
+    if (x === 7 && s.doing === "ear") {
+      b(p.hide, x+1,tall,1, 4,rat ? 1 : 2,4, grain);
+      b(dam ? I.copper : I.mane, x+4,tall,1, 2,1,3);
+      continue;
+    }
     b(p.hide, x,tall,1, 4,(bear ? 2 : rat ? 1 : 3)+pricked,4, grain);
     b(dam ? I.copper : I.mane, x+1,tall,0, pricked ? 2 : 1,(bear ? 1 : 2)+pricked,1);
   }
@@ -424,11 +446,13 @@ function muzzle(m: Model, id: string, p: Creature, s: Stance) {
   if (rat || maw || thaw || dam || s.lift) for (const x of [-3,2])
     b(I.rime, x,maw ? 1 : -1,-2, 2,maw ? 4 : 3,1);
   if (maw) b(I.lamp, -1,-1,-3, 2,4,2, "glass");
+  const fed = fedOf(s);
+  if (fed > 0) for (const x of [-4,2]) b(I.rime, x,1-fed,-3, 2,2+fed,2);
   if (s.jaw > 0) {
     // The gape: its dark, the lower jaw below it and the teeth that stand in that.
     b(I.coal, -4,-s.jaw,0, 9,s.jaw+1,5);
     b(p.accent, -4,-s.jaw-2,-1, 9,2,6, grain);
-    for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2,1);
+    for (const x of [-4,-1,2]) b(I.rime, x,-s.jaw,-2, 1,2+(fed>>1),1);
     // Its breath, ready to go out over the blocks.
     if (s.doing === "cold") for (const [x,y,z,w] of [[-9,-4,0,2],[-13,-7,2,3],[-17,-5,-1,2],[-10,-9,-2,2],[-20,-9,1,2],[-15,-11,0,1.5]] as const) b(w === 2 ? I.azure : I.ice, x,y,z, w,w,w, "glass");
   }
@@ -529,13 +553,19 @@ function riven(m: Model, p: Creature, s: Stance) {
   for (let i = 0; i < 4; i++) b(i%2 ? I.slate : I.stone, 1+i*3,0,-3+i%2*4, 2+i%2,2,2, "rock");
 }
 
-/** The Great Tor in its own fight (tor.ts): so many boulders that have come to it, on its fists and then on its shoulders, and so many plates of slate up before it. */
-const TORS = /^r(\d)p(\d)$/;
+/**
+ * The Great Tor in its own fight (tor.ts): so many boulders that have come to it, on its fists and then on its shoulders, so
+ * many plates of slate up before it, and how far it is broken (2026-12-23): whole, cracked from its seam, and at last with
+ * its light breaking out of it all over and a shoulder and half its snow gone.
+ */
+const TORS = /^r(\d)p(\d)c(\d)$/;
+/** The cracks that run out from its seam: to which side, and how far up it each begins; the first two are there at the first break. */
+const SPLITS = [[-1,14],[1,9],[-1,5],[1,16],[1,3],[-1,19]] as const;
 
 function crag(m: Model, id: string, p: Creature, s: Stance) {
   if (s.doing === "split") return riven(m, p, s);
   const b = m.add.bind(m);
-  const its = id === "tor" ? TORS.exec(s.doing) : null, boulders = Number(its?.[1] ?? 0), plates = Number(its?.[2] ?? 0);
+  const its = id === "tor" ? TORS.exec(s.doing) : null, boulders = Number(its?.[1] ?? 0), plates = Number(its?.[2] ?? 0), broken = Number(its?.[3] ?? 0);
   const boulder = (x: number, y: number, z: number, n: number) => {
     b(I.stone, x,y,z, n,n,n, "rock");
     b(I.turf, x-.4,y+n-2,z-.4, n+.8,2.4,n+.8, "leaf");
@@ -559,8 +589,9 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
       if (s.arm !== 0) b(I.slate, x,leg+h-12,0, 4,6,6, "rock");
     });
     if (tor) {
-      b(I.stone, x-3,leg+h-4,0, 10,10,12);
-      b(I.turf, x-3,leg+h+6,0, 10,2,12, "leaf");
+      const off = broken > 1 && side > 0;
+      b(I.stone, x-3,leg+h-4,0, off ? 7 : 10,off ? 6 : 10,12);
+      if (!off) b(I.turf, x-3,leg+h+6,0, 10,2,12, "leaf");
       if (boulders > (side < 0 ? 2 : 3)) boulder(side < 0 ? x-10 : x+5,leg+h-3,1, 9);
     }
   }
@@ -571,13 +602,19 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     if (!s.down && !s.hit) for (const x of tor ? [3,13] : [3])
       b(tor || ring ? I.litEye : I.lamp, x,0,-3, 4,2,1, "glass");
     b(ring ? I.ice : small ? I.turf : I.stone, 1,6,-2, w-2,3,10);
-    if (tor || ring) b(I.rime, 3,9,0, w-7,tor ? 4 : 2,7);
+    if (tor || ring) b(I.rime, 3,9,0, broken > 1 ? 6 : w-7,tor ? 4 : 2,7);
     if (ring) b(I.rime, 0,6,-2, 3,8,5);
   });
   for (let i = 0; i < Math.floor(h/3); i++) {
     const x = Math.floor(w/2) - 1 + (i%3 === 1 ? 2 : 0);
     b(p.accent, x,leg+i*3,-1, 3,3,1, tor ? "glass" : "leaf");
     if (tor) b(I.gold, x,leg+i*3,-1, 1,2,1, "glass");
+    if (broken > 1) b(I.lamp, x+.5,leg+i*3+.4,-1.5, 2,2.4,1, "glass", 3);
+  }
+  for (const [side, up] of SPLITS.slice(0, [0,2,6][broken])) for (let j = 0; j < 4; j++) {
+    const x = side < 0 ? 7-j*2.2 : 12+j*2.2, y = leg+up+[0,1.4,.8,2.4][j]!;
+    b(I.coal, x-.4,y-.5,-.7, 3,2.4,1);
+    b(j < 2 ? I.flame : p.accent, x,y,-1.2, 2.3,1.3,1, "glass", 2);
   }
   // The bluesilver in it, where its stone has worn off the vein: a run of it for each ore.
   const vein = Number(/^vein-(\d)$/.exec(s.doing)?.[1] ?? 0);
@@ -594,15 +631,16 @@ function crag(m: Model, id: string, p: Creature, s: Stance) {
     b(I.slate, i%2 ? 3 : 2,leg+.6+i*7.2,-4, w-5,6.2,3, "bed", i%2 ? 1 : 0);
     b(I.moss, i%2 ? 12 : 4,leg+5+i*7.2,-4.5, 4,2,1, "leaf");
   }
-  // The cards stuck in it, each cut in at a slant, and a crack from each.
-  const stuck = Number(/^stuck-(\d)$/.exec(s.doing)?.[1] ?? 0);
-  for (let i = 0; i < stuck; i++) {
-    const y = leg+h-5-6*i, x = i%2 ? w-5 : -5;
+  // The cards stuck in it, each cut in at a slant, and a crack from each. The one the row will leave in it is not in yet: its edge alone is, and it has made no crack.
+  const [, into = "0", next] = /^stuck-(\d)(-comes)?$/.exec(s.doing) ?? [], stuck = Number(into);
+  for (let i = 0; i < stuck+(next === undefined ? 0 : 1); i++) {
+    const comes = i === stuck, y = leg+h-5-6*i+(comes ? 3 : 0), x = (i%2 ? w-5 : -5)+(comes ? (i%2 ? 4 : -4) : 0);
     about(m, x+4,y+2, i%2 ? 24 : -24, () => {
       b(I.paper, x,y-1,-5, 9,11,2, "weave");
       b(I.azure, x+1,y+4,-5.6, 7,4,1, "glass");
       b(I.text, x+1,y+8.4,-5.6, 5,1.2,1);
     });
+    if (comes) continue;
     b(I.coal, i%2 ? 3 : 4,y-3,-1.4, 5,1.4,1);
     b(I.coal, i%2 ? 2 : 8,y-6,-1.4, 1.4,4,1);
   }
@@ -644,7 +682,8 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
         b(I.coal,-6,-1-s.jaw,0, 12,s.jaw+1,6);
         b(p.hide,-6,-3-s.jaw,0, 14,2,6);
       }
-      for (const j of [-6,-3,0,3]) b(I.beard, j,s.lift ? 0 : -1,-1, 1,3,1);
+      const fed = fedOf(s);
+      for (const j of [-6,-3,0,3]) b(I.beard, j,(s.lift ? 0 : -1)-fed,-1, fed > 2 ? 2 : 1,3+fed,1);
       if (royal) for (let j = 0; j < 3; j++) b(I.crown, j*3,8,1, 2,3+j,3, "steel");
       b(I.coal, 0,4,-1, 5,3,1);
       if (!s.hit && !s.down) b(I.litEye, 1,4,-1, 2,2,1, "glass");
@@ -705,7 +744,9 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
       b(I.key, x-1,6,-1, 4,4,4);
       if (!s.hit && !s.down) b(climber ? I.gold : I.drip, x,7,-1, 2,2,1, "glass");
     }
-    b(I.beard, 0,-1,0, 2,2,2);
+    const fed = fedOf(s);
+    b(I.beard, 0,-1-fed,0, 2,2+fed,2);
+    if (fed > 0) b(I.beard, 4,-1-fed,0, 2,2+fed,2);
   }));
   });
 }

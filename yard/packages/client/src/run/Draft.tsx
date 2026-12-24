@@ -12,6 +12,7 @@ import { keyOf } from "../shared/app/legal.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { phoneTextFloor } from "../shared/layout/run-phone.ts";
 import { PHONE } from "../shared/layout/phone.ts";
+import { hisPlaces } from "../shared/layout/his.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
@@ -21,20 +22,22 @@ import { Words } from "../shared/ui/Words.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Find } from "../shared/ui/card/rarity.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
-import { DeckStrip, RunScreen } from "./parts.tsx";
+import { CountPips, DeckStrip, RunScreen } from "./parts.tsx";
 import { said } from "./again.ts";
 
-/** What lies on the page: the bar over it, its heading, its foot, and the gaps between the cards. */
-const PAGE = { bar: 36, head: 76, foot: 64, pad: 16, gap: 14, across: 6, ware: 14 } as const;
+/** What lies on the page: its heading, its foot, and the gaps between the cards. */
+const PAGE = { head: 76, foot: 64, pad: 16, gap: 14, across: 6, ware: 14 } as const;
 const PHONE_ACROSS = 5;
 
 /** The cards' scale: six across and two down in sight at a desk; on a phone five across, and the page scrolls. */
 export function draftFaceScale(frame: Frame): number {
-  const { w, h } = frame.size;
+  const his = hisPlaces(frame.size, frame.form);
+  const h = frame.size.h;
+  const w = frame.size.w - his.column;
   const face = skin.card.wide;
   if (frame.form === "phone") return (w - 20 - (PHONE_ACROSS - 1) * 6 - PHONE_ACROSS * PAGE.ware) / (PHONE_ACROSS * face.w);
   const wide = (w - 2 * PAGE.pad - (PAGE.across - 1) * PAGE.gap - PAGE.across * PAGE.ware) / (PAGE.across * face.w);
-  const high = (h - PAGE.bar - PAGE.head - PAGE.foot - 2 * PAGE.pad - 3 * PAGE.gap - 2 * PAGE.ware) / (2 * face.h);
+  const high = (h - his.head - PAGE.head - PAGE.foot - 2 * PAGE.pad - 3 * PAGE.gap - 2 * PAGE.ware) / (2 * face.h);
   return Math.floor(Math.min(wide, high) * 1000) / 1000;
 }
 
@@ -90,10 +93,14 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
             <div className="display draft-asks" data-picks={wanted}>
               TAKE {said(wanted).toUpperCase()} {noun[wanted === 1 ? 0 : 1].toUpperCase()}
             </div>
-            <div className="draft-after">{props.after === 0 ? "Then the first morning." : props.after === 1 ? "One more page after this." : `${said(props.after).charAt(0).toUpperCase()}${said(props.after).slice(1)} more pages after this.`}</div>
+            {props.after > 0 && (
+              <div className="draft-after">
+                <CountPips sym="log" on={props.after} of={props.after} tip={{ title: props.after === 1 ? "One more page" : `${props.after} more pages`, line: "Then the first morning." }} data={{ after: props.after }} />
+              </div>
+            )}
           </div>
         </div>
-        <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
+        <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
           {cards.map((c, i) => (
             <Pick key={i} on={picked.includes(i)} full={full} name={c.name} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
               <Find rarity={c.rarity}>

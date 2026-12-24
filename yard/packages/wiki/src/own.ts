@@ -15,6 +15,8 @@ export type Cite = { readonly rule: (n: number) => string; readonly refs: (ns: r
 /** The lines of the pages a game words itself, each a sentence or two, "" for none. */
 export type OwnLines = {
   readonly quickStart?: string;
+  /** The title and the line under it of the page `runParts` make, where they tell something else than the map, its stops and its pay. */
+  readonly run?: { readonly title: string; readonly lede: string };
   /** After "All N relics." on the relics page. */
   readonly relics: string;
   /** After the cards page's note on upgrades. */
@@ -58,8 +60,12 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
  * order the kit gives, for a game whose module does more on a turn than a move's words say (Pelagic, 2026-12-22: "Strike
  * 4" lands for 5, since the hunter Grew on turn 1, and the page said both). Absent, after them. The enemy's health, its
  * traits and its own rules stand whatever the place.
+ *
+ * `signs`: the pictures the fight's page shows for what the part tells, in their order, over its sentences.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves" };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[] };
+/** One picture of a game's page with its number and what it says: `glyphs`, names of the client's glyph set. */
+export type OwnSign = { readonly glyphs: readonly string[]; readonly n: string; readonly says: string };
 
 /** An enemy's own parts by where they stand on its page. `moves` with none: the kit lists its moves and their order. */
 export function placed(parts: readonly OwnPart[]): { readonly first: readonly OwnPart[]; readonly moves: readonly OwnPart[]; readonly after: readonly OwnPart[] } {
@@ -87,6 +93,12 @@ export type WikiOwn = {
   readonly lines: OwnLines;
   /** The card filter's name for each deck (a card's archetype), by id; a deck not named is its id with a capital. */
   readonly deckNames: Readonly<Record<string, string>>;
+  /**
+   * What kind of card one is by the game's own word, as its face says it, by the card's id: "Trick" (Only Skating,
+   * 2026-12-23: every card of its wiki was an attack or a skill, words the game has nowhere). The cards page filters by it.
+   * Absent, the chassis's types.
+   */
+  readonly cardType?: (card: CardId) => string;
   /** The symbols the card filter offers, in order; empty, the symbols the cards carry. */
   readonly symbols: readonly string[];
   /** A table shown at the head of a rule's section, by the rule's number. */
@@ -125,6 +137,12 @@ export type WikiOwn = {
    * strike for 4). Null: one that none of its fights sends has no page. Absent: the kit's, from the foe's role and its moves.
    */
   readonly foe?: (enemyId: string) => OwnFoe | null;
+  /**
+   * A foe's health where the game's own module sets it and its definition does not have it: in one fight, or on its own
+   * page where `caseId` is null. Absent or null: the kit's, from the definition. Regression (2026-12-23, Only Skating): the
+   * page of a fight gave three Bailiffs 20 health each, and they stood there at 160.
+   */
+  readonly health?: (enemyId: string, caseId: string | null) => string | null;
   /** What winning a fight gives, by the case's id, in the game's own words; absent or null, the kit's (cases.ts `paysText`). */
   readonly pays?: (caseId: string) => string | null;
   /**
@@ -132,6 +150,11 @@ export type WikiOwn = {
    * `run.html` (W1 r1 p1, looker-rules F10: delve's events, rests, Trader and rewards had no page). None: neither.
    */
   readonly runParts?: readonly OwnPart[];
+  /**
+   * What gives the game's end away, behind a press wherever the site says it and left out of the manual: rules by their
+   * ids, each whole (`true`) or from the words given on, and glossary terms by theirs.
+   */
+  readonly held?: { readonly rules?: Readonly<Record<string, true | string>>; readonly terms?: readonly string[] };
   /** The map's kinds of stop, in the glossary and linked from the front page's basics. None: a game with no map. */
   readonly stops?: readonly OwnStop[];
   /**
@@ -144,3 +167,12 @@ export type WikiOwn = {
   /** The questions any other page answers, by its id (registry.ts `pageOf`): a card's `c:<id>`, a relic's `r:<id>`, a foe's `e:<id>`, a rule's `u:<id>`. */
   readonly pageQuestions?: Readonly<Record<string, readonly Question[]>>;
 };
+
+/** A rule's text as it stands open, and the rest of it that is held back until asked (`WikiOwn.held`), "" for none. */
+export function heldApart(own: Pick<WikiOwn, "held">, rule: { readonly id?: string; readonly text: string }): { readonly open: string; readonly held: string } {
+  const from = rule.id === undefined ? undefined : own.held?.rules?.[rule.id];
+  if (from === undefined) return { open: rule.text, held: "" };
+  const at = from === true ? 0 : rule.text.indexOf(from);
+  if (at < 0) throw new Error(`the wiki holds rule ${rule.id} back from “${String(from)}” on, which it does not say`);
+  return { open: rule.text.slice(0, at).trimEnd(), held: rule.text.slice(at) };
+}

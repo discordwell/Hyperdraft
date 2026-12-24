@@ -1,32 +1,30 @@
 // The cleaners' practice (mechanics/fall/gang.ts: a card of hers for catch, dearer each time), in the place of the
-// clean-out a shop sells where no card is hers to keep. Closed, a button with its price; pressed, each card beside what it
-// becomes, the pair the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
+// clean-out a shop sells where no card is hers to keep. Closed, a button with its price; pressed, her gang in the yard
+// (yard.tsx), each the button that pays for it, and BACK, which pays nothing (`Local.removal`, as the clean-out's list).
 
 import type { HubView } from "../../../packages/core/src/index.ts";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TERM } from "../content/term-ids.ts";
-import { FALL } from "../mechanics/types.ts";
+import { PRACTISE } from "./hub.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import type { StepCard } from "./stops.tsx";
-import { StepPairs, StopPage, Title, facesFor, stopLayout } from "./stops.tsx";
+import { STOP_WORDS, Title, stopLayout } from "./stops.tsx";
+import { YardPage, learners } from "./yard.tsx";
 
 export const PRACTISE_WORDS = {
   practise: "PRACTISE",
   title: "Practise a card",
   tip: (n: number, can: boolean) => ({ title: `Practise a card: ${n} catch`, line: can ? "Shows each card beside what it becomes." : `You need ${n} catch.` }),
-  poor: (n: number) => `You need ${n} catch.`,
-  next: (n: number) => `The next one costs ${n}.`,
+  costs: (n: number, next: number | undefined) => ({ title: `${n} catch`, line: `One card practised costs this.${next === undefined ? "" : ` The next one costs ${next}.`}` }),
   back: "BACK",
   backTip: { title: "Back", line: "Back to the stock. Nothing is paid." },
 } as const;
-
-/** The keys of the cleaners' practice (mechanics/fall/gang.ts). */
-export const PRACTISE = `mech:${FALL}:practice:`;
 
 /** The cards the cleaners practise now, each with the key that pays for it: those that go down first, as the offers have them. */
 export function practices(o: PgObs): readonly StepCard[] {
@@ -56,15 +54,14 @@ export function PractiseButton(props: ViewProps<Shape>) {
   const price = o.deck?.practice ?? 0;
   const can = cards.length > 0;
   const tip = useTip(PRACTISE_WORDS.tip(price, can), { page: THING.term(TERM.practised) });
-  const l = stopLayout(props.box, o, true);
+  const l = stopLayout(props.box, true);
   if (!can && o.run.gold >= price) return null;
   return (
-    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "" })} style={{ alignItems: "center", gap: 2 }}>
+    <div data-region="removal" className="col" {...(can ? {} : { "data-short": "", ...whyNot(shortOf(price, o.run.gold)) })} style={{ alignItems: "center", gap: 2 }}>
       <UiButton control={CONTROL.removal} tip={tip} label={PRACTISE_WORDS.title} disabled={!can} onClick={() => props.send({ kind: "local", msg: { t: "removal", open: true } })} style={{ minHeight: l.tap, display: "inline-flex", alignItems: "center", gap: 10 }}>
         <span>{PRACTISE_WORDS.practise}</span>
         <Cost n={price} on={cards.map((c) => c.key)} />
       </UiButton>
-      {!can && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.poor(price)}</span>}
     </div>
   );
 }
@@ -73,37 +70,20 @@ export function PractiseButton(props: ViewProps<Shape>) {
 export function Practise(props: ViewProps<Shape>) {
   const o = pageObs(props.model)!;
   const cards = practices(o);
-  const l = stopLayout(props.box, o, true);
+  const l = stopLayout(props.box, true);
   const tip = useTip(PRACTISE_WORDS.backTip);
   const foot = (
     <UiButton control={CONTROL.back} tip={tip} label={PRACTISE_WORDS.backTip.title} onClick={() => props.send({ kind: "local", msg: { t: "removal", open: false } })} style={{ minHeight: l.tap, minWidth: 2 * l.tap }}>
       {PRACTISE_WORDS.back}
     </UiButton>
   );
-  const said = (
-    <>
-      <Cost n={o.deck?.practice ?? 0} on={cards.map((c) => c.key)} />
-      {o.deck !== null && <span style={{ fontSize: "var(--fs-sm)" }}>{PRACTISE_WORDS.next(o.deck.dearer)}</span>}
-    </>
-  );
-  // On a phone the price stands beside the title, so a line of pairs stands whole under it.
-  const phone = props.box.form === "phone";
+  const asks = STOP_WORDS.practiseNow(1);
+  const price = o.deck?.practice ?? 0;
+  const costs = useTip(PRACTISE_WORDS.costs(price, o.deck?.dearer));
   const title = (
-    <Title word={PRACTISE_WORDS.title} thing={THING.term(TERM.practised)} box={props.box}>
-      {!phone && said}
+    <Title word={asks.title} line={asks.line} thing={THING.term(TERM.practised)} box={props.box}>
+      <span {...costs} style={{ fontSize: "var(--fs-lg)" }}><Cost n={price} on={cards.map((c) => c.key)} /></span>
     </Title>
   );
-  const head = phone ? (
-    <div className="row" style={{ gap: 16, alignItems: "center", justifyContent: "center", flex: "none" }}>
-      {title}
-      {said}
-    </div>
-  ) : (
-    title
-  );
-  return (
-    <StopPage m={props.model} box={props.box} send={props.send} region="practise" foot={foot} head={head} behind={{ art: ART.stop(`shop-${o.run.act}`) }}>
-      <StepPairs cards={cards} deck={o.run.deck} size={facesFor(props.box, l, cards.length, { under: 48, pair: true })} gap={l.gap} />
-    </StopPage>
-  );
+  return <YardPage m={props.model} box={props.box} send={props.send} region="practise" zone="unknown" all={learners(cards)} title={title} under={26} foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} />;
 }

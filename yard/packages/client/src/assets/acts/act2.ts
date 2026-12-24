@@ -61,7 +61,6 @@ export const act2Look: ActLook = {
     "the beat cop": null,
     "the wagon cop": null,
     "the dry squad dick": null,
-    "the dock boss": null,
     "the harbor dick": null,
     "the walking delegate": null,
     "the company cop": null,
@@ -93,6 +92,10 @@ export const act2Look: ActLook = {
     "Big Ned": null,
   },
   paintedAs: {
+    // Who goes for the case and not for you (content act2/enemies.ts), each in the painting of his trade.
+    dock_boss: "bootlegger",
+    raid_sergeant: "precinct_dick",
+    man_at_the_switch: "precinct_dick",
     // Act 2's Mayor Hale and Pale Crawler have their own numbers and the figures painted for the men (Her Mark 4b, rulings 1 and 4).
     mayor_hale: "hale",
     pale_crawler_act2: "pale_crawler",
@@ -149,9 +152,11 @@ export const act2Look: ActLook = {
     narrows_man: "peacoat",
     cousin_otto: "debtor",
   },
-  painted: { axe_handle_clerk: "store_clerk", mrs_urban: "young_wife", alden_rooke: "counselor_rooke", court_deputy: "deputy", special_deputy: "special" },
+  // The sergeant of the raid is no third purple coat: who goes for the case is told apart by his body (a player, 2026-12-23).
+  painted: { raid_sergeant: "special", axe_handle_clerk: "store_clerk", mrs_urban: "young_wife", alden_rooke: "counselor_rooke", court_deputy: "deputy", special_deputy: "special" },
   standsAs: { benny: "benny_lusk", trapped_sandhog: "sandhog" },
   wears: { cleo: "housekeeper", ninth_ward_voters: "strikers", mrs_urban: "landlady", captain_toomey: "landlady", opal_finch: "lottie" },
   facesAs: { inspector: "ostrow", cleo: "housekeeper", man_on_the_hose: "stevedore", captain_toomey: "landlady", opal_finch: "lottie", old_sandhog: "pit_miner" },
   voices: ["man_on_the_hose"],
+  dressed: { air: "augie_diver" },
 };

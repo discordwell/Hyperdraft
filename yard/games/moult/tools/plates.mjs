@@ -8,9 +8,10 @@
 // come from there is a bare drawing that stands in for one.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cut, read, thing } from "./cut.mjs";
+import { cut, piece, read, thing } from "./cut.mjs";
 
 const CLIENT = join(dirname(fileURLToPath(import.meta.url)), "../client");
 const OUT = join(CLIENT, "pages/pictures"), TABLE = join(CLIENT, "pages/pictures.ts");
@@ -22,12 +23,44 @@ const convert = (...args) => execFileSync("convert", args, { maxBuffer: 1 << 28 
 const sizeOf = (file) => convert(`${file}[0]`, "-format", "%w %h", "info:").toString().split(" ").map(Number);
 
 const fit = (size, quality) => (from, to) => convert(from, "-resize", size, "-quality", quality, to);
-const alone = (from, to) => thing(read(from), to);
+// The hurdle stands on the ground before her in the fight (stage/Hurdle.tsx), 300 px wide.
+const alone = (from, to) => thing(read(from), to, /relic\/wedge/.test(from) ? 2 : 1);
 const MAKE = {
   card: fit("720x", "84"), relic: alone, jar: alone,
   person: (from, to) => convert(from, "-trim", "+repage", "-resize", "x1100", "-quality", "84", to),
   // The rest and the empty shell are low mounds with their own ends, and stand on the frame by their foot.
   page: (from, to) => (/rest-|lost/.test(from) ? convert(from, "-trim", "+repage", "-resize", "1800x>", "-quality", "82", to) : fit("1800x1400>", "82")(from, to)), scene: fit("2000x>", "82"), event: fit("1100x1500>", "82"),
+};
+/** Slips of the painter's in a picture, in its own measure, 2000 wide: a place that is to be as another beside it is, or bare;
+ *  and a hole between limbs that he left filled with his own ground, bare out to the line round it (`from`: a point in it). */
+const MENDS = {
+  "scene/loy-robber": [{ at: [984, 116, 1037, 136], as: 160 }, { from: [175, 530] }, { from: [441, 521] }, { from: [432, 600] }],
+  "scene/loy-victualler": [{ at: [777, 420, 795, 452] }, { at: [1312, 421, 1332, 431] }],
+  "scene/loy-nine": [{ at: [1698, 68, 1732, 90], paler: 120 }, { from: [262, 300] }, { from: [695, 555] }, { from: [743, 455] }],
+};
+const mended = (key, file) => {
+  if (MENDS[key] === undefined) return file;
+  const { w, h, px } = read(file), was = Buffer.from(px), k = w / 2000, to = join(tmpdir(), `${key.replace("/", "-")}.png`);
+  for (const { at, as, paler, from } of MENDS[key]) {
+    if (from !== undefined) {
+      const go = [Math.round(from[1] * k) * w + Math.round(from[0] * k)];
+      while (go.length > 0) {
+        const p = go.pop();
+        if (px[4 * p + 3] === 0 || px[4 * p] < 120) continue;
+        px[4 * p + 3] = 0;
+        go.push(p - 1, p + 1, p - w, p + w);
+      }
+      continue;
+    }
+    const [x0, y0, x1, y1] = at.map((n) => Math.round(n * k));
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const p = 4 * (y * w + x);
+      if (as !== undefined) was.copy(px, p, p + 4 * Math.round(as * k), p + 4 * Math.round(as * k) + 4);
+      else if (paler === undefined || Math.min(px[p], px[p + 1], px[p + 2]) > paler) px[p + 3] = 0;
+    }
+  }
+  execFileSync("convert", ["-size", `${w}x${h}`, "-depth", "8", "RGBA:-", to], { input: px });
+  return to;
 };
 /** The painter's own sheets, to keep a face the same: no picture of the game. */
 const SHEET = /-head\.\w+$/;
@@ -50,15 +83,38 @@ for (const [sheet, keys] of Object.entries(JSON.parse(readFileSync(new URL("./sh
     console.log(key);
   }
 }
+// The dealers' picture is not shown: the stall is made of what is in it (client/pages/stall.tsx), Pask behind his board, bare
+// where a jar and a boot of the board stood before him, and a length of the board that meets itself at both ends.
+const DEALERS = "page/shop-1", dealers = join(root, `${DEALERS}.webp`), STALL = {
+  pask: ["-crop", "632x473+204+795", "+repage", "-region", "16x105+0+368", "-alpha", "transparent", "-region", "84x151+548+322", "-alpha", "transparent", "+region"],
+  board: ["-crop", "527x39+225+1270", "+repage", "-alpha", "off", "(", "+clone", "-flop", ")", "+append"],
+};
+for (const [name, cuts] of Object.entries(STALL)) {
+  const to = join(OUT, `stall/${name}.webp`);
+  if (!existsSync(dealers) || !newer(dealers, to)) continue;
+  mkdirSync(dirname(to), { recursive: true });
+  convert(dealers, ...cuts, "-quality", "86", to);
+  console.log(`stall/${name}`);
+}
+// What a picture of an event is taken apart into: its leaf lays each piece somewhere else (client/pages/leaves.ts).
+const PIECES = new URL("./pieces.json", import.meta.url);
+for (const [key, { from, ...how }] of Object.entries(JSON.parse(readFileSync(PIECES, "utf8")))) {
+  const sheet = join(root, `${from}.webp`), to = join(OUT, `${key}.webp`);
+  if (!existsSync(sheet) || (painted.has(key) && !newer(sheet, to) && !newer(PIECES, to))) continue;
+  const [x, y] = piece(read(sheet), how, to);
+  painted.add(key);
+  console.log(`${key}, from ${x} ${y} of its picture`);
+}
 const all = [];
 for (const kind of Object.keys(MAKE)) {
   const own = join(OUT, kind);
   for (const f of pictures(join(root, kind))) {
     const key = `${kind}/${id(f)}`, from = join(root, kind, f), to = join(OUT, `${key}.webp`);
+    if (key === DEALERS) continue;
     // A stand-in is never newer than the picture it stands in for, whatever its file says.
     if (painted.has(key) && !newer(from, to)) continue;
     mkdirSync(own, { recursive: true });
-    MAKE[kind](from, to);
+    MAKE[kind](mended(key, from), to);
     painted.add(key);
     console.log(key);
   }
@@ -118,4 +174,4 @@ export const PLACES: Readonly<Record<string, string>> = {
 ${pictures(PLACES).map((f) => `  "ground/${id(f)}": new URL("./pic/${f}", import.meta.url).href,`).join("\n")}
 };
 `);
-console.log(`${all.length} pictures, ${drawn.length} of them still drawn`);
+console.log(`${all.length} pictures, ${drawn.length} of them still drawn: ${drawn.map((d) => typeof d === "string" ? d : JSON.stringify(d)).join(" ")}`);

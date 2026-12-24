@@ -112,6 +112,11 @@ export class Piece extends THREE.Group {
  */
 export const paled = (hit: number, his: boolean): number => (his ? .12 * Math.max(0, (hit - .82) / .18) : .79 * Math.max(0, (hit - .86) / .14));
 
+/**
+ * The cast's coat. `diffuse` is the light it stands in (scene.tsx `dimmer`), 1 as it was built. What it shines by itself
+ * is dimmed by it too, and the whole of it once more: that light is a share of what is seen, and a fifth of a shader's is
+ * near half of it, so one still to come stood there in his own colours.
+ */
 export function gloss() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true });
   const flinch = { value: 0 }, charge = { value: 0 };
@@ -124,8 +129,9 @@ export function gloss() {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = 0.49 - polish.x * 0.45;')
       .replace('#include <opaque_fragment>', `
         float edge = pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0);
-        outgoingLight += vColor.rgb * polish.y * (1.0 + charge);
-        outgoingLight += vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge);
+        outgoingLight += diffuse * vColor.rgb * polish.y * (1.0 + charge);
+        outgoingLight += diffuse * vec3(.28,.67,.69) * edge * (.38 + normal.y * .28 + .3 * charge);
+        outgoingLight *= diffuse;
         outgoingLight = mix(outgoingLight, vec3(1.3,1.26,1.15), flinch);
         #include <opaque_fragment>`);
   };
@@ -142,6 +148,8 @@ export type Mood = {
   readonly flees: number;
   /** How far a blow has it as white as paper, 0 to 1, for a figure with a coat of its own (`gloss`). */
   readonly pale: number;
+  /** How long it has been on its way in, in ms at Normal, or null for one that is there (room-acts.ts `ruthAt`). */
+  readonly comes: number | null;
 };
 
 /**
@@ -156,6 +164,8 @@ export type Kit = {
   joint(parent: THREE.Group, left?: number, up?: number, depth?: number): Piece;
   /** Two cartoon eyes on `parent` that look toward the Beast, blink, squeeze shut when hit, widen in an attack, and are shut under lids of the colour `lid` while it sleeps. */
   eyes(parent: Piece, up: number, depth: number, spread: number, size: number, angry?: boolean, lid?: number): void;
+  /** The head it looks into the lens with when it is pointed at, its face toward +z; one that faces `aside` of that says how far it turns, in radians. */
+  face(head: Piece, aside?: number): void;
   /** Eyes of a figure's own that shut as the kit's do while it sleeps: `open` as they look, on a joint at their middle, and `shut` in their place. */
   lids(open: Piece, shut: Piece): void;
   /** An eye shut in one line `wide` across, on `parent` at a point: for eyes that are painted, sewn or lit. */

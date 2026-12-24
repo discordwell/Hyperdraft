@@ -28,6 +28,18 @@ const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly no
   2: { alone: 5, normal: 3, elite: 3, boss: 3 }, 3: { alone: 8, normal: 4, elite: 4, boss: 4 },
 };
 
+/**
+ * The health that waits in every ordinary room at the end of an act, on Hard: from its third stop to its eighth each room's
+ * foes grow towards it, the small ones most. A lantern kept lit has 7 Flame by the seventh fight, and with it real decks
+ * ended a third of the first act's late rooms on turn 1 ("The next two groups each died in one turn": a stranger who kept
+ * theirs lit, 2026-12-23); now 6 in 100, and 2 in 100 in the dark. The other acts have foes who come after the first: 17 and 11 in 100 there, and runs
+ * end in their ordinary rooms as it is (`players`, who has a test player that keeps its lantern now, the same day).
+ */
+const LATE: Readonly<Partial<Record<ActNo, number>>> = { 1: 140 };
+const GROWS = [3, 8] as const;
+/** No foe grows to more than so many times itself, or a Sprat would come to what a Bollard is. */
+const MOST = 2.5;
+
 /** What to hold back as the first foes fall, by who comes after them. Those who fear the light come bare to 1 energy, as anyone does who is not named. */
 const BARE: Readonly<Partial<Record<EnemyId, Bare>>> = {
   [cast[2].chorister]: { hold: "cards", n: 2 }, [cast[2].beadle]: { hold: "cards", n: 2 }, [cast[2].leech]: { hold: "block", n: 15 },
@@ -40,6 +52,8 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
   for (const f of list) {
     const id = caseId(`moth_${act}_${f.key}`);
     cases.set(f, id);
+    const written = 10_000 + 100 * f.more, waits = f.foes.reduce((sum, at) => sum + enemies.find((e) => e.id === (typeof at === "string" ? at : at[0]))!.hardBaseHp!, 0);
+    const late = f.tier === "normal" ? Math.max(written, Math.round(Math.min(MOST, (LATE[act] ?? 0) / waits) * 100) * 100) : written;
     const dark = DARK[act]?.[f.tier === "normal" && f.foes.length === 1 && f.then.length < 2 ? "alone" : f.tier as "normal" | "elite" | "boss"] ?? 0;
     fights.push({
       id, name: f.title, act, tier: f.tier, street: false,
@@ -47,7 +61,7 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
       enemies: f.foes.map((at) => (typeof at === "string" ? { enemy: at, cast: null, ownStep: null } : { enemy: at[0], cast: null, ownStep: null, skip: at[1] })), waves: [], scene: { name, pattern: null }, beats: [], optional: null, rival: null,
       onClose: [], followUps: [],
       ...(dark === 0 && f.then.length === 0 ? {} : { mech: { foes: { dark, ...(f.then.length === 0 ? {} : { then: [f.then] }), ...(BARE[f.then[0]!] === undefined ? {} : { bare: BARE[f.then[0]!] }) } satisfies Room } }),
-      ...(f.more === 0 ? {} : { grows: { days: [1, 1], healthBps: [10_000 + 100 * f.more, 10_000 + 100 * f.more], everybody: true } }),
+      ...(late === 10_000 ? {} : { grows: { days: late === written ? [1, 1] : GROWS, healthBps: [written, late], everybody: true } }),
     });
   }
   const all = (tier: CaseDef["tier"]) => list.filter((f) => f.tier === tier).map((f) => cases.get(f)!) as [CaseId, ...CaseId[]];
@@ -90,20 +104,21 @@ export const acts = [
     hard("deep", "Deep Channel", [a.ray]),
     hard("lamps", "Harbour Mouth", [a.port, a.starboard]),
     hard("cellar", "Lamp Store", [a.snuffer]),
-    hard("roost", "Gulls' Roost", [a.thief, a.thief]),
-    hard("race", "The Tide Race", [a.bottlecap, a.seal], 15),
+    hard("roost", "Gulls' Roost", [a.egg, a.blackback, a.egg], -8),
+    hard("race", "The Tide Race", [a.horse]),
     hard("yard", "The Boatyard", [a.wright]),
     boss("beacon", "Harbour Light", [a.king]),
     boss("quay", "The Master's Quay", [a.master]),
     boss("fog", "The Fog Bank", [a.whiskers])),
   coast(2, "The Drowned Choir",
     plain("shore", "The Drowned Choir", [b.barnacle], 20, b.acolyte),
-    plain("porch", "The Porch", [b.gargoyle], 45, b.chorister, b.chorister),
+    plain("porch", "The Porch", [b.gargoyle], 36, b.chorister, b.chorister),
     plain("pier", "Fallen Arch", [b.barnacle, b.chime], 5),
-    plain("mast", "Weathercock", [b.gull], 5, b.leech),
+    plain("mast", "Weathercock", [b.gull], -3, b.leech),
     plain("pool", "Choir Stalls", [b.chorister, b.chorister, b.chorister], 50),
     plain("font", "The Font", [b.leech, b.acolyte], 10),
-    plain("nave", "The Nave", [b.beadle, b.barnacle], -8),
+    // The dearest room of the act for a player with a person's habits: 16 health in 23 meetings, a sixth of all they lost in it (2026-12-23). The crab begins tucked in, so the two do not strike their hardest together. That alone moved nothing (17.6 in 11 meetings, the same day): both are lighter.
+    plain("nave", "The Nave", [b.beadle, [b.barnacle, 1]], -28),
     plain("crypt", "The Crypt", [b.effigy, b.chime]),
     plain("aisle", "Side Aisle", [b.acolyte, b.beadle], -12),
     plain("jetty", "Bell Loft", [b.gull, b.chime], 30),
@@ -112,18 +127,18 @@ export const acts = [
     plain("racks", "Candle Racks", [b.acolyte, b.acolyte], -14),
     plain("vestry", "The Vestry", [b.leech, b.gargoyle]),
     plain("rafters", "The Rafters", [[b.gargoyle, 1], b.chorister, b.chorister], -8),
-    plain("stair", "The Long Stair", [b.effigy], 5, b.gull),
+    plain("stair", "The Long Stair", [b.effigy], -10, b.gull),
     plain("pulpit", "The Pulpit", [b.beadle, b.chime]),
     plain("gate", "Lych Gate", [b.gull, b.barnacle]),
-    plain("stoup", "The Stoup", [b.leech, b.chime], 25),
+    plain("stoup", "The Stoup", [b.leech, b.chime], 15),
     plain("evensong", "Evensong", [b.acolyte, b.chorister, b.chorister], 20),
     plain("bones", "The Reliquary", [b.effigy, b.leech]),
     hard("deep", "Organ Pit", [b.ray], 15, b.gull),
     hard("window", "West Window", [b.window], -10),
     hard("stalls", "First Rehearsal", [b.precentor, b.chorister, b.chorister], -12, b.chorister, b.chorister, b.chorister),
-    hard("candles", "Candlemas", [b.acolyte, b.leech, b.acolyte], -15),
-    hard("under", "The Undercroft", [b.effigy, b.beadle, b.effigy], -15),
-    hard("doors", "Locked Doors", [b.verger]),
+    hard("candles", "Candlemas", [b.candle, b.acolyte]),
+    hard("under", "The Undercroft", [b.sexton, b.effigy]),
+    hard("doors", "Locked Doors", [b.verger], -12),
     boss("beacon", "The Bell Tower", [b.mother]),
     boss("organ", "The Organ Loft", [b.organ]),
     boss("choirs", "The Two Choirs", [b.ebb, [b.flow, 2]], 0, b.abbot)),
@@ -132,8 +147,11 @@ export const acts = [
     plain("lure", "One Small Light", [c.angler], 50, c.lamprey),
     plain("pier", "Last Pier", [[c.pearl, 1], [c.moon, 1]], 5),
     plain("mast", "Dead Mast", [c.heron], 15, c.pearl),
-    plain("pool", "Moon Pools", [c.moon, c.moon], -14),
-    plain("lights", "Two Lights", [c.angler, c.gloam], -20),
+    // Regression (players' lead, 2026-12-23): it ended 4 of 8 runs, one from 52 health on turn 2, when both threw Falling Stars at once.
+    plain("pool", "Moon Pools", [c.moon, [c.moon, 1]], -32),
+    // Two ordinary rooms that cost what a hard fight costs, 28 and 22 health, and each ended 2 of the few runs that met it (players' lead, 2026-12-23): Two Lights was at -20, Glass Shallows at -8.
+    // At -30 Two Lights cost as much: both struck on turn 1 in 80 of 80 fights, and every fight lost was lost there (players' lead, 2026-12-23). So the Angler hangs still in that turn.
+    plain("lights", "Two Lights", [[c.angler, 2], c.gloam], -20),
     plain("trench", "The Trench", [[c.urchin, 1], c.lamprey], -22),
     plain("wreck", "The Wreck", [c.weight, c.urchin], -10),
     plain("kelp", "Black Kelp", [c.lamprey, c.gloam], -12),
@@ -141,7 +159,7 @@ export const acts = [
     plain("reef", "Anchor Ground", [c.weight, c.heron], -30),
     plain("shoal", "Dark Shoal", [c.gloam], 25, c.urchin),
     plain("drop", "The Drop", [c.weight], 0, c.gloam),
-    plain("glass", "Glass Shallows", [c.urchin, c.moon], -8),
+    plain("glass", "Glass Shallows", [c.urchin, c.moon], -16),
     plain("vent", "The Cold Vent", [c.lamprey], 25, c.pearl),
     plain("line", "The Long Line", [c.angler, c.urchin]),
     plain("rock", "Feather Rock", [c.heron], 0, c.urchin),
@@ -152,10 +170,10 @@ export const acts = [
     hard("deep", "Noon Hole", [c.ray], -25, c.urchin),
     hard("compass", "The Still Point", [c.dial], 20),
     hard("wake", "The Wake", [c.mourner, c.moon], 5),
-    hard("rookery", "The Rookery", [c.heron, c.heron], -12),
-    hard("sunk", "Sunken Moon", [c.weight, c.moon]),
+    hard("rookery", "The Rookery", [c.albatross]),
+    hard("sunk", "Sunken Moon", [c.fallen]),
     hard("chambers", "Many Chambers", [c.nautilus]),
     boss("beacon", "The Last Beacon", [c.eclipse]),
     boss("light", "The Light That Walks", [c.lighthouse]),
-    boss("whale", "The Swallowed Lamp", [c.whale])),
+    boss("whale", "The Whale", [c.whale])),
 ] as const;

@@ -45,6 +45,15 @@ export function Sym(props: { readonly name: SymbolName; readonly size: number; r
   );
 }
 
+/** A drawing that is in no table of the page's own symbols (a trait's, a thing a case's rule folds into), in the current colour. */
+export function Drawing(props: { readonly svg: string; readonly size: number; readonly name: string }) {
+  return (
+    <svg data-drawing={props.name} width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
+      <g fill="currentColor" dangerouslySetInnerHTML={{ __html: props.svg }} />
+    </svg>
+  );
+}
+
 /** A chip's family (skin.ts `symbol`): whom it touches, read by colour before the glyph is (ui-v2 D1). */
 export type ChipFamily = "harm" | "self" | "board" | "case" | "none";
 
@@ -146,24 +155,8 @@ export function SymChip(props: {
   );
 }
 
-/**
- * A mark on the left edge of the chip after it in a row (rule 54's just-in hat): one glyph on a family's paint, laid over
- * that chip's left padding (`overlap`, the row's gap plus the padding), so the row grows by about half a chip's width
- * (ways.ts `MARK_W`) and keeps its place over its figure.
- */
-export function MarkChip(props: { readonly family: ChipFamily; readonly sym: SymbolName; readonly label: string; readonly scale?: number; readonly overlap: number; readonly attrs?: PartAttrs }) {
-  const u = props.scale ?? 1;
-  const pad = useTapPad(anchored(props.attrs));
-  return (
-    <span data-chip-mark={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), position: "relative", zIndex: 1, alignSelf: "center", flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28 * u, height: 32 * u, marginRight: -props.overlap, borderRadius: 5 * u, boxSizing: "border-box" }}>
-      <Sym name={props.sym} size={22 * u} style={{ color: "var(--glyph)" }} />
-      {pad.node}
-    </span>
-  );
-}
-
 /** A line struck through what it covers, in the current colour on a rim of the part's own fill (`--cut`): gone, or nothing now. */
-function Strike() {
+export function Strike() {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" preserveAspectRatio="none" style={{ position: "absolute", inset: "-6%", width: "112%", height: "112%", overflow: "visible", pointerEvents: "none" }}>
       <path d="M2 22 22 2" stroke="var(--cut)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
@@ -192,17 +185,13 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
   );
 }
 
-/** A gavel coming down on its block. */
-const GAVEL =
-  '<path d="M8.2 2.6 L16.6 7.4 L14.6 10.9 L6.2 6.1 Z M12.6 9.2 L14.7 10.4 L8.2 21 L5.4 19.4 Z"/><path d="M12.4 18.6 H22 V21.8 H12.4 Z"/>';
-
 /**
  * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
  * Diving Dress, an arrow up off the floor for one who gets up again, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
  * Harrow's: a fist crossed out for one not yours to hit, two cards for one who puts some in your hand, a man half behind another for one who hides behind somebody, and
  * a heart in a ring for one to keep alive.
  */
-const TRAIT_GLYPH: Readonly<Record<string, string>> = {
+export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // The floor, and an arrow coming up off it: beaten, he gets up again.
   gets_up: '<path d="M3 19.4 h18 v2.6 h-18 Z"/><path d="M12 1.6 L18.6 9.4 L14.2 9.4 L14.2 16.8 L9.8 16.8 L9.8 9.4 L5.4 9.4 Z"/>',
   // A hand, fingers spread, the webbing between them filled to the second knuckle.
@@ -268,8 +257,8 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // An ear.
   listens:
     '<path fill-rule="evenodd" d="M12 1.8 C7.4 1.8 4.6 5 4.6 9.2 H7.4 C7.4 6.4 9.2 4.4 12 4.4 C14.8 4.4 16.6 6.4 16.6 9 C16.6 12.6 12.6 13.4 12.6 17.2 C12.6 18.8 11.8 19.6 10.6 19.6 C9.2 19.6 8.4 18.6 8.4 17.2 H5.6 C5.6 20.2 7.6 22.2 10.6 22.2 C13.6 22.2 15.4 20 15.4 17.2 C15.4 14.4 19.4 13.6 19.4 9 C19.4 4.8 16.6 1.8 12 1.8 Z M12 6.6 C10.2 6.6 9.2 7.8 9.2 9.6 H11.4 C11.4 9 11.6 8.6 12 8.6 C12.6 8.6 13 9 13 9.6 C13 10.8 10.4 11.2 10.4 13.8 H12.6 C12.6 12.4 15.2 12 15.2 9.6 C15.2 7.8 13.8 6.6 12 6.6 Z"/>',
-  hates_long_answers: GAVEL,
-  contempt_of_court: GAVEL,
+  // Lips struck out: nothing said counts.
+  contempt_of_court: `${SYMBOLS.lips.svg}<path d="M3 21 21 3" stroke="var(--cut)" stroke-width="5" stroke-linecap="round"/><path d="M3 21 21 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`,
   // One fist, and the figure 1 cut out of it.
   first_blow:
     '<path fill-rule="evenodd" d="M4 8.6 C4 6.6 5.4 5.2 7.4 5.2 H17 C19 5.2 20.4 6.6 20.4 8.6 V14 C20.4 18 17.8 20.6 13.8 20.6 H10.6 C6.6 20.6 4 18 4 14 Z M9.6 9.8 L12.6 7.6 H13.6 V17.6 H11.2 V10.8 L9.6 11.8 Z"/>',
@@ -357,7 +346,7 @@ export function TraitChip(props: { readonly id: string; readonly n?: number; rea
  * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
  * cause (`causes`: the hidden glyph, the draw pile's), never a bare "?"; the tooltip says what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; /** The health you have after it, where you change places with somebody then. */ readonly then?: number | null; /** Gold that goes in its place. */ readonly gold?: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
   const gold = props.gold ?? 0;
@@ -380,6 +369,12 @@ export function HeartTag(props: { readonly loss: number; /** Gold that goes in i
       {floor && (
         <span data-heart-causes="true" style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           {props.causes}
+        </span>
+      )}
+      {props.then != null && (
+        <span data-heart-then={props.then} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u }}>
+          <Sym name="swap" size={19 * u} style={{ color: "var(--glyph)" }} />
+          <span style={{ ...NUMBER, fontSize: 23 * u }}>{props.then}</span>
         </span>
       )}
       {pad.node}
@@ -421,15 +416,19 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
 }
 
 /**
- * The fist (ui-v2 D11; the maintainer's decision 5: drawn only once the last wave is in, lit): the way through by
- * fighting is open, with a hat for each enemy standing.
+ * The fist (ui-v2 D11; the maintainer's decision 5: lit only once the last wave is in): the way through by fighting is
+ * open, with a hat for each enemy standing. `barred`: struck out in the dark, while somebody is still to come.
  */
-export function Fist(props: { readonly standing: number; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs; readonly sets?: boolean }) {
+export function Fist(props: { readonly standing: number; readonly barred?: boolean; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs; readonly sets?: boolean }) {
   const u = props.scale ?? 1;
   const pad = useTapPad(anchored(props.attrs));
+  const barred = props.barred === true;
   return (
-    <span data-fist={props.standing} data-fist-sets={props.sets === true ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family("case"), position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 * u, minWidth: 54 * u, height: 68 * u, padding: `${4 * u}px ${6 * u}px`, borderRadius: 7 * u }}>
-      <Sym name="fist" size={28 * u} style={{ color: "var(--glyph)" }} />
+    <span data-fist={barred ? undefined : props.standing} data-fist-barred={barred ? "true" : undefined} data-fist-sets={props.sets === true ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(barred ? "none" : "case"), position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 * u, minWidth: 54 * u, height: 68 * u, padding: `${4 * u}px ${6 * u}px`, borderRadius: 7 * u }}>
+      <span style={{ position: "relative", display: "inline-flex" }}>
+        <Sym name="fist" size={28 * u} style={{ color: "var(--glyph)" }} />
+        {barred && <span aria-hidden="true" style={{ position: "absolute", left: "-14%", right: "-14%", top: "calc(50% - 1.5px)", height: 3 * u, background: "var(--mark)", transform: "rotate(-38deg)" }} />}
+      </span>
       <span style={{ display: "inline-flex", gap: 1 * u }}>
         {Array.from({ length: props.standing }, (_, i) => (
           <Sym key={i} name="hat" size={13 * u} />

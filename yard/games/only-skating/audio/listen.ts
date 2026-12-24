@@ -4,14 +4,14 @@
 //   node games/only-skating/audio/listen.ts --out <dir> [--only <word>[,<word>…]] [--alike] [--beds]
 //
 // `--only`: the sounds whose names begin so. `--alike`: how alike each two of them are, the most alike first. `--beds`: the
-// airs of the places instead (beds.ts), each a loop and a half, so that its join is in it.
+// airs of the places and the drum at a boss's gate instead (beds.ts), each a loop and a half, so that its join is in it.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { RATE, encodeWav } from "../../../packages/client/tools/audio/loudness.ts";
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
-import { AIR } from "./beds.ts";
+import { AIR, GATE } from "./beds.ts";
 import { alike, heard, picture } from "./ears.ts";
 import { SOUNDS, take } from "./table.ts";
 
@@ -25,7 +25,7 @@ const dir = resolve(out), only = flag("--only")?.split(",");
 mkdirSync(dir, { recursive: true });
 
 if (process.argv.includes("--beds")) {
-  for (const [id, bed] of Object.entries(AIR)) {
+  for (const [id, bed] of Object.entries({ ...AIR, ...GATE })) {
     if (!("draw" in bed) || !(only === undefined || only.some((w) => id.startsWith(w)))) continue;
     const rate = bed.rate ?? RATE, ctx = new OfflineAudioContext(2, Math.ceil((bed.seconds + (bed.tail ?? 0)) * rate), rate), began = performance.now();
     await bed.draw(ctx as unknown as BaseAudioContext);

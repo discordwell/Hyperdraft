@@ -10,11 +10,11 @@ import type { HowDone } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { initAssets, morePoses, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { AUGIE_POSES, artIdOf } from "../../src/shared/assets/catalog.ts";
-import { ACT_LEAD, windowPause } from "../../src/shared/theme/weight.ts";
+import { ACT_LEAD, BOSS_LANDS_MS, STAGGER_AT, stopOf } from "../../src/shared/theme/weight.ts";
 import type { PoseArt } from "../../src/stage/actors.ts";
 import { ActorView, posesOf } from "../../src/stage/actors.ts";
 import type { DirectorEnv, Fx, Rig, Who } from "../../src/stage/director.ts";
-import { BLEND, CLASS, Director, FALL_MS, RAISE_MS, RECOVER_HOLD, REACH, STAGGER_AT, own } from "../../src/stage/director.ts";
+import { BLEND, CLASS, Director, FALL_MS, RAISE_MS, RECOVER_HOLD, REACH, own } from "../../src/stage/director.ts";
 import type { Spot } from "../../src/stage/effects.ts";
 import { FxLayer } from "../../src/stage/effects.ts";
 import type { Sample } from "../../src/stage/rig.ts";
@@ -155,7 +155,7 @@ function blow(d: Director, uid: number, amount: number, absorbed = 0, at = 0): {
   d.blowAt = t;
   d.actHits = 1;
   d.actStart(uid, at);
-  const hs = windowPause(amount, r.weight);
+  const hs = stopOf(amount, r.weight);
   const dur = 220 + hs;
   d.hit("augie", amount, absorbed, uid, t, dur);
   d.actEnd(uid, t + dur);
@@ -210,7 +210,7 @@ describe("a raise painter's contact painting", () => {
     const d = stage([{ uid: 1, id: "hale", role: "boss" }], { painted: true, hits: 2 });
     d.actStart(1, 0);
     const lead = ACT_LEAD.boss;
-    const hs = windowPause(12, "boss");
+    const hs = stopOf(12, "boss");
     const dur = 220 + hs;
     d.hit("augie", 12, 0, 1, lead, dur);
     d.hit("augie", 12, 0, 1, lead + dur, dur);
@@ -265,8 +265,7 @@ describe("Augie's guard", () => {
     await art();
     const blocked = stage([{ uid: 9, id: "goon" }], { painted: true, how: "fist" });
     const b = blow(blocked, 9, 7, 7);
-    // A blow stopped whole holds its pause 70% as long (director.ts `hit`).
-    const hold = 0.7 * b.hs + CLASS.medium.hold;
+    const hold = stopOf(7, "medium", { whole: true }) + CLASS.medium.hold;
     expect(look(blocked, "augie", b.t).pose).toBe("guard");
     expect(look(blocked, "augie", b.t).flash).toBe(false);
     expect(look(blocked, "augie", b.t + hold - 1).pose).toBe("guard");
@@ -350,7 +349,8 @@ describe("Augie's stagger", () => {
     await art();
     const d = stage([{ uid: 9, id: "goon" }], { painted: true, how: "fist" });
     const h = blow(d, 9, 16);
-    const back = h.t + windowPause(16, "medium") + CLASS.medium.hold;
+    // As the Goon turns for home.
+    const back = h.t + h.dur;
     expect(look(d, "augie", back - 1).pose).toBe("stagger");
     const s = look(d, "augie", back);
     expect(s).toMatchObject({ pose: "idle", from: { pose: "stagger", left: 1, fall: false } });
@@ -377,10 +377,10 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
       expect(rig(d, 1).squash.at(land), id).toBeCloseTo(0.07, 3);
       expect(d.fx.some((f) => f.kind === "dust" && f.who === 1 && f.t0 === land), id).toBe(true);
       expect(d.punchDownAt(land), id).toBeCloseTo(CLASS.heavy.punch, 3);
-      // Held in colour on the floor, then ink and the drain.
-      expect(look(d, 1, land + 150), id).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
-      expect(look(d, 1, land + 300).ink, id).toBe(true);
-      expect(rig(d, 1).leaveAt, id).toBeGreaterThan(land + 300);
+      // He lies there in his colours for half a second, then ink and the drain.
+      expect(look(d, 1, land + 460), id).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
+      expect(look(d, 1, land + 500).ink, id).toBe(true);
+      expect(rig(d, 1).leaveAt, id).toBeGreaterThan(land + 700);
     }
   });
 
@@ -420,15 +420,16 @@ describe("the heavies' falls (Big Sal's and the Peacoat's, and art top-up 5's)",
     }
   });
 
-  it("falls a boss into its defeat painting the same way and keeps its longer hold", async () => {
+  it("falls a boss into its defeat painting the same way, and he stays lying there as the light goes off him", async () => {
     // A boss's defeat painting was there before art top-up 4; the fall into it from the hit painting is new.
     await art();
     const d = stage([{ uid: 1, id: "hale", role: "boss" }], { painted: true });
     const t = kill(d, 1);
-    expect(look(d, 1, t)).toMatchObject({ pose: "defeat", from: { fall: true } });
-    expect(look(d, 1, t + 499).ink).toBe(false);
-    expect(look(d, 1, t + 500).ink).toBe(true);
-    expect(rig(d, 1).leaveAt).toBe(t + 800);
+    // He hangs in his hit painting first.
+    expect(look(d, 1, t + BOSS_LANDS_MS / 2).pose).toBe("hit");
+    expect(look(d, 1, t + BOSS_LANDS_MS - 200)).toMatchObject({ pose: "defeat", from: { fall: true } });
+    expect(look(d, 1, t + 3000)).toMatchObject({ pose: "defeat", ink: false, drain: 0 });
+    expect(rig(d, 1).value.at(t + 3000)).toBeLessThan(0.5);
   });
 });
 
@@ -454,7 +455,7 @@ describe("Act 2's new kinds' paintings", () => {
     expect(look(d, 1, t).pose).toBe("contact");
     const k = stage([{ uid: 1, id: "mayor_hale", role: "boss" }], { painted: true });
     const at = kill(k, 1);
-    expect(look(k, 1, at)).toMatchObject({ pose: "defeat", from: { fall: true } });
+    expect(look(k, 1, at + BOSS_LANDS_MS - 200)).toMatchObject({ pose: "defeat", from: { fall: true } });
   });
 });
 
@@ -645,7 +646,7 @@ describe("art top-up 5's recover paintings", () => {
       const d = stage([{ uid: 1, id }], { painted: true, views: new Map<Who, ActorView>([[1, v]]) });
       const t = 300;
       d.hit(1, 6, 0, "augie", t, 300);
-      const hs = windowPause(6, "medium");
+      const hs = stopOf(6, "medium");
       const back = t + hs + CLASS.medium.hold;
       expect(look(d, 1, back - 1).pose, id).toBe("hit");
       expect(look(d, 1, back), id).toMatchObject({ pose: "recover", from: { pose: "hit", left: 1 } });
@@ -671,7 +672,7 @@ describe("art top-up 5's recover paintings", () => {
     const v = drawnView("goon");
     const d = stage([{ uid: 1, id: "goon" }], { painted: true, views: new Map<Who, ActorView>([[1, v]]) });
     d.hit(1, 6, 0, "augie", 300, 300);
-    const back = 300 + windowPause(6, "medium") + CLASS.medium.hold;
+    const back = 300 + stopOf(6, "medium") + CLASS.medium.hold;
     expect(look(d, 1, back)).toMatchObject({ pose: "idle", from: { pose: "hit", left: 1 } });
     for (let u = 300; u < 2000; u += 8) expect(look(d, 1, u).pose, String(u)).not.toBe("recover");
     await art();

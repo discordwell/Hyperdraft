@@ -210,7 +210,7 @@ describe("Surprise!+: what is past its nerve lands on the loose thing furthest f
 });
 
 describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
-  it("Put Up Bars+ puts up 3 more for each thing in the cage with no panic, and none for one that has some", () => {
+  it("Put Up Bars+ puts up 3 more for each caged thing with no panic, and none for one that has some", () => {
     for (const [caged, bars] of [[{}, 6], [{ 0: 0 }, 9], [{ 0: 0, 1: 0 }, 12], [{ 0: 0, 1: 1 }, 9], [{ 0: 3, 1: 1 }, 6]] as const) {
       const s = stand("three", [["put_up_bars", 1]], { caged });
       expect([caged, cageIn(put(s, "put_up_bars").state).bars]).toEqual([caged, bars]);
@@ -232,13 +232,13 @@ describe("Put Up Bars+ and Duck+ read the cage as it stands", () => {
       return enc.hand.find((c) => c.uid === uidOf(s, i))!.text;
     };
     const s = stand("mixed", [["put_up_bars", 1], ["duck", 1]], { caged: { 0: 0, 1: 0, 2: 7 } });
-    expect(said(s, 0)).toBe("Put up 6 bars, and 3 more for each thing in the cage with no panic (12 now). Quiet.");
+    expect(said(s, 0)).toBe("Put up 6 bars, +3 for each caged thing with no extra push (12 now). Quiet.");
     expect(cageIn(play(s, uidOf(s, 0)).state).bars).toBe(12);
     // Duck leaves 3 of the 7, so it calms 4.
-    expect(said(s, 1)).toContain("Gain 5 Block, and 2 more for each panic calmed (13 now).");
+    expect(said(s, 1)).toContain("Gain 5 Block, +2 for each push calmed (13 now).");
     expect(blockIn(play(s, uidOf(s, 1)).state)).toBe(13);
     const dive = stand("eyes_alone", [["stage_dive", 0]], { change: (_es, c) => void (c.noise = 5) });
-    expect(said(dive, 0)).toBe("Frighten a thing 4, and 4 more for each point of big noise (24 now), but never past its nerve. Quiet.");
+    expect(said(dive, 0)).toBe("Frighten a thing 4, +4 for each point of big noise (24 now), never past breaking. Quiet.");
   });
 
   it("a clean break is worth more bars than a panicked one: a Duck first makes the same Put Up Bars+ pay for a thing at 1 panic", () => {

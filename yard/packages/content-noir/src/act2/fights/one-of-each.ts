@@ -33,7 +33,7 @@ const voter = (key: (typeof VOTERS_IN)[number], name: string, sym: "boot" | "len
 export const oneOfEach: Fight = {
   kase: {
     id: ONE_OF_EACH, name: "One of Each", act: 2, tier: "normal", street: false,
-    mech: says("Every Repeater votes a dead man every turn. If more of the living have voted, a card leaves your deck.", "Outvote the dead", { rule: { id: "votes", dead: REPEATER, living: VOTERS_IN } }),
+    mech: says("Every Repeater votes a dead man every turn. If more of the living have voted, a card leaves your deck.", "Outvote the dead", { pic: "votes_the_dead" }, { rule: { id: "votes", dead: REPEATER, living: VOTERS_IN } }),
     place: { plate: "bg/case/one_of_each", mirror: false, ways: [] },
     opening: null,
     people: [{ who: VOTERS, at: { x: 0.125, lift: 0.07 } }],

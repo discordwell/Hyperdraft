@@ -8,7 +8,7 @@ import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
-import { HESITATES, action, advance, allEnemies, apply, attack, cycle, gainBlock, onceFilled, player, self, summon, throughBlock } from "../dsl.ts";
+import { HESITATES, action, advance, allEnemies, also, apply, asksMore, atIt, attack, cycle, fill, gainBlock, onceFilled, onTheCase, player, self, summon, takesOff, throughBlock } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
 export const MASKED_GUEST = enemyId("masked_guest");
@@ -60,16 +60,19 @@ const brassPole = action("brass_pole", "Brass Pole", [attack(14)], "club");
  * Every Death in Harrow cost 12 HP on Hard where it had cost 15; at 12, here and in the Recorder's book, it costs 15.
  */
 const chalkYourPalm = action("chalk_your_palm", "Chalk Your Palm", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "discard" })], "fist");
+/** Told as he comes in and shown again on his first turn, so there is a turn to kick it out of his hand before anybody swings by its light. */
+export const HOLDS_THE_LAMP = onTheCase("boot", action("holds_the_lamp_on_you", "Holds the Lamp on You", [apply("exposed", 2, player)]));
 /** Advance 1 on its case's meter; with no meter, a Flare: so a Lamplighter is never two quiet turns (lint 16). */
 const lightALamp = action("light_a_lamp", "Light a Lamp", [{ op: "if", cond: { cond: "hasMeter" }, then: [advance(1)], else: [attack(8)] }], "flame");
 export const HOLD_THE_NOTE = action("hold_the_note", "Hold the Note", [apply("grit", 1, allEnemies)]);
 export const HYMNAL = action("hymnal", "Hymnal", [attack(14)], "club");
+const strikes = action("strikes", "Strikes", [attack(11), apply("grit", 2, self)], "reach");
 const stands = action("stands", "Just Stands There", []);
 const showYouOut = action("show_you_out", "Show You Out", [attack(17), apply("grit", 1, self)], "club");
 
 export const act3Enemies: readonly EnemyDef[] = [
   // Grows: each lights the case's lamps, and each chalks your palm once.
-  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), triggers: [] },
+  { id: LAMPLIGHTER, name: "Lamplighter", acts: [3], role: "hitter", hp: 41, getsUp: GETS_UP, pattern: also(cycle([brassPole, chalkYourPalm], [lightALamp, brassPole]), HOLDS_THE_LAMP), triggers: [] },
   // Never attacks; keeps the room staffed: kill a Lamplighter and he rings for another. Up to 1 Lamplighter, was 2
   // (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was one guy who was calling two dudes and that's kind of crazy. It just feels like the numbers are getting out of hand").
   {
@@ -93,7 +96,7 @@ export const act3Enemies: readonly EnemyDef[] = [
   // A Tenant. Grows: +2 Grit a strike. Rule 140: when any step fills, it goes back into the dark.
   {
     id: GUEST_FROM_BELOW, name: "Faceless Guest", acts: [3], role: "tenant", hp: 31, getsUp: GETS_UP,
-    pattern: cycle([], [action("strikes", "Strikes", [attack(11), apply("grit", 2, self)], "reach")]),
+    pattern: cycle([], [strikes]),
     triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
   },
   { id: LUND_MASKED, name: "Caspar Lund", named: true, acts: [3], role: "hitter", hp: 60, getsUp: GETS_UP, pattern: cycle([], [action("so_sorry_about_this", "So Sorry About This", [attack(12)], "club")]), triggers: [] },
@@ -122,7 +125,19 @@ export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("g
 /** Story v2 C9: Graves's knife, twice in his cycle. */
 const ringForHelp = action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)]);
 const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }), apply("grit", 1, self)], "club");
+/** On Hard he has the October book open as you walk in (cases.ts everyDeath): let him read you your page and you see the others, and it takes up your time. */
+export const FINDS_YOUR_PAGE = onTheCase("lips", action("finds_your_page", "Finds Your Page", [fill(2), { op: "nextEnergy", n: -1 }]));
 const carvingKnife = action("carving_knife", "Carving Knife", [attack(18)], "knife");
+
+/** The new man at Tuesday's fire (act2/enemies.ts `act2OnTheCase` says what he is for): every question to the old man, he answers. Once Tuesday has talked he goes back into the dark, as they all do when a step fills. */
+export const MAN_AT_THE_FIRE = enemyId("man_at_the_fire");
+export const act3OnTheCase: readonly EnemyDef[] = [
+  {
+    id: MAN_AT_THE_FIRE, name: "The New Man", named: true, acts: [3], role: "tenant", hp: 31, getsUp: GETS_UP,
+    pattern: atIt(cycle([], [onTheCase("lips", action("answers_for_tuesday", "Answers for Tuesday", [asksMore(2, "ask_tuesday_about_him")])), strikes, strikes])),
+    triggers: [{ on: "anyStepFilled", when: null, effect: [{ op: "flee", target: self }] }],
+  },
+];
 
 export const act3Elites: readonly EnemyDef[] = [
   // Story v2 C9, the first pass (Her Mark 4c): Graves in Ashworth's Mirrors, 100 HP, the elite's built size. Grows: Bar the
@@ -146,7 +161,7 @@ export const act3Elites: readonly EnemyDef[] = [
   // Grows: every other action. His book puts a dead card on top of your next draw, if it gets through your Block.
   {
     id: PENHALLOW, name: "The County Recorder", acts: [3], role: "elite", hp: 144, getsUp: GETS_UP,
-    pattern: cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), enterIt], [onceFilled("the_signature", enterIt)]),
+    pattern: also(cycle([], [action("strike_through", "Strike Through", [attack(21)], "knife"), enterIt], [onceFilled("the_signature", enterIt)]), FINDS_YOUR_PAGE),
     triggers: [],
   },
 ];
@@ -154,6 +169,9 @@ export const act3Elites: readonly EnemyDef[] = [
 /** Rule 193 (story v2 C10): his meter's action, which the chant answers. */
 const hisReflectionStirs = action("his_reflection_stirs", "His Reflection Stirs", [advance(1), apply("grit", 1, self)]);
 const hideInTheDark = action("hide_in_the_dark", "Hide in the Dark", [gainBlock(18)]);
+/** They are his windows. One you had open is shut again, unless you have the words ready; with them all open he only cuts. */
+const glassEdge = action("glass_edge", "Glass Edge", [attack(14), apply("grit", 1, self)], "knife");
+const shutsAWindow = onTheCase("lips", action("shuts_a_window", "Shuts a Window", [attack(10), takesOff(3, "open_the_windows"), apply("grit", 1, self)], "knife"));
 const callAGuest = action("call_a_guest", "Call a Guest", [summon(GUEST_FROM_BELOW, 1, 2)]);
 
 /**
@@ -166,9 +184,10 @@ const callAGuest = action("call_a_guest", "Call a Guest", [summon(GUEST_FROM_BEL
 export const act3Boss: readonly EnemyDef[] = [
   {
     id: ASHWORTH, name: "Alderman Ashworth", acts: [3], role: "boss", hp: 260,
-    pattern: cycle([], [hisReflectionStirs, action("glass_edge", "Glass Edge", [attack(14), apply("grit", 1, self)], "knife"), hideInTheDark, hisReflectionStirs, action("show_you_yourself", "Make You Look", [attack(8), apply("shaken", 2, player), apply("exposed", 2, player), apply("grit", 1, self)], "reach"), callAGuest], [
+    pattern: cycle([], [hisReflectionStirs, shutsAWindow, hideInTheDark, hisReflectionStirs, action("show_you_yourself", "Make You Look", [attack(8), apply("shaken", 2, player), apply("exposed", 2, player), apply("grit", 1, self)], "reach"), callAGuest], [
       { when: { swap: "piece", kind: "chant" }, from: hisReflectionStirs, to: action("the_hymn_holds_it_back", "The Hymn Holds It Back", [attack(6)], "knife") },
       { when: { swap: "piece", kind: "candle" }, from: hideInTheDark, to: action("the_candle_finds_him", "The Candle Finds Him", [attack(6)], "knife") },
+      onceFilled("open_the_windows", shutsAWindow, glassEdge),
       { when: { swap: "piece", kind: "bell" }, from: callAGuest, to: action("the_house_is_quiet", "The House Is Quiet", [attack(6)], "knife") },
     ]),
     triggers: [],

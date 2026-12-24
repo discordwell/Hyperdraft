@@ -58,13 +58,14 @@ describe("the skins' tokens", () => {
   });
 
   // A component reads its colours, sizes and faces through var(--...). A name the skin does not define would draw
-  // nothing (or the browser's default), and a palette reset could never reach it.
+  // nothing (or the browser's default), and a palette reset could never reach it. One that says what stands without it is
+  // a game's to set (`var(--plate-rows, 6px)`).
   it("reads no custom property in the shell that the skin does not define", () => {
     const defined = new Set(Object.keys(skinVars(tinySkin)));
     const fs = files(SHELL_SRC).map((f) => ({ rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
     const local = new Set<string>();
     for (const { text } of fs) for (const m of text.matchAll(/["'`\s{;(](--[a-z0-9-]+)["']?\s*:/g)) local.add(m[1]!);
-    const bad = fs.flatMap(({ rel, text }) => [...text.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]!).filter((v) => !defined.has(v) && !local.has(v) && !/^--(hp|rarity|game)-/.test(v)).map((v) => `${rel}: ${v}`));
+    const bad = fs.flatMap(({ rel, text }) => [...text.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!).filter((v) => !defined.has(v) && !local.has(v) && !/^--(hp|rarity|game)-/.test(v)).map((v) => `${rel}: ${v}`));
     expect(bad).toEqual([]);
   });
 
@@ -80,6 +81,11 @@ describe("the skins' tokens", () => {
     const fonts = { ...tinySkin.fonts, faces: { ...tinySkin.fonts.faces, card: '"A Face", serif' } };
     expect(skinCss({ ...tinySkin, fonts })).toContain('.card-text { font-family: "A Face", serif; letter-spacing: normal; }');
     expect(skinCss(tinySkin)).not.toContain(".card-text");
+  });
+
+  it("puts a skin's own rules last, over the shell's", () => {
+    expect(skinCss({ ...tinySkin, sheet: "button { rotate: 1deg; }" }).trimEnd().endsWith("button { rotate: 1deg; }")).toBe(true);
+    expect(skinCss(tinySkin)).not.toContain("undefined");
   });
 });
 

@@ -23,7 +23,7 @@ import type { CardUid, EncSim, Game, Json } from "../../../../../packages/core/s
 import { defOf, toDiscard } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
-import { putInBox } from "../box.ts";
+import { STAYS, putInBox } from "../box.ts";
 import { BAR, BLOCK, FOE_HP, cageCardWorth } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
@@ -269,13 +269,12 @@ const at: Points = {
 // ---- the words -----------------------------------------------------------------------------------------------------------
 
 const barsNoun = (n: number): string => (n === 1 ? "bar" : "bars");
-const PLAYED = "for each card played this turn, this one too";
+const PLAYED = "for each card played this turn, this too";
 const DRAWN = "for each card drawn after your five";
 const NEXT = "as your next turn starts";
-const ENDS = "as your turn ends, gain ";
-const LEFT = " for each card left in hand";
+const LEFT = "at turn's end, each card in hand gives ";
 /** What Wait For It pays for a card held back, both in one clause. */
-const bothLeft = (hype: string, block: string): string => `${hype.replace(LEFT, "")} and ${block.replace(ENDS, "")}`;
+const bothLeft = (hype: string, block: string): string => `${hype}, ${block.replace(LEFT, "")}`;
 
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
   const num = q(() => "");
@@ -283,11 +282,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "scareByTurns":
       return `frighten ${who} ${num} for each turn before this one`;
     case "scareFirst":
-      return `frighten ${who} ${num} if no card has frightened it yet this turn`;
+      return `frighten ${who} ${num} if no card has frightened it this turn`;
     case "scareByDrawn":
       return `frighten ${who} ${num} ${DRAWN}`;
     case "barsByDrawn":
-      return `put up ${q(barsNoun)} ${DRAWN}`;
+      return `put up ${q(barsNoun)} for each past your five`;
     case "barsNext":
       return `put up ${q(barsNoun)} ${NEXT}`;
     case "barsAfter":
@@ -295,7 +294,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "growBlock":
       return `gain ${k === 50 ? "half" : `${k}% of`} your ${said.block} again`;
     case "keepBlock":
-      return `${said.block} you have left stays for your next turn`;
+      return `${said.block} stays for next turn`;
     case "blockByPlays":
       return `gain ${num} ${said.block} ${PLAYED}`;
     case "barsByPlays":
@@ -303,19 +302,19 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "quietTwice":
       return "a quiet card counts twice";
     case "trade":
-      return k === 0 ? "discard as many cards as you like" : `discard ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand`;
+      return k === 0 ? "discard as many cards as you like" : `discard ${k === 1 ? "a card" : `as many as ${num} cards`}`;
     case "drawTraded":
       return `draw ${k === 1 ? "one" : num} more than you discarded`;
     case "box":
-      return `put ${k === 1 ? "a card" : `as many as ${num} cards`} from your hand in the box: next turn ${k === 1 ? "it joins" : "they join"} your five`;
+      return `put ${k === 1 ? "a card" : `as many as ${num} cards`} in the box: ${k === 1 ? "it joins" : "they join"} your next five`;
     case "hypeByLeft":
-      return `${ENDS}${num} Hype${LEFT}`;
+      return `${LEFT}${num} Hype`;
     case "blockByLeft":
-      return `${ENDS}${num} ${said.block}${LEFT}`;
+      return `${LEFT}${num} ${said.block}`;
     case "leftBack":
-      return "next turn they join your five";
+      return `each card in hand ${STAYS}`;
     case "creepByQuiet":
-      return `give every loose thing Creeped Out 1, and 1 more for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
+      return `give every loose thing Creeped Out 1, +1 for ${k === 1 ? "each quiet card" : `every ${num} quiet cards`} played before it this turn`;
     default:
       return ev;
   }
@@ -324,7 +323,7 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
 /** What a word adds to the floor before it: "frighten a thing 6" and "4 more for each turn before this one". */
 const MORE: Partial<Readonly<Record<PoolCardEv, { readonly floor: string; readonly each: string }>>> = {
   scareByTurns: { floor: "scare", each: "for each turn before this one" },
-  scareFirst: { floor: "scare", each: "if no card has frightened it yet this turn" },
+  scareFirst: { floor: "scare", each: "if no card has frightened it this turn" },
   scareByDrawn: { floor: "scare", each: DRAWN },
   barsNext: { floor: "bars", each: NEXT },
 };
@@ -332,7 +331,7 @@ const MORE: Partial<Readonly<Record<PoolCardEv, { readonly floor: string; readon
 // Take Cover's is one sentence with its floor, so it does not open as Duck does (page.look-alike).
 function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said): string | null {
   const more = MORE[ev];
-  if (more !== undefined) return last.ev === more.floor ? `${last.text}, and ${q(() => "")} more ${more.each}` : null;
+  if (more !== undefined) return last.ev === more.floor ? `${last.text}, +${q(() => "")} ${more.each}` : null;
   switch (`${last.ev} ${ev}`) {
     case "barsNext barsAfter":
       return last.text.replace(NEXT, "as each of your next 2 turns starts");
@@ -343,7 +342,7 @@ function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said)
     case "hypeByLeft blockByLeft":
       return bothLeft(last.text, text(ev, k, q, "it", said));
     case "block growBlock":
-      return `${last.text}, then ${text(ev, k, q, "it", said)}`;
+      return `${last.text}, then ${text(ev, k, q, "it", said).replace("gain ", "")}`;
     case "block keepBlock":
       return `${last.text}, and ${text(ev, k, q, "it", said)}`;
     default:
@@ -476,7 +475,7 @@ export const turn: Family = {
   shown: (s, _ctx, say) => {
     const t = peek(s);
     const soon: readonly (readonly [PoolCardEv, number])[] = [["barsNext", t.coming[0]], ["barsAfter", t.coming[1]]];
-    const waits = t.waits > 0 ? [`${bothLeft(say("hypeByLeft", t.waits), say("blockByLeft", t.guards))}, and ${say("leftBack", 0)}`] : [];
+    const waits = t.waits > 0 ? [`${bothLeft(say("hypeByLeft", t.waits), say("blockByLeft", t.guards))} and ${STAYS}`] : [];
     return { fight: [], turn: [...(t.keep === null ? [] : [say("keepBlock", t.keep)]), ...soon.flatMap(([ev, n]) => (n > 0 ? [say(ev, n)] : [])), ...waits] };
   },
 };

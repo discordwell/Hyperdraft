@@ -40,6 +40,21 @@ export const DINING_CARDS = {
       [{ do: "on", hears: "played", every: 2, then: [{ do: "block", n: 10 }] }],
     ],
   },
+  on_the_fly: {
+    name: "On the Fly", rarity: "common", cost: [1, 1], paint: "jade",
+    played: [
+      [{ do: "draw", n: 2 }, { do: "on", hears: "pass", nth: [2], till: "turnEnd", then: [{ do: "draw", n: 2 }] }],
+      [{ do: "draw", n: 2 }, { do: "on", hears: "pass", nth: [2], till: "turnEnd", then: [{ do: "draw", n: 3 }] }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 3 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "draw", n: 2 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "draw", n: 3 }] }],
+    ],
+    own: {
+      played: "Draw {draw|cards}. If your train makes a {on.nth|nth} pass this turn, draw {draw#2} more.",
+      coupled: "Deal {hit} damage. The {on.nth|nth} pass each turn draws you {draw|cards}.",
+    },
+  },
   hot_lunch: {
     name: "Hot Lunch", rarity: "common", cost: [1, 1], paint: "jade",
     played: [
@@ -70,15 +85,15 @@ export const DINING_CARDS = {
       [{ do: "hit", n: 4, per: "hand" }],
     ],
     coupled: [
-      [{ do: "hit", n: 1, per: "hand" }],
-      [{ do: "hit", n: 2, per: "hand" }],
+      [{ do: "hit", n: 3, per: "hand" }],
+      [{ do: "hit", n: 4, per: "hand" }],
     ],
   },
   dine_and_dash: {
     name: "Dine and Dash", rarity: "uncommon", cost: [0, 0], paint: "jade",
     played: [
-      [{ do: "energy", n: 2 }, { do: "loseHealth", n: 3 }],
-      [{ do: "energy", n: 3 }, { do: "loseHealth", n: 3 }],
+      [{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
+      [{ do: "energy", n: 3 }, { do: "draw", n: 1 }, { do: "loseHealth", n: 3 }],
     ],
     coupled: [
       [{ do: "while", what: "oweHealth", n: 2 }],
@@ -161,6 +176,6 @@ export const DINING_CARDS = {
       [{ do: "on", hears: "shuffled", then: [{ do: "activate", who: "others" }] }],
       [{ do: "on", hears: "shuffled", then: [{ do: "activate", who: "others", times: 2 }] }],
     ],
-    own: { coupled: ["Whenever you shuffle your deck, every other carriage activates.", "Whenever you shuffle your deck, every other carriage activates {activate.times|times}."] },
+    own: { coupled: ["Whenever you shuffle, every other carriage activates.", "Whenever you shuffle, every other carriage activates {activate.times|times}."] },
   },
 } satisfies CardRows;

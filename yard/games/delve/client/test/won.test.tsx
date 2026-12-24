@@ -1,0 +1,113 @@
+// What a fight won gives, as it comes in on the page after it (../won.tsx): every piece is counted once, the bar stands
+// short by what still flies, and each landing is heard as it is seen.
+
+import { describe, expect, it, vi } from "vitest";
+import { audio } from "../audio.ts";
+import { SOUNDS } from "../../audio/cues.ts";
+import type { Gained, Model } from "../shape.tsx";
+import { cues } from "../beats.tsx";
+import { gainedOf, healedOf } from "../slice.tsx";
+import { BREAKS, DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
+
+type Choice = { readonly choice: "card" | "relic"; readonly options: readonly unknown[] };
+/** A page after a fight that gave `gained`, `paid` of it by the map, offering `choice`. */
+const page = (gained: Gained | null, over: { readonly paid?: { readonly metal: number; readonly n: number }; readonly choice?: Choice; readonly opening?: boolean; readonly motion?: string; readonly speed?: string; readonly healed?: number; readonly made?: number } = {}): Model =>
+  ({
+    gained,
+    healed: over.healed ?? 0,
+    obs: { ...(over.made === undefined ? {} : { face: { made: over.made } }), paid: over.paid ?? null, inner: { screen: { view: "reward", choice: over.choice ?? { choice: "card", options: [1, 2, 3] }, ...(over.opening === true ? { opening: true } : {}) } } },
+    shell: { settings: { motion: over.motion ?? "full", speed: over.speed ?? "normal" } },
+  }) as unknown as Model;
+
+const sum = (m: Model, to: string) => piecesOf(m).reduce((n, p) => (p.to === to ? n + p.n : n), 0);
+
+describe("what a fight won gives", () => {
+  it("comes in as pieces that together are what the run got, whatever the sum", () => {
+    for (let gold = 1; gold <= 120; gold++) {
+      const m = page({ gold, ore: [{ metal: 1, n: (gold % 9) + 1 }] });
+      expect(sum(m, "gold"), String(gold)).toBe(gold);
+      expect(sum(m, "ore:1"), String(gold)).toBe((gold % 9) + 1);
+      expect(piecesOf(m).every((p) => p.n > 0)).toBe(true);
+      expect(piecesOf(m).length).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it("brings the ore the map paid from its own mark, apart from what she dug", () => {
+    const m = page({ gold: 11, ore: [{ metal: 1, n: 7 }] }, { paid: { metal: 1, n: 3 } });
+    const ore = (mark: string) => piecesOf(m).flatMap((p) => (p.mark === mark ? [p.n] : [])).reduce((a, b) => a + b, 0);
+    expect([ore('[data-dug-metal="1"]'), ore("[data-paid]")]).toEqual([4, 3]);
+  });
+
+  it("counts the health it gave back, whose sound is the replay's own", () => {
+    const m = page({ gold: 11, ore: [] }, { healed: 12 });
+    expect(sum(m, "health")).toBe(12);
+    expect(piecesOf(m)[0]!.to).toBe("health");
+    expect(wonSounds(m).filter((s) => s.sound !== "slab.stands" && s.sound !== "course.dug")).toHaveLength(6);
+  });
+
+  it("is nothing on the run's first page, and nothing where the fight gave nothing", () => {
+    expect(piecesOf(page({ gold: 9, ore: [] }, { opening: true }))).toEqual([]);
+    expect(piecesOf(page(null))).toEqual([]);
+  });
+
+  it("is heard as each piece lands and each slab stands, by sounds the game has", () => {
+    const m = page({ gold: 11, ore: [{ metal: 1, n: 2 }] });
+    const sounds = wonSounds(m);
+    for (const s of sounds) expect(SOUNDS).toContain(s.sound);
+    // 2026-12-23, asked for: "She turns to the rock behind him and strikes it once; three slabs stand in the wall where she struck."
+    expect(sounds.filter((s) => s.sound === "course.dug").map((s) => s.after)).toEqual([BREAKS.first]);
+    expect(sounds.filter((s) => s.sound !== "slab.stands" && s.sound !== "course.dug").map((s) => s.after)).toEqual(piecesOf(m).map((p) => p.at + WON.ms));
+    const laid = sounds.filter((s) => s.sound === "slab.stands").map((s) => s.after!);
+    expect(laid).toHaveLength(3);
+    expect(laid[0]).toBeGreaterThan(BREAKS.first);
+    expect([laid[1]! - laid[0]!, laid[2]! - laid[1]!]).toEqual([DEALT.apart, DEALT.apart]);
+    expect(wonSounds(page({ gold: 11, ore: [] }, { speed: "fast" })).find((s) => s.sound === "gold.lands")!.after).toBe((WON.first + WON.ms) / 2);
+    // With nothing moving the pay is heard once, at once.
+    for (const still of [{ motion: "reduced" }, { speed: "instant" }]) expect(wonSounds(page({ gold: 11, ore: [] }, still))).toEqual([{ sound: "ore.pay" }]);
+  });
+
+  it("deals the card after a hard fight's keepsake sooner than a first one, and says nothing where the choice stays", () => {
+    const [keepsake, card] = [page(null, { choice: { choice: "relic", options: [1, 2] } }), page(null)];
+    expect(nextDealtSounds(keepsake, card)!.map((s) => s.sound)).toEqual(["course.dug", "slab.stands", "slab.stands", "slab.stands"]);
+    expect(nextDealtSounds(keepsake, card)![0]!.after!).toBeLessThan(wonSounds(card)[0]!.after!);
+    expect(nextDealtSounds(card, card)).toBeNull();
+    expect(audio.model!(card, card)).toBeNull();
+  });
+});
+
+describe("a dig on", () => {
+  // Regression (2026-12-23): it was heard at the press, a third of a second before the pick came down.
+  it("is heard as the pick comes down, and then what it woke and its ore", () => {
+    const [before, after] = [page(null, { made: 0 }), page(null, { made: 1 })];
+    vi.stubGlobal("document", { documentElement: {} });
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: () => "320ms" }));
+    try {
+      const heard = dugOnSounds(before, after)!;
+      expect(heard.map((s) => s.sound)).toEqual(["course.dug", "noise.tell", "foe.arrive", "ore.lands", "foe.flee"]);
+      expect(heard[0]!.after!).toBeGreaterThan(200);
+      const when = (sound: string) => heard.find((s) => s.sound === sound)!.after!;
+      for (const s of heard) expect(s.after!, s.sound).toBeGreaterThanOrEqual(when("course.dug"));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(dugOnSounds(before, before)).toBeNull();
+    expect(dugOnSounds(before, page(null, { made: 1, speed: "instant" }))).toEqual([{ sound: "course.dug" }]);
+  });
+
+  // Regression (seen in a film, 2026-12-23): the marks went as a card was pressed or Skip, while the page still stood for
+  // the card to fly, and "You won the fight." jumped to the middle.
+  it("keeps its marks through the step that leaves the page, and no longer", () => {
+    const step = (before: string, after: string) => ({ before: { inner: { screen: { view: before } } }, after: { inner: { screen: { view: after } }, event: null }, shown: [] }) as unknown as Parameters<typeof healedOf>[0];
+    const gained: Gained = { gold: 11, ore: [{ metal: 1, n: 4 }] };
+    for (const to of ["reward", "map", "encounter"]) expect([healedOf(step("reward", to), { healed: 12 }), gainedOf(step("reward", to), { gained })], to).toEqual([12, gained]);
+    expect([healedOf(step("map", "map"), { healed: 12 }), gainedOf(step("map", "map"), { gained })]).toEqual([0, null]);
+  });
+
+  // Regression (heard in a film, 2026-12-23): two cases for gold stood in the beats, the stall's first, so the pay was heard
+  // whole as well as piece by piece.
+  it("leaves the replay's own gold silent in a reward, and nowhere else", () => {
+    const of = (block: string) => cues.beats({ t: "event", event: { e: "gold", delta: 11, after: 110 }, within: [{ block, label: "", children: [] }], at: [] } as unknown as Parameters<typeof cues.beats>[0], { view: { row: [] }, obs: null, before: null, level: "full" } as unknown as Parameters<typeof cues.beats>[1]);
+    expect(of("reward")).toEqual([]);
+    expect(of("event")).toEqual([{ beat: "sound", sound: "ore.pay" }]);
+  });
+});

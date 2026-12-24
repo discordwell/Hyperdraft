@@ -8,6 +8,7 @@ import { Director, beat, walkMs } from "../../src/stage/director.ts";
 import { SWAY, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 import { NO_LOOK } from "../../src/stage/look.ts";
+import { DARK_EVERY } from "../../src/shared/timeline/durations.ts";
 
 const env = { playPose: () => "book" as const, attackOf: () => ({ how: "fist" as const, hits: 1 }), playTarget: () => null, hasArt: () => false };
 
@@ -37,6 +38,30 @@ function scene(uids: readonly number[]): StageScene {
 const look = (d: Director, who: "augie" | number, t: number) => sample(d.rigs.get(who)!, t, { now: 0, reduced: false, drunk: 0 });
 
 describe("the director", () => {
+  it("brings Augie down on one knee to hit what is on the floor, and not to hit a man", () => {
+    for (const [height, pose] of [[100, "low"], [280, "boot"]] as const) {
+      const d = new Director({ ...env, playPose: () => "boot", playTarget: () => 1, painted: () => true });
+      const at = scene([1]);
+      d.place({ ...at, enemies: [{ ...at.enemies[0]!, height }] }, 0);
+      d.playCard(3, 0);
+      d.hit(1, 6, 0, "augie", 700, 200);
+      expect(look(d, "augie", 701).pose).toBe(pose);
+    }
+  });
+
+  it("lets one with a seat reach for a card out of it, and shows nobody else's blow for that", () => {
+    for (const sits of [true, false]) {
+      const d = new Director({ ...env, painted: () => true });
+      const at = scene([1]);
+      d.place({ ...at, enemies: [{ ...at.enemies[0]!, ...(sits ? { sits } : {}) }] }, 0);
+      const { x } = look(d, 1, 0);
+      d.takesCard(1, 100, 200);
+      expect(look(d, 1, 400).pose).toBe(sits ? "attack" : "idle");
+      expect(look(d, 1, 400).x).toBeCloseTo(x, 0);
+      expect(look(d, 1, 2000).pose).toBe("idle");
+    }
+  });
+
   it("turns a killed enemy to ink, drains it, and closes the row only after it is gone", () => {
     const d = new Director(env);
     d.place(scene([1, 2]), 0);
@@ -89,6 +114,58 @@ describe("the director", () => {
     expect(look(d, "augie", 1000 + beat.strike + 10).pose).toBe("idle");
     d.hit("augie", 3, 2, 1, 2000, 300);
     expect(look(d, "augie", 2000 + beat.strike + 10).pose).toBe("hurt");
+  });
+
+  // Regression (2026-12-23): bent double at their blow, he stood with his hand on his chin a fifth of a second later; his
+  // painting of coming out of it was never shown.
+  it.each([[5, "hurt"], [20, "stagger"]] as const)("bends Augie under a blow of %i until the striker turns for home, and brings him up by way of his recover", (amount, bent) => {
+    const d = new Director({ ...env, painted: (who, pose) => who === "augie" && ["recover", "stagger"].includes(pose) });
+    d.place(scene([1]), 0);
+    d.hit("augie", amount, 0, 1, 1000, 400);
+    const shown: { readonly pose: string; readonly t: number }[] = [];
+    for (let t = 1000; t < 3000; t += 10) if (look(d, "augie", t).pose !== shown.at(-1)?.pose) shown.push({ pose: look(d, "augie", t).pose, t });
+    expect(shown.map((x) => x.pose)).toEqual([bent, "recover", "idle"]);
+    expect(shown[1]!.t).toBe(1400);
+  });
+
+  // The game is about the symbols that go into the steps (221 a run), and nobody in the room took notice of them.
+  it("has the men a step is done to give way at each symbol, more each time, and all of them under its stamp", () => {
+    const d = new Director(env);
+    const at = scene([1, 2]);
+    d.place({ ...at, augie: { ...at.augie, to: { who: [1] } } }, 0);
+    const [near, far] = [d.rigs.get(1)!, d.rigs.get(2)!];
+    d.placed([1000, 1400], 2);
+    d.work(940);
+    expect(near.knock.at(1000 + 60)).toBeGreaterThan(3);
+    const first = near.knock.at(1000 + 60);
+    d.work(1340);
+    expect(near.knock.at(1400 + 60)).toBeGreaterThan(first);
+    expect(far.knock.at(1400 + 60)).toBe(0);
+    d.stamped(1500);
+    expect(near.knock.at(1560)).toBeGreaterThan(far.knock.at(1560));
+    expect(far.knock.at(1560)).toBeGreaterThan(0);
+    // They take their ground back, and nobody has lost his light.
+    expect(near.knock.at(3000)).toBe(0);
+    expect(near.value.final()).toBe(1);
+  });
+
+  // Regression (2026-12-23): where the last symbol closed the case, the men stood in full light with their clubs up for 0.7 s
+  // after the stamp had fallen.
+  it("puts out the lamps from the stamp that closes the case, one man after another, his arms down; not over one who leaves", () => {
+    const d = new Director({ ...env, painted: (_, pose) => pose === "recover" });
+    d.place(scene([1, 2, 3]), 0);
+    d.closes = { how: "won", goes: new Set([2]) };
+    d.stamped(1000);
+    expect(d.rigs.get(1)!.value.at(1000 + 150)).toBeLessThan(1);
+    expect(d.rigs.get(3)!.value.at(1000 + DARK_EVERY)).toBe(1);
+    expect(d.rigs.get(3)!.value.at(1000 + DARK_EVERY + 150)).toBeLessThan(1);
+    expect(d.rigs.get(2)!.value.final()).toBe(1);
+    expect(look(d, 1, 1400).pose).toBe("recover");
+    // The end itself lights nobody again.
+    const dark = d.rigs.get(1)!.value.final();
+    d.encounterEnded("victory", 1200);
+    expect(d.rigs.get(1)!.value.final()).toBe(dark);
+    expect(d.rigs.get(1)!.pool.at(1300)).toBe(0);
   });
 
   it("lands a status as its stamp, and only on a gain", () => {

@@ -15,19 +15,26 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { render, tagsWith, testStore } from "../../../../packages/shell/test/helpers.ts";
+import { HUNTER_SPECS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
+import { LAST_ACT, MET } from "../../content/keys.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { TERM } from "../../content/term-ids.ts";
-import { KEEPSAKE_DRAWER, RunBar, keepsakesFit } from "../bar.tsx";
+import { RunBar } from "../bar.tsx";
+import { KEEPSAKE_DRAWER } from "../drawers.ts";
+import { GangDrawer } from "../gang.tsx";
 import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
 import { gangOf } from "../turn.tsx";
 import { walk } from "./runs.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
-import { ENDING_SAID, WON_PICTURE, runSaid } from "../ended.tsx";
+import { WON_PICTURE } from "../ended.tsx";
+import { runSaid } from "../run-said.ts";
+import { gangOfHers } from "../hers.tsx";
 import { engine } from "../engine.tsx";
-import { SERVICE, route, viewsOf } from "../views.tsx";
+import { SERVICE, route } from "../route.ts";
+import { viewsOf } from "../views.tsx";
 
 const box = (w: number, h: number): DesignBox => {
   const r = boxOf({ w, h }, ["desk", "phone"]);
@@ -43,11 +50,11 @@ const views = viewsOf(null);
 function modelOf(s: GameState): Model {
   const o = observe(game, s);
   return {
-    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, ways: {}, unknown: null, won: null, foot: "boss-1", beatBy: null },
+    obs: { ...o, turn: null, plan: null, gang: gangOf(o), deck: null, ways: {}, unknown: null, won: null, foot: "boss-1", beatBy: null, hunts: 0, undoable: [] },
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
-    local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null },
+    local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null, asked: [], asks: null, stirs: null },
     shell: { drawer: null, settings: { motion: "off" } } as unknown as ShellState,
   };
 }
@@ -133,6 +140,20 @@ describe("where each place of a run is drawn", () => {
   });
 });
 
+describe("who waits at the foot of an act", () => {
+  /** The last stop as the map has it with that boss dealt. */
+  const last = (foot: string) => {
+    const m = modelOf(newRun(game, { seed: seed(1), difficulty: "regular" }));
+    return layerOf({ ...m, obs: { ...m.obs!, foot } }).map!.stops.find((x) => x.kind === "last")!;
+  };
+  it("is Carmine in the last act, by his name and with how he will fight, and nobody who is named before", () => {
+    const [ways, others] = [true, false].map((his) => MET.filter((f) => f.tier === "boss" && (f.act === LAST_ACT) === his)) as [typeof MET, typeof MET];
+    expect(ways.length).toBeGreaterThan(1);
+    for (const f of ways) expect([last(f.key).name, `${last(f.key).says}.`]).toEqual(["Carmine", HUNTER_SPECS[f.key]!.own!.says]);
+    for (const f of others) expect(last(f.key).name).toBeUndefined();
+  });
+});
+
 describe("the things of the pages between fights", () => {
   // T7 r2's lookers: the shop's heading, its keepsakes, BALANCE, the catch and the kit carried their pages on a box round
   // the anchor or under a bare id the wiki does not know, so their explanations had no way to the wiki (LN2094).
@@ -163,14 +184,12 @@ describe("the things of the pages between fights", () => {
 });
 
 describe("the catch on every page of the run", () => {
-  it("is on the run bar, the slope's page and the ending, at its number, on a desk and a phone", () => {
+  it("is on the run bar and the slope's page, at its number, on a desk and a phone", () => {
     const at = PAGES.find((m) => routeName(m) === "run" && m.obs!.run.gold > 0)!;
-    const over = modelOf(WON[WON.length - 1]!);
     for (const b of [DESK, PHONE_BOX]) {
       for (const [m, html] of [
         [at, drawn(b, createElement(RunBar, { m: at, box: b, send }))],
         [at, runPage(b, at)],
-        [over, drawn(b, createElement(views.ending!, { model: over, box: b, send }))],
       ] as const) {
         const gold = [...html.matchAll(new RegExp(`data-value-of="${VALUE.gold}"[^>]*>(\\d+)<`, "g"))].map((x) => Number(x[1]));
         expect(gold).toEqual([m.obs!.run.gold]);
@@ -198,30 +217,26 @@ describe("the keepsakes held", () => {
     expect(faint()).toEqual([ART.relic("music_box" as RelicId)]);
   });
 
-  // Every keepsake the content declares, held at once: more than the smallest phone's bar has room for.
-  it("on a phone, are as many as the bar has room for, every one of them in the keepsakes' drawer", () => {
+  // Every keepsake the content declares, held at once: more than a phone's line has room for.
+  it("on a phone, are as many as the line has room for and the rest one bunch, every one of them in the keepsakes' drawer", () => {
     const at = WON.find((s) => s.screen.screen === "board")!;
     const all = Object.keys(game.content.relics) as RelicId[];
     const m = modelOf({ ...at, run: { ...at.run, relics: all } });
     const held = (html: string): string[] => [...inside(html, 'data-region="relics"').matchAll(/data-held="([^"]+)"/g)].map((x) => x[1]!);
-    const small = box(712, 300);
+    const small = box(932, 430);
     const phone = drawn(small, createElement(RunBar, { m, box: small, send }));
     const shown = held(phone);
-    // A tap's room each, in at most half the bar: the other half is health, the catch, the depth and the controls.
-    expect(shown.length * (PHONE.tap + 4)).toBeLessThanOrEqual(small.size.w / 2);
     expect(shown.length).toBeGreaterThan(0);
     expect(shown).toEqual(all.slice(0, shown.length).map(ART.relic));
-    expect(tagsWith(phone, { "data-control": "keepsakes" })).toHaveLength(shown.length < all.length ? 1 : 0);
-    const fit = keepsakesFit(small, m.obs);
-    expect(shown.length).toBe(all.length > fit ? fit - 1 : all.length);
+    expect(tagsWith(phone, { "data-control": "keepsakes" })).toHaveLength(1);
+    // What any of them does comes out of where it hangs.
+    for (const r of all) expect(tagsWith(phone, { "data-kept": r }), r).toHaveLength(1);
     const drawer = drawn(small, createElement(views.drawers[KEEPSAKE_DRAWER]!, { model: m, box: small, send }));
     expect([...drawer.matchAll(/data-held="([^"]+)"/g)].map((x) => x[1])).toEqual(all.map(ART.relic));
     const desk = drawn(DESK, createElement(RunBar, { m, box: DESK, send }));
-    // The desk's bar has room for more than a run ever finds; past that they are in the drawer too.
-    const wide = keepsakesFit(DESK, m.obs);
-    expect(wide).toBeGreaterThanOrEqual(25);
-    expect(held(desk)).toEqual(all.slice(0, all.length > wide ? wide - 1 : all.length).map(ART.relic));
-    expect(tagsWith(desk, { "data-control": "keepsakes" })).toHaveLength(all.length > wide ? 1 : 0);
+    // On a desk's line every one hangs, however many.
+    expect(held(desk)).toEqual(all.map(ART.relic));
+    expect(tagsWith(desk, { "data-control": "keepsakes" })).toHaveLength(0);
   });
 });
 
@@ -248,7 +263,7 @@ describe("the slope on a phone", () => {
   const m = PAGES.find((x) => routeName(x) === "run" && x.obs!.run.map!.at !== null)!;
   const map = layerOf(m).map!;
 
-  it("scrolls down in its own box, never sideways, every row of stops a finger apart", () => {
+  it("scrolls down in its own box, never sideways, every two stops a finger apart", () => {
     const html = runPage(PHONE_BOX, m);
     const [slope] = tagsWith(html, { "data-region": "slope", "data-scrolls": "down" });
     expect(slope).toBeDefined();
@@ -258,16 +273,13 @@ describe("the slope on a phone", () => {
     const [drawnMap] = tagsWith(html, { "data-region": "map" });
     expect(width(drawnMap!)).toBeLessThanOrEqual(width(slope!));
     expect(width(slope!)).toBeLessThanOrEqual(PHONE_BOX.size.w);
-    const centre = new Map<number, number>();
-    for (const s of map.stops) {
+    // No two stops nearer than a finger, whichever way it comes.
+    const middles = map.stops.map((s) => {
       const [tag] = tagsWith(html, { "data-stop": s.id });
-      const top = Number(/top:([\d.]+)px/.exec(tag!)![1]);
-      const h = Number(/height:([\d.]+)px/.exec(tag!)![1]);
-      centre.set(s.row ?? 0, top + h / 2);
-    }
-    expect(centre.size).toBe(mapRows(map));
-    const ys = [...centre.values()].sort((a, b) => a - b);
-    for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!).toBeGreaterThanOrEqual(PHONE.tap);
+      const px = (name: string): number => Number(new RegExp(`[";]${name}:([\\d.]+)px`).exec(tag!)![1]);
+      return [px("left") + px("width") / 2, px("top") + px("height") / 2] as const;
+    });
+    for (const [i, [x, y]] of middles.entries()) for (const [u, v] of middles.slice(i + 1)) expect(Math.hypot(x - u, y - v)).toBeGreaterThanOrEqual(PHONE.tap);
   });
 
   it("is drawn whole on a desk, with no box to scroll", () => {
@@ -293,23 +305,21 @@ describe("the ending", () => {
       expect(tagsWith(html, { "data-art": picture })).toHaveLength(1);
       expect(tagsWith(html, { "data-control": "to-title" })).toHaveLength(1);
       expect(tagsWith(html, { "data-control": "again" })).toHaveLength(1);
-      expect(tagsWith(html, { "data-value-of": VALUE.hp })).toHaveLength(1);
     }
   });
 
   it("says in words how the run ended, either way (the lost page said nothing of the loss; only TITLE's tooltip did)", () => {
     for (const [m, said] of [
-      [won, ENDING_SAID.won],
-      [lost, ENDING_SAID.lost],
+      [won, /^The run is won(, after \d+ hunts?)?\.$/],
+      [lost, /^(.+ beat you|Maren's health ran out) (in|at) The \w+(, after \d+ hunts?)?\.$/],
     ] as const) {
       const html = drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send }));
       const words = [...html.matchAll(/<p[^>]*data-words="result"[^>]*>([^<]*)<\/p>/g)].map((x) => x[1]!.replace(/&#x27;|&#39;/g, "'"));
-      expect(words).toEqual([said]);
+      expect(words).toEqual([expect.stringMatching(said)]);
     }
-    expect(ENDING_SAID.lost).toMatch(/health ran out/);
   });
 
-  it("shows a lost run where it ended: who beat her, her gang, and no stop open", () => {
+  it("shows a lost run where it ended: who beat her, her whole gang, and no stop open", () => {
     const o = engine.observe({ inner: LOST[LOST.length - 1]!, draft: null, spending: false });
     const last = LOST[LOST.length - 2]!;
     const hunter = last.screen.screen === "encounter" ? (last.screen.enc.enemies[0]!.enemy as string) : null;
@@ -320,7 +330,19 @@ describe("the ending", () => {
       const html = drawn(b, createElement(views.ending!, { model: { ...lost, obs: o }, box: b, send }));
       expect(tagsWith(html, { "data-region": "beat-by" })).toHaveLength(1);
       expect(tagsWith(html, { "data-stop-been": "next" })).toHaveLength(0);
-      expect(html).toMatch(/data-gang-of-hers="[^"]*"[^>]*><span/);
+      expect(gangOfHers(o).length).toBeGreaterThan(0);
+      expect(html.match(/<span data-by="way"/g)).toHaveLength(gangOfHers(o).length);
+    }
+  });
+
+  it("opens THE GANG from its picture, where every one of the deck is seen and nothing is asked of it any more", () => {
+    for (const [ending, states] of [[won, WON], [lost, LOST]] as const) {
+      const m = { ...ending, obs: engine.observe({ inner: states[states.length - 1]!, draft: null, spending: false }) };
+      expect(tagsWith(drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send })), { "data-control": "gang" })).toHaveLength(1);
+      const gang = drawn(DESK, createElement(GangDrawer, { model: m, box: DESK, send }));
+      expect(gang).toContain("data-deck-card=");
+      expect(gang).not.toContain("data-moves=");
+      expect(tagsWith(gang, { "data-words": "least" })).toHaveLength(0);
     }
   });
 

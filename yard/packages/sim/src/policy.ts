@@ -214,6 +214,7 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return (rates.reach[c.turn] ?? 0) / Math.max(1, rates.turns);
     case "flag":
     case "piece":
+    case "boss":
       return 0.5;
     case "statusesOnEnemies":
       return 0.4 ** c.statuses.length;
@@ -621,6 +622,8 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "block", 4 * perTurn);
     case "enemyStatusesStay":
       return add(x, "debuff", hook("statusApplied.enemy") * perTurn);
+    case "roomCarry":
+      return add(x, "spend", 0.3 * perTurn);
     case "energyCarry":
       return add(x, "energy", 0.3 * perTurn);
     case "spendFromWindow":

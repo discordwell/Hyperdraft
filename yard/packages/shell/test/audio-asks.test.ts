@@ -22,7 +22,7 @@ const BEDS = { sea: loop(6), calm: loop(8), music: loop(6), drums: { ...loop(6),
 const table = (more: Partial<GameAudio<TinyShape>> = {}): GameAudio<TinyShape> => ({ sounds: SOUNDS, beds: BEDS, bed: () => null, ...more });
 
 const flush = async () => {
-  for (let i = 0; i < 20; i++) await Promise.resolve();
+  for (let i = 0; i < 30; i++) await Promise.resolve();
 };
 
 /** The fixture's cues, with a sound beat wherever a hit lands. */
@@ -110,6 +110,15 @@ describe("the page's beds in the game's own hand", () => {
     done();
     await flush();
     expect(p.world.bedsHeard()).toEqual([]);
+  });
+
+  it("come with a sound of its own to play, which no cue, page or touch asks for", async () => {
+    const p = await held();
+    p.press();
+    await flush();
+    p.hand.play({ sound: "blow" });
+    await flush();
+    expect(takes(p.world, SOUNDS.blow)).toHaveLength(1);
   });
 
   it("go on where what ended them is taken back", async () => {
@@ -219,19 +228,26 @@ describe("a sound a cue table asks for", () => {
     expect(swing!.at).toBeLessThan(blow!.at);
   });
 
-  it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {
+  it("rings out when the next action overtakes its replay, whole for a game that asks so, and one that has yet to begin is not heard", async () => {
     for (const ringOn of [false, true]) {
-      const world = new RecordingWorld();
-      const p = page(table({ mix: { ringOn } }), struck, world);
+      const late: CueTable<TinyShape> = { ...struck, beats: (cue, at) => struck.beats(cue, at).flatMap((b): Beat[] => (b.beat === "sound" ? [b, { beat: "sound", sound: "page", after: 300 }] : [b])) };
+      const p = page(table({ mix: { ringOn } }), late);
       p.press();
       await flush();
-      let cut = 0;
-      const skip = p.player.skip.bind(p.player);
-      p.player.skip = () => (cut++, skip());
       p.store.newRun("regular");
       expect(p.store.press(p.hit())).toBeNull();
+      for (let i = 0; i < 100 && takes(p.world, SOUNDS.page).length === 0; i++) {
+        p.world.now += 0.01;
+        p.clock.advance(10);
+        await flush();
+      }
+      p.world.now += 0.1;
       p.store.settleNow();
-      expect(cut).toBe(ringOn ? 0 : 1);
+      const [[blow], [behind]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+      expect(blow!.at).toBeLessThan(p.world.now);
+      // It dies away as a struck thing does, over a second and more, or is let ring whole.
+      expect(ringOn ? blow!.cut : blow!.cut!.at - blow!.cut!.from > 1).toBe(ringOn ? null : true);
+      expect(behind!.cut!.at).toBeLessThan(behind!.at);
     }
   });
 });
@@ -285,6 +301,33 @@ describe("the beds a page plays", () => {
     expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
   });
 
+  it("are held past their page, as many as the game says, and drawn again after that", async () => {
+    const again = async (more: Partial<GameAudio<TinyShape>>) => {
+      const drawn: DrawnBed[] = [];
+      class Counting extends RecordingWorld {
+        override loop(bed: DrawnBed, rate: number) {
+          drawn.push(bed);
+          return super.loop(bed, rate);
+        }
+      }
+      let bed = "sea";
+      const p = page(table({ bed: () => bed, ...more }), tiny.cues, new Counting());
+      p.press();
+      p.store.newRun("regular");
+      await flush();
+      for (const next of ["calm", "music", "theme", "sea"]) {
+        bed = next;
+        p.store.send({ kind: "drawer", drawer: null } as never);
+        await flush();
+      }
+      return drawn;
+    };
+    expect(await again({})).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme]);
+    expect(await again({ loopsKept: 3 })).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme, BEDS.sea]);
+    // What is next is held, however many that are.
+    expect(await again({ loopsKept: 1, at: () => ({ act: 1, boss: false }), soon: () => ["sea"] })).toEqual([BEDS.sea, BEDS.calm, BEDS.music, BEDS.theme]);
+  });
+
   it("go on under a loop still being drawn", async () => {
     let done: (() => void) | null = null;
     class Slow extends RecordingWorld {
@@ -332,6 +375,49 @@ describe("the beds a page plays", () => {
     // Asked for at 8.5 s of the ground's clock, half a second on is 9; the tenth beat is there.
     expect(it!.at - from).toBeCloseTo(9, 5);
     expect(it!.from ?? 0).toBe(0);
+  });
+
+  // Regression (a film, 2026-12-23): with the music at nothing a train's wheels were gone too.
+  it("are moved by the volume of the sounds, and not by the music's, where they say they are no music", async () => {
+    const wheels: DrawnBed = { ...loop(6), bus: "effects" };
+    const p = page(table({ beds: { ...BEDS, wheels }, bed: () => ["wheels", "music"] }));
+    p.press();
+    await flush();
+    const whole = p.world.bedLevel(wheels);
+    p.store.setSettings({ music: 0 });
+    await flush();
+    expect([p.world.bedLevel(wheels), p.world.bedLevel(BEDS.music)]).toEqual([whole, 0]);
+    p.store.setSettings({ music: 1, effects: 0 });
+    await flush();
+    expect(p.world.bedLevel(wheels)).toBe(0);
+    expect(p.world.bedLevel(BEDS.music)).toBeGreaterThan(0);
+  });
+
+  it("begin elsewhere in themselves each time they are wanted, where they say so, with a layer of theirs in step", async () => {
+    let on: readonly string[] = ["sea"];
+    const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.5, begins: [0, 4, 2] };
+    const over: DrawnBed = { ...loop(6), layerOf: "own", enters: 2 };
+    const p = page(table({ beds: { ...BEDS, own, over }, bed: () => on }));
+    p.press();
+    await flush();
+    const wants = async (ids: readonly string[]) => {
+      on = ids;
+      p.world.now += 10;
+      p.store.newRun("regular");
+      await flush();
+    };
+    for (let i = 0; i < 4; i++) {
+      await wants(["sea", "own"]);
+      await wants(["sea"]);
+    }
+    expect(beds(p.world, own).map((s) => s.from)).toEqual([0, 4, 2, 0]);
+    await wants(["sea", "own"]);
+    await wants(["sea", "own", "over"]);
+    const [it, layer] = [beds(p.world, own).at(-1)!, beds(p.world, over)[0]!];
+    expect(it.from).toBe(4);
+    // Its own clock where the layer comes in: a whole number of the layer's beats from its start.
+    expect(((layer.at - it.at + 4) / 2) % 1).toBeCloseTo(0, 5);
+    expect(layer.from).toBe(0);
   });
 
   it("wait, a layer drawn first, for the loop it lies on", async () => {
@@ -476,7 +562,7 @@ describe("the beds a page plays", () => {
     expect(beds(p.world, BEDS.sea)).toHaveLength(1);
   });
 
-  it("are drawn before the first press for a game that asks so, once no picture is awaited, and make no context", async () => {
+  it("are drawn before the first press for a game that asks so, once no picture is awaited, with the one context they are then heard through", async () => {
     let still: () => void = () => undefined;
     const drawn: DrawnBed[] = [];
     class Busy extends RecordingWorld {
@@ -494,22 +580,84 @@ describe("the beds a page plays", () => {
       still();
       await flush();
       expect(drawn).toEqual(early ? [BEDS.sea, BEDS.music] : []);
-      expect([p.world.takes.length, p.world.contexts, p.world.started.length]).toEqual([early ? 1 : 0, 0, 0]);
+      expect([p.world.takes.length, p.world.contexts, p.world.started.length], "and every sound").toEqual([early ? 3 : 0, early ? 1 : 0, 0]);
       p.press();
       await flush();
       expect(drawn).toEqual([BEDS.sea, BEDS.music]);
       expect(p.world.bedsHeard()).toEqual([BEDS.sea, BEDS.music]);
+      expect(p.world.contexts).toBe(1);
     }
   });
 
-  it("have their tail laid over their start", () => {
-    const buffer = (channels: number, length: number, sampleRate: number, fill = 0) => {
-      const data = Array.from({ length: channels }, () => new Float32Array(length).fill(fill));
-      return { numberOfChannels: channels, length, sampleRate, getChannelData: (c: number) => data[c]! } as unknown as AudioBuffer;
-    };
-    const folded = foldTail(buffer(2, 14, 1, 1), 10, (c, l, r) => buffer(c, l, r));
-    expect(folded.length).toBe(10);
-    expect([...folded.getChannelData(1)]).toEqual([2, 2, 2, 2, 1, 1, 1, 1, 1, 1]);
+  // Regression (a game's lead, 2026-12-23): what the first press did froze for 41 to 47 ms while the machine was asked for its sound.
+  it("wait with their context asleep until the first press wakes it, and one a browser would warn of is made on that press", async () => {
+    for (const waits of [true, false]) {
+      const made: AudioContext[] = [];
+      class Asleep extends RecordingWorld {
+        waits = () => waits;
+        override context() {
+          made.push(super.context());
+          return made.at(-1)!;
+        }
+      }
+      const p = page(table({ bed: () => ["sea"], early: true }), tiny.cues, new Asleep());
+      await flush();
+      expect(made.map((c) => c.state)).toEqual(waits ? ["suspended"] : []);
+      p.press();
+      expect(made.map((c) => c.state), "awake within the press").toEqual(["running"]);
+      await flush();
+      expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
+    }
+  });
+
+  // Regression (Last Train, 2026-12-23): with a loop under its title the first press was heard 430 to 840 ms late.
+  it("are drawn once each of the interface's sounds can be heard, before the first press and after it", async () => {
+    for (const early of [true, false]) {
+      const order: string[] = [];
+      class Slow extends RecordingWorld {
+        override take(sound: AudioSound, variant: number, rate: number) {
+          order.push(sound.bus);
+          return super.take(sound, variant, rate);
+        }
+        override loop(bed: DrawnBed, rate: number) {
+          order.push("loop");
+          return super.loop(bed, rate);
+        }
+      }
+      const ui = (): AudioSound => ({ ...tone(), bus: "ui", variants: 2 });
+      const p = page(table({ sounds: { ...SOUNDS, tick: ui(), knock: ui() }, bed: () => "sea", early }), tiny.cues, new Slow());
+      if (!early) p.press();
+      await flush();
+      expect(order.slice(0, 3), String(early)).toEqual(["ui", "ui", "loop"]);
+    }
+  });
+
+  it("stand as loud beside each other as the table says", async () => {
+    const p = page(table({ beds: { ...BEDS, calm: { ...BEDS.calm, level: -6 } }, bed: (kind) => (kind === "title" ? "sea" : "calm") }));
+    p.press();
+    await flush();
+    p.world.now = 2;
+    const sea = p.world.bedLevel(BEDS.sea, 2);
+    p.store.newRun("regular");
+    await flush();
+    const calm = (p.store.game.audio as GameAudio<TinyShape>).beds["calm"] as DrawnBed;
+    expect(p.world.bedLevel(calm, 4) / sea).toBeCloseTo(0.5, 2);
+  });
+
+  it("have their tail laid over their start, in the buffer they were drawn in, and go round without it", async () => {
+    const data = [new Float32Array(14).fill(1), new Float32Array(14).fill(1)];
+    const drawn = { numberOfChannels: 2, length: 14, sampleRate: 1, getChannelData: (c: number) => data[c]! } as unknown as AudioBuffer;
+    expect(foldTail(drawn, 10)).toBe(drawn);
+    expect([...data[1]!.subarray(0, 10)]).toEqual([2, 2, 2, 2, 1, 1, 1, 1, 1, 1]);
+    class Long extends RecordingWorld {
+      override loop(bed: DrawnBed, rate: number) {
+        return super.loop({ ...bed, seconds: bed.seconds + 4 }, rate);
+      }
+    }
+    const p = page(table({ bed: () => "sea" }), tiny.cues, new Long());
+    p.press();
+    await flush();
+    expect(p.world.started.map((s) => s.round)).toEqual([BEDS.sea.seconds]);
   });
 });
 
@@ -555,5 +703,76 @@ describe("a page that turns", () => {
       store.send({ kind: "drawer", drawer: null } as never);
     }
     expect(turns).toEqual(["null scene:1, a run", "scene:1 scene:2, a run", "scene:2 null, a run"]);
+  });
+});
+
+// Only Skating's one song played alike on every page (a player's film of it, 2026-12-23): on the road it comes out of a
+// small radio, and opens as a fight begins, without beginning again.
+describe("a tune heard from where she is", () => {
+  const radio = { from: 300, to: 2500, gain: -6 };
+  const heard = (more: Partial<GameAudio<TinyShape>> = {}) => page(table({ bed: (p) => (p === "title" ? ["sea", "music"] : ["sea", "music", "calm"]), heard: (p) => (p === "title" ? radio : null), ...more }));
+
+  it("comes through the band its page gives it, and its ground does not", async () => {
+    const p = heard();
+    p.press();
+    await flush();
+    expect(p.world.bedBand(BEDS.music)).toEqual({ from: 300, to: 2500 });
+    expect(p.world.bedBand(BEDS.sea)).toEqual({ from: 0, to: Infinity });
+    const under = p.world.bedLevel(BEDS.music) / p.world.bedLevel(BEDS.sea);
+    expect(20 * Math.log10(under)).toBeCloseTo(-6, 1);
+  });
+
+  it("opens as the page turns to one that hears it whole, and goes on where it was", async () => {
+    const p = heard();
+    p.press();
+    await flush();
+    p.world.now = 3;
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.bedBand(BEDS.music, 3).to, "it does not jump").toBe(2500);
+    expect(p.world.bedBand(BEDS.music, 3.4).to).toBeGreaterThan(15_000);
+    expect(p.world.bedBand(BEDS.music, 3.4).from).toBeLessThan(20);
+    expect(p.world.bedLevel(BEDS.music, 3.4)).toBeCloseTo(p.world.bedLevel(BEDS.sea, 3.4), 3);
+    expect(beds(p.world, BEDS.music), "begun once").toHaveLength(1);
+    expect(p.world.bedBand(BEDS.calm, 3).to, "one that begins with the page is heard as the page hears it").toBeGreaterThan(15_000);
+  });
+
+  it("lets one that leaves with its page go out as it was heard", async () => {
+    const p = heard({ bed: (at) => (at === "title" ? ["sea", "music"] : ["sea", "calm"]) });
+    p.press();
+    await flush();
+    const at = p.world.started.length;
+    p.world.now = 3;
+    p.store.newRun("regular");
+    await flush();
+    expect(p.world.started.length).toBeGreaterThan(at);
+    expect(p.world.bandsLaid(), "nothing opened the one going out").toEqual([{ from: 300, to: 2500 }, { from: 10, to: 20_000 }]);
+  });
+
+  it("puts nothing in the way for a game that hears every page alike", async () => {
+    const p = page(table({ bed: () => ["sea", "music"] }));
+    p.press();
+    await flush();
+    expect(p.world.bedBand(BEDS.music)).toEqual({ from: 0, to: Infinity });
+  });
+});
+
+describe("something of the place heard by itself (GameAudio.byItself)", () => {
+  it("plays what the game asks when it asks, and knows the page that is up and the place it is in; nothing before the first press nor while hidden", async () => {
+    let play: ((a: { readonly sound: string }) => void) | null = null, now: (() => { readonly page: string; readonly at: object; readonly busy: boolean }) | null = null;
+    const p = page(table({ byItself: (does, is) => void ([play, now] = [does, is]) }));
+    play!({ sound: "page" });
+    expect(takes(p.world, SOUNDS.page)).toHaveLength(0);
+    p.press();
+    await flush();
+    play!({ sound: "page" });
+    await flush();
+    expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
+    expect(now!()).toEqual({ page: "title", at: { act: null, boss: false }, busy: false });
+    p.world.now = 5;
+    p.player.shown(false);
+    play!({ sound: "page" });
+    await flush();
+    expect(takes(p.world, SOUNDS.page)).toHaveLength(1);
   });
 });

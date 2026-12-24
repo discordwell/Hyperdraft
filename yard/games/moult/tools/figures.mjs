@@ -28,7 +28,7 @@ export const TALL = { hero: 1, cast: 1, watchman: 0.95, trapjaw: 0.8, "corpse-ca
   "victuallers-man": 1, "victuallers-man-2": 1, "victuallers-man-3": 1, "chucker-out-2": 1.2, "sabre-wasp": 0.95, chinch: 0.45, dubber: 0.8, spitter: 0.95, "long-legs": 1.25, blackbeetle: 0.62, "chucker-out": 1.2, earwig: 1, "earwig-young": 0.25,
   "thumb-splitter": 1.3, "queue-1": 1.3, "queue-2": 1.15, "queue-3": 1, "queue-4": 0.85, "death-watch": 1.4, "number-nine": 1.5, robber: 1.8, victualler: 1.6,
   vinegaroon: 1.1, "seam-louse": 0.6, courser: 0.9, doorhead: 1.2, "master-gunner": 1, "barber-surgeon": 1.4, taster: 0.8, headsman: 1.5, petitioner: 0.6,
-  "sir-aubrey": 1.2, "bet-hannaway": 0.9, "kings-leg": 3, "kings-tongue": 1.8, "dowager-1": 1.2, "dowager-2": 1.8, "king-at-nineteen": 3, "loy-king": 3, "loy-her": 1.1, "loy-open": 0.8, loy: 0.55 };
+  "sir-aubrey": 1.2, "bet-hannaway": 0.9, "kings-leg": 3, "kings-tongue": 1.8, "dowager-1": 1.2, "dowager-2": 1.8, "dowager-3": 2.4, "king-at-nineteen": 3, "loy-king": 3, "loy-her": 1.1, "loy-open": 0.8, "loy-squire": 1, "loy-dressed": 1.03, loy: 0.55 };
 
 /**
  * By picture: `by`, how much larger it is to be drawn than its px say against its sheet's; `foot`, where it stands, as
@@ -134,6 +134,7 @@ for (const [name, { holes, wide }] of Object.entries(MEND)) {
  * across, laid over the figure in this order). A piece with `off` is taken out of the figure, so many px wider than itself, and `under` laid where it was, inside
  * its ring: the other side of her, turned over about half of `flop`. A piece without `off` stays on the figure too: it covers a joint. A piece may ride `on`
  * another, by its name; `less` are rings that are not its own, `clear` the places from which a ground of one colour within its ring is taken off (`fuzz`, in 100).
+ * A piece may be `set` otherwise than it was painted: so `long`, and `turned` about its pin, degrees, down behind.
  * `gone` are rings of the sheet that do not stay on the figure besides. What a piece lay over is laid under the figure, or under another piece, where that says so itself: `fills`, rings of one `ink`, `strokes`, lines of one, and
  * `patches`, rings filled with the sheet from `by` beside them.
  */
@@ -151,7 +152,10 @@ for (const [name, { pins }] of Object.entries(MEND)) {
     ...strokes.flatMap(({ line: along, ink, wide }) => ["-fill", "none", "-stroke", ink, "-strokewidth", (wide * by).toFixed(1), "-draw", `polyline ${line(along)}`]), "-stroke", "none",
     ...patches.flatMap(({ ring: r, by: [u, v] }) => ["(", ...blank, "(", ...cut, ")", "-geometry", `${u > 0 ? "-" : "+"}${Math.abs(Math.round(u * by))}${v > 0 ? "-" : "+"}${Math.abs(Math.round(v * by))}`, "-compose", "Over", "-composite", "-geometry", "+0+0", ...masked(r, false), ")", "-compose", "Over", "-composite"]),
   ];
-  for (const piece of pins.pieces) run([...blank, ...below(piece), "(", ...cut, "(", "+clone", "-alpha", "extract", ...ring(piece.ring, false), "-compose", "Multiply", "-composite", ...(piece.less ?? []).flatMap((r) => [...ring(r, true), "-compose", "Multiply", "-composite"]), ...cleared(piece), ")", "-compose", "CopyOpacity", "-composite", ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name}.${piece.name}.webp`)]);
+  for (const piece of pins.pieces) {
+    const set = piece.set === undefined ? [] : ["-virtual-pixel", "none", "-distort", "SRT", `${piece.pin.map((v) => (v * by).toFixed(1)).join(",")} ${piece.set.long},1 ${piece.set.turned}`];
+    run([...blank, ...below(piece), "(", ...cut, "(", "+clone", "-alpha", "extract", ...ring(piece.ring, false), "-compose", "Multiply", "-composite", ...(piece.less ?? []).flatMap((r) => [...ring(r, true), "-compose", "Multiply", "-composite"]), ...cleared(piece), ")", "-compose", "CopyOpacity", "-composite", ")", "-compose", "Over", "-composite", ...set, "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", join(OUT, `${name}.${piece.name}.webp`)]);
+  }
   const beneath = under === undefined ? [] : ["(", ...blank, "(", ...cut, "-flop", ")", "-geometry", `${Math.round(under.flop * by - k.w) < 0 ? "" : "+"}${Math.round(under.flop * by - k.w)}+0`, "-compose", "Over", "-composite", "-geometry", "+0+0", ...masked(under.ring, false), ")", "-compose", "Over", "-composite"];
   run([...blank, ...beneath, ...below(pins), "(", ...cut, ...offs.flatMap((p) => masked(p.ring, true, p.off)), ...(pins.gone ?? []).flatMap((r) => masked(r, true)), ")", "-compose", "Over", "-composite", "-quality", String(QUALITY), "-define", "webp:alpha-quality=85", whole]);
   Object.assign(k, { sent: null });
@@ -330,7 +334,7 @@ function penned(name, k) {
   }
   run(["-size", `${w}x${h}`, "-depth", "8", "gray:-", "-quality", "82", join(OUT, `${name}.pen.webp`)], { input: out });
 }
-if (BOOK) for (const [name, k] of Object.entries(kept)) if (name.startsWith("hero/") && k.w !== undefined && all.some((f) => f.name === name) && (only.length === 0 || only.includes(name))) { penned(name, k); if (MEND[name]?.she !== undefined) parted(name, k); else if (!name.startsWith("hero/soft")) ordered(name, k); }
+if (BOOK) for (const [name, k] of Object.entries(kept)) if ((name.startsWith("hero/") || name === "cast/front") && k.w !== undefined && all.some((f) => f.name === name) && (only.length === 0 || only.includes(name))) { penned(name, k); if (MEND[name]?.she !== undefined) parted(name, k); else if (!name.startsWith("hero/soft")) ordered(name, k); }
 writeFileSync(KEPT, `${JSON.stringify(Object.fromEntries(Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
 
 const rows = Object.entries(kept).sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([name, k]) => {

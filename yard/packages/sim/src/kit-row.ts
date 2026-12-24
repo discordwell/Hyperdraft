@@ -21,6 +21,8 @@ export type KitFight = {
   readonly maxHp: number;
   /** The turn it ended on. */
   readonly turns: number;
+  /** The turn health was last lost in, 0 where none was: the turns after it are quiet ones (`quietTurns`). Absent in a row of before 2026-12-24. */
+  readonly lastHurt?: number;
   /** False too for a fight still going as the run was cut off: its `hpOut` is above 0. */
   readonly won: boolean;
   /**
@@ -48,6 +50,8 @@ export type KitRow = {
   readonly difficulty: string;
   /** 0: the player as the build's own sim plays it. Another number: the same player guessing otherwise at what it cannot see. */
   readonly salt: number;
+  /** The named tuning of the game it was played under (`--tuning`). Absent: the build as it is. */
+  readonly tuning?: string;
   /** The run log the start came from (`--starts`), by its run id. */
   readonly start?: string;
   /** Of a fight set up by hand (`--positions`, whose id `start` is): what the run's modules hold as it ends, a best line or a purse of their own. */
@@ -113,13 +117,17 @@ export type KitRow = {
   readonly kit: string;
   /** The build's search did not take the clock of a long fight (clock.ts): its player may have stood still in one. */
   readonly noClock?: true;
+  /** With `--given`: the run had the thing already, so this fight is the one without it (given.ts). */
+  readonly had?: true;
+  /** With `--given`: health that came or went with the thing itself, before the fight, as with a relic that raises the most health. */
+  readonly gave?: number;
   /** With `start`: whether the run began in the very state the log began in. Absent where the build cannot say. */
   readonly sameStart?: boolean;
 };
 
 /** Which run a row is: two rows with one key are the same run, and hold the same but for `seconds`. */
-export function runKey(r: Pick<KitRow, "game" | "commit" | "player" | "seed" | "difficulty" | "salt"> & { readonly start?: string | undefined }): string {
-  return [r.game, r.commit, r.player, r.seed, r.difficulty, r.salt, r.start ?? ""].join("|");
+export function runKey(r: Pick<KitRow, "game" | "commit" | "player" | "seed" | "difficulty" | "salt"> & { readonly start?: string | undefined; readonly tuning?: string | undefined }): string {
+  return [r.game, r.commit, r.player, r.seed, r.difficulty, r.salt, r.start ?? "", ...(r.tuning === undefined ? [] : [r.tuning])].join("|");
 }
 
 /** The rows of a file `play-build.ts` wrote. A line cut short (its writer was killed) is left out: that run is played again. */

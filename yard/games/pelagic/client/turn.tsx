@@ -21,6 +21,8 @@ import { kinBlocks, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
+import { fallCanPlay } from "../mechanics/fall/play.ts";
+import { deedDone, fightDeeds } from "../mechanics/fall/run.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { goingFirst } from "../mechanics/fall/hand.ts";
 import { handThen } from "../mechanics/fall/payload.ts";
@@ -99,27 +101,29 @@ export const problemIn = (es: EncSim, d: FallPayload): string | null => payloads
 /** Her hand's cards by their numbers, the oldest first. */
 export const handUids = (es: EncSim): number[] => es.enc.piles.hand.map((h) => h.uid as number);
 
-/** The spend step of the turn with this draft, or null where nothing goes: read off the turn played out, so the cards it draws count. */
-export function spendOf(es: EncSim, d: FallPayload, open: boolean): TurnView["spend"] {
+/** The cards of her hand that go as the turn with this draft ends, in the engine's order, null for one nobody has seen: read off the turn played out, so the cards it draws count. */
+function goesOf(es: EncSim, d: FallPayload): { readonly goes: readonly (number | null)[]; readonly comes: readonly (number | null)[] } {
   const s = fallOf(es);
-  if (s === null) return null;
+  if (s === null) return { goes: [], comes: [] };
   const { extra, comes } = handThen(es, s, d.orders);
-  if (extra === 0) return null;
-  const goes = goingFirst<number | null>([...handUids(es), ...comes], d.spend).slice(0, extra);
-  return { open, extra, marked: open ? goes.filter((c) => c !== null) : [], comes };
+  return { goes: goingFirst<number | null>([...handUids(es), ...comes], d.spend).slice(0, extra), comes };
 }
+/** Those of them the page can name. */
+export const goesByName = (es: EncSim, d: FallPayload): readonly number[] => goesOf(es, d).goes.filter((c) => c !== null);
 
 /**
- * The cards named once one is pressed in the spend step: one that stays is to go, and the first marked stays in its place;
- * one that goes is to stay, and a card nobody has seen goes in its place, or the newest that would have stayed.
+ * The spend step of the turn with this draft, or null where nothing goes. The owner, 2026-12-23: "It's like the game is
+ * choosing for me instead of doing things to me." So no card is marked but those she named, and what the engine would
+ * take of her cards by itself is only counted: she has to name that many more.
  */
-export function pressed(es: EncSim, now: NonNullable<TurnView["spend"]>, card: number): number[] {
-  if (!now.marked.includes(card)) return [...now.marked, card].slice(-now.extra);
-  const rest = now.marked.filter((c) => c !== card);
-  if (now.extra - rest.length <= now.comes.filter((c) => c === null).length) return rest;
-  const instead = [...handUids(es), ...now.comes].reverse().find((c) => c !== null && c !== card && !rest.includes(c));
-  return instead == null ? rest : [instead, ...rest];
+export function spendOf(es: EncSim, d: FallPayload, open: boolean): TurnView["spend"] {
+  const { goes, comes } = goesOf(es, d);
+  if (goes.length === 0) return null;
+  return { open, extra: goes.length, marked: open ? d.spend : [], short: goes.filter((c) => c !== null && !d.spend.includes(c)).length, comes };
 }
+
+/** The cards named once one is pressed in the spend step: one named is let back, any other is named, and past as many as must go it takes the place of the first. */
+export const pressed = (now: NonNullable<TurnView["spend"]>, card: number): number[] => (now.marked.includes(card) ? now.marked.filter((c) => c !== card) : [...now.marked, card].slice(-now.extra));
 
 /**
  * What a follower may be ordered: strike, eat, guard each shown strike, wait; and beside a strike or
@@ -138,12 +142,13 @@ const END_WORDS = { end: "End turn", done: "Done" } as const;
 
 /**
  * END TURN's key and name: the spend step's door while the hand is over its limit and the step is shut, else the pack's
- * end of the draft. On a turn that wins (`won`) no card is asked for: the fight is over before one is missed (Pelagic's
+ * end of the draft, which the step takes once she has named as many as must go. On a turn that wins (`won`) no card is asked for: the fight is over before one is missed (Pelagic's
  * screen, 2026-12-22: with YOU WIN on the page, END TURN answered SPEND 2 CARDS).
  */
 export function endOf(spend: TurnView["spend"], s: Pick<PgState, "spending">, d: FallPayload, why: string | null, won = false): TurnView["end"] {
   if (spend !== null && !s.spending && !won) return { key: KEY.spendOpen, name: END_WORDS.end, why };
-  return { key: KEY.endTurn(d), name: s.spending ? END_WORDS.done : END_WORDS.end, why };
+  const asks = s.spending && spend !== null && spend.short > 0 ? `Pick ${spend.short} ${spend.marked.length > 0 ? "more " : ""}${spend.short === 1 ? "card" : "cards"} to spend.` : null;
+  return { key: KEY.endTurn(d), name: s.spending ? END_WORDS.done : END_WORDS.end, why: why ?? asks };
 }
 
 /** Whether a turn is won for certain: the hunter dies as it ends, or in the hunt's turn with nothing dark to change it. */
@@ -353,6 +358,7 @@ function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly a
     hers,
     foes,
     hand: { in: h1.filter((c) => !h0.includes(c) && known(c)), out: h0.filter((c) => !h1.includes(c) && c !== card) },
+    plays: es.enc.piles.hand.flatMap((h) => (known(h.uid as number) && fallCanPlay(es, s1, h.uid) === null ? [h.uid as number] : [])),
     unknown: a.unknown,
     won: es.enc.outcome === "victory",
   };
@@ -431,6 +437,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     }),
     enters: end?.enters ?? [],
     meals: end?.meals ?? [],
+    steals: end?.steals ?? null,
     pack: end?.pack ?? [],
     arrivals: end?.arrivals ?? [],
     eats: end?.eats ?? [],
@@ -525,7 +532,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [] };
     hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
   }
-  return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, hunt: [...hunt.values()] };
+  return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(s, d)), hunt: [...hunt.values()] };
 }
 
 /** The page between fights (the board, a reward, the shop): every setting the observation lists with its `now`. Null in a fight. */

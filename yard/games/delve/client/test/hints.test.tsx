@@ -5,6 +5,7 @@
 // where it stands is the shell's to hold (delve-wiki, 2026-12-21). Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/hints.test.tsx
 
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -13,6 +14,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { stepAt } from "../../../../packages/shell/src/wiki/Tutorial.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -24,7 +26,7 @@ import { HINTS, digWords, firstFightOf, hintNow, hintsAfter } from "../hints.tsx
 import client from "../index.tsx";
 import type { DelveEvent, DelveState, HintId, Model, Shape } from "../shape.tsx";
 import { HINT_IDS, KEY } from "../shape.tsx";
-import { tutorial } from "../wiki.tsx";
+import { GUIDE_CSS, tutorial } from "../wiki.tsx";
 import { firstFight } from "./first-fight.tsx";
 
 /** The design box of each window size of the grid. */
@@ -210,6 +212,7 @@ describe("a hint done stays done over a reload", () => {
     const store = fresh();
     store.newRun("regular", { seed: 1 });
     store.closeIntro();
+    store.leaveBoards();
     const press = (key: string) => {
       expect(store.press(key)).toBeNull();
       store.settleNow();
@@ -248,6 +251,7 @@ describe("a hint done stays done on the device", () => {
     const toFirstFight = (store: Store<Shape>, seed: number) => {
       store.newRun("regular", { seed });
       store.closeIntro();
+      store.leaveBoards();
       const skip = store.obs()!.legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard");
       if (skip !== undefined) expect(store.press(skip.key)).toBeNull();
       store.settleNow();
@@ -281,4 +285,17 @@ describe("the fight's words at rest with a hint", () => {
         expect(words.length, words.join(" ")).toBeLessThanOrEqual(budget);
       }
     });
+});
+
+describe("the guide's words as a fight opens", () => {
+  // Regression (played by finger on a phone, 2026-12-23): as the first fight opened the guide's words lay on the first
+  // foe's plate as he came in, and jumped to their place a second or two later.
+  it("is unseen, words and ring, until the table stands still", () => {
+    const shell = readFileSync(new URL("../../../../packages/shell/src/wiki/Tutorial.tsx", import.meta.url), "utf8");
+    for (const part of ['data-region="guide"', "data-guide-ring"]) {
+      expect(shell, part).toContain(part);
+      expect(GUIDE_CSS.split("\n")[1], part).toContain(`[${part}]`);
+    }
+    expect(GUIDE_CSS.split("\n")[1]).toMatch(new RegExp(`^body\\[${ATTR.busy}="true"\\].*visibility: hidden !important`));
+  });
 });

@@ -1,8 +1,13 @@
 {
+  "//": "The sounds read the client's types, whose files draw: jsx, and React's types from the shell's package, as in client/tsconfig.json.",
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["es2023", "dom"],
-    "types": ["node"]
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../client/audio.ts"]
 }

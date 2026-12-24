@@ -4,7 +4,8 @@
 
 import type { Colour } from "../../mechanics/types.ts";
 import type { Act } from "../../skin/palette.ts";
-import { drawFlat } from "./cast.ts";
+import { profile } from "../../skin/profile.ts";
+import { drawFlat, flatIsHere } from "./cast.ts";
 import { eyeAt, sizeOf } from "./size.ts";
 import { crossed } from "./skin-paint.ts";
 import type { Measure, Pt } from "./measure.ts";
@@ -124,8 +125,8 @@ export function out(g: G, m: Measure, t: number, cols: readonly string[], into: 
       const u = t - 0.1 * dice(i, 4);
       if (u <= 0) continue;
       const a = i * 2.39996 + u * 5;
-      const wide = 1 - Math.exp(-u * 7);
-      const k = smooth(0.16, 0.6, u);
+      const wide = 1 - Math.exp(-u * 11);
+      const k = smooth(0.08, 0.36, u);
       const to = into[i % into.length]!;
       // Out behind her and down, off her face.
       const at = { x: from.x - 40 - 100 * wide + Math.cos(a) * 150 * wide * Math.sqrt(dice(i, 5)), y: from.y + 20 + 34 * wide + Math.sin(a) * 96 * wide * Math.sqrt(dice(i, 5)) };
@@ -165,10 +166,10 @@ export function flash(g: G, m: Measure, t: number): void {
 }
 
 /** Where an animal's near eye is in the water; its middle, where the drawing has none to see. */
-export function eyeOn(a: { readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly rot: number; readonly f: number }): Pt {
+export function eyeOn(a: { readonly art: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll?: number }): Pt {
   const e = eyeAt(a.art);
   if (e === null) return a;
-  const [x, y] = [a.f * e.x * a.w, e.y * a.h];
+  const [x, y] = [a.f * e.x * a.w, e.y * a.h * Math.cos(Math.PI * clamp(a.roll ?? 0, 0, 1.12))];
   return { x: a.x + x * Math.cos(a.rot) - y * Math.sin(a.rot), y: a.y + x * Math.sin(a.rot) + y * Math.cos(a.rot) };
 }
 
@@ -239,13 +240,23 @@ export function scald(g: G, at: Pt, w: number, h: number, clock: number, alpha: 
   g.restore();
 }
 
-/** Where her eyes are in her outline, from its middle, and how big: her lids hide them from `eyeAt`. */
-export const EYES = [[0.037, -0.167, 0.064], [0.207, -0.184, 0.05]] as const;
+let hers: readonly (readonly [x: number, y: number, r: number])[] | null = null;
+/** Where her eyes are in her outline, the near one first, from its middle in its widths and heights, and how big. */
+export function eyesOf(): NonNullable<typeof hers> {
+  if (hers !== null) return hers;
+  const { w, h, scale, eyes } = profile("maren", "blue");
+  return (hers = eyes().sort((a, b) => b.r - a.r).map((e) => [e.x / w / scale, e.y / h / scale, e.r / h / scale] as const));
+}
 let shape: HTMLCanvasElement | null = null;
+/** The two inks her outline is cut in: its body and its edge. */
+const [BODY, EDGE] = ["#5c4386", "#efe4ff"] as const;
 export const PAD = 46;
 /** Her own outline in ink, lit at its edge: made once, when the drawing it is cut from has come. */
 export function ghostly(act: Act): HTMLCanvasElement | null {
   if (shape !== null) return shape;
+  // Asked of the drawings and never of the canvas: a pixel read back waits for all the graphics chip has to do, at every frame.
+  const here = [BODY, EDGE].map((ink) => flatIsHere("maren", act, ink));
+  if (here.includes(false)) return null;
   const z = sizeOf("maren", "fish");
   const k = 300 / z.w;
   const [w, h] = [300 + 2 * PAD, Math.round(z.h * k) + 2 * PAD];
@@ -254,10 +265,8 @@ export function ghostly(act: Act): HTMLCanvasElement | null {
     drawFlat(g, { art: "maren", x: w / 2, y: h / 2, h: z.h * k, rot: 0, f: 1, roll: 0 }, act, 1, ink);
     return c;
   };
-  const dark = cut("#5c4386");
-  const pale = cut("#efe4ff");
-  const has = (c: HTMLCanvasElement): boolean => c.getContext("2d")!.getImageData(w >> 1, h >> 1, 1, 1).data[3]! > 0;
-  if (!has(dark) || !has(pale)) return null;
+  const dark = cut(BODY);
+  const pale = cut(EDGE);
   const [c, g] = canvas(w, h);
   g.shadowColor = "#bfa2f0";
   g.shadowBlur = 26;
@@ -311,7 +320,7 @@ export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: numbe
       const dx = (3 + 9 * (1 - born) * 3) * u * u * Math.sin(u * 8 - clock * 2.6);
       g.drawImage(c, 0, i * sh, c.width, sh + 1, (-c.width / 2 + dx) * k, (-c.height / 2 + i * sh) * k, c.width * k, (sh + 1) * k);
     }
-    for (const [x, y, r] of EYES) {
+    for (const [x, y, r] of eyesOf()) {
       // Two lights in it, and the slit her own have.
       const [ex, ey, q] = [x * o.w, y * o.h, r * o.h];
       g.globalAlpha = alpha * born * (1 - pale);
@@ -327,7 +336,10 @@ export function ghost(g: G, act: Act, o: { readonly x: number; readonly y: numbe
       g.lineTo(ex + q * 0.6, ey);
       g.stroke();
     }
-    if (pale > 0.05) crossed(g, EYES[0][0] * o.w, EYES[0][1] * o.h, 0.075 * o.h, pale * alpha);
+    const near = eyesOf()[0];
+    // As light as its eyes were (2026-12-23), the cross of one that sinks was not seen.
+    g.globalAlpha = alpha;
+    if (pale > 0.05 && near !== undefined) crossed(g, near[0] * o.w, near[1] * o.h, Math.max(1.3 * near[2] * o.h, 7.5), Math.min(1, pale * 1.4));
   }
   g.restore();
 }

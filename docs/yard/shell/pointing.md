@@ -6,7 +6,7 @@ A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its i
 **word** is a rule word, marked in a text. An **explanation** is the small panel that says what either is.
 
 1. **Show.** Resting the mouse on a thing or a word shows its explanation. By finger: a tap on a thing that does nothing
-   else, a hold of 400 ms on one that acts. By keys: Shift+F10 or the menu key on the focused thing.
+   else (a second one shuts it), a hold of 400 ms on one that acts. By keys: Shift+F10 or the menu key on the focused thing.
 2. **Hold.** A right click holds the explanation open, showing or not, and the pointer may move into it. A finger's is always
    held. Where nothing is to explain, a right click is the browser's.
 3. **Go in.** Inside a held one, resting on a word opens that word's beside it, three levels at most. A phone draws one level
@@ -36,6 +36,21 @@ the wiki" (LN537).
   hover, click and right click.
 - **The words of a target while a card is held over it**: `data-tip-over` on the target, `data-tip-clear` on what the player is
   weighing then (the foes' numbers, END TURN). They stand over the target, past what is kept clear, or wait.
+  Where nothing within reach is clear of every `data-tip-clear`, a note hides the smallest share of them. One in which a word's
+  own note is open stays where it is until that is shut.
+- **What takes no press now, and why, in a word or two**: `whyNot("9 short")` on the thing or round it, a shared button's
+  `short`, `shortOf(price, purse)` for a price (`src/ui/refused.ts`). A press there gives it a small shake, says the words where
+  it was made and opens nothing. A game that refuses in its own way hears `yard-refuses` on the thing and calls
+  `preventDefault`; the words' dress is `[data-region="refused"] > span`.
+- **A button pressed** goes down and stays so until the page it leads to is there (`[data-down]`, `src/ui/pressed.ts`). A game
+  with a look of its own for `:active` names both.
+- **A press still down as the page changes** is put down with the page it was made on, and lets go over nothing. A layer of a
+  game's own that comes over its page is in its route (`views.over`), so that the shell sees it come.
+- **A press made while the page turns**, on the page that goes, is a press of the page that comes, once that stands there: a
+  quick player's START after NEW RUN (`src/ui/kept-press.ts`). Not where the page turned by itself, where it is the second of
+  two quick ones, or where it came down on another control of the page that goes. `settleMs` holds for it as for any press.
+- **What a page's words are**: read, never selected, but in a field and, by mouse, in the rules. No finger calls up the
+  browser's menu but in a field, and a finger scrolls only a list that has more than it shows (`src/theme/touch.ts`).
 - **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second
   of two quick taps takes whatever came to stand under the finger.
 

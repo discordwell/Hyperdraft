@@ -87,13 +87,13 @@ describe("hand card numbers", () => {
     expect(textOf(begin(["shot_of_rye", "jab", "duck", "snoop", "jab"]), 1)).toBe("Gain 1 energy. Drink.");
   });
 
-  it("Fill on the optional step shows what it places: 0 with no optional step, 1 while it is open, 0 once it is filled", () => {
-    expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("Fill 0 on the optional step. Exhaust.");
+  it("Fill on the optional step shows what it places while it is open, and says there is none before and after", () => {
+    expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("No optional step to fill. Exhaust.");
     const s = start(noir, { case: "chalk_on_the_water_tower", deck: ["off_the_books", "off_the_books", "jab", "duck", "snoop"] });
     expect(textOf(s, 1)).toBe("Fill 1 on the optional step. Exhaust.");
     const played = playOut(s, 1, null);
     expect(played.events.filter((e) => e.e === "placed").map((e) => e.e === "placed" && [e.optional, e.n])).toEqual([[true, 1]]);
-    expect(textOf(played.state, 2)).toBe("Fill 0 on the optional step. Exhaust.");
+    expect(textOf(played.state, 2)).toBe("No optional step to fill. Exhaust.");
     expect(playOut(played.state, 2, null).events.filter((e) => e.e === "placed")).toEqual([]);
   });
 
@@ -120,7 +120,7 @@ describe("hand card numbers", () => {
     const words = (x: GameState, uid: number) => screen(quiet, x).hand.find((h) => h.uid === uid)!.text;
     expect(words(s, 1)).toBe("Deal 5 damage (once for each turn of this case).");
     // Nobody is about to attack: at 0 the words alone say what it waits on.
-    expect(words(s, 2)).toBe("Draw 1 card for each enemy about to attack.");
+    expect(words(s, 2)).toBe("Draw 1 card for each enemy about to attack. Once a turn.");
     expect(words(act(quiet, s, { t: "play", card: cardUid(4), target: null }).state, 3)).toBe("Fill 1 (1 for each card you played this turn). Exhaust.");
     expect(words(act(quiet, s, spendAction([])).state, 6)).toBe("Deal 5 damage twice (once for each turn of this case).");
   });

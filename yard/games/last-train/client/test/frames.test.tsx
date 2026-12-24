@@ -12,7 +12,6 @@ import { legalAction, observe } from "../../../../packages/core/src/index.ts";
 import { introLine, introScreens } from "../../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import ownerWords from "../../bible/owner-words.json" with { type: "json" };
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { card } from "../../content/keys.ts";
 import type { TrainState } from "../../mechanics/types.ts";
@@ -21,7 +20,7 @@ import { engine } from "../engine.tsx";
 import { choiceAt, firstFight, frames } from "../facts.tsx";
 import { INTRO } from "../intro.ts";
 import type { LtState } from "../shape.tsx";
-import { ACT_CARD, troubleOf } from "../shape.tsx";
+import { inPictures, troubleOf } from "../shape.tsx";
 import { TITLE_LINE } from "../title.tsx";
 
 const all = frames.scripted();
@@ -90,17 +89,11 @@ describe("this client's scripted frames", () => {
   });
 
   // Regression (2026-12-22): the bible held his line for a new driver, the story's test read the bible, and no page said it.
-  it("says every line the owner worded on the title or in the introduction, each a line of its own", () => {
-    const said = [TITLE_LINE, ...introScreens(INTRO).flatMap((s) => s.lines.map((l) => introLine(l).text))];
+  it("says every line the owner worded on the title, in the introduction or in the cab after it, each a line of its own", () => {
+    // The cab a run opens in (test/gift.test.tsx draws its page).
+    const cab = (observe(game, saveOf("intro").inner).run.map?.scenes ?? []).flatMap((x) => x.panels.flatMap((p) => p.lines.map((l) => l.says)));
+    const said = [TITLE_LINE, ...introScreens(INTRO).flatMap((s) => s.lines.map((l) => introLine(l).text)), ...cab];
     expect(ownerWords.map((w) => w.text).filter((t) => !said.includes(t))).toEqual([]);
-  });
-
-  it("goes on from each act's opening into the talk aboard as it begins", () => {
-    for (const act of game.content.acts.slice(1)) {
-      const call = story.scenes.find((s) => s.act === act.act && s.slot === "call")!;
-      const said = (act.opening ?? []).flatMap((slot) => [slot[0]!.says ?? []].flat()).map((l) => l.says);
-      expect(said.slice(-call.lines!.length), `act ${act.act}`).toEqual(call.lines!.map((l) => l.text));
-    }
   });
 
   it("holds every case of the pack's first turn, in its act, with its staging blow at each motion level", () => {
@@ -142,10 +135,8 @@ describe("this client's scripted frames", () => {
     expect(Math.max(0, ...ways)).toBeGreaterThanOrEqual(2);
   });
 
-  // The seams are the content's (the architect's shape rule 1) and the act card the client adds to each act it starts
-  // (engine.tsx `actCard`; T7 r2 looker-rules 1): the trunk's acts declare no closing or opening, so each seam is its
-  // card alone, and a closing and an opening the content adds (ask T7-seam-scenes) stand round it.
-  it("crosses each act seam with the next act's card and a frame of each picture the content declares, and ends the run both ways", () => {
+  // The seams are the content's (the architect's shape rule 1).
+  it("crosses each act seam with a frame of each picture the content declares, and ends the run both ways", () => {
     const acts = game.content.acts;
     for (let i = 0; i + 1 < acts.length; i++) {
       const [ended, next] = [acts[i]!, acts[i + 1]!];
@@ -153,16 +144,15 @@ describe("this client's scripted frames", () => {
       const slots = [...(ended.closing ?? []), ...(next.opening ?? [])];
       const seam = all.filter((f) => f.id === `seam-${ended.act}` || f.id.startsWith(`seam-${ended.act}-`));
       expect(seam.length, `act ${ended.act}`).toBeGreaterThan(0);
-      expect(seam.length, `act ${ended.act}`).toBeLessThanOrEqual(slots.length + 1);
+      expect(seam.length, `act ${ended.act}`).toBeLessThanOrEqual(slots.length);
       seam.forEach((f, k) => {
         const s = f.save as LtState;
         expect(f.tags).toContain(`seam:${k}`);
-        expect(s.seam.length).toBe(seam.length);
+        expect(inPictures(s.seam).length).toBe(seam.length);
         expect(s.inner.run.act, f.id).toBe(next.act);
       });
       const shown = (seam[0]!.save as LtState).seam.map((p) => p.panel);
-      expect(shown.filter((panel) => panel === `${ACT_CARD}${next.act}`), `act ${next.act}'s card`).toHaveLength(1);
-      expect(shown.filter((panel) => !panel.startsWith(ACT_CARD)).every((panel) => slots.some((slot) => slot.some((c) => c.panel === panel))), `act ${ended.act}`).toBe(true);
+      expect(shown.every((panel) => slots.some((slot) => slot.some((c) => c.panel === panel))), `act ${ended.act}`).toBe(true);
     }
     for (const result of ["won", "lost"] as const) {
       const end = saveOf(`ending-${result}`).inner;

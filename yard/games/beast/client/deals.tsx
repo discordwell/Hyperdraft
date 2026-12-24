@@ -4,27 +4,27 @@
 // (deals/<id>.ts), and pointing at the contract says it.
 
 import type { CSSProperties, ComponentProps, ReactNode } from "react";
-import type { Deal, DealDress, DealMark } from "../../../packages/shell/src/game.ts";
-import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
+import type { Deal, DealDress, DealMark, Send } from "../../../packages/shell/src/game.ts";
+import { OneDeal, dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { QUIET_IS } from "../deals/back-to-front-earmuffs.ts";
 import { PLAYS } from "../deals/enormous-trousers.ts";
 import { DEALS } from "../deals/index.ts";
 import { TIMES } from "../deals/same-again-porridge.ts";
 import { STORAGE } from "../mechanics/cage/tuning.ts";
-import type { GlyphName } from "./shape.tsx";
+import type { GlyphName, Shape } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 
 /** The ink of everything he writes himself. */
 const CHALK = PALETTE.pink;
 /** The stickers' inks and the letters' on each, in the order the deals are listed: ten before one comes twice. */
 const STICKERS: readonly (readonly [fill: string, text: string])[] = [
-  [PALETTE.door, PALETTE.paper],
-  [PALETTE.lemon, PALETTE.ink],
-  [PALETTE.green, PALETTE.paper],
-  [PALETTE.dusk, PALETTE.paper],
   [PALETTE.tile, PALETTE.ink],
+  [PALETTE.green, PALETTE.paper],
+  [PALETTE.door, PALETTE.paper],
   [PALETTE.nightLight, PALETTE.paper],
+  [PALETTE.lemon, PALETTE.ink],
+  [PALETTE.dusk, PALETTE.paper],
   [PALETTE.lilac, PALETTE.ink],
   [PALETTE.teal, PALETTE.paper],
   [PALETTE.cream, PALETTE.ink],
@@ -79,29 +79,29 @@ const TO = say("→");
  * of words at most each. The contract had printed the deal's whole rule, up to 35 words, and no sign.
  */
 export const TERMS: Readonly<Record<string, { readonly gives: Term; readonly takes: Term }>> = {
-  "enormous-trousers": {
-    gives: { signs: ["deck", TO, { cards: "held" }, { cards: "held" }, { cards: "held" }, { cards: "held" }], line: "Your whole deck is your hand." },
-    takes: { signs: ["played", say(PLAYS)], line: `${PLAYS} a turn, and no card twice.` },
-  },
-  "same-again-porridge": {
-    gives: { signs: ["scare", "bars", "block", say(`×${TIMES}`)], line: "Your starting cards do double." },
-    takes: { signs: [{ cards: "held" }, TO, "exhausted"], line: "Others are gone once played." },
+  "a-cell-for-two": {
+    gives: { signs: ["paired", TO, "push", say("0")], line: "A pair pushes only extra push." },
+    takes: { signs: ["leftOver", TO, "push", say("×2")], line: "One left over pushes double." },
   },
   "back-to-front-earmuffs": {
     gives: { signs: ["loud", TO, "quiet"], line: "Loud cards are quiet." },
     takes: { signs: ["quiet", TO, "loud", say(QUIET_IS)], line: `Quiet cards are Loud ${QUIET_IS}.` },
   },
+  "enormous-trousers": {
+    gives: { signs: ["deck", TO, { cards: "held" }, { cards: "held" }, { cards: "held" }, { cards: "held" }], line: "Your whole deck is your hand." },
+    takes: { signs: ["played", say(PLAYS)], line: `${PLAYS} a turn, and no card twice.` },
+  },
+  "shush-storage": {
+    gives: { signs: ["asleep", say("="), "guest"], line: "Last fight's catch still counts." },
+    takes: { signs: ["loud", say(STORAGE.loud), TO, "push", say(`+${STORAGE.push}`)], line: `Loud ${STORAGE.loud} wakes them to push.` },
+  },
+  "same-again-porridge": {
+    gives: { signs: ["scare", "bars", "block", say(`×${TIMES}`)], line: "Your starting cards do double." },
+    takes: { signs: [{ cards: "held" }, TO, "exhausted"], line: "Others are gone once played." },
+  },
   "one-more-crisp": {
     gives: { signs: [{ cards: "held" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }, { cards: "coming" }], line: "Play on as long as you dare." },
     takes: { signs: [{ cards: "stops" }, TO, "burst"], line: "Buffering bursts the cage." },
-  },
-  "a-cell-for-two": {
-    gives: { signs: ["paired", TO, "push", say("="), "panic"], line: "A pair pushes only its panic." },
-    takes: { signs: ["leftOver", TO, "push", say("×2")], line: "One left over pushes double." },
-  },
-  "shush-storage": {
-    gives: { signs: ["asleep", say("="), "guest"], line: "Last fight's lot count as heads." },
-    takes: { signs: ["loud", say(STORAGE.loud), TO, "push", say(`+${STORAGE.push}`)], line: `Loud ${STORAGE.loud} wakes them to push.` },
   },
 };
 
@@ -179,17 +179,32 @@ function Contract({ deal, held, won, phone }: ComponentProps<DealDress["Card"]>)
   );
 }
 
+/** It slides in from a side of the picture and comes to lie there, once, a moment after the page. */
+const HANDED = "@keyframes beast-handed { from { transform: translateX(var(--from)) rotate(9deg); } }";
+
+/**
+ * The contract that a run lost in Act 3 brought him (the coordinator, 2026-12-23: it lies beside the way to the next run
+ * with none, which stays first and waits for nothing), over the lost ending's picture; `from`: the side it slides in from.
+ */
+export function HandedContract(props: { readonly deal: Deal; readonly from: "left" | "right"; readonly send: Send<Shape>; readonly style: CSSProperties }) {
+  return (
+    <>
+      <style>{HANDED}</style>
+      <OneDeal deal={props.deal} send={props.send} style={{ position: "absolute", ...props.style, ["--from" as string]: props.from === "left" ? "-120%" : "240%", animation: "beast-handed 420ms cubic-bezier(.2,.8,.3,1) 450ms backwards" }} />
+    </>
+  );
+}
+
 /** The way on with no sponsor: the bare table where a contract would lie. */
 function NoContract(props: { readonly held: boolean; readonly phone: boolean }) {
-  const { title, line } = DEALS_DRESS.words.none;
+  const { title } = DEALS_DRESS.words.none;
   return (
     <span style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 8, height: "100%", boxSizing: "border-box", padding: props.phone ? 8 : 14, border: `var(--stroke) ${props.held ? "solid" : "dashed"} ${props.held ? "var(--focus)" : PALETTE.sage}`, color: PALETTE.paper }}>
       <span className="display" style={{ fontSize: props.phone ? 14 : "var(--fs-lg)" }}>
         {title}
       </span>
-      <span style={{ fontSize: props.phone ? 12.5 : "var(--fs-md)", lineHeight: 1.3 }}>{line}</span>
     </span>
   );
 }
 
-export const DEALS_DRESS: DealDress = { Card: Contract, Mark: Sticker, rule: (deal) => deal.face, words: { wall: "Sponsors", none: { title: "No deal", line: "Film it with no sponsor." } } };
+export const DEALS_DRESS: DealDress = { Card: Contract, Mark: Sticker, rule: (deal) => deal.face, words: { wall: "Sponsors", none: { title: "No deal", line: "" } } };

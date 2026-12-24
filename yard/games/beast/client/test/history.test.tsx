@@ -14,13 +14,14 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { engine } from "../engine.tsx";
-import { endingLost, endingWon } from "../facts.tsx";
+import { endingLost } from "../facts.tsx";
 import { Book, NO_HISTORY, PastPlan, bookFit, SEED_UNREAD, Videos, doorShut, historyAfter, historyOf, keepPlan, moveLine, movesOf, plansAfter, readHistory, readPlans, videoOf, writeHistory } from "../history.tsx";
 import client from "../index.tsx";
 import { slice } from "../slice.tsx";
 import type { BeastObs, History, KeptPlan, Local, Shape } from "../shape.tsx";
 import { DRAWER, VIDEOS_KEPT } from "../shape.tsx";
 import { game } from "../../content/index.ts";
+import { finished } from "./scripted.ts";
 
 type Step = Parameters<typeof videoOf>[0];
 
@@ -28,8 +29,8 @@ type Step = Parameters<typeof videoOf>[0];
 const inAct = (o: BeastObs, act: number): BeastObs => ({ ...o, run: { ...o.run, act: act as BeastObs["run"]["act"] } });
 
 /** The observation a finished run ended on. */
-const lostObs = (): BeastObs => engine.observe(endingLost(null));
-const wonObs = (): BeastObs => engine.observe(endingWon(null));
+const lostObs = (): BeastObs => engine.observe(finished("lost"));
+const wonObs = (): BeastObs => engine.observe(finished("won"));
 
 /** A step that ends a run on `o`. */
 const ending = (o: BeastObs, ended: "won" | "lost"): Step => ({ before: o, after: o, ended });
@@ -115,6 +116,11 @@ describe("a run's end", () => {
     const store = storeOn(storage);
     store.newRun("regular", { seed: 7 });
     store.closeIntro();
+    // A browser's first run opens the lesson over it, a fight of its own that no video is made of; the run waits under it.
+    store.endCoached();
+    expect(store.sessionMode()).toBe("run");
+    // The run's first fight begins as the lesson ends, and no press is taken until it has.
+    store.settleNow();
     for (let i = 0; i < 60 && store.obs()?.screen.view !== "over"; i++) {
       expect(store.press("endTurn:press")).toBeNull();
       store.settleNow();
@@ -132,8 +138,8 @@ describe("a run's end", () => {
   });
 
   it("is made for the frames from finished runs, oldest first, with the plans they kept", () => {
-    const lost = endingLost(null);
-    const won = endingWon(null);
+    const lost = finished("lost");
+    const won = finished("won");
     const act1 = keepPlan(engine.observe(lost))!;
     const h = historyOf([lost, { state: won, plans: [act1] }]);
     expect(h.videos.map((v) => [v.n, v.result, v.seed])).toEqual([[1, "lost", lost.run.seed], [2, "won", won.run.seed]]);
@@ -143,7 +149,7 @@ describe("a run's end", () => {
 });
 
 describe("what a device stored", () => {
-  const good = (): History => historyOf([endingLost(null), endingWon(null)]);
+  const good = (): History => historyOf([finished("lost"), finished("won")]);
 
   it("reads back as it was written", () => {
     const h = good();
@@ -192,9 +198,9 @@ describe("what a device stored", () => {
 
 describe("the drawers", () => {
   const h = (): History => {
-    const lost = endingLost(null);
+    const lost = finished("lost");
     const plan2: KeptPlan = { ...keepPlan(engine.observe(lost))!, act: 2 };
-    return historyOf([lost, { state: endingWon(null), plans: [keepPlan(engine.observe(lost))!, plan2] }]);
+    return historyOf([lost, { state: finished("won"), plans: [keepPlan(engine.observe(lost))!, plan2] }]);
   };
 
   // Regression (the G2 verifier's break drawer-words-gone, 2026-12-17): without the game's words for the two new
@@ -265,7 +271,7 @@ describe("the drawers", () => {
   // left out the bars it cuts, which the fight's intent says.
   it("say every move's work in the book as the fight's intent says it, the bars a move cuts with its hit", () => {
     const old = game.content.enemies["beast_a2_scp_106" as keyof typeof game.content.enemies]!;
-    expect(moveLine(movesOf(old).find((m) => m.name === "Out of the Wall")!)).toBe("It hits for 9, and cuts 2 bars off the cage.");
+    expect(moveLine(movesOf(old).find((m) => m.name === "Out of the Wall")!)).toBe("It hits for 12, and cuts 2 bars off the cage.");
     const guard = game.content.enemies["beast_guard" as keyof typeof game.content.enemies]!;
     expect(moveLine(movesOf(guard).find((m) => m.name === "Baton")!)).toBe("It hits for 6.");
     expect(moveLine({ name: "Call", hit: 0, times: 0, does: ["calls one more in"] })).toBe("It calls one more in.");

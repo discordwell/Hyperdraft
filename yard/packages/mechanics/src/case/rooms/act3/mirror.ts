@@ -32,8 +32,8 @@ export const mirrorRule: RoomRule = {
   },
   observe: (es, s) => {
     const { shows, next } = glassOf(s);
-    if (!looking(es)) return { short: "The glass is dark" };
+    if (!looking(es)) return { short: "The glass is dark", sign: { off: true } };
     const name = (uid: CardUid): string => defOf(es.game, es.run, uid).name;
-    return { short: shows !== null ? `In the mirror: ${name(shows)}` : next !== null ? `In the mirror next turn: ${name(next)}` : "The mirror is a turn late" };
+    return { short: shows !== null ? `In the mirror: ${name(shows)}` : next !== null ? `In the mirror next turn: ${name(next)}` : "The mirror is a turn late", ...(shows ?? next) === null ? {} : { sign: { word: name((shows ?? next)!) } } };
   },
 };

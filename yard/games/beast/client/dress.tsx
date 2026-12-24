@@ -2,7 +2,7 @@
 // page is his video as it is watched, on a made-up video site that has no name (the packet, section 2). The window the
 // pages stand in, the run bar's dress (the host's face, an eye and a count, his thumbs-up, a bell and the subscribed,
 // the act as the video's chapter, the Route line), the lines said over a fight as the video's captions, the video's own
-// marks on the picture (its timeline in chapters, his channel's mark, its darkened foot), the next-video disc in the
+// marks on the picture (his channel's mark, its darkened foot), the next-video disc in the
 // end-turn control, and his chalk joke pointing at New Run on the cover. What the screen checks read is the shell's
 // (`screen.dress` holds it); how it looks is the skin's and this file's.
 //
@@ -20,25 +20,26 @@
 // game the run is on, and the chapter names the act's place, both read through acts.ts `gameAt`.
 
 import type { ReactNode } from "react";
-import type { Game, Observation } from "../../../packages/core/src/index.ts";
+import type { Game, Line, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
-import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
+import type { BarDress, DesignBox, DressItem, Frame, ProgressLine, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
-import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
+import { sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { LAST_TURN, SCRIPT } from "../content/act3/script.ts";
-import type { ScriptLine } from "../content/act3/script.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
-import { gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
+import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { BAR_H } from "./table.tsx";
+import { LOOK, wholePicture } from "./look.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
@@ -53,13 +54,6 @@ export type Dress = {
   middle?(o: Observation, act?: number): ReactNode;
   /** The lines said over the stage now, one sentence or one short line whole, top to bottom; none, empty. */
   captions?(m: Model): readonly Said[];
-  /**
-   * The video's timeline along the top of the hand's band, the part played in his pink as far as the room is caged
-   * (`share`, 0 to 1), the part loaded ahead of it as far as the open cage holds (`held`: the things run into it whose
-   * door is not shut yet), in `parts` chapters, the last `coming` of them dark: things still to come in. A picture with
-   * no words that takes no pointer.
-   */
-  timeline?(share: number, width: number, held?: number, parts?: number, coming?: number): ReactNode;
   /** His channel's mark in the picture's corner, as a video wears its maker's: a picture `size` wide, no pointer. */
   mark?(size: number): ReactNode;
   /** The picture darkened toward its foot, as a player's is, drawn over the stage's foot `width` wide: dress, no pointer. */
@@ -83,7 +77,7 @@ export const INKS = {
   steelRing: PALETTE.doorLight,
   rivet: PALETTE.steel,
   /**
-   * The picture darkened toward its foot, under its progress bar: the ink line's green, see-through, under a third at
+   * The picture darkened toward its foot: the ink line's green, see-through, under a third at
    * the foot. The figures' feet stand in it, so at half (as built at T7) the ink line of every foot met a dark ground
    * (G1 r2, 2026-12-17; art.outline).
    */
@@ -103,15 +97,14 @@ export const DRESSED_BAR = BAR_H + PROGRESS_H;
  * The picture's window on the site's paper page: under the dressed bar, with a strip of the page between, and a margin
  * of the page round its other three sides. A window round the picture, never a viewfinder over it (packet, section 2).
  */
-const frame: Frame = {
-  window: (box: DesignBox) => {
-    // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
-    if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
-    const y = DRESSED_BAR + Math.round(INSET * 0.6);
-    return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
-  },
-  radius: RADIUS,
+export const windowIn = (box: DesignBox): Rect => {
+  if (LOOK !== null) return wholePicture(box);
+  // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
+  if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
+  const y = DRESSED_BAR + Math.round(INSET * 0.6);
+  return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
 };
+const frame: Frame = { window: windowIn, radius: LOOK === null ? RADIUS : 0 };
 
 // ---- the bar's dress ----------------------------------------------------------------------------------------------------
 
@@ -145,8 +138,8 @@ export const IN_CELLS_FIELD = VALUE.inCells;
  * the game's own plain words to the player. Each is still dress, never a control.
  */
 export const DRESS_TIPS = {
-  watching: { title: "Watching", line: "People watching your video. More tune in for each thing you shut in a cell. They change nothing in a fight." },
-  liked: { title: "Likes", line: "Likes on your video. More come in for each thing you shut in a cell. They change nothing in a fight." },
+  watching: { title: "Watching", line: "More tune in for each thing you shut in a cell. They change nothing in a fight." },
+  liked: { title: "Likes", line: "More come in for each thing you shut in a cell. They change nothing in a fight." },
   subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run." },
 } as const;
 
@@ -171,6 +164,30 @@ function items(o: Observation): readonly DressItem[] {
   const item = (glyph: keyof typeof DRESS_TIPS & GlyphName, n: number, word: string): DressItem => ({ glyph, n, word, tip: DRESS_TIPS[glyph] });
   return [item("watching", watching(caged), ""), item("liked", likes(caged), ""), ...(caged === null ? [] : [{ ...item("subscribed", caged, "subscribed"), field: IN_CELLS_FIELD }])];
 }
+
+/**
+ * The dress of a fight that is not won yet: who is watching, the likes and the subscribed wait, and count up by what the
+ * fight put in his cells once it is (fight.tsx). As asked, 2026-12-23: three numbers less to read while he fights.
+ */
+export const countsWait = (d: Dress): Dress => ({
+  ...d,
+  bar: (o) => {
+    const b = d.bar(o);
+    return { ...b, items: b.items.map((it) => ({ ...it, waits: true as const })) };
+  },
+});
+
+/**
+ * The dress of the desk's bar while he fights, without the Route line, which is the plan's (as asked, 2026-12-23). The bar
+ * keeps its height, so the picture under it stands where it did.
+ */
+export const withoutRoute = (d: Dress): Dress => ({
+  ...d,
+  bar: (o) => {
+    const { progress: _, ...rest } = d.bar(o);
+    return rest;
+  },
+});
 
 /**
  * His share of this act done: the plan's rows he has left behind, out of all of them with the last fight's. The room he
@@ -343,101 +360,74 @@ function piecesOf(sentence: string, room: number): readonly string[] {
 
 type StoryScene = (typeof story.scenes)[number];
 
-/**
- * Every room a fight stands in, by its case id, with the bible's scene it plays and its kind: the pieces of the three acts
- * (content/fights.ts). Regression (the G2 integrator and verifier, 2026-12-17): the captions read Act 1's pieces alone,
- * so no line stood over a fight of Acts 2 and 3, the Director's and the gate's among them.
- */
-const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly kind: (typeof PIECES)[number]["kind"] }[] = PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), kind: p.kind }));
-
-/**
- * The lines said in each room's fight, by its case id: the room's way in (its scene's `opening`), then the bible's lines
- * of the room's scene up to the first said after the fight (as content/map.ts reads them), the exchange between the
- * Beast and what is in the room (LN19). A room whose scene plays as he comes to its row says its lines there, not over
- * its fight. Regression (the looker-rules, T7 r1 p1, 2026-12-11): the way in reached only the hidden log, so the moths'
- * "There are moths as big as dogs on my block" was never on the screen.
- */
-export const FIGHT_LINES: ReadonlyMap<string, readonly (readonly Said[])[]> = new Map(
-  ROOMS.filter((r) => !SAID_BY_ROW.includes(r.kind)).map((r) => {
-    const lines = r.scene.lines ?? [];
-    const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-    const said = [...(r.scene.opening === undefined ? [] : [r.scene.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-    return [r.case, said.flatMap((l) => beatsOf(speakerName(l.by), l.text))] as const;
-  }),
+/** What is said in each room's fight, by its case id: the pack's one line, where it has one (content/said.ts), its captions at once. */
+export const FIGHT_LINES: ReadonlyMap<string, readonly Said[]> = new Map(
+  Object.values(game.content.cases).flatMap((c) => (c.opening === null ? [] : [[c.id as string, beatsOf(whoSays(c.opening), c.opening.says)[0]!] as const])),
 );
 
-/**
- * Each room's way out, by its case id: its scene's `close` ("Every moth's in a cage, and they're all still looking at the
- * light."), said over the reward page after the fight is won. The same looker found no close drawn anywhere.
- */
-export const FIGHT_CLOSES: ReadonlyMap<string, readonly Named[]> = new Map(
-  ROOMS.flatMap((r) => {
-    const close = r.scene.close;
-    return close === undefined ? [] : [[r.case, captionsOf(speakerName(close.by), close.text)] as const];
-  }),
-);
-
-/** The line said over the reward page: the way out of the fight just won, whole, by its speaker; null on any other page. */
-export function closing(o: BeastObs | null): Named | null {
-  // The Stores' trophy is no fight's reward: the way out of the fight before it is not said over it. Regression (the
-  // first-timer, T7 r2, 2026-12-11): the Stores stood under "I've shut the fire door..." and read as that fight's bonus.
-  if (o === null || o.screen.view !== "reward" || o.wonLast === null || o.screen.choice.choice === "prizeRelic") return null;
-  const pieces = FIGHT_CLOSES.get(o.wonLast) ?? [];
-  if (pieces.length === 0) return null;
-  return { by: pieces[0]!.by, text: pieces.map((p) => p.text).join(" ") };
+/** Who says a line of the pack, by the name its caption shows. */
+function whoSays(l: Line): string {
+  if (l.who.by === "enemy") return capital(game.content.enemies[l.who.enemy]?.name ?? l.who.enemy);
+  return speakerName("player");
 }
 
-/**
- * The lines said over the fight now: the room's beats one a turn, from its first turn, the way in whole, the last beat
- * held to the fight's end (the Counting Man's "Ninety-nine.", his "One hundred! Found you!", then "No. You're meant to
- * hide."). None before the fight's first turn has folded in, and none off a fight.
- */
-export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Said[] {
+/** The lines said over the fight now: the room's one line over its first turn, then nothing; the front gate's by its chain. */
+export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  // Nobody has a word in the quiet before a boss, whose name is not up yet (quiet.ts).
+  if (inQuiet(m)) return [];
+  // The gate's two great moments are said as they are seen, and not once the step has played to its end.
+  // What the Doorman says in his open cell a bubble says there (script-stage.tsx `GateSays`), and a line said is not said
+  // twice (asked for so, 2026-12-23): it stands here only where no bubble comes up, with nothing told or nothing moving.
+  const settings = m.shell?.settings;
+  if (m.told?.gate === "open" || m.told?.gate === "changes" || m.told?.gate === "free") return [];
+  if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
+  if (m.told?.gate === "in" || m.told?.gate === "there" || m.told?.gate === "stands") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
+  // What is said beside SCP-3125's part goes with it, as the door shuts on it (2026-12-23).
+  if (partIsShut(o, m.view)) return [];
   if (gate !== null) return gate;
-  const turn = m.view?.encounter?.turn ?? 0;
-  const beats = FIGHT_LINES.get(o.screen.case.id) ?? [];
-  if (turn < 1 || beats.length === 0) return [];
-  return beats[Math.min(turn, beats.length) - 1]!;
+  return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
 }
 
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
 /**
- * The gate's scene's lines by its chain's stage (bible a3-boss): under the Doorman's first form, the way in and lines 0
- * to 2; as he lets himself out, his line (LN696) and the Beast's; at the open door of SCP-3125's room, Ruth's; once in,
- * the rest. A beat a turn of the stage, the last held.
+ * The gate's lines by its chain's stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn, and Ruth's,
+ * who comes along, on the first in SCP-3125's room. Nobody says another word there (2026-12-23, as asked).
  */
 const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
   const scene = sceneOf("a3-boss");
   const l = scene.lines ?? [];
   const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
-  return { one: beats([scene.opening, l[0], l[1], l[2]]), two: beats([l[3], l[4]]), door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
+  return { two: [...beats([l[3]]), []], part: [...beats([l[5]]), []] };
 })();
 
-/** Who says a script line, by its caption's name: Claude in the terminal, the screen, or the cast. */
-const scriptBy = (l: ScriptLine): string => (l.by === "terminal" ? "Claude" : l.by === "screen" ? "On the screen" : speakerName(l.by));
+/** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
+export const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {
+  const part = o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.scp3125) : undefined;
+  return part !== undefined && view?.encounter != null && !view.encounter.enemies.some((e) => e.uid === part.uid);
+};
 
-/**
- * A script turn's captions (content/act3/script.ts `SCRIPT`): the turn's lines whole where they stand in CAPTION_LINES at
- * once, else the first line's first beat (every line is said whole in the log: words.ts `scriptSaid`).
- */
-function scriptCaptions(turn: number): readonly Said[] {
-  const lines = SCRIPT[Math.min(turn, LAST_TURN)] ?? [];
-  const whole = lines.flatMap((l) => captionsOf(scriptBy(l), l.text).map((p, i) => ({ by: i === 0 ? p.by : null, text: p.text })));
-  if (whole.length <= CAPTION_LINES) return whole;
-  const first = lines[0];
-  return first === undefined ? [] : (beatsOf(scriptBy(first), first.text)[0] ?? []);
+/** The cards SCP-3125's field gives back as the door shuts on its part: all it took that he has not drawn again; none before. */
+export function givenBack(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
+  const o: BeastObs | null = m.shown ?? m.obs;
+  if (o === null || o.screen.view !== "encounter" || !partIsShut(o, m.view)) return [];
+  const taken = (o.screen.mech?.[CAGE] as { readonly gate?: { readonly taken?: readonly number[] } } | undefined)?.gate?.taken ?? [];
+  const has = new Set<number>([...o.screen.hand, ...o.screen.exhausted].map((c) => c.uid as unknown as number));
+  return taken.filter((uid) => !has.has(uid));
 }
+
+const gateOf = (o: BeastObs): { readonly stage: GateStage; readonly turn: number } | undefined =>
+  o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined)?.gate : undefined;
 
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
 function gateCaptions(o: BeastObs): readonly Said[] | null {
-  const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
-  const g = cage?.gate;
+  const g = gateOf(o);
   if (g === undefined || g.turn < 1) return g === undefined ? null : [];
-  if (g.stage === "script") return scriptCaptions(g.turn);
+  // The script's lines come from who says them (script-stage.tsx).
+  if (g.stage === "script") return [];
   const beats = GATE_BEATS[g.stage] ?? [];
   return beats.length === 0 ? [] : beats[Math.min(g.turn, beats.length) - 1]!;
 }
@@ -446,7 +436,8 @@ function gateCaptions(o: BeastObs): readonly Said[] | null {
 
 // 2026-12-21, the owner: "The end-turn button should look like the next video symbol."
 // The cover plays the video. End turn skips to the next one. Both marks are his chalk on the same riveted steel.
-export function DiscFace(props: { readonly size: number; readonly mark: "play" | "next" }) {
+export function DiscFace(props: { readonly size: number; readonly mark: "play" | "next"; /** Filled with his chalk, its mark in the light of the paper. */ readonly lit?: boolean }) {
+  const [face, ring, mark, light] = props.lit === true ? ([INKS.chalk, INKS.chalkLight, PALETTE.paper, INKS.chalkLight] as const) : ([INKS.steel, INKS.steelRing, INKS.chalk, INKS.chalkLight] as const);
   const rivets = Array.from({ length: 8 }, (_, k) => {
     const a = (Math.PI * 2 * k) / 8 + Math.PI / 8;
     return { x: (50 + 42.8 * Math.cos(a)).toFixed(2), y: (50 + 42.8 * Math.sin(a)).toFixed(2) };
@@ -463,52 +454,19 @@ export function DiscFace(props: { readonly size: number; readonly mark: "play" |
   });
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 100 100" aria-hidden="true" data-disc-face={props.mark} style={{ display: "block", flex: "none" }}>
-      <circle cx="50" cy="50" r="46" fill={INKS.steel} stroke={INKS.line} strokeWidth="5" />
-      <circle cx="50" cy="50" r="39.6" fill="none" stroke={INKS.steelRing} strokeWidth="2" />
+      <circle cx="50" cy="50" r="46" fill={face} stroke={INKS.line} strokeWidth="5" />
+      <circle cx="50" cy="50" r="39.6" fill="none" stroke={ring} strokeWidth="2" />
       {rivets.map((r, i) => (
         <circle key={i} cx={r.x} cy={r.y} r="2.6" fill={INKS.rivet} />
       ))}
-      <polygon points={`${left},${50 - half} ${tip},50 ${left},${50 + half}`} fill={INKS.chalk} />
-      {next && <rect x="65" y="28" width="10" height="44" rx="1" fill={INKS.chalk} />}
+      <polygon points={`${left},${50 - half} ${tip},50 ${left},${50 + half}`} fill={mark} />
+      {next && <rect x="65" y="28" width="10" height="44" rx="1" fill={mark} />}
       {grain.map((d, i) => (
-        <path key={i} d={d} stroke={INKS.chalkLight} strokeWidth="1.2" strokeLinecap="round" />
+        <path key={i} d={d} stroke={light} strokeWidth="1.2" strokeLinecap="round" />
       ))}
     </svg>
   );
 }
-
-/**
- * The video's progress bar (LN26: the fight reads at a glance as a video being watched, louder than a thin line and one
- * bar): a player's foot, as any video's is (LN24: anyone's), the picture darkened toward it, and on it a bar as thick as
- * a video's, played in his chalk as far as the room is caged and loaded ahead, a paler chalk, as far as the open cage
- * holds. A video's chapters along it, one for each thing in the room (`parts`), split by a gap in the bar, so each thing
- * caged plays one chapter. No knob and no scrubber (packet section 2, "Nobody's site": the real site's player is a bar
- * with a scrubber), no time and no number on it (the owner: no timer), no word, no pointer: it is dress, never a control.
- * Regressions (the lookers, T7 r2, r3 and r6, 2026-12-11 and 12): "I read 'a game with a site's counters', not 'a
- * video'"; round 2's 5 px line read as one more counter; the fight still read as "a thin bar and one line".
- */
-export function Timeline(props: { readonly share: number; readonly width: number; readonly held?: number; readonly parts?: number; readonly coming?: number }) {
-  const share = Math.min(1, Math.max(0, props.share));
-  const ahead = Math.min(1 - share, Math.max(0, props.held ?? 0));
-  const played = Math.round(props.width * share);
-  const loaded = Math.round(props.width * ahead);
-  const parts = Math.max(1, Math.min(CHAPTERS_MOST, Math.round(props.parts ?? 1)));
-  const dark = Math.round((props.width * Math.min(props.coming ?? 0, parts)) / parts);
-  return (
-    <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} data-chapters={parts} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
-      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.line }} />}
-      <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
-      {Array.from({ length: parts - 1 }, (_, i) => (
-        <span key={i} data-chapter-gap="" style={{ position: "absolute", left: Math.round((props.width * (i + 1)) / parts) - CHAPTER_GAP / 2, top: -1, bottom: -1, width: CHAPTER_GAP, background: INKS.line }} />
-      ))}
-    </span>
-  );
-}
-
-/** The gap between two chapters of the timeline, in design px, and the most chapters it is split in. */
-const CHAPTER_GAP = 4;
-const CHAPTERS_MOST = 12;
 
 /**
  * His channel's mark in the picture's top corner, as a video wears its maker's (LN18, LN26): his face on a disc, faint,
@@ -530,8 +488,7 @@ export function PlayerFoot(props: { readonly width: number }) {
   return <span {...{ [ATTR.dress]: "item" }} data-player-foot="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -FOOT_H, width: props.width, height: FOOT_H, pointerEvents: "none", display: "block", background: `linear-gradient(to bottom, transparent, ${INKS.shade})` }} />;
 }
 
-/** The progress bar's height, and the darkened foot of the picture over it, in design px. */
-export const TIMELINE_H = 10;
+/** The darkened foot of the picture, in design px. */
 const FOOT_H = 40;
 
 // 2026-12-21, the owner: “we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow
@@ -565,7 +522,7 @@ export const DRESS: Dress = {
   // Act 1's closing.
   middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
   captions,
-  timeline: (share, width, held, parts, coming) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} {...(coming === undefined ? {} : { coming })} />,
+
   mark: (size) => <ChannelMark size={size} />,
   foot: (width) => <PlayerFoot width={width} />,
 };

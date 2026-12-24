@@ -57,7 +57,7 @@ function firesOf(list: Log<DelveEvent>): { readonly fired: Mech; readonly does: 
 }
 
 /** The card of a uid, by its id, or null where no page knows it (a log made by hand). */
-function cardOf(uid: number | undefined, at: At): string | null {
+export function cardOf(uid: number | undefined, at: At): string | null {
   if (uid === undefined) return null;
   for (const o of [at.before, at.obs]) {
     const card = o?.inner.run.deck?.find((c) => (c.uid as unknown as number) === uid)?.card;
@@ -70,18 +70,23 @@ function cardOf(uid: number | undefined, at: At): string | null {
 function spotOf(fired: Mech, card: string): Spot {
   const block = fired.about?.block ?? -1;
   if (block < 0) return null;
+  return block + (Math.max(1, widthOf(card)) - 1) / 2;
+}
+
+/** How many blocks a card of the pack takes as it is printed. */
+export function widthOf(card: string): number {
   const def = game.content.cards[card as keyof typeof game.content.cards], data = cardData(game, card);
-  const width = def === undefined || data === null ? 1 : cardWidth(def, data, COURSE_TUNING);
-  return block + (Math.max(1, width) - 1) / 2;
+  return def === undefined || data === null ? 1 : cardWidth(def, data, COURSE_TUNING);
 }
 
 /**
  * The foe whose own rule stopped a card's blow (a shell, a shield, a stone it sticks in), or null. The rules tell no hit
  * of such a blow. Regression (2026-12-22, seen at the Risen Stone): she never swung, and what came of it came at once.
+ * And again at a shell that had grown its rings (2026-12-23): the card that broke one was fired, and nobody struck.
  */
 export function stoppedBy(e: DelveEvent): number | null {
   const sign = e.e === "mech" ? signIn(e) : null;
-  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks") ? sign.foe : null;
+  return sign !== null && (sign.kind === "stops" || sign.kind === "sticks" || sign.kind === "ring") ? sign.foe : null;
 }
 
 /** Whom a blow of hers lands on, one that is stopped too; null for any other event. */
@@ -156,7 +161,7 @@ export function playOf(fired: Mech, list: Log<DelveEvent>, at: At): ActBeat | nu
   const after = does.slice(last+1), fell = after.findIndex((e) => e.e === "defeated"), sent = fell < 0 ? null : lastActOf(after.slice(fell+1), (after[fell] as Extract<DelveEvent, { readonly e: "defeated" }>).enemy as unknown as number);
   const answered = last >= 0 && (sent === null || sent.kind === "drops") && after.some((e) => e.e === "hit" && e.attack && e.target.unit === "player");
   const plan: Plan = {
-    spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood,
+    spot, on, blows, ...(answered ? { answered } : {}), digs, sets, nth, stood, ...(does.some((e) => isCourse(e, "thrown") || isCourse(e, "toppled")) ? { falls: true as const } : {}),
     metal: metalOf(at),
     lead: Math.max(LEAST, Math.round(paceOf(fires.length) * (nth > 1 ? LEAD.again : stood ? LEAD.tended : move.stand === "foe" || move.stand === "face" ? (i > 0 ? LEAD.chained : LEAD.far) : LEAD.block))),
     then: next === undefined || then === null ? null : { card: then, spot: spotOf(next.fired, then), digs: digsOf(next.does) > 0, sets: setsOf(next.fired, then), on: onOf(next.does)[0] ?? null },

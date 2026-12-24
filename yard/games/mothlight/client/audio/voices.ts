@@ -10,7 +10,7 @@ import type { Synth } from "./kit.ts";
 import { creak } from "./things.ts";
 
 /** Claws and shell: a few dry clicks over a hollow. */
-function clicks(s: Synth, at: number, count: number, gap: number, f: number, peak: number): void {
+export function clicks(s: Synth, at: number, count: number, gap: number, f: number, peak: number): void {
   for (let i = 0; i < count; i++) {
     const t = at + i * s.vary(gap, 0.3);
     s.modal(t, [
@@ -22,7 +22,7 @@ function clicks(s: Synth, at: number, count: number, gap: number, f: number, pea
 }
 
 /** A throat: a rough tone gliding `from` to `to` through a mouth that opens at `vowel`. */
-function throat(s: Synth, at: number, dur: number, from: number, to: number, vowel: number, peak: number, rough = 0): void {
+export function throat(s: Synth, at: number, dur: number, from: number, to: number, vowel: number, peak: number, rough = 0): void {
   const o = s.osc("sawtooth", s.vary(from, 0.03), at, dur, to);
   if (rough > 0) {
     const shake = s.ctx.createGain();
@@ -37,7 +37,7 @@ function throat(s: Synth, at: number, dur: number, from: number, to: number, vow
  * A bird's cry on `f`: a whistle that breaks up a fourth and slides back under where it began, two weaker parts over it
  * that open with it, and the breath it is made with.
  */
-function cry(s: Synth, at: number, dur: number, f: number, peak: number): void {
+export function cry(s: Synth, at: number, dur: number, f: number, peak: number): void {
   const base = s.vary(f, 0.04);
   const top = base * s.between(1.28, 1.4);
   const mix = s.swell(at, dur * 0.12, dur * 0.3, dur * 0.56, peak);
@@ -59,13 +59,13 @@ function cry(s: Synth, at: number, dur: number, f: number, peak: number): void {
 }
 
 /** Iron struck: a bar's parts, which belong to no chord, and the knock of what struck it. */
-function iron(s: Synth, at: number, f: number, dur: number, peak: number): void {
+export function iron(s: Synth, at: number, f: number, dur: number, peak: number): void {
   s.modal(at, [[1, 1, 0.55], [2.76, 0.6, 0.4], [5.4, 0.3, 0.2], [8.9, 0.12, 0.08]].map(([m, d, a]) => ({ f: f * m!, decay: dur * d!, amp: a! * peak })));
   s.burst({ at, dur: 0.018, type: "bandpass", freq: Math.max(700, f * 4), q: 0.8, attack: 0.0008, peak: 0.6 * peak });
 }
 
 /** Wood on stone: a staff, a baton, a key let down. */
-function rap(s: Synth, at: number, f: number, peak: number): void {
+export function rap(s: Synth, at: number, f: number, peak: number): void {
   s.modal(at, [
     { f: s.vary(f, 0.03), decay: 0.09, amp: 0.7 * peak },
     { f: f * 2.4, decay: 0.05, amp: 0.4 * peak },
@@ -74,8 +74,16 @@ function rap(s: Synth, at: number, f: number, peak: number): void {
   s.burst({ at, dur: 0.02, type: "bandpass", freq: f * 3.2, q: 0.7, attack: 0.0008, peak: 0.7 * peak });
 }
 
+/** When the clam's shell claps to in its voice, ms. */
+export const CLAP = 200;
+/** Two halves of a brass shell, met. */
+export function shell(s: Synth, at: number): void {
+  s.burst({ at, dur: 0.035, type: "bandpass", freq: 1500, q: 0.6, attack: 0.0006, peak: 1 });
+  s.modal(at, [{ f: s.vary(540, 0.04), decay: 0.1, amp: 0.8 }, { f: 1190, decay: 0.07, amp: 0.4 }, { f: 1720, decay: 0.34, amp: 0.3 }, { f: 2650, decay: 0.2, amp: 0.1 }]);
+}
+
 /** Noise through a mouth, `turns` times a second caught and let go: stone that sticks and slips, a wet lip, a gill. */
-function rasp(s: Synth, at: number, dur: number, from: number, to: number, q: number, turns: number, peak: number): void {
+export function rasp(s: Synth, at: number, dur: number, from: number, to: number, q: number, turns: number, peak: number): void {
   const gate = s.ctx.createGain();
   gate.gain.value = 0.5;
   const depth = s.ctx.createGain();
@@ -85,14 +93,14 @@ function rasp(s: Synth, at: number, dur: number, from: number, to: number, q: nu
 }
 
 /** Stone dragged on stone, its floor under it, and what crumbles off. */
-function grind(s: Synth, at: number, dur: number, f: number, peak: number): void {
+export function grind(s: Synth, at: number, dur: number, f: number, peak: number): void {
   rasp(s, at, dur, f, f * 0.72, 2.2, 17, 2.6 * peak);
   rasp(s, at, dur, f * 3.1, f * 2.3, 2, 17, 0.7 * peak);
   s.grains({ at: at + dur * 0.55, span: dur * 0.5, count: 7, dur: [0.004, 0.012], freq: [700, 1900], q: 1.6, db: [-20, -9] });
 }
 
 /** An organ's pipe: the breath catching at its lip, then a plain steady note with wind in it. */
-function pipe(s: Synth, at: number, f: number, dur: number, peak: number): void {
+export function pipe(s: Synth, at: number, f: number, dur: number, peak: number): void {
   const mix = s.swell(at, 0.035, dur - 0.16, 0.12, peak);
   const o = s.osc("sine", f, at, dur);
   o.setPeriodicWave(s.ctx.createPeriodicWave(new Float32Array(6), new Float32Array([0, 0.6, 0.34, 0.24, 0.1, 0.08]), { disableNormalization: true }));
@@ -105,7 +113,7 @@ function pipe(s: Synth, at: number, f: number, dur: number, peak: number): void 
 }
 
 /** Somebody singing `f`: slid up to from under it, held with a slow shake, and let `sag` (1 is not at all). `mouth`: how open. */
-function sung(s: Synth, at: number, f: number, dur: number, mouth: number, peak: number, sag = 1): void {
+export function sung(s: Synth, at: number, f: number, dur: number, mouth: number, peak: number, sag = 1): void {
   const mix = s.swell(at, dur * 0.2, dur * 0.35, dur * 0.45, peak);
   const shake = s.ctx.createGain();
   shake.gain.setValueAtTime(0, at);
@@ -207,11 +215,20 @@ export const VOICES = {
       iron(s, at + 0.02, s.vary(1650, 0.08), 0.1, 0.28);
     }
   }),
-  // A brass shell eased open, and shut.
+  // A brass shell eased open, and shut. Its bite is the same two; between turns it does the one or the other.
   "voice.clam": fx("effects", 440, -4, 2, (s) => {
     s.grains({ at: 0, span: 0.17, count: 7, dur: [0.004, 0.008], freq: [900, 1500], q: 3, db: [-19, -13], accel: 0.8 });
-    s.burst({ at: 0.2, dur: 0.035, type: "bandpass", freq: 1500, q: 0.6, attack: 0.0006, peak: 1 });
-    s.modal(0.2, [{ f: s.vary(540, 0.04), decay: 0.1, amp: 0.8 }, { f: 1190, decay: 0.07, amp: 0.4 }, { f: 1720, decay: 0.34, amp: 0.3 }, { f: 2650, decay: 0.2, amp: 0.1 }]);
+    shell(s, CLAP / 1000);
+  }),
+  "shell.opens": fx("effects", 520, -6, 2, (s) => {
+    s.grains({ at: 0, span: 0.36, count: 13, dur: [0.004, 0.009], freq: [800, 1500], q: 3, db: [-15, -8], accel: 1.3 });
+    creak(s, 0.01, 0.38, s.vary(96, 0.05), 0.5);
+    s.modal(0.36, [{ f: s.vary(540, 0.04), decay: 0.07, amp: 0.2 }, { f: 1720, decay: 0.24, amp: 0.13 }, { f: 2650, decay: 0.12, amp: 0.04 }]);
+  }),
+  "shell.shuts": fx("effects", 420, -6, 2, (s) => {
+    s.burst({ at: 0, dur: 0.06, type: "bandpass", freq: 700, to: 1300, q: 0.9, attack: 0.045, peak: 0.3 });
+    shell(s, 0.06);
+    s.burst({ at: 0.065, dur: 0.09, type: "lowpass", freq: 480, q: 0.7, attack: 0.002, peak: 0.6 });
   }),
   // Three flicks of a small fish at the top of the water.
   "voice.fish": fx("effects", 260, -7, 3, (s) => {
@@ -337,6 +354,64 @@ export const VOICES = {
     room(s, 0.8, 1300, -11, (d) => {
       sung(d, 0, hz("D4"), 0.85, 430, 1, 0.8);
       for (const at of [0.58, 0.79]) d.tone({ type: "sine", freq: d.vary(900, 0.1), to: 420, at, dur: 0.06, attack: 0.003, peak: 0.25 });
+    }),
+  ),
+  // The Great Candle: a flame draws breath, and an old man's low note goes soft under it. What drips from him hisses in the sea.
+  "voice.candle": fx("effects", 1350, -8, 2, (s) =>
+    room(s, 0.9, 1300, -10, (d) => {
+      flame(d, 0, 0.95, 88, 0.75);
+      d.burst({ at: 0, dur: 0.42, type: "bandpass", freq: 420, to: 1250, q: 1, attack: 0.26, peak: 0.5 });
+      sung(d, 0.16, hz("D3"), 0.85, 340, 1, 0.86);
+      sung(d, 0.18, hz("A2"), 0.8, 300, 0.7, 0.84);
+      for (const at of [0.62, 0.8, 1.02]) {
+        d.tone({ type: "sine", freq: d.vary(560, 0.12), to: 250, at, dur: 0.07, attack: 0.003, peak: 0.3 });
+        d.burst({ at: at + 0.05, dur: 0.12, type: "bandpass", freq: 2600, to: 1500, q: 0.9, attack: 0.004, peak: 0.16 });
+      }
+    }),
+  ),
+  // All the fire it has, in one breath out.
+  "fire.flung": fx("effects", 820, -5, 2, (s) => {
+    s.burst({ at: 0, dur: 0.6, type: "bandpass", freq: 260, to: 1500, q: 0.7, attack: 0.26, peak: 1.5 });
+    flame(s, 0.05, 0.7, 104, 1);
+    s.tone({ type: "sine", freq: 74, to: 128, at: 0, dur: 0.5, attack: 0.2, peak: 0.5 });
+    s.grains({ at: 0.2, span: 0.4, count: 18, dur: [0.003, 0.009], freq: [900, 2600], q: 1.6, db: [-16, -6], accel: 1.2 });
+  }),
+  // An hour of it gone: the wax gives way, a pin drops into the dish, and the flame stands up on what is left.
+  "wax.sinks": fx("effects", 900, -7, 3, (s) =>
+    room(s, 0.7, 1500, -13, (d) => {
+      d.tone({ type: "sine", freq: d.vary(260, 0.04), to: 98, at: 0, dur: 0.34, attack: 0.02, peak: 0.9 });
+      d.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 700, to: 220, q: 0.7, attack: 0.03, peak: 0.8 });
+      for (const [k, peak] of [[1, 0.34], [2.76, 0.16], [5.4, 0.07]] as const) d.tone({ type: "sine", freq: 1510 * k, at: 0.26, dur: 0.5 / k, attack: 0.002, peak });
+      flame(d, 0.3, 0.5, 120, 0.7);
+    }),
+  ),
+  // The Sexton: he clears an old wet throat under his hat, and the passing-bell on his tail says one word after him.
+  "voice.sexton": fx("effects", 1500, -8, 2, (s) =>
+    room(s, 0.9, 1500, -11, (d) => {
+      grind(d, 0, 0.22, 150, 0.5);
+      sung(d, 0.05, hz("A2"), 0.42, 420, 1, 0.8);
+      sung(d, 0.3, hz("D2"), 0.46, 360, 1, 0.84);
+      for (const at of [0.1, 0.2, 0.37, 0.52]) bubble(d, at, d.between(260, 480), 0.6);
+      bell(d, 0.62, hz("D5"), 0.9, 0.5);
+    }),
+  ),
+  // The Fallen Moon: one low cold note that has no breath in it, glass singing far over it, and the sea drawn up a beach.
+  "voice.fallen": fx("effects", 2100, -7, 2, (s) =>
+    room(s, 1.4, 1100, -8, (d) => {
+      sung(d, 0, hz("D2"), 1.35, 210, 1.1, 0.94);
+      sung(d, 0.06, hz("A1"), 1.4, 170, 0.8, 0.94);
+      for (const [note, at, peak] of [["A5", 0.12, 0.26], ["D6", 0.4, 0.2], ["G6", 0.72, 0.11]] as const) warmth(d, at, hz(note), 0.3, 0.9, peak, 3);
+      d.burst({ at: 0.1, dur: 1.2, type: "bandpass", freq: 380, to: 1500, q: 0.7, attack: 0.95, peak: 0.55 });
+      thud(d, 0, 52, 0.4, 0.5);
+    }),
+  ),
+  // Everything stops, and is ice.
+  "cold.falls": fx("effects", 1300, -6, 2, (s) =>
+    room(s, 1, 3400, -10, (d) => {
+      d.burst({ at: 0, dur: 0.42, type: "bandpass", freq: 700, to: 4200, q: 0.9, attack: 0.38, peak: 0.7 });
+      d.grains({ at: 0.3, span: 0.5, count: 30, dur: [0.002, 0.008], freq: [2600, 7200], q: 3, db: [-17, -7], accel: 0.7 });
+      for (const [note, at] of [["D6", 0.36], ["A6", 0.4], ["D7", 0.46]] as const) lampglass(d, at, hz(note), 0.6, 0.34);
+      thud(d, 0.36, 62, 0.3, 0.7);
     }),
   ),
   // The Beadle's staff on the flags, and the beads on it.
@@ -532,7 +607,7 @@ export const VOICES = {
       }
     }),
   ),
-  // The Dead Light: a claw on the inside of a tower, and its stones shifting.
+  // The Walking Eclipse: a claw on the inside of a tower, and its stones shifting.
   "voice.tower": fx("effects", 1350, -5, 1, (s) =>
     room(s, 0.8, 1100, -8, (d) => {
       for (const at of [0, 0.15, 0.42]) {
@@ -548,7 +623,7 @@ export const VOICES = {
     throat(s, 0.14, 0.18, 330, 450, 1000, 0.9, 0.05);
     throat(s, 0.36, 0.22, 430, 290, 900, 0.7, 0.06);
   }),
-  // The Dead Light, lit: its horn, and the grunt a horn ends on.
+  // The Ring of Fire: the lighthouse's horn, and the grunt a horn ends on.
   "voice.horn": fx("effects", 1400, -4, 1, (s) =>
     room(s, 0.9, 1500, -7, (d) => {
       const blast = (f: number, at: number, dur: number, peak: number) => {
@@ -561,7 +636,7 @@ export const VOICES = {
       blast(hz("A2"), 0.63, 0.3, 0.34);
     }),
   ),
-  // The Whale: one long note that rises out of the deep and goes back into it, and its own echo a good way off.
+  // The Eclipse's Whale: one long note that rises out of the deep and goes back into it, and its own echo a good way off.
   "voice.whale": fx("effects", 2600, -4, 1, (s) =>
     room(s, 1.9, 700, -5, (d) => {
       const sung = (at: number, dur: number, from: number, top: number, to: number, peak: number) => {
@@ -601,6 +676,66 @@ export const VOICES = {
       }
     }),
   ),
+  // The White Horse: it blows through its nose, and the sea is in it; then it calls, high and shaking all the way down.
+  "voice.horse": fx("effects", 1080, -7, 2, (s) =>
+    room(s, 0.9, 1700, -10, (d) => {
+      for (const at of [0, 0.13]) d.burst({ at, dur: 0.12, type: "bandpass", freq: 520, to: 300, q: 1.1, attack: 0.02, peak: 0.8 });
+      const at = 0.26, dur = 0.72, all = d.swell(at, 0.07, 0.2, 0.42, 0.8), shake = d.ctx.createGain();
+      shake.gain.setValueAtTime(18, at);
+      shake.gain.linearRampToValueAtTime(74, at + dur * 0.7);
+      d.osc("triangle", 13, at, dur, 9).connect(shake);
+      for (const [part, amp] of [[1, 0.6], [2, 0.34], [3, 0.16]] as const) {
+        const o = d.osc("sawtooth", 560 * part, at, dur), g = d.ctx.createGain();
+        o.frequency.exponentialRampToValueAtTime(880 * part, at + 0.14);
+        o.frequency.exponentialRampToValueAtTime(330 * part, at + dur);
+        shake.connect(o.detune);
+        g.gain.value = amp;
+        o.connect(d.filter("bandpass", 1150 * (0.7 + 0.3 * part), 1.6)).connect(g).connect(all);
+      }
+      d.chain(all, d.filter("lowpass", 3200));
+      slosh(d, 0.4, 0.6, 420, 900, 0.3, 4);
+    }),
+  ),
+  // It is one, and then it is the other: a sea drawn up, and let go.
+  "tide.turns": fx("effects", 1100, -9, 2, (s) => {
+    s.burst({ at: 0, dur: 0.5, type: "bandpass", freq: 300, to: 1300, q: 0.8, attack: 0.36, peak: 0.9 });
+    slosh(s, 0.32, 0.7, 1400, 460, 0.9, 9);
+    thud(s, 0.4, 78, 0.24, 0.5);
+  }),
+  // Old Blackback: the great gull's long call, thrown out of the breast, each word of it lower than the last.
+  "voice.blackback": fx("effects", 1240, -6, 2, (s) =>
+    room(s, 0.8, 1900, -11, (d) => {
+      for (const [at, dur, f, peak] of [[0, 0.34, 560, 0.9], [0.4, 0.17, 520, 0.8], [0.6, 0.16, 490, 0.7], [0.79, 0.16, 455, 0.55]] as const) {
+        cry(d, at, dur, f, 0.6 * peak);
+        throat(d, at, dur, f / 3, f / 4, 900, 0.9 * peak, 0.13);
+      }
+    }),
+  ),
+  // Somebody knocking from inside.
+  "voice.egg": fx("effects", 420, -10, 3, (s) => {
+    for (const [i, at] of [0, 0.09, 0.24].entries()) s.modal(at, [{ f: s.vary(1240, 0.05), decay: 0.03, amp: 0.8 - 0.14 * i }, { f: 2350, decay: 0.018, amp: 0.3 }]);
+    s.tone({ type: "sine", freq: 1900, to: 2500, at: 0.31, dur: 0.07, attack: 0.012, peak: 0.24 });
+  }),
+  // A shell come open: the crack of it, and the halves gone different ways.
+  "egg.opens": fx("effects", 640, -5, 2, (s) => {
+    s.grains({ at: 0, span: 0.16, count: 16, dur: [0.003, 0.009], freq: [1200, 3000], q: 1.6, db: [-10, 0], accel: 0.8 });
+    s.burst({ at: 0.13, dur: 0.05, type: "bandpass", freq: 2100, to: 900, q: 0.7, attack: 0.0008, peak: 1.3 });
+    for (const [at, f] of [[0.3, 900], [0.37, 1120], [0.47, 840]] as const) s.modal(at, [{ f: s.vary(f, 0.05), decay: 0.05, amp: 0.4 }, { f: f * 2.3, decay: 0.03, amp: 0.2 }]);
+  }),
+  // The Albatross: a groan as long as a mast's, and the bill clapped to on it, over and over.
+  "voice.albatross": fx("effects", 1500, -7, 2, (s) =>
+    room(s, 1.4, 1200, -8, (d) => {
+      throat(d, 0, 0.62, 176, 124, 640, 0.95, 0.05);
+      throat(d, 0.04, 0.58, 264, 186, 980, 0.4, 0.05);
+      for (let i = 0; i < 9; i++) rap(d, 0.6 + 0.052 * i + 0.002 * i * i, d.vary(610, 0.03), 0.62 - 0.045 * i);
+    }),
+  ),
+  // And its wings, come open all at once over your head: one beat of a sail, and the air it held.
+  "wings.open": fx("effects", 1200, -5, 2, (s) => {
+    s.burst({ at: 0, dur: 0.16, type: "lowpass", freq: 700, to: 240, q: 0.7, attack: 0.012, peak: 1.5 });
+    thud(s, 0.01, 88, 0.2, 0.6);
+    for (const [at, peak] of [[0.1, 1], [0.52, 0.55]] as const) s.burst({ at, dur: 0.4, type: "bandpass", freq: 330, to: 860, q: 0.9, attack: 0.16, peak });
+  }),
 } satisfies Record<string, AudioSound>;
 
 export type Voice = keyof typeof VOICES;
@@ -631,6 +766,9 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_1_master: as("voice.harbour"),
   moth_1_wright: as("voice.wright"),
   moth_1_catfish: as("voice.whiskers"),
+  moth_1_horse: as("voice.horse"),
+  moth_1_nest: as("voice.blackback"),
+  moth_1_egg: as("voice.egg"),
 
   moth_2_crab: as("voice.shell"),
   moth_2_jelly: as("voice.chime"),
@@ -654,6 +792,8 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_2_ebb: as("voice.brother"),
   moth_2_flow: as("voice.brother", FIFTH),
   moth_2_abbot: as("voice.abbot"),
+  moth_2_candle: as("voice.candle"),
+  moth_2_sexton: as("voice.sexton"),
 
   moth_3_drop: as("voice.jelly", 1.7),
   moth_3_crab: as("voice.shell", 0.75),
@@ -667,6 +807,8 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
   moth_3_dial: as("voice.clock"),
   moth_3_mourner: as("voice.sob"),
   moth_3_nautilus: as("voice.rooms"),
+  moth_3_albatross: as("voice.albatross"),
+  moth_3_fallen: as("voice.fallen"),
   moth_3_jelly: as("voice.jelly", 0.84),
   moth_3_boss: as("voice.eclipse"),
   moth_3_ring: as("voice.ring"),
@@ -681,7 +823,9 @@ const VOICE_OF: Readonly<Record<string, Call>> = {
 };
 
 /** The few moves that have a sound of their own, laid under the voice. */
-export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads" };
+export const MOVES: Readonly<Record<string, keyof typeof VOICES>> = { moth_1_wright_2: "slip", moth_1_wright_3: "tacks", moth_2_flow_0: "sung.run", moth_2_abbot_1: "beads", moth_2_candle_2: "fire.flung", moth_3_fallen_1: "cold.falls" };
+/** The clam's bite: its own voice, and the clap of it is the blow. */
+export const BITE = "moth_1_clam_0";
 /** Whose Block is planks: heard going on, and coming off. */
 export const PLANKED = "moth_1_wright";
 

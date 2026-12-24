@@ -15,7 +15,7 @@ const words = (s: string): number => s.split(/\s+/).filter((w) => w !== "").leng
 
 describe("a fight's opening line", () => {
   it("is said for every fight the pack deals whose scene opens on a spoken line, whole, within a caption's words", () => {
-    let said = 0;
+    const said: string[] = [];
     for (const k of FIGHT_KEYS) {
       const line = story.scenes.find((s) => s.key === FIGHTS[k].scene)?.opening;
       const got = openingOf(fight(k) as string);
@@ -23,14 +23,15 @@ describe("a fight's opening line", () => {
         expect(got, k).toEqual([]);
         continue;
       }
-      said++;
+      said.push(k);
       expect(got.length, k).toBeGreaterThan(0);
       expect(got[0]!.by, k).not.toBeNull();
       expect(got.slice(1).every((b) => b.by === null), k).toBe(true);
       expect(got.map((b) => b.text).join(" "), k).toBe(line.text);
       for (const b of got) expect(words(b.text) + (b.by === null ? 0 : words(b.by)), `${k}: "${b.text}"`).toBeLessThanOrEqual(CAPTION_WORDS);
     }
-    expect(said).toBeGreaterThanOrEqual(FIGHT_KEYS.length - 2);
+    // The rest open on their picture alone.
+    expect(said).toEqual(["a1_heelers", "a1_hangman", "a2_town", "a3_devil"]);
   });
 
   it("cuts a long sentence at its comma nearest the middle", () => {
@@ -42,16 +43,12 @@ describe("a fight's opening line", () => {
   });
 });
 
-// T7 r1 p1, looker-rules 2: the intro drew two pictures of the bible's three and cut the Devil's desk, so no screen
-// said her name or her lot number before the losing line "Back in line, nine hundred and four." and Hard's Ear Tag.
+// T7 r1 p1, looker-rules 2: the intro drew two pictures of the bible's three, and the lines of the third were on no screen.
 describe("the run's introduction", () => {
-  it("tells the bible's opening scene whole, in order, and the talk the act begins on after it: every line of a1-intro and a1-call on its screens, her name and her lot number among them", () => {
-    const told = ["a1-intro", "a1-call"].flatMap((key) => story.scenes.find((s) => s.key === key)!.lines!);
-    const said = introScreens(INTRO).flatMap((s) => s.lines.map(introLine).map((l) => l.text));
-    expect(said).toEqual(told.map((l) => l.text));
-    expect(introScreens(INTRO).length).toBeLessThanOrEqual(4);
-    const lines = introScreens(INTRO).flatMap((s) => s.lines.map(introLine));
-    expect(lines.some((l) => l.by === "Daisy" && l.text === "Daisy.")).toBe(true);
-    expect(lines.some((l) => l.text.includes("lot nine hundred and four"))).toBe(true);
+  it("tells the bible's opening scene whole, in order, on three pictures, each opened by a line of the telling", () => {
+    const told = story.scenes.find((s) => s.key === "a1-intro")!.lines!;
+    const screens = introScreens(INTRO).map((s) => s.lines.map(introLine));
+    expect(screens.flat().map((l) => l.text)).toEqual(told.map((l) => l.text));
+    expect(screens.map((lines) => lines.map((l) => l.by))).toEqual([[null], [null, "The Devil"], [null, "The Devil"]]);
   });
 });

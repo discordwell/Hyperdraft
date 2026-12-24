@@ -1,15 +1,17 @@
-// The Whale: so old that things grow on it, half out of the water, its throat still full of the last beacon's lamp. Each
-// card it swallows burns in there with the lamp, seen through the skin between the folds; what comes up leaves it dark.
+// The Eclipse's whale: so old that things grow on it, half out of the water. The Eclipse is in its throat: it has burnt a
+// hole there to look out of, and its light shows through the skin between the folds. The whale's own eye is its eye too. Each card that is swallowed
+// burns in there beside it; what comes up leaves it dark.
 
 import type { Build, Finish, Knot, P3 } from "./kit.ts";
-import { EYES, TAU, bronze, clamp, dice, fade, ink, lit, mix, moon, ramp, sides, times } from "./kit.ts";
+import { face, looks } from "./eclipse.ts";
+import { EYES, TAU, bronze, clamp, dice, fade, ink, lit, mix, moon, ramp, sides, times, violet } from "./kit.ts";
 
 const { sin, cos, abs, exp, hypot, PI } = Math;
-/** The swallowed lamp, and the cards after it, one light each. */
+/** The Eclipse in it, and the cards after it, one light each. */
 const LAMP = 2, CARD = 3, CARDS = 8;
 /** The corner of the mouth, that the jaw hangs from. */
 const HINGE: P3 = [-14, 12, 0];
-/** Where the lamp lies in the throat. */
+/** Where it lies in the throat. */
 const LENS = [-60, -12] as const;
 
 const hide: Finish = ["#15243f", 0.14, 0.5, 0.03], worn: Finish = ["#3d5d80", 0.1, 0.6, 0.05], pale: Finish = ["#7f9cb4", 0.06, 0.62, 0.07];
@@ -78,12 +80,10 @@ export const whale: Build = (kit) => {
   });
   // Its lower lip.
   jaw.tube(fade(hide, pale, 0, 1), 26, 8, (t) => { const p = top(t * 0.62); return [p.x - h[0], p.y - h[1] + 0.6, p.z * 0.98]; }, (t) => mix(1.6, 3.2, sin(t * PI)), 1, (_t, a) => 0.2 + 0.6 * sin(a));
-  // The lamp of the last beacon: its lens, ring over ring.
-  const LU = 0.25, LV = 0.3;
-  jaw.skin(fade([THIN, 0.1, 0.4, 14, LAMP], [THIN, 0.1, 0.4, 72, LAMP], 0, 1), 32, 18, (a, b) => pouch(LU + (b * 11.5 * cos(a * TAU)) / 130, LV + (b * 8 * sin(a * TAU)) / 150, 0.35), true, (a, b) => {
-    const high = b * cos(a * TAU);
-    return b > 0.9 ? 0.9 : (0.35 + 0.65 * abs(cos(high * 9))) * (1.1 - 0.7 * abs(high));
-  });
+  // The Eclipse, that has burnt its way through the skin and looks out at Pip.
+  const its = face(kit, jaw, ...pouch(0.21, 0.37, -1), 0.42, { rim: ["#fff0b4", 0.08, 0.2, 2, LAMP], rays: 0.55 });
+  its.all.scale.z = 0.2;
+  its.all.rotation.set(0.1, -0.42, 0.05);
   // The cards themselves, pressed against the skin from within.
   const afloat = Array.from({ length: CARDS }, (_, i) => {
     const u = 0.07 + 0.1 * ((i * 2) % 3) + 0.012 * (i % 4), v = 0.4 + 0.062 * i, turn = (roll() - 0.5) * 1.2, [x, y, z] = pouch(u, v), card = joint(jaw, x, y, z);
@@ -100,9 +100,12 @@ export const whale: Build = (kit) => {
   socket.oval(hide, 0, 0, -1.4, 11, 8.6, 4.6, 0.1);
   socket.oval(ink, 0, 0, 1.6, 7.4, 5.9, 2.6);
   const eye = joint(socket, 0, 0, 3), sight = joint(eye, 0, 0, 1.6);
+  // The Eclipse's own, and not a whale's: the ring round the iris, and a slit.
   eye.oval(moon, 0, 0, 0, 5.7, 5, 2);
-  sight.oval(ink, 0, 0, 0.8, 1.9, 3, 0.8);
-  sight.oval(lit(["#ffffff", 0, 0.2, 1.6], EYES), -1.7, 1.7, 1.6, 0.8);
+  sight.oval(violet, 0, 0, 0.3, 3.7, 3.9, 0.9);
+  sight.ring(lit(["#ff75bc", 0.08, 0.23, 1.3], EYES), 0, 0, 1.1, 3, 0.42);
+  sight.oval(ink, 0, 0, 0.9, 1.1, 3.5, 0.8);
+  sight.oval(lit(["#ffffff", 0, 0.2, 1.6], EYES), -1.5, 1.7, 1.8, 0.8);
   const over = (part: typeof socket, way: number) => part.skin(fade(hide, worn, 0, 1), 16, 6, (u, v) => { const a = (u - 0.5) * PI * 1.06, t = v * PI * 0.5; return [8.2 * sin(a) * sin(t), way * 6.9 * cos(t), 5.6 * cos(a) * sin(t)]; }, false, (_u, v) => 0.25 + 0.5 * v);
   const lid = joint(socket, 0, 0.2, 2), bag = joint(socket, 0, -0.6, 1.7);
   over(lid, 1);
@@ -146,7 +149,9 @@ export const whale: Build = (kit) => {
     return [side * (out + 0.4), 3 + out * 0.42 - back * 0.55 + (u - 0.42) * wide * (1.4 - 0.3 * v), 2.2 * (1 - v) * sin(u * PI) + 3 * v * v];
   }, false, (u, v) => 0.2 + 0.6 * u * (1 - 0.4 * v));
 
-  kit.moves(({ time, wind, strike, blow, hit, move, tell }) => {
+  kit.moves((now) => {
+    const { time, wind, strike, flares, blow, hit, move, tell } = now;
+    looks(its, now, 0.25 * (1 - wind) * (1 - strike) + 0.7 * tell("fallen"));
     const fallen = tell("fallen"), gulp = tell("gapes"), holds = tell("belly"), is = (n: number, x: number): number => (move === n ? x : 0);
     const breath = 0.5 + 0.5 * sin(time * 0.8);
     const sing = is(2, wind + strike) * (0.6 + 0.4 * sin(time * 9));
@@ -154,7 +159,7 @@ export const whale: Build = (kit) => {
     jaw.rotation.z = 0.3 * open;
     jaw.scale.set(1 + 0.012 * breath, 1 + 0.02 * breath + 0.06 * gulp + 0.07 * is(3, strike), 1 + 0.03 * breath + 0.08 * gulp + 0.1 * is(3, strike));
     // Brighter with each it holds, and it beats a little as a flame does; it runs out of it as it falls.
-    kit.lamps[LAMP] = (0.5 + 0.07 * Math.min(holds, 8)) * (0.94 + 0.06 * sin(time * 5.3) * sin(time * 3.1)) * (1 + 0.7 * strike + 0.6 * gulp + 0.5 * sing) * (1 - 0.8 * fallen);
+    kit.lamps[LAMP] = (0.5 + 0.07 * Math.min(holds, 8)) * (0.94 + 0.06 * sin(time * 5.3) * sin(time * 3.1)) * (1 + 0.7 * flares + 0.6 * gulp + 0.5 * sing) * (1 - 0.8 * fallen);
     afloat.forEach((card, i) => {
       kit.lamps[CARD + i] = (0.03 + clamp(holds - i) * (0.8 + 0.2 * sin(time * 2.2 + i * 1.7))) * (1 - fallen);
       card.scale.setScalar(Math.max(0.001, ramp(clamp(holds - i), 0, 0.6)));

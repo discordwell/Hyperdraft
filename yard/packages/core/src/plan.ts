@@ -18,16 +18,18 @@
 // then `total` and `afterBlock` are the part that is known, a floor.
 
 import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
-import type { ActionDef, Mark, PatternDef } from "./content.ts";
+import type { ActionDef, Answer, Mark, PatternDef } from "./content.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
 import type { EffectCtx, EnemyState, GameState } from "./state.ts";
 import type { Effect } from "./ops.ts";
-import type { AnswerView, IntentView, SecondView, TellView } from "./observe.ts";
-import { answerOf, answeringCards, answersTo } from "./engine/answer.ts";
+import type { AnswerView, IntentView, SecondView, StopView, TellView } from "./observe.ts";
+import { answerOf, answeringCards, answersTo, earlyAnswerOf, earlyAnswersTo, priced } from "./engine/answer.ts";
 import { secondOf } from "./engine/second.ts";
-import type { ActorForecast, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
+import type { GameEvent } from "./events.ts";
+import { tradeOf } from "./ops/trade.ts";
+import type { ActorForecast, ComesIn, FoeThen, PlanUnknown, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { isFoundOut } from "./engine/public-sample.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
@@ -41,7 +43,7 @@ import { actionText, asClause, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { arrivalOf, landingAndStopped, partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
-import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
+import { onInAt, toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { hereOf } from "./engine/down.ts";
 import { caseSteps, openBeatIndex, openSteps } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
@@ -96,6 +98,8 @@ export type PlanActor = {
    * when it will not act. Null: no move shown (a Scene's Quiet, a hidden intent, a pick not yet rolled).
    */
   readonly intent: IntentView | null;
+  /** Its move in the turn after, where it is shown ahead (`EnemyView.next`). */
+  readonly next?: IntentView;
   /** It comes to act and its move lands: false when it falls or flees first, the case closes first, or it is just in. */
   readonly acts: boolean;
   /**
@@ -119,7 +123,7 @@ export type EndTurnPlan = {
   /** The run ends on it (`TurnForecast.falls`). */
   readonly falls: boolean;
   readonly landing: SpendLanding;
-  /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts. */
+  /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts but those who land a last blow (`total`; content CaseDef `lastBlows`). */
   readonly closes: boolean;
   /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in (just in, rule 54: they do not act), the Scene. */
   readonly actors: readonly PlanActor[];
@@ -147,12 +151,21 @@ export type EndTurnPlan = {
    * them. Absent when the modules say nothing.
    */
   readonly mech?: readonly MechEvent[];
+  /**
+   * You change places with one of them before your next turn (ops/trade.ts), once everybody has swung: what that has
+   * taken by then, the health it leaves you, which is his from then on, and what you get for it. `lost` has it all in
+   * one number. Absent when nobody does, and where you fall first.
+   */
+  readonly trade?: { readonly foe: EnemyUid; readonly lost: number; readonly had: number; readonly gets: number };
 };
 
 /** Every hit an end of turn brings you, and what gets past your Block: the ones that land as your turn ends (a car hitting something) and the ones that come after. */
 export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): { readonly total: number; readonly afterBlock: number } {
   return { total: p.total + (p.early?.total ?? 0), afterBlock: p.afterBlock + (p.early?.afterBlock ?? 0) };
 }
+
+/** A move as it is shown: whose, which, and the encounter its numbers are read in. */
+type Move = Pick<ActorForecast, "actor" | "intent" | "at" | "shown" | "nothing" | "answered">;
 
 /**
  * An intent as shown, its numbers read as the actor comes to act (rule 47):
@@ -165,7 +178,7 @@ export function coming(p: Pick<EndTurnPlan, "total" | "afterBlock" | "early">): 
  * Goons"), so its condition shows. No intent: none shown, hidden (V34f), or
  * an action that never does anything (a Scene's Quiet).
  */
-export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
+export function intentView(now: EncSim, f: Move): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const { def, ctx } = intentAction(f.at, f.actor, f.intent);
   const { lands: parts, stopped } = landingAndStopped({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
@@ -173,8 +186,18 @@ export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   const text = own ?? actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
   const held = f.nothing === "noEffect" ? heldBy(f.at, def.effect) : null;
   const second = secondView(now, f);
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }) };
+  // One rule for every place a move is shown: what stops it stands with it from the first moment.
+  const stop = def.answer === undefined || f.actor.actor === "scene" ? null : stopView(priced(now, f.actor.uid, def.answer));
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, ...(held === null ? {} : { heldBy: held }), parts: f.nothing === null ? parts : zeroed(parts), ...(stopped.length === 0 || f.nothing !== null ? {} : { stopped }), ...(second === null ? {} : { second }), ...(stop === null ? {} : { stop }), ...(f.answered === true ? { answered: true } : {}) };
 }
+
+/** The move an enemy on the board shows, its numbers read off the encounter as it stands: for a reader inside a turn, where nothing is to be played forward. Null where it shows none. */
+export function intentNow(es: EncSim, uid: EnemyUid): IntentView | null {
+  const intent = enemyByUid(es, uid)?.intent ?? null;
+  return intentView(es, { actor: { actor: "enemy", uid }, intent, at: es, shown: true, nothing: null });
+}
+
+const stopView = (a: Answer): StopView => ("gold" in a ? { symbol: null, gold: a.gold } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null });
 
 const butNames = (game: Game, but: readonly EnemyId[] | undefined): string | undefined => (but === undefined || but.length === 0 ? undefined : orList(but.map((e) => enemyDef(game.content, e).name)));
 
@@ -187,7 +210,7 @@ export function insteadOf(game: Game, kase: CaseId | null, pattern: PatternDef, 
 }
 
 /** What this enemy does instead of the move he shows now (engine/second.ts), its numbers as they would land. */
-function secondView(now: EncSim, f: ActorForecast): SecondView | null {
+function secondView(now: EncSim, f: Move): SecondView | null {
   const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
   const e = now.enc.enemies.find((x) => x.uid === uid);
   const s = e === undefined || f.intent === null ? null : secondOf(now, e);
@@ -203,12 +226,13 @@ function secondView(now: EncSim, f: ActorForecast): SecondView | null {
   };
 }
 
-/** What stops the move this enemy means to make (engine/answer.ts), and whether you hold it. */
-export function answerView(now: EncSim, e: EnemyState): AnswerView | null {
-  const a = answerOf(now, e);
+/** What stops the move this enemy means to make (engine/answer.ts), or with `ahead` the one he shows for the turn after, and whether you hold it. */
+export function answerView(now: EncSim, e: EnemyState, ahead = false): AnswerView | null {
+  const a = ahead ? earlyAnswerOf(now, e) : answerOf(now, e);
   if (a === null) return null;
-  const open = answersTo(now, e).length > 0;
-  return "gold" in a ? { symbol: null, gold: a.gold, afford: now.run.gold >= a.gold, cards: answeringCards(now, a), open } : { symbol: a.symbol, ...(a.does === undefined ? {} : { does: a.does }), gold: null, cards: answeringCards(now, a), open };
+  const stop = stopView(a);
+  const given = { cards: answeringCards(now, a), open: (ahead ? earlyAnswersTo : answersTo)(now, e).length > 0 };
+  return stop.symbol === null ? { ...stop, ...given, afford: now.run.gold >= stop.gold } : { ...stop, ...given };
 }
 
 /**
@@ -249,7 +273,7 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
     const f = fc.enemies.get(e.uid)!;
     const hidden = intentHidden(es, e.uid);
     // A hidden intent (V34f; one a module hides) is not known, but whether its enemy is still there as its turn comes is.
-    return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+    return { uid: e.uid, arrival: null, intent: intentView(es, f), ...(f.next === undefined ? {} : { next: intentView(es, { ...f, ...f.next, shown: true, nothing: null })! }), acts: hidden ? f.came : acts(f), justIn: f.justIn, unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
   });
   const arrivals = fc.arrivals.map((f): PlanActor => {
     const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
@@ -279,7 +303,7 @@ export function comeInText(arrivals: readonly ArrivalView[]): string {
  * as it stands and as the enemy turn after ending your turn now leaves it (`comes`, the forecast's arrivals), and what
  * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one.
  */
-export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
+export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null {
   const wave = toldWave(es.enc);
   if (wave === null) return null;
   const slots = waveSlots(es, wave);
@@ -289,6 +313,11 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
     const at = arrivals.findIndex((a) => a.enemy === enemy);
     if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1));
     else arrivals[at] = arrivalOf(es.game, enemy, arrivals[at]!.count + 1);
+  }
+  for (const [i, a] of arrivals.entries()) {
+    const him = comes.find((c) => c.enemy === a.enemy && c.first !== undefined);
+    const first = him === undefined ? null : intentView(es, { ...him.first!, actor: { actor: "enemy", uid: him.uid }, shown: true, nothing: null });
+    if (first !== null) arrivals[i] = { ...a, first };
   }
   const kase = caseHere(es);
   const cap = kase.waves[wave]!.upTo;
@@ -303,7 +332,7 @@ export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null
 
 /** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
 function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
-  const effect = caseHere(es).waves[i]?.onIn;
+  const effect = onInAt(es, i);
   if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
   return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
 }
@@ -345,9 +374,11 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const mech: MechEvent[] = [];
+  const trades: Extract<GameEvent, { readonly e: "mech" }>[] = [];
   const fc = forecastTurn(es, {
     payload,
     listen(e, enemyTurn) {
+      if (e.e === "mech" && tradeOf(e) !== null) trades.push(e);
       if (enemyTurn) return;
       // Ask T3-plan-about: what each is about, as the log's events keep it, so a screen draws who runs and who is caught.
       if (isFoundOut(e)) certain = false;
@@ -375,7 +406,9 @@ export function endTurnPlan(game: Game, state: GameState, payload: string): EndT
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { lost: fc.lost, foes: fc.foes, falls: fc.falls, landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }) };
+  const last = trades.at(-1);
+  const trade = last === undefined ? null : tradeOf(last);
+  return { lost: fc.lost, foes: fc.foes, falls: fc.falls, landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, ...((xs) => (xs.length === 0 ? {} : { fromHand: xs }))(fc.fromHand.filter((x) => x.hits > 0).map((x) => ({ card: x.card, hits: x.hits }))), ...(fc.taken === 0 ? {} : { taken: fc.taken }), ...(fc.early.hits === 0 ? {} : { early: { total: fc.early.hits, afterBlock: fc.early.pastBlock } }), unknown, kept: fc.kept, bleedNext: fc.bleedNext, ...(mech.length === 0 ? {} : { mech }), ...(trade === null || fc.falls ? {} : { trade: { ...trade, lost: es.run.hp - trade.had } }) };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

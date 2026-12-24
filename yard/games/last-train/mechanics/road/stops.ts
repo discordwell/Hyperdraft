@@ -20,11 +20,11 @@ import { ASK_ROWS } from "./ask.ts";
 import type { Bill } from "./bills.ts";
 import { rehang } from "./bills.ts";
 import type { Standing } from "./chart.ts";
-import { standsAt, stopKey } from "./chart.ts";
+import { keepStanding, standsAt, stopKey } from "./chart.ts";
 import { offersAt } from "./offers.ts";
 import { leaveOthers, riderChoice, standing, stoodBefore } from "./riders.ts";
 import type { At } from "./steps.ts";
-import { asksWords, billOf, canTake, givesWords, stepsWorth, takeSteps } from "./steps.ts";
+import { asksWords, billOf, canTake, givesWords, shortWords, stepsWorth, takeSteps } from "./steps.ts";
 import { earn, offRoad, onRoad, roadOf, trainRunOf } from "./state.ts";
 import { boltedHolds, boltedOf } from "../train/bolted.ts";
 import { AS_IT_IS, weighed } from "./worth.ts";
@@ -35,8 +35,13 @@ const ON = "on";
 /** What Ezra's knowing the works is worth at each Unknown stop. */
 export const EZRA_PAYS = 15;
 
-/** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said. `bill`: what the Devil would nail a bill of sale to; absent: nothing. */
-export type Way = { readonly payload: string; readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly worth: number; readonly bill?: Bill };
+/** One choice as a page shows it. `asks`: "5 health", or "" for nothing. `can`: whether it can be taken now; one that can't has what it asks still said, and `short`, why not. `bill`: what the Devil would nail a bill of sale to; absent: nothing. */
+export type Way = WayWords & { readonly payload: string; readonly worth: number };
+/** The words of one, wherever they are read. */
+export type WayWords = { readonly name: string; readonly asks: string; readonly gives: string; readonly can: boolean; readonly short?: string; readonly bill?: Bill };
+
+/** What a stop still ahead would ask, for whoever is told what stands there: its choices, without the way past them. */
+export type StopAhead = Pick<StopNow, "kind" | "key"> & { readonly ways: readonly WayWords[] };
 
 /** What the train stands at. `scenes`: the story's scenes said as it comes there (content/seams.ts `STOP_SCENES`), in order. */
 export type StopNow = {
@@ -69,12 +74,11 @@ function choicesAt(game: Game, run: RunState, r: TrainRun, stop: MapStop): { rea
   return { kind: "unknown", key, choices };
 }
 
-/** The story's scenes said as the train comes to a stop. */
+/** The story's scenes said as the train comes to a stop: an id with nothing said is not in content/seams.ts `STOP_SCENES`. A rider calls out once a run. */
 function scenesAt(game: Game, run: RunState, r: TrainRun, stop: MapStop): string[] {
   const { kind, key, choices } = choicesAt(game, run, r, stop);
-  if (kind === "wreck") return [`wreck-${run.act}`];
-  if (kind === "pickup") return choices.map((c) => (stoodBefore(r, c.key as RiderKey) ? `ride/${c.key}/again` : `ride/${c.key}`));
-  if (kind === "deal") return [`deal-${run.act}`, ...choices.map((c) => `deal/${c.key}`), "deal/price"];
+  if (kind === "pickup") return choices.flatMap((c) => (stoodBefore(r, c.key as RiderKey) ? [] : [`ride/${c.key}`]));
+  if (kind === "deal") return ["deal/price"];
   return key === null ? [] : [key];
 }
 
@@ -99,36 +103,62 @@ export function stopNow(game: Game, run: RunState): StopNow | null {
   }
   const ways = choices.map((c): Way => {
     const at: At = { game, run, r, stop: stop.id, choice: c.key };
-    const can = canTake(at, c.steps);
-    const bill = billOf(at, c.steps);
-    return { payload: ROAD_ACT + c.key, name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can, worth: can ? stepsWorth(at, c.steps) : 0, ...(bill === null ? {} : { bill }) };
+    const words = wayWords(at, c);
+    return { payload: ROAD_ACT + c.key, ...words, worth: words.can ? stepsWorth(at, c.steps) : 0 };
   });
   return { ...base, ways: [...ways, { payload: ROAD_ACT + ON, name: LEAVE[kind], asks: "", gives: "", can: true, worth: AS_IT_IS }], asking: false };
+}
+
+/** A choice in words, as the run stands. */
+function wayWords(at: At, c: Pick<Choice, "name" | "steps">): WayWords {
+  const short = shortWords(at, c.steps);
+  const bill = billOf(at, c.steps);
+  return { name: c.name, asks: asksWords(at, c.steps), gives: givesWords(at, c.steps), can: canTake(at, c.steps), ...(short === null ? {} : { short }), ...(bill === null ? {} : { bill }) };
+}
+
+/** Whether the run sees what stands at a stop hidden from it: Ezra knows the works. */
+export const seesUnknown = (game: Game, run: RunState, _r: TrainRun | null, stop: MapStop): boolean => stop.kind === "unknown" && boltedHolds(boltedOf(game, run), "knowsUnknown", 0) > 0;
+
+/**
+ * What each Unknown stop the run sees would ask if she stood there now, with all she has now, by its stop: every choice in the very words
+ * the stop's own page says it in. Null for a run that sees none of them, and none that is behind her.
+ */
+export function stopsAhead(game: Game, run: RunState): Readonly<Record<string, StopAhead>> | null {
+  const was = trainRunOf(run);
+  const map = run.map;
+  if (was === null || map === undefined) return null;
+  // What the stop she stands at is still asking is not asked at the next.
+  const r = offRoad(was, "ask");
+  const ahead = map.stops.filter((s) => seesUnknown(game, run, r, s) && s.id !== map.at && !map.taken.includes(s.id) && !map.passed.includes(s.id));
+  if (ahead.length === 0) return null;
+  return Object.fromEntries(
+    ahead.map((stop): [string, StopAhead] => {
+      const there: RunState = { ...run, day: stop.row + 1, map: { ...map, at: stop.id } };
+      const { kind, key, choices } = choicesAt(game, there, r, stop);
+      return [stop.id, { kind, key, ways: choices.map((c) => wayWords({ game, run: there, r, stop: stop.id, choice: c.key }, c)) }];
+    }),
+  );
 }
 
 /** The choices that can be taken, as the module lists them: each must be answered before the train rolls on. */
 export const roadOffers = (game: Game, run: RunState): HubOffer[] =>
   (stopNow(game, run)?.ways ?? []).filter((w) => w.can).map((w) => ({ payload: w.payload, name: w.name, price: w.asks, ...(w.gives === "" ? {} : { gives: w.gives }), forced: true, ...weighed(w.worth) }));
 
-/** What was said as the train came there is behind it; what a choice is answered with shows next (core: until the player's next act). */
-function say(run: RunState, scenes: readonly string[]): void {
-  if (run.map !== undefined) run.map = { ...run.map, scenes };
-}
 
 /** The stop is answered: nothing more is listed here. */
 const answered = (run: RunState, r: TrainRun, stop: MapStop, how: string | null): TrainRun =>
   onRoad(offRoad(r, "ask"), { answered: stopKey(run, stop), ...(how === null ? {} : { met: [...(roadOf(r).met ?? []), how] }) });
 
 /** Takes a choice of the stop the train stands at. `scenes`: every scene the story has for a stop (content/seams.ts). */
-export function takeAtStop(sim: Sim, r: TrainRun, payload: string, scenes: Readonly<Record<string, unknown>>): TrainRun {
+export function takeAtStop(sim: Sim, was: TrainRun, payload: string, scenes: Readonly<Record<string, unknown>>): TrainRun {
   const { game, state } = sim;
   const { run } = state;
-  const stop = openStop(game, run, r);
+  const stop = openStop(game, run, was);
   const now = stopNow(game, run);
   const way = now?.ways.find((w) => w.payload === payload && w.can);
   if (stop === null || now === null || way === undefined) throw new Error(`no stop takes ${JSON.stringify(payload)} now`);
+  const r = keepStanding(run, was, stop);
   const what = payload.slice(ROAD_ACT.length);
-  const says = (...ids: readonly string[]): void => say(run, ids.filter((id) => Object.hasOwn(scenes, id)).slice(0, 1));
   const { ask } = roadOf(r);
   // Ezra knows the works, and what stands at an Unknown stop is good for something on top. It comes last, so what was asked
   // for all her money is what was said.
@@ -137,28 +167,23 @@ export function takeAtStop(sim: Sim, r: TrainRun, payload: string, scenes: Reado
     ezra(answered(run, now.kind === "deal" ? onRoad(x, { deals: (roadOf(x).deals ?? 0) + 1 }) : x, stop, now.key === null ? null : `${now.key}/${how}`));
   if (ask !== undefined) {
     if (what === "back") return offRoad(r, "ask");
-    if (what === "enough") {
-      says(`${now.key}/${ask.of}`, `${now.key}/out`);
-      return over(r, ask.of);
-    }
+    if (what === "enough") return over(r, ask.of);
     const row = ASK_ROWS[ask.of];
     const next = rehang(game, run, row.does(sim, r, what.slice(3)));
     const left = ask.left === undefined ? undefined : ask.left - 1;
     const more = row.enough !== undefined && left !== 0 && row.choices({ game, run, r: next, stop: stop.id, choice: ask.of }).length > 0;
     if (more) return onRoad(next, { ask: { of: ask.of, ...(left === undefined ? {} : { left }), told: true } });
-    says(...(now.kind === "deal" ? ["deal/taken"] : [`${now.key}/${ask.of}`, `${now.key}/out`]));
     return over(next, ask.of);
   }
-  if (what === ON) {
-    says(`${now.key}/out`);
-    return over(now.kind === "pickup" ? leaveOthers(run, r, null) : r, ON);
-  }
+  if (what === ON) return over(now.kind === "pickup" ? leaveOthers(run, r, null) : r, ON);
   const { choices } = choicesAt(game, run, r, stop);
   const c = choices.find((x) => x.key === what)!;
   // One that asks which card is not answered yet: it may be gone back on.
   if (c.steps.some((s) => s.do === "ask")) return takeSteps(sim, r, c.steps, { stop: stop.id, choice: c.key });
   const rider = now.kind === "pickup" && isRider(what) ? what : null;
   const before = now.kind === "pickup" ? leaveOthers(run, r, rider) : r;
-  says(...(rider !== null ? [`ride/${rider}/aboard`] : now.kind === "deal" ? ["deal/taken"] : c.steps.some((s) => s.do === "fight") ? [] : [`${now.key}/${c.says ?? what}`, `${now.key}/out`]));
+  // A choice goes straight on to what it gives, but for the one that is told something: that shows next (core: until the player's next act).
+  const told = `${now.key}/${what}`;
+  if (run.map !== undefined && Object.hasOwn(scenes, told)) run.map = { ...run.map, scenes: [told] };
   return rehang(game, run, over(takeSteps(sim, before, c.steps, { stop: stop.id, choice: c.key }), what));
 }

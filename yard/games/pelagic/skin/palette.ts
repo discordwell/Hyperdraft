@@ -17,6 +17,8 @@ export const p = {
   hunt: '#9bdaca', boss: '#e8a8e7',
   shark: '#7d8987', whale: '#616c77', lure: '#ec8cd9', glass: '#87cba9'
 }
+/** Maren's own, as the title has them (title.ts `meet`): her back, her belly, her freckles, her cups' rings and wells, and the gold of her eyes. */
+export const hers = { back: '#a4608a', pale: '#d59db6', deep: '#5c2a53', ring: '#f0cbd6', well: '#7a3f6c', gold: '#f8cf55', amber: '#bd7d2a', scar: '#bb7a9b' }
 export function sequence(seed: number) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }

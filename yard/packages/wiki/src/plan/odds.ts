@@ -150,7 +150,7 @@ export class Odds {
     this.owned = this.left || holding.some(([, p]) => p.leaves === "owned");
     this.once = holding.some(([, p]) => p.leaves === "seen");
     this.rests = holding.some(([, p]) => p.rests !== undefined);
-    this.byAct = holding.some(([, p]) => p.holds.some((h) => h.acts !== undefined));
+    this.byAct = holding.some(([, p]) => p.holds.some((h) => h.acts !== undefined || h.leans?.acts !== undefined));
     this.waits = holding.some(([, p]) => p.holds.some((h) => h.atLast !== undefined));
     this.sets = [...new Set(holding.flatMap(([, p]) => p.holds.flatMap((h) => (h.leans === undefined ? [] : [h.leans.once]))))];
     const members = this.sets.map((k) => new Set(plan.sets?.[k] ?? []));
@@ -421,7 +421,7 @@ export class Odds {
         drawn.flatMap((pool) => {
           const h = sort.stands.get(pool);
           if (h === undefined || !inPool(h, act, ahead)) return [];
-          const leans = h.leans !== undefined && s.turned[this.sets.indexOf(h.leans.once)] === true;
+          const leans = h.leans !== undefined && (s.turned[this.sets.indexOf(h.leans.once)] === true || !waitsIn(h.leans, act));
           return [[pool, leans ? h.leans!.weight : (h.weight ?? 1)] as const];
         }),
       );
@@ -429,7 +429,7 @@ export class Odds {
       const beside = new Map(
         [...weighs.keys()].flatMap((pool) => {
           const { leans } = sort.stands.get(pool)!;
-          const set = leans?.beside === true ? this.sets.indexOf(leans.once) : -1;
+          const set = leans?.beside === true && waitsIn(leans, act) ? this.sets.indexOf(leans.once) : -1;
           return set < 0 || s.turned[set] === true ? [] : [[pool, { set, weight: leans!.weight }] as const];
         }),
       );
@@ -540,8 +540,11 @@ const aheadOf = (route: Route, act: number, stop: number): readonly StopId[] | u
 const inPool = (h: { readonly [K in "acts" | "atLast"]?: HeldThing[K] | undefined }, act: number, ahead: readonly StopId[] | undefined): boolean =>
   (h.acts === undefined || h.acts.includes(act + 1)) && (ahead === undefined || h.atLast === undefined || h.atLast.some((way) => ahead.reduce((n, stop) => (stop === way[n] ? n + 1 : n), 0) === way.length));
 
+/** Whether a thing that leans on a set still waits for it in this act. */
+const waitsIn = (leans: NonNullable<HeldThing["leans"]>, act: number): boolean => leans.acts?.includes(act + 1) ?? true;
+
 /** How a thing stands in a pool, for its key: two things that stand alike in every pool are drawn alike. A list of no acts is never, and no list is every act. */
-const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${h.acts === undefined ? "every" : h.acts.join()}${h.atLast === undefined ? "" : `<${h.atLast.map((way) => way.join(">")).join("/")}`}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}${h.leans.beside === true ? "+" : ""}`}`;
+const place = (pool: string, h: HeldThing): string => `${pool}*${h.weight ?? 1}@${h.acts === undefined ? "every" : h.acts.join()}${h.atLast === undefined ? "" : `<${h.atLast.map((way) => way.join(">")).join("/")}`}${h.leans === undefined ? "" : `~${h.leans.once}*${h.leans.weight}${h.leans.beside === true ? "+" : ""}${h.leans.acts === undefined ? "" : `@${h.leans.acts.join()}`}`}`;
 
 /** Every offer a run may make: as it starts, at its stops, and of those who stand there. */
 const offersOf = (plan: RunPlan): readonly Offer[] => [...(plan.opens ?? []), ...plan.stops.flatMap(laidAt), ...plan.acts.flatMap((a) => Object.values(a.who ?? {}).flatMap((all) => all.flatMap((w) => w.offers ?? [])))];

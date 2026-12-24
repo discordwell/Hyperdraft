@@ -4,14 +4,15 @@
 // gets a little. The Receiver's reach into a riding line takes the other kinds' tricks first (`foes.ts`, `pocket`).
 //
 // The call is one act of the turn (core `Acts`), and the last fight starts with it: until she has called, no card is
-// played, so nobody skates the fight without having been asked. A turn ended without a word is answered for her, with the
-// kind her deck holds most of. A call is undone like a card.
+// played and no turn ends, so nobody skates the fight without having been asked and nobody answers for her. A call is
+// undone like a card.
 
 import type { Acts, EncSim } from "../../../../packages/core/src/index.ts";
 import { capitalize, defOf, emitMech } from "../../../../packages/core/src/index.ts";
 import type { Bar, CrowdView, Kind, LineCard, LineState, LineTuning, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, emptyBar } from "../types.ts";
-import { cardLineOf, caseLineOf, symbolsAt } from "./data.ts";
+import { symbolsHere } from "./bar.ts";
+import { cardLineOf, caseLineOf } from "./data.ts";
 import { lineTuning } from "./tuning.ts";
 import { KIND_WORD } from "./say.ts";
 
@@ -42,22 +43,22 @@ export function crowdPart(t: LineTuning, s: LineState, cards: readonly LineCard[
 /** What the crowd counts, said: cards, and never the symbols they put on the bar, which are more. */
 export const crowdCards = (n: number): string => `${n} ${n === 1 ? "card" : "cards"}`;
 
-/** How many cards of her deck are tricks of each kind. */
-export function deckTricks(es: EncSim): Bar {
+/** How many cards of her deck are tricks of each kind here: a plain one is a trick of the place's own kind under Locals Only. */
+export function deckTricks(es: EncSim, s: LineState): Bar {
   const out = emptyBar();
   for (const c of Object.values(es.run.deck)) {
     if (c.lifetime !== "run") continue;
     const d = cardLineOf(es.game, defOf(es.game, es.run, c.uid));
     if (d === null) continue;
-    const put = symbolsAt(d, c.tier);
+    const put = symbolsHere(es, s, d, c.tier);
     for (const k of KINDS) if (put[k] > 0) out[k] += 1;
   }
   return out;
 }
 
 /** The kinds she may call, the one her deck holds most of first. */
-const callable = (es: EncSim): readonly { readonly kind: Kind; readonly tricks: number }[] => {
-  const has = deckTricks(es);
+const callable = (es: EncSim, s: LineState): readonly { readonly kind: Kind; readonly tricks: number }[] => {
+  const has = deckTricks(es, s);
   return KINDS.map((kind) => ({ kind, tricks: has[kind] })).sort((a, b) => b.tricks - a.tricks);
 };
 
@@ -66,14 +67,8 @@ function callKind(es: EncSim, s: LineState, kind: Kind, says: string): void {
   emitMech(es, LINE, LINE_EV.called, KINDS.indexOf(kind), () => says);
 }
 
-/** She ended the turn without a word: they take the kind her deck holds most of. */
-export function crowdPicks(es: EncSim, s: LineState): void {
-  const kind = callable(es)[0]!.kind;
-  callKind(es, s, kind, `You say nothing. The crowd picks ${KIND_WORD[kind].many}.`);
-}
-
 export const crowdActs: Acts<LineState> = {
-  menu: (es, s) => (crowdAsks(es, s) ? callable(es).map((c) => `${PAYLOAD}${c.kind}`) : []),
+  menu: (es, s) => (crowdAsks(es, s) ? callable(es, s).map((c) => `${PAYLOAD}${c.kind}`) : []),
   problem: (es, s, payload) => (callOf(payload) === null ? "The crowd knows four kinds: spins, grinds, Hands and flips." : crowdAsks(es, s) ? null : "The crowd isn't asking."),
   name: (_es, _s, payload) => `Call ${KIND_WORD[callOf(payload) ?? "spin"].many}`,
   read: (typed) => {
@@ -96,7 +91,7 @@ export function crowdView(es: EncSim, s: LineState): CrowdView | null {
   const n = crowdCount(s);
   const called = s.called ?? null;
   return {
-    asks: crowdAsks(es, s) ? callable(es).map((c) => ({ ...c, key: `mech:${LINE}:${PAYLOAD}${c.kind}` })) : null,
+    asks: crowdAsks(es, s) ? callable(es, s).map((c) => ({ ...c, key: `mech:${LINE}:${PAYLOAD}${c.kind}` })) : null,
     called,
     n,
     adds: crowdAdds(t, n),

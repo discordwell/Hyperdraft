@@ -10,11 +10,12 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { HpBar, HpNumbers, valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { arrivedStyle, useArrived } from "../../../../packages/shell/src/ui/presence.ts";
+import { arrivedStyle, useAlong } from "../../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { wickOf } from "../../mechanics/wick.ts";
 import { waitsNow } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { lightOn } from "../skin/aim.ts";
 import { habitLine } from "../table.tsx";
 import type { Over, Row } from "./words.tsx";
 import { listed } from "./words.tsx";
@@ -57,7 +58,7 @@ export function chipsIn(row: readonly StatusChip[], w: number, names = false): {
 }
 
 export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly more?: ReactNode }) {
-  const arrived = useArrived(p.figure);
+  const arrived = useAlong(p.figure);
   const names = useSnap().shell.settings.labels;
   const { tight, shown } = chipsIn(p.statuses, rect.w, names);
   return (
@@ -91,11 +92,11 @@ export function PhonePlate({ plate: p, name, rect, more }: { readonly plate: Pla
  * The press over a figure. With a card lifted that can go there (`plays`), a tap plays it and a hold says the words; at
  * any other time a tap says them.
  */
-export function Column(props: { readonly figure: string; readonly name: string; readonly line: string; readonly rows: readonly Row[]; readonly rect: Rect; readonly plays: ActionKey | null; readonly ringed: boolean; readonly over: Over }) {
-  const arrived = useArrived(props.figure);
+export function Column(props: { readonly figure: string; readonly name: string; readonly line: string; readonly rows: readonly Row[]; readonly rect: Rect; readonly plays: ActionKey | null; readonly ringed: boolean; /** A card is held over it. */ readonly lit: boolean; readonly over: Over }) {
+  const arrived = useAlong(props.figure);
   const tip = useTip(listed(props.name, props.rows.length === 0 ? props.line : "", props.rows, props.over), { acts: props.plays !== null, focusable: props.plays !== null });
   if (!arrived) return null;
-  const style = { ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none" } as const;
-  if (props.plays !== null) return <ActionButton actionKey={props.plays} tip={tip} control="aim-at" attrs={{ "data-column-of": props.figure }} className={props.ringed ? "ph-column ph-ringed" : "ph-column"} style={style}>{null}</ActionButton>;
-  return <div {...tip} data-tip-through="" data-column-of={props.figure} role="img" aria-label={props.name} className={props.ringed ? "ph-column ph-ringed" : "ph-column"} style={style} />;
+  const style = { ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", ...(props.ringed ? lightOn(props.figure, props.lit) : {}) } as const;
+  if (props.plays !== null) return <ActionButton actionKey={props.plays} tip={tip} control="aim-at" attrs={{ "data-column-of": props.figure }} className="ph-column" style={style}>{null}</ActionButton>;
+  return <div {...tip} data-tip-through="" data-column-of={props.figure} role="img" aria-label={props.name} className="ph-column" style={style} />;
 }

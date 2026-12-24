@@ -11,14 +11,14 @@
 import type { Acts, CardFace, CardUid, EncSim, EnemyUid, Mechanic, PlayedTo, Plays, PlayWay } from "../../../../packages/core/src/index.ts";
 import { enemyByUid, toDiscard } from "../../../../packages/core/src/index.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
-import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
+import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, How, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
 import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
 import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
 import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
-import { ownHears } from "./own.ts";
+import { floorNow, ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
@@ -201,8 +201,20 @@ function wayProblem(es: EncSim, s: FallState, uid: number, card: FallCard, face:
     if (host === undefined) return "there is nobody there to ride on";
     if (!hosts(es, s).includes(host)) return "it carries all the guests it can";
   }
-  if (card.kind === "source") return s.lays > 0 ? null : "you have laid your source this turn";
+  if (card.kind === "source") return s.lays > 0 ? null : "you can lay no more sources this turn";
   return payProblem(s, costNow(es, s, uid, way.way === "young"));
+}
+
+/**
+ * Why a card cannot take this one's place, or null: only a follower let go on one of hers, on a full floor (rules 4; the lead,
+ * 2026-12-23, of a stranger whose Wreckfish was pushed out as it was about to be a 6/6: "the game chooses WHICH"). The menu
+ * lists none of these plays, so the bot plays as it did.
+ */
+function placeProblem(es: EncSim, s: FallState, card: FallCard, { way, place }: How): string | null {
+  if (place === undefined) return null;
+  if (card.kind !== "follower" || way.way === "guest") return "it takes no place on your floor";
+  if (!s.followers.some((f) => f.id === place)) return "there is nobody whose place it could take";
+  return s.followers.length < floorNow(es, s) ? "your floor has room for it" : null;
 }
 
 const WHOLE: Way = { way: "whole" };
@@ -213,7 +225,7 @@ export const youngAsked = (es: EncSim, s: FallState, uid: number, card: FallCard
   youngOf(face) > 0 && (wholeCost(costNow(es, s, uid, true)) < wholeCost(costNow(es, s, uid)) || wayProblem(es, s, uid, card, face, WHOLE) !== null);
 
 /** Why this card cannot be played now in any way, or null. */
-export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardFace): string | null {
+export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face?: CardFace): string | null {
   if (waits(s)) return WAITS;
   const card = cardByUid(es, uid);
   if (card === null) return "it is no card of the fall's";
@@ -250,7 +262,7 @@ export const fallPlays: Plays<FallState> = {
     if (isRefused(parsed)) return parsed.refused;
     const face = faceAt(card.data, card.tier);
     const ask = askIn(face, parsed.way);
-    return wayProblem(es, s, uid, card.data, face, parsed.way) ?? askProblem(es, s, ask, { uid }, { target, things: parsed.things }, leastOf(es, s, uid, card.data, ask));
+    return wayProblem(es, s, uid, card.data, face, parsed.way) ?? placeProblem(es, s, card.data, parsed) ?? askProblem(es, s, ask, { uid }, { target, things: parsed.things }, leastOf(es, s, uid, card.data, ask));
   },
   name: (es, s, uid, way) => playWords(es, s, uid, way),
 };
@@ -261,7 +273,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   const parsed = parseHow(how);
   if (card === null || isRefused(parsed)) throw new Error(`card ${uid} cannot be played so`);
   const { kind } = card.data;
-  const { way } = parsed;
+  const { way, place } = parsed;
   const named = namedOf(es, s, { target, things: parsed.things });
   const cause: Cause = { by: "card", key: card.key, id: uid };
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
@@ -282,15 +294,15 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
       s.lays -= 1;
       lay(es, s, uid, cause, named);
     }
-    else if (kind === "follower") cast(es, s, uid, way, named, cause);
+    else if (kind === "follower") cast(es, s, uid, way, named, cause, place);
     else playTrick(es, s, uid, named, cause);
   });
 }
 
-function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cause: Cause): void {
+function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cause: Cause, place?: number): void {
   const first = s.flags[CAST.follower] === undefined;
   const firstOf = (name: string): boolean => first && keepsakeStatic(es, s, name) > 0;
-  const f = join(es, s, { card: uid, ...(way.way === "young" ? { young: true as const } : {}) }, { cause, quick: firstOf("first_less"), named, ...(firstOf("first_thrice") ? { keepsake: keepsakeOf(es, s, "first_thrice") } : {}), ...(way.way === "guest" ? { host: way.host } : {}) });
+  const f = join(es, s, { card: uid, ...(way.way === "young" ? { young: true as const } : {}) }, { cause, quick: firstOf("first_less"), named, ...(place === undefined ? {} : { place }), ...(firstOf("first_thrice") ? { keepsake: keepsakeOf(es, s, "first_thrice") } : {}), ...(way.way === "guest" ? { host: way.host } : {}) });
   if (firstOf("first_thrice")) s.flags[THRICE] = f.id;
   const twin = keepsakeStatic(es, s, "twin");
   if (twin > 0 && costOf(es, uid) >= twin && s.flags[TWIN] === undefined) {
@@ -309,11 +321,12 @@ const TAKEN = "turn.taken.";
 function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
   const again = s.flags["turn.again"] ?? 0;
   delete s.flags["turn.again"];
-  if (keepsakeStatic(es, s, "firsttrick_free") > 0) s.flags[CAST.trick] = 1;
+  const bottle = keepsakeStatic(es, s, "firsttrick_free") > 0 && s.flags[CAST.trick] === undefined ? 1 : 0;
+  if (bottle > 0) s.flags[CAST.trick] = 1;
   // The first OTHER trick of the turn: a trick she holds does not count its own playing.
   const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
   atOnce(es, s, { what: "trick", who: { c: uid }, n: 1, cause });
-  happens(es, s, uid, named, cause, 1 + again + first);
+  happens(es, s, uid, named, cause, 1 + again + first + bottle);
   // Counted once the play is over: one that happens twice is played once.
   const card = cardByUid(es, uid)!;
   if (wordsOf(es.game, card.key, card.tier).on.cast?.some((l) => l.calls.has("comeback")) === true) s.flags[`${PLAYED}${uid}`] = (s.flags[`${PLAYED}${uid}`] ?? 0) + 1;
@@ -331,7 +344,7 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
   const words = wordsOf(es.game, card.key, card.tier);
   if (stays(words)) {
     const before = heldChanges(es, s);
-    // It stays in one of Maren's arms. Twice is two of it.
+    // It stays in one of Maren's arms, and hears what it does as it is played. Twice is two of it.
     for (let i = 0; i < Math.min(times, 9); i++) s.kept.push({ card: uid, key: card.key, tier: card.tier, num: 0 });
     s.flags[`${TAKEN}${uid}`] = 1;
     moveCard(es, s, uid, "floor");
@@ -339,7 +352,6 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
     const after = heldChanges(es, s);
     if (after.rise > before.rise) tell(es, s, FALL_EV.given, after.rise, { cause, gives: "allrise" });
     for (const [c, n] of after.costs) if (n !== before.costs.get(c)) tell(es, s, FALL_EV.given, n, { who: { c }, cause, gives: "costs" });
-    return;
   }
   for (let i = 0; i < Math.min(times, 99); i++) for (const line of words.on.cast ?? []) runLine(es, s, line, { uid }, named, cause);
 }
@@ -444,7 +456,7 @@ export function fallPlayedTo(_es: EncSim, s: FallState, card: CardUid): PlayedTo
 // ---- a follower's Act, the ink, the stones ----------------------------------------------------------------------------------------
 
 /** How many cards the next ink takes. */
-export const inkTakes = (es: EncSim, s: FallState): number => Math.max(1, s.ledger.fight.inks + 1 - floorSum(es, s, "ink_less"));
+export const inkTakes = (es: EncSim, s: FallState, before = s.ledger.fight.inks): number => Math.max(1, before + 1 - floorSum(es, s, "ink_less"));
 /** What a card's cloud does, by colour; empty for one of no colour, where she picks. */
 export function cloudsOf(es: EncSim, uid: number): readonly Colour[] {
   const card = cardByUid(es, uid);

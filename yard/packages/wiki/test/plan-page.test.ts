@@ -1,7 +1,7 @@
 // The page "Plan a run" (src/plan/page.ts): what it shows of a plan and what it keeps shut, the script it carries, and
 // its look from a game's skin.
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
@@ -14,7 +14,7 @@ import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
 import { paidAlong, paidSays } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
-import type { RunPlan, Stop } from "../src/plan/plan.ts";
+import type { Offer, RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults } from "../src/plan/plan.ts";
 
 const count = (n: number) => ({ least: n, most: n, mean: n });
@@ -140,6 +140,19 @@ describe("the page a run is planned from", () => {
     expect([upgraded(), upgraded([1, 3]), upgraded([1])]).toEqual(["Act 2 25%, Act 3 50%", "Act 3 50%", undefined]);
   });
 
+  // A game's lead (2026-12-23): "For sale 1 card" said neither the price nor how rare it was and named all ten of its pool
+  // where one rarity comes, and the page called refitted cards upgraded, act by act though it was always so.
+  it("says of what a stop's own foes sell its price and rarity, and names only what may come; and of what always comes better so in the game's word", () => {
+    const [act] = plan.acts, sold = { how: "buy" as const, draws: [{ pool: "cards", odds: { common: 0, rare: 100 } }] };
+    const of = (offer: Offer, more: Partial<RunPlan> = {}): string => words(planPage({ ...plan, ...more, acts: [{ ...act!, who: { event: [{ name: "A raft", chance: 1, offers: [offer] }] } }] }));
+    expect(of({ ...sold, price: { rare: "40 gold" } })).toMatch(/A raft Act 1, 100% For sale 1 card, rare, for 40 gold: Heave (?!,)/);
+    expect(of({ how: "buy", draws: [{ pool: "cards", odds: { common: 60, rare: 40 } }], price: { common: "20", rare: "40" } })).toContain("For sale 1 card, common 20, rare 40: Push , Heave");
+    const opens = (improved: readonly number[], more: Partial<RunPlan> = {}): string => words(planPage({ ...plan, ...more, opens: [{ how: "choose", draws: [{ pool: "cards" }], improved }] }));
+    expect(opens([1], { better: "refitted" })).toContain("Comes refitted.");
+    expect(opens([0.4], { better: "refitted" })).toContain("Comes refitted: Act 1 40%.");
+    expect(opens([1])).toContain("Comes upgraded.");
+  });
+
   it("says where the hard fights stand", () => expect(words(html)).toContain("2 hard fights between stops 2 and 3."));
 
   it("says beside a way what its stops pay in all, each act's own, and what it cannot say of them", () => {
@@ -230,7 +243,7 @@ describe("the page a run is planned from", () => {
     expect(words(planPage({ ...plan, acts: [{ ...act!, who: { fight: [{ name: "The Cellar", chance: 1 }] } }] }))).toContain(" Who may stand there Fight The Cellar ");
   });
 
-  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buy nothing") stood under a
+  // Regression (2026-12-22): a card only the trader sells read 0% in every act, and why ("and buys nothing") stood under a
   // list seventeen screens long.
   it("gives what is only ever sold by how often he sees it, and says so; and what its chances hang on before them", () => {
     const wares = { cards: { holds: [{ id: "c:push" }] }, extra: { holds: [{ id: "c:heave" }] } };
@@ -245,8 +258,8 @@ describe("the page a run is planned from", () => {
     // One a fight gives too is no such thing, though this way passes no fight.
     expect(row("c:push")).not.toMatch(/data-sale|For sale only/);
     expect(words(row("c:push"))).toContain("End 0%");
-    expect(page.indexOf("and buy nothing")).toBeGreaterThan(0);
-    expect(page.indexOf("and buy nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
+    expect(page.indexOf("and buys nothing")).toBeGreaterThan(0);
+    expect(page.indexOf("and buys nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
   });
 
   it("gives no advice", () => expect(words(html)).not.toMatch(/\b(?:good with|best|synerg|combo|tier|strong|recommend)/i));
@@ -340,6 +353,29 @@ describe("the page in a game's own colours", () => {
   });
 });
 
+describe("the page's letters and corners", () => {
+  /** Each selector of a sheet's rules with a size of letters, and that size. */
+  const sizes = (css: string): readonly (readonly [string, number])[] =>
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, of, rule]) => {
+      const px = /font(?:-size)?:[^;]*?(\d+(?:\.\d+)?)px/.exec(rule!);
+      return px === null ? [] : of!.split(/,(?![^(]*\))/).map((s) => [s.trim(), Number(px[1])] as const);
+    });
+  // Asked for of every game's words on 2026-12-23: the desk's page wrote its grid, its presses and its notes at 12 to 15 px.
+  it("writes nothing on a desk under 16 px, whatever a phone's size of it is", () => {
+    const desk = new Map(sizes(/@media \(min-width: 641px\)[^{]*\{([\s\S]*?)\n\}/.exec(PLAN_CSS)![1]!));
+    const base = sizes(PLAN_CSS.slice(0, PLAN_CSS.indexOf("@media")));
+    expect(base.length).toBeGreaterThan(40);
+    expect(base.filter(([of, px]) => (desk.get(of) ?? px) < 16)).toEqual([]);
+  });
+
+  it("rounds its presses as far as the game says, and what holds lines or pictures no farther than looks well", () => {
+    expect(planPage(plan, { look: { round: "999px" } })).toContain("--pl-round:999px");
+    const rounded = [...PLAN_CSS.matchAll(/\n(\.pl-[^{]*)\{[^}]*border-radius: ([^;]*var\(--pl-round\)[^;]*);/g)].map((m) => [m[1]!.trim(), m[2]!]);
+    expect(rounded.filter(([, r]) => r === "var(--pl-round)").map(([of]) => of)).toEqual([".pl-press", ".pl-type", ".pl-find input, .pl-find select"]);
+    expect(rounded.length).toBeGreaterThan(6);
+  });
+});
+
 describe("the page beside a built game", () => {
   it("is written in the letters the game's own page brings, and in none of its own where that page brings none", async () => {
     const root = mkdtempSync(join(tmpdir(), "plan-"));
@@ -361,6 +397,26 @@ describe("the page beside a built game", () => {
       expect(html).toContain(".toy{}");
       expect(await written("<html></html>")).not.toContain("@font-face");
       expect(said).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("has the pictures it shows laid beside it, and names one the art run lacks without failing", async () => {
+    const root = mkdtempSync(join(tmpdir(), "plan-"));
+    try {
+      mkdirSync(join(root, "yard/games/toy/wiki"), { recursive: true });
+      const [first, second, ...rest] = plan.things;
+      const pictured = { ...plan, things: [{ ...first!, picture: "art/card.first.webp" }, { ...second!, picture: "art/card.none.webp" }, ...rest] };
+      writeFileSync(join(root, "yard/games/toy/wiki/plan.ts"), `export const plan = ${JSON.stringify(pictured)};\n`);
+      mkdirSync(join(root, "run/final/inked"), { recursive: true });
+      const picture = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WEBP"), Buffer.alloc(48)]);
+      writeFileSync(join(root, "run/final/inked/card.first.webp"), picture);
+      const dist = mkdtempSync(join(root, "dist-"));
+      const toy = { root, id: "toy", title: "Toy", art: { run: "run", style: "inked" } } as unknown as Manifest;
+      expect(readFileSync((await writePlanPage(toy, dist, null))!, "utf8")).toContain('src="wiki/art/card.first.webp"');
+      expect(readFileSync(join(dist, "wiki/art/card.first.webp"))).toEqual(picture);
+      expect(existsSync(join(dist, "wiki/art/card.none.webp"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -1,0 +1,84 @@
+// The picture of an event on its leaf, and the room it leaves the words (leaves.ts says where, for each). It is painted
+// on the leaf itself: under the running head and the tabs sewn to it, and cut off where the leaf is.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { EventAt } from "../../mechanics/road.ts";
+import { TRIMS } from "../book/Border.tsx";
+import type { FieldOf } from "../book/Field.tsx";
+import { GreatLetter } from "../book/Great.tsx";
+import { MANNER } from "../book/manner.ts";
+import { Painting } from "../book/Painting.tsx";
+import { PANEL_CSS, Panel } from "../book/Panel.tsx";
+import { INK } from "../inks.ts";
+import { IVY } from "./entry.tsx";
+import type { Lay, Part, Piece } from "./leaves.ts";
+import { LEAVES } from "./leaves.ts";
+import type { Props } from "./page.tsx";
+import { fieldIn, onPhone, pictureOf, unitOf } from "./page.tsx";
+import { SHAPES } from "./pictures.ts";
+
+/** A leaf with a picture on it: what is painted under the words and over the edge of the book, and what the words are told. */
+export type Leafed = { readonly under: ReactNode; readonly over: ReactNode; readonly words: { readonly [data: `data-${string}`]: string | undefined; readonly style: CSSProperties } };
+
+const { fillet } = MANNER.book;
+const keyOf = (p: Piece): string => `event/${p.piece}`;
+const layOf = (id: string, box: Props["box"]): Lay | undefined => LEAVES[id]?.[!onPhone(box) ? "desk" : box.size.w < 640 ? "small" : "phone"];
+
+/** Every picture an event's leaf is made of, on a desk and on phones. */
+export const madeOf = (id: string): readonly (string | undefined)[] => [...new Set(Object.values(LEAVES[id] ?? {}).flatMap((lay) => lay.parts).flatMap((p) => ("piece" in p ? [keyOf(p)] : [])))].map(pictureOf);
+
+/** The bar of a leaf's foot: a thin one of the act's colour between two lines of ink, cusped, a leaf of ivy at either end. */
+function Along(props: { readonly w: number; readonly of: FieldOf; readonly style: CSSProperties }): ReactNode {
+  const { w } = props, cusps = Math.max(1, Math.round(w / 210));
+  return (
+    <svg className="m-along" aria-hidden="true" width={w} height={22} viewBox={`0 0 ${w} 22`} style={props.style}>
+      <g stroke={INK.iron} strokeWidth={1.5} strokeLinejoin="round">
+        {Array.from({ length: cusps }, (_, i) => ((i + 0.5) * w) / cusps).map((x) => <path key={x} d={`M${x - 12} 9C${x - 6} 12 ${x - 3} 16 ${x} 21C${x + 3} 16 ${x + 6} 12 ${x + 12} 9Z`} fill={fillet.gold} />)}
+        <path d={`M14 1H${w - 14}V9H14Z`} fill={TRIMS[props.of].bar} />
+        <path d={IVY} transform="translate(15 5) rotate(90) scale(.8)" fill={fillet.gold} /><path d={IVY} transform={`translate(${w - 15} 5) rotate(-90) scale(.8)`} fill={fillet.gold} />
+      </g>
+      <path d={`M20 4H${w - 20}`} stroke={INK.flake} strokeWidth={1} />
+    </svg>
+  );
+}
+
+function Drawn(props: { readonly of: Part; readonly u: number; readonly phone: boolean; readonly field: FieldOf }): ReactNode {
+  const { of, u, field } = props;
+  const at: CSSProperties = { position: "absolute", ...("x" in of ? { left: of.x * u } : { right: of.r * u }), ...("y" in of ? { top: of.y * u } : { bottom: of.f * u }) };
+  if ("ground" in of) return <Panel shape={typeof of.ground === "string" ? of.ground : { step: [of.ground.step[0] * u, of.ground.step[1] * u] }} of={field} w={of.w * u} h={of.h * u} k={props.phone ? 0.42 : 0.86 * u} style={at} />;
+  if ("letter" in of) return <div style={at}><GreatLetter letter={of.letter} of={field} w={of.w * u} h={of.h * u} /></div>;
+  if ("bar" in of) return <Along w={of.w * u} of={field} style={at} />;
+  const key = keyOf(of), h = of.h * u;
+  return <Painting className="m-piece" of={key} url={pictureOf(key)!} lies={{ fit: "fill" }} style={{ ...at, height: h, width: h * SHAPES[key]!, ...(of.turned === true ? { scale: "-1 1" } : {}), ...(of.upto === undefined ? {} : { clipPath: `inset(0 0 ${100 * (1 - of.upto)}% 0)` }) }} />;
+}
+
+/** The leaf of an event, and the same of what came of it. */
+export function leafOf(id: EventAt["id"], box: Props["box"], act: number): Leafed {
+  const lay = layOf(id, box), phone = onPhone(box), u = phone ? 1 : unitOf(box), field = fieldIn(act), px = (n: number): string => `${n * u}px`;
+  if (lay === undefined) return { under: null, over: null, words: { style: {} } };
+  const { words, parts } = lay, over = parts.filter((p) => "over" in p), draw = (of: readonly Part[]): ReactNode => of.map((p, i) => <Drawn key={i} of={p} u={u} phone={phone} field={field} />);
+  return {
+    under: <div className="m-leafed" data-of={id} aria-hidden="true">{draw(parts.filter((p) => !over.includes(p)))}</div>,
+    over: over.length === 0 ? null : <div className="m-leafed" data-over="" aria-hidden="true">{draw(over)}</div>,
+    words: {
+      "data-field": field, "data-begun": words.begun === true ? "" : undefined, "data-apart": words.apart === undefined ? undefined : "", "data-leave": words.leave,
+      style: {
+        ["--words-x" as string]: px(words.x), ["--words" as string]: px(words.w), ["--tale" as string]: px(words.tale ?? words.w), ["--under" as string]: px(words.under ?? 0), ["--low" as string]: px(words.low ?? 0),
+        ...(words.columns === undefined ? {} : { ["--says" as string]: px(words.columns[0]), ["--pays" as string]: px(words.columns[1]) }),
+        ...(words.apart === undefined ? {} : { ["--apart-x" as string]: px(words.apart.x), ["--apart" as string]: px(words.apart.w), ["--apart-y" as string]: px(words.apart.y ?? 0) }),
+      },
+    },
+  };
+}
+
+const INITIAL: Readonly<Record<FieldOf, readonly [ground: string, letter: string]>> = { gold: [`#d3ad5c url("${MANNER.book.gold.url}") 0 0 / ${MANNER.book.gold.px / 2}px`, MANNER.book.initial.skill], blue: [MANNER.book.initial.skill, fillet.lit], dark: [TRIMS.dark.bar, TRIMS.dark.stop] };
+export const WHERE_CSS = `
+${PANEL_CSS}
+/* As wide as the leaf is seen to be, and as high as the window: what goes off it is cut off there. */
+.m-leafed { position: absolute; left: var(--f-left); right: calc(var(--f-leaves) + var(--f-board)); top: var(--f-top); bottom: 0; clip-path: inset(calc(-1 * var(--f-top)) 0 0 0); pointer-events: none; }
+.m-leafed[data-over] { clip-path: none; }
+.m-piece { max-width: none; }
+${(Object.keys(INITIAL) as FieldOf[]).map((f) => `.m-event[data-field="${f}"] h1::first-letter { background: ${INITIAL[f][0]}; color: ${INITIAL[f][1]}; }`).join("\n")}
+/* The picture is its first letter: that is still there to be read out. */
+.m-event.m-event[data-begun] h1::first-letter { font-size: 0; padding: 0; margin: 0; background: none; box-shadow: none; }
+`;

@@ -2,12 +2,10 @@
 // a crowd on a phone the upper right one, where it hangs else, lies over the next creature's numbers or a life. In design pixels.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import type { PlateNumbers } from "../../mechanics/fall/observe.ts";
 import type { Board, Fish, Kin } from "./board.ts";
 import type { Measure } from "./measure.ts";
-import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
+import { along, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
-import { plateH } from "./pins.ts";
 import type { Rest } from "./stand.ts";
 import { byHunter, hangs, hunterTag, ruleFoot, statusesOn } from "./stand.ts";
 
@@ -31,15 +29,12 @@ export function markAt(p: Box, c: Corner, size: number): Box {
   return { l, t, r: l + w, b: t + h };
 }
 
-/** How wide a creature's numbers are, "2/3" or "2/3 → 4/5", in letters of `px`. */
-const plateWide = (px: number, p: PlateNumbers, then: PlateNumbers | null): number => px * (`${p.power}/${p.toughness}`.length * 0.56 + 0.9) + (then === null ? 0 : 4 + px * (`${then.power}/${then.toughness}`.length * 0.56 + 1.2));
-
-/** How far numbers that say what comes of a card step aside, so that the water's edge does not cut them. In screen pixels. */
+/** How far numbers that say what comes of a card step aside, so that the water's edge does not cut them and the sounding line does not hang over them. In screen pixels. */
 export function stepAside(m: Measure, at: Pin | undefined, x: Fish | Kin): number {
   if (x.then === null || at === undefined) return 0;
   const px = letter(m, 20, 13);
   const half = (plateWide(px, x.plate, x.then) + ("doubt" in x && x.doubt ? 3 + px * 0.8 : 0)) / 2 + 6;
-  return Math.max(0, half - at.x * m.k) - Math.max(0, at.x * m.k + half - m.W * m.k);
+  return Math.max(0, half - (at.x - m.left) * m.k) - Math.max(0, at.x * m.k + half - m.W * m.k);
 }
 
 /** A creature's numbers as wide as they are written. */

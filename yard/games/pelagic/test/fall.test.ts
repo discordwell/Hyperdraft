@@ -16,6 +16,7 @@ const pack = packWith(
   {
     wee: { body: [1, 1], cost: { generic: 1, pips: {} } },
     big: { body: [5, 5], cost: { generic: 5, pips: {} } },
+    shoaler: { body: [4, 4], rule: ["joins: fry(2)"] },
     drown: { rule: ["cast: sink(aim)"], ask: mine },
     pull: { rule: ["cast: lift(aim)"], ask: mine },
     spill: { rule: ["cast: drop(2)"] },
@@ -111,12 +112,36 @@ describe("the floor", () => {
     expect([w.dealt, w.food, w.floor.length]).toEqual([6, 6, 6]);
     expect(w.floor.filter((f) => f.startsWith("big")).length).toBe(5);
   });
-  it("a seventh sinks the smallest, a fry before another as small, and it may be the newcomer; its joining is done before", () => {
+  it("a seventh sinks the smallest, and it may be the newcomer; its joining is done before", () => {
     expect(at({ floor: ["fry", ...FULL.slice(1)], hand: ["wee"] }).cast("wee").floor).toEqual([...(Array(5).fill("big 5/5") as string[]), "wee 1/1"]);
     const w = at({ floor: FULL, hand: ["krill"] }).cast("krill");
     expect([w.floor.length, w.spent]).toEqual([6, ["krill"]]);
     // A fry that has grown is no longer the first to go.
     expect(at({ floor: ["fry^3", ...FULL.slice(1)], hand: ["krill"] }).cast("krill").floor).toContain("fry 4/4");
+  });
+  it("a ghost or a fry that has not grown makes room before any card of hers", () => {
+    // Regression (a stranger's run, 2026-12-24): "I inked a second ghost and my young Wreckfish was gone."
+    const full = ["wee", "ghost", ...FULL.slice(2)];
+    const inked = at({ floor: full, hand: ["krill"] }).ink("krill");
+    expect([inked.floor.includes("wee 1/1"), inked.floor.filter((f) => f === "ghost 0/3").length]).toEqual([true, 1]);
+    const cast = at({ floor: full, hand: ["big"] }).cast("big");
+    expect([cast.floor.includes("wee 1/1"), cast.floor.includes("ghost 0/3")]).toEqual([true, false]);
+    // With none of them there the ghost that comes goes itself, and she loses no card for an ink.
+    expect(at({ floor: ["wee", ...FULL.slice(1)], hand: ["krill"] }).ink("krill").floor).toEqual(["wee 1/1", ...(Array(5).fill("big 5/5") as string[])]);
+  });
+  it("a card let go on one of hers takes that one's place on a full floor, small as it is, and nobody else goes for it", () => {
+    // Regression (a stranger's whole run, 2026-12-23): "a newcomer pushes one out, and the game chooses WHICH: my Wreckfish that would become a 6/6 this turn."
+    const full = { floor: ["big^2", ...FULL.slice(1)], hand: ["krill"] };
+    const w = at(full).cast("krill", { on: "big" });
+    expect([w.floor.filter((f) => f.startsWith("big")).length, w.floor.at(-1), w.spent]).toEqual([5, "krill 1/1", ["big"]]);
+    expect(w.floor).not.toContain("big 7/7");
+    // What it brings finds room by the old rule: the smallest goes, a fry first.
+    const more = at({ floor: ["big^2", ...FULL.slice(1)], hand: ["shoaler"] }).cast("shoaler", { on: "big" });
+    expect([more.floor.length, more.floor.includes("big 7/7"), more.floor.at(-1)]).toEqual([6, false, "shoaler 4/4"]);
+    // With a place free there is nobody to take it from, a trick takes none, and nothing of this is on the menu.
+    expect(() => at({ floor: ["big"], hand: ["krill"] }).cast("krill", { on: "big" })).toThrow(/refused/);
+    expect(() => at({ floor: FULL, hand: ["pull"] }).cast("pull", { on: "big", name: ["big"] })).toThrow(/refused/);
+    expect(legalActions(at(full).game, at(full).state).some((l) => l.action.t === "play" && (l.action.how ?? "").includes("in="))).toBe(false);
   });
   it("a card that leaves or sinks as it joins lies where it went, once", () => {
     const up = at({ hand: ["bouncer"] }).cast("bouncer");
@@ -194,6 +219,11 @@ describe("mana", () => {
     const w = refilled(["source-heat", "source-heat", "source-drift"], ["wreckfish", "barrel-shrimp", "boil-up", "eelpout"]);
     expect(w.cast("wreckfish", { young: true }).s.mana).toEqual({ glow: 0, drift: 1, heat: 1, any: 0 });
   });
+  it("any mana pays the rest of a cost so that a mana of each colour is left, where her hand is as well off", () => {
+    // A stranger, 2026-12-23: the Moray took all three Glow for the Bosun's sake, and the Moray that rose next could not be paid.
+    const w = refilled(["source-glow", "source-glow", "source-glow", "source-drift", "source-drift"], ["moray", "whiptail-gulper", "goatfish", "giant-oarfish"]);
+    expect(w.cast("moray").s.mana).toEqual({ glow: 1, drift: 1, heat: 0, any: 0 });
+  });
   it("mana comes anew each turn, and what is left is gone", () => {
     const w = refilled(["source-heat", "source-heat"], ["two"]);
     w.take({ t: "endTurn", payload: "" });
@@ -204,6 +234,17 @@ describe("mana", () => {
     expect([w.sources, w.s.mana.glow]).toEqual([1, 1]);
     expect(() => w.cast("source-heat")).toThrow();
     expect(w.end().cast("source-heat").sources).toBe(2);
+  });
+  it("two sources on turn 1, each with its mana at once, and one more for whatever lets her lay more", () => {
+    const first = (keepsakes: readonly string[]): Water => new Water({ first: "set", hand: ["source-glow", "source-heat", "source-drift", "source-drift"], keepsakes });
+    const w = first([]).cast("source-glow").cast("source-heat");
+    expect([w.sources, w.s.mana.glow, w.s.mana.heat]).toEqual([2, 1, 1]);
+    expect(() => w.cast("source-drift")).toThrow();
+    // One from the next turn on.
+    expect(() => w.end().cast("source-drift").cast("source-drift")).toThrow();
+    const three = first(["cairn"]).cast("source-glow").cast("source-heat").cast("source-drift");
+    expect(three.sources).toBe(3);
+    expect(() => three.cast("source-drift")).toThrow();
   });
   it("a Young one costs 1, and the whole card its price", () => {
     const w = at({ hand: ["wreckfish"] });

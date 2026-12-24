@@ -38,6 +38,8 @@ export function readFrom<T extends object>(obs: T, state: GameState): T {
   return obs;
 }
 
+export const stateOf = (obs: object): GameState | undefined => states.get(obs);
+
 const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
 const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
 
@@ -123,12 +125,12 @@ function leftBy(state: GameState): Outcome["won"] {
 }
 
 /** What a play would do to one, over its plate: the health it takes, the Block it would leave there, and what it gives (to Pip with a plus). */
-export function Loss({ at, lost, falls = false, block = null, gets = [] }: { readonly at: Placed } & Partial<Taken>) {
+export function Loss({ at, over = 0, lost, falls = false, block = null, gets = [] }: { readonly at: Placed; /** What stands on its plate already. */ readonly over?: number } & Partial<Taken>) {
   const words = [...(lost == null ? [] : [`−${lost}`]), ...(falls ? ["falls"] : [])].join(" ");
   const left = block !== null && (block > 0 || lost === 0) && !falls ? block : null;
   if (words === "" && left === null && gets.length === 0) return null;
   return (
-    <span data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
+    <span data-outcome={at.id} aria-hidden="true" className="display" style={{ position: "absolute", left: at.plate.x + at.plate.w / 2, top: at.plate.y - 6 - over, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", padding: "2px 10px", borderRadius: 8, fontSize: 26, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--on-chip)", background: "var(--chip)", border: "2px solid var(--focus)", display: "flex", alignItems: "center", gap: 10 }}>
       {words !== "" && <span>{words}</span>}
       {left !== null && <span data-block-left="" style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name="guard" size={22} />{left}</span>}
       {gets.map(({ glyph, n }) => <span key={glyph} data-gets={glyph} style={{ display: "flex", alignItems: "center", gap: 3 }}><Glyph name={glyph} size={22} />{at.id === HERO ? `+${n}` : n}</span>)}
@@ -137,7 +139,7 @@ export function Loss({ at, lost, falls = false, block = null, gets = [] }: { rea
 }
 
 /** Whose mouth holds cards, by the mark on its plate: where the middle of it is from its feet, and how large a card is in it, in its heights. */
-const MOUTHS: Readonly<Record<string, { readonly x: number; readonly y: number; readonly w: number }>> = { "foe-swallows": { x: -0.95, y: -0.71, w: 0.02 }, "foe-thief": { x: -0.456, y: -0.34, w: 0.16 } };
+const MOUTHS: Readonly<Record<string, { readonly x: number; readonly y: number; readonly w: number }>> = { "foe-swallows": { x: -0.95, y: -0.71, w: 0.02 }, "foe-thief": { x: -0.456, y: -0.34, w: 0.16 }, "foe-buries": { x: -0.6, y: -0.3, w: 0.12 } };
 
 /** The page's place for what the thief `id` holds: each its own, for two may rob you at once. */
 export const beakOf = (id: string): string => `beak-${id}`;

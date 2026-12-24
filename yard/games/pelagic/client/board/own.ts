@@ -5,6 +5,7 @@
 
 import type { EnemyView, IntentView } from "../../../../packages/core/src/index.ts";
 import type { HunterView } from "../../mechanics/fall/observe.ts";
+import { UP_NOW } from "../../mechanics/fall/own.ts";
 import { FALL_EV } from "../../mechanics/types.ts";
 import { figureOf } from "../../skin/roster.ts";
 import type { Ahead, Outcome } from "../shape.tsx";
@@ -25,6 +26,11 @@ export type Own = {
   /** Whom of hers it has swallowed, by their figures, and whom the plan adds. */
   readonly holds: readonly string[];
   readonly adds: readonly string[];
+  /** How many of hers it has inside, now and by the plan. */
+  readonly inside: { readonly now: number; readonly then: number };
+  /** How hard each strike is that it adds, and what its next turn's come for (mechanics/fall/own.ts `OwnView`). */
+  readonly owes: number | null;
+  readonly ahead: readonly number[] | null;
   /** What the count comes to with the key in the hand and by the end of the plan, where that is another number. */
   readonly then: number | null;
   /** What its body shows (skin/poses.ts `Motion.n`), now and by the plan. */
@@ -39,32 +45,26 @@ export type Own = {
   /** The health at which it does, where that is what turns it; null once it has. */
   readonly at: number | null;
 };
-/** A long rule in one row: pointing at it, or a tap, says all of it. */
-export function shortRule(own: Own): string | null {
+/** A boss's rule in one line: pointing at it, or a tap, says all of it. */
+function shortRule(own: Own): string {
   switch (own.word) {
-    case "carries": return own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now";
-    case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
+    case "sword": return own.turned ? "His sword is broken" : "A guard that lives gets his sword";
     case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
     case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
+    case "inks": return "His ink takes your next two cards. Damage to him clears it";
+    case "whale": return own.turned ? "Nothing is left of the whale" : "He eats of the whale each turn, and strikes harder for good";
     case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";
+    case "steals": return own.turned ? "He takes no more" : "He takes your most expensive card";
     case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
-    case "barrels": return "It takes your smallest each turn";
-    case "bites": return "The small ones bite your biggest";
-    case "sleeps": return own.wakes !== null ? "This wakes it" : own.until !== null ? "It grows till something wakes it" : "It is awake";
-    // While there is nothing to count, what would be.
-    case "lamps": return "Your ink strikes you next turn";
-    case "cannibal": return "It eats its own dead, and strikes more";
-    default: return null;
+    default: return own.says;
   }
 }
 /**
- * What is written of it under its life. Of a boss's one line (the lead's list, 2026-12-23), and how its fight will turn, as
- * the owner asked on 2026-12-21, but only the head of that: what comes of it, and what is so now, is on pointing.
+ * What is written of a boss's under its life: its one line (the lead's list, 2026-12-23), and how its fight will turn, as
+ * the owner asked on 2026-12-21, but only the head of that: what comes of it, and what is so now, is on pointing. Every other
+ * hunter's rule is a sign (signs.ts).
  */
-export function plateOf(own: Own, boss: boolean): Pick<Own, "says" | "now" | "later"> {
-  if (boss) return { says: shortRule(own) ?? own.says, now: null, later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null };
-  return { says: own.says, now: own.wakes === null ? own.now : `This wakes it: it strikes from turn ${own.wakes}.`, later: own.later };
-}
+export const plateOf = (own: Own): Pick<Own, "says" | "later"> => ({ says: shortRule(own), later: own.later?.split(/[,:]/)[0]!.replace(/\.$/, "") ?? null });
 /** Whom of hers will stay tapped by the plan: each that struck, under a tail nobody can guard; or each that guards and lives, on its hooks. */
 export type Tail = { readonly by: "tail" | "hooks"; readonly on: readonly number[] };
 
@@ -91,7 +91,7 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   const holds = own.inside.map((key) => figureOf("follower", key));
   const adds = (out?.told ?? []).flatMap((t) => (t.ev === FALL_EV.swallowed && t.was !== undefined ? [figureOf("follower", t.was.key)] : []));
   const turned = own.turned !== null;
-  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null };
+  const says = { word: own.word, says: own.says, count: own.count, now: own.now, until: own.until, grown: own.grown, wakes, holds, adds, later: own.later, turned, turns: !turned && end !== null && end.turned !== null, at: own.at, jet: null, inside: { now: own.inside.length, then: end?.inside.length ?? own.inside.length }, owes: own.owes, ahead: own.ahead };
   // What hangs on her orders as she gives them is worn at once, as the strikes it shows are told at once: the food left for
   // it to smell when it strikes, the arms that come down on whoever she sends, the teeth that stand for them (the owner, 2026-12-21: "I want to make the
   // mechanic something that a human will infer, without text, simply from how the visual elements work").
@@ -111,10 +111,13 @@ export function ownOf(view: HunterView | null, foe: EnemyView, key: Ahead["now"]
   if (own.word === "curls" && wears === 0 && (out?.told ?? []).some((t) => t.ev === FALL_EV.curls)) return { ...says, now: "This curls it up: nothing hurts it in your next turn.", then: null, wears, will: 1 };
   if (heeds !== null) return { ...says, then: own.count === null || heeds === n ? null : heeds, wears: heeds, will: heeds };
   // Gone, it has all it counted up to, and none of what it counted down.
-  const by = end?.count?.n ?? n;
+  // Where the end of the turn alone changes it, that is known with no plan too; one that is beaten by then counts no more.
+  const by = out !== null && out.own === null ? n : ((end ?? own).next ?? end?.count?.n ?? n);
   // More arms than turn her come round Maren in one turn: the five are full, and how many of the eight there are is said after it.
   const then = ring?.places ?? (full && own.count!.what === "breaths" ? 0 : full || frees ? most : own.word === "clasp" ? Math.min(by, most!) : by);
-  return { ...says, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
+  // It says the turn it goes up on, and the plan may bring that nearer.
+  const now = own.word !== "breath" ? own.now : full ? UP_NOW : (end ?? own).now;
+  return { ...says, now, then: own.count === null || then === n ? null : then, wears, will: ring !== null ? wears + n - ring.places : full || own.next !== null ? wears + then - n : wakes !== null ? 1 : (end?.figure ?? wears) };
 }
 
 /** The food it will smell as the hunt's turn begins, or how many of hers it will see, told by the run of the plan; null on a turn it does not strike. */

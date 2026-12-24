@@ -45,9 +45,9 @@ export const leech: Build = (kit) => {
   mouth.oval(["#c23a4e", 0.05, 0.4, 0.15], 0, 0, 3.6, 3.6, 3.6, 1);
   times(12, (i) => { const a = (i / 12) * TAU; mouth.plume(ivory, 1, [8.6 * sin(a), 8.6 * cos(a), 4, 1.6], [6.4 * sin(a), 6.4 * cos(a), 5.4, 1.1], [4 * sin(a), 4 * cos(a), 4.6, 0]); });
   kit.gaze(head, 10.4, 6.4, 6.4, 4.6, { x: -3 });
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves(({ time, wind, strike, flares, hit, move, tell }) => {
     const held = tell("light"), full = clamp(held / 3), beat = 0.5 + 0.5 * sin(time * 2.2), gulp = move === 1 ? strike : 0;
-    kit.lamps[FULL] = (held < 0.02 ? 0 : 0.3 + 0.24 * Math.min(3.4, held)) * (0.94 + 0.08 * sin(time * 4.4)) + 0.75 * strike;
+    kit.lamps[FULL] = (held < 0.02 ? 0 : 0.3 + 0.24 * Math.min(3.4, held)) * (0.94 + 0.08 * sin(time * 4.4)) + 0.75 * flares;
     const swell = 1 + 0.03 * beat + 0.24 * full + 0.14 * gulp + 0.1 * wind;
     belly.scale.set(swell, swell * (1 - 0.04 * full), swell);
     belly.rotation.z = 0.05 * sin(time * 1.1) - 0.1 * wind;

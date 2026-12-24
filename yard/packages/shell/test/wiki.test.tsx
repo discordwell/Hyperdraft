@@ -20,7 +20,8 @@ import { termPages } from "../src/wiki/pages.ts";
 import { answerLocal, howLine, lineBeside, pagesTyped, rankPages } from "../src/wiki/search.ts";
 import { WHY_PAGE, WikiStore, openWhy, questionOf, wiki } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
-import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, targetOf, writeGuide } from "../src/wiki/Tutorial.tsx";
+import { guideFlagAt, stepAt, targetOf } from "../src/wiki/Tutorial.tsx";
+import { guideAgain, guideAsked, guideKey, readGuide, writeGuide } from "../src/wiki/taught.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -63,6 +64,13 @@ describe("a game's terms in its sentences", () => {
     expect(own).toBe("A hit takes Block first.");
     const linked = render(withTerms(), createElement(Words, { text: "A hit takes Block first.", way: "link" }));
     expect(tagsWith(linked, { "data-wiki-link": "t:block" })[0]).toMatch(/^<button/);
+  });
+
+  it("keep what is written on to them on their line in the wiki, and leave the sentence as it was", () => {
+    const text = "Block, then Grit's: (Block).";
+    const m = render(withTerms(), createElement(Words, { text, way: "link" }));
+    expect(m.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'")).toBe(text);
+    expect([...m.matchAll(/<span style="white-space:nowrap"><button[^>]*>([^<]*)<\/button>([^<]*)<\/span>/g)].map((x) => x.slice(1).join("|").replaceAll("&#x27;", "'"))).toEqual(["Block|,", "Grit|'s:", "Block|)."]);
   });
 
   it("leave a game without terms with its sentence as plain text, and its card text as it always drew", () => {
@@ -298,6 +306,24 @@ describe("the panel's places", () => {
     const m = render(withTerms(), createElement(WikiBody, { tap: 44 }));
     return { answer: tagsWith(m, { "data-wiki-answer": "" }).length > 0, page: /data-wiki-page="([^"]+)"/.exec(m)?.[1] ?? null, m };
   };
+
+  it("open on the game's own line, where it has one, over its words", () => {
+    wiki.open();
+    expect(drawn().m).not.toContain("data-wiki-front");
+    const front = { title: "Show it again", says: "All of it.", msg: { t: "drop" } };
+    const m = render(testStore({ game: { ...tiny, wiki: { front } } as unknown as typeof tiny }).store, createElement(WikiBody, { tap: 44 }));
+    expect(m.indexOf("Show it again")).toBeGreaterThan(-1);
+    expect(m.indexOf("Show it again")).toBeLessThan(m.indexOf('data-wiki-page="index"'));
+  });
+
+  it("draw a page as the game does, whole or over the shell's own questions, and do not stack a page on itself", () => {
+    const page = (whole: boolean) => () => ({ body: "Drawn by the game.", ...(whole ? { whole: true as const } : {}) });
+    const m = (whole: boolean) => render(testStore({ game: { ...tiny, words: { ...tiny.words, terms: { ...TERMS, questions: { "t:grit": [{ id: "grit-block", q: "Does Grit get past Block?", a: "No." }] } } }, wiki: { page: page(whole) } } as unknown as typeof tiny }).store, createElement(WikiBody, { tap: 44 }));
+    wiki.open("t:grit");
+    wiki.open("t:grit");
+    expect(wiki.get()?.stack).toEqual(["t:grit"]);
+    for (const whole of [false, true]) expect([m(whole).includes("Drawn by the game."), m(whole).includes("data-wiki-questions")]).toEqual([true, !whole]);
+  });
 
   // Regression (2026-12-22): an answer stood over every page opened after it, so on a phone a press on a page under an
   // answer showed the same answer again, the page out of sight beneath it.

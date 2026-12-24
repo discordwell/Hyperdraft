@@ -78,7 +78,7 @@ test("the map names its districts on a profile's first visit, and after that onl
   for (const n of await names.all()) await expect(n).toHaveCSS("opacity", /^(1|0\.75)$/);
   await expect(page.locator('.day-strip [data-glow="true"]')).toHaveCount(1);
   expect(await page.locator('[data-pin][data-lift="true"]').count()).toBeGreaterThan(0);
-  // The first note stands over no sign: the office's boot and the day-off signs are read with it.
+  // The first note stands over no sign: the day-off signs are read with it.
   const noteBox = await page.locator(note).first().boundingBox();
   if (noteBox !== null)
     for (const sg of await page.locator(".building .sign").all()) {
@@ -86,11 +86,6 @@ test("the map names its districts on a profile's first visit, and after that onl
       const apart = noteBox.x + noteBox.width <= b.x || b.x + b.width <= noteBox.x || noteBox.y + noteBox.height <= b.y || b.y + b.height <= noteBox.y;
       expect(apart, "the note stands over a sign").toBe(true);
     }
-  // The office is its boot sign; its word shows under the pointer.
-  const sign = page.locator("[data-control=home] .sign-word");
-  await expect(sign).toBeHidden();
-  await page.locator("[data-control=home]").hover();
-  await expect(sign).toBeVisible();
   // A second visit, on a reload of the same profile: the names wait for the pointer.
   await page.reload();
   await hooks(page, (y) => y.ready());
@@ -168,7 +163,7 @@ test("Room 9 shows the scene's painting of the table, Strand's face beside his l
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9", { timeout: 20_000 });
   // A fixture's profile has no death, so Strand reads back from the statement's last page.
   await expect(page.locator('[data-region=room9] [data-asset="panel/room9.last_page"]')).toBeVisible();
-  await expect(page.locator('[data-room9-line="read-back"] [data-face="strand"]')).toBeVisible();
+  await expect(page.locator('[data-room9-line="read-back"]')).toBeVisible();
   await expect(page.locator("[data-region=room9] h2")).toHaveCount(0);
   expect(errors).toEqual([]);
 });

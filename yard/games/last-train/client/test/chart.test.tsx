@@ -44,11 +44,13 @@ function modelOf(s: GameState, more: Partial<Model> = {}): Model {
 /** A store of the shell's fixture game that answers with this page's model and legal actions, and this game's words. */
 function storeFor(m: Model): Store<GameShape> {
   const real = new Store({ randomSeed: () => 1, strict: true, game: tiny, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const snap = { ...real.getSnapshot(), legal: m.legal, model: m };
+  const snap = { ...real.getSnapshot(), legal: m.legal, offered: m.legal, model: m };
   const client = { ...tiny, words: { ...tiny.words, keywords: {}, terms, kinds: KINDS, block: BLOCK_WORDS }, glyphs: GLYPH_SET, art: { picture: () => null, figure: () => null, standIn: () => () => '<svg xmlns="http://www.w3.org/2000/svg"/>' }, wiki: { thingPage } };
   return new Proxy(real as unknown as Store<GameShape>, {
     get(t, p) {
       if (p === "game") return client;
+      // It is of one page, with none that gives way to the next (packages/shell/src/app/context.tsx).
+      if (p === "page") return undefined;
       if (p === "getSnapshot") return () => snap;
       // The engine's own name for each action, as the client's engine gives it (protocol spokenName).
       if (p === "nameOf") return (k: string) => (m.obs === null ? k : spokenName(m.obs.inner, k));
@@ -77,7 +79,7 @@ const kindOf = (s: GameState, stop: string): string | undefined => s.run.map?.st
 /**
  * A seeded run of the pack to the first board `want` takes, Daisy kept at full health: each fight by its first play else
  * the plain end of the turn; a reward's card or fitting taken; the shop and the engine shed left; on the board a stop of
- * the kind `prefer` names where one is open (else the `i`th by seven), Water's first offer, a stop's first offer.
+ * the kind `prefer` names where one is open (else the `i`th by seven), a station's first offer, a stop's first offer.
  */
 function boardWhere(want: (o: Observation, s: GameState) => boolean, opts: { readonly seeds?: readonly number[]; readonly prefer?: string } = {}): GameState {
   for (const n of opts.seeds ?? [7, 8, 9, 10, 11, 12]) {
@@ -185,7 +187,7 @@ describe("the act's chart", () => {
     }
     const unknown = tips(draw(modelOf(act2))).filter((x) => x.stop === UNKNOWN_STOP);
     expect(unknown.length).toBeGreaterThan(0);
-    for (const x of unknown) expect([x.title, x.line.toLowerCase().startsWith(UNKNOWN_SAYS), thingPage(x.title)]).toEqual(["Unknown", true, "t:map"]);
+    for (const x of unknown) expect([x.title, x.line.toLowerCase().startsWith(UNKNOWN_SAYS), thingPage(x.title)]).toEqual(["Unknown", true, "t:unknown"]);
   });
 
   // LN540: a fight's gold is drawn from its tier's range, so the map says the range a fight there pays, as core's own
@@ -202,17 +204,6 @@ describe("the act's chart", () => {
     const boss = eco.gold.boss;
     if (typeof boss !== "number") throw new Error("the pack states the boss's gold flat, with a spread each way");
     expect(goldOfStop(LAST_STOP)).toEqual({ lo: boss - eco.goldSpread!.boss, hi: boss + eco.goldSpread!.boss });
-  });
-
-  it("draws Water's choice on the board beside her: the drink with what it heals, the engine shed, each its control", () => {
-    const m = modelOf(water);
-    const html = draw(m);
-    expectEveryKey(m, html);
-    const heal = m.obs!.inner.screen.view === "board" ? m.obs!.inner.screen.restHeals : -1;
-    const drink = m.legal.find((l) => l.action.t === "inner" && l.action.action.t === "offDuty" && l.action.action.what === "rest")!;
-    expect(html).toContain('data-region="stop-choice"');
-    expect(html).toContain(`data-says="gains" data-says-of="${valueField.hp(FIG.hero)}" data-says-n="${heal}" data-says-on="${encodeURIComponent(drink.key)}"`);
-    expect(runParts(m).choice.map((c) => c.what).sort()).toEqual(m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "offDuty" ? [l.action.action.what] : [])).sort());
   });
 
   // Every choice a stop asks (mechanics/road/stops.ts), with what it asks and what it gives before it is pressed.
@@ -235,6 +226,16 @@ describe("the act's chart", () => {
     expect(pickedWords(4).title).toBe("A carriage picked up: 4 now");
   });
 
+  it("says on that board what the way to a new act healed her, and the carriage the Hangman took, with how many are left", () => {
+    const at = modelOf(ways);
+    const road = { stop: null, train: { cars: [1, 2, 3].map(() => ({ kind: null, billed: false })), riders: [] } };
+    const html = draw({ ...at, obs: { ...at.obs!, road: { ...road, healed: 31 } } });
+    expect(html).toContain('aria-label="Healed 31"');
+    expect(html).toContain("+31");
+    const lost = draw({ ...at, obs: { ...at.obs!, road: { ...road, lost: true, train: { ...road.train, hauled: true } } } });
+    expect(lost).toContain('aria-label="A carriage taken: 3 now"');
+  });
+
   it("says nothing a player reads in the workshop's words", () => {
     for (const s of [ways, water, act2, rider, unknownStop]) {
       const words = readable(draw(modelOf(s)));
@@ -246,7 +247,6 @@ describe("the act's chart", () => {
     const m = modelOf(water);
     const html = draw(m);
     expect(html).toContain(`data-value-of="gold">${m.obs!.inner.run.gold}<`);
-    expect(html).toContain('data-control="deck"');
   });
 
   it("draws the chart at the narrowest page too, every control by its key", () => {

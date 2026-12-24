@@ -592,7 +592,7 @@ export function makeRoad(table, toy, words) {
   }
   /** What stands now was not come to by going on: it was taken back to. So it is there at once, with no way to it, no card that flies in and no steel that is counted, and at a stop the page is open where the choice was made that can now be made again. was: what stood there before. */
   function shown(was) {
-    if (swings) W.stops(); swings = dips = again = asked = draws = fought = false; over = view = welding = null; if (flat) folds(); const panel = root.querySelector('.tb-panel'); if (table.scene.flying) table.scene.lands(); panel.hidden = true; if (panel.querySelector('.ends')) panel.innerHTML = '' /* it would go out over what stands there now */
+    if (swings) W.stops(); swings = dips = again = asked = draws = fought = false; over = view = welding = null; if (flat) folds(); const panel = root.querySelector('.tb-panel'); if (table.scene.flying) table.scene.lands(); panel.hidden = true; if (panel.querySelector('.ends')) panel.innerHTML = ''; root.querySelectorAll('.tb-last').forEach((q) => q.remove()) /* they would go out over what stands there now */
     if (s.place === 'fight') { hide(); begins = true; return table.begin(s.fight, undefined, null, true) } if (s.end) return ends()
     const { act, at } = s, a = was?.want ?? {}, b = s.want, place = [s.seed, act, at].join(), here = was?.place === 'stop' && [was.seed, was.act, was.at].join() === place, other = here ? Object.keys({ ...a, ...b }).filter((k) => !alike([a[k]], [b[k]])) : [], is = (...all) => all.some((k) => other.includes(k)), way = is('next', 'after')
     side = near() && !way && (other.length || open() || forge()) ? 'stop' : 'chart'; stood = sheet.dataset.seen = place

@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, Content, Effect, GameState } from "@yard/core";
-import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
+import { cardDef, cardId, cardText, cardUid, legalActions, loopOf, observe, OPS_ALLOWED_IN, parseSpendPayload, spendAction, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, scryKeep, scryKeepAll, scryShows, setHand, start, symbolsGoal } from "./verify/helpers.ts";
@@ -65,13 +65,13 @@ const designed: Record<string, readonly [string, string]> = {
   long_way_round: ["Whenever you scry, draw 1 card.", "Costs 0. Whenever you scry, draw 1 card."],
   dead_to_rights: ["Whenever you scry, gain 2 Grit.", "Costs 0. Whenever you scry, gain 2 Grit."],
   crime_scene: ["Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust.", "Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust."],
-  jimmy: ["The cards you spent last turn come back to your hand, Paired. Your spend limit is 1 higher this turn.", "The cards you spent last turn come back to your hand, Paired, and cost nothing until you use them. Your spend limit is 1 higher this turn."],
+  jimmy: ["The cards you spent last turn come back to your hand, Paired. Your spend limit is 1 higher this turn. Once a turn.", "The cards you spent last turn come back to your hand, Paired, and cost nothing until you use them. Your spend limit is 1 higher this turn. Once a turn."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "Every card you play this turn has Both. Draw 1 card. Exhaust."],
   under_the_table: ["Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.", "Gain 2 energy. Draw 2 cards. Exhaust."],
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
   marked_bill: ["Pocket. Paired: gain 2 energy. Exhaust.", "Pocket. Gain 2 energy. Exhaust."],
   on_the_payroll: ["Each turn, after you draw your hand, draw 1 card for each Paired card in it.", "Costs 0. Each turn, after you draw your hand, draw 1 card for each Paired card in it."],
-  the_fix_is_in: ["At the end of your turn, Paired cards left in your hand stay in your hand.", "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand."],
+  the_fix_is_in: ["At the end of your turn, Paired cards left in your hand stay in your hand. Your unused spend limit carries over to your next turn.", "Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand. Your unused spend limit carries over to your next turn."],
   // The doubled pool (plan 2026-12-19, section 4): the renderer's print (T4).
   police_whistle: ["Scry 2. If your window holds 2 or more cards, apply 2 Exposed to all enemies.", "Scry 2. Apply 2 Exposed to all enemies. If your window holds 2 or more cards, apply 2 Shaken to all enemies."],
   plant_a_tail: ["Scry 2. Next turn, draw 2 cards.", "Scry 2. Next turn, draw 2 cards. Spent: next turn, draw 1 card."],
@@ -80,7 +80,7 @@ const designed: Record<string, readonly [string, string]> = {
   second_look: ["Scry 2. Scry 2.", "Scry 2. Scry 2. Scry 2."],
   read_his_moves: ["Scry 3. If your window holds 3 or more cards, make an enemy Hesitate. Exhaust.", "Scry 3. If your window holds 3 or more cards, make an enemy Hesitate and apply 3 Shaken. Exhaust."],
   same_time_tomorrow: ["At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile.", "At the end of your turn, the cards left in your hand go on top of your draw pile instead of to your discard pile. Draw 1 more card each turn."],
-  palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy."],
+  palm_a_card: ["Put 2 cards from your hand on top of your draw pile. Draw 3 cards.", "Put 2 cards from your hand on top of your draw pile. Draw 3 cards. Paired: gain 1 energy. Once a turn."],
   two_fingers: ["Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink.", "Gain 1 energy. Paired: gain 2 energy and draw 1 card instead. Drink. Spent: next turn, gain 1 energy."],
   blackjack: ["Pocket. Deal 5 damage. Paired: deal 5 damage 3 times instead.", "Pocket. Deal 7 damage. Paired: deal 7 damage 3 times instead."],
   connections: ["Whenever a card you draw becomes Paired, deal 3 damage to all enemies.", "Draw 1 more card each turn. Whenever a card you draw becomes Paired, deal 3 damage to all enemies."],
@@ -296,6 +296,15 @@ describe("Fixer", () => {
     expect(enc(s).piles.hand.slice(0, 2)).toEqual([{ uid: 3, paired: true }, { uid: 5, paired: true }]);
     expect([where(s, 2), where(s, 4)]).toEqual(["discard", "discard"]);
     expect(hand(s).length).toBe(2 + 5);
+  });
+
+  it("The Fix Is In: what a turn leaves of the spend limit is there on the next, on top of its own, and adds up", () => {
+    const room = (s: GameState) => { const v = observe(g, s).screen; return v.view === "encounter" ? v.spendLimit : -1; };
+    const s = play(g, withCard("the_fix_is_in", false), 1), all = room(s);
+    const one = end(g, s, [2]);
+    expect(room(one)).toBe(all + (all - 1));
+    expect(room(end(g, one))).toBe(all + room(one));
+    expect(room(end(g, end(g, withCard("the_fix_is_in", false))))).toBe(all);
   });
 
   it("costs match the bible", () => {

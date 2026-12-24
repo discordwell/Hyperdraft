@@ -1,14 +1,42 @@
-// The sign the fight draws for each word a foe says to the train (mechanics/types.ts `TrainEnemyEv`), and whether the
-// word's number stands beside it. The plate over the foe (table.tsx), the page's own account of it (facts.tsx) and the
-// wiki's page of the foe (wiki/index.ts) all read it here.
+// The sign the fight draws for each word a foe says to the train (mechanics/types.ts `TrainEnemyEv`), whether the word's
+// number stands beside it, and what each sign is called (`SIGN_SAYS`). The plate over the foe (table.tsx), the page's own
+// account of it (facts.tsx), the glyphs' titles (glyphs.tsx) and the wiki's page of the foe, on its site (wiki/index.ts)
+// and in the game (`moveSigns`), all read it here.
 //
 // No number for a word whose number is a hit's: while that hit lands, the core gives the word as an ordinary hit, with
 // what it lands for (foe-words/rows.ts `hit`). Regression (played, 2026-12-22): a foe about to kick a carriage off showed
 // the 48 it throws the brake for, which it does only from the front carriage.
 
+import type { Content, EnemyDef } from "../../../packages/core/src/index.ts";
+import type { HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
+import { actionChips } from "../../../packages/wiki/src/intents.ts";
 import type { FoeTrait, FoeWord } from "../mechanics/train/foe-words/rows.ts";
+import { TRAIN } from "../mechanics/types.ts";
 
-export type FoeSign = { readonly glyph: "drag" | "board" | "light" | "hook" | "pull" | "build" | "freeze" | "turn" | "hit" | "rob" | "halve" | "tip" | "cut" | "kick" | "arrive"; readonly number: boolean };
+/** What each sign of a foe's move is called, and what it means in a line. No two share a name: the wiki finds a sign's page by it. */
+export const SIGN_SAYS = {
+  hit: { title: "Hit", line: "It hits you for the number beside it. Your Block takes the hit first." },
+  "car-hit": { title: "Hits a carriage", line: "It hits the carriage with the number on it. If any of the hit gets past your Block, the carriage is destroyed." },
+  guard: { title: "Block", line: "It gains the number beside it in Block." },
+  drag: { title: "Drag", line: "It adds the number beside it to your Drag." },
+  board: { title: "Climbs aboard", line: "It climbs aboard one of your carriages, which then sits out." },
+  hook: { title: "Hooks a carriage", line: "It takes one of your carriages off the train and holds it." },
+  pull: { title: "Destroys your hardest hitter", line: "It destroys the carriage that hit hardest in your last pass." },
+  light: { title: "Sets a carriage alight", line: "It sets one of your carriages alight. That carriage activates twice in your next pass and burns up as that turn ends, and its card comes back to your hand." },
+  build: { title: "Builds a model", line: "It builds a model out of its own health, and hits you and your back carriage for the number beside it." },
+  freeze: { title: "Makes a carriage sit out", line: "One of your carriages sits out your next pass." },
+  turn: { title: "Turns your train round", line: "Your back carriage becomes your front one, and the rest follow." },
+  rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
+  halve: { title: "Halves your Heat", line: "You lose half of your Heat." },
+  tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
+  cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, unless you Highball this turn." },
+  kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
+  arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
+} as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
+
+export type SignName = keyof typeof SIGN_SAYS;
+
+export type FoeSign = { readonly glyph: SignName; readonly number: boolean };
 
 const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   drag: { glyph: "drag", number: true },
@@ -35,13 +63,38 @@ export const foeSign = (ev: string): FoeSign | null => (SIGNS as Readonly<Record
 /** The number that stands beside a word's sign, or null for none. */
 export const signNumber = (ev: string, n: number): number | null => (n > 0 && (foeSign(ev)?.number ?? true) ? n : null);
 
+/** The core's own parts of a move by the signs the fight draws them with; a status goes by its id. */
+export const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
+
+/** What follows the number of a word that hits once for that much of each thing it counts. */
+const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each" };
+
+/** The chips the wiki draws for a foe's word to the train: the fight's sign and its number. */
+export const mechChips: MechChips = (op) => {
+  const sign = op.id === TRAIN ? foeSign(op.ev) : null;
+  if (sign === null) return [];
+  const n = signNumber(op.ev, typeof op.n === "number" ? op.n : 0);
+  return [{ glyph: sign.glyph, n: n === null ? "" : `${n}${FOR_EACH[op.ev] ?? ""}`, family: sign.glyph === "build" ? "board" : "harm" }];
+};
+
+/** A hit on a carriage has a sign of its own (`car:rear`, `car:front`, `car:mine`). */
+export const hitGlyph: HitGlyph = (flags) => (flags.some((f) => f.startsWith("car:")) ? "car-hit" : null);
+
+/** Each move of a foe by its name, with its signs and their numbers as the fight draws them: the wiki's page of the foe in the game; `hard`, with Hard's numbers. */
+export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readonly { readonly of: string; readonly signs: readonly { readonly glyph: string; readonly n: string }[] }[] =>
+  foe.pattern.actions.map((a) => ({
+    of: a.name,
+    signs: actionChips(content, hard && a.hardEffect !== undefined ? { ...a, effect: a.hardEffect } : a, mechChips, hitGlyph).map(({ part, n }) => ({ glyph: part.part === "mech" ? part.glyph : part.part === "status" ? part.status : (PART_GLYPHS[part.part] ?? "act"), n })),
+  }));
+
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "clings" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "hook"; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
   pricks: { glyph: "pricks", title: "Pricks" },
-  clings: { glyph: "clings", title: "Clings on" },
+  twice: { glyph: "twice", title: "Two moves a turn" },
+  mends: { glyph: "mends", title: "Mends its models" },
   mad: { glyph: "mad", title: "Goes mad" },
   herd: { glyph: "cows", title: "Don't hurt them" },
   calls: { glyph: "arrive", title: "Calls for help" },

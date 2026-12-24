@@ -22,21 +22,25 @@
 // The client must be built. It takes the machine's browser slot and a free port. Exits 0 (played), 1 (a finding), or
 // MACHINE_EXIT when no browser could be started, or it went away in the middle of the run.
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { Game } from "../packages/core/src/index.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 import { launch } from "../packages/shell/gfx/browser.ts";
 import { perform, seenPoint, still } from "../packages/shell/gfx/drive.ts";
+import { LATER } from "../packages/shell/src/app/early.ts";
+import { MOTION_TAG } from "../packages/shell/src/page.ts";
 import { serve } from "../packages/shell/gfx/serve.ts";
 import { loadShellClient } from "../packages/shell/node/load.ts";
 import { firstDifference } from "./whole-record.ts";
 import type { ActionKey } from "../packages/shell/src/engine.ts";
+import type { HandHook } from "../packages/shell/src/game.ts";
 import { thrown } from "../packages/sim/bin/walk-run.ts";
 import { gameRefOf, loadGame, makeBot } from "../packages/sim/src/index.ts";
 import { graphicsOf } from "./client.ts";
 import { drawsSlowly, no3d } from "./no-3d.ts";
+import { coreIn } from "./heads.ts";
 import type { Door, E, Pick, S } from "./own-player.ts";
 import { anyPick, fightOf, lastPick, legalOf, shortPick } from "./own-player.ts";
 import { ownGame } from "./own-walk.ts";
@@ -50,6 +54,8 @@ import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAc
 
 const SEEDS = 20;
 /** The most actions of a run: past it the page has shown what it can. */
+/** The corner of a run's page (docs/yard/HIS-WORDS.md): each control's name, and what it is called. */
+const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "wiki", "menu"];
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
 const WAIT_MS = 120_000;
@@ -61,6 +67,8 @@ const OTHERS = 12;
 
 /** How often a run takes an act back. */
 const UNDOS = 5;
+/** The presses and drags one action may take by hand on a page that says where (`HandHook`). */
+const HAND_MOST = 6;
 /** How many files that are not there are named. */
 const NAMED = 5;
 
@@ -146,7 +154,25 @@ function plantUndoDead(): void {
 }
 /** The page is opened on another seed than the copy plays, as one built from other rules plays another run. In the page itself nothing is planted. */
 const plantOtherRun = (): void => undefined;
-const PLANTS: Readonly<Record<string, () => void>> = { "refused-action": plantRefusedAction, panel: plantPanel, undo: plantUndoDead, "other-run": plantOtherRun };
+/** Throws once a page was drawn as it was left: the run had gone on and the page of before it stood three frames more, and then went. */
+function plantLeavingThrows(): void {
+  let before = "", stood: string | null = null, frames = 0;
+  const look = (): void => {
+    requestAnimationFrame(look);
+    const y = "__yard" in window ? (window as unknown as Win).__yard : null;
+    if (y === null || document.body === null) return;
+    const kind = document.body.getAttribute("data-page-kind"), now = JSON.stringify(y.observation());
+    if (stood !== null && kind !== stood && frames >= 3) {
+      const left = stood;
+      stood = null;
+      throw new Error(`planted: the ${left} page threw as it was left`);
+    }
+    if (y.idle()) before = now, stood = kind, frames = 0;
+    else if (kind === stood && now !== before) frames++;
+  };
+  requestAnimationFrame(look);
+}
+const PLANTS: Readonly<Record<string, () => void>> = { leaving: plantLeavingThrows, "refused-action": plantRefusedAction, panel: plantPanel, undo: plantUndoDead, "other-run": plantOtherRun };
 
 /**
  * Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. `absent`
@@ -178,6 +204,36 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const heard = async (): Promise<void> => {
     for (const x of await errors()) if (!said.has(x)) logged.push(`${x.split("\n")[0]} (after action ${n}, ${last})`), said.add(x);
   };
+  /** What is amiss in the corner of a run's page, by the kind of page: each kind is looked at once, and M is tried once. */
+  const amiss = new Map<string, string>();
+  let tried = false;
+  const corner = async (): Promise<void> => {
+    const kind = await kindOf(page);
+    if (kind === "ending" || amiss.has(kind)) return;
+    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
+    const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((c) => c !== null);
+    // Side by side, or one under the other.
+    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((c, i) => i > 0 && c.x <= row[i - 1]!.x && !(Math.abs(c.x - row[i - 1]!.x) < 2 && c.y > row[i - 1]!.y)) ? `another order on ${kind}` : "");
+    // On the map's own page its sign stands pressed, and M does nothing there.
+    const sign = at[CORNER.indexOf("map")];
+    if (tried || sign == null || sign.pressed) return;
+    tried = true;
+    const map = page.locator('[data-region="drawer-map"]'), press = async (): Promise<number> => (await page.keyboard.press("m"), await still(page, WAIT_MS), await map.count());
+    const [opens, stays] = [await press(), await press()];
+    if (opens === 0 || stays > 0) amiss.set("M", opens === 0 ? "M does not open the map" : "M opens the map and does not shut it");
+    if (stays > 0) await page.keyboard.press("Escape");
+  };
+  /** Upgraded cards with no "+" right behind their name (docs/yard/HIS-WORDS.md, 12-24), by the kind of page they stood on. */
+  const plain = new Map<string, string>();
+  const plus = async (): Promise<void> => {
+    const [name] = await page.evaluate(() => {
+      // A long title is broken at a syllable, with marks of its own between the letters.
+      const bare = (x: string): string => x.replace(/[^\p{L}\p{N}+]/gu, "").toLowerCase();
+      return [...document.querySelectorAll('[data-card][data-upgraded="true"]')].filter((x) => x.getBoundingClientRect().width > 0)
+        .map((x) => ({ name: x.getAttribute("data-card")!.replace(/\++$/, ""), says: bare(x.textContent ?? "") })).filter((c) => !c.says.includes(`${bare(c.name)}+`)).map((c) => c.name);
+    });
+    if (name !== undefined) plain.set(await kindOf(page), name);
+  };
   /** A finding here, with a picture of the page as it stands: a page that has logged an error and then takes nothing has crashed. */
   const found = async (kind: PageKind, what: string): Promise<Played> => {
     await heard().catch(() => undefined);
@@ -187,18 +243,25 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     const [error] = said;
     return { n, hooked, result: null, logged, notes, finding: error !== undefined && kind !== "no-end" ? { kind: "crash", where, what: `${what}; the page said: ${error.split("\n")[0]}` } : { kind, where, what } };
   };
+  /** How fast the page goes from here, and whether anything moves on it. By the setting: a `motion=off` in its address would hold for the whole run. */
+  const told = (speed: "fast" | "instant", motion: "light" | "off"): Promise<void> =>
+    page.evaluate(async ([speed, tag]) => {
+      const y = (window as unknown as Win).__yard;
+      y.setSpeed(speed);
+      await y.place([tag]);
+    }, [speed, `${MOTION_TAG}:${motion}`] as const);
   const words = (x: unknown): string => (x instanceof Error ? x.message.split("\n")[0]! : String(x));
   try {
     try {
-      // With motion on, the figures' breath redraws the stage every frame: 90 ms each with no graphics card, and a card
-      // played takes fifty frames.
-      await startRun(page, url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular", resting: true });
+      await startRun(page, url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular" });
+      await told("instant", "off");
     } catch (x) {
       if (!(x instanceof PageDied)) return await found("stuck", `the page did not start a run: ${words(x)}`);
       logged.push(`page error: ${words(x)}`);
       return await found("crash", `the page throws as it loads and never comes up: ${words(x)}`);
     }
     let s: S = e.newRun({ seed, difficulty: "regular", variant: null }, e.profiles.fresh);
+    let parted = false;
     const pick = newPick();
     /**
      * Presses the page's own way on that is no action of the engine's, as a person does with a panel a game draws over
@@ -233,8 +296,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     /**
      * `make` for a page of the game's own, which may have no control for an action (a drag on a canvas) or one that never
-     * stands still: pressed where it is seen, a drag or a press behind another made by hand where the game says how, and
-     * taken through the page's hook when that moved nothing.
+     * stands still: made by hand where the game says where (packages/shell/src/game.ts `HandHook`), else pressed where it
+     * is seen, a drag or a press behind another as its gesture says, and taken through the page's hook when that moved nothing.
      */
     const makeOwn = async (key: ActionKey): ReturnType<typeof make> => {
       const before = await revisionOf(page);
@@ -243,16 +306,37 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         await pastPanels(page);
         return (await revisionOf(page)) !== before;
       };
+      const kind = key.replace(/\d+/g, "#");
+      const no = (why: string): void => {
+        if (!misnamed.has(kind)) misnamed.add(kind), logged.push(`${why}; it was taken through the page's hook, so a hand was not tried`);
+      };
       const g = await page.evaluate((k) => (window as unknown as Win).__yard.gesture(k), key);
-      if (g?.kind === "click" && g.via === undefined) {
-        const at = await seenPoint(page, g.at);
-        if (at !== null) await page.mouse.click(at.x, at.y);
-        if (at !== null && (await settled())) return null;
+      const next = () => page.evaluate((k) => ((window as unknown as Win).__yard.game["hand"] as HandHook | undefined)?.(k) ?? null, key);
+      let to = await next();
+      if (to !== null) {
+        for (let i = 0; to !== null && i < HAND_MOST; i++, to = await next()) {
+          if ("press" in to) await page.mouse.click(...to.press);
+          else {
+            await page.mouse.move(...to.drag[0]);
+            await page.mouse.down();
+            await page.mouse.move(...to.drag[1], { steps: 12 });
+            await page.mouse.up();
+          }
+          if (await settled()) return null;
+        }
+        no(`${key}: a hand did what the page says and the run did not move`);
+      } else if (g?.kind === "click" && (g.via ?? []).every((v) => v === g.at)) {
+        // A control that stands behind itself asks once more before it does it: a press that would lose the run.
+        for (let i = 0; i <= (g.via ?? []).length; i++) {
+          const at = await seenPoint(page, g.at);
+          if (at === null) break;
+          await page.mouse.click(at.x, at.y);
+          if (await settled()) return null;
+        }
       } else if (g !== null) {
-        const no = await perform(page, key).then(() => null, words);
-        if (no === null && (await settled())) return null;
-        const kind = key.replace(/\d+/g, "#");
-        if (!misnamed.has(kind)) misnamed.add(kind), logged.push(`${no ?? `${key}: its ${g.kind} was made and the run did not move`}; it was taken through the page's hook, so a hand was not tried`);
+        const why = await perform(page, key).then(() => null, words);
+        if (why === null && (await settled())) return null;
+        no(why ?? `${key}: its ${g.kind} was made and the run did not move`);
       }
       const took = await page.evaluate((k) => (window as unknown as Win).__yard.act(k), key);
       if (!took.ok) return { why: "refused", said: took.reason };
@@ -260,10 +344,28 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       return (await settled()) ? null : { why: "refused", said: "the page took it and the run did not move" };
     };
     const act = own ? makeOwn : make;
+    /** Which page of the run `at` stands on: its screen, and what a reward offers there. */
+    const pageOf = (at: S): string => {
+      const on = coreIn(e, at)?.screen;
+      return on === undefined ? String(fightOf(at) !== null) : on.screen === "reward" ? `reward ${on.queue[0]?.choice}` : on.screen;
+    };
+    /**
+     * Whether `key` takes the run off the page it is on. Such a step alone is played, at Fast with motion on: a page is
+     * drawn as it is left only while the step plays. With motion on all along, the figures' breath redraws the stage every
+     * frame: 90 ms each with no graphics card, and a card played takes fifty frames. Regression (the Beast, 2026-12-23): its Rest
+     * threw as it was left, for an hour, and whole runs had passed it.
+     */
+    const leaves = (key: ActionKey): boolean => {
+      const r = parted ? null : e.step(s, key);
+      return r !== null && r.ok && pageOf(r.state) !== pageOf(s);
+    };
     /** `act`, past the panels the page draws over what it offers: each way on pressed, and the action tried again. */
     const past = async (key: ActionKey): ReturnType<typeof make> => {
+      const plays = leaves(key);
+      if (plays) await told("fast", "light");
       let no = await act(key);
       for (let i = 0; i < PANELS && no !== null && (await goOn()); i++) no = await act(key);
+      if (plays) await told("instant", "off");
       return no;
     };
     /**
@@ -277,7 +379,6 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       const d = there === here ? null : firstDifference(JSON.parse(there), JSON.parse(here));
       return d === null ? null : `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;
     };
-    let parted = false;
     const part = (d: string, when: string): void => {
       parted = true;
       logged.push(`the page plays another run than the rules do from the same seed, so no recorded run of it can be read back: ${when}, ${d}. A page built before the rules were last changed is one way, an order the build changes another (the names of an \`import *\`)`);
@@ -355,6 +456,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         n++;
         last = key;
         await heard();
+        await corner();
+        await plus();
         const d = await parts();
         if (d !== null) {
           part(d, `after ${key}, action ${n}`);
@@ -380,6 +483,9 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   } catch (x) {
     return await found("stuck", words(x));
   } finally {
+    const wrong = [...amiss.values()].filter((x) => x !== "");
+    if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki and menu from left to right, with M for the map: ${wrong.join("; ")}`);
+    if (plain.size > 0) notes.push(`an upgraded card has a small + right behind its name, wherever it stands: ${[...plain].map(([kind, name]) => `none on "${name}" on ${kind}`).join("; ")}`);
     await ctx.close();
     kept.close();
   }
@@ -409,6 +515,8 @@ async function main(argv: readonly string[]): Promise<number> {
   if (c.kind !== "shell") return write({ game: m.id, seed: 0, said: "its client is an app of its own, not drawn by the shell: its build is read and its page is not played", finding: null, logged: [], notes: [] });
   const dist = flag("--site") ?? graphicsOf(m, c).dist;
   if (!existsSync(join(dist, "index.html"))) throw new Error(`no build of ${m.id} at ${dist}: pnpm client:build --game ${m.id} first`);
+  // Two copies of Delve! opened on a bare page until the script had come, and only a line of the build's had said so (2026-12-23).
+  const bare = readFileSync(join(dist, "index.html"), "utf8").includes(LATER) ? [] : [`its title does not stand in its built page: it opens on a bare one until the script has come. pnpm client:build --game ${m.id} says why`];
   const crash = (what: string): number => write({ game: m.id, seed: given ?? 0, said: "no run was played in the page", finding: { kind: "crash", where: "the client's engine, with no page", what }, logged: [], notes: [] });
   const own = m.rules === "own";
   const plant = flag("--plant") === undefined ? null : PLANTS[flag("--plant")!];
@@ -449,7 +557,7 @@ async function main(argv: readonly string[]): Promise<number> {
         const wiki = existsSync(join(dist, "wiki/index.html")) ? await readWiki(browser, `${server.url}wiki/`) : null;
         const vain = [...absent].sort();
         const missing = vain.length === 0 ? [] : [`${vain.length} file${vain.length === 1 ? "" : "s"} the page asked for ${vain.length === 1 ? "is" : "are"} not in its build: ${vain.slice(0, NAMED).join(", ")}${vain.length > NAMED ? " and more" : ""}`];
-        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${undo.is === "holds" ? `, and ${undo.said}` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding ?? (undo.is === "stuck" ? { kind: "stuck", where: "a fight's page", what: undo.said } : null), logged: [...p.logged, ...(undo.is === "stuck" && p.finding !== null ? [undo.said] : []), ...missing, ...(wiki?.faults ?? [])], notes: [...p.notes, ...(undo.is === "not tried" && p.finding === null ? [undo.said] : [])] });
+        return write({ game: m.id, seed: run.seed, said: `a run played in a browser: ${p.result ?? (p.finding === null ? "still going" : "not finished")} in ${p.n} actions (${run.said}${p.hooked === 0 ? "" : `; ${p.hooked} of them by the page's hook, its page naming no control for them`})${p.undone ? `, ${p.undone} act${p.undone === 1 ? "" : "s"} taken back and made again` : ""}${undo.is === "holds" ? `, and ${undo.said}` : ""}${p.kept === true ? ", its record taken by the site's store and played again from it" : ""}${wiki === null ? "" : `, ${wiki.pages} pages of its wiki opened`}${waited < 3 ? "" : `, after ${waited} s of waiting for another's browser to close`}`, finding: p.finding ?? (undo.is === "stuck" ? { kind: "stuck", where: "a fight's page", what: undo.said } : null), logged: [...p.logged, ...(undo.is === "stuck" && p.finding !== null ? [undo.said] : []), ...bare, ...missing, ...(wiki?.faults ?? [])], notes: [...p.notes, ...(undo.is === "not tried" && p.finding === null ? [undo.said] : [])] });
       } finally {
         await browser.close();
       }

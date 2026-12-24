@@ -1,15 +1,19 @@
 // What the page reads straight from the pack: a card's face at a tier, its upgrades, and the game's words with a meaning.
 
-import type { CardDef, Op } from "../../../packages/core/src/index.ts";
+import type { CardDef, Op, RelicId } from "../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { ONCE } from "../mechanics/things.ts";
 import { termsOf } from "../../../packages/wiki/src/game-terms.ts";
+import { compileTerms } from "../../../packages/wiki/src/registry.ts";
 import { terms as own } from "../wiki/terms.ts";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 
 /** The game's words and its statuses, for every sentence the page draws. */
 export const terms = termsOf(game, own);
+/** Them made ready to find. The shell's own are without a word that is the game's title, and so a card that begins with "Moult" had nothing said of it (2026-12-24). */
+export const RULES = compileTerms(terms);
 
 const cards = game.content.cards as Readonly<Record<string, CardDef>>;
 
@@ -56,9 +60,15 @@ export function glyphOf(id: string, tier: number): string {
 /** The key of a card's picture. Until it is painted, or while it loads, its glyph stands in the same place (art.tsx `emblem`), so all cards share one face. A jar is drawn by its own key. */
 export const artOf = (id: string): string | null => (id.startsWith("jar_") || cards[id] === undefined ? null : `card/${id}`);
 
+/** What stands in its corner: nothing on one that cannot be played. */
+function costAt(def: CardDef, tier: number): number | null {
+  if (def.type === "junk") return null;
+  const side = tier > 0 ? def.upgraded : def.base;
+  return side.keywords.includes("unplayable") ? null : side.cost;
+}
 const faceAt = (def: CardDef, tier: number): CardFace => ({
   uid: 0, id: def.id, tier, title: def.name, text: cardTextAt({ game, combat: null }, def, tier), kind: def.type, rarity: def.rarity, art: artOf(def.id),
-  glyph: glyphOf(def.id, tier), cost: def.type === "junk" ? null : (tier > 0 ? def.upgraded : def.base).cost, upgraded: tier > 0,
+  glyph: glyphOf(def.id, tier), cost: costAt(def, tier), upgraded: tier > 0,
 });
 /** A card's words in a fight: a count's rule as printed, then what it comes to now ("Now 7."), where the engine says the number alone. */
 export function spokenText(card: string, tier: number, live: string): string {
@@ -75,4 +85,18 @@ export const cardFace = (id: string): CardFace | null => (cards[id] === undefine
 export function upgradesOf(face: CardFace): readonly CardFace[] | null {
   const def = defOf(face);
   return def === undefined ? null : def.type === "junk" || face.upgraded ? [] : [faceAt(def, 1)];
+}
+
+/** What a card says and costs with her relics; and where that is not what is printed on it, that, and the relics that change it. */
+export function underRelics(face: CardFace, relics: readonly string[]): { readonly face: CardFace; readonly printed: string; readonly by: readonly string[] } {
+  const def = defOf(face), tier = face.upgraded ? 1 : 0;
+  if (def === undefined) return { face, printed: face.text, by: [] };
+  const says = (of: readonly string[]): string => cardTextAt({ game, combat: null, relics: of as readonly RelicId[] }, def, tier), text = says(relics), printed = says([]);
+  const by = text === printed ? [] : relics.filter((r) => says([r]) !== printed).map((r) => game.content.relics[r as RelicId]?.name ?? r);
+  return { face: { ...face, text, cost: face.cost === null || !relics.includes(ONCE) ? face.cost : 0 }, printed, by };
+}
+/** What it is made better, with her relics. */
+export function betterWith(face: CardFace, relics: readonly string[]): CardFace | undefined {
+  const up = upgradesOf(face)?.[0];
+  return up === undefined ? undefined : underRelics(up, relics).face;
 }

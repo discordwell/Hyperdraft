@@ -58,6 +58,18 @@ export function holding(s: PgState, card: string, tier = 0): { readonly s: PgSta
   return { s: { ...s, inner: inner as unknown as PgState["inner"] }, uid };
 }
 
+/** The turn with these cards for her hand, none of them the deck's own, and this much mana of every colour. */
+export function handOf(s: PgState, ids: readonly string[], mana = 9): PgState {
+  const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number; card: string; tier: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] }; mech: { fall: { mana: object } } } } };
+  const first = Object.values(inner.run.deck)[0]!, from = Math.max(...Object.keys(inner.run.deck).map(Number)) + 1;
+  inner.screen.enc.piles.hand = ids.map((card, i) => {
+    inner.run.deck[String(from + i)] = { ...structuredClone(first), uid: from + i, card, tier: 0 };
+    return { uid: from + i, paired: false };
+  });
+  inner.screen.enc.mech.fall.mana = { glow: mana, drift: mana, heat: mana, any: mana };
+  return { ...s, inner: inner as unknown as PgState["inner"] };
+}
+
 /** The turn with copies of its hand's first card (of the deck's, where the hand is empty) dealt in, to two past the hand's limit: END TURN asks which are spent. */
 export function overLimit(e: Engine, s: PgState): PgState {
   const inner = structuredClone(s.inner) as unknown as { run: { deck: Record<string, { uid: number }> }; screen: { enc: { piles: { hand: { uid: number; paired: boolean }[] } } } };

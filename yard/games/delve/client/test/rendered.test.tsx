@@ -21,22 +21,27 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import { plainPay } from "../../mechanics/course/forge.ts";
 import { PLACE_NAMES } from "../../content/fights.ts";
-import { tierName } from "../../mechanics/course/words.ts";
+import { faceWords as cardSays, tierName } from "../../mechanics/course/words.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { sizeAt } from "../../mechanics/course/tiers.ts";
 import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
-import { HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceLine, faceOf, fightLayout, fireMarks, handFull, handSlots, laysNowhere, marksByBlock, marksOf, statusWords, withoutWidth } from "../table.tsx";
+import { HAND_LAID, HAND_WIDEST, cellAt, courseOf, digFires, digForecast, faceOf, fightLayout, laysNowhere, marksOf, statusWords } from "../table.tsx";
 import { LIMITS, SIZE_GRID } from "../../../../harness/targets.ts";
-import { FORGE_LINE, discardOf, drawPileOf, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
+import { discardOf, drawPileOf } from "../deck.tsx";
+import { FORGE_LINE, forgeOffers, forgeWords, healedWords, nextTip, nextWords, offerWords, wonGoldWords } from "../views.tsx";
 import { dugNow, oreItems, oreWords } from "../bar.tsx";
-import { NEXT_TITLE, PICK_KEYS, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
-import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
+import { NEXT_TITLE, afterLine, aftersOf, clearsRoom, darkActing, darkWords, foeWords, nextLine, pressCard } from "../fight.tsx";
+import { PICK_KEYS } from "../hand.tsx";
+import { chipNamePx, encounterOf, movesLine, movesOfKind, playedGame, waitingOf } from "../table.tsx";
+import { NAMED_PX, voxel } from "../skin.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
-import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, sleeperWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { foeTouched } from "../answers.ts";
+import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { openingOf } from "../slice.tsx";
@@ -145,13 +150,22 @@ describe("the fight page", () => {
     }
   });
 
+  // 2026-12-23, as asked: "pointed at, a foe's edge catches light, with a soft tick, a little lower for a big one; a block of her row too when a card or a rule could touch it".
+  it("has each foe and each block that takes a card answer the pointer, by a name of its own, and a boss by a big one's", () => {
+    const named = (s: DelveState) => [...render(s).matchAll(/data-touched="([^"]*)"/g)].map((m) => m[1]!);
+    const s = firstFight(), blocks = s.inner.screen.screen === "encounter" ? courseOf(engine.observe(s))!.blocks : [];
+    expect(named(s).filter((n) => !n.startsWith("foe:den"))).toEqual(expect.arrayContaining(["foe:e1", "foe:e2", ...blocks.filter((b) => !b.rime && b.shut === undefined).map((b) => `block:${b.at}`)]));
+    expect([foeTouched("delve_stowe", "e3"), foeTouched("delve_miner", "e4")]).toEqual(["big:e3", "foe:e4"]);
+  });
+
   it("marks the front foe (M20)", () => {
     const s = firstFight();
     const o = engine.observe(s);
     const front = o.turn!.course.foes.find((f) => f.front)!;
     const page = render(s);
+    // 2026-12-23, as asked (bodies first): it stands at the front, and its plate counts that sign with the others it lists.
     const marks = page.split(`data-marks-of="${foeFigure(front.uid)}"`)[1]!.split("</div>")[0]!;
-    expect(marks).toContain('data-glyph="front"');
+    expect(/data-lists="([^"]*)"[^>]*data-folded/.exec(marks)![1]).toContain("The front foe");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-screen 1 and 6, looker-rules 8, looker-first-timer F5): a foe's marks stood beside
@@ -284,10 +298,10 @@ describe("the course's marks before Work", () => {
     const page = render(laid, 1024, 768);
     const row = tagsWith(page, { "data-marks-at": String(face) })[0]!;
     expect(row).toContain("flex-wrap:nowrap");
-    // The fire mark keeps its block, its tier and its ×N on one line too (a mark of its own may not wrap inside the row).
+    // A fire mark keeps its ×N on one line too (a mark of its own may not wrap inside the row); a raised card's tier is no mark (lifts.tsx).
     for (const m of tagsWith(page, {}).filter((t) => t.includes("data-fire-mark="))) expect(m).toContain("flex-wrap:nowrap");
     const scale = Number(/data-marks-scale="([\d.]+)"/.exec(row)![1]);
-    const width = rowMarksWidth(marksByBlock(fireMarks(t.fires)).get(face), t.idle.some((x) => x.at === face) ? "" : null, { dig: digForecast(engine.observe(laid)), ore: t.course.seam.ore });
+    const width = rowMarksWidth(undefined, t.idle.some((x) => x.at === face) ? "" : null, { dig: digForecast(engine.observe(laid)), ore: t.course.seam.ore });
     const b = boxFor({ w: 1024, h: 768 });
     if (!b.ok) throw new Error("no box");
     const c = fightLayout(b.box, [], 0, t.course.len).course;
@@ -334,10 +348,9 @@ describe("the course's marks before Work", () => {
     expect(rules).not.toBeNull();
     const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
-    // Its blocks say its width, so its face does not (course.tsx `rowFace`).
-    const numbers = (tier: number) => withoutWidth(faceLine(cardData(game, hitter!.card), tier, 1, t)).replace(/\{glyph:[^}]+\}/g, "");
-    expect(text).toContain(numbers(fire.tier));
-    expect(numbers(fire.tier)).not.toBe(numbers(hitter!.tier));
+    const does = (tier: number) => cardSays(cardData(game, hitter!.card)!, tier, t, hitter!.tier).first;
+    expect(text.startsWith(does(fire.tier)), text).toBe(true);
+    expect(does(fire.tier)).not.toBe(does(hitter!.tier));
   });
 });
 
@@ -638,9 +651,10 @@ describe("words a newcomer has been shown", () => {
   // nothing of the three snaps that cost the 18.
   it("speaks of the noise by digging, and of the forge's raise as a person would", () => {
     const n = engine.observe(firstFight()).turn!.noise!;
-    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. The next full wave wakes it, with 16 health." });
+    expect(sleeperWords(n)).toEqual({ title: "Starving Wolf, asleep", line: "Each ore you dig fills a wave toward it, and so does the noise of some cards. The third from now wakes it, with 16 health." });
+    expect(sleeperWords({ ...n, heard: 2 }).line).toContain("The next wakes it, with 16 health.");
     // Where it takes more than one, and once one of them is full.
-    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toContain("Each full wave stirs it, and the third from now wakes it, with 16 health.");
+    expect(sleeperWords({ ...n, wakesAt: 3 }).line).toBe("Each ore you dig fills a third of a wave toward it, and so does the noise of some cards. Each full wave stirs it, and the third from now wakes it, with 16 health.");
     expect(sleeperWords({ ...n, wakesAt: 3, marks: 1 })).toMatchObject({ title: "Starving Wolf, stirring", line: expect.stringContaining("the second from now wakes it") });
     expect(sleeperWords({ ...n, wakesAt: 5 }).line).toContain("the fifth from now wakes it");
     // Once it is up, no next one is promised.
@@ -879,7 +893,7 @@ describe("a row that ends the fight", () => {
     const s = frame("example-2");
     const t = engine.observe(s).turn!;
     expect(t.after.won).toBe(true);
-    expect(t.after.walls.length, "a wall stands and is mended").toBeGreaterThan(0);
+    expect(t.after.walls.length, "a wall stands and is healed").toBeGreaterThan(0);
     const page = render(s);
     expect(page).toContain(html("health."));
     expect(page).not.toContain("The foes act after that");
@@ -907,7 +921,7 @@ describe("a row that wins before its last card", () => {
     const t = engine.observe(r2.state).turn!;
     const late = (last.action as { readonly card: number }).card;
     expect(t.after.won, "the first card wins the fight").toBe(true);
-    expect(t.fires.some((f) => f.uid === late), "the card on the face never fires").toBe(false);
+    expect(t.fires.some((f) => f.uid === late), "the card on the face never activates").toBe(false);
     expect(t.idle).toContainEqual({ at: face, uid: late, why: "unfired" });
     const page = render(r2.state);
     const i = page.indexOf(`data-marks-at="${face}"`);
@@ -935,7 +949,7 @@ describe("a row that wins before its last card", () => {
     const t = engine.observe(r2.state).turn!;
     expect(t.after.hero.snapped, "a wolf snaps back at the first card").toBeGreaterThan(0);
     expect(t.after.won, "the fight is not won").toBe(false);
-    expect(t.fires.some((f) => f.uid === last.lay.card), "the card to its right never fires").toBe(false);
+    expect(t.fires.some((f) => f.uid === last.lay.card), "the card to its right never activates").toBe(false);
     expect(t.idle).toContainEqual({ at: last.lay.at, uid: last.lay.card, why: "unfired" });
   });
 });
@@ -1164,6 +1178,18 @@ describe("a tooltip on every control and figure", () => {
     const page = render(s);
     told.forEach((t, k) => expect(tagsWith(page, { "data-figure-tip": toldFigure(k), "data-tip": html(t.name) }), t.name).toHaveLength(1));
   });
+  // As asked, 2026-12-23: "where somebody waits, the boss's bar carries one notch at half with the waiting one's head by it
+  // … Nobody waiting, no notch", "from the fight's first frame".
+  it("cuts the boss's bar at the health that calls in who waits, his figure over it, and nobody waiting leaves it whole", () => {
+    const s = frame(FRAME.fightWaits), [who] = engine.observe(s).turn!.noise!.told;
+    const page = render(s);
+    expect([...page.matchAll(/data-hp-cut="([\d.]+)"/g)].map((m) => Math.floor(Number(m[1])))).toEqual([who!.low!.hp]);
+    const at = tagsWith(page, { "data-at-notch": who!.kind });
+    expect(at).toHaveLength(1);
+    expect(at[0]).toContain(`or as soon as he is down to ${who!.low!.hp} health`);
+    const alone = render(frame("tor"));
+    expect([alone.includes("data-hp-cut="), alone.includes("data-at-notch=")]).toEqual([false, false]);
+  });
 });
 
 describe("Names", () => {
@@ -1171,17 +1197,35 @@ describe("Names", () => {
   // marks stayed bare, and in the Salt the intents' names were white on the pale ground. The voxel plates are dark in
   // every place, so the names take the page's own pale ink there (fight.tsx `stageWordsInk`; T7 r9 fight unit).
   it("names each mark under its owner, in ink that reads on the place's ground", () => {
-    const s = frame("salt-row");
-    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-    store.setSettings({ speed: "instant", labels: true });
-    store.loadFixture(s);
-    const page = renderStore(store);
-    const marks = [...page.matchAll(/data-mark="([a-z]+)"/g)].map((m) => m[1]!);
+    const named = (id: string) => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant", labels: true });
+      store.loadFixture(frame(id));
+      return renderStore(store);
+    };
+    const meadow = named("fell-woken");
+    const marks = [...meadow.matchAll(/data-mark="([a-z-]+)"/g)].map((m) => m[1]!);
     expect(marks.length).toBeGreaterThan(0);
-    for (const g of new Set(marks)) expect(page, g).toContain(`data-label-of="${g}"`);
-    const heads = tagsWith(page, {}).filter((t) => t.includes("data-head-of="));
+    for (const g of new Set(marks)) expect(meadow, g).toContain(`data-label-of="${g}"`);
+    const heads = tagsWith(named("salt-row"), {}).filter((t) => t.includes("data-head-of="));
     expect(heads.length).toBeGreaterThan(0);
     for (const h of heads) expect(h).not.toContain("color:var(--game-ink-key)");
+  });
+
+  // 2026-12-23, as asked: "bring it to 13 or more", with a window 1728 wide.
+  it("prints them at 13 px or more at 1728 by 934", () => {
+    const b = boxFor({ w: 1728, h: 934 });
+    if (!b.ok) throw new Error("no box");
+    expect(NAMED_PX * b.box.scale).toBeGreaterThanOrEqual(13);
+    expect(voxel.tokens.plate.named).toBe(NAMED_PX);
+    expect(chipNamePx(0.65)).toBeGreaterThanOrEqual(NAMED_PX);
+  });
+
+  // The shell's own size for the button, 13, came under it with a merge (2026-12-23): "nothing one has to read stands under 16 px at 1728 wide".
+  it("writes UNDO at the desk's least reading size, whatever size the shell's button has", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture(frame("salt-row"));
+    expect(tagsWith(renderStore(store), { "data-control": "undo" })[0]).toContain("font-size:var(--fs-xs)");
   });
 
   // T7 r3 fixer, 2026-12-09: a status chip's name (the shell's chip prints it under the chip in the ink of what holds
@@ -1237,7 +1281,7 @@ describe("a standing wall's mend", () => {
     const now = t.course.blocks[1]!.stands!;
     expect(now.wall).toBe(true);
     const after = t.after.walls.find((x) => x.at === 1)!;
-    expect(after.health, "the Work mends it").toBeGreaterThan(now.health);
+    expect(after.health, "the Work heals it").toBeGreaterThan(now.health);
     expect(render(w.state)).toContain(`data-value-of="${VALUE.wallAfter(1)}">${after.health}<`);
     // A card that raises the wall: laid on block 1's left, the wall fires a tier higher, and its words say so.
     const h2 = engine.observe(w.state).inner.screen;
@@ -1255,23 +1299,18 @@ describe("a standing wall's mend", () => {
 });
 
 describe("a crowded hand", () => {
-  // T7 r2 fixer, 2026-12-09: a fan of ten at 1024 by 768 keeps every card's numbers clear of the next card by drawing the
-  // cards smaller (fight.test.tsx "a full hand"); laid out at that smaller width, "Swing Through" and "Read the Grain"
-  // lost their last word and "Lampstone" broke inside the word. Each card is laid out at its full size and scaled.
-  it("lays each card out at its full size, scaled to its place", () => {
-    const s = frame("hall-8");
-    const page = render(s, 1024, 768);
-    const b = boxFor({ w: 1024, h: 768 });
-    if (!b.ok) throw new Error("no box");
-    const l = fightLayout(b.box, [], 0, 8);
-    const cards = tagsWith(page, { "data-card-zone": ZONE.hand });
-    const full = handFull(l, handSlots(l, cards.length)[0]!, false);
-    // No narrower than its widest at 1440, where every card's picture is whole (face-room.test.tsx).
-    expect(full.w).toBe(HAND_WIDEST);
+  // T7 r2 fixer, 2026-12-09: laid out as narrow as it stood in a fan of ten at 1024 by 768, "Swing Through" lost its last word
+  // and "Lampstone" broke inside the word. A whole card is laid out at its full size and scaled; one that lies under
+  // the next is laid out in what is in sight of it (hand.tsx, 2026-12-23), so none of its words is cut.
+  it("lays a whole card out no narrower than its words need, and a covered one only as far as it is in sight", () => {
+    const page = render(frame("hall-8"), 1024, 768);
+    const read = (tag: string, what: RegExp): number => Number(what.exec(tag)?.[1] ?? Number.NaN);
+    const cards = tagsWith(page, {}).filter((t) => t.includes("data-hand-card=")).map((t) => ({ left: read(t, /[;"]left:([\d.]+)(?:px)?/), w: read(t, /[;"]width:([\d.]+)px/), k: read(t, /transform:scale\(([\d.]+)\)/) }));
     // A3 r1 caps 2 and B12 (P-rules): the hand has no top, and found cards draw more; at the widest course it holds ten or more.
     expect(cards.length).toBeGreaterThanOrEqual(10);
-    for (const c of cards) expect(c, c.slice(0, 80)).toContain(`width:${full.w}px`);
-    expect(page).toMatch(/transform:scale\(0\.[6-9]\d*\)/);
+    expect(cards.at(-1)!.w).toBeGreaterThanOrEqual(HAND_LAID[1].w);
+    expect(cards.at(-1)!.k).toBeLessThan(1);
+    cards.slice(0, -1).forEach((c, i) => expect(c.left + c.w * c.k, `card ${i + 1}`).toBeLessThanOrEqual(cards[i + 1]!.left + 5));
   });
 });
 
@@ -1355,7 +1394,7 @@ describe("what the Work as laid does to who sleeps by the seam", () => {
     s = r.state;
     const n = engine.observe(s).turn!.noise!;
     expect([n.level, n.marks, n.wakesAt, n.next?.level]).toEqual([1, 0, 1, 2]);
-    expect(render(s)).toContain("The next full wave wakes it");
+    expect(render(s)).toContain("The second from now wakes it");
     // The last noise short of a wave says that it sleeps on.
     expect(saysOf(held(at(2, 0, [["Swing Through", 1]])))).toBe("sleeps");
   });
@@ -1386,7 +1425,7 @@ describe("a row that wins the fight while its noise wakes something", () => {
     // Two waves are full at once, so he is stronger than the page said he was, and it says why (a first player, 2026-12-22:
     // six ore dug in one Work, and the number over him went from 16 to 21 with nothing that said why).
     expect(t.after.noise!.marks - t.noise!.marks).toBe(2);
-    expect(den[0]).toContain(`This Work wakes it. Two waves at once: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
+    expect(den[0]).toContain(`This Work wakes it. Heard twice over: it wakes with ${t.after.noise!.woke!.hp - t.noise!.next!.hp} more health. A Starving Wolf (${t.after.noise!.woke!.hp} health) comes in as the Work ends, and strikes next turn.`);
     const r = engine.step(swung(1000), KEY.work);
     if (!r.ok || r.state.inner.screen.screen !== "encounter") throw new Error("the fight goes on");
     expect(r.state.inner.screen.enc.enemies[0]).toMatchObject({ enemy: "delve_wolf", hp: t.after.noise!.woke!.hp });
@@ -1401,13 +1440,13 @@ describe("a digging card laid on a face its tier cannot dig", () => {
     const o0 = engine.observe(s0);
     const face = o0.turn!.course.blocks.findIndex((b) => b.face);
     expect(render(s0)).toContain(html(faceWords(2)));
-    expect(faceWords(2)).toContain("if it fires at bluesilver or higher");
+    expect(faceWords(2)).toContain("if it activates at bluesilver or higher");
     const s = layByName(s0, [["Pick", face]]);
     const t = engine.observe(s).turn!;
-    expect(t.fires.find((f) => f.at === face)?.tier, "the Pick fires at the starter's tier").toBe(1);
+    expect(t.fires.find((f) => f.at === face)?.tier, "the Pick activates at the starter's level").toBe(1);
     const page = render(s);
     const line = softWords({ name: "Pick", tier: 1, metal: t.course.seam.metal });
-    expect(line).toBe(`Pick fires at ${tierName(1)}, too soft to dig ${tierName(t.course.seam.metal)}, so it hits instead.`);
+    expect(line).toBe(`Pick activates at ${tierName(1)}, too soft to dig ${tierName(t.course.seam.metal)}, so it hits instead.`);
     const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
     expect(marks).toContain(html(line));
     expect(marks).not.toContain("digs ore instead of hitting");
@@ -1415,7 +1454,7 @@ describe("a digging card laid on a face its tier cannot dig", () => {
     expect(laidWords(engine.observe(s), pick, { title: "Pick", line: "Laid on the seam's face, it digs 2 ore instead." }).line).toContain(line);
     // On the meadow the starter's tier digs the face, and the face says no tier.
     expect(render(frame("encounter-delve_fight_2"))).toContain(html(`${faceWords(null)}`));
-    expect(faceWords(null)).not.toContain("if it fires");
+    expect(faceWords(null)).not.toContain("if it activates");
   });
 });
 
@@ -1465,6 +1504,36 @@ describe("a wave that waits for the cleared room", () => {
       if (!r.ok) throw new Error(r.reason);
       expect([n, words(r.state)]).toEqual([n, [false, true]]);
     }
+  });
+});
+
+describe("the one more foe of a fight on Hard", () => {
+  // As asked, 2026-12-23: "his head and name with "turn 2" on the room's edge ... the hover says what he is, his health and
+  // his first move. No sentence more."
+  it("stands at the room's edge from turn one with his name and his turn, and his hover says his health and first move", () => {
+    const s = frame("fight-second"), o = engine.observe(s), page = render(s);
+    const [him, ...more] = waitingOf({ obs: o, shown: null, view: null } as never);
+    expect([more, him!.from, him!.second?.turn]).toEqual([[], "wave", 2]);
+    const own = page.slice(page.indexOf('data-waiting="wave0"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
+    expect(own.slice(own.indexOf(">") + 1).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().startsWith(`${him!.name} turn 2 ${him!.hp}`), own.slice(0, 400)).toBe(true);
+    const first = movesOfKind(o.inner, him!.enemy)!;
+    const says = `${him!.hp} health. It opens with ${[...first.opener, ...(first.then.kind === "cycle" ? first.then.order : [])][0]}.`;
+    const tips = tagsWith(page, { "data-figure-tip": "wave0" });
+    expect(tips).toHaveLength(1);
+    for (const x of [`data-tip="${him!.name}"`, `data-tip-line="${says}"`]) expect(tips[0]).toContain(x);
+    expect(page).not.toContain(html(`${him!.name} is coming`));
+  });
+
+  it("stands beside an ordinary room's own second wave, and each says when it comes", () => {
+    const s = frame("fight-one-more"), page = render(s);
+    const waiting = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never);
+    expect(waiting.map((w) => [w.from, w.second?.turn])).toEqual([["wave", 2], ["cleared", undefined]]);
+    const line = (id: string) => tagsWith(page, { "data-figure-tip": id })[0]!;
+    // Where a fight says what he does first, the sign says that and not his kind's first move.
+    const own = playedGame(engine.observe(s).inner).content.cases[encounterOf(engine.observe(s).inner)!.case.id]!.hardWaves![0].enemies[0], kind = playedGame(engine.observe(s).inner).content.enemies[own.enemy]!;
+    expect(own.opensWith?.[0]).toBeDefined();
+    expect(line("wave0")).toContain(`${waiting[0]!.hp} health. It opens with ${kind.pattern.actions.find((a) => a.id === own.opensWith![0])!.name}.`);
+    expect(line("wave1")).toContain(`It comes in once every foe in the room has fallen, with ${waiting[1]!.hp} health.`);
   });
 });
 
@@ -1606,76 +1675,43 @@ describe("a chip's name on the stage, with Names on", () => {
 describe("the page after a fight won", () => {
   // Looker-first-timer F5: no page said the fight was won, and the forge's row was there when the ore covered a raise and
   // gone when it did not, with nothing to say a raise takes 3 ore.
-  it("says the fight is won, and says why the forge offers nothing", () => {
+  it("is the fight's own room with what is offered in its rock, and shows her tiles only while there is ore for one", () => {
     const page = render(frame("reward"));
-    expect(tagsWith(page, { "data-won": "" })).toHaveLength(1);
-    expect(page).toContain("You won the fight.");
+    // 2026-12-23, asked for: the end of a won fight is a place, with "No headline, no "TAKE A CARD.", no sheet"; its tiles
+    // lie there "only when there is ore enough for one; no panel, no sentence".
+    expect(tagsWith(page, { "data-won-room": "" })).toHaveLength(1);
+    expect(tagsWith(page, { "data-slab": "" })).toHaveLength(3);
+    expect(tagsWith(page, { "data-way-on": "" })).toHaveLength(1);
+    expect(page).not.toMatch(/<h[1-6]|Take a card\.|You won the fight|Raise a card with/);
     expect(page).not.toContain("data-forge-short");
     const s = frame("reward");
     const poor: DelveState = { ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: {} } } } } };
     expect(forgeOffers(engine.observe(poor), engine.observe(poor).legal)).toHaveLength(0);
     const p = render(poor);
-    expect(p).toContain('data-region="forge"');
-    expect(textOf(p)).toContain(html("A raise here takes 3 bluesilver ore."));
+    expect(p).not.toContain('data-region="forge"');
     const run = frame("run");
     const p2 = render({ ...run, inner: { ...run.inner, run: { ...run.inner.run, mech: { ...run.inner.run.mech, course: { ore: { 2: 1 } } } } } });
     expect(textOf(p2)).toContain(html("A raise here takes 3 bluesilver ore."));
     // The ore held is the run bar's, beside it (T7 r9 p1 fixer, 2026-12-11, looker-rules 10; L60).
-    for (const page of [p, p2]) expect(page).not.toContain("You have");
+    expect(p2).not.toContain("You have");
   });
 
   // T7 r11 fixer, 2026-12-11 (looker-rules 7): on Hard after Wolves at the Door, the Mattock raised left 1 ore of 4, and
   // the forge still read "Raise a card with ore." over the raised tile alone: the price line showed only while no tile
   // stood. With nothing on offer the forge says why, in place of its invitation.
-  it("says why the forge offers nothing after a raise that leaves too little ore, in place of its invitation", () => {
+  it("keeps the raised tile where it lies after a raise that leaves too little ore, with no invitation to another", () => {
     const s = frame("reward");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
     store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore: { 2: 4 } } } } } });
     const before = renderStore(store);
-    expect(textOf(before)).toContain(html(FORGE_LINE));
-    expect(before).not.toContain("data-forge-short");
     const offer = forgeOffers(store.obs(), store.obs()!.legal)[0]!;
     expect(store.press(offer.key)).toBeNull();
     store.settleNow();
     expect(forgeOffers(store.obs(), store.obs()!.legal), "1 ore of 3 raises nothing").toHaveLength(0);
     const page = renderStore(store);
     expect(tagsWith(page, { "data-raised": String(offer.card!.uid) })).toHaveLength(1);
-    expect(tagsWith(page, { "data-forge-short": "" })).toHaveLength(1);
-    expect(textOf(page)).toContain(html("A raise here takes 3 bluesilver ore."));
     expect(textOf(page)).not.toContain(html(FORGE_LINE));
-  });
-});
-
-describe("a hand drawn with Names on", () => {
-  // T7 r11 fixer, 2026-12-11 (looker-screen 4): False Dawn's "Turned to stone" and "Night thing" were one run no line
-  // broke inside, so with Names on its line ran past the face and its hit fell outside it. Drawn with Names on, the hand's
-  // faces break between their marks; with Names off they keep each mark with what it names.
-  it("lets False Dawn's face break between its stone and its night thing", () => {
-    const groupsOf = (labels: boolean): string[] => {
-      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-      store.setSettings({ speed: "instant", labels });
-      // The Old Country's hand of eight with Names on, its first card made False Dawn.
-      const s = frame("names-faces");
-      if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
-      const uid = s.inner.screen.enc.piles.hand[0]!.uid;
-      const deck = { ...s.inner.run.deck, [uid]: { ...s.inner.run.deck[uid]!, card: kindId("pail") } };
-      store.loadFixture({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck } } });
-      const page = renderStore(store, 1024, 768);
-      // Each glyph group's own markup, to the close of its span (its marks' names are spans inside it).
-      return page.split("data-glyph-group").slice(1).map((g) => {
-        let depth = 1;
-        for (const m of g.matchAll(/<span\b|<\/span>/g)) {
-          depth += m[0] === "</span>" ? -1 : 1;
-          if (depth === 0) return g.slice(0, m.index);
-        }
-        return g;
-      });
-    };
-    const stoneWithNight = (gs: readonly string[]) => gs.some((g) => g.includes('data-glyph="stone"') && g.includes('data-glyph="night"'));
-    expect(stoneWithNight(groupsOf(true)), "Names on").toBe(false);
-    expect(groupsOf(true).some((g) => g.includes('data-glyph="stone"'))).toBe(true);
-    expect(stoneWithNight(groupsOf(false)), "Names off").toBe(true);
   });
 });
 
@@ -1699,14 +1735,15 @@ describe("a foe just in", () => {
     expect(just.intent?.parts.some((p) => p.part === "hit"), "its move after this turn hits").toBe(true);
     const page = render(s);
     const head = page.slice(page.indexOf(`data-head-of="${foeFigure(uid)}"`)).split("</div></div>")[0]!;
-    // The wait first, then its move after it as glyphs and numbers, each saying it waits this turn first (T7 r7 fixer,
-    // 2026-12-10, looker-rules 2: an eel's bite of 14 was only in the chip's sentence).
     expect(head).toContain('data-chip-glyph="waits"');
-    expect(head.indexOf('data-chip-glyph="waits"')).toBeLessThan(head.indexOf('data-chip-glyph="hit"'));
-    const bite = just.intent!.parts.find((p) => p.part === "hit")!;
-    expect(head).toContain(`>${(bite as { readonly perHit: number }).perHit}<`);
+    // 2026-12-23, as asked: "above a head only what the foe is about to do". What it does after that is listed with its
+    // other signs, by the number under its feet.
+    expect(head).not.toContain('data-chip-glyph="hit"');
     expect(head).toContain(html(JUST_IN_LINE));
-    expect(head).toContain(html(`After that it uses ${just.intent!.name}.`));
+    const line = page.split(`data-marks-of="${foeFigure(uid)}"`)[1]!.split("</div>")[0]!;
+    const bite = just.intent!.parts.find((p) => p.part === "hit") as { readonly perHit: number };
+    expect(line).toContain(html(`After that it uses ${just.intent!.name}.`));
+    expect(line).toMatch(new RegExp(`for ${bite.perHit}\\b`));
     expect(head).not.toContain("Next turn, ");
     // A foe not just in still shows its move.
     const other = enc.enemies.find((e) => (e.uid as unknown as number) !== uid)!;
@@ -1776,13 +1813,13 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
     ]);
     const o = engine.observe(s);
     const dig = digFires(o)!;
-    expect(dig.took, "the first fire empties the seam").toBe(o.turn!.course.seam.ore);
+    expect(dig.took, "the first time empties the seam").toBe(o.turn!.course.seam.ore);
     expect(dig.hits).toBe(1);
     const face = o.turn!.course.blocks.findIndex((b) => b.face);
     const page = render(s);
     const marks = page.slice(page.indexOf(`data-marks-at="${face}"`), page.indexOf(`data-marks-at="${face}"`) + 3000);
     expect(marks).toContain(html(digWords(o.turn!.course, dig)));
-    expect(marks).toContain("Its other fire hits");
+    expect(marks).toContain("The other time it hits");
     expect(marks).not.toContain("instead of hitting");
     // Fired once, it digs instead of hitting, and says so.
     const once = engine.observe(layByName(frame("encounter-delve_fight_2"), [["Mattock", 2]]));
@@ -1792,11 +1829,8 @@ describe("a digging card fired twice, whose first fire empties the seam", () => 
 
 describe("a reward whose choice opens the next fight at once", () => {
   // Looker-first-timer F2: after the Woken Bear, with 3 bluesilver ore and the forge offering Pick and Chisel, Sledge was
-  // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. A1 r2
-  // (2026-12-12, LN162): on the map a row with one way on is gone straight on to only when the forge has nothing to
-  // raise (core run/days.ts `startDay`), so a raise on offer keeps the run page, and the raise is never lost.
-  /** A reward whose choice goes straight on into the act's middle fight: the run on Hard's (facts.tsx `script`). */
-  const beforeOneWay = (): DelveState => frame(FRAME.rewardOneWay);
+  // taken as after every earlier fight, and the Great Tor began at once: the raise was lost, and nothing said so. The map
+  // comes before every stop after the act's first now (content/map.ts `waits`), so a raise is never lost.
   /** The same reward with `ore` bluesilver to spend at the forge. */
   const withOre = (s: DelveState, ore: number): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ...(s.inner.run.mech?.["course"] as object), ore: { 2: ore } } } } } });
 
@@ -1820,7 +1854,7 @@ describe("a reward whose choice opens the next fight at once", () => {
   });
 
   it("names no fight while the forge has a raise to offer: the choice opens the run page, the raise still to take", () => {
-    const s = withOre(beforeOneWay(), 9);
+    const s = withOre(frame("reward"), 9);
     const o = engine.observe(s);
     expect(forgeOffers(o, o.legal).length, "the forge offers a raise").toBeGreaterThan(0);
     expect(o.next).toBeNull();
@@ -1906,18 +1940,14 @@ describe("a card that hits for the ore dug this fight", () => {
     expect(t3.counted[three.uid]).toEqual({ oreBeyond: 4 });
     const o = engine.observe(three.s);
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === three.uid)!;
-    const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid]);
-    expect(laid.face.text).toContain(`{glyph:hit}${10 * per}`);
-    expect(laid.face.text.match(/\{glyph:ore\}/g), "the ore it shakes loose, and none beside its hit").toHaveLength(1);
+    const laid = faceOf(c, three.uid, o.inner, 1, undefined, t3.counted[three.uid], null, t3.dealt[three.uid]);
+    expect(laid.face.first).toBe(`Hit ${10 * per}`);
     expect(laid.said.line).toContain("So far you have dug 3 ore beyond the seam's own in this fight.");
-    // The course draws it so: the one ore glyph is what it shakes loose.
+    // The course draws it so.
     const p3 = render(three.s);
     const card = p3.slice(p3.indexOf(`aria-label="Lift Burst the Vein`));
     const whole = card.slice(0, card.indexOf("</button>"));
-    const face = whole.slice(whole.indexOf('class="card-text"'));
-    expect(face.length).toBeGreaterThan(0);
-    expect(face.match(/data-glyph="ore"/g)).toHaveLength(1);
-    expect(face).toMatch(new RegExp(`data-glyph="hit"[^]*?</svg>${10 * per}\u00a0all<`));
+    expect(whole.slice(whole.indexOf('class="card-text"')).replace(/^[^>]*>/, "").replace(/<[^>]+>/g, "")).toMatch(new RegExp(`^Hit ${10 * per}(?!\\d)`));
   });
 });
 
@@ -1930,19 +1960,20 @@ describe("a wall standing in the first fight", () => {
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].filter((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true);
     expect(walled.length, "a first-fight frame with a wall standing").toBeGreaterThan(0);
     for (const id of walled) expect(render(frame(id)), id).toContain(html(wallLine(null)));
-    // The opening's hand holds a Brace, whose words say what Guard does, before any wall stands.
+    // The opening's hand holds a Brace, whose words name Guard, a word that says what it does when pointed at.
     if (!wallLine(null).includes("Guard")) return;
     const o = engine.observe(frame("fight"));
     const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
     const guard = hand.find((h) => cardData(game, h.card)?.ops.some((op) => op.op === "guard") === true);
     expect(guard, "a card that gives Guard in the opening hand").toBeDefined();
-    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toContain(GUARD_LINE);
+    expect(faceOf(guard!, guard!.uid as unknown as number, o.inner).said.line).toMatch(/\bGuard\b/);
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
 describe("the reward after a fight that healed Wren", () => {
-  // 2026-12-23: on Hard a won fight gives back less in each act (content/index.ts `HARD_HEALS`).
-  it.each([["hard", 1, 12], ["hard", 2, 8], ["hard", 3, 6], ["regular", 1, 18], ["regular", 3, 18]] as const)("a fight won on %s in act %i gives back %i, and the reward says so", (difficulty, act, n) => {
+  // 2026-12-23: on Hard a won fight gives back 6 in every act (content/index.ts `HARD_HEALS`).
+  it.each([["hard", 1, 6], ["hard", 2, 6], ["hard", 3, 6], ["regular", 1, 18], ["regular", 3, 18]] as const)("a fight won on %s in act %i gives back %i, and the reward says so", (difficulty, act, n) => {
     const s = frame("encounter-delve_fight_4");
     if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
     const enc = s.inner.screen.enc;
@@ -1955,7 +1986,7 @@ describe("the reward after a fight that healed Wren", () => {
       store.settleNow();
     }
     expect(store.obs()!.inner.run.hp).toBe(30 + n);
-    expect(renderStore(store)).toContain(`Each fight you win${difficulty === "hard" ? " in this act" : ""} gives back ${n} health, up to your full 70.`);
+    expect(renderStore(store)).toContain(`Each fight you win gives back ${n} health, up to your full 70.`);
   });
 
   // Looker-first-timer F10: the heal after each fight was said only in the screen reader's line; the reward said "You
@@ -2050,7 +2081,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     const page = renderStore(store);
     const won = tagsWith(page, { "data-won-gold": "" }).length + (page.match(/data-won-gold="\d+"/g) ?? []).length;
     expect(won, "the fight's gold is drawn").toBeGreaterThan(0);
-    const order = (p: string) => [...p.matchAll(/data-tip="Forge ([^"]+?) to /g)].map((m) => m[1]);
+    const order = (p: string) => [...p.matchAll(/aria-label="Forge ([^"]+?) to /g)].map((m) => m[1]);
     const tilesBefore = order(page);
     const offers = forgeOffers(o, o.legal);
     expect(offers.length).toBeGreaterThan(1);
@@ -2064,7 +2095,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     // Every tile still offered stands where it stood; the raised card stands in its tile's place.
     const tilesAfter = order(after);
     expect(tilesAfter.filter((n) => n !== last.card!.name)).toEqual(tilesBefore.filter((n) => n !== last.card!.name && tilesAfter.includes(n)));
-    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`data-tip="Forge ${tilesBefore[0]}`));
+    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`aria-label="Forge ${tilesBefore[0]}`));
     // And over a reload: the save keeps what the fight gave while its reward stands.
     const model = store.getSnapshot().model;
     expect(model.gained, "the fight put gold in the run").not.toBeNull();
@@ -2105,9 +2136,9 @@ describe("the draw and discard piles", () => {
       return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(client.views.drawers[name]!, { box: b.box, model, send: () => {} })));
     };
     const shown = drawer("discard", s);
-    for (const c of discardOf(o)) expect(shown).toContain(`data-card="${html(c.name)}"`);
+    for (const c of discardOf(o)) expect(shown).toContain(`>${html(c.name)}</span>`);
     const draw = drawer("draw", s);
-    for (const c of drawPileOf(o)) expect(draw).toContain(`data-card-uid="${c.uid}"`);
+    for (const c of drawPileOf(o)) expect(draw).toContain(`>${html(c.name)}</span>`);
     // An empty pile's drawer says so.
     expect(drawer("discard", s0)).toContain("No cards are in the discard pile.");
     // The shell titles each drawer by the game's words.
@@ -2152,7 +2183,7 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
     expect(band).not.toContain("border-top");
   });
 
-  it("draws a fire mark only where the row changes a card: past its own tier, or more than once", () => {
+  it("draws no tier over a card the row raises: the Cairn says what it gives, and the card stands up with its number marked", () => {
     // A first hand with a Cairn and another card one block wide (the starter holds no Cairn: a hand card is made one).
     const found = Array.from({ length: 60 }, (_, k) => withNamed(startFight(k + 1, "regular"), ["Cairn"])).flatMap((s) => {
       const o = engine.observe(s);
@@ -2166,8 +2197,9 @@ describe("the figures' band, on the fight page (looker-screen 1)", () => {
     const t = engine.observe(laid).turn!;
     expect(t.fires.some((f) => f.at === 0)).toBe(true);
     const page = render(laid);
-    expect(tagsWith(page, { "data-fire-mark": "0" }), "the Cairn fires at its own tier, once").toHaveLength(0);
-    expect(tagsWith(page, { "data-fire-mark": "1" }), "the card the Cairn raises").toHaveLength(1);
+    expect(tagsWith(page, { "data-fire-mark": "0" }), "the Cairn activates at its own level, once").toHaveLength(0);
+    expect(tagsWith(page, { "data-fire-mark": "1" }), "the card the Cairn raises").toHaveLength(0);
+    expect([tagsWith(page, { "data-gives": String(laid.row[0]!.uid) }).length, tagsWith(page, { "data-lifted": String(laid.row[1]!.uid) }).length]).toEqual([1, 1]);
   });
 
   it("draws everything on a plate in the plate's ink: its statuses and its after tag take no white chip", () => {
@@ -2209,7 +2241,7 @@ describe("a foe's words, in sentences (looker-rules 1)", () => {
 describe("a wall that fires twice in the Work it is built (looker-rules 3)", () => {
   it("says it gains health each time it fires after it is built, never once a Work", () => {
     expect(wallLine(null)).not.toMatch(/each Work|each later Work/);
-    expect(wallLine(null)).toMatch(/each time it fires after it is built/i);
+    expect(wallLine(null)).toMatch(/each turn after the one it is laid in/);
     const walled = ["fell-row", "fell-woken", "fell-lit", "fell-face-wall"].find((id) => courseOf(engine.observe(frame(id)))?.blocks.some((b) => b.stands?.wall === true && !b.stands.flat) === true)!;
     expect(render(frame(walled))).toContain(html(wallLine(null)));
   });
@@ -2326,11 +2358,8 @@ describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
     expect(line).not.toMatch(/Guard left/);
     expect(line).toContain("The course leaves you 68 health and 6 Guard.");
     expect(line).toContain(GUARD_LINE);
-    const brace = Object.entries(game.content.cards).find(([id]) => cardData(game, id as never)?.ops.some((op) => op.op === "guard") === true);
-    expect(brace, "a card that gives Guard").toBeDefined();
-    const o = engine.observe(firstFight()).inner;
-    const f = faceOf({ uid: 0 as never, card: brace![0] as never, name: brace![1].name, text: "Guard 6.", type: brace![1].type, rarity: brace![1].rarity, tier: 1 } as never, 0, o);
-    expect(f.said.line).toContain(GUARD_LINE);
+    // On a card it is the word Guard that says it, pointed at (the page's keywords).
+    expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);
   });
 });
 
@@ -2405,9 +2434,9 @@ describe("the roads' counts (asks T4-drive-op, T4-road-ops, T5-fold-chip; LN107)
     // A3 r1 (bold B2): the laid card's face reads one hit's size and the hits it makes as the Work fires it.
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === drive)!;
     const tier = Math.max(...o.turn!.fires.filter((f) => f.uid === drive).map((f) => f.tier));
-    const face = faceOf(c, drive, o.inner, 1, tier, undefined, scale).face.text;
+    const { first } = faceOf(c, drive, o.inner, 1, tier, undefined, scale).face;
     expect(scale.op === "hitStanding" ? scale.times : null).toBe(2);
-    expect(face).toMatch(/\{glyph:hit\}\d+×2(?!\d)/);
+    expect(first).toMatch(/^Hit \d+×2$/);
   });
 
   // A3 r1 cap 5: every Fold counts, so neither of two is marked as not counting.
@@ -2435,7 +2464,7 @@ describe("a fire that changes nothing, with cards to its right (ask T5-alone-lin
     const temper = cardData(game, kindId("temper"));
     const grain = cardData(game, kindId("grain"));
     expect(idleWords({ at: 0, uid: 1, why: "alone", right: 0 }, temper).line).toBe(IDLE_WORDS.alone.line);
-    expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, temper).line).toBe("No edge is to its right for it to raise.");
+    expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, temper).line).toBe("No tool is to its right for it to raise.");
     expect(idleWords({ at: 0, uid: 1, why: "alone", right: 2 }, grain).line).not.toContain("Nothing is to its right");
     expect(idleWords({ at: 0, uid: 1, why: "nothing" }, grain)).toEqual(IDLE_WORDS.nothing);
   });
@@ -2467,7 +2496,7 @@ describe("a foe's moves in order (ask T3-moves-order; LN53, LN67)", () => {
     const unread = enemies.find((e) => e.moves !== undefined && e.moves.next === undefined && e.intentHidden === true)!;
     expect(read, "a foe whose next move is read").toBeDefined();
     expect(unread, "a foe whose next move is in the dark").toBeDefined();
-    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves).line;
+    const line = (e: EnemyView) => foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line;
     const order = read.moves!.then.kind === "cycle" ? read.moves!.then.order : [];
     expect(line(read)).toContain(order.join(", then "));
     expect(line(read)).toContain(`Next is ${[...read.moves!.opener, ...order][read.moves!.next!]}.`);
@@ -2498,7 +2527,7 @@ describe("Struck Lode's ore, in the Work being replayed (ask T5-loosed-beat)", (
       clock.advance(25);
       seen = renderStore(store).includes(html(looseWords(name, 1, blast).line));
     }
-    expect(seen, "the ore shaken loose shows while it fires, and whose it is").toBe(true);
+    expect(seen, "the ore shaken loose shows while it activates, and whose it is").toBe(true);
   });
 });
 

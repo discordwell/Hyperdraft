@@ -75,10 +75,11 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       const sp = parseSpendPayload(action.payload)!;
       for (const uid of sp.spend) {
         if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
-        // In an overlapping hand only a card's left strip shows: a person points at its band there.
+        // In an overlapping hand only a card's left strip shows: a person points at its band there, clear of the chain that
+        // lies over the edge of two paired cards (Hand.tsx `TIE`).
         const band = page.locator(`[data-spend="${uid}"]`).first();
         const box = await band.boundingBox();
-        await band.click(box === null ? {} : { position: { x: 6, y: box.height / 2 } });
+        await band.click(box === null ? {} : { position: { x: 24, y: box.height / 2 } });
       }
       if (sp.optionalFirst) await page.locator("[data-control=optional-first]").click();
       // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
@@ -120,20 +121,20 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "upgrade":
     case "copyCard":
     case "letGo":
-      await page.locator(pickSel(key)).click();
-      await pressKey(page, key);
+      await pickAndDo(page, key);
       return;
     case "removeCard": {
       if (await visible(page, "[data-region=study]")) {
-        await page.locator(pickSel(key)).click();
-        await pressKey(page, key);
+        await pickAndDo(page, key);
         return;
       }
       // At the Fence the deck opens in a dialog. Where a gift takes a card out, the deck is the screen and each card is
       // its own button.
       if (await visible(page, "[data-open=remove]")) {
+        const tile = `[data-region=remove-dialog] [data-card-uid="${action.card}"]`;
         await page.locator("[data-open=remove]").click();
-        await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+        if (!(await visible(page, tile))) return actItself(page, key);
+        await page.locator(tile).click();
       }
       await pressKey(page, key);
       return;
@@ -161,12 +162,17 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         } else await page.keyboard.press("Escape");
       }
       // A day off's place asks first (hub look, defect 2): its sign or the office's cot or lamp opens the question.
-      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) await page.locator(at).first().click();
+      if (at !== null && !(await visible(page, `${sel(key)}:not([disabled])`))) {
+        await waitIdle(page);
+        await page.locator(at).first().click();
+      }
       await pressKey(page, key);
       return;
     }
     default:
-      // What somebody at the office door has: his tag opens it, and the press that buys it is on it.
+      // What somebody at the office door has: he is seen once the case file is shut, his tag opens it, and the press that
+      // buys it is on it.
+      if (key.startsWith("mech:case:door:") && !(await visible(page, pickSel(key)))) await page.keyboard.press("Escape");
       if (await visible(page, pickSel(key))) await page.locator(pickSel(key)).click();
       await pressKey(page, key);
   }
@@ -174,6 +180,19 @@ export async function perform(page: Page, key: string, action: Action): Promise<
 
 /** A card of the deck to pick up; the press that works on it is on the card picked up. */
 const pickSel = (key: string): string => `[data-pick-up="${key.replace(/["\\]/g, "\\$&")}"]`;
+
+/** Picks up the card of the list that `key` works on and presses what works on it. */
+async function pickAndDo(page: Page, key: string): Promise<void> {
+  if (!(await visible(page, pickSel(key)))) return actItself(page, key);
+  await page.locator(pickSel(key)).click();
+  await pressKey(page, key);
+}
+
+/** Equal cards stand in a list once, for one of them: what a run does with another of them goes to the page by its key. */
+async function actItself(page: Page, key: string): Promise<void> {
+  const done = await page.evaluate((k) => (window as unknown as { __yard: { act(key: string): Promise<{ readonly ok: boolean }> } }).__yard.act(k), key);
+  expect(done.ok, `the page takes ${key}`).toBe(true);
+}
 const lookSel = (key: string): string => `[data-look-key="${key.replace(/["\\]/g, "\\$&")}"]`;
 
 /** Goes to a day off's place (Act 1's cot and lamp in the office, else its building's sign on the map) and opens its look. */
@@ -195,10 +214,14 @@ export async function performLook(page: Page, what: "study" | "fence", then: str
   await waitIdle(page);
   if (action.t === "leaveFence" || action.t === "finishStudy") throw new Error(`the client takes no day off that does nothing there: ${what} then ${then}`);
   await openDayOff(page, what);
-  if (action.t === "removeCard") {
-    await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
-    await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+  if (action.t === "removeCard") await page.locator("[data-region=dayoff-look] [data-open=remove]").click();
+  // A card its list shows by another, equal one.
+  const stacked = action.t === "removeCard" ? `[data-region=remove-dialog] [data-card-uid="${action.card}"]` : action.t === "upgrade" ? `[data-region=dayoff-look] ${pickSel(then)}` : null;
+  if (stacked !== null && !(await visible(page, stacked))) {
+    await actItself(page, `offDuty:${what}`);
+    return actItself(page, then);
   }
+  if (action.t === "removeCard") await page.locator(stacked!).click();
   if (action.t === "upgrade" || action.t === "buyCard" || action.t === "buyRelic") await page.locator(`[data-region=dayoff-look] ${pickSel(then)}`).click();
   const enabled = page.locator(`[data-region=dayoff-look] ${lookSel(then)}:not([disabled])`);
   await expect(enabled, `exactly one enabled control in the look carries ${then}`).toHaveCount(1);

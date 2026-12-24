@@ -19,7 +19,7 @@
 //     a stone, the lights in a sack, the foes a Mender can still get up.
 
 import type { CardUid, Difficulty, EncSim, EnemyDef, Game, RunState } from "../../../../packages/core/src/index.ts";
-import { enemyMaxHp, starterTier } from "../../../../packages/core/src/index.ts";
+import { caseHere, enemyMaxHp, starterTier } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Tier, Who } from "../types.ts";
 import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
@@ -30,7 +30,7 @@ import { moveHit } from "./foes/hits.ts";
 import { drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
-import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
+import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
 import { keptData } from "./keepsakes.ts";
 import { lodeTerm } from "./ops/dig.ts";
 import { isPoolOp, poolWorth } from "./ops/index.ts";
@@ -220,11 +220,14 @@ export function orePrice(game: Game, run: RunState, place: Place, t: CourseTunin
  * Tor, who then ended 95 of 283 runs in place of 35 of 277.
  */
 const WAIT_HP = 0.16;
+/** What each harder hit of his is worth beside it: he strikes about three times before a deck fells him (2026-12-23, reckoned and not counted). */
+const WAIT_HIT = 3;
 
 /** What digging on is worth between fights (course/digon.ts), in health: its ore's, less what the one who waits has more for it. */
 export function digOnWorth(game: Game, run: RunState, d: { readonly ore: number; readonly more: OneMore }): number {
   const place = PLACES[Math.min(Math.max(run.act, 1), PLACES.length) - 1]!;
-  return d.ore * orePrice(game, run, place) - WAIT_HP * (d.more.who.hp - (d.more.was?.hp ?? 0));
+  const { who, was } = d.more;
+  return d.ore * orePrice(game, run, place) - WAIT_HP * (who.hp - (was?.hp ?? 0)) - WAIT_HIT * (who.rise - (was?.rise ?? 0));
 }
 
 /** The ore the pack will be paid for this fight as it stands: all of it by the ore; under "whole" the seam's share dug. */
@@ -251,11 +254,11 @@ function meanHit(def: EnemyDef | undefined, difficulty: Difficulty): number {
  * besides, and the player stood twelve turns with Picks in hand before a Crawler at 4 health.
  */
 function wavesToCome(es: EncSim): number {
-  const def = es.game.content.cases[es.enc.caseId];
+  const def = caseHere(es);
   let v = 0;
   es.enc.waves.forEach((w, i) => {
     if (w.came > 0) return;
-    for (const slot of def?.waves[i]?.enemies ?? []) {
+    for (const slot of def.waves[i]?.enemies ?? []) {
       if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
       const foe = es.game.content.enemies[slot.enemy];
       v += FOE_HP * (foe === undefined ? 0 : enemyMaxHp(es.game, es.run, foe)) + FOE_ALIVE;
@@ -406,7 +409,7 @@ function workYield(r: Reading, thing: Built, n: number): number {
   for (const op of data.ops) y += opYield(op, n, thing, r);
   // A wall's mend meets the coming hits; A3 r1 S16: one that `guards` gives that much Guard too (Rampart), both met
   // only up to the hits that come.
-  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (data.wall.guards === true ? 2 : 1), r.b.threat);
+  if (data.wall !== undefined) y += Math.min(sizeAt(r.t, data.wall.mend, thing.tier) * (guardsNow(r.c, r.data, thing) ? 2 : 1), r.b.threat);
   return y - thing.width * FOE_HP * r.b.m;
 }
 
@@ -703,7 +706,7 @@ export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Le
       let room = 0;
       for (const tp of tempers) {
         const right = temperRoom(tp, c, nextAlone(tp));
-        const lift = temperTiers(t, Math.min(right, inHand), false);
+        const lift = temperTiers(t, Math.min(right, inHand), false, tp.stood ?? 0, tp.tier);
         tiers = t.temperCopies === "add" ? tiers + lift : Math.max(tiers, lift);
         room = Math.max(room, right);
       }

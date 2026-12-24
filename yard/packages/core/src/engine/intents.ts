@@ -3,7 +3,8 @@
 import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
 import type { ActionDef, Difficulty, PatternDef, PatternSwap } from "../content.ts";
-import type { ActorRef } from "../ops.ts";
+import type { ActorRef, Effect } from "../ops.ts";
+import { fact } from "../fact.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -13,8 +14,9 @@ import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { caseHere } from "../run/jobs.ts";
 import { fixTold, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
-import { hasStatic } from "./triggers.ts";
+import { hasStatic } from "./in-force.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
+import { hesitate } from "../ops/changeIntent.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -145,16 +147,28 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
 }
 
 /**
+ * The move this enemy shows as your next turn opens, as things stand now: null where it is a pick still to be rolled
+ * (rule 48). Changes nothing.
+ */
+export function nextOf(es: EncSim, e: EnemyState): ActionId | null {
+  const actor: IntentActor = { actor: "enemy", uid: e.uid };
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  if (e.cursor.first === undefined && e.cursor.taken >= pattern.opener.length && pattern.then.kind !== "cycle") return null;
+  return mechFoeMove(es, e.uid, effectiveAction(es, actor, nextAction(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1)));
+}
+
+/**
  * Rule 53 (and rule 95's first intents): every enemy and the Scene show their
  * intents for `turn`. As the Scene shows its, the coin of each wave due on
  * "turn+1 or turn+2" is tossed (rule 178), so the tell of a wave due next turn
  * shows with it (rule 179).
  */
-export function showIntents(es: EncSim, turn: number): void {
-  // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move.
+export function showIntents(es: EncSim, turn: number, atIt: ReadonlySet<string> = new Set()): void {
+  // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move,
+  // but for one who is at something already (PatternDef.atIt, or `atIt` here: EnemySlot.hardAtIt, by its origin).
   const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
-    if (wait) {
+    if (wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true && !atIt.has(e.origin)) {
       e.justIn = true;
       showEnemyIntent(es, e.uid, turn + 1);
       continue;
@@ -162,6 +176,11 @@ export function showIntents(es: EncSim, turn: number): void {
     // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
     if (e.justIn) e.justIn = false;
     else showEnemyIntent(es, e.uid, turn);
+    // Stopped a turn ago, as he told of it (engine/answer.ts).
+    if (e.nextStopped === true) {
+      delete e.nextStopped;
+      hesitate(es, e.uid);
+    }
   }
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
@@ -219,16 +238,23 @@ export function refreshSwappedIntents(es: EncSim): void {
     intent.action = to;
     es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: to, hesitate: intent.hesitate });
   };
-  for (const e of es.enc.enemies) refresh({ actor: "enemy", uid: e.uid }, e.intent);
+  for (const e of es.enc.enemies) {
+    const swung = aboutToSwing(es, e);
+    refresh({ actor: "enemy", uid: e.uid }, e.intent);
+    if (!swung && aboutToSwing(es, e)) e.intent!.turned = true;
+  }
   refresh({ actor: "scene" }, es.enc.scene.intent);
 }
+
+/** A move as Hard makes it. */
+const asHard = fact((a: ActionDef): ActionDef => (a.hardEffect ? { ...a, effect: a.hardEffect } : a));
 
 /** The ActionDef for an id in a pattern, or HESITATE. */
 export function actionDef(pattern: PatternDef | null, id: ActionId, difficulty: Difficulty = "regular"): ActionDef {
   if (id === HESITATE.id) return HESITATE;
   const found = pattern?.actions.find((a) => a.id === id);
   if (found === undefined) throw new Error(`action ${id} is not in the pattern`);
-  return difficulty === "hard" && found.hardEffect ? { ...found, effect: found.hardEffect } : found;
+  return difficulty === "hard" ? asHard(found) : found;
 }
 
 /** The pattern of an enemy or the Scene. */
@@ -246,9 +272,28 @@ export function intentHidden(es: EncSim, uid: EnemyUid): boolean {
   return hasStatic(es, "hideIntents") || mechHidesIntent(es, uid);
 }
 
+const strikes = fact((effect: Effect): boolean => opsIn(effect).some((op) => op.op === "attack"));
+
 /** Whether this enemy attacks you at the end of this turn, as things stand: what he shows holds an attack, he was not just let in (rule 54) and he does not Hesitate (rule 57). */
 export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
   if (e.intent === null || e.intent.hesitate || e.justIn) return false;
+  return strikes(actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty).effect);
+}
+
+/**
+ * Whether he swings at the end of this turn at all: at you, or at somebody here who is theirs to hit and not yours
+ * (content `healthShows`: Old Tuesday at your side, the men on the picket). It is what a case waits for as it closes
+ * (enemy-turn.ts `blowsToCome`), so only a blow that he showed as your turn began counts: one that a filled step gave him
+ * since may have come with the very pitch that closes the case, and a pitch leaves you nothing to answer it with.
+ */
+export function aboutToSwing(es: EncSim, e: EnemyState): boolean {
+  if (e.intent?.turned === true) return false;
+  if (aboutToAttack(es, e)) return true;
+  if (e.intent === null || e.intent.hesitate || e.justIn) return false;
   const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);
-  return opsIn(action.effect).some((op) => op.op === "attack");
+  return opsIn(action.effect).some((op) => {
+    if (op.op !== "damage" || op.target.sel !== "named") return false;
+    const { enemy, cast } = op.target;
+    return enemyDef(es.game.content, enemy).healthShows === true && es.enc.enemies.some((x) => x.enemy === enemy && (cast === undefined || x.cast === cast));
+  });
 }

@@ -6,19 +6,20 @@
 // case's beats left to right (rule 183): a beat of several steps is one tray,
 // open together; a step is a tile of symbols and pips, named only while its
 // beat is open; a Defeat is the burst with its enemy's face; a filled step is
-// stamped; the fist shows only once the last wave is in (ruling 5). Every
+// stamped; the fist is lit only once the last wave is in (ruling 5) and barred until then. Every
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
 // on-fill line).
 
 import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TellView, TrackBeat } from "@yard/core";
-import { openBeatIndex } from "@yard/core";
+import { EVERYTHING, answerThing, openBeatIndex } from "@yard/core";
+import { foundIn } from "@yard/content-noir";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
-import { clearedFlags, rewriteDelta, rewriteLine } from "./chips.ts";
+import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
@@ -55,6 +56,12 @@ export type Tile = {
    * Serve the papers); empty when nothing did.
    */
   readonly startedBy: readonly string[];
+  /** The relic of yours that began it; its picture stands on the step through the first turn. */
+  readonly startRelic: string | null;
+  /** What the step told him, once it is filled (story/found.ts); null before, and for one that asks nothing. */
+  readonly found: string | null;
+  /** It would tell him something, and has not yet. */
+  readonly asks: boolean;
   readonly tip: TipWords;
   /** The engine's sentence for a screen reader: its name, its text, its state and its on-fill line. */
   readonly label: string;
@@ -74,8 +81,11 @@ export type Band = {
    */
   readonly meter: { readonly face: EnemyId | null; readonly filled: number; readonly size: number; readonly next: number; readonly end: SymbolName | null; readonly tip: TipWords } | null;
   /** Rule 181, ruling 5: null until the last wave is in. */
-  /** `sets`: passing the case by fighting puts these in the casebook (IfClearedView.text), drawn as the clue under the fist. */
-  readonly fist: { readonly standing: number; readonly sets: readonly string[]; readonly tip: TipWords } | null;
+  /**
+   * The way through by fighting. `sets`: passing the case by it puts these in the casebook (IfClearedView.text), drawn as the
+   * clue under the fist. `waits`: somebody is still to come, so it is not open yet and stands barred.
+   */
+  readonly fist: { readonly waits: boolean; readonly standing: number; readonly sets: readonly string[]; readonly tip: TipWords } | null;
   readonly tip: TipWords;
 };
 
@@ -87,11 +97,15 @@ export type BandInputs = {
   readonly meter: number | null;
   /** Symbols still flying to a step: its pips stay empty until each lands (fx.ts `incoming`). */
   readonly landing: (key: StepKey) => number;
+  /** What a spend under way has still to show of the optional step, which the presented View does not keep. */
+  readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
   readonly meanings: Readonly<Record<string, string>>;
   /** The case's name as the run says it (the lead followed into it: Session.caseTitle), or null for the case's own. */
   readonly title?: string | null;
+  /** An ordinary case, which closes once everybody in it is beaten (rule 181). */
+  readonly fights?: boolean;
 };
 
 /** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
@@ -102,7 +116,7 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (
     case "reward":
       return sentence(p.says.slice(0, 1).toUpperCase() + p.says.slice(1));
     case "tip":
-      return p.gold === null ? words("tip").line : `${p.gold} gold.`;
+      return p.gold === null ? words("tip").line : `$${p.gold}.`;
     case "heal":
       return words("heal", { n: p.amount }).line;
     case "rewrite":
@@ -188,7 +202,8 @@ function ways(goals: StepView["goals"], placed: number, after: number | undefine
   });
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null): TipWords {
+  if (found !== null) return { page: "t:step", title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
   const lines: string[] = [];
@@ -210,7 +225,8 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   return { page: "t:step", title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
 
-function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>): string {
+function tileLabel(s: StepView, state: TileState, placed: number, meanings: Readonly<Record<string, string>>, found: string | null): string {
+  if (found !== null) return `${s.name}: ${found}`;
   const progress = s.size === null ? "" : ` ${Math.min(placed, s.size)} of ${s.size} placed.`;
   const now = s.life?.lost === true ? "Lost." : s.over === true ? "Gone by." : state === "done" ? "Done." : state === "open" ? "Open now." : "Waiting.";
   return `${s.name}: ${s.text}.${progress} ${now}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`;
@@ -232,6 +248,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const after = afterOf(inp.preview, s.key, false);
       const w = ways(s.goals, placed, after);
       const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
+      const over = filled && (p === undefined ? s.over : p.over) === true;
+      const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
+      const found = filled && !over && !lost ? foundIn(enc.case.id, s.key) : null;
       return {
         key: s.key,
         state,
@@ -240,20 +259,25 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         ways: w,
         // Who goes home is in the picture itself: a life's own tab is how near they are to going.
         tab: tabOf(s.life === undefined ? s.onFillParts : s.onFillParts.filter((x) => x.part !== "flag")),
-        life: s.life === undefined ? null : { rises: s.life.rises, lost: filled && (p?.lost === true || (p === undefined && s.life.lost)), left: filled ? null : s.life.left },
-        over: filled && (p === undefined ? s.over : p.over) === true,
+        life: s.life === undefined ? null : { rises: s.life.rises, lost, left: filled ? null : s.life.left },
+        over,
         reward: [],
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         piece: s.piece === undefined ? null : { kind: s.piece.kind, name: s.piece.name, picture: s.piece.picture },
         startedBy: s.startedBy ?? [],
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings),
-        label: tileLabel(s, state, placed, inp.meanings),
+        startRelic: s.startRelic ?? null,
+        found,
+        asks: !filled && foundIn(enc.case.id, s.key) !== null,
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found),
+        label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
     return { state: beatState, any: b.any === true, tiles };
   });
 
-  const o = enc.optional;
+  const now = enc.optional;
+  const ahead = inp.ahead ?? { symbols: 0, fills: false };
+  const o = now === null ? null : { ...now, placed: Math.max(0, now.placed - ahead.symbols - inp.landing(now.key)), filled: now.filled && !ahead.fills };
   const optional: Tile | null =
     o === null
       ? null
@@ -262,6 +286,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const w = ways(o.goals, o.placed, after);
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
+          const found = o.filled ? foundIn(enc.case.id, o.key) : null;
           const reward = o.rewardParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(o.reward);
           return {
             key: o.key,
@@ -275,9 +300,13 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             over: false,
             piece: null,
             startedBy: [],
+            startRelic: null,
+            found,
+            // Nobody is told of an optional step left alone (session/found.ts).
+            asks: false,
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${reward}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -293,9 +322,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const next = Math.max(0, Math.min(m.size - filled, adv));
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const result = m.resultParts.map((p) => partLine(p, stepName, (e, cast) => defeatWho(enc, e, cast) ?? "that one")).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
-          // Rule 62: only an enemy it names fills it, so beating them stops it.
+          // Rule 62: only an enemy it names fills it, so beating them stops it, where cards touch them at all.
           const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
-          const who = face === null ? null : defeatWho(enc, face, null);
+          const who = face === null || enc.enemies.some((x) => x.enemy === face && x.untouchable === true) ? null : defeatWho(enc, face, null);
           const stops = who === null ? "" : ` Beat ${who} and it stops.`;
           const end = m.resultParts.find((p) => p.part === "getOut" && p.paid) ?? m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
           // A page you owe on: nobody races you, so its words are its own and a full one is a blow.
@@ -309,21 +338,47 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const sets = clearedFlags(enc.ifCleared);
   // The words build's cold look (2026-12-09): "Beat this one and the case closes. In the casebook: The Ragman was warned."
   // read as a penalty for winning, so the line says the flag comes of closing it this way, by fighting.
-  const fist = f === null ? null : { standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
+  // While somebody is still to come it stands there barred. Regression (a player's first half hour, 2026-12-23): with no
+  // fist beside the steps a case was read as one that cannot be won by fighting.
+  const waits = f === null && inp.fights === true && enc.ifCleared?.then === "next";
+  const fist = waits ? { waits, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: "Somebody is still to come. Once they're all in, you can close the case by beating everybody." } } : f === null ? null : { waits, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
   return { name, beats, optional, meter, fist, tip: { page: "t:case", title: name, line: sentence(summary) } };
 }
 
+/** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */
+export type ComingMove = { readonly intent: IntentView | null; readonly by: string | null; readonly later: boolean };
+
+/** What a coming move does to a step: how many more it will ask, or how many come off it ("all": whatever stands there next turn; null: the same count); next turn's; what stops it, where one symbol does; and a line of words. */
+export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; readonly says: string | null };
+
 /**
- * The steps a coming move rewrites, each with how many more symbols it will take (null: the same count): the Scene's
- * move, and what the told wave does as it first comes in (rule 176, ruling 27: the car barn as the motorman's friend
- * boards).
+ * The steps coming moves rewrite: the moves of the Scene and of everybody in the room, and what the told wave does as it
+ * first comes in (rule 176, ruling 27: the car barn as the motorman's friend boards). Two at one step in one turn add up;
+ * next turn's shows where nothing comes this turn.
  */
-export function comingRewrites(m: { readonly enc: EncounterView }, intent: IntentView | null, tell: TellView | null): ReadonlyMap<string, number | null> {
-  const out = new Map<string, number | null>();
+export function comingRewrites(m: { readonly enc: EncounterView }, moves: readonly ComingMove[], tell: TellView | null): ReadonlyMap<string, ComingRewrite> {
+  const out = new Map<string, ComingRewrite>();
   const steps = m.enc.beats.flatMap((b) => b.steps);
-  for (const p of [...(intent?.parts ?? []), ...(tell?.onIn ?? [])]) if (p.part === "rewrite") out.set(p.step, rewriteDelta(p, steps));
+  const parts = [
+    ...moves.flatMap(({ intent: i, by, later }) => (i === null || i.hesitate || i.nothing !== null ? [] : i.parts.map((p) => ({ p, by, later, stop: i.stop?.symbol ?? null })))),
+    ...(tell?.onIn ?? []).map((p) => ({ p, by: null, later: false, stop: null })),
+  ];
+  for (const { p, by, later, stop } of [...parts].sort((a, b) => Number(a.later) - Number(b.later))) {
+    if (p.part !== "rewrite") continue;
+    const was = out.get(p.step);
+    if (was !== undefined && later && !was.later) continue;
+    // A turn ahead nothing may stand on it yet: what he can take is what he takes.
+    const all = later && p.upTo !== undefined && p.upTo >= EVERYTHING;
+    const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
+    const n = d === 0 ? null : d;
+    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
+    const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
+    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
+  }
   return out;
 }
+
+const capital = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;

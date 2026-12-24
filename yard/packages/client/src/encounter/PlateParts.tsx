@@ -9,6 +9,9 @@ import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useStore } from "../shared/app/context.tsx";
+import { paced } from "../shared/app/pace.ts";
+import { STAMP } from "../shared/timeline/durations.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
@@ -28,6 +31,9 @@ export const bare = skin.parts.plates === "bare";
  * The bar: HP filled, and a stretch at its end for what is coming off. `cutTo` (a play preview's HP after the card)
  * is drawn dashed; `loss` (Augie's heart tag, what the enemy turn takes after Block) hatched, as ui-v2 D7 draws it.
  */
+/** What a bar has just lost stands pale this long, then runs off over this long, ms at Normal. */
+const LOST = { stands: 250, runs: 200 } as const;
+
 export function HpBar(props: { readonly hp: number; readonly max: number; readonly cutTo?: number | null; readonly loss?: number; readonly height: number; readonly label: string }) {
   const max = Math.max(1, props.max);
   const hp = Math.max(0, Math.min(props.hp, max));
@@ -35,9 +41,21 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   const loss = Math.max(0, Math.min(props.loss ?? 0, cut));
   const left = cut - loss;
   const pc = (n: number) => `${(100 * n) / max}%`;
+  // What was just lost stands pale where it was, then runs off; more of it lost meanwhile runs off with it.
+  const [was, setWas] = useState(hp);
+  const lost = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (was === hp) return;
+    const ms = paced(LOST.stands + LOST.runs);
+    if (was < hp || ms === 0 || lost.current?.animate === undefined) return setWas(hp);
+    const run = lost.current.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(1)", offset: LOST.stands / (LOST.stands + LOST.runs), easing: "ease-in" }, { transform: "scaleX(0)" }], { duration: ms, fill: "forwards" });
+    run.onfinish = () => setWas(hp);
+    return () => run.cancel();
+  }, [hp, was]);
   return (
     <span role="img" aria-label={props.label} style={{ flex: 1, height: props.height, border: `1.5px solid ${bare ? "var(--on-plate)" : "currentColor"}`, borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pc(left), background: "var(--hp)" }} />
+      {was > hp && <span ref={lost} data-hp-lost={was - hp} style={{ position: "absolute", top: 0, bottom: 0, left: pc(hp), width: pc(was - hp), background: "var(--paper)", transformOrigin: "0 50%" }} />}
       {loss > 0 && <span data-hp-loss={loss} style={{ position: "absolute", top: 0, bottom: 0, left: pc(left), width: pc(loss), background: "repeating-linear-gradient(135deg, var(--paper) 0 3px, var(--hp) 3px 6px)" }} />}
       {cut < hp && <span data-preview="true" style={{ position: "absolute", top: 1, bottom: 1, left: pc(cut), width: pc(hp - cut), outline: "none", border: "var(--stroke-hair) dashed currentColor" }} />}
     </span>
@@ -55,23 +73,73 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
       style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u } : {}) }}
     >
       {props.hp}
-      <span style={{ fontSize: Math.max(12, 14 * props.u) }}>/{props.max}</span>
+      <span style={{ fontSize: Math.max(12, 15.5 * props.u) }}>/{props.max}</span>
       {props.children}
     </span>
   );
 }
 
-/** Block's shield with its number on it, at the bar's left (ui-v2 D6). `attr` is its read-back attribute. */
-export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel }) {
+/** How long a number takes to count down what a blow took off it, ms at Normal. */
+const COUNT_MS = 240;
+
+/** `n` as it is read: what is taken off it counts down, what comes to it is there at once. */
+function useCount(n: number): number {
+  const { clock } = useStore();
+  const [shown, setShown] = useState(n);
+  useLayoutEffect(() => {
+    const ms = paced(COUNT_MS);
+    if (n >= shown || ms === 0) return setShown(n);
+    const t0 = clock.now();
+    let on = true;
+    clock.loop(() => {
+      if (!on) return false;
+      const f = Math.min(1, (clock.now() - t0) / ms);
+      setShown(Math.round(shown + (n - shown) * f));
+      return f < 1;
+    });
+    return () => void (on = false);
+  }, [n]);
+  return shown;
+}
+
+type Block = { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean; readonly m: EncounterModel };
+
+/** How a shield that is used up goes: it is struck and counted down, then drops off the bar, ms at Normal. */
+const DROPS = { from: 120, ms: 280 };
+
+/** Block's shield with its number on it, at the bar's left (ui-v2 D6), while there is any and as the last of it goes. `attr` is its read-back attribute. */
+export function BlockShield(props: Block) {
+  const [had, setHad] = useState({ n: props.n, drops: false });
+  if (had.n !== props.n) setHad({ n: props.n, drops: props.n === 0 && paced(1) > 0 });
+  return props.n > 0 || had.drops ? <Shield {...props} gone={() => setHad({ n: 0, drops: false })} /> : null;
+}
+
+function Shield(props: Block & { readonly gone: () => void }) {
   const room = props.m.enc.mech?.["case"] as { readonly now?: { readonly blockStays?: boolean } } | null | undefined;
   const tip = useTip(room?.now?.blockStays === true ? { title: `Block ${props.n}`, line: `Stops the next ${props.n} damage. In here it stays until something hits it.` } : blockTip(props.n), { reduced: props.reduced });
   // On a phone the shield is pressed as a tap's size (it is positioned already; verify r1: 22 by 24).
   const pad = useTapPad(true);
+  // Block gained falls on as a stamp; what a blow takes off it knocks it.
+  const el = useRef<HTMLSpanElement>(null);
+  const was = useRef(0);
+  const shown = useCount(props.n);
+  useLayoutEffect(() => {
+    if (props.n === 0) {
+      const still = { translate: "0px 0px", rotate: "0deg", opacity: 1 };
+      const falls = el.current?.animate?.([{ ...still, scale: "1.25" }, { ...still, scale: "1", offset: DROPS.from / DROPS.ms, easing: "ease-in" }, { translate: "0px 34px", rotate: "24deg", scale: "0.9", opacity: 0 }], { duration: paced(DROPS.ms), fill: "forwards" });
+      if (falls === undefined) return props.gone();
+      falls.onfinish = props.gone;
+      return () => falls.cancel();
+    }
+    const [from, ms] = props.n > was.current ? [1.8, STAMP] : [1.25, 160];
+    if (props.n !== was.current && paced(ms) > 0) el.current?.animate?.([{ scale: String(from) }, { scale: "1" }], { duration: paced(ms), easing: props.n > was.current ? "cubic-bezier(0.5, 0, 1, 0.7)" : "ease-out" });
+    was.current = props.n;
+  }, [props.n]);
   return (
-    <span {...tip} {...{ [props.attr]: props.n }} role="img" aria-label={`Block ${props.n}`} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
+    <span ref={el} {...tip} {...(props.n > 0 ? { [props.attr]: props.n, role: "img", "aria-label": `Block ${props.n}` } : { "aria-hidden": true })} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
       <Sym name="shield" size={28 * props.u} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       <span className="display" style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip-self)", paddingBottom: 2 }}>
-        {props.n}
+        {shown}
       </span>
       {pad.node}
     </span>
@@ -107,6 +175,25 @@ function TraitPart(props: { readonly trait: TraitView; readonly u: number; reado
   const t = props.trait;
   const tip = useTip({ title: t.name, line: t.says, page: termPage(TERMS.byId.has(t.id) ? t.id : "trait") }, { reduced: props.reduced });
   return <TraitChip id={t.id} {...(t.n === undefined ? {} : { n: t.n })} label={`${t.name}. ${t.says}`} scale={props.u} attrs={tip} />;
+}
+
+/** The traits that keep every blow off him: shown as a padlock where his health is, not with his other marks. */
+const LOCKS: ReadonlySet<string> = new Set(["under_his_eye"]);
+export const lockOf = (traits: readonly TraitView[]): TraitView | undefined => traits.find((t) => LOCKS.has(t.id));
+
+/**
+ * The padlock on somebody no blow can reach yet, where one would land; large while a card that hits is held out
+ * (`refuses`). Regression (a player's first half hour, 2026-12-23): "Hear June's story first" beside the slots was read as a
+ * step that is shut, and his best blow was meant for her.
+ */
+export function Lock(props: { readonly trait: TraitView; readonly refuses: boolean; readonly u: number; readonly reduced: boolean }) {
+  const { trait: t, u } = props;
+  const tip = useTip({ title: t.name, line: t.says, page: termPage("trait") }, { reduced: props.reduced });
+  return (
+    <span {...tip} data-lock={t.id} data-refuses={props.refuses ? "true" : undefined} role="img" aria-label={`${t.name}. ${t.says}`} className="foe-lock" style={{ width: 30 * u, height: 30 * u }}>
+      <Sym name="closed" size={22 * u} />
+    </span>
+  );
 }
 
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */

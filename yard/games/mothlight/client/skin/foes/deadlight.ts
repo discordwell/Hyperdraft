@@ -1,8 +1,10 @@
-// The Dead Light: a hermit crab in a lighthouse nobody keeps. Its tower takes the blows, a stone for each, till it comes
-// apart; then the Keeper is out of doors, soft and afraid; then it goes back under and the lamp comes on.
+// The Eclipse in a lighthouse that walks: it sits where the lamp was, and a hermit crab carries the tower. The tower takes the
+// blows, a stone for each, till it comes apart; then the Keeper is out of doors, soft and afraid, and holds on to what it
+// keeps; then the Eclipse has come up out of the lamp room with its whole ring alight.
 
 import type { Build, Finish, Kit, Now, P2, Part } from "./kit.ts";
 import { EYES, TAU, clamp, dice, fade, gold, ink, ivory, max, mix, ramp, sides, silver, times, violet } from "./kit.ts";
+import { face, looks } from "./eclipse.ts";
 
 const { sin, cos, abs, PI } = Math;
 const LAMP = 2;
@@ -93,21 +95,20 @@ function drum(part: Part, from: number, to: number, broken = 0) {
   part.skin(["#1c1530", 0, 0.9, 0.02], 32, 4, (u, v) => { const [x, y, z] = at(0.86)(1 - u, v); return [x, y, z]; }, true);
 }
 
-/** The room at the top: a gallery, glass, a roof. `lit`: with the lamp in it. */
-function lantern(kit: Kit, part: Part, lit: boolean) {
+/** The top of it: a gallery and its rail, and the posts of the lamp room, as many as still stand. `whole`: the roof is on, and only the pane in front is out. */
+function lampRoom(part: Part, whole: boolean) {
   part.vessel(slate, 0, 0, 0, [[11, -3], [17.4, -0.6], [17.4, 1.6], [0, 1.6]], 32);
   part.ring(silver, 0, 7, 0, 16.6, 0.7, true);
-  times(12, (i) => { const a = (i / 12) * TAU + 0.13; if (lit && i > 8) return; part.plume(silver, 1, [16.6 * sin(a), 1, 16.6 * cos(a), 0.6], [16.6 * sin(a), 7, 16.6 * cos(a), 0.6]); });
-  const room: Finish = lit ? ["#cfe0ff", 0.3, 0.08, 1.7, LAMP] : ["#120d22", 0.6, 0.06, 0.02];
-  part.vessel(room, 0, 1.6, 0, [[9.4, 0], [9.4, 13], [0, 13]], 12);
-  times(6, (i) => { const a = (i / 6) * TAU + 0.3; part.plume(slate, 1, [10 * sin(a), 1.6, 10 * cos(a), 0.9], [10 * sin(a), 14.6, 10 * cos(a), 0.9]); });
-  if (!lit) {
-    // A pane is out, and there is nobody in there.
-    part.crack(["#7f8fd0", 0.3, 0.1, 0.3], 0.5, [-5, 4, 8.6], [-3, 8, 9.6], [-6, 11, 8], [-4, 14, 9]);
-    part.vessel(slate, 0, 14.6, 0, [[13.4, -0.6], [13, 1], [8.6, 7], [2.4, 10], [1.6, 13], [0, 13.4]], 28);
-    part.oval(gold, 0, 29.4, 0, 2.4);
-    part.plume(gold, 1, [0, 30, 0, 0.9], [1.6, 39, 0, 0]);
-  }
+  times(12, (i) => { const a = (i / 12) * TAU + 0.13; if (!whole && i > 8) return; part.plume(silver, 1, [16.6 * sin(a), 1, 16.6 * cos(a), 0.6], [16.6 * sin(a), 7, 16.6 * cos(a), 0.6]); });
+  times(7, (i) => {
+    const a = 0.95 + (i / 6) * (TAU - 1.9), high = whole ? 30 : 7 + 5 * abs(sin(i * 2.3));
+    part.plume(slate, 1, [15 * sin(a), 1.6, 15 * cos(a), 1.2], [(whole ? 15 : 17) * sin(a), high, (whole ? 15 : 17) * cos(a), whole ? 1.2 : 0.3]);
+  });
+  if (!whole) return;
+  part.ring(slate, 0, 29.6, 0, 15.4, 1.3, true);
+  part.vessel(slate, 0, 30, 0, [[19, -0.8], [18.4, 1.2], [11.6, 8], [3.2, 12], [2, 15], [0, 15.4]], 28);
+  part.oval(gold, 0, 46.4, 0, 2.8);
+  part.plume(gold, 1, [0, 47, 0, 1], [1.6, 56, 0, 0]);
 }
 
 /** Its door and first cracks, below; its windows and the rest of the cracks, above. */
@@ -131,7 +132,12 @@ export const deadLight: Build = (kit) => {
   lower.vessel(slate, 0, 0, 0, [[17, -7], [22.6, -4], [22, 0], [19.6, 1]], 36);
   drum(lower, 0, 0.52); drum(upper, 0.52, 1);
   doorAndWindows(lower, upper);
-  lantern(kit, top, false);
+  // Larger than a lighthouse has it: who sits in it is whom the fight is with.
+  top.scale.setScalar(1.35);
+  lampRoom(top, true);
+  // What sits in there is no lamp: it looks out where the pane is gone.
+  const its = face(kit, top, 0, 16, 2, 0.33, { rays: 0.35 });
+  its.all.rotation.set(0.1, -0.12, 0);
   times(8, (i) => { const a = (i / 8) * TAU + 0.4; lower.plume(shin.from, 0.4, [22 * sin(a), -4, 22 * cos(a), 2.2], [23 * sin(a), -9, 23 * cos(a), 2], [22 * sin(a), -15 - (i % 3) * 3, 22 * cos(a), 0]); });
   // Its crust: ten clumps of barnacles that stand out from the tower on every side, one gone for each blow it has taken.
   const shell = fade(["#6d5f9a", 0.1, 0.6, 0.05], ["#fbf3ff", 0.12, 0.34, 0.3], -3, 7, "z");
@@ -148,7 +154,9 @@ export const deadLight: Build = (kit) => {
   });
   const great = limb(kit, -21, -25, 17, 0.92), small = limb(kit, 22, -26, 17, 0.5);
   small.upper.rotation.y = PI * 0.82;
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves((now) => {
+    const { time, wind, strike, hit, move, tell } = now;
+    looks(its, now, 0.3 * (1 - wind) * (1 - strike) + 0.7 * tell("fallen"));
     const left = tell("crust"), fallen = tell("fallen"), heave = sin(time * 1.1), slam = move === 1 ? strike * 0.6 : strike, grind = move === 1 ? strike * sin(time * 24) : 0;
     walk.forEach(({ part, side, k }) => { const step = sin(time * 1.1 + k * 2.1 + (side > 0 ? 1 : 0)); part.rotation.z = side * (0.04 * step - 0.12 * wind + 0.1 * strike + 0.24 * fallen); part.rotation.y = 0.07 * step; });
     tower.rotation.set(-0.05, 0.3, -0.2 + 0.028 * heave - 0.16 * wind + 0.22 * strike - 0.07 * hit - 0.14 * fallen);
@@ -194,6 +202,8 @@ export const keeper: Build = (kit) => {
   }, (t) => mix(17, 3.4, clamp((t - 0.2) / 0.8) ** 0.9) * (1 - 0.06 * rings(t)), 0.92, (t, a) => 0.6 + 0.42 * cos(a) - 0.3 * rings(t));
   times(6, (i) => { const a = -0.5 + i * 0.5, r = 19 - i * 0.9; soft.oval(blush, 27 + r * cos(a), 25 + r * sin(a), 14.6 - i * 0.7, 2 - i * 0.12); });
   for (const s of sides) times(3, (i) => soft.plume(blush, 0.6, [12 + i * 8, -12, 9 * s, 1.8], [15 + i * 8, -20, 12 * s, 1.5], [19 + i * 8, -24, 12 * s, 0]));
+  // In the curl of it, what it keeps, no larger than it can hold.
+  const its = face(kit, soft, 23, 26, 12, 0.3, { rays: 0.5 });
   const walk = legs(kit, -24, 23, 13);
   front(kit, -8, -17, 8, afraid, 1.12);
   const near = limb(kit, -22, -18, 15, 0.8), far = limb(kit, 15, -15, 15, 0.66);
@@ -201,6 +211,7 @@ export const keeper: Build = (kit) => {
   kit.moves((now) => {
     const { time, wind, strike, hit, tell, move } = now, corner = cornered(now), fallen = tell("fallen"), pace = 1 + 1.3 * corner, breath = sin(time * 2.4 * (1 + corner)), run = time * 5.2 * pace;
     walk.forEach(({ part, side, k }) => { const step = sin(run + k * 2.1 + (side > 0 ? PI : 0)); part.rotation.set(0, 0.14 * step * (1 - 0.5 * corner), side * (0.09 * step - 0.1 * wind + 0.3 * fallen)); });
+    looks(its, now, 0.25 * corner + 0.7 * fallen);
     soft.scale.set(1 + 0.02 * breath, 1 + 0.045 * breath * (1 + corner), 1 + 0.03 * breath);
     soft.rotation.z = 0.05 * sin(time * 2) + 0.16 * corner + 0.24 * hit - 0.1 * strike;
     // Cornered, both claws go up and stay up.
@@ -221,6 +232,7 @@ export const keeper: Build = (kit) => {
 export const deadLightLit: Build = (kit) => {
   const { body, joint, three } = kit;
   kit.wide = 1.3;
+  kit.tall = 1.12;
   kit.rest = { health: 1, next0: 1, light: 1 };
   const calm = () => 0, walk = legs(kit, -16, 17, 13);
   front(kit, -7, -13, 12, calm, 0.86);
@@ -230,16 +242,12 @@ export const deadLightLit: Build = (kit) => {
   drum(tower, 0, 0.86, 0.16);
   doorAndWindows(tower, tower);
   for (const [a, h, w] of [[-0.95, 0.3, 7], [0.62, 0.68, 8], [-0.1, 0.5, 5], [-0.75, 0.76, 6]] as const) { const x = wall(h) * sin(a), z = wall(h) * cos(a); tower.rock(["#1a1330", 0, 0.9, 0.02], x, h * HIGH, z, w * 0.7, w * 0.6, 2.4, 7 + w, 0.3, 1); tower.oval(lampGlow(0.55), x, h * HIGH, z + 0.8, w * 0.36, w * 0.24, 2); }
-  lantern(kit, top, true);
-  // What is left of the roof.
-  top.skin(slate, 30, 5, (u, v) => { const a = (u * 1.25 + 0.62) * PI, r = mix(3, 13.4, v ** 0.8), jag = 0.5 + 0.5 * abs(sin(u * 14)); return [r * sin(a), 14.6 + 10 * (1 - v) ** 0.8 * jag - 0.6, r * cos(a)]; }, false, () => 0.5);
-  top.oval(["#fff0c4", 0.1, 0.1, 2.6, LAMP], 0, 8, 0, 6.4, 6, 6.4);
-  top.ring(gold, 0, 2.6, 0, 9.8, 0.9, true);
-  top.ring(gold, 0, 14, 0, 9.8, 0.9, true);
-  const flare = joint(top, 0, 8, 12);
-  for (const [a, long, w] of [[0, 27, 1.1], [PI / 2, 27, 1.1], [PI / 4, 13, 0.7], [-PI / 4, 13, 0.7]] as const) for (const s of sides) flare.plume(lampGlow(1.6), 0.4, [0, 0, 0, w * 1.5], [s * long * cos(a), s * long * sin(a), 0, 0]);
+  lampRoom(top, false);
+  // It has come up out of the lamp room, and all of its ring burns.
+  const its = face(kit, top, 0, 28, 0, 0.72, { rim: ["#fff0c4", 0.1, 0.1, 2, LAMP], rays: 1.2 });
+  its.all.rotation.y = -0.1;
   // The beam: light, not a thing, so it is laid on over the dark and never measured.
-  const beam = kit.reach(top, 0, 8, 4), fan = new three.BufferGeometry(), points: number[] = [], tints: number[] = [], faces: number[] = [];
+  const beam = kit.reach(top, -3, 28, 20), fan = new three.BufferGeometry(), points: number[] = [], tints: number[] = [], faces: number[] = [];
   for (const half of [0, 0.2, 0.45, 0.72, 1]) for (const s of [-1, 1]) for (const [x, w, k] of [[0, 4, 1], [-60, 15, 0.5], [-210, 44, 0]] as const) { points.push(x, s * w * half, 0); const f = k * (1 - half) ** 1.4; tints.push(0.8 * f, 0.88 * f, f); }
   for (let i = 0; i < 4; i++) for (const s of [0, 1]) for (const c of [0, 1]) { const a = i * 6 + s * 3 + c, b = a + 6; faces.push(a, a + 1, b, b, a + 1, b + 1); }
   fan.setAttribute("position", new three.Float32BufferAttribute(points, 3)).setAttribute("color", new three.Float32BufferAttribute(tints, 3)).setIndex(faces);
@@ -247,17 +255,18 @@ export const deadLightLit: Build = (kit) => {
   beam.add(rays);
   const great = limb(kit, -20, -14, 17, 0.86), small = limb(kit, 20, -15, 17, 0.5);
   small.upper.rotation.y = PI * 0.82;
-  kit.moves(({ time, wind, strike, hit, move, tell }) => {
+  kit.moves((now) => {
+    const { time, wind, strike, flares, hit, move, tell } = now;
+    looks(its, now, 0.8 * tell("fallen"));
     const held = clamp(tell("light") / 4, 0, 1.25), fallen = tell("fallen"), sweep = move === 1 ? strike : 0, stare = move === 1 ? 0 : max(strike, 0.8 * wind);
     walk.forEach(({ part, side, k }) => { part.rotation.z = side * (0.025 * sin(time * 0.9 + k * 2) - 0.05 * wind + 0.4 * fallen); });
-    kit.lamps[LAMP] = (0.55 + 0.05 * sin(time * 11) + 0.4 * held + 0.9 * strike + 0.4 * wind) * (1 - fallen);
+    kit.lamps[LAMP] = (0.55 + 0.05 * sin(time * 11) + 0.4 * held + 0.9 * flares + 0.4 * wind) * (1 - fallen);
     // Round and round, till it has something to look at.
     const round = sin(time * 0.8), facing = clamp(held * 1.1 + stare), turn = mix(round * 0.95, 0.16 + 0.04 * sin(time * 0.6), facing);
     beam.rotation.z = turn - 0.7 * sweep * sin(time * 9);
     beam.scale.set(mix(0.55 + 0.45 * abs(cos(time * 0.8)), 1, facing), 0.8 + 0.35 * held + 0.9 * stare, 1);
     shine.opacity = (0.2 + 0.3 * held + 0.55 * strike + 0.03 * sin(time * 11)) * (1 - fallen);
-    flare.scale.setScalar(0.45 + 0.35 * held + 0.75 * strike + 0.04 * sin(time * 11));
-    flare.rotation.z = 0.1 * sin(time * 0.5);
+    its.all.scale.setScalar(0.72 * (1 + 0.05 * held + 0.1 * wind + 0.12 * strike + 0.012 * sin(time * 3)));
     tower.rotation.set(-0.02, 0.3, 0.018 * sin(time * 0.9) - 0.1 * wind + 0.14 * strike - 0.06 * hit - 0.5 * fallen);
     top.rotation.z = 0.05 + 0.02 * sin(time * 1.6) + 0.06 * hit;
     great.upper.rotation.z = -0.25 + 0.05 * sin(time * 0.9) - 0.5 * wind + 0.2 * strike; great.fore.rotation.z = -0.35 - 0.3 * wind + 0.2 * strike; great.claw.rotation.z = 0.35; great.finger.rotation.z = 0.3 + 0.12 * max(0, sin(time * 1.7)) + 0.3 * wind - 0.4 * strike;

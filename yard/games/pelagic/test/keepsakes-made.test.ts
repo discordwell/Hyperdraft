@@ -57,11 +57,11 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "sunken-log": [[{ floor: ["big"], food: 5 }, (w) => w.end([["big", "e"]]), { floor: ["big 9/9"], food: 1 }]],
   "hollow-stone": [[{ floor: ["big"], food: 5 }, (w) => w.end([["big", "s"]]), { floor: ["big 7/7"], dealt: 7, food: 3 }]],
   "crossed-spines": [[{ floor: ["big", "wee"], hand: ["swell", "swell", "swell"] }, (w) => w.cast("swell", { name: ["big"] }).cast("swell", { name: ["big"] }).cast("swell", { name: ["wee"] }), { dealt: 2 }]],
-  kettle: [[{ hand: ["boil"], food: 5 }, (w) => w.cast("boil").end(), { dealt: 6 + 3, food: 2 }]],
+  kettle: [[{ hand: ["boil", "scraps"], food: 5 }, (w) => w.cast("boil").cast("scraps").end(), { dealt: 6 + 6, food: 3 }]],
   "cracked-jar": [[{}, (w) => { w.s.mana.any = 3; w.end(); }, { food: 3 }]],
   pumice: [[{ hand: ["boil"], food: 2, kin: [S1] }, (w) => w.cast("boil"), { dealt: 6, kin: [`${S1} 2/1`] }]],
   "ash-tray": [[{ hand: ["hot-plume"], food: 7 }, (w) => w.cast("hot-plume").end(), { dealt: 21, food: 2 }]],
-  "warm-stone": [[{ hand: ["boil"], food: 2 }, (w) => w.cast("boil"), { dealt: 8 }]],
+  "warm-stone": [[{ hand: ["boil"], food: 2 }, (w) => w.cast("boil"), { dealt: 3 + 4 }]],
   "glass-bottle": [[{ floor: ["wee", "wee"], hand: ["drown", "drown"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["wee"] }), { food: 1 + 3 + 1 }]],
   "picked-bones": [[{ floor: ["wee", "big"], hand: ["drown", "drown"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["big"] }), { food: 1 + 3 + 2 }]],
   "rusty-bell": [[{ floor: ["wee", "big"], hand: ["drown", "drown"] }, (w) => w.cast("drown", { name: ["wee"] }).cast("drown", { name: ["big"] }), { dealt: 2 }]],
@@ -86,10 +86,21 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "mooring-rope": [[{ floor: ["big"], hand: ["rider"] }, (w) => aboard(w, "rider", "big"), { floor: ["big 5/8"] }]],
   "rent-book": [[{ floor: ["big"], hand: ["rider", "rider"] }, (w) => aboard(aboard(w, "rider", "big"), "rider", "big").end([["big", "s"]]), { dealt: 10 }]],
   "leather-trunk": [[{ hand: ["wreckfish", "feed"], food: 3 }, (w) => w.cast("wreckfish", { young: true }).cast("feed", { name: ["wreckfish"] }), { floor: ["wreckfish 5/5"] }]],
-  ambergris: [[{ floor: ["big^1", "big^2", "wee"], deck: TWO }, (w) => w.end([["big", "s"], ["big", "s"]]), { hand: [...TWO].sort() }]],
+  ambergris: [[{ floor: ["wee"], hand: ["cannonball"], deck: TWO }, (w) => w.cast("cannonball", { name: ["wee"] }), { dealt: 1, hand: ["nip"] }]],
   "twin-pearl": [[{ hand: ["plain", "big", "big"] }, (w) => w.cast("plain").cast("big").cast("big"), { floor: ["plain 2/2", "big 5/5", "big 5/5", "big 5/5"] }]],
   "bill-chip": [[{ floor: ["big", "plain"] }, (w) => w.end([["big", "s"], ["plain", "s"]]), { dealt: 5 + 4 + 2 }]],
   "torn-sail": [[{ floor: ["big", "plain"], hand: ["drown", "drown"], deck: ["nip", "scraps"] }, (w) => w.cast("drown", { name: ["big"] }).cast("drown", { name: ["plain"] }).end().cast("big"), { hand: ["nip", "scraps"], paid: 0, floor: ["big 5/5"] }]],
+  // It is the one that costs most as the turn ends, so a second turn may make another cheaper. One cast has it no more.
+  "long-whisker": [
+    [{ hand: ["plain", "big"] }, (w) => w.end().cast("big").cast("plain"), { paid: 3 + 2 }],
+    [{ hand: ["plain", "big"] }, (w) => w.end().end().end().cast("big").cast("plain"), { paid: 1 + 0 }],
+  ],
+  // Of ten health, five are left as her turn starts: three cards more than she draws, free, and no more of them the turn after.
+  "stolen-catch": [
+    [{ floor: ["big"], health: 10, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]).cast("big").cast("big").cast("big"), { paid: 0, hand: ["big", "big"], floor: Array(4).fill("big 5/5") as string[] }],
+    [{ floor: ["big"], health: 12, deck: Array(12).fill("big") as string[] }, (w) => w.end([["big", "s"]]), { hand: ["big", "big"] }],
+    [{ floor: ["big"], health: 10, deck: Array(12).fill("still") as string[] }, (w) => w.end([["big", "s"]]).end(), { hand: Array(2 + 3 + 2).fill("still") as string[] }],
+  ],
   "scrap-of-glims-light": [
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).cast("dim", { at: H1 }), { floor: [`${S1} 2/2`], kin: [`${H1} 2/2`] }],
     [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).end().cast("dim", { at: H1 }), { kin: [] }],

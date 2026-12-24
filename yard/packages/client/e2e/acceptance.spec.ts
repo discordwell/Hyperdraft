@@ -209,9 +209,9 @@ for (const size of [WIDE, NARROW]) {
       const bar = await text(page, "[data-region=run-bar]");
       // The words build (BUILD-WORDS W10, 2026-12-09): the bar shows no act and no HARD; the act card names the act.
       // Screen R4 (2026-12-05): gold and the deck are a coin and the deck's glyph with their numbers, their words the tooltips.
-      const goldShown = await page.locator("[data-region=run-bar] [data-gold]").innerText();
-      const deckShown = await page.locator("[data-region=run-bar] [data-control=deck]").innerText();
-      check(id, "The run bar shows no act and no HARD, day 1 lit, the gold and the deck equal to the observation's", !/\bACT\b/.test(bar) && !bar.includes("HARD") && goldShown.trim() === String(o.run.gold) && deckShown.trim() === String(o.run.deck.length) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, `${bar} | ${goldShown} | ${deckShown}`);
+      // The frame (2026-12-23): in a fight the corner is the case's; his purse lies by the tabs, seen only while it is asked for.
+      const purse = await page.locator("[data-region=run-bar] [data-gold]").getAttribute("data-gold");
+      check(id, "What lies at the top right shows no act and no HARD, and holds the observation's gold", !/\bACT\b/.test(bar) && !bar.includes("HARD") && purse === String(o.run.gold), `${bar} | ${purse}`);
       // Audit 5.3 C2 (the owner, 2026-12-04: "way too many words", "I don't want a timer"): the band is the case's beats
       // as tiles; its title, turn track and fuse are gone, the case's name is the band's tooltip and accessible name.
       const band = page.locator("[data-band]");
@@ -278,7 +278,7 @@ test("S2 encounter-staged", async ({ page }) =>
     check(id, "The hand shows Jab, Jab and Duck, and an empty dashed outline in each staged card's place", JSON.stringify(handNames.map((n) => n.trim().toUpperCase())) === '["JAB","JAB","DUCK"]' && JSON.stringify(await page.locator("[data-ghost-uid]").evaluateAll((els) => els.map((g) => g.getAttribute("data-ghost-uid")))) === JSON.stringify([String(rye), String(file)]), handNames.join(", "));
     const ghosts = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((s) => [s.querySelectorAll("[data-pip=ghost]").length, (s as HTMLElement).dataset["ghostDone"] === "true"]));
     check(id, "WHO SENT YOU and THE LOOSE FLOORBOARD show every pip a ghost and are marked filled by the spend; the stairs' tile nothing", JSON.stringify(ghosts) === "[[1,true],[2,true],[0,false]]", JSON.stringify(ghosts));
-    check(id, "No Hunch wild, no Floor, nothing held or lost", (await page.locator("[data-hunch], [data-floor], [data-held], [data-lost]").count()) === 0);
+    check(id, "No Hunch wild, no Floor, nothing held or lost", (await page.locator("[data-hunch], [data-floor], [data-held], [data-struck-symbol]").count()) === 0);
     // The heart tag is the plan after the staged spend (core's endTurnPlan): the case stays open, so the hook still lands.
     check(id, "The heart tag still reads −5: the spend leaves the case open and the hook still lands", (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1);
     check(id, "Nothing stands under END TURN; its forecast says what the end of the turn does to the hand", (await page.locator("[data-region=end-turn-line]").count()) === 0);
@@ -301,7 +301,7 @@ test("S3 encounter-aim", async ({ page }) =>
     const id = "S3 1440";
     const controls = await page.locator("[data-card-controls]").allInnerTexts();
     // A selected card's controls stand on the card, on the half the press did not land on (a README departure).
-    check(id, "PLAY ON RAGPICKER and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ON RAGPICKER") && controls.join(" ").includes("SPEND"), controls.join(" | "));
+    check(id, "PLAY and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ▲") && controls.join(" ").includes("SPEND"), controls.join(" | "));
     const cut = await page.locator("[data-hp-cut]").first().getAttribute("data-hp-cut");
     check(id, "The Ragpicker's HP bar shows a cut of 6, from 14 to 8", cut === "8", `cut to ${cut}`);
     // Mock a1 (screen look 1, defect 6): the aim as a ring at the target's feet and a line from the card to its chest.
@@ -562,8 +562,9 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     errors = await open(page, WIDE, { example: "study", at: exampleAt("study", (x) => x.screen.view === "study") });
     o = await obs(page);
     const left = o.screen.view === "study" ? o.screen.left : -1;
-    // Read by eye (screen R4): each card once, its upgraded face with the changes marked; the upgrades left as pips.
-    const marked = o.screen.view === "study" ? (await Promise.all(o.screen.upgrades.map(async (u) => (await page.locator(`.study-slot[data-card-uid="${u.uid}"] [data-up]`).count()) > 0))).filter(Boolean).length : 0;
+    // Read by eye (screen R4): each card once, equal ones together with their count, its upgraded face with the changes
+    // marked; the upgrades left as pips.
+    const marked = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") === null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
     check("S17 1440", "Each card shows once, upgraded, with what the upgrade changes marked on it, and the pips equal left", o.screen.view === "study" && marked === o.screen.upgrades.length && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${marked} marked`);
     await shoot(page, "S17-study");
     check("console", "No console error", errors.length === 0, errors.join("; "));
@@ -577,11 +578,10 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     const line = await text(page, '[data-region=room9] [data-room9-line]');
     check("S18 1440", "Room 9 shows no heading, Strand's face and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-face="strand"]').count()) === 1 && /drinking my coffee/i.test(line), line);
     await shoot(page, "S18-room9");
-    await page.locator("[data-control=statement]").click();
-    const over = await text(page, "[data-region=over], .run-screen");
+    const over = await text(page, "[data-region=room9]");
     // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
     // The words build (BUILD-WORDS W10): no seed and no COPY; the struck tile says where he died, under the pointer.
-    check("S19 1440", "The summary shows each case worked as a day, the lost one struck, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
+    check("S19 1440", "It shows each case worked as a day, the lost one stamped, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
     await shoot(page, "S19-over-lost");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -604,28 +604,27 @@ for (const size of [WIDE, NARROW]) {
   );
 }
 
-test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
-  guard("S21 guided-4, S22 inspect-enemy", async () => {
+test("S21 the lesson, S22 inspect-enemy", async ({ page }) =>
+  guard("S21 the lesson, S22 inspect-enemy", async () => {
     let errors = await open(page, WIDE, null);
     await page.locator("[data-control=guided]").click();
     await waitIdle(page);
-    // Beats 2 and 3 through the controls the panel points at: select the pulsing card, AIM, then the pulsing plate.
-    for (let beat = 0; beat < 2; beat++) {
-      await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });
-      if ((await page.locator('button[data-guide="aim"]').count()) > 0) await page.locator('button[data-guide="aim"]').click();
-      await page.locator('[data-guide="target"] button').click();
-      await waitIdle(page);
-    }
+    // The first position through the controls it points at: select the pulsing card, AIM, then the pulsing plate.
+    await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });
+    if ((await page.locator('button[data-guide="aim"]').count()) > 0) await page.locator('button[data-guide="aim"]').click();
+    await page.locator('[data-guide="target"] button').click();
+    await waitIdle(page);
+    await page.locator("[data-control=lesson-next]").click();
+    await waitIdle(page);
     const spends = await page.locator('[data-guide="spend"]').evaluateAll((els) => els.map((e) => e.querySelector("[data-card-name]")?.textContent ?? ""));
-    // Screen R4 (2026-12-05): the panel says the next move and what the screen cannot show, not the example's checks.
     const guide = await text(page, "[data-region=guide]");
     check(
       "S21 1440",
-      "Shot of Rye and Snoop pulse with an arrow to the clip, and the panel says to spend them",
-      [...spends].sort().join(",") === "Shot of Rye,Snoop" && (await page.locator("[data-teach-leader]").count()) === 1 && /Spend .*then end the turn/i.test(guide),
+      "In the second position Sweet Talk pulses with an arrow to the slots, and the panel says so",
+      spends.join(",") === "Sweet Talk" && (await page.locator("[data-teach-leader]").count()) === 1 && /2 OF 6/i.test(guide) && /Sweet Talk into a slot/i.test(guide),
       `${spends.join(", ")} | ${guide.slice(0, 120)}`,
     );
-    await shoot(page, "S21-guided");
+    await shoot(page, "S21-lesson");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
     errors = await open(page, WIDE, S1);

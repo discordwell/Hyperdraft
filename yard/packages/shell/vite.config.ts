@@ -10,16 +10,20 @@ import react from "@vitejs/plugin-react";
 import type { Manifest } from "../core/node/manifest.ts";
 import { readManifest } from "../core/node/manifest.ts";
 import { hasPlan, shellModule, termsFile, termsModule } from "./bin/build.ts";
+import { buildFile } from "./node/build-file.ts";
 import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
-import { earlyTitle, withEarlyTitle } from "./node/early.ts";
+import { cutOf, plainName } from "./node/cut.ts";
+import { earlyTitle, scriptOf, withEarlyTitle, withStart } from "./node/early.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
+import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
+import { yardSmall } from "./node/small.ts";
 import { yardTerms } from "./node/terms.ts";
-import type { BuildFile } from "./src/app/build.ts";
-import { BUILD_FILE } from "./src/app/build.ts";
+import { workerFiles } from "./node/worker-files.ts";
+import { weighsFirstPage } from "./node/weigh.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
@@ -33,24 +37,6 @@ function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
 }
 
-/**
- * The commit the build is made from, written beside the page as `build.json` (src/app/build.ts reads it as the page
- * starts), never into the bundle: the bundle's hashes, so the page and the build's id (loops/facts.ts `buildId`), are
- * then of the source alone, and two builds of one source have one id whatever the commit or the tree's state. With the
- * commit in the bundle, every commit and every tracked change anywhere under yard/ made a new id (the HG check saw two
- * ids for one source: one build of a dirty tree, one of a clean), and a gate after any merge made its records again.
- * Beside it the page's first script, by which a page left open finds a newer build at its address (src/app/newest.ts).
- */
-function buildFile(commit: string | null): Plugin {
-  return {
-    name: "yard-build-file",
-    generateBundle(_, bundle) {
-      const page = Object.values(bundle).find((f) => f.type === "chunk" && f.isEntry)?.fileName ?? null;
-      this.emitFile({ type: "asset", fileName: BUILD_FILE, source: `${JSON.stringify({ commit, page } satisfies BuildFile)}\n` });
-    },
-  };
-}
-
 /** The colours the home screen's icons are drawn in: the game's first skin's. */
 async function iconInks(m: Manifest): Promise<IconInks> {
   const { loadShellClient } = await import("./node/load.ts");
@@ -60,7 +46,8 @@ async function iconInks(m: Manifest): Promise<IconInks> {
 
 /**
  * The game's title in its built page, drawn before the script has come (node/early.ts). A client whose title draws only
- * in a browser has the waiting page alone, and the build says so. Not on the dev server, whose page is its source's.
+ * in a browser has the waiting page alone, and that is the last thing its build says (a game's lead, 2026-12-23: it was
+ * said half way, and two builds went up so). Not on the dev server, whose page is its source's.
  * `copies`: a painting's file in the page is its copy's (node/pictures.ts).
  */
 function titleFirst(m: Manifest, copies: Copies): Plugin {
@@ -78,8 +65,8 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         };
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
-          console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`);
-          return html;
+          process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
+          return withStart(html, await scriptOf(null));
         }
         return withEarlyTitle(html, title, urlOf);
       },
@@ -112,24 +99,6 @@ function buildCommit(): string | null {
 const COMMIT = buildCommit();
 delete process.env["VITE_YARD_COMMIT"];
 
-/**
- * React, pixi and three each in a file of its own, named by what is in it, so that a new build of a game sends again only
- * what changed: on the owner's line, 60 to 90 KB a second, they are three seconds and more of a game's scripts
- * (2026-12-22). The page's own are asked for at once, side by side (Vite writes a `modulepreload` for each).
- * `entriesAware`: what only a part fetched later draws with stays with that part (pixi's renderers, one of which a
- * browser runs), and what is too small for a request of its own goes with its neighbour.
- */
-const library = (name: string, test: RegExp) => ({ name, test, entriesAware: true, entriesAwareMergeThreshold: 8_000 });
-const LIBRARIES = [
-  // Vite's own fetching of a later part, which pixi uses too: apart, or the page's first script asks pixi's file for it.
-  { name: "later", test: /vite[\\/]preload-helper/, priority: 1 },
-  { name: "react", test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
-  library("pixi", /[\\/]node_modules[\\/]pixi\.js[\\/]/),
-  library("three", /[\\/]node_modules[\\/]three[\\/]/),
-];
-/** A library's file goes by the library's name alone: Vite's own names say which of the page's scripts ask for it. */
-const plainName = (chunk: { readonly name: string }): string => `assets/${chunk.name.split("~")[0]}-[hash].js`;
-
 /** A pack hands out its rules' examples, which the text game and the tests play: its page takes none, and their files do nothing by themselves (the bundler cannot tell, and kept them: 8 KB). */
 const EXAMPLES = [{ test: /[\\/]games[\\/][^\\/]+[\\/]examples[\\/]/, sideEffects: false }];
 
@@ -137,7 +106,7 @@ const copies: Copies = new Map();
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"))],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
@@ -151,5 +120,7 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
-  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
+  // A game's workers: the pack the page plays, and for one that looks back at a lost fight (src/lookback) the strong player's tables.
+  worker: { plugins: () => [yardPack(game.module, manifest), workerFiles(YARD, game.id)], rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES } } },
+  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
 });

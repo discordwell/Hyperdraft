@@ -81,6 +81,9 @@ and `to` stays at the place it stood in.
   every picture. A part of your own that belongs to a figure (a mark over its head, what a card would do to it) takes
   `useAlong(figure)` in place of `useArrived(figure)`, and `data-goes-with` with the figure's id. With `useArrived` it waits
   unseen at the new place until the figure stands there.
+- **One that stays as the row closes up comes to its new size and its new ground on the way there**, with its first step and
+  not before it, or over a third of a second where it keeps its place. Who rides on another is drawn larger or smaller as that
+  one is. `director.whereIs(who, t)` gives all of it at any moment. The scene only names where each stands and how tall.
 - The page is at rest only when the plates and intents of the last to come are up. `__yard.settled()` waits for it.
 
 ## A stage of your own
@@ -106,6 +109,8 @@ the page answered.
 ## See it
 
 - `?sharp=0.4` in the address draws the stage at less than half its size, for a machine with no graphics card.
+- `?widest=3456` lets a 3D stage be drawn as many pixels wide as the window has, where 2048 is the most without it. Look at both
+  on the machine that is to show it, and time a frame of each.
 - `?hooks=1&frozen=1` holds the clock. `await __yard.press("play:3:e1")`, then `await __yard.clock.advance(16)` for each
   frame. `__yard.stage().figures` says where each figure is drawn and its `act`: the name and how far through.
 - Look at the frame where `act.at` is 0.5. The figure should be on the foe, and the number should be up.

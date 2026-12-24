@@ -9,6 +9,10 @@
 // board rings 3 a Work: two Folds and Light the Room. These tests hold the board, built as the rules build it now: it
 // ends under the strongest player and under one that lays nothing, at every noise level: light arrivals fall to the
 // standing spikes, and heavy ones outgrow the mend. That whole runs end is game.soak.test.ts.
+//
+// 2026-12-23: on Hard, from the third turn, half of each blow in these caves comes from behind her, past the walls (rule
+// course.behind), so the walls of one who lays nothing no longer save her there and every such board ends in a loss. What
+// is held is that it ends; that it ends both ways is shown on Regular, whose fights have no hole behind her.
 
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,9 +39,9 @@ describe("LN55: every fight ends", () => {
    * A3 r1 (the integrator, 2026-12-12): Light the Room stood here, grown to 5 and striking every foe; the pool's Light the
    * Room strikes nothing (it lifts the cards to its right by the lights set), so Struck Lode is the spike that grows here.
    */
-  function stallBoard(level: number, runSeed: number, wall = false): GameState {
+  function stallBoard(level: number, runSeed: number, wall = false, difficulty: "regular" | "hard" = "hard"): GameState {
     const kinds: KindKey[] = [...STARTER, "fold", "fold", "cairn", "temper", "lode", ...(wall ? (["wall", "wall"] as const) : [])];
-    const s = encounterState(game, { caseId: fightId(10), difficulty: "hard", soured: false, deck: kinds.map((k) => ({ card: kindId(k), upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, runSeed);
+    const s = encounterState(game, { caseId: fightId(10), difficulty, soured: false, deck: kinds.map((k) => ({ card: kindId(k), upgraded: true, tier: 2 })), relics: [], flags: [], hp: 70 }, runSeed);
     const es = encSim({ game, state: s, log: createLog(false) });
     const c = es.enc.mech!["course"] as unknown as CourseState;
     const n = es.enc.mech!["noise"] as unknown as NoiseState;
@@ -100,12 +104,14 @@ describe("LN55: every fight ends", () => {
         const board = stallBoard(level, runSeed);
         const nothing = playOut(board, lays, 40);
         const best = playOut(board, strongest(), 40);
-        expect([level, runSeed, nothing.end, best.end]).not.toContain("not ended");
-        byNothing.push(nothing.end);
+        const front = playOut(stallBoard(level, runSeed, false, "regular"), lays, 40);
+        expect([level, runSeed, nothing.end, best.end, front.end]).not.toContain("not ended");
+        byNothing.push(front.end);
       }
-    // Laying nothing, light arrivals fall to the standing spikes and heavy ones outgrow the walls' mend: both ends happen.
+    // Laying nothing where all of a blow meets the walls, light arrivals fall to the standing spikes and heavy ones outgrow
+    // the walls' mend: both ends happen.
     expect(new Set(byNothing)).toEqual(new Set(["victory", "loss"]));
-  }, 120_000);
+  });
 
   /** What each Fold mended in each of the board's first two Works at level 10, laying nothing, on `g`'s rules. */
   function mendsByWork(g: Game): string[] {

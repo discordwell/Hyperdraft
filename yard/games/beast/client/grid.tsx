@@ -34,11 +34,11 @@
 // pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { CaseId, Game, LeadPay, Observation, StopKindDef } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, UNKNOWN_STOP, caseSlots, goldText, mulBps } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, RunLayer } from "../../../packages/shell/src/game.ts";
-import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
+import type { MapFacts, MapStopFacts, Point } from "../../../packages/shell/src/page.ts";
 import { type Still, useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -48,10 +48,13 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
-import { gameAt, ruthHeld, studyCount } from "./acts.ts";
+import { gameAt, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
-import { PALETTE } from "./skin.tsx";
+import type { Lit } from "./lights-up.tsx";
+import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
+import { Walked, useWalks, type Way } from "./plan-walk.tsx";
+import { PALETTE, READ, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
 import { traitsLine } from "./table.tsx";
@@ -198,18 +201,17 @@ export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): stri
   }
 }
 
-/** What a Rest, Ruth's page or Nan's hatch offers, in the game's words. */
+/** What a Rest, Ruth's page or the Shop offers, in the game's words. */
 function doesSays(o: Observation, does: "rest" | "study" | "fence", g: Game = game): string {
   const e = g.content.economy;
   if (does === "rest") return `sleep, and heal up to ${mulBps(o.run.maxHp, e.restHeal)}`;
-  // While Ruth is held (story 6.4) he reads her book himself, as the Rest room's own choice says (views.tsx `offerWords`).
-  if (does === "study") return ruthHeld(o) ? `you read Ruth's book, and make ${word(studyCount(o))} of your cards better` : `Ruth makes ${word(studyCount(o))} of your cards better`;
+  if (does === "study") return `make ${word(studyCount(o))} of your cards better`;
   return "buy a tray of two things, or pay to take a card out";
 }
 
 /**
  * What a stop of one thing or another offers (LN125: the Rest room, where he sleeps or Ruth reads him a page), each
- * thing in turn with "or" before the last: "sleep, and heal up to 21, or Ruth makes one of your cards better".
+ * thing in turn with "or" before the last: "sleep, and heal up to 21, or make one of your cards better".
  * Regression (the pages unit, T7 r10, 2026-12-15): round 1's sentence joined them with "and", then swapped the first
  * " and " for "or", which is the one inside "sleep, and heal" ("sleep, or heal up to 21 and make one of your cards
  * better"); its rooms had never been of either kind.
@@ -393,11 +395,12 @@ export function useBossPage(g: Game, act: number, room: Room | undefined): BossP
 }
 
 /**
- * The least size the boss's page letters its title at, in design px, and the share of a letter's size its width takes.
+ * What the boss's page letters its title at, in design px, where the sheet has the room beside the stair, the least it
+ * comes down to where it has not, and the share of a letter's size its width takes.
  * Above the least text a page may show at the grid's smallest size (targets.ts `screen.text-floor`). Regression (G2 r1
  * p1, the looker-screen, 2026-12-17): at 6, "THE COUNTING MAN" stood about 5 px tall at 1024 and 1280 by 720.
  */
-const PAGE_TITLE = { least: 9, width: 0.62 } as const;
+const PAGE_TITLE = { read: READ, least: 9, width: 0.62 } as const;
 
 /** A page's title in lines of whole words: one, or two as even as its words let them be. */
 export function titleLines(title: string): readonly string[] {
@@ -413,16 +416,28 @@ export function titleLines(title: string): readonly string[] {
 
 /**
  * The boss's page in the sheet's box: a page of the Site's file pinned to the sheet beside the last stop's room, on the
- * side away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its row lets it stand, and wide
- * enough for its title's longest line at the least size it is lettered.
+ * side away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its title and its picture are, and
+ * wide enough for its title's longest line.
  */
 export function bossPageOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): Rect {
-  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64)));
-  const longest = Math.max(0, ...titleLines(page.title ?? "").map((l) => l.length));
-  const w = Math.round(Math.max(h * 0.78, longest * PAGE_TITLE.least * PAGE_TITLE.width + 8));
+  const { size, lines, longest } = pageTitleOf(sheet, page);
+  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64), Math.min(sheet.rowH * 1.2, PAGE_TITLE_TOP + size * lines + PAGE_PICTURE)));
+  const w = Math.round(Math.max(h * 0.78, longest * size * PAGE_TITLE.width + 8));
   const x = Math.max(sheet.grid.x + 2, page.room.box.x - BOSS_PAGE_GAP - w);
   return { x, y: Math.round(page.room.cy - h / 2), w, h };
 }
+
+/** Its title's size, as large as it is read at where that stands between the sheet's frame and the stair; its lines, and the longest's letters. */
+function pageTitleOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): { readonly size: number; readonly lines: number; readonly longest: number } {
+  const said = titleLines(page.title ?? "");
+  const longest = Math.max(1, ...said.map((l) => l.length));
+  const room = page.room.box.x - BOSS_PAGE_GAP - sheet.grid.x - 2 - 8;
+  return { size: Math.max(PAGE_TITLE.least, Math.min(PAGE_TITLE.read, Math.floor((room * 2) / (PAGE_TITLE.width * longest)) / 2)), lines: said.length, longest };
+}
+
+/** Over the title on the boss's page, its pin; and under it, the picture's least. */
+const PAGE_TITLE_TOP = 8;
+const PAGE_PICTURE = 26;
 
 /** The room kept between the last stop's room and its page, in design px. */
 const BOSS_PAGE_GAP = 10;
@@ -438,9 +453,8 @@ function bossPageSvg(sheet: Sheet, page: BossPage, font: string): string {
   const x = r.x - sheet.paper.x;
   const y = r.y - sheet.paper.y;
   const said = titleLines(page.title ?? "").map((l) => xml(l.toUpperCase()));
-  const longest = Math.max(1, ...said.map((l) => l.length));
-  const size = Math.max(PAGE_TITLE.least, Math.min(Math.round(r.h * 0.2), Math.floor((r.w - 6) / (PAGE_TITLE.width * longest))));
-  const top = y + 8;
+  const { size } = pageTitleOf(sheet, page);
+  const top = y + PAGE_TITLE_TOP;
   const title = said.map((l, i) => `<text x="${x + r.w / 2}" y="${top + size * (i + 1)}" text-anchor="middle" font-size="${size}" fill="${PALETTE.ink}" ${font}>${l}</text>`).join("");
   const under = said.length === 0 || said[0] === "" ? y + r.h * 0.4 : top + size * said.length + 3;
   const room = { w: r.w - 8, h: y + r.h - 3 - under };
@@ -1056,20 +1070,21 @@ export function whoIn(s: MapStopFacts, g: Game, act: number): string | null {
 /** What the plate on a cell's door says: an SCP's number, else the name of who is in it. */
 export const plateSays = (who: string): string => /^SCP-(\d+)$/.exec(who)?.[1] ?? who;
 
-/** The plate, in px: its height, what a letter of it takes across, its two sides, and the gap to the room's own sign. */
-const PLATE = { h: 15, ch: 7, pad: 8, gap: 3 } as const;
+/** The plate: its letters on a phone (a desk's are as large as is read), and in px its height over them, what a letter takes across, its two sides, and the gap to the room's own sign. */
+const PLATE = { px: 12, over: 3, ch: 7 / 12, pad: 8, gap: 3 } as const;
 
 /**
  * Where a Hard room's plate hangs, from the room's own corner: beside its sign, which moves `aside` to its left to make
  * the room, or across its foot where the room is too narrow for both (a phone's plan).
  */
-export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number): { readonly x: number; readonly y: number; readonly w: number; readonly aside: number } {
-  const w = Math.round(says.length * PLATE.ch) + PLATE.pad;
+export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number, px: number = PLATE.px): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly px: number; readonly aside: number } {
+  const w = Math.round(says.length * PLATE.ch * px) + PLATE.pad;
+  const h = Math.round(px + PLATE.over);
   const both = sign + PLATE.gap + w;
-  if (both > room.w - 8) return { x: Math.round((room.w - w) / 2), y: room.h - 5, w, aside: 0 };
+  if (both > room.w - 8) return { x: Math.round((room.w - w) / 2), y: room.h - 5, w, h, px, aside: 0 };
   // A little left of the middle: the room's trophy stands on its other corner.
   const left = Math.max(4, Math.round((room.w - both) / 2) - 3);
-  return { x: left + sign + PLATE.gap, y: Math.round((room.h - PLATE.h) / 2), w, aside: Math.round((room.w - sign) / 2) - left };
+  return { x: left + sign + PLATE.gap, y: Math.round((room.h - h) / 2), w, h, px, aside: Math.round((room.w - sign) / 2) - left };
 }
 
 /**
@@ -1080,7 +1095,7 @@ export function plateAt(says: string, room: Pick<Rect, "w" | "h">, sign: number)
 function CellPlate(props: { readonly says: string; readonly at: ReturnType<typeof plateAt>; readonly border: number; readonly shut: boolean }) {
   const { at } = props;
   return (
-    <span aria-hidden="true" data-stop-plate={props.says} className="display" style={{ position: "absolute", left: at.x - props.border, top: at.y - props.border, width: at.w, height: PLATE.h, boxSizing: "border-box", display: "grid", placeItems: "center", whiteSpace: "nowrap", fontSize: 12, lineHeight: 1, letterSpacing: 0, borderRadius: 2, background: props.shut ? INK.shut : INK.print, color: props.shut ? INK.faded : INK.sheet, border: props.shut ? `1px solid ${INK.faded}` : undefined, pointerEvents: "none", zIndex: 1 }}>
+    <span aria-hidden="true" data-stop-plate={props.says} className="display" style={{ position: "absolute", left: at.x - props.border, top: at.y - props.border, width: at.w, height: at.h, boxSizing: "border-box", display: "grid", placeItems: "center", whiteSpace: "nowrap", fontSize: at.px, lineHeight: 1, letterSpacing: 0, borderRadius: 2, background: props.shut ? INK.shut : INK.print, color: props.shut ? INK.faded : INK.sheet, border: props.shut ? `1px solid ${INK.faded}` : undefined, pointerEvents: "none", zIndex: 1 }}>
       {props.says}
     </span>
   );
@@ -1171,6 +1186,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const thing = s.kind === "rest" ? "t:rest" : s.kind === "shop" ? "t:shop" : (props.page ?? "t:map");
   const about = [who ?? props.boss ?? "", paysTrophy(s) ? "pays a trophy" : ""].filter((x) => x !== "").join(", ");
   const tip = useSaid({ title: about === "" ? word : `${word}: ${about}`, line });
+  const read = useRead();
   const b = props.room.box;
   const look: CSSProperties = {
     position: "absolute",
@@ -1198,7 +1214,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // mark drew an 11 px glyph that read as an hourglass.
   const pays = paysTrophy(s) ? <PayMark size={Math.max(PAY_MARK_LEAST, Math.round(b.h * 0.62))} /> : null;
   const size = Math.max(14, Math.round((props.hit === undefined ? b.h : Math.min(b.w, b.h)) * 0.72));
-  const plate = who === null ? null : plateAt(plateSays(who), b, size);
+  const plate = who === null ? null : plateAt(plateSays(who), b, size, read(PLATE.px));
   const sign = <Glyph name={props.glyph} size={size} title={word} />;
   const glyph = (
     <>
@@ -1258,7 +1274,7 @@ export function DoorsNote(props: { readonly note: string; readonly style?: CSSPr
  * plan for a moment (`OverPlan`). `legend` false: neither card beside the sheet is drawn, and their room stays theirs, so
  * the sheet never moves as they come.
  */
-export function SitePlan(props: { readonly note?: string | null; readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
+export function SitePlan(props: { readonly note?: string | null; readonly over?: ReactNode; readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; /** The room he is on his way to as the step to it is told (plan-walk.tsx). */ readonly walks?: string | null; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
   const { map } = props;
   const g = props.game ?? planGame(map);
   const keyW = 196;
@@ -1273,7 +1289,8 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
   const [over, setOver] = useState<string | null>(null);
   const lit = over === null ? null : roadsOf(map, over);
   const pointed = (e: { readonly target: EventTarget }) => setOver(e.target instanceof Element ? (e.target.closest("[data-stop]")?.getAttribute("data-stop") ?? null) : null);
-  const open = new Set(Object.keys(props.open));
+  // The room he is on his way to is lit until he is in it.
+  const open = new Set([...Object.keys(props.open), ...(props.walks == null ? [] : [props.walks])]);
   const reach = reachOf(map);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const state = (id: string): RoomState => roomState(byId.get(id)!, open, reach);
@@ -1287,6 +1304,11 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
   const near = over === null ? [] : map.paths.filter(([a, b]) => (a === over || b === over) && lit?.has(`${a}>${b}`) === true).flatMap((ends) => ends.flatMap((id) => sheet.rooms.get(id)?.box ?? []));
   const keep = near.length === 0 ? null : { x: Math.min(...near.map((r) => r.x)), y: Math.min(...near.map((r) => r.y)), r: Math.max(...near.map((r) => r.x + r.w)), b: Math.max(...near.map((r) => r.y + r.h)) };
   const face = 26;
+  const pin = (r: Room): Point => ((at) => ({ x: at.x + face / 2, y: at.y + face / 2 }))(faceAt(r.box, sheet.grid, face));
+  const goes = props.walks == null ? undefined : sheet.rooms.get(props.walks), line = map.at === null || goes === undefined ? undefined : lines.get(`${map.at}>${goes.id}`);
+  const way: Way | null = here === null || goes === undefined || line === undefined ? null : { to: goes.id, line, from: pin(here), pinned: pin(goes), least: sheet.grid.x + face / 2 };
+  const plan = useRef<HTMLDivElement>(null);
+  useWalks(plan, way);
   const p = sheet.paper;
   // The boss's page, pinned beside the act's last stop: the stair, and in the gate's act the gate (story 6.1).
   const lastStop = map.stops.find((s) => s.kind === LAST_STOP);
@@ -1302,7 +1324,7 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
           {cards && props.note != null && <DoorsNote note={props.note} />}
         </div>
       )}
-      <div data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
+      <div ref={plan} data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
         {/* The act's sheet, by the art key of its plan (shape.tsx `ART.plan`), which the 3D redo may paint (LN193). */}
         <img alt="" aria-hidden="true" draggable={false} data-plan-sheet={ART.plan(props.act)} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
         <svg width={sheetW} height={props.h} viewBox={`0 0 ${sheetW} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -1334,6 +1356,7 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
             if (!walked && !plotted) return null;
             return <polyline key={`chalk:${a}>${b}`} points={pointsOf(pts)} fill="none" stroke={INK.chalk} strokeWidth={Math.max(1.5, cw.chalk)} strokeDasharray={plotted ? "8 6" : undefined} strokeLinejoin="round" strokeLinecap="round" />;
           })}
+          <Walked way={way} ink={INK.chalk} wide={Math.max(1.5, cw.chalk)} />
         </svg>
         {map.stops.map((s) => {
           const room = sheet.rooms.get(s.id);
@@ -1371,14 +1394,14 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
 }
 
 /**
- * What the page says or asks for a moment, on the sheet itself, so that no room moves as it comes and goes: across the
- * sheet's foot, whose rooms are behind him, or, while he is `low` on the sheet himself, in its empty corner beside the
- * boss's page. Regression (a fresh player, 2026-12-23): a Rest room's choice and then the +21 of his sleep each took a row
+ * What the page says or asks for a moment, on the sheet itself, so that no room moves as it comes and goes: in the empty
+ * corner of the sheet's foot, beside the act's first room, or, while he is `low` on the sheet himself, in the one beside
+ * the boss's page. Regression (a fresh player, 2026-12-23): a Rest room's choice and then the +21 of his sleep each took a row
  * over the sheet, so the map went down and up again, and a click where a room had just been fell on nothing.
  */
 function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly children: ReactNode }) {
   const { paper: p } = props;
-  const at: CSSProperties = props.low ? { left: p.x + MARGIN.left + 6, top: p.y + MARGIN.top + 6 } : { left: p.x + p.w / 2, bottom: MARGIN.bottom, transform: "translateX(-50%)" };
+  const at: CSSProperties = props.low ? { left: p.x + MARGIN.left + 6, top: p.y + MARGIN.top + 6 } : { left: p.x + MARGIN.left + 6, bottom: MARGIN.bottom };
   return (
     <div data-over-plan="" style={{ position: "absolute", ...at, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "max-content", zIndex: 2 }}>
       {props.children}
@@ -1409,12 +1432,13 @@ export const WIDE_ACROSS = 3.4;
  * course in chalk dashes, his face on the room he stands in. The key is a tap away (`PlanKey`); what the route left
  * behind is in each room's words.
  */
-export function PlanAcross(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly geometry: AcrossGeometry; readonly act: number; readonly fighting?: boolean; readonly choosing?: boolean; readonly game?: Game }) {
+export function PlanAcross(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly geometry: AcrossGeometry; readonly act: number; readonly fighting?: boolean; readonly choosing?: boolean; /** As the desk's (`SitePlan`). */ readonly walks?: string | null; readonly game?: Game }) {
   const { map, box, geometry: geo } = props;
   const g = props.game ?? planGame(map);
   const glyphs = mapGlyphs(g, props.act);
   const [course, toggle] = useCourse(map);
-  const open = new Set(Object.keys(props.open));
+  // The room he is on his way to is lit until he is in it.
+  const open = new Set([...Object.keys(props.open), ...(props.walks == null ? [] : [props.walks])]);
   const reach = reachOf(map);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const state = (id: string): RoomState => roomState(byId.get(id)!, open, reach);
@@ -1438,18 +1462,24 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
       rooms.set(s.id, { room: { id: s.id, box: drawn, cx: drawn.x + drawn.w / 2, cy: drawn.y + drawn.h / 2, wide }, hit });
     });
   }
-  const line = (a: string, b: string): string | null => {
+  const ends = (a: string, b: string): CorridorLine | null => {
     const p = rooms.get(a)?.room;
     const q = rooms.get(b)?.room;
     if (p === undefined || q === undefined) return null;
     const [l, r] = p.box.x <= q.box.x ? [p, q] : [q, p];
-    return `${l.box.x + l.box.w},${l.cy} ${r.box.x},${r.cy}`;
+    return [[l.box.x + l.box.w, l.cy], [r.box.x, r.cy]];
   };
+  const line = (a: string, b: string): string | null => ends(a, b)?.map((c) => c.join(",")).join(" ") ?? null;
   const here = map.at === null ? null : (rooms.get(map.at)?.room ?? null);
   const face = 24;
+  const pin = (r: Room): Point => ({ x: r.box.x + face / 6, y: r.box.y + face / 6 });
+  const goes = props.walks == null ? undefined : rooms.get(props.walks)?.room, corridor = map.at === null || goes === undefined ? null : ends(map.at, goes.id);
+  const way: Way | null = here === null || goes === undefined || corridor === null ? null : { to: goes.id, line: corridor, from: pin(here), pinned: pin(goes) };
+  const plan = useRef<HTMLDivElement>(null);
+  useWalks(plan, way);
   const past = (id: string): number => (props.open[id] === undefined ? 0 : walksPast(g, map, id).length);
   return (
-    <div data-region="map" data-plan-across="" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, background: INK.sheet, borderRadius: 4, boxShadow: `2px 3px 0 ${INK.faded}` }}>
+    <div ref={plan} data-region="map" data-plan-across="" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, background: INK.sheet, borderRadius: 4, boxShadow: `2px 3px 0 ${INK.faded}` }}>
       <svg width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {corridorOrder(map.paths, (a, b) => state(a) === "shut" || state(b) === "shut").map(([a, b]) => {
           const at = line(a, b);
@@ -1471,6 +1501,7 @@ export function PlanAcross(props: { readonly map: MapFacts; readonly open: Reado
           if (!walked && !plotted) return null;
           return <polyline key={`chalk:${a}>${b}`} points={at} fill="none" stroke={INK.chalk} strokeWidth={2.5} strokeDasharray={plotted ? "7 5" : undefined} strokeLinecap="round" />;
         })}
+        <Walked way={way} ink={INK.chalk} wide={2.5} />
       </svg>
       {map.stops.map((s) => {
         const r = rooms.get(s.id);
@@ -1561,9 +1592,10 @@ export function cellTip(c: BlockCell, g: Game = game): { readonly title: string;
   return { title: names === "" ? `${c.heads} locked up` : names, line: `Locked up ${days}. ${how}: ${DAYS_ARE}.` };
 }
 
-/** One cell of his block: its door with the heads behind it, and under it the days as his chalk tally. */
-function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonly game: Game }) {
+/** One cell of his block: its door with the heads behind it, and under it the days as his chalk tally. `lit`: after the run, whether its lamp is on yet, and how far the others' have come (lights-up.tsx). */
+function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonly game: Game; readonly lit?: Lit | undefined }) {
   const c = props.cell;
+  const lit = props.lit === undefined || props.i < props.lit.n, moves = props.lit?.moves === true;
   const said = cellTip(c, props.game);
   const tip = useTip(said, { focusable: false });
   const drawn = (svg: string): string => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
@@ -1574,8 +1606,14 @@ function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonl
         <span data-value-of={VALUE.cellHeads(props.i)} style={{ position: "relative" }}>
           {c.heads}
         </span>
+        {props.lit !== undefined && (
+          <>
+            <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: PALETTE.ink, ...darkOver(lit, moves) }} />
+            <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: `linear-gradient(${LAMP.near}, ${LAMP.far})`, ...lightIn(lit, moves) }} />
+          </>
+        )}
       </span>
-      <span className="row" style={{ height: DAYS_H, gap: 2, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", color: INK.chalk, fontSize: "var(--fs-sm)" }}>
+      <span className="row" style={{ ...(props.lit === undefined ? {} : chalked(lit, moves)), height: DAYS_H, gap: 2, alignItems: "center", justifyContent: "center", flexWrap: "nowrap", color: INK.chalk, fontSize: "var(--fs-sm)" }}>
         {c.days >= 1 && c.days <= TALLY_MOST ? <img alt="" aria-hidden="true" draggable={false} src={drawn(look.tally(c.days)({ w: 20, h: DAYS_H - 4 }))} style={{ width: 20, height: DAYS_H - 4 }} /> : <Glyph name="days" size={DAYS_H - 2} />}
         <span data-value-of={VALUE.cellDays(props.i)}>{c.days}</span>
       </span>
@@ -1585,20 +1623,21 @@ function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonl
 
 /** The block card's heading's words, and its last chip's for the cells past what it holds. */
 export const LOCKED_UP = { title: "Locked up", line: "Every door you've shut this run: how many are behind it, and the days they've been in. The days are your record, one for each row of the plan you climb." } as const;
-export const moreCells = (more: number): { readonly title: string; readonly line: string } => ({ title: `${more} more cells`, line: "Every one of them is locked up for good." });
+export const moreCells = (more: number): { readonly title: string; readonly line: string } => ({ title: `${more} more cells`, line: "" });
 
 /**
  * His block between fights (synthesis 5 and 12.3; LN171, LN181), on an index card beside the plan: each cell he has
  * shut, its heads behind its door and its days chalked under it. The only place a day is drawn: nothing on a fight's
  * screen is called a day. Cells past what the card holds are counted on its last chip.
  */
-export function BlockCard(props: { readonly block: readonly BlockCell[]; readonly w: number; readonly h: number; readonly game?: Game }) {
+export function BlockCard(props: { readonly block: readonly BlockCell[]; readonly w: number; readonly h: number; readonly game?: Game; /** After the run: how far its lamps have come. */ readonly lit?: Lit | undefined }) {
   const fit = blockFit(props.block.length, props.h);
   const more = props.block.length - fit.shown;
   const head = useTip(LOCKED_UP, { focusable: false });
   const moreTip = useTip(moreCells(more), { focusable: false });
   return (
     <div data-region="block" className="col" style={{ width: props.w, flex: "none", alignSelf: "flex-start", gap: CELL_GAP, padding: CELL_PAD, boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1px solid ${INK.faded}`, boxShadow: `2px 3px 0 ${INK.faded}` }}>
+      {props.lit !== undefined && <style>{LAMPS_CSS}</style>}
       {/* On one line, as the key's heading is. Regression (seen on the pages, 2026-12-22): a glyph beside it left the
           words 108 px, and "UP" stood on a second line over the first cell. */}
       <span {...head} className="display" style={{ display: "inline-flex", alignItems: "center", height: BLOCK_HEAD - CELL_GAP, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
@@ -1606,7 +1645,7 @@ export function BlockCard(props: { readonly block: readonly BlockCell[]; readonl
       </span>
       <div className="row" style={{ gap: CELL_GAP, flexWrap: "wrap", width: fit.perRow * (CELL + CELL_GAP) - CELL_GAP }}>
         {props.block.slice(0, fit.shown).map((c, i) => (
-          <CellChip key={i} cell={c} i={i} game={props.game ?? game} />
+          <CellChip key={i} cell={c} i={i} game={props.game ?? game} lit={props.lit} />
         ))}
         {more > 0 && (
           <span {...moreTip} role="img" aria-label={`${more} more cells`} className="display" style={{ width: CELL, height: CELL, display: "grid", placeItems: "center", border: `1.5px dashed ${INK.print}`, boxSizing: "border-box", color: INK.chalk, fontSize: "var(--fs-md)" }}>

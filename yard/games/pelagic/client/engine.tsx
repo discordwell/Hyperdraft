@@ -25,19 +25,21 @@ import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { strikeName } from "../mechanics/fall/payload.ts";
-import { unknownAt, wayCards } from "../mechanics/fall/gang.ts";
-import { deckView } from "../mechanics/fall/home.ts";
+import { unknownAt, waysHere } from "../mechanics/fall/gang.ts";
+import { advised, byHand, deckView } from "../mechanics/fall/home.ts";
 import { theHunter } from "../mechanics/fall/floor.ts";
+import { withPlus } from "../mechanics/fall/say.ts";
 import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
-import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
-import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
+import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
+import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
+import { TRIAL } from "./trying.ts";
 import { turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, gangOf, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, gangOf, goesByName, handUids, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -130,6 +132,12 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
   return false;
 }
 
+/** Of the cards she named in the spend step before she went back to this turn, those that can still go. */
+const namedStill = (s: PgState, now: NonNullable<TurnView["spend"]>): readonly number[] => {
+  const there = new Set<number | null>([...handUids(quiet(s.inner)), ...now.comes]);
+  return (s.named ?? []).filter((c) => there.has(c)).slice(-now.extra);
+};
+
 /** A client step: what it changes of the draft or the spend step. The key was checked against `turnKeys`. */
 function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   const spend = (open: boolean) => spendOf(quiet(s.inner), d, open)!;
@@ -137,21 +145,27 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
     case "order":
       return { ...s, draft: ordered(s.inner, d, k.follower, k.order) };
     case "spendOpen":
-      return { ...s, spending: true, draft: { ...d, spend: spend(true).marked } };
-    case "spendBack":
-      return { ...s, spending: false, draft: { ...d, spend: [] } };
+      return { ...s, spending: true, draft: { ...d, spend: namedStill(s, spend(true)) } };
+    case "spendBack": {
+      const { named: _, ...rest } = s;
+      return { ...rest, spending: false, draft: { ...d, spend: [] }, ...(d.spend.length > 0 ? { named: d.spend } : {}) };
+    }
     case "spend":
-      return { ...s, draft: { ...d, spend: pressed(quiet(s.inner), spend(true), k.card) } };
+      return { ...s, draft: { ...d, spend: pressed(spend(true), k.card) } };
   }
 }
 
-/** A step of the pack's: its state, the draft carried on (`redraft`), no spend step. */
-function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
-  const { r, step: by } = lookedOn(() => step(played(s.inner), s.inner, a));
+/**
+ * A step of the pack's: its state, the draft carried on (`redraft`), no spend step. Every run on the page is played by
+ * hand, one an earlier build began too: she is asked who stays home for a card she takes (mechanics/fall/home.ts).
+ */
+function packStep(s: PgState, a: Action, key: ActionKey): Stepped<Shape> | { readonly ok: false; readonly reason: string } {
+  const { r, step: by } = lookedOn(() => step(played(s.inner), { ...s.inner, run: byHand(s.inner.run) }, a));
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  const now = cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false });
+  const loose = [s.inner, r.state].every((x) => x.screen.screen !== "encounter") && keptBy({ t: "pack", action: a }, r.events) === null;
+  const now = cameBy(by, { ...(loose ? { undoable: [...(s.undoable ?? []), key] } : {}), inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false, ...(s.named !== undefined && carried !== null && a.t !== "endTurn" ? { named: s.named } : {}) });
   const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
   return { ok: true, state: s.stands === true ? { ...now, inner: state, stands: true } : now, action: { t: "pack", action: a }, log: [...events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
 }
@@ -197,7 +211,7 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
   if (t !== null) {
     if (key === (key === KEY.spendOpen || key.startsWith(END) ? endNow(s, t) : t.end.key)) {
       if (t.end.why !== null) return { ok: false, reason: t.end.why };
-      return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) });
+      return k !== null ? { ok: true, state: clientStep(s, t.draft, k), action: clientAction(k), log: draftLog(key) } : packStep(s, { t: "endTurn", payload: key.slice(END.length) }, key);
     }
     if (k !== null) {
       const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as number) : [];
@@ -206,7 +220,7 @@ function stepOf(s: PgState, key: ActionKey): Stepped<Shape> | { readonly ok: fal
     if (key.startsWith(END) || s.spending) return { ok: false, reason: REFUSED };
   } else if (k !== null) return { ok: false, reason: REFUSED };
   const l = legalAction(played(s.inner), s.inner, key);
-  return l === null ? { ok: false, reason: REFUSED } : packStep(s, l.action);
+  return l === null ? { ok: false, reason: REFUSED } : packStep(s, l.action, key);
 }
 
 // ---- the names -----------------------------------------------------------------------------------------------------
@@ -221,10 +235,10 @@ const followerName = (o: Observation, id: number): string => mechOf(o)?.fall.fol
 function strikeSaid(o: Observation, ref: StrikeRef): string {
   if (typeof ref === "string") return strikeName(ref);
   const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as number) === ref) : undefined;
-  return e === undefined ? "a kin's strike" : `${e.cast ?? e.name}'s strike`;
+  return e === undefined ? "a small one's strike" : `${e.cast ?? e.name}'s strike`;
 }
 
-const handName = (o: Observation, uid: number): string => (o.screen.view === "encounter" ? o.screen.hand.find((h) => (h.uid as number) === uid)?.name : undefined) ?? "a card";
+const handName = (o: Observation, uid: number): string => (o.screen.view === "encounter" ? o.screen.hand.filter((h) => (h.uid as number) === uid).map((h) => withPlus(h.name, h.tier))[0] : undefined) ?? "a card";
 
 /** A client key's name, in the module's own verbs (mechanics/fall/payload.ts `name`), with no number of the workshop's. */
 function clientName(o: PgObs, k: ClientKey): string {
@@ -246,7 +260,7 @@ const foeName = (o: Observation, uid: number): string => {
   return e === undefined ? "a foe" : (e.cast ?? e.name);
 };
 /** A card she owns by its name: one in her hand, in a pile, or laid. */
-const cardName = (o: Observation, uid: number): string => o.run.deck.find((c) => (c.uid as number) === uid)?.name ?? "a card";
+const cardName = (o: Observation, uid: number): string => o.run.deck.filter((c) => (c.uid as number) === uid).map((c) => withPlus(c.name, c.tier))[0] ?? "a card";
 /** What a play or an Act names, by their names: " on Whisk and Bosun", " with Nip". */
 function thingsSaid(o: Observation, target: number | null, things: readonly Thing[]): string {
   const mine = things.filter((x) => x.t === "f").map((x) => followerName(o, x.id));
@@ -266,7 +280,7 @@ function playSaid(o: Observation, key: string): string | null {
     const how = parseHow(p[3] ?? "");
     if (isRefused(how)) return null;
     const { way } = how;
-    return `Play ${cardName(o, Number(p[1]))}${way.way === "young" ? " young" : way.way === "guest" ? ` aboard ${followerName(o, way.host)}` : ""}${thingsSaid(o, p[2] === undefined ? null : Number(p[2]), how.things)}`;
+    return `Play ${cardName(o, Number(p[1]))}${way.way === "young" ? " young" : way.way === "guest" ? ` aboard ${followerName(o, way.host)}` : ""}${how.place === undefined ? "" : ` in the place of ${followerName(o, how.place)}`}${thingsSaid(o, p[2] === undefined ? null : Number(p[2]), how.things)}`;
   }
   if (!key.startsWith(MECH)) return null;
   const a = parseAct(key.slice(MECH.length));
@@ -317,25 +331,25 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
   const d = () => q.draft ?? NO_DRAFT;
-  // Guards that stand on a strike in another order than it wants are taken out and put back, the first of them first.
-  const on = (p: FallPayload, ref: StrikeRef): readonly number[] => p.orders.flatMap((o) => (o.guards === ref ? [o.follower] : []));
-  for (const ref of new Set(target.orders.flatMap((o) => o.guards ?? []))) {
-    if (on(d(), ref).join() === on(target, ref).join()) continue;
-    for (const id of on(target, ref)) if (take(KEY.order(id, { kind: "w" }))) take(KEY.order(id, want(id)));
-  }
+  // Where those that strike, eat, or guard against one strike do it in another order than it wants, all are taken out and
+  // put back, the first of them first: strikers before the guards, whose strike one of them may be the cause of.
+  const as = (p: FallPayload, of: "s" | "e" | StrikeRef): readonly number[] => p.orders.flatMap((o) => (o.kind === of || o.guards === of ? [o.follower] : []));
+  if ((["s", "e", ...new Set(target.orders.flatMap((o) => o.guards ?? []))] as const).some((of) => as(d(), of).join() !== as(target, of).join()))
+    for (const kind of ["s", "e", "g"] as const) for (const { follower: id } of target.orders.filter((o) => o.kind === kind)) if (take(KEY.order(id, { kind: "w" }))) take(KEY.order(id, want(id)));
   if (turnKeysOf(q.inner, q)?.end.key === KEY.spendOpen && take(KEY.spendOpen)) {
-    const want = spendOf(quiet(q.inner), { ...d(), spend: target.spend }, true)?.marked ?? [];
-    // Each press lets the first marked stay, so one it wanted may have to be pressed again.
-    for (let i = 0; i < want.length ** 2; i++) {
-      const c = want.find((x) => !d().spend.includes(x));
-      if (c === undefined || !take(KEY.spend(c))) break;
-    }
+    // Where the target names none, or too few, the page is given those the engine would take.
+    const want = goesByName(quiet(q.inner), { ...d(), spend: target.spend });
+    for (const c of d().spend) if (!want.includes(c)) take(KEY.spend(c));
+    for (const c of want) if (!d().spend.includes(c)) take(KEY.spend(c));
   }
   const last = turnKeysOf(q.inner, q);
   const end = last === null ? undefined : endNow(q, last);
   if (end !== undefined && !take(end)) out.push(end);
   return { keys: out, state: q };
 }
+
+/** Whom the advice leaves at home for a card just taken: a player of the pack's has no view of its own on it, and its deck would only grow. */
+const stays = (s: PgState): number | null => advised(played(s.inner), s.inner.run, fallRunOf(s.inner.run));
 
 /**
  * Each of the pack's keys as this engine's, stepped on a copy so each later key meets the state the earlier made. A key
@@ -355,6 +369,13 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
     const r = stepOf(q, key as ActionKey);
     if (r.ok) q = r.state;
     out.push(key as ActionKey);
+    for (let uid = stays(q); uid !== null; uid = stays(q)) {
+      const home = moveKey(uid, "home");
+      const sent = stepOf(q, home);
+      if (!sent.ok) break;
+      q = sent.state;
+      out.push(home);
+    }
   }
   return out;
 }
@@ -366,9 +387,10 @@ function route(s: PgState, keys: readonly string[]): ActionKey[] {
  * template's rule). The owner, 2026-12-21: "when you draw a card (something that you couldn't know beforehand) you can't
  * do that and then undo". A look's answer only moves cards she has seen (one to her hand, the others to the bottom); it
  * was kept as if it drew, so an answer could not be taken back (Pelagic's undo, 2026-12-21; its regression test is
- * test/undo.test.tsx). One that draws after it still reveals, and is kept.
+ * test/undo.test.tsx). One that draws after it still reveals, and is kept. A thing bought or a card taken shows nothing
+ * new either, nor does one sent home (2026-12-23: a stranger bought a card while still comparing, with no way back).
  */
-const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace"]);
+const UNDOABLE: ReadonlySet<Action["t"]> = new Set(["play", "chooseCard", "doneChoosing", "scryPlace", "takeCard", "buyCard", "buyRelic", "setting"]);
 /** What she does by herself in a fight: a follower's Act or its Rise, an ink, her stones' colours. A module's act between fights (the choices of a stop) is none of these. */
 const inFight = (a: Action): boolean => a.t === "mech" && a.id === FALL && /^(act|rise|ink|stones):/.test(a.payload);
 /** What a step showed that was hidden before it (the first such event's kind), or null: what makes a step one undo cannot take back. */
@@ -394,11 +416,11 @@ function revealed(e: GameEvent): Kept | null {
  *
  * A step that opened a turn is no step of that turn, whatever its events showed first. Regression (the undo check,
  * 2026-12-21): a fight's start and most turns' starts bring kin in or show a move before the turn starts, and UNDO's
- * first word to a new player was "CAN'T UNDO / kin came in".
+ * first word to a new player was "CAN'T UNDO / kin came in". Nor is one that opened an act, whose slope is seen then.
  */
 export function keptBy(a: PgAction, blocks: readonly LogEntry[]): Kept | null {
   if (a.t === "client") return null;
-  if (walk(blocks, (e) => e.e === "turnStarted" || e.e === "encounterEnded" || e.e === "runEnded")) return "turn";
+  if (walk(blocks, (e) => e.e === "turnStarted" || e.e === "encounterEnded" || e.e === "actStarted" || e.e === "runEnded")) return "turn";
   let why: Kept | null = null;
   walk(blocks, (e) => (why = revealed(e)) !== null);
   return why ?? (UNDOABLE.has(a.action.t) || inFight(a.action) ? null : a.action.t === "endTurn" ? "turn" : "step");
@@ -434,10 +456,15 @@ export const engine: Engine<Shape> = {
   // Its own: the template's is the chassis's state (SCHEMA), the bench's SCHEMA * 100 + 1, Last Train's and delve's + 2.
   schema: SCHEMA * 100 + 3,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
-  // A run goes on in the next build where it stands: what the turn had planned is worked out again.
+  /**
+   * A run goes on in the next build where it stands, each follower where she put it if it may still act there (turn.tsx `redraft`).
+   * Regression (harness's check of runs carried over, 2026-12-23): a turn half planned came back with every follower at home.
+   */
   migrateSave: (state) => {
-    const inner = continueRetired(game, (state as PgState).inner);
-    return inner === null ? null : held(inner);
+    const { inner: was, draft, undoable } = state as PgState;
+    const inner = continueRetired(game, was);
+    // UNDO's steps are carried over too (the shell's game.ts), so what they took can still be put back (loops/carried.ts, 2026-12-24).
+    return inner === null ? null : { ...held(inner), draft: redraft(draft, inner), ...(undoable === undefined ? {} : { undoable }) };
   },
   variants: VARIANTS,
   newRun: (setup, profile) => held(newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) })),
@@ -446,7 +473,7 @@ export const engine: Engine<Shape> = {
     const o = observe(played(s.inner), s.inner);
     const turn = turnOf(s.inner, s);
     const { run } = s.inner;
-    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: wayCards(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner) });
+    return sameStep(s, { ...o, turn, plan: planned(s.inner, s.draft, turn), gang: gangOf(o), deck: deckView(played(s.inner), run, fallRunOf(run)), ways: waysHere(played(s.inner), run, fallRunOf(run)), unknown: unknownAt(played(s.inner), run, fallRunOf(run))?.piece ?? null, won: run.lastEncounter?.result === "victory" ? hunted(run.lastEncounter.case) : null, foot: hunted(bossCase(game, run))!, beatBy: beater(s.inner), hunts: run.closed.length, undoable: s.undoable ?? [] });
   },
   legal: legalOf,
   step: stepOf,
@@ -477,6 +504,10 @@ export const engine: Engine<Shape> = {
   marks: (log, before) => coreMarks(game, packBlocks(log), before),
   // A run that opens on a fight: no step opens it, so the first observation says it.
   opening: (first) => coreOpening(first),
+  // A boss opened by the page's address (trying.ts): none till that part of the script is here.
+  get starts() {
+    return TRIAL.now().it?.BOSS_STARTS ?? {};
+  },
   seedIfOver: (s) => (s.inner.screen.screen === "over" ? s.inner.run.seed : null),
   profiles: {
     fresh: NEW_PROFILE,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { keepPainted } from '../../../../packages/shell/src/stage/graphics.ts';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, steel, white } from './kit.ts';
 
@@ -59,6 +60,7 @@ function lengthwise(part: Piece, color: number, sections: Slice[]) {
 
 function skull(kit: Kit, neck: Piece) {
   const head = kit.joint(neck, -31, 30, 2), jaw = kit.joint(head);
+  kit.face(head, .7);
   lengthwise(head, bone, [
     [-63, 7, 0, 0], [-62, 7, 4, 6], [-59, 8, 6, 11], [-54, 8, 8, 13], [-46, 7, 5, 12],
     [-38, 8, 5, 12], [-30, 11, 8, 14], [-20, 13, 12, 18], [-9, 13, 15, 21],
@@ -289,6 +291,8 @@ function pictureTube(kit: Kit, tv: Piece) {
     });
   };
   let last = '';
+  // Painted as it changes, so an empty one is only marked for the next drawing.
+  keepPainted(canvas, () => { last = ''; });
   kit.move((time, attack, hit) => {
     const tick = Math.floor(time * 12), scream = Math.round(attack * 6);
     const kept = ([1, 2, 3] as const).map((n) => Math.round(kit.wears(`mem_${n}`, time) * 8) / 8), over = kept[2]! > .5;

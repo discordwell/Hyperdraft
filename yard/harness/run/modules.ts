@@ -14,14 +14,18 @@ const EXTENSIONS = ["", ".ts", ".tsx", ".js", ".jsx", ".mjs", "/index.ts", "/ind
 // named by `new URL(..., import.meta.url)` (a folder named so is a path read at run time, not a file the build takes).
 const SPECIFIERS = [/\bfrom\s*["'](\.{1,2}\/[^"']+)["']/g, /\bimport\s*\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g, /^\s*import\s*["'](\.{1,2}\/[^"']+)["']/gm, /\bimport\.meta\.glob(?:<[^>]*>)?\(\s*["'](\.{1,2}\/[^"']+)["']/g, /\bnew\s+URL\(\s*["'](\.{1,2}\/[^"']*\.[a-z0-9]+)["']\s*,\s*import\.meta\.url/gi];
 
+/** An import or an export that names types alone: nothing of it is there when the module runs. */
+const TYPES_ONLY = /^\s*(?:import\s+type\b[^;"']*|export\s+type\s*(?:\{[^}]*\}|\*)\s*)from\s*["'][^"']+["']/gm;
+
 const inside = (path: string, folders: readonly string[]): boolean => folders.some((f) => path === f || path.startsWith(`${f}/`));
 
 /**
  * The module graph a set of entry files starts, read from a checkout's files (relative specifiers only: a package's own
  * imports are its install's): every module it reaches inside `yard/` and `docs/yard/`, and the folders it imports from
- * outside them (an import of a file is its folder; a glob's, the folder it reads).
+ * outside them (an import of a file is its folder; a glob's, the folder it reads). `types: false`: what runs, without the
+ * modules that only types are taken from.
  */
-export function moduleGraph(root: string, entries: readonly string[]): { readonly files: ReadonlySet<string>; readonly outside: readonly string[] } {
+export function moduleGraph(root: string, entries: readonly string[], o: { readonly types?: false } = {}): { readonly files: ReadonlySet<string>; readonly outside: readonly string[] } {
   const seen = new Set<string>();
   const outside = new Set<string>();
   const queue = [...entries];
@@ -35,6 +39,7 @@ export function moduleGraph(root: string, entries: readonly string[]): { readonl
       continue;
     }
     seen.add(file);
+    if (o.types === false) text = text.replace(TYPES_ONLY, "");
     for (const re of SPECIFIERS)
       for (const m of text.matchAll(re)) {
         const spec = m[1]!.split("?")[0]!;

@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { ActionDef, ActionId, CardDef, CaseDef, CaseId, Content, Effect, EnemyDef, EnemyId, Op, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, standsAsClause, withVoice } from "@yard/core";
+import { actionText, cardText, caseSteps, conditionText, endsWith, enemiesOfCase, opsIn, standsAsClause, withVoice } from "@yard/core";
 import { openingView } from "./cases.ts";
 import { flagsSaid } from "./flag-words.ts";
 import type { LeftOut } from "./left-out.ts";
@@ -30,7 +30,7 @@ import type { RuleBook } from "./rules.ts";
 import { BIBLE_PATH, extractFromBible, numberingProblems } from "./rules.ts";
 import { moveDoes } from "./said.ts";
 import type { ClaimResult, Track, Tracks } from "./simulate.ts";
-import { checkClaim } from "./simulate.ts";
+import { TURN_CAP, checkClaim } from "./simulate.ts";
 import { esc, visibleText } from "./site/html.ts";
 
 export type CheckResult = {
@@ -152,8 +152,13 @@ export function claimResults(model: Model, tracks: Tracks): ClaimResults {
 export function checkBehaviour(model: Model, results: ClaimResults, seeds: number): CheckResult {
   const bad: string[] = [];
   let n = 0;
+  let past = 0;
   const tally = (who: string, rs: readonly ClaimResult[]) => {
     for (const r of rs) {
+      if (r.past === true) {
+        past++;
+        continue;
+      }
       n++;
       const c = r.claim;
       if (!r.ok) bad.push(`${who}: ${c.kind} ${c.kind === "swap" ? `${c.swap.from} to ${c.swap.to}` : "action" in c ? c.action : ""} — ${r.detail}`);
@@ -166,7 +171,7 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
     id: "behaviour",
     title: "Enemy and Scene sentences hold in simulated fights",
     ok: bad.length === 0,
-    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points${unsaid.length === 0 ? "" : `. Moves put in by a foe's own rule with no sentence on its page of when: ${unsaid.join(", ")}`}`,
+    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points${past === 0 ? "" : `. ${past} more speak of turns after ${TURN_CAP}, the last these fights are played to`}${unsaid.length === 0 ? "" : `. Moves put in by a foe's own rule with no sentence on its page of when: ${unsaid.join(", ")}`}`,
     details: bad,
   };
 }
@@ -221,10 +226,10 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
       if (acts && printed === null) details.push(`${who}: it does something when it fills, and its page says nothing`);
       else if (!acts && printed !== null) details.push(`${who}: it does nothing when it fills, and its page says “${printed}”`);
       else if (printed !== said) details.push(`${who}: its page says “${printed}”, the screen “${said}”`);
-      // The screen tells the swaps of the enemies on the board and of those in a wave still to come (core observe.ts).
+      // The screen tells the swaps of the enemies on the board and of those in a wave or a beat still to come (core observe.ts).
       for (const e of swappers) {
-        if (e === "scene" || screen.enemies.some((x) => x.enemy === e) || c.def.waves.some((w) => w.enemies.some((s) => s.enemy === e))) continue;
-        details.push(`${who}: the ${(model.game.content.enemies[e]?.name ?? e).replace(/^The /, "")}'s swap when it fills is in no sentence, since none is on the board as the case opens nor in a wave`);
+        if (e === "scene" || screen.enemies.some((x) => x.enemy === e) || c.def.waves.some((w) => w.enemies.some((s) => s.enemy === e)) || c.def.beats.some((b) => opsIn(b.onOpen ?? []).some((op) => op.op === "summon" && op.enemy === e))) continue;
+        details.push(`${who}: the ${(model.game.content.enemies[e]?.name ?? e).replace(/^The /, "")}'s swap when it fills is in no sentence, since none is on the board as the case opens nor comes in with a wave or a beat`);
       }
     });
   }
@@ -382,7 +387,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
  * `moveText`) tells this size of it: the first, or so many steps past it, and no further than the last.
  */
 export function growsTo(text: string, said: string): boolean {
-  for (const [grows, by, way, last] of text.matchAll(/(\d+) (more|less) each time it comes, (?:up|down) to (\d+)/g)) {
+  for (const [grows, by, way, last] of text.matchAll(/(\d+) (more|less) each (?:time it comes|round), (?:up|down) to (\d+)/g)) {
     const step = way === "more" ? Number(by) : -Number(by);
     for (const m of said.matchAll(/\d+/g)) {
       const left = (Number(last) - Number(m[0])) / step;

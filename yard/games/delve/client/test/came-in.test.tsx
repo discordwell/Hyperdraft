@@ -13,7 +13,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, GameEvent, LogEntry, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CaseId, Difficulty, GameEvent, LogEntry, RelicId } from "../../../../packages/core/src/index.ts";
 import { step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
@@ -32,6 +32,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { faceOf, waitingOf, waveFigure } from "../table.tsx";
+import { saidHit } from "./strikes.ts";
 
 const flat = (l: readonly LogEntry[]): GameEvent[] => l.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
@@ -46,9 +47,9 @@ function render(state: DelveState): string {
 }
 
 /** The Moss Run (two crawlers, then two more when the room is cleared), its first two worn to 3 health, Sledge and Hail of Stones laid. */
-function theCase(): { readonly s: DelveState; readonly payload: string; readonly hail: number } {
+function theCase(difficulty: Difficulty = "regular"): { readonly s: DelveState; readonly payload: string; readonly hail: number } {
   const deck = ["sledge", "hail", "pick", "brace", "brace"].map((k) => ({ card: kindId(k as never) as never, upgraded: true, tier: 1 }));
-  const inner = encounterState(game, { caseId: "delve_a2_moss" as CaseId, difficulty: "hard", soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77);
+  const inner = encounterState(game, { caseId: "delve_a2_moss" as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77);
   if (inner.screen.screen !== "encounter") throw new Error("the Moss Run opens on no fight");
   inner.screen.enc.enemies = inner.screen.enc.enemies.map((e) => ({ ...e, hp: 3 }));
   const hand = inner.screen.enc.piles.hand.map((h) => ({ uid: h.uid as unknown as number, card: inner.run.deck[h.uid as never]!.card }));
@@ -79,11 +80,12 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
     // Hail of Stones's face says both strikes, on the foes that came in.
     const o = engine.observe(s).inner;
     const card = o.run.deck.find((c) => (c.uid as unknown as number) === hail)!;
-    expect(faceOf(card, hail, o, undefined, undefined, undefined, null, turn.dealt[hail] ?? []).face.text).toContain("×2");
+    expect(saidHit(faceOf(card, hail, o, undefined, undefined, undefined, null, turn.dealt[hail] ?? []).face)).toBe(hits(wave[0]!.uid as unknown as number).reduce((a, b) => a + b, 0));
   });
 
-  it("the page shows what the rest of the Work does to each foe that comes in, on its figure past the light", () => {
-    const { s } = theCase();
+  // On Hard one more of them waits there too, for turn two (content/second.ts), and nothing of this Work strikes him.
+  it.each(["regular", "hard"] as const)("the page shows what the rest of the Work does to each foe that comes in, on its figure past the light, on %s", (difficulty) => {
+    const { s } = theCase(difficulty);
     const turn = engine.observe(s).turn!;
     const page = render(s);
     const waiting = waitingOf({ obs: engine.observe(s), shown: null, view: null } as never).filter((w) => w.from === "cleared");
@@ -91,13 +93,13 @@ describe("a foe that comes in partway through the Work (ADDENDUM 10 item 4)", ()
     turn.after.came.forEach((c, k) => {
       expect(page).toContain(html(waitingWords(waiting[k]!, false, true, c)));
       expect(waitingWords(waiting[k]!, false, true, c)).toBe(`This Work fells every foe in the room, so it comes in then, with ${c.hp + c.struck} health, and the rest of the Work hits it for ${c.struck}: ${c.hp} health left.`);
-      expect(page).toMatch(new RegExp(`data-value-of="${VALUE.afterHp(waveFigure(k))}"[^>]*>${c.hp}<`));
+      expect(page).toMatch(new RegExp(`data-value-of="${VALUE.afterHp(waiting[k]!.id)}"[^>]*>${c.hp}<`));
     });
     // Its forecast stands beside its own chip, in the one box over its head: at its feet, a figure in front of it took it
     // for its own (a player's notes on a Hard run, 2026-12-22: a wolf of 103 read "→ 124").
     turn.after.came.forEach((c, k) => {
-      const own = page.slice(page.indexOf(`data-waiting="${waveFigure(k)}"`)).split("data-waiting=")[1]!;
-      expect(own).toMatch(new RegExp(`data-value-of="${valueField.hp(waveFigure(k))}"[^>]*>${c.hp + c.struck}<[^]*data-value-of="${VALUE.afterHp(waveFigure(k))}"[^>]*>${c.hp}<`));
+      const own = page.slice(page.indexOf(`data-waiting="${waiting[k]!.id}"`)).split("data-waiting=")[1]!;
+      expect(own).toMatch(new RegExp(`data-value-of="${valueField.hp(waiting[k]!.id)}"[^>]*>${c.hp + c.struck}<[^]*data-value-of="${VALUE.afterHp(waiting[k]!.id)}"[^>]*>${c.hp}<`));
     });
     // Before the mend the figure said only that it comes in.
     expect(page).not.toContain(html(`so it comes in then, with ${waiting[0]!.hp} health.`));

@@ -10,7 +10,7 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cardId, endTurnPlan, topTier } from "../../../../packages/core/src/index.ts";
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import { STARTER, fight } from "../../content/keys.ts";
+import { STARTER, fight, part } from "../../content/keys.ts";
 import { lineOf } from "../../mechanics/state.ts";
 import { edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
 import { engine } from "../engine.tsx";
@@ -90,15 +90,16 @@ function heldToStep(s: GameState, e: End): void {
 
 const SETUP = { seed: 7, difficulty: "regular", variant: null } as const;
 
-/** A new run played by a plain player through its first fight to the reward: every card played, each line landed on the foe it fells or the first. */
-function firstFight(): { readonly keys: readonly string[]; readonly state: GameState } {
+/** A new run played by a plain player until `done`: every card played, each line landed on the foe it fells or the first; any other page by its first act. */
+function played(done: (s: GameState) => boolean): { readonly keys: readonly string[]; readonly state: GameState } {
   let s = engine.newRun(SETUP, engine.profiles.fresh);
   const keys: string[] = [];
-  for (let i = 0; i < 300 && s.screen.screen === "encounter"; i++) {
+  for (let i = 0; !done(s); i++) {
+    if (i > 600) throw new Error("the run never came to the page asked for");
     const obs = engine.observe(s);
     const keyNow = engine.legal(obs).map((l) => l.key as string);
     const lands = obs.turn?.ends.filter((e) => e.kind === "land") ?? [];
-    const key = keyNow.find((k) => k.startsWith("play:")) ?? (lands.find((e) => e.took.some((t) => t.falls)) ?? lands[0])?.key ?? END.ride;
+    const key = keyNow.find((k) => k.startsWith("play:")) ?? (lands.find((e) => e.took.some((t) => t.falls)) ?? lands[0])?.key ?? (obs.turn === null ? keyNow[0]! : END.ride);
     const r = engine.step(s, key as ActionKey);
     if (!r.ok) throw new Error(`${key}: ${r.reason}`);
     keys.push(key);
@@ -106,6 +107,8 @@ function firstFight(): { readonly keys: readonly string[]; readonly state: GameS
   }
   return { keys, state: s };
 }
+/** Through its first fight, to the reward. */
+const firstFight = () => played((s) => s.screen.screen !== "encounter");
 
 // ---- the tests ---------------------------------------------------------------------------------------------------------------
 
@@ -213,6 +216,16 @@ describe("the controls the turn offers", () => {
     expect(turnOf(troopersWithALine())).toMatchObject({ sticker: END.ride, noRide: null });
   });
 
+  it("says who loses his turn by the ride, and that a landing leaves it to them", () => {
+    const s = edit(game, troopersWithALine(), (es) => {
+      es.run.relics = [part("provosts_whistle")];
+      lineIn(game, es.state).ridden = 1; // it is blown as a line rides on a second time
+    });
+    const { ends } = turnOf(s)!;
+    expect(ends.find((e) => e.kind === "ride")!.stops).toEqual(read(game, s).enc.enemies.map((e) => e.uid as number));
+    expect(ends.filter((e) => e.kind === "land" && e.stops !== undefined)).toEqual([]);
+  });
+
   it("lands on the grabber alone while she is Grabbed, and rides on out of it at the price the sticker says; Whistled draws the sticker off and says why", () => {
     const t = turnOf(grabbedByTheGreedygut())!;
     expect(t.sticker).toBe(END.ride);
@@ -241,16 +254,12 @@ describe("the run's gods and a recorded run", () => {
     const s = owingTheCarver();
     const inFight = godsOf(s);
     expect(inFight.owed).toHaveLength(1);
-    expect(inFight.owed[0]).toMatchObject({ god: "spin", bailiff: "standing" });
+    expect(inFight.owed[0]).toMatchObject({ god: "spin", stands: expect.any(Number) });
     expect(inFight.places).toHaveLength(8);
     expect(inFight.places.filter((p) => p.blessing !== null).map((p) => p.blessing!.god)).toEqual(["spin"]);
-    const { state: card } = firstFight();
-    // The gods' first offer stands beside the stash, the run's opening choice after the first fight's card, and not on
-    // the card's screen (T5 finding 15, core HubAt).
-    expect(offerOf(engine.observe(card))).toEqual([]);
-    const skipped = engine.step(card, "skipCard" as ActionKey);
-    if (!skipped.ok) throw new Error(skipped.reason);
-    const state = skipped.state;
+    // The gods first offer on the map once her second fight is won, and nothing before (2026-12-23: a run's first map asks one thing).
+    expect(offerOf(engine.observe(firstFight().state))).toEqual([]);
+    const { state } = played((x) => x.screen.screen === "board" && offerOf(engine.observe(x)).length > 0);
     const obs: SkateObs = engine.observe(state);
     expect(obs.gods.owed).toEqual([]);
     expect(obs.gods.places.every((p) => p.blessing === null && !p.dark)).toBe(true);

@@ -121,19 +121,17 @@ describe("the story's coverage", () => {
     expect(story.intro).toHaveLength(4);
   });
 
-  // Story v3 10.1 (R3): Rest and Study are the cot and the desk lamp at home in every act, so they hand on nothing; the
-  // Fence's host still can. The words table (2026-12-09) leaves a day off's close a picture with no words (BUILD-WORDS
-  // W4: the desk at two, the cot with his shoes on).
-  it("rests and studies at home in every act, with no words, handing on nothing", () => {
+  // Story v3 10.1 (R3): Rest and Study are the cot and the desk lamp at home in every act. The words table (2026-12-09)
+  // leaves a day off's close a picture with no words (BUILD-WORDS W4: the desk at two, the cot with his shoes on). None
+  // hands on a lead: under the shopkeeper, who says nothing, its name read as the way there, and the press went home.
+  it("ends every day off with no words, handing on nothing", () => {
     for (const act of [1, 2, 3] as const) {
       const drawn = story.leads.filter((l) => l.circles !== undefined && leadAct(l.lead) === act).map((l) => ({ lead: l.lead, why: "drawn" as const, soured: false }));
-      for (const off of ["rest", "study"] as const) {
+      for (const off of ["rest", "study", "fence"] as const) {
         const told = tell(story, { kind: "dayOff", off }, drawn, [], act, DAY);
-        expect(told.scene?.speaker, `Act ${act} ${off}`).toBe("augie");
         expect(told.scene?.handed, `Act ${act} ${off}`).toBeUndefined();
         expect(told.scene?.lines, `Act ${act} ${off}`).toEqual([]);
       }
-      expect(tell(story, { kind: "dayOff", off: "fence" }, drawn, [], act, DAY).scene?.handed, `Act ${act}'s Fence`).toBeDefined();
     }
   });
 
@@ -176,10 +174,7 @@ describe("the joining rules (section 11.2)", () => {
   it("gives every pool and street lead a speaker in its act who could hand it on", () => {
     const lonely = story.leads.filter((l) => l.circles !== undefined).filter((l) => {
       const act = leadAct(l.lead);
-      const speakers = [
-        ...story.cases.filter((c) => caseAct(c.case) === act && c.hands !== undefined),
-        ...story.daysOff.filter((d) => d.act === act && d.hands !== undefined),
-      ];
+      const speakers = story.cases.filter((c) => caseAct(c.case) === act && c.hands !== undefined);
       return !speakers.some((s) => (l.circles ?? []).some((c) => s.knows.includes(c)) && !(l.about ?? []).includes(s.speaker));
     });
     expect(lonely.map((l) => l.lead)).toEqual([]);
@@ -253,7 +248,7 @@ describe("tell", () => {
     expect(named.lines).toEqual(["You said his name, and he came to the fire. Nobody'd said it since August."]);
     expect(down.lines).toEqual(["You never said his name, Sloane."]);
     const hall = (flags: FlagId[]) => prose(tell(story, { kind: "case", case: UNION_HALL_THE_LAST_RALLY, way: "cracked" }, [], flags, 2, DAY).scene!);
-    expect(hall([])).toMatch(/^We're going down to sit in Number Nine/);
+    expect(hall([])).toMatch(/^Nobody pays, then/);
     expect(hall([LAPEL_LAMP])).toBe(hall([]));
     const nine = (flags: FlagId[]) => tell(story, { kind: "case", case: DOWN_NUMBER_NINE, way: "cracked" }, [], flags, 2, DAY).scene!;
     expect([nine([]), nine([WALT_HOME])].map((p) => [p.lines, p.picture])).toEqual([
@@ -267,7 +262,7 @@ describe("tell", () => {
   it("tells nothing in the office as an act starts, and nothing more on a day nothing arrives", () => {
     for (const act of [1, 2, 3] as const) expect(tell(story, { kind: "actStart" }, [], [], act, 1).office, `act ${act}`).toEqual([]);
     const boss = tell(story, { kind: "case", case: THE_LEDGER_CAGE, way: "cracked" }, [], [], 1, DAY);
-    expect(boss.scene!.lines).toEqual(["You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper."]);
+    expect(boss.scene!.lines).toEqual(["It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill."]);
     expect(boss.office).toEqual([]);
   });
 
@@ -364,7 +359,7 @@ const NAMES: Readonly<Record<string, (i: Item) => boolean>> = (() => {
   // Act 3 names him from its cold open, the Ball; Big Sal names his Trust in Act 2's Numbers Man (the words table).
   const ashworth = or(inAct(1, 3), only(HILL_ACCOUNT, A2_4, POLICY_WRITER));
   const sorkin = or(inAct(1), only(A3_4));
-  const pacek = only(A2_2, STEWARD, GLASS_PLATES, DOWN_NUMBER_NINE);
+  const pacek = only(A2_2, STEWARD, GLASS_PLATES, DOWN_NUMBER_NINE, "the_women_at_the_gate");
   return {
     Joe: mercer, Mercer: mercer, Whistling: mercer,
     Lottie: lottie, Brandt: lottie,
@@ -532,7 +527,7 @@ describe("the speakers", () => {
     expect(spine.flatMap((c) => [c.opening, ...c.beats.flatMap((b) => [b.line, ...b.steps.map((st) => st.line)])].flatMap((l) => (l === null || l === undefined ? [] : [`${c.id}: ${who(l)}: ${l.says}`])))).toEqual([
       "section_four: person shift_boss: That's five of them tapping. There's only four men down there.",
       "union_hall_the_last_rally: person dunne: That's a company man, boys. Throw him out.",
-      "union_hall_the_last_rally: person dunne: Sit down in Number Nine, then. Gate Nine's mine to open.",
+      "union_hall_the_last_rally: person dunne: Sit down in Number Nine, then. I'll let the lake in.",
       "sluice_gate_nine: enemy mayor_hale: Mr. Ashworth has been very generous to this city.",
     ]);
   });

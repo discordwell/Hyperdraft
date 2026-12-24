@@ -7,12 +7,14 @@
 // press (engine.tsx `undoSpan`), back to the turn's start;
 // a step that drew or showed a card stays, and while nothing is left to take back the control says why in one short
 // line on its face ("CAN'T UNDO / card drawn"), its tooltip the whole of it. Ctrl+Z, or Cmd+Z on a Mac, does the same (the shell's keys).
+// That is Hard's. On Regular a press goes back over draws and turns as well (the owner, 2026-12-24), and the tooltip says where to.
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { undoLine } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { undoKey } from "../../../packages/shell/src/app/machine.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { VERB } from "./engine.tsx";
@@ -28,7 +30,7 @@ export const KEPT_WORDS: Readonly<Record<Exclude<Kept, "turn">, { readonly short
   look: { short: "cards seen", line: "Your last step showed you cards from your deck, so it stays." },
   shuffle: { short: "deck shuffled", line: "Your last step shuffled your deck, so it stays." },
   intent: { short: "move shown", line: "Your last step showed a move of the hunt's you could not see before, so it stays." },
-  arrive: { short: "kin came in", line: "A kin came in with your last step, so it stays." },
+  arrive: { short: "a small one came", line: "A small one of the hunter's came in with your last step, so it stays." },
   step: { short: "it stays", line: "Your last step can't be taken back." },
 };
 
@@ -61,11 +63,12 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
   if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
-  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
+  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
 }
 
 /** The arrow of UNDO's mark: back and round. */
-function Arrow(props: { readonly size: number }) {
+/** The mark of a step taken back, here and where a thing bought or taken is put back (stops.tsx `Hung`, stays.tsx). */
+export function Arrow(props: { readonly size: number }) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>
       <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }} />
@@ -86,8 +89,9 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
   const kept = depth === 0 && props.kept !== null && props.kept !== "turn" ? props.kept : null;
   // A tap is UNDO's own, on or off, and a hold reads it. Regression (the undo check, 2026-12-21): on a phone one press
   // too many opened its card, and that card took the next touch, a card's drag or END TURN.
-  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
+  const tip = useTip({ title: "Undo", line: given !== null ? `Takes ${given} back out of her arms.` : snap.shell.free === true ? undoLine(store.undoLeads(), store.nothingToUndo()) : undoWords(depth, key, name, kept), key: undoKey() }, { acts: true });
   const { phone } = props;
+  const nothing = depth === 0 && kept === null;
   const style: CSSProperties = {
     ...at(props.rect),
     minWidth: 0,
@@ -100,39 +104,47 @@ export function UndoControl(props: { readonly rect: Rect; readonly phone: boolea
     justifyContent: "center",
     gap: 1,
     background: "var(--chip)",
-    color: "var(--on-chip)",
-    border: `1.5px ${kept === null ? "solid" : "dashed"} var(--chip-frame)`,
+    // Nothing to take back: its word dimmed; a step kept says why at full strength, so it is read. The stone under it stays whole.
+    color: nothing ? "color-mix(in srgb, var(--on-chip) 55%, var(--chip))" : "var(--on-chip)",
+    border: `1.5px ${kept === null ? "solid" : "dashed"} ${nothing ? "color-mix(in srgb, var(--chip-frame) 55%, var(--chip))" : "var(--chip-frame)"}`,
     borderRadius: 12,
     lineHeight: 1,
     textTransform: "none",
     cursor: depth > 0 ? "pointer" : "default",
-    // Nothing to take back: dimmed; a step kept says why at full strength, so it is read.
-    opacity: depth === 0 && kept === null ? 0.55 : 1,
+    opacity: 1,
     zIndex: 13,
   };
   const word = phone ? 13 : 16;
-  const small: CSSProperties = { fontSize: 11, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
+  // Where the button is too low for the word and a name of two lines, such a name takes the word's place beside its arrow.
+  const low = phone || props.rect.h < 54;
+  const long = !phone && low && face !== null && face.who.length + (face.did === null ? 0 : 2) > 13;
+  // What a fish did is marked beside the word where the name has its line to itself: "Squat Lobster" and its mark were
+  // wider than the button (the lead, 2026-12-23).
+  const did = face?.did == null ? null : <Glyph name={face.did} size={phone ? 12 : 16} style={{ flex: "none" }} />;
+  const small: CSSProperties = { fontSize: phone ? 11 : 16, maxWidth: props.rect.w - 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textTransform: "none", letterSpacing: 0 };
   return (
     <button type="button" {...tip} className="display" data-control="undo" data-kept={kept ?? undefined} disabled={depth === 0} aria-label={kept === null ? "Undo" : `Can't undo: ${KEPT_WORDS[kept].short}`} onClick={() => store.send({ kind: "undo" })} style={style}>
       {kept === null ? (
         <>
-          <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
-            <Arrow size={phone ? 14 : 18} />
-            UNDO
-          </span>
+          {!long && (
+            <span data-words="undo" style={{ fontSize: word, display: "inline-flex", alignItems: "center", gap: phone ? 3 : 6 }}>
+              <Arrow size={phone ? 14 : 18} />
+              UNDO
+              {!low && did}
+            </span>
+          )}
           {/* What a press takes back, by its card's or its fish's own name (the owner's page, 2026-12-21); its tooltip says it whole. */}
           {face !== null && (
-            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 2, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
-              {/* One line on a desk: "Swimming Cucumber" on two lay on the button's edge (the player of 2026-12-22). A name
-                  longer than the button, "The One That Hasn't Eaten", takes two of its small lines and stays inside. */}
-              <span style={{ fontSize: phone || face.who.length > 14 ? 11 : 12, lineHeight: 1.05, textAlign: "center", textTransform: "none", letterSpacing: 0, whiteSpace: phone || face.who.length > 18 ? "normal" : "nowrap" }}>{face.who}</span>
-              {face.did !== null && <Glyph name={face.did} size={phone || face.who.length > 14 ? 12 : 14} style={{ flex: "none" }} />}
+            <span data-words="undo-name" data-did={face.did ?? undefined} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 3 : 4, maxWidth: props.rect.w - (phone ? 6 : 3) }}>
+              {long && <Arrow size={16} />}
+              <span style={{ fontSize: phone ? 11 : 16, lineHeight: 1.05, textAlign: "center", textWrap: "balance", textTransform: "none", letterSpacing: 0, whiteSpace: phone || long || !low ? "normal" : "nowrap" }}>{face.who}</span>
+              {low && did}
             </span>
           )}
         </>
       ) : (
         <>
-          <span data-words="undo" style={{ fontSize: phone ? 11 : 12, letterSpacing: phone ? 0 : undefined, whiteSpace: "nowrap" }}>
+          <span data-words="undo" style={{ fontSize: phone ? 11 : 16, letterSpacing: phone ? 0 : undefined, whiteSpace: "nowrap" }}>
             CAN'T UNDO
           </span>
           <span data-words="undo-kept" style={small}>

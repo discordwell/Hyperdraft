@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Run } from "../play/run/road.mjs";
 import { HIS } from "../play/run/undo.mjs";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -66,12 +67,16 @@ export function Game(props: ViewProps<Shape>) {
   const store = useStore() as unknown as Store<Shape>;
   const snap = useSnap();
   const front = snap.shell.screen !== "game";
+  // Every page of a run has its own, in the window (play/grid/board/road.js, table.js).
+  useOwnUndo();
   /** How often the title was come to: a window for each. None before the title has been drawn once. */
   const [visit, setVisit] = useState(0);
   const [stands, setStands] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
   /** The run the page has been given last. */
   const seen = useRef<Run | null>(null);
+  /** The page is asking for a step or an undo of its own just now. */
+  const own = useRef(false);
 
   useEffect(() => {
     if (!front) {
@@ -94,15 +99,24 @@ export function Game(props: ViewProps<Shape>) {
     const win = at.contentWindow as PageWindow;
     const doc = at.contentDocument!;
     const now = (): Run => (seen.current = store.obs()!);
+    /** What the page itself asks for is drawn by the page: the shell may draw what an undo leaves before `send` is back. */
+    const sent = (action: Parameters<typeof store.send>[0]): string | null => {
+      own.current = true;
+      try {
+        return store.send(action);
+      } finally {
+        own.current = false;
+      }
+    };
     const host: Host = {
       run: now,
       step(key) {
-        const why = store.send({ kind: "act", key: key as ActionKey });
+        const why = sent({ kind: "act", key: key as ActionKey });
         if (why !== null) console.error(`The run did not take ${key}: ${why}`);
         return why === null ? now() : null;
       },
       undo() {
-        const back = store.send({ kind: "undo" }) === null;
+        const back = sent({ kind: "undo" }) === null;
         now();
         return back;
       },
@@ -112,7 +126,13 @@ export function Game(props: ViewProps<Shape>) {
       },
       // After one that was opened by itself the same one again, and never a run: that would take the place of the saved one.
       again: () => void store.send(host.trial() ? { kind: "start", name: new URLSearchParams(location.search).get("start") ?? "" } : { kind: "newRun", difficulty: now().hard, variant: null, again: true }),
-      menu: () => void store.send({ kind: "drawer", open: MENU }),
+      menu() {
+        // The shell hears no press in this window, and a drawer takes a press where the last one was for its second: Tutorial
+        // did nothing in a drawer opened anew, minutes after it was pressed there before (2026-12-24). So it is told this one.
+        const { clientX = 0, clientY = 0 } = (win.event ?? {}) as Partial<MouseEvent>;
+        at.dispatchEvent(new MouseEvent("click", { clientX, clientY, detail: 1 }));
+        store.send({ kind: "drawer", open: MENU });
+      },
       wiki: () => openWiki(),
       loud: () => store.getSnapshot().shell.settings.sound,
       sound: (on) => void store.send({ kind: "settings", patch: { sound: on } }),
@@ -144,10 +164,10 @@ export function Game(props: ViewProps<Shape>) {
   }, [store, visit]);
 
   // Another run has begun, or something outside the page has moved this one. `back`: it was taken back, and what stands now
-  // is shown without the way there. The shell says so from the build on that takes back more than a turn; until then never.
+  // is shown without the way there.
   useEffect(() => {
-    if (front || seen.current === null || store.obs() === null || store.obs() === seen.current) return;
-    if ((snap.shell as { readonly back?: boolean }).back === true) pageNow()?.road?.shows();
+    if (front || own.current || seen.current === null || store.obs() === null || store.obs() === seen.current) return;
+    if (snap.shell.back === true) pageNow()?.road?.shows();
     else pageNow()?.road?.back();
   }, [store, front, snap.shell.revision, snap.shell.session, snap.obs]);
 

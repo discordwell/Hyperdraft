@@ -82,7 +82,7 @@ export function foundNow(o: DelveObs, change: Change | null = null): ReturnType<
   return handAhead(playedGame(o.inner), { deck: Object.fromEntries(cards.map((card, i) => [i, { card }])), relics: relics.map((r) => r.relic), act: actAhead(o) });
 }
 
-/** Whether a card can be taken or given up on this page: an offer of cards, Tansy's stall, an event that deals in cards, a fire to burn one in. */
+/** Whether a card can be taken or given up on this page: an offer of cards, a stall, an event that deals in cards, a fire to burn one in. */
 export function dealsInCards(o: DelveObs): boolean {
   const s = o.inner.screen;
   if (s.view === "reward") return s.choice?.choice === "card" && s.choice.options.length > 0;
@@ -112,10 +112,19 @@ export const foundWords = (f: { readonly found: number; readonly per: number; re
   line: `You draw one more for every ${numberWord(f.per)} different cards you find. You've found ${f.found}.`,
 });
 
+/**
+ * A small card has a picture in its upper half, as every card of hers has, so it reads as one at eight pixels; a place
+ * with no card yet is a hollow in the bar and no outline: four empty outlines read as four letters the font lacks (a
+ * stranger's word on the film of 2026-12-23).
+ */
+const face = (ink: string): CSSProperties => {
+  const picture = `color-mix(in srgb, ${ink} 34%, black)`;
+  return { background: `linear-gradient(${picture}, ${picture}) center 25% / calc(100% - 2px) 44% no-repeat, ${ink}`, borderColor: ink };
+};
 const LOOK: Readonly<Record<Small, CSSProperties>> = {
-  found: { background: "var(--paper)", borderColor: "var(--paper)" },
-  not: { borderColor: "color-mix(in srgb, var(--paper) 55%, transparent)" },
-  comes: { background: "var(--game-ink-gold)", borderColor: "var(--game-ink-gold)", boxShadow: "0 0 6px 2px var(--game-lit)" },
+  found: face("var(--paper)"),
+  not: { background: "color-mix(in srgb, black 46%, transparent)", borderColor: "transparent" },
+  comes: { ...face("var(--game-ink-gold)"), boxShadow: "0 0 6px 2px var(--game-lit)" },
   goes: { borderColor: "var(--hot)", borderStyle: "dashed" },
 };
 /** The card more of a hand larger than the last fight's (slice.ts `handOpened`), as it comes in after the others. */
@@ -137,7 +146,7 @@ export function FoundSign(props: { readonly o: DelveObs; readonly phone: boolean
   const says = foundWords(now);
   const tip = useTip(says);
   if (now.per <= 0) return null;
-  const small = { w: phone ? 6 : 8, h: phone ? 8 : 12 };
+  const small = { w: phone ? 7 : 10, h: phone ? 9 : 14 };
   const ink = then.hand > now.hand ? "var(--game-ink-gold)" : then.hand < now.hand ? "var(--hot)" : undefined;
   return (
     <span {...tip} role="img" aria-label={`${says.title}. ${says.line}`} data-found={now.found} data-found-then={then.found} data-found-hand={then.hand} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 6, ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) }}>

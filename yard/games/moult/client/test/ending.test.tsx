@@ -13,7 +13,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
+import { game } from "../../content/index.ts";
 import { moreOf } from "../pages/more.ts";
+import { rowsOf } from "../pages/run.tsx";
+import { PICTURES } from "../stage/pictures.ts";
 
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
@@ -42,8 +45,8 @@ const page = (store: Shell): string => {
   if (!at.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
 };
-/** Its line and its numbers. */
-const told = (markup: string): readonly string[] => [/class="m-where">[^<]+/, /data-region="beat">.*?hardest blow[^<]*/].map((x) => x.exec(markup)?.[0] ?? "nothing");
+/** Its line, its numbers, and each fight of the run at its foot. */
+const told = (markup: string): readonly string[] => [/class="m-where">[^<]+/, /data-region="beat">.*?Hardest blow[^<]*/, /data-region="run-was".*/].map((x) => x.exec(markup)?.[0].match(/>[^<]+|aria-label="[^"]+: [^"]+"/g)?.join() ?? "nothing");
 function press(store: Shell, key: ActionKey): void {
   const refused = store.send({ kind: "act", key });
   clock.advance(5000);
@@ -69,13 +72,22 @@ describe("the last page", () => {
     const tally = moreOf(through.getSnapshot().obs).tally!;
     expect(tally.turns).toBeGreaterThan(3);
     expect(tally.blow.n).toBeGreaterThan(0);
-    expect(page(broken)).toContain(`<b>${tally.turns}</b>`);
+    expect(page(broken)).toContain(`${tally.turns} turns`);
+    // Each fight by itself comes to the same, and stands at the foot of the page.
+    const bouts = tally.bouts!, sum = (of: "turns" | "moults"): number => bouts.reduce((n, b) => n + b[of], 0);
+    expect([bouts.length, sum("turns"), sum("moults"), Math.max(...bouts.map((b) => b.blow))]).toEqual([tally.fights + 1, tally.turns, tally.moults, tally.blow.n]);
+    expect(page(broken).split('data-region="run-was"')[1]!.match(/role="img"/g)).toHaveLength(bouts.length);
     expect(page(broken)).toBe(page(through));
     // The state alone, as a tool opens it, with nothing that led to it.
     const alone = openOn(memoryStore());
     alone.loadFixture(stateIn(once));
     expect(told(page(through))).not.toContain("nothing");
     expect(told(page(alone))).toEqual(told(page(through)));
+    // A run that kept its numbers but not its fights shows the numbers, and nothing at the foot.
+    const kept = stateIn(once) as unknown as { readonly run: { readonly mech: { readonly moult: { readonly tally: { bouts?: unknown } } } } };
+    delete kept.run.mech.moult.tally.bouts;
+    alone.loadFixture(kept as never);
+    expect(told(page(alone))).toEqual([...told(page(through)).slice(0, 2), "nothing"]);
   });
 
   it("goes on with a fight saved before the rules counted, and leaves out the numbers nobody has", () => {
@@ -87,6 +99,17 @@ describe("the last page", () => {
     again.loadFixture(old);
     for (let i = 0; i < 3000 && !over(again); i++) press(again, next(again, i));
     expect(over(again)).toBe(true);
-    expect(told(page(again))).toEqual([expect.stringMatching(/on turn \d/), "nothing"]);
+    expect(told(page(again))).toEqual([expect.stringMatching(/on turn\s\d/), "nothing", "nothing"]);
+  });
+
+  // The King's Tongue stood up over "New run" (2026-12-23).
+  it("has nobody in the strip at its foot stand higher than the strip, whoever beat her", () => {
+    const beasts = Object.keys(game.content.enemies).filter((id) => PICTURES[`foe/${id.replaceAll("_", "-")}/rest`] !== undefined);
+    expect(beasts.length).toBeGreaterThan(20);
+    for (const by of beasts) {
+      const { rows } = rowsOf({ bouts: [], last: { by, worn: false } }, 700, [72], 0), stood = rows.flat().flatMap((f) => f.puts);
+      expect(stood).toHaveLength(2);
+      for (const p of stood) expect(p.up + p.high, by).toBeLessThanOrEqual(72.01);
+    }
   });
 });

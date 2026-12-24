@@ -6,7 +6,7 @@
 // next morning in the office (W4).
 
 import type { ActNo } from "@yard/core";
-import { centroid, leadFace, noirCity, noirStory } from "@yard/content-noir";
+import { centroid, leadFace, nameOf, noirCity, noirStory } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -14,23 +14,33 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { SET_WORDS } from "../set-words.ts";
 import { SetWords } from "../SetWords.tsx";
 import { useAnim } from "../parts.tsx";
-import { RunBar } from "../../shared/ui/RunBar.tsx";
+import { usePace } from "../../shared/app/pace.ts";
+import { sound } from "../../audio/door.ts";
+import { LampUp } from "../../shared/ui/LampUp.tsx";
+import { HealBar } from "../../shared/ui/RunBar.tsx";
+import { HisThings, useHis } from "../../shared/ui/His.tsx";
+import { healOf } from "../account.ts";
 import { CaseCrop, MapGround, mapRect } from "./CityMap.tsx";
 import { Fact } from "../parts.tsx";
 import { toldAtOnce, toldDayOff } from "../../shared/session/journal.ts";
 import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
-import { Backdrop, Face, speakerArt, useHold } from "./parts.tsx";
+import { NameLabel } from "../../shared/ui/NameUnder.tsx";
+import { useTip } from "../../shared/ui/Tip.tsx";
+import { Backdrop, Face, GoOn, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
+
+type Point = { readonly x: number; readonly y: number };
 
 /** Characters a second a close's speeches type at (§1.4). */
 export const TYPE_CPS = 70;
 
-/** How long the walk home holds before the office (§1.4). */
-export const WALK_MS = 1600;
+/** The walk home (§1.4): its first step, its last, and the map going up on the office's wall (`Carry.tsx`), in ms at Normal. */
+const WALK = { first: 60, last: 600, on: 660 } as const;
 
 /**
  * Story lines typed out to `chars` characters (their italics kept; a space between lines counts as one). The rest is
@@ -75,30 +85,45 @@ export function TypedLines(props: { readonly lines: readonly string[]; readonly 
 /** The characters story lines type to, as TypedLines counts them. */
 export const typedLength = (lines: readonly string[]): number => lines.reduce((n, l, i) => n + (i > 0 ? 1 : 0) + italicRuns(l).reduce((m, r) => m + r.text.length, 0), 0);
 
-/** Characters typed so far at TYPE_CPS on the client's clock, up to `total`; `finish` shows them all. */
-function useTyping(total: number, key: unknown, whole: boolean): { readonly chars: number; readonly finish: () => void } {
+/**
+ * Characters typed so far on the client's clock, up to `total`, at `cps` a second from `from` ms on (as they stand: a
+ * caller that goes with the speed sets them by its pace); `on` hears each as it is typed; `finish` shows them all.
+ */
+export function useTyping(total: number, key: unknown, whole: boolean, how: { readonly cps?: number; readonly from?: number; readonly on?: (nth: number) => void } = {}): { readonly chars: number; readonly finish: () => void } {
   const store = useStore();
   const [chars, setChars] = useState(whole ? total : 0);
+  const { cps = TYPE_CPS, from = 0 } = how;
+  const on = useRef(how.on);
+  on.current = how.on;
+  const stop = useRef<() => void>(() => undefined);
   useEffect(() => {
     if (whole) {
       setChars(total);
       return;
     }
     const clock = store.clock;
-    const t0 = clock.now();
+    const t0 = clock.now() + from;
     let live = true;
+    let typed = 0;
     setChars(0);
     clock.loop(() => {
       if (!live) return false;
-      const n = Math.min(total, Math.floor(((clock.now() - t0) * TYPE_CPS) / 1000));
+      const n = Math.min(total, Math.max(0, Math.floor(((clock.now() - t0) * cps) / 1000)));
+      if (n > typed) on.current?.(n - 1);
+      typed = n;
       setChars((c) => (c >= total ? c : n));
       return n < total;
     });
-    return () => {
-      live = false;
-    };
-  }, [store, total, key, whole]);
-  return { chars, finish: () => setChars(total) };
+    stop.current = () => void (live = false);
+    return stop.current;
+  }, [store, total, key, whole, cps, from]);
+  return {
+    chars,
+    finish: () => {
+      stop.current();
+      setChars(total);
+    },
+  };
 }
 
 /** A close picture's shape (W13 painted every `close/<x>` at 1672 x 941; `close/sal` and `close/numbers_man` at 1671). */
@@ -107,16 +132,13 @@ const FOUND_ASPECT = 1672 / 941;
 /** The gaps round the found thing and the card under it, in px. */
 const GAP = 16;
 
-/** The run bar's height over every hub screen. */
-const RUN_BAR_H = 36;
-
 /**
  * Where the found thing stands and the card goes under it: the picture as large as the frame holds above the card's
  * measured height, contained, never cropped (each blank a word is set over stays on screen at every size; at 1024 wide a
- * cover cropped 209 to 300 px off each side, yard/notes/words-art-check-2.md), the two centred together under the bar.
+ * cover cropped 209 to 300 px off each side, yard/notes/words-art-check-2.md), the two centred together.
  */
-export function foundBox(W: number, H: number, cardH: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
-  const top = RUN_BAR_H + GAP;
+export function foundBox(W: number, H: number, cardH: number, head = 0): { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly cardY: number } {
+  const top = head + GAP;
   const below = cardH > 0 ? cardH + GAP : 0;
   const h = Math.max(0, Math.min(H - top - below - GAP, (W - 2 * GAP) / FOUND_ASPECT));
   const w = h * FOUND_ASPECT;
@@ -126,9 +148,13 @@ export function foundBox(W: number, H: number, cardH: number): { readonly x: num
 
 /** One speech of a close: the speaker's portrait beside the words, typed out to `chars` characters. */
 function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: readonly string[]; readonly act: number; readonly chars: number; readonly done: boolean; readonly children?: ReactNode }) {
+  const name = nameOf(useStore().game.content, props.speaker);
   return (
     <div className="close-speech" data-speech={props.speaker}>
-      <Face art={speakerArt(props.speaker)} act={props.act} className="bust" />
+      <span className="who">
+        <Face art={speakerArt(props.speaker)} act={props.act} className="bust" />
+        {name !== null && <NameLabel who={props.speaker} name={name} />}
+      </span>
       <div className="words" data-words="story">
         <p className="how" data-how="true">
           <TypedLines lines={props.lines} chars={props.chars} caret={!props.done && props.chars > 0 && props.chars < typedLength(props.lines)} />
@@ -147,28 +173,52 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
  * whole over its own colours. Regression (hub look, defect 9): the words showed whole and the handed-on lead popped in
  * 5 s later, the card half empty between.
  */
-/** How long a day off's picture holds before it goes on, and a case's with nothing said over it. */
-export const DAY_OFF_MS = 2500;
-const FOUND_MS = 1800;
+/** A day off's night: its picture comes up out of the dark, and stands while a rest fills his bar; the morning comes in the office (Dawn.tsx). In ms at Normal. */
+const NIGHT = { comes: 240, turns: 1200 } as const;
+/** How long a case's picture with nothing said over it holds before it goes on. */
+const FOUND_MS = 2600;
 
-export function Close(props: { readonly frame: Frame }) {
+/**
+ * A lead the close hands on: the face it has on the map, a plus at its corner for one more, and its name. Regression (a
+ * player's first half hour, 2026-12-23): "Mrs. Abernathy goes in" beside a shouting man was read as his name.
+ */
+function HandedLead(props: { readonly lead: string; readonly title: string; readonly shown: boolean; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.title, line: "A new lead. Look for this face on the map.", page: "t:lead" });
+  return (
+    <div {...(props.shown ? tip : {})} className="handed" data-lead-on={props.lead} data-shown={props.shown ? "true" : "coming"}>
+      <span className="drop-slot">{props.shown && props.children}{props.shown && <b className="one-more" aria-hidden="true">+</b>}</span>
+      <span className="lead-name display" style={{ visibility: props.shown ? "visible" : "hidden" }}>
+        {props.title}
+      </span>
+    </div>
+  );
+}
+
+/** `left`: he has gone on, and it fades over the page he has come to. */
+export function Close(props: { readonly frame: Frame; readonly left?: boolean }) {
   const store = useStore();
   const snap = useSnap();
+  const his = useHis();
   const scene = snap.told?.scene ?? null;
   const reduced = !useAnim() || store.clock.frozen();
   const dayOff = toldDayOff(snap.journal);
   const how = scene?.lines ?? [];
   const total = typedLength(how);
-  const typing = useTyping(total, scene, reduced);
+  // Typed twice as fast as Augie speaks in Room 9, every other letter is heard.
+  const typing = useTyping(total, scene, reduced, { on: (nth) => nth % 2 === 0 && how.join(" ")[nth] !== " " && sound("key") });
   // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
   // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
   const slip = !dayOff && toldAtOnce(snap.journal) ? snap.receipt : null;
+  const found = scene?.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
   // A close that is a picture with no words and nothing to choose (WORDS.md rule 8; a day off's, a case's whose receipt
   // was read) goes on by itself after a breath, as the intro's wordless panel does; a press still goes at once (the
-  // words build's screen look, 2026-12-09: "the day-off pictures have no words but still wait for a click").
-  const mute = total === 0 && slip === null && (scene?.leads.length ?? 0) === 0;
+  // words build's screen look, 2026-12-09: "the day-off pictures have no words but still wait for a click"). One with
+  // writing in it (a letter, a page of a ledger) is there to be read, and waits.
+  const written = found !== null && SET_WORDS[found] !== undefined;
+  const mute = total === 0 && slip === null && !written && (scene?.leads.length ?? 0) === 0;
   const goOn = () => store.goHub({ at: dayOff ? "office" : "walk" });
-  useHold(dayOff ? DAY_OFF_MS : FOUND_MS, () => {
+  const pace = usePace();
+  useHold(props.left === true ? null : dayOff ? (NIGHT.comes + NIGHT.turns) * (pace === 0 ? 1 : pace) : FOUND_MS, () => {
     if (mute) goOn();
   }, mute ? scene : null);
   const card = useRef<HTMLDivElement>(null);
@@ -188,12 +238,13 @@ export function Close(props: { readonly frame: Frame }) {
   const obs = before ?? snap.shown;
   if (scene === null || obs === null) return null;
   const act = obs.run.act;
+  const healed = dayOff ? healOf(snap.lastEvents) : 0;
   const done = typing.chars >= total;
   const H = props.frame.size.h;
   const phone = props.frame.form === "phone";
   // The receipt stands in a column at the left, and the found thing and the words have the rest.
   const slipW = slip === null ? 0 : phone ? RUN_PHONE.receipt : 288;
-  const left = slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP);
+  const left = his.column + (slip === null ? 0 : slipW + (phone ? GAP : 2 * GAP));
   const W = props.frame.size.w - left;
   // The leads the close told, its follow-ups and the one it hands on, each as its map pin and its name (W6).
   const leadsOn = scene.leads.flatMap((lead) => {
@@ -204,36 +255,32 @@ export function Close(props: { readonly frame: Frame }) {
     return [{ lead, title: def.title, pin: leadFace(lead, scene) ?? store.game.content.cases[at]?.place.plate ?? null }];
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
-  const found = scene.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
   const words = how.length > 0;
-  const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0);
+  const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0, his.head);
   // A close with no words and nothing found in front (a day off's picture) is shown whole over its own colours: under
   // cover the cot's sleeper and the desk's clock stood past a 1024-wide screen's edges (W4). The closes' pictures are
   // painted 1672 by 941.
   const whole = box === null && !words && slip === null ? containIn(props.frame.size, 1672, 941) : null;
   const cardW = box === null ? Math.min(840, W - 64) : Math.max(Math.min(560, W - 2 * GAP), box.w);
   const short = total < 140;
-  // The receipt stands beside the words, level with them; alone at the middle; and beside a found thing at the page's edge.
+  // The receipt stands beside the words, level with them; with none, at the page's edge: the middle is the picture's (what
+  // was found, or the place itself: the man in the ice).
   const slipAt =
-    box !== null || phone ? { left: phone ? 8 : 2 * GAP, width: slipW }
-    : words || leadsOn.length > 0 ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
-    : { left: (props.frame.size.w - slipW) / 2, width: slipW };
+    !phone && box === null && (words || leadsOn.length > 0) ? { left: left + (W - cardW) / 2 - slipW - GAP, width: slipW, top: Math.max(70, H * 0.26), bottom: "auto" }
+    : { left: his.column + (phone ? 0 : GAP), width: slipW };
   const handOn =
     leadsOn.length === 0
       ? null
       : leadsOn.map((l) => (
-          <div key={l.lead} className="handed" data-lead-on={l.lead} data-shown={done ? "true" : "coming"}>
-            <span className="drop-slot">{done && l.pin !== null && <Face art={l.pin} act={act} className="drop" />}</span>
-            <span className="lead-name display" style={{ visibility: done ? "visible" : "hidden" }}>
-              {l.title}
-            </span>
-          </div>
+          <HandedLead key={l.lead} lead={l.lead} title={l.title} shown={done}>
+            {l.pin !== null && <Face art={l.pin} act={act} className="drop" />}
+          </HandedLead>
         ));
   return (
     <div
       data-region="close" data-hub="close" className="hub close-scene" role="button" tabIndex={0} aria-label="To the office"
       data-typed={done ? "done" : "typing"} data-found={found ?? undefined} data-day-off={dayOff ? "true" : undefined}
-      onClick={() => (!done ? typing.finish() : goOn())}
+      onClick={goesOn(() => (!done ? typing.finish() : goOn()))}
     >
       {whole === null ? (
         <>
@@ -245,9 +292,15 @@ export function Close(props: { readonly frame: Frame }) {
       ) : (
         <>
           <Backdrop assetKey={place} act={act} />
-          <div className="hub-pic" data-close-picture={place} style={{ left: whole.x, top: whole.y, width: whole.w, height: whole.h }}>
+          <div className={dayOff ? "hub-pic night" : "hub-pic"} data-close-picture={place} style={{ left: whole.x, top: whole.y, width: whole.w, height: whole.h, ["--comes" as string]: `${NIGHT.comes}ms`, ["--turns" as string]: `${NIGHT.turns}ms` }}>
             <Art assetKey={place} act={act} fit="fill" />
           </div>
+          {dayOff && healed > 0 && (
+            <div className="night-heal">
+              <HealBar large heal={{ from: obs.run.hp - healed, to: obs.run.hp, max: obs.run.maxHp, ms: NIGHT.turns * pace }} />
+            </div>
+          )}
+          {dayOff && <LampUp />}
         </>
       )}
       {box !== null && (
@@ -257,7 +310,8 @@ export function Close(props: { readonly frame: Frame }) {
           <SetWords picture={found!} fit="fill" />
         </div>
       )}
-      <RunBar style={{ height: RUN_BAR_H }} {...(before === null ? {} : { obs: before })} />
+      {!mute && done && <GoOn />}
+      <HisThings {...(before === null ? {} : { obs: before })} />
       {slip !== null && (
         <div className="close-slip" data-region="close-slip" style={slipAt}>
           <Receipt r={slip} act={act} relics={obs.run.relics} />
@@ -290,15 +344,23 @@ export function Close(props: { readonly frame: Frame }) {
 }
 
 /**
- * The walk home after a case (§1.4): the map at its own grade, the closed case's pin, a dotted route in chalk over an
- * ink casing to the office's boot sign, then the office. The sign has no word on it, "The office" under the pointer
- * (first-run.new.md 15). Regression (hub look, defect 5): the bare painting flashed brighter than the map, the route was
- * red on red brick, and nothing marked either end, so it read as a glitch.
+ * The walk home after a case (§1.4): the map at its own grade, the closed case's pin, and his steps in chalk, one after
+ * another, to the office's boot sign; then the map goes up on the office's wall. The sign has no word on it, "The office"
+ * under the pointer (first-run.new.md 15). Regression (hub look, defect 5): the bare painting flashed brighter than the
+ * map, the route was red on red brick, and nothing marked either end, so it read as a glitch.
  */
-export function Walk(props: { readonly frame: Frame }) {
+export function Walk(props: { readonly frame: Frame; readonly left?: boolean }) {
   const store = useStore();
   const snap = useSnap();
-  useHold(WALK_MS, () => store.goHub({ at: "office" }));
+  const pace = usePace();
+  const left = props.left === true;
+  useHold(left ? null : WALK.on * (pace === 0 ? 1 : pace), () => store.goHub({ at: "office" }));
+  // Walking the beat is a loop from the office's sign out through the case and home again (seams.pictures.md: "the map
+  // with a dotted loop through the Flats and back to the office's sign"); a followed lead, a line home.
+  const beat = snap.journal.findLast((e) => e.followed !== undefined || e.t === "walkBeat")?.t === "walkBeat";
+  const steps = beat ? 11 : 7;
+  const apart = (WALK.last - WALK.first) / (steps - 1);
+  useRow(left ? 0 : steps, WALK.first, apart, (nth) => sound("step", { nth }));
   const obs = snap.shown;
   if (obs === null) return null;
   const act = obs.run.act as ActNo;
@@ -308,21 +370,26 @@ export function Walk(props: { readonly frame: Frame }) {
   const town = harrow();
   const from = onPicture(pic, (caseId !== null ? town.where[caseId]?.spot : undefined) ?? centroid(town.districts.flats.poly));
   const to = onPicture(pic, centroid(town.buildings.office.poly));
-  // Walking the beat is a dotted loop from the office's sign out through the case and home again (seams.pictures.md:
-  // "the map with a dotted loop through the Flats and back to the office's sign"); a followed lead, a line home.
-  const beat = snap.journal.findLast((e) => e.followed !== undefined || e.t === "walkBeat")?.t === "walkBeat";
-  const d = beat
-    ? `M${to.x} ${to.y} Q ${(from.x + to.x) / 2 - 70} ${Math.min(from.y, to.y) - 70} ${from.x} ${from.y} Q ${(from.x + to.x) / 2 + 70} ${Math.max(from.y, to.y) + 70} ${to.x} ${to.y}`
-    : `M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 60} ${to.x} ${to.y}`;
+  const mid = (from.x + to.x) / 2;
+  const top = Math.min(from.y, to.y);
+  const legs = beat ? [[to, { x: mid - 70, y: top - 70 }, from], [from, { x: mid + 70, y: Math.max(from.y, to.y) + 70 }, to]] : [[from, { x: mid, y: top - 60 }, to]];
+  const route = Array.from({ length: steps }, (_, k) => {
+    const t = ((k + 0.5) / steps) * legs.length;
+    const [a, b, c] = legs[Math.floor(t)]! as [Point, Point, Point];
+    const u = t % 1;
+    const on = (p: number, q: number, r: number) => (1 - u) * (1 - u) * p + 2 * u * (1 - u) * q + u * u * r;
+    return { x: on(a.x, b.x, c.x), y: on(a.y, b.y, c.y) };
+  });
   return (
-    <div data-region="walk" data-hub="walk" data-walk={beat ? "beat" : "home"} className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={() => store.goHub({ at: "office" })}>
+    <div data-region="walk" data-hub="walk" data-walk={beat ? "beat" : "home"} data-left={left ? "true" : undefined} className="hub" role="button" tabIndex={0} aria-label="To the office" onClick={goesOn(() => store.goHub({ at: "office" }))}>
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />
       </div>
       <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
-        <path className="walk-casing" d={d} />
-        <path className="walk-line" data-walk-line="true" d={d} />
+        {route.map((p, k) => (
+          <circle key={k} className="walk-step" cx={p.x} cy={p.y} r={7} style={{ ["--at" as string]: `${WALK.first + apart * k}ms` }} />
+        ))}
       </svg>
       {caseId !== null && (
         <span className="pin walk-from" data-walk-from={caseId} style={{ left: from.x, top: from.y }}>
@@ -336,7 +403,7 @@ export function Walk(props: { readonly frame: Frame }) {
           <Fact sym="boot" tone="paper" size={18} focusable={false} tip={{ page: null, title: "The office", line: "" }} />
         </span>
       </div>
-      <RunBar style={{ height: 36 }} />
+      <HisThings />
     </div>
   );
 }

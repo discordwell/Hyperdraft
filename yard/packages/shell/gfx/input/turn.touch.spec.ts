@@ -61,3 +61,91 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
   });
   expect(left, "ms of the fade still to come").toBeGreaterThan(150);
 });
+
+// Regression (a game's walk from its title into its first fight, seen 2026-12-23): what a turn moves is held until the page
+// is on the glass, and what had been cancelled meanwhile was started anew, so a page slid once more after its turn.
+test("what a turn moves on the page that comes leaves the page that goes alone, and stays over once its rule has gone", async ({ page }) => {
+  await page.goto("index.html?hooks=1");
+  await page.waitForFunction(() => "__yard" in window);
+  await page.evaluate(() => (window as unknown as Win).__yard.ready());
+  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  const saw = await page.evaluate(async () => {
+    const root = document.documentElement;
+    const frame = () => new Promise((then) => requestAnimationFrame(then));
+    const sheet = document.head.appendChild(document.createElement("style"));
+    sheet.textContent = '@keyframes comes { from { translate: 0 24px } } html[data-turn-from="title"] [data-region="app"] { animation: comes 300ms both }';
+    const comes = () => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === "comes");
+    const kind = () => document.body.getAttribute("data-page-kind");
+    document.querySelector<HTMLElement>('[data-control="new-run"]')!.click();
+    const goes = { from: root.dataset["goesFrom"], to: root.dataset["goesTo"], turn: root.dataset["turnFrom"] ?? null, kind: kind(), comes: comes().length };
+    // Held until the page is on the glass, and its rule gone before it is let go.
+    while (comes()[0]?.playState !== "paused") await frame();
+    const held = { goes: root.dataset["goesFrom"] ?? null, turn: root.dataset["turnFrom"], kind: kind(), comes: comes().length };
+    sheet.remove();
+    const gone = comes().length;
+    for (let i = 0; i < 4; i++) await frame();
+    return { goes, held, gone, after: comes().length };
+  });
+  expect(saw.goes, "the page that goes is not moved").toEqual({ from: "title", to: "newRun", turn: null, kind: "title", comes: 0 });
+  expect(saw.held, "the page that comes is").toEqual({ goes: null, turn: "title", kind: "newRun", comes: 1 });
+  expect(saw.gone, "its rule taken away").toBe(0);
+  expect(saw.after, "and it does not begin again").toBe(0);
+});
+
+// A press made while the page that goes is still on the glass (src/ui/kept-press.ts). Asked by a game's lead, 2026-12-23:
+// a quick player's press on START, made before the page with START on it was there, was lost. The browser is made slow to
+// take its picture, which is when that page stands there; the page that comes is the game's own.
+test("a press made while the page turns is a press of the page that comes, and the second of two quick ones is not", async ({ page, browserName }) => {
+  await page.addInitScript(() => {
+    if (typeof document.startViewTransition !== "function") return;
+    const begin = document.startViewTransition.bind(document) as (change: () => void) => ViewTransition;
+    document.startViewTransition = ((change: () => void) => {
+      const t = new Promise((r) => setTimeout(r, (window as unknown as { slow?: number }).slow ?? 0)).then(() => begin(change));
+      const part = (name: "updateCallbackDone" | "ready" | "finished") => t.then((x) => x[name]);
+      return { updateCallbackDone: part("updateCallbackDone"), ready: part("ready"), finished: part("finished"), skipTransition: () => void t.then((x) => x.skipTransition()) };
+    }) as typeof document.startViewTransition;
+  });
+  const title = async () => {
+    await page.goto("index.html?hooks=1");
+    await page.waitForFunction(() => "__yard" in window);
+    await page.evaluate(() => (window as unknown as Win).__yard.ready());
+    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  };
+  const kind = () => page.evaluate(() => document.body.getAttribute("data-page-kind"));
+  const middle = async (control: string) => ((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))((await page.locator(`[data-control="${control}"]`).first().boundingBox())!);
+  await title();
+  test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
+  const f = await finger(page, browserName);
+  const goes = await middle("new-run");
+  await tap(f, goes);
+  await expect.poll(kind).toBe("newRun");
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  const start = await middle("start");
+  await title();
+  test.skip(Math.hypot(start.x - goes.x, start.y - goes.y) <= 24, "START comes to stand where the press that turns the page is made");
+  // What stands there on the title is put out of sight, or the press would be that control's.
+  const bare = () =>
+    page.evaluate((p) => {
+      const sheet = document.head.appendChild(document.createElement("style"));
+      for (let on: Element | null | undefined; (on = document.elementFromPoint(p.x, p.y)?.closest("button, a[href], [role=button], [data-action-key]")) != null; ) {
+        const name = on.getAttribute("data-control");
+        if (name === null || sheet.textContent.includes(name)) throw new Error(`a control with no name of its own at START's place: ${on.outerHTML.slice(0, 80)}`);
+        sheet.textContent += `body[data-page-kind="title"] [data-control="${name}"] { visibility: hidden }`;
+      }
+    }, start);
+  const slow = (ms: number) => page.evaluate((ms) => void ((window as unknown as { slow: number }).slow = ms), ms);
+  await slow(500);
+  await tap(f, goes);
+  await tap(f, { x: goes.x + 6, y: goes.y + 4 });
+  expect(await kind()).toBe("title");
+  await expect.poll(kind).toBe("newRun");
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  expect(await kind(), "the second of two").toBe("newRun");
+  await title();
+  await bare();
+  await slow(500);
+  await tap(f, goes);
+  await tap(f, start);
+  expect(await kind(), "made on the page that goes").toBe("title");
+  await expect.poll(kind, { message: "START has it", timeout: 20_000 }).not.toMatch(/title|newRun/);
+});

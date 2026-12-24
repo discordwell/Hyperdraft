@@ -45,7 +45,7 @@ function colours(): Passives {
     when: holds(other),
     effect: [{ op: "applyStatus", status: UNDERMINED, stacks: KEEP.colours.undermined, target: { sel: "subject" } }],
   });
-  return on(gains(CRACKS, BLINDED), gains(BLINDED, CRACKS));
+  return on(...everyFoe(CRACKS, KEEP.colours.cracks).triggers, gains(CRACKS, BLINDED), gains(BLINDED, CRACKS));
 }
 
 /** Each keepsake core carries, by its key, with its passives. */
@@ -63,4 +63,7 @@ export const CORE_PASSIVES: Readonly<Partial<Record<CourseKeepsake, Passives>>> 
   heavypack: { triggers: [], statics: [{ mod: "drawPerTurn", delta: KEEP.heavypack.cards }] },
   sunstone: everyFoe(RISE, KEEP.sunstone.rise),
   colours: colours(),
+  // 2026-12-23: what each does by itself; its partner's side is the course's (mechanics/course/keepsakes.ts).
+  splitting: everyFoe(CRACKS, KEEP.splitting.cracks),
+  frostwedge: everyFoe(CRACKS, KEEP.frostwedge.cracks),
 };

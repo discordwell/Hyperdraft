@@ -1,7 +1,7 @@
 // Act one (A4 r1, the act-one author, 2026-12-19): content/act1 holds every encounter of the Deep Cells, staged. This
 // reads the act alone and in the pack, which joins the three acts (content/index.ts, the stage's integrator): its
 // cases deal only things the pack has, each room's words name what it deals and claim nothing a fight may not show
-// (asks T7-room-lines, T7-close-true), Gus is met before any line names him (ask T5-gus-early), a Hard room's stop and
+// (asks T7-room-lines, T7-close-true), a Hard room's stop and
 // its flag name the same thing (ask T5-walked-hard), every optional step pays and is not free (ask A1-optional-steps,
 // LN325), and whole runs on the joined pack end.
 
@@ -51,10 +51,10 @@ describe("act one's encounters", () => {
     expect(ACT_ONE.people.map((p) => p.id).filter((id) => !listed.has(id))).toEqual([]);
   });
 
-  it("place nobody in a room the act does not name, and give every row scene's and the closing's speakers a name", () => {
+  it("place nobody in a room the act does not name, and give the closing's speakers a name", () => {
     const people = new Set(ACT_ONE.people.map((p) => p.id as string));
     expect(ACT_ONE.cases.flatMap((c) => c.people.filter((p) => !people.has(p.who)).map((p) => `${c.id}: ${p.who}`))).toEqual([]);
-    const lines = [...ACT_ONE.scenes.flatMap((s) => s.panels.flat().flatMap((p) => saysOf(p.says))), ...(ACT_ONE.act.closing ?? []).flat().flatMap((p) => saysOf(p.says))];
+    const lines = (ACT_ONE.act.closing ?? []).flat().flatMap((p) => saysOf(p.says));
     const unnamed = lines.filter((l) => l.who !== HERO && !(l.who.by === "person" ? people.has(l.who.person) : l.who.by === "enemy" && joined.content.enemies[l.who.enemy] !== undefined));
     expect(unnamed.map((l) => l.says)).toEqual([]);
   });
@@ -79,27 +79,6 @@ describe("a Hard room walked past", () => {
 
 // The rooms' words, each kind named by its own word and every close true however the fight is won, are
 // test/story.test.ts's ("a room's lines", "a way out"), which read these pieces.
-describe("act one's words", () => {
-  // Regression (ask T5-gus-early; T5 r3, the first-timer): the Lockers' win line said "Gus is back in his locker" before
-  // any screen had met Gus, for his lines were the room's after-fight lines, which no screen plays.
-  it("meet Gus before any line of the act's names him", () => {
-    const gus = story.cast.find((c) => c.id === "guard")!.name;
-    const met = ACT_ONE.scenes.find((s) => s.panels.flat().some((p) => saysOf(p.says).some((l) => l.who !== HERO && l.who.by === "person" && l.who.person === "beast_guard")));
-    expect(met?.id).toBe("a1-locker");
-    const middle = Math.max(...ACT_ONE.scenes.filter((s) => s.id === "a1-mid").map((s) => s.row));
-    expect(met!.row).toBeGreaterThan(middle);
-    const early = [
-      ...ACT_ONE.cases.flatMap((c) => [c.opening?.says ?? "", c.told ?? ""]),
-      ...ACT_ONE.scenes.filter((s) => s.row < met!.row).flatMap((s) => s.panels.flat().flatMap((p) => saysOf(p.says).map((l) => l.says))),
-    ].filter((t) => new RegExp(`\\b${gus}\\b`).test(t));
-    expect(early).toEqual([]);
-  });
-
-  it("give every way out that is not his own line a scene of its own, so no room's close goes unsaid", () => {
-    const unsaid = ACT_ONE_PIECES.map((p) => sceneOf(p.scene)).filter((s) => s.close !== undefined && s.close.by !== "player");
-    expect(unsaid.map((s) => s.key)).toEqual([]);
-  });
-});
 
 describe("act one's optional steps", () => {
   const bible = story.scenes.filter((s) => s.act === 1 && s.optional !== undefined);
@@ -137,7 +116,7 @@ describe("whole runs of act one, alone", () => {
         for (const c of r.cases) expect(ACT_ONE.cases.some((x) => x.id === c)).toBe(true);
       }
       expect(Math.max(...rows)).toBeGreaterThan(2);
-    }, 120_000);
+    });
 });
 
 // The names the art plan reads for the act's own kinds (ACT_ONE_CAST), one line each, for the report.

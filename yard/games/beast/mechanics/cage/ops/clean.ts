@@ -173,23 +173,24 @@ const barsNoun = (k: number): string => (k === 1 ? "bar" : "bars");
 function text(ev: PoolCardEv, k: number, q: Quantity, said: Said): string {
   switch (ev) {
     case "stopAtNerve":
-      return "none of its Fright goes past a thing's nerve";
+      return "none of its Fright goes past breaking";
     case "passOver":
-      return "what is past its nerve lands on the loose thing furthest from its own";
+      return "extra lands on the thing furthest from breaking";
     case "softNoise":
-      return "its noise makes no panic";
+      return "its noise brings no extra push";
     case "barsByRun":
       return `put up ${q(barsNoun)} for each that runs in`;
     case "barsByClean":
-      return `put up ${q(barsNoun)} for each thing in the cage with no panic`;
+      return `put up ${q(barsNoun)} for each caged thing with no extra push`;
     case "blockByCalm":
-      return `gain ${q(() => "")} ${said.block} for each panic calmed`;
+      return `gain ${q(() => "")} ${said.block} for each push calmed`;
     case "soothe":
-      return "calm the cage's hardest pusher. If it had no panic, it pushes half as hard this turn";
+      return "calm the hardest pusher. If it had no extra push, it pushes half as hard this turn";
     case "sootheRoom":
-      return "calm the cage's hardest pusher. Each thing in the cage with no panic pushes half as hard this turn";
+      return "calm the hardest pusher. Each caged thing with no extra push pushes half as hard this turn";
     case "edge":
-      return `this turn, a loose thing stops 1 short of its nerve${k > 0 ? ": it" : " and"} loses its next move${k > 0 ? ` and puts up ${q(barsNoun)}` : ""}`;
+      // The bars go up as each thing stops, not as the card is played.
+      return `this turn, a thing stops 1 short of breaking${k > 0 ? `, loses its move, puts up ${q(barsNoun)}` : " and loses its move"}`;
     default:
       return ev;
   }
@@ -203,11 +204,11 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "clean:already":
       return `${it} already pushes half as hard this turn.`;
     case "clean:over":
-      return `${it} takes ${n} Fright that went past another thing's nerve.`;
+      return `${it} takes ${n} Fright that another thing had no need of.`;
     case "clean:edge":
-      return "For the rest of this turn, Fright on a loose thing stops 1 short of its nerve.";
+      return "For the rest of this turn, Fright on a loose thing stops 1 short of breaking.";
     case "clean:stopped":
-      return `${it} stops 1 short of its nerve.`;
+      return `${it} stops 1 short of breaking.`;
     default:
       return null;
   }
@@ -277,7 +278,7 @@ export const clean: Family = {
     const bars = st?.edge?.bars ?? 0;
     return {
       fight: [],
-      turn: st?.edge === undefined ? [] : [`Fright on a loose thing stops 1 short of its nerve, and each thing that stops there loses its next move${bars > 0 ? ` and puts up ${bars} bars` : ""}`],
+      turn: st?.edge === undefined ? [] : [`Fright on a loose thing stops 1 short of breaking, and each thing that stops there loses its next move${bars > 0 ? ` and puts up ${bars} bars` : ""}`],
     };
   },
 };

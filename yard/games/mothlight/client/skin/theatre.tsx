@@ -8,68 +8,93 @@ import type { EnemyId } from "../../../../packages/core/src/index.ts";
 import { stageGaveUp, unavailable } from "../../../../packages/shell/src/cinema/available.ts";
 import type { StageCue, StageFigure, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
+import type { DirectorEnv, Rig } from "../../../../packages/shell/src/stage/director.ts";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { makeCalm } from "../phone/calm.ts";
 import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
+import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
-import { drewSea } from "../drawn.ts";
-import { FELT_MS } from "../fell.ts";
-import { TAKEN_MS } from "../pace.ts";
-import type { Mood } from "./light.ts";
-import { CATCHES, PAGE, beaconAt, eclipseOf, say, struckOf } from "./light.ts";
+import { drewPlaces, drewSea, placeDrawn, standsHome } from "../drawn.ts";
+import { FELT_MS, SINK_MS } from "../fell.ts";
+import { BURIED_MS, TAKEN_MS } from "../pace.ts";
+import type { Stands } from "../passages.ts";
+import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
+import type { Marks } from "../road/marks.ts";
+import { marksSaid } from "../road/marks.ts";
+import { onStall } from "../stall.ts";
+import { Drift } from "./drift.ts";
+import type { Aims, Does, Mood } from "./light.ts";
+import { holdOf } from "./heft.ts";
+import { AHEAD, AT, CATCHES, DEED, DOES, PACE, PAGE, PLACES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
-import { PASSAGE, wayAt } from "./places.ts";
+import { PASSAGE, isPlace, wayAt } from "./places.ts";
 import { HUSH_MS, TORN_MS, makeQuake } from "./quake.ts";
+import { COMES, makeRises, fromTheSea } from "./rise.ts";
+import type { Said } from "./scenes/stay.ts";
+import { makeStay } from "./scenes/stay.ts";
 import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
+import { makeSigns } from "./signs.ts";
 import { frays, makeSilk } from "./silk.ts";
+import { STILL, makeSway, pressed, sends, strikes, thrown } from "./sway.ts";
+
+/** How close the one who strikes and the one struck come, from middle to middle, in heights of both. */
+const NEAR = 0.34;
+/** How much of its width a figure keeps inside the stage's edge, in heights of its own, however hard it is thrown. */
+const EDGE = 0.4;
+/** How long the last picture of an open page takes to go once a fight stands in its place, in ms. */
+const GONE_MS = 520;
+/** Lays what `of` shows now over it, under `under`, and lets it go: opened by Pip's light where he `flies`. In the task it was drawn in, or there is nothing to copy. */
+function goesOver(of: HTMLCanvasElement, under: HTMLElement, flies: boolean) {
+  const copy = document.createElement("canvas"), pen = copy.getContext("2d");
+  [copy.width, copy.height] = [of.width, of.height];
+  if (pen === null || typeof copy.animate !== "function") return;
+  pen.drawImage(of, 0, 0);
+  Object.assign(copy.style, { position: "absolute", inset: "0", width: "100%", height: "100%" });
+  under.before(copy);
+  const gone = () => copy.remove();
+  if (flies) void Promise.allSettled(opens(copy, 1).map((a) => a.finished)).then(gone);
+  else copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GONE_MS, easing: "ease-in-out", fill: "forwards" }).finished.then(gone, gone);
+}
 
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = 0.92, MIDDLE = 0.53;
 
-/** A number that moves to where it is sent and rests there. */
-class Drift {
-  private from: number;
-  private t0 = 0;
-  private ms = 1;
-  to: number;
-  constructor(at: number) { this.from = this.to = at; }
-  at(t: number): number {
-    const u = Math.min(1, Math.max(0, (t - this.t0) / this.ms));
-    return this.from + (this.to - this.from) * u * u * (3 - 2 * u);
-  }
-  send(t: number, to: number, ms: number) {
-    if (to === this.to) return;
-    this.from = ms === 0 ? to : this.at(t);
-    [this.to, this.t0, this.ms] = [to, t, Math.max(1, ms)];
-  }
-  still(t: number) { return t >= this.t0 + this.ms || this.from === this.to; }
-}
-
 const NEVER = -1e9;
+/** How long the light is on its way back as a run is begun after a lost one. */
+const RELIT_MS = 900;
 /** How long the coast is on its way from one stop to the next. */
 const COASTS_MS = 3200;
 const HERO = "hero";
+/** How long a sign is seen before it is a mark on the plate, in ms. */
+const SIGN_MS = 300;
+/** How long a light is on its way to the foe who pulls at it. */
+export const EBBS_MS = 620;
+/** The last page of a run won: when all of it has come in at the plain speed (scenes/end.ts), and how long a press leaves it for that. */
+const HOME_MS = 9500, HURRIES_MS = 700;
+/** How much of the picture that page leaves free, from its top. */
+const FREE = { desk: 0.5, phone: 0.39 } as const;
 /** How long a page that covers the sea takes to come over it (skin/pages.ts). */
 const COVERS_MS = 700;
+/** Over a place of the page's own it goes on longer: he sleeps there, or sews, before the next page has come over him. */
+const STAYS_MS = 1700;
 /** A status's stamp stands on ink of its own: it is read over fire, foam and the lantern alike. So does a number the shell draws, where nothing moves or no sea is drawn. */
 const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
       [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;
-/** The numbers are the sea's own (numbers.ts), but for the marks that stand still with motion off. */
-const ownNumbers = "[data-region=fx] [data-fx=pop]:not([data-fx-still]){display:none}";
+/** The numbers are the sea's own (numbers.ts), but for those that stand still with motion off; so are the signs of what lasts (signs.ts). */
+const ownNumbers = "[data-region=fx] :is([data-fx=pop]:not([data-fx-still]), [data-fx=stamp]){display:none!important}";
 /** A number's size on this screen beside the desk's: the desk's box is drawn larger than its design on the screens it is judged on, a phone's as it is. */
 const NUMBER_K = { desk: 1 / 1.2, phone: 0.6 } as const;
 /** How far the light goes down as the sea holds its breath. */
 const QUIET = 0.45;
-/** How long a felled foe takes to go down into the sea: from the blow that fells it, or at the end of the time the stage gives its fall. */
-const SINK_MS = 620;
 
 /**
  * How much of its full resolution the sea is drawn at: all of it, and a fifth less each time a machine is seen to miss
@@ -120,8 +145,10 @@ function makeWeather(first: Mood) {
       keptAt = NEVER;
       if (next.beacon === 0) beaconFrom = NEVER;
       else if (beaconFrom === NEVER) { beaconFrom = t - 9999; given = false; }
-      alive.send(t, next.alive, 0);
-      dark.send(t, 0, 0);
+      // The next run begins on the sea the last one was lost on: the light comes back over it.
+      const back = next.page === PAGE.open && next.dark < dark.to ? RELIT_MS : 0;
+      alive.send(t, next.alive, back);
+      dark.send(t, next.dark, back);
     },
     cue(t: number, pose: string, still: boolean) {
       if (pose === say.kept) keptAt = t;
@@ -152,7 +179,7 @@ function makeTold() {
     set(t: number, id: string, now: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
       // What it was seen to swallow or give up stands until the page says as much.
-      const kept = now.thief === undefined ? "belly" : "thief", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
+      const kept = now.thief !== undefined ? "thief" : now.buries !== undefined ? "buries" : "belly", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
       if (f !== undefined) f.holds = { said, own };
       if (f === undefined) {
         figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], holds: { said, own } }));
@@ -164,23 +191,23 @@ function makeTold() {
       if (!still && (next.health ?? 0) > (f.numbers.get("health")?.to ?? 1)) f.fedAt = t;
       if (!still && (next.block ?? 0) > (f.numbers.get("block")?.to ?? 0)) f.bracedAt = t;
       for (const k of Object.keys(next) as Tell[]) if (!f.numbers.has(k)) f.numbers.set(k, new Drift(0));
-      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : 380);
+      for (const [k, n] of f.numbers) if (k !== "fresh") n.send(t, next[k] ?? 0, still ? 0 : k === "health" ? 220 : k === "worn" ? 640 : k === "wave" || k === "tide" || k === "aloft" ? 820 : 380);
     },
     /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
     gapes(t: number, id: string, n: number | "up") {
-      const f = figures.get(id), had = f?.numbers.get("belly");
+      const f = figures.get(id), had = f?.numbers.get("belly") ?? (n === "up" ? f?.numbers.get("buries") : undefined);
       if (f === undefined || had === undefined || f.numbers.has("thief")) return;
       const down = n !== "up", late = down ? 520 : 60;
       f.holds = { ...f.holds, own: down ? had.to + n : 0 };
       had.send(t + late, f.holds.own!, 420);
       f.gapes = [t < f.gapes[1] ? f.gapes[0] : t, t + (down ? 560 + 110 * n : 620)];
     },
-    /** From `t` on it has one more card in its beak. */
+    /** From `t` on it has one more card in its beak, or puts it under the earth. */
     takes(t: number, id: string) {
-      const f = figures.get(id), had = f?.numbers.get("thief");
+      const f = figures.get(id), digs = f?.numbers.get("buries"), had = digs ?? f?.numbers.get("thief");
       if (f === undefined || had === undefined) return;
       f.holds = { ...f.holds, own: had.to + 1 };
-      had.send(t, f.holds.own!, 60);
+      had.send(t, f.holds.own!, digs === undefined ? 60 : BURIED_MS);
     },
     keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
     /** `fell`: when it was felled, if it was. */
@@ -199,28 +226,39 @@ function makeTold() {
   };
 }
 
-const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
+const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
+/** Flat as he is, he never turns quite edge on: he was gone for some frames of it (filmed 2026-12-23). */
+const EDGEWISE = 0.3;
+const turned = (face: number): number => (face < 0 ? -1 : 1) * (EDGEWISE + (1 - EDGEWISE) * Math.abs(face));
 
-/** Where Pip stands on the page. From one open page to the next it goes there; anywhere else it is simply there. */
+/** Where Pip stands on the page. From another page it goes there; anywhere else it is simply there. */
 function makeHome() {
   const x = new Drift(0), feet = new Drift(0), height = new Drift(1), face = new Drift(1);
   let stood = false;
   return {
-    set(t: number, f: StageFigure, goes: boolean) {
-      const ms = goes && stood ? GOES_MS : 0, to = f.faces === "right" ? 1 : -1;
+    /** He comes from there: off the page before. */
+    from(t: number, { x: at, y, height: high, faces }: { readonly x: number; readonly y: number; readonly height: number; readonly faces: 1 | -1 }) {
+      for (const [d, to] of [[x, at], [feet, y], [height, high], [face, faces]] as const) d.send(t, to, 0);
+      stood = true;
+    },
+    set(t: number, f: StageFigure, goes: number) {
+      const ms = stood ? goes : 0, to = f.faces === "right" ? 1 : -1;
       x.send(t, f.feet.x, ms);
       feet.send(t, f.feet.y, ms);
       height.send(t, f.height, ms);
       face.send(t + (ms === 0 || to === face.to ? 0 : 120), to, ms === 0 ? 0 : TURNS_MS);
       stood = true;
     },
-    at: (t: number) => ({ x: x.at(t), feet: feet.at(t), height: height.at(t), face: face.at(t) }),
+    at: (t: number) => ({ x: x.at(t), feet: feet.at(t), height: height.at(t), face: turned(face.at(t)) }),
     moving: (t: number) => !x.still(t) || !feet.still(t) || !height.still(t) || !face.still(t),
   };
 }
+
+/** What Pip does in his place, as he does it on the way to another. The stage has a figure of another height grow to it (`grows`); here his height goes with him, so that is taken out of it. */
+export const onHisWay = <P extends { readonly x: number; readonly y: number; readonly sx: number; readonly sy: number }>(said: P, at: { readonly x: number; readonly feet: number }, grows: number): P => ({ ...said, x: at.x, y: at.feet, sx: said.sx / grows, sy: said.sy / grows });
 
 /** Where the fight goes on, and the way there when that changes in the middle of it. */
 export function makePassage() {
@@ -239,6 +277,20 @@ export function makePassage() {
   };
 }
 
+type Casting = Pick<StageProps, "clock" | "table"> & { readonly replay: ConstructorParameters<typeof StageDriver>[1] } & Required<Pick<DirectorEnv, "plays" | "drawn">>;
+/**
+ * Those who stand on the stage: as a fight begins they come in from their own sides, and in one gone on with they are there.
+ * On an open page Pip is there from its first frame, and so he is where he `flies` to a fight from the page before.
+ */
+export function makeCast({ clock, replay, table, plays, drawn }: Casting, page: number, flies: boolean): StageDriver {
+  const made = new StageDriver(clock, replay, {
+    // A keeper walks in from nowhere: it comes up where it stands.
+    poses: table.poses, looks: (art) => (fromTheSea(art) || (flies && art === HERO) ? { ...table.looks(art), enters: "stands" } : table.looks(art)), pictured: () => true, plays, drawn,
+  });
+  made.director.enters = page === PAGE.fight && replay.progress() !== null;
+  return made;
+}
+
 export function Crossing(props: StageProps) {
   const latest = useRef(props);
   latest.current = props;
@@ -250,46 +302,127 @@ export function Crossing(props: StageProps) {
     const surface = canvas.current, host = over.current;
     if (failed || surface === null || host === null) return;
     const { clock, replay, table } = latest.current;
-    const moodNow = (): Mood => ({ ...PLAIN, ...latest.current.scene.mood });
-    /** Those who stand on the stage: a fight's come in from their own sides, and on an open page Pip is there from its first frame. */
-    const castOff = () => {
-      const made = new StageDriver(clock, replay, {
-        poses: table.poses, looks: table.looks, pictured: () => true,
-        plays: (who, name) => show.plays(who, name),
-        drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
-      });
-      made.director.enters = moodNow().page === PAGE.fight;
-      return made;
+    const stay = makeStay();
+    /** The places that can be stood in. */
+    let here: readonly Place[] = [];
+    /** The page's own place, once it can be stood in. */
+    const saidNow = (): Said | null => {
+      const { [AT]: at, [DOES]: does, [WARMED]: warmed, [DEED]: deed, [PACE]: pace } = latest.current.scene.scenery ?? {};
+      return typeof at !== "string" || !isPlace(at) || (!here.includes(at) && latest.current.frozen !== true) ? null : { place: at, does: does as Does, warmed: warmed === 1, deed: deed === undefined ? null : String(deed), pace: Number(pace) };
     };
-    let driver = castOff(), director = driver.director;
+    let homely = () => false;
+    const moodNow = (): Mood => {
+      const said = saidNow(), mood: Mood = { ...PLAIN, ...latest.current.scene.mood };
+      // With its place there, a page has no picture over it.
+      if (said?.does === "sits" || said?.does === "stands") return { ...mood, page: PAGE.open };
+      // The last page of a run won stands on its painting until the scene of it is made ready under that.
+      return mood.home === undefined || latest.current.frozen === true || homely() ? mood : { ...mood, page: PAGE.covered };
+    };
+    const castOff = (flies: boolean) => makeCast({
+      clock, replay, table, plays: (who, name) => show.plays(who, name),
+      drawn: (who) => { const { low, high } = show.body(who); return { unit: UNIT, foot: MIDDLE + low * UNIT, tall: (high - low) * UNIT }; },
+    }, moodNow().page, flies);
+    let driver = castOff(false), director = driver.director;
     let weather = makeWeather(moodNow()), home = makeHome(), passage = makePassage();
-    const fray = makeFray(), told = makeTold(), quake = makeQuake(), silk = makeSilk(), numbers = makeNumbers(host, () => clock.now());
-    let shaken = false;
+    const fray = makeFray(), told = makeTold(), quake = makeQuake(), sway = makeSway(), silk = makeSilk(), rises = makeRises(), numbers = makeNumbers(host, () => clock.now()), signs = makeSigns();
+    let shake: Animation | null = null;
+    /** The whole picture at once, from a heavy blow at `at` on: the sky, the tower and the water are one glass. The browser moves it by itself: a style written into the page at every frame has the styles of all the page worked out again. */
+    function shakes(at: number) {
+      const ms = quake.joltMs(), n = Math.ceil(ms / 12), h = latest.current.scene.rect.h;
+      shake?.cancel();
+      shake = surface!.animate(Array.from({ length: n + 1 }, (_, i): Keyframe => { const j = quake.jolt(at + (ms * i) / n); return { transform: j === null ? "none" : `translate(${j.x * h}px, ${j.y * h}px) scale(${1 + 2 * j.grown})` }; }), { duration: ms, delay: at - driver.time.now() });
+    }
+    /** What blows have set going, all of it at once. */
+    const stills = () => { quake.still(); shake?.cancel(); sway.still(); numbers.clear(); signs.clear(); };
     let show: ReturnType<typeof makeShow>;
-    const gaveUp = () => { fail(true); stageGaveUp(); };
+    const gaveUp = () => { fail(true); stageGaveUp(); standsHome(false); };
     /** The night it was made for. */
     let night = { act: moodNow().act, beacons: moodNow().beacons }, page: number = moodNow().page, fought = latest.current.scene.backdrop;
-    try { show = makeShow(surface, night.act, night.beacons); }
+    // Until its first picture is compiled the page has its own in its place; a fight has none, and a still page is drawn once.
+    try { show = makeShow(surface, night.act, night.beacons, page !== PAGE.fight && latest.current.frozen !== true); }
     catch (error) { console.warn("Using illustrated stage", error); gaveUp(); return; }
+    homely = () => show.there("home");
     const pace = makePace(), calm = makeCalm(() => latest.current.form === "phone");
     /** Foes felled: when each begins to go down, when it is gone, and when it was struck down. */
     const felled = new Map<string, readonly [from: number, gone: number, at: number]>();
     let opened = false;
     /** Who has fallen since the fight last stood still. */
     const out = new Set<string>();
-    /** Who can still come into this fight, as the show knows them; and whether their bodies are all built. */
-    let coming: readonly string[] = [], met = false, stepped = 0;
+    /** Who can still come into this fight, or stand in the next, as the show knows them; and whether their bodies are all built. */
+    let coming: readonly string[] = [], places: readonly Place[] = [], met = false, stepped = 0;
     let active = true, presented = "", renders = 0, previous = -100, drew = false, seen = clock.now();
-    let facts: StageProbe, coveredAt = NEVER;
+    let facts: StageProbe, coveredAt = NEVER, slept = true;
 
     /** The act's own night: another's is made ready while a page lies over it, where nobody waits for it. */
     function dress({ act, beacons }: Mood) {
       if (act === night.act && beacons === night.beacons) return;
       night = { act, beacons };
       show.sail(act, beacons);
+      standsHome(false);
+    }
+    /** One step toward having them ready, while nobody waits. */
+    function meet(now: number) {
+      if (met || latest.current.frozen || replay.progress() !== null || now - stepped < 80) return;
+      const { act, tier, home: ends } = moodNow(), was = homely();
+      met = !show.prepare(coming, places, ends !== undefined || (act === 3 && tier === 2) ? "home" : null);
+      stepped = clock.now();
+      tells();
+      if (was || !homely()) return;
+      // A last page that was open already goes from its painting to the sea.
+      if (ends !== undefined) update.current();
+      standsHome(true);
+    }
+    /** Has this page's own place take its picture's place once it is there, and says which places are. The one this page has is said to be when it has been drawn: till then its picture stands. */
+    function tells() {
+      here = show.places();
+      if (moodNow().page !== page || (page !== PAGE.covered && saidNow()?.place !== stay.at(driver.time.now())?.place)) update.current();
+      if (page === PAGE.covered || saidNow() === null) drewPlaces(here);
+    }
+
+    /** When the last page of a run won came, and when it was pressed: null on every other. */
+    let came: { readonly at: number; readonly pace: number; pressed: number | null } | null = null;
+    /** Where the water lay before it. */
+    let lay = 0;
+    const hurry = () => { if (came !== null) came.pressed ??= driver.time.now(); };
+    /** It comes in with its page's own clock (road/arrive.ts), and at a press all of it is soon there. */
+    function homeMs(t: number): number | null {
+      if (came === null) return null;
+      const { at, pace: share, pressed } = came, ms = (now: number) => (now - at) / share;
+      if (share === 0) return Infinity;
+      if (pressed === null || ms(pressed) >= HOME_MS) return ms(t);
+      const u = Math.min(1, Math.max(0, (t - pressed) / HURRIES_MS));
+      return ms(pressed) + (HOME_MS - ms(pressed)) * u * u * (3 - 2 * u) + (t - pressed) / share;
     }
     /** Under a page that covers it, once that page is all there. */
-    const rests = () => page === PAGE.covered && clock.now() - coveredAt > COVERS_MS;
+    const rests = () => page === PAGE.covered && clock.now() - coveredAt > (stay.at(driver.time.now()) === null ? COVERS_MS : STAYS_MS);
+
+    /** What the stage says in its own px, in the window's; and back (passages.ts). */
+    const inWindow = (feet: { readonly x: number; readonly y: number }, height: number): Stands => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: r.left + feet.x * k, y: r.top + feet.y * k, high: height * k }; };
+    const inScene = ({ x, y, high }: Stands) => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: (x - r.left) / k, y: (y - r.top) / k, height: high / k }; };
+    /** Where he is in the place he stays in, in the stage's own px. */
+    const seated = (place: Place, does: Does, bed: boolean) => {
+      // With no bed paid for he sleeps where he sat.
+      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = show.seat(place, (w * unit) / 2, does === "sleeps" && !bed ? "sits" : does), height = size / (UNIT * unit);
+      return { feet: { x: w / 2 + x / unit, y: h / 2 - y / unit + height * MIDDLE }, height };
+    };
+    seaSays((asleep) => {
+      const t = driver.time.now(), there = stay.at(t), { x, feet, height } = home.at(t);
+      if (there === null) return inWindow({ x, y: feet }, height);
+      const seat = seated(there.place, asleep ? "sleeps" : there.doing.works > 0.5 ? "works" : "sits", there.doing.bed === true);
+      return inWindow(seat.feet, seat.height);
+    });
+    marksSaid(() => {
+      const all = show.marks(), r = surface!.getBoundingClientRect(), k = r.height / 5, on = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: r.left + r.width / 2 + x * k, y: r.top + r.height / 2 - y * k });
+      if (all === null) return null;
+      const { takes, ...rest } = all, said = Object.fromEntries(Object.entries(rest).map(([name, p]) => [name, on(p)])) as Omit<Marks, "takes">;
+      return { ...said, ...(takes === undefined ? {} : { takes: Object.fromEntries(Object.entries(takes).map(([id, p]) => [id, on(p)])) }) };
+    });
+
+    /** Where its blows, and those on it, have a figure stand off its place: never out of the picture. */
+    function offOf(rig: Rig, t: number, reduced: boolean, size: number, w: number) {
+      const off = reduced ? STILL : sway.at(t, rig.who), x = rig.side * off.ahead * size, home = rig.slot.at(t), room = Math.max(0, w - EDGE * size - home), left = Math.min(0, EDGE * size - home);
+      return { ...off, x: Math.min(room, Math.max(left, x)) };
+    }
 
     function draw() {
       end.drew();
@@ -306,33 +439,31 @@ export function Crossing(props: StageProps) {
         const own = rig.who === HERO, tall = own ? at.height : rig.height;
         feet = own ? at.feet : rig.feetY;
         const said = director.sampleOf(rig, stamp, { now: sea, reduced, idles: idle, level, scale: w / 1440 });
-        // What Pip does in its place it does on the way to another.
-        const pose = own && page !== PAGE.fight ? { ...said, x: at.x, y: at.feet } : said;
+        const pose = own && (page !== PAGE.fight || home.moving(stamp)) ? { ...onHisWay(said, at, rig.grow.at(stamp)), ...(page === PAGE.covered && givenOver() ? { alpha: 0 } : {}) } : said;
         const rise = (pose.body?.rise ?? 0) * tall;
         // A move of its own is drawn as that move; a figure without it leans into the shell's stand-in for it.
         const move = director.actAt(rig, stamp), act = move && show.plays(rig.who, move.name) ? move : null;
         const lean = act !== null ? 0 : pose.pose === "attack" ? 0.45 : pose.pose === "play" ? 0.32 : 0;
-        const attack = reduced ? 0 : Math.min(1, Math.abs(rig.lunge.at(stamp)) / (tall * 0.62) + lean);
+        const size = tall * UNIT, off = offOf(rig, stamp, reduced, size, w);
+        const attack = reduced ? 0 : off.blow < 0 ? off.blow : Math.min(1, Math.max(off.blow, Math.abs(rig.lunge.at(stamp)) / (tall * 0.62) + lean));
         // A foe struck keeps its own colours under the blow's light: its body's flash is only a part of it.
         const flash = rig.side === 1 ? 0.7 : 0.1;
         let hit = pose.flash ? flash : 0;
         for (const fx of director.fx) if (!reduced && fx.who === rig.who && fx.kind === "impact" && stamp >= fx.t0) hit = Math.max(hit, (flash * (fx.t1 - stamp)) / (fx.t1 - fx.t0));
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
-        const size = tall * UNIT, down = rig.kind === "down";
+        const down = rig.kind === "down", way = reduced ? null : rises.at(stamp, rig.who, rig.art);
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, act, away: director.awayAt(rig, stamp), tells: told.at(stamp, rig.who, fell?.[2]), swing: own && !reduced ? quake.swing(stamp) : 0,
-          x: (pose.x - w / 2 + director.punchAt(stamp)) * unit,
-          y: (h / 2 - pose.y + tall * MIDDLE + rise - director.punchDownAt(stamp)) * unit - (down ? size * unit * 0.24 : 0),
-          ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * (own ? at.face : 1), sy: pose.sy * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 } : { sx: 1, sy: 1, turn: 0 }),
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0,
+          x: (pose.x - w / 2 + (way?.aside ?? 0) * size + off.x) * unit,
+          y: (h / 2 - pose.y + tall * MIDDLE + rise + off.up * size) * unit - (down ? size * unit * 0.24 : 0),
+          ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * off.wide * (own ? at.face : 1), sy: pose.sy * off.tall * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 + (way?.turn ?? 0) - rig.side * off.lean } : { sx: 1, sy: 1, turn: -rig.side * off.lean }),
         };
         return { rig, pose, rise, size, act, stand };
       });
-      const ground = (h / 2 - feet) * unit - 0.09;
-      const lights = weather.lights(stamp, time), jolt = reduced ? null : quake.jolt(stamp), held = silk.at(stamp);
-      // The whole picture at once: the sky, the tower and the water are one glass.
-      if (jolt !== null || shaken) surface!.style.transform = jolt === null ? "" : `translate(${jolt.x * h}px, ${jolt.y * h}px) scale(${1 + 2 * jolt.grown})`;
-      shaken = jolt !== null;
-      show.draw(cast.map((c) => c.stand), ground, { ...lights, dark: Math.max(lights.dark, reduced ? 0 : QUIET * quake.quiet(stamp)), within: passage.at(stamp), silk: held }, (pen, spots, sky) => {
+      const ground = (h / 2 - feet) * unit - 0.09, real = show.awake();
+      const lights = weather.lights(stamp, time), held = silk.at(stamp), there = stay.at(stamp), ends = homeMs(stamp);
+      if (ends === null) lay = ground;
+      show.draw(cast.map((c) => c.stand), ground, { ...lights, home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
@@ -344,39 +475,62 @@ export function Crossing(props: StageProps) {
           box: { x: x - size * 0.5, y: y - size, w: size, h: size }, ...(act === null ? {} : { act: { name: act.name, at: act.at } }),
         };
       });
-      facts = { t: stamp, acting: director.lit(), figures, moving: director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp), renders: ++renders };
-      const ids = director.present(stamp);
+      facts = { t: stamp, acting: director.lit(), figures, moving: slept || (ends ?? HOME_MS) < HOME_MS || show.fading() || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp), renders: ++renders };
+      if (real && there !== null && !placeDrawn(there.place)) show.seen(() => { if (active) drewPlaces(here); });
+      if (slept && real) {
+        slept = false;
+        // Until what it drew is on the page, the page's own picture of it stands.
+        show.seen(drewSea);
+      }
+      const ids = director.present(stamp).filter((id) => rises.there(stamp, id));
       if (presented !== ids.join("|")) { presented = ids.join("|"); now.onPresent(ids); }
+      now.onAway?.(director.away(stamp));
     }
 
     update.current = () => {
       const now = latest.current, still = levelOf(now.motion()) === "off";
+      if (now.frozen === true || moodNow().page === PAGE.fight) show.wake();
       const playing = replay.progress() !== null;
       const mood = moodNow(), before = page, held = now.frozen === true && now.holding?.() !== true;
+      // Gone on with from the title, a fight has another water, and the title's was gone in one frame (filmed 2026-12-23).
+      const said = saidNow(), stands = now.scene.figures.find((f) => f.id === HERO), hero = stands === undefined || said === null ? stands : { ...stands, ...seated(said.place, said.does, said.warmed) }, flies = hero === undefined || mood.page === PAGE.covered || mood.page === before || still || held ? null : fliesTo(inWindow(hero.feet, hero.height));
+      if (before === PAGE.open && mood.page === PAGE.fight && !still && !held && !slept) { draw(); goesOver(surface!, host!, flies !== null); }
       page = mood.page;
+      const ends = page === PAGE.open ? mood.home : undefined;
+      // One that stood on its painting till now is all there.
+      if (ends === undefined) came = null;
+      else came ??= { at: driver.time.now(), pace: still || held || before === PAGE.covered ? 0 : ends, pressed: null };
       if (page === PAGE.fight && (before !== PAGE.fight || fought !== now.scene.backdrop)) {
-        driver = castOff();
+        const was = driver.time.now();
+        driver = castOff(flies !== null);
         director = driver.director;
-        // The new one's clock begins again, so nothing runs on from the old one's.
+        // The new one's clock begins again, so nothing runs on from the old one's, but the dark a keeper comes out of.
+        rises.moved(driver.time.now() - was);
+        if (!playing) rises.done();
         weather = makeWeather(mood);
         home = makeHome();
         passage = makePassage();
         out.clear();
         fray.clear();
-        quake.still();
-        numbers.clear();
+        stills();
         told.keep(new Set());
         opened = false;
       }
-      if (page === PAGE.fight) fought = now.scene.backdrop;
-      if (page === PAGE.covered) { if (before !== PAGE.covered) { coveredAt = clock.now(); numbers.clear(); } }
+      if (page === PAGE.fight) { fought = now.scene.backdrop; stay.leave(driver.time.now(), 0); }
+      // Under the chart that comes over it the place he slept or sewed in is still there.
+      else if (said !== null) stay.set(driver.time.now(), said, before === PAGE.covered && flies === null, still || held);
+      else if (page !== PAGE.covered) stay.leave(driver.time.now(), still || held || before === PAGE.covered ? 0 : 1);
+      if (page === PAGE.covered) { if (before !== PAGE.covered) { coveredAt = clock.now(); numbers.clear(); signs.clear(); } }
       else dress(mood);
       driver.place(now.scene, still, playing);
       // With nothing under way the fight stands as its numbers say, whatever end was told before it (a play undone).
-      if (!playing) { weather.stand(driver.time.now(), mood); felled.clear(); }
-      const hero = now.scene.figures.find((f) => f.id === HERO);
+      if (!playing) { weather.stand(driver.time.now(), mood); felled.clear(); rises.settle(); }
       silk.set(driver.time.now(), page === PAGE.fight ? hero?.mood?.["block"] ?? 0 : 0, still || held || !opened);
-      if (hero !== undefined) home.set(driver.time.now(), hero, page === PAGE.open && before !== PAGE.covered && !still && !held);
+      // Under a page that comes over it Pip stays where it was: gone on with, it left the title in one frame (filmed 2026-12-23).
+      if (hero !== undefined && page !== PAGE.covered) {
+        if (flies !== null) home.from(driver.time.now(), { ...inScene(flies.from), faces: before === PAGE.open ? -1 : 1 });
+        home.set(driver.time.now(), hero, flies !== null ? flies.ms : page === PAGE.open && before !== PAGE.covered && !still && !held ? GOES_MS : 0);
+      }
       weather.set(driver.time.now(), mood, still || held);
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
       if (!playing || !opened) {
@@ -385,11 +539,13 @@ export function Crossing(props: StageProps) {
       }
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
-      coming = page !== PAGE.fight ? [] : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
+      coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
+      places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => typeof p === "string" && isPlace(p));
       met = false;
-      if (held) { director.snap(); fray.clear(); quake.still(); numbers.clear(); }
+      if (held) { director.snap(); fray.clear(); stills(); rises.done(); }
       if (rests() && facts !== undefined) facts = { ...facts, moving: false };
       else draw();
+      if (came !== null) standsHome(true);
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
     const drawn = () => {
@@ -402,28 +558,75 @@ export function Crossing(props: StageProps) {
     replay.setReach((who, target) => director.reachMs(who, target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => director.placed(driver.time.now()));
+    /** The end of a figure's health on its plate. */
+    const barOf = (who: string) => {
+      const plate = document.querySelector(`[data-plate-of="${who}"]`), { x, y } = latest.current.scene.rect;
+      if (plate === null) return null;
+      const r = designRect(plate);
+      // One with a name has that over its plate, and the number beside it (from film, 2026-12-24: −7 stood in the last letters of "The Buoy King").
+      if (document.querySelector(`[data-keeper-name="${who}"]`) !== null) return { x: r.x - x + r.w + 34, y: r.y - y + r.h / 2 + 13, w: 0, h: 0 };
+      return { x: r.x - x + r.w / 2, y: r.y - y, w: r.w / 2, h: r.h };
+    };
     /** The numbers a cue brings, over whom they happen to. */
     const says = (kind: Kind, who: string, n: number, after = 0) => {
       const now = latest.current, box = facts?.figures.find((f) => f.id === who)?.box;
-      if (box != null) numbers.say(kind, n, who === HERO, box, now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
+      if (box != null) numbers.say(kind, n, who === HERO, box, barOf(who), now.scene.rect, NUMBER_K[now.form ?? "desk"], replay.progress()?.factor ?? 1, after);
     };
+    /** Signs on their way, by whose and which, and when each lands. */
+    const underWay = new Map<string, number>();
+    /** What lasts, and what adds to a blow, on the plates over the sea. */
+    function marks(b: StageCue["beats"][number], t: number) {
+      const now = latest.current, factor = replay.progress()?.factor ?? 1, { x, y } = now.scene.rect;
+      if (b.beat === "status" && b.delta > 0) {
+        const key = `${b.who} ${b.glyph}`, at = underWay.get(key);
+        underWay.delete(key);
+        signs.lands(b.who, b.glyph, at === undefined || Math.abs(at - t) > 120, factor);
+      }
+      if (b.beat !== "own") return;
+      const adds = addsOf(b.move), brings = bringsOf(b.move), box = facts?.figures.find((f) => f.id === b.who)?.box;
+      if (adds !== null) signs.adds(adds, b.who, adds.after * factor, factor);
+      if (box != null && ebbsOf(b.move) > 0) signs.ebbs(b.who, ebbsOf(b.move), { ...box, x: box.x + x, y: box.y + y }, EBBS_MS * factor);
+      if (brings === null || box == null) return;
+      underWay.set(`${b.who} ${brings.mark}`, t + brings.lands * factor);
+      signs.brings(b.who, brings.mark, brings.late, { ...box, x: box.x + x, y: box.y + y }, brings.lands * factor, SIGN_MS * factor, NUMBER_K[now.form ?? "desk"] * 1.2);
+    }
+    /** One draws back for the blows this cue begins, and goes for them. */
+    function goes(who: string, aims: Aims, cue: StageCue, t: number, dur: number) {
+      const ahead = cue.blows?.[who] ?? [], lands = ahead.map((b) => driver.time.of({ at: b.at, dur: 0, replay: cue.replay }).t - t), rig = director.rigs.get(who), at = director.rigs.get(ahead[0]?.who ?? "");
+      if (rig === undefined) return;
+      const size = rig.height * UNIT, far = !aims.goes || at === undefined ? 0.1 + 0.16 * aims.heft : (Math.abs(at.slot.final() - rig.slot.final()) - NEAR * (size + at.height * UNIT)) / size;
+      const between = !aims.goes || at === undefined ? 0 : Math.max(0, ...[...director.rigs.values()].filter((r) => r !== rig && r !== at && (r.slot.final() - rig.slot.final()) * (r.slot.final() - at.slot.final()) < 0).map((r) => r.height));
+      sway.goes(who, t, strikes(aims.heft, lands.length > 0 ? lands : [dur], holdOf(aims.heft), Math.max(0.1, far), between === 0 ? Math.min(0.12, 0.05 * far) : (0.75 * between) / rig.height, aims.flies * (replay.progress()?.factor ?? 1)), true);
+    }
     const unsubscribe = replay.subscribe((cue: StageCue) => {
       const { t, dur } = driver.time.of(cue), still = cue.snap || levelOf(latest.current.motion()) === "off";
-      if (cue.snap) { quake.still(); numbers.clear(); }
+      if (cue.snap) { stills(); rises.done(); }
       if (!still) for (const b of cue.beats) {
-        const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^bleeds:(\d+)$/.exec(b.move) : null;
+        marks(b, t);
+        const aims = b.beat === "own" ? aimsOf(b.move) : null;
+        if (b.beat === "own" && aims !== null) goes(b.who, aims, cue, t, dur);
+        if (b.beat === "pose" && b.who === HERO && dur > 0 && /^again:[^:]+:[1-9]/.test(b.pose)) sway.goes(HERO, t, sends(dur), false);
+        const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^(bleeds|burns):(\d+)$/.exec(b.move) : null;
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);
+          if (struck.held <= 0 && struck.through <= 0) says("none", b.who, 0);
           // What gets through a shield is seen after what the shield took.
           says("hit", b.who, struck.through, struck.held > 0 ? TORN_MS : 0);
           const after = b.who === HERO && struck.held > 0 ? TORN_MS : 0;
           if (b.who === HERO) silk.struck(t, struck.held, struck.through);
-          if (b.who === HERO || struck.through >= 20) quake.strikes(t + after, struck.share, b.who === HERO);
+          const hold = holdOf(struck.heft);
+          if (b.who === HERO) quake.swings(t + after, struck.share);
+          if (quake.strikes(t + after, struck.heft, hold, b.who === HERO)) shakes(t + after);
+          const weight = director.rigs.get(b.who)?.weight ?? "medium", falls = cue.beats.some((x) => x.beat === "own" && x.who === b.who && x.move === say.fells);
+          if (struck.through > 0) sway.goes(b.who, t + after, weight === "boss" ? pressed(struck.heft, hold) : thrown(struck.heft, hold, weight, falls), false);
         }
-        if (b.beat === "own" && bled !== null) says("bleeds", b.who, Number(bled[1]));
+        if (b.beat === "own" && bled !== null) says(bled[1] as "bleeds" | "burns", b.who, Number(bled[2]));
         if (b.beat === "own" && b.move === say.hush) quake.hush(t + dur - HUSH_MS, t + dur);
+        if (b.beat === "own" && b.move === say.awaits) rises.awaits(t);
         if (b.beat === "heal" || b.beat === "guard") says(b.beat, b.who, b.amount);
       }
+      // One after another, where several come.
+      if (!still) cue.beats.filter((b) => b.beat === "own" && b.move === say.rises).forEach((b, i) => { if (b.beat === "own") rises.rises(b.who, t + i * COMES.after); });
       for (const b of cue.beats) if (b.beat === "pose") weather.cue(t, b.pose, still);
       if (!still) for (const b of cue.beats) if (b.beat === "own" && b.move === say.fells) felled.set(b.who, [t + FELT_MS, t + FELT_MS + SINK_MS, t]);
       else if (b.beat === "defeat" && b.how === "fall" && !felled.has(b.who)) {
@@ -450,9 +653,10 @@ export function Crossing(props: StageProps) {
       driver.onCue(cue);
       end.ask();
     });
+    addEventListener("pointerdown", hurry, { capture: true });
+    // What her page moves or points at is drawn on a still page too.
+    const deaf = onStall(() => { if (active && !slept && !rests() && stay.at(driver.time.now())?.place.startsWith("shop") === true) end.ask(); });
     update.current();
-    // What it drew is on the page a frame after: until then the title's own picture of it stands.
-    requestAnimationFrame(() => requestAnimationFrame(drewSea));
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
       if (!active) return false;
@@ -461,12 +665,16 @@ export function Crossing(props: StageProps) {
       if (!latest.current.frozen) pace.seen(now - seen, drew);
       seen = now;
       drew = false;
-      if (rests()) {
-        if (facts.moving) facts = { ...facts, moving: false };
-        if (now - coveredAt > COVERS_MS + 400) dress(moodNow());
+      if (slept) {
+        if (show.awake()) end.ask();
         return active;
       }
-      const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || quake.moving(stamp) || silk.moving(stamp);
+      if (rests()) {
+        if (facts.moving) facts = { ...facts, moving: false };
+        if (now - coveredAt > COVERS_MS + 400) { stay.leave(driver.time.now(), 0); dress(moodNow()); meet(now); }
+        return active;
+      }
+      const stamp = driver.time.now(), moving = facts.moving || (homeMs(stamp) ?? HOME_MS) < HOME_MS || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp) || home.moving(stamp) || passage.moving(stamp) || stay.moving(stamp) || quake.moving(stamp) || sway.moving(stamp) || silk.moving(stamp) || rises.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
         end.ask();
@@ -474,22 +682,25 @@ export function Crossing(props: StageProps) {
         drew = true;
       }
       // While you think, a step at a time.
-      if (active && !met && !moving && !latest.current.frozen && replay.progress() === null && now - stepped >= 80) {
-        met = !show.prepare(coming);
-        stepped = clock.now();
-      }
+      if (active && !moving) meet(now);
       return active;
     });
     return () => {
       active = false;
+      removeEventListener("pointerdown", hurry, { capture: true });
+      deaf();
+      standsHome(false);
+      seaSays(null);
+      marksSaid(null);
       graphics.stop();
-      numbers.clear();
+      stills();
       unsubscribe();
       replay.setReach(null);
       replay.setGoing(null);
       replay.setPlaced(null);
       latest.current.onApi(null);
       update.current = () => {};
+      drewPlaces([]);
       show.destroy();
     };
   }, [failed]);

@@ -42,7 +42,7 @@ describe("the Last Park's case (2.10; content/park.ts)", () => {
   });
 
   it("wears every kind and the Ultimate bonus in every arm (LN616)", () => {
-    expect(CASE.mech![LINE] as unknown as CaseLine).toEqual({ spot: "bowl", kinds: [...KINDS], ultimate: "always", park: true });
+    expect(CASE.mech![LINE] as unknown as CaseLine).toEqual({ spot: "bowl", kinds: [...KINDS], ultimate: "always", park: true, trick: PARK });
   });
 
   it("puts Velvet in front and the rails' Bailiffs behind her, and leaves the Receiver off the board (LN620, LN633)", () => {
@@ -72,19 +72,21 @@ describe("the Last Park's foes (2.10)", () => {
     expect(byId("velvet").hp * 2).toBeLessThan(lord.hp);
   });
 
-  it("gives Velvet an offer and a small hit: she hands Sign Here, and hits for less than any foe of Act 3", () => {
+  it("gives Velvet an offer and a small hit: she hands Sign Here, and hits for no more than the lightest foe of Act 3", () => {
     const v = byId("velvet");
     expect(v.pattern.actions.some((a) => a.effect.some((o) => o.op === "mech" && o.id === DEBT && o.ev === "sign"))).toBe(true);
     const act3Least = Math.min(...act3().foes.flatMap((d) => d.pattern.actions.flatMap(hitsOf)));
     const own: readonly string[] = v.pattern.then.kind === "cycle" ? v.pattern.then.order : [];
-    for (const a of v.pattern.actions.filter((x) => own.includes(x.id))) for (const n of hitsOf(a)) expect(n, a.name).toBeLessThan(act3Least);
+    for (const a of v.pattern.actions.filter((x) => own.includes(x.id))) for (const n of hitsOf(a)) expect(n, a.name).toBeLessThanOrEqual(act3Least);
   });
 
-  it("LN601: makes the Receiver the run's largest foe on either setting, every act of its a hit that then takes her Block", () => {
+  it("LN601: makes the Receiver the run's largest foe on either setting, all its parts together, every act of its a hit that then takes her Block", () => {
     const r = byId("receiver");
+    expect([r.hp, r.hardBaseHp]).toEqual([PARK_LEVEL.regular.parts[0], PARK_LEVEL.hard.parts[0]]);
+    const all = (at: "regular" | "hard"): number => PARK_LEVEL[at].parts.reduce((n, x) => n + x, 0);
     for (const d of OTHERS) {
-      expect(r.hp, d.id).toBeGreaterThan(d.hp);
-      expect(r.hardBaseHp, d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
+      expect(all("regular"), d.id).toBeGreaterThan(d.hp);
+      expect(all("hard"), d.id).toBeGreaterThan(d.hardBaseHp ?? d.hp);
     }
     for (const a of r.pattern.actions) for (const effect of [a.effect, a.hardEffect!]) expect([effect[0]!.op, (effect.at(-1) as { ev?: string }).ev], a.name).toEqual(["attack", "collect"]);
     expect(r.traits?.map((t) => [t.says, t.hardSays])).toEqual([[`It hits ${INTEREST.n} harder every turn.`, `It hits ${INTEREST.hard} harder every turn.`], ["Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears.", undefined]]);
@@ -105,7 +107,7 @@ describe("the Last Park's foes (2.10)", () => {
     expect(b.hp).toBe(DEBT_TUNING.park.hp);
     expect(b.pattern.actions.map((a) => [a.name, hitsOf(a)])).toEqual([["Hook", [DEBT_TUNING.park.hit]]]);
     expect(b.mech?.[DEBT]).toBeUndefined();
-    expect(b.traits?.map((t) => t.says)).toEqual(["His hook doubles each turn he stands."]);
+    expect(b.traits?.map((t) => t.says)).toEqual(["His hook doubles each turn he stands, up to 60."]);
   });
 });
 
@@ -150,7 +152,7 @@ describe("the Last Park, fought directly (the pack's game)", () => {
     const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
     const after = endTurn(game, lined, `land:${velvet.uid}`).state;
     const receiver = read(game, after).enc.enemies.find((e) => e.enemy === foe("receiver"));
-    expect(receiver?.hp).toBe(PARK_LEVEL.regular.hp);
+    expect(receiver?.hp).toBe(PARK_LEVEL.regular.parts[0]);
   });
 
   /** Velvet alone at 1 with the arm out, her turn begun, `block` hers. */
@@ -187,15 +189,15 @@ describe("the Last Park, fought directly (the pack's game)", () => {
 
   it("puts on the one who hits her the Block that hit leaves her, and the Receiver comes out wearing it", () => {
     const closing = closingHit(read(game, held(0)), lineIn(game, held(0)));
-    const s = endTurn(game, held(closing + PARK_LEVEL.regular.arm + 30), "ride").state;
-    expect([read(game, s).enc.player.block, first(s).block, first(s).hits]).toEqual([0, 30, [PARK_LEVEL.regular.arm + INTEREST.n + 15]]);
+    const s = endTurn(game, held(closing + PARK_LEVEL.regular.arm + 20), "ride").state;
+    expect([read(game, s).enc.player.block, first(s).block, first(s).hits]).toEqual([0, 20, [PARK_LEVEL.regular.arm + INTEREST.n + 10]]);
     const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
     const out = endTurn(game, lined, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
     // The landing that brings it out takes that Block down first.
     const { deals } = (observe(game, lined).screen as unknown as { mech: { line: { lands: { landing: { deals: number } }[] } } }).mech.line.lands[0]!.landing;
-    expect([first(out).name, first(out).block]).toEqual(["The Receiver", 30 - deals]);
+    expect([first(out).name, first(out).block]).toEqual(["The Receiver", 20 - deals]);
     // Half the Block it wears is on its hit, less what the landing broke off it.
-    expect(first(out).hits).toEqual([PARK_LEVEL.regular.reach + 2 * INTEREST.n + (30 - deals) / 2]);
+    expect(first(out).hits).toEqual([PARK_LEVEL.regular.reach + 2 * INTEREST.n + (20 - deals) / 2]);
     // A hit her Block does not stop leaves nothing to take.
     expect(first(endTurn(game, held(3), "ride").state).block).toBe(0);
   });

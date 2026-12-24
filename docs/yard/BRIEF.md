@@ -5182,3 +5182,602 @@ What it asks:
 - **Each game keeps its own hand.** Machinery is shared, a look never.
 - **A game with a rule nobody knows begins with a short lesson** on the real
   board, one thing to do and one sentence at a time, that can be skipped.
+
+### 5.115 The Ponderous Battleship: the bow wears down (2026-12-23)
+
+> okay I feel like with the battleship game successive damage to the front should strip armor.
+
+What it asks:
+
+- **A strong place that is struck again and again gives way.** The bow loses a
+  plate each turn in which it stops something, four plates and then none, on
+  his ship and on theirs, and both are seen before the blow falls.
+- For any game with a safe side: it is safe for a while, not for ever. The
+  player is told how long, and has something to do about it.
+
+### 5.116 Only Skating: a real challenge, and figures that are not clunky (2026-12-23)
+
+> okay some thoughts on Only Skating. You, uh, made it way too easy. Took the "hey it's fun to break the game" a little bit too far, without *something* that looks more like a real challenge. Being able to trim your deck is *really* powerful [...] as with the other games action economy was king [...]
+>
+> The "Baliffs" do not need to fight on your side; having the blessings is sufficient.
+>
+> So help figure out how to keep the fun but give it some challenge
+>
+> also the graphics kinda suck. [...] Go online and look up best practices here; there's probably some skills (don't use vercel skill library it's compromised) or maybe the trick is to install blender or even just to iterate. Like the problem is they look just kinda clunky; it's like someone who's just learning to do 3D modeling.
+
+What it asks, for every game:
+
+- **Breaking the game stays fun, and something stands up to it.** The strongest
+  deck a good player finds still wins, but has to work: the foes get to act,
+  and a line of play that never ends is worth less each time round.
+- **The test players look for the endless loop first**, with a small deck and
+  everything that gives an act, a card or energy back, before the difficulty is
+  set by anybody else's play.
+- **A thinner deck is a strength and has its price.**
+- **What a player beats does not fight for them for free.** A blessing is
+  enough.
+- **A figure is made after a picture of the whole of it**, on a real body with
+  real weight, in many rounds, looked at beside that picture on the game's own
+  stage and in its own light, at the size it has in play. Blocks with a texture
+  are not a figure.
+- **No skill library from the net.** Agents read about a craft and install
+  nothing; the `skills.sh` library is compromised.
+
+### 5.117 A lesson that a stranger can tell back (2026-12-23)
+
+After a first game of the newest one-sentence game:
+
+> okay so I don't understand the core Put It Down mechanics; the tutorial wasn't very clear.
+
+What it asks, for every game:
+
+- **A lesson is done when somebody who has never seen the game says its rules
+  back in their own words**, and why they won or lost the first fight. Not when
+  every step of it can be clicked through.
+- The first real fight still teaches: what the lesson could not say is seen
+  there, in the moment in which it counts.
+
+### 5.118 A set of pictures is not one picture many times (2026-12-23)
+
+> This is another slight imagegen problem; the images get samey. we have two dudes that are just a mass of roots (tentacles?). Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is fine as a default but it can't just be that. Terratos are meant for zero gravity so the whole thing with tentacles is that they're better for moving around in space!
+
+What it asks, for every game:
+
+- **A set is ordered as a set**: for each picture the place of the eye, the
+  distance, the moment, the light, the format, a slightly different brush.
+  Where a column says one thing again and again, it is changed before anything
+  is painted. Sameness that is meant (signs, ships in a row in a fight) is said
+  once, with its reason.
+- **The best shot is what somebody does in the game.** Whoever sees the picture
+  half guesses the rule.
+- **A set is judged as a set**, on one sheet, first in black: could two
+  neighbours swap heads and nobody would notice? One of them is painted again.
+- **A body is told by what it is for.** Tentacles are for free fall: they
+  brace, swing, hold and push off, and never lie in a heap.
+
+### 5.119 Last Train: Human Hell (2026-12-23)
+
+> for Last Train I want a bit of an update to the story. The intro should say that you were eaten "by the worst fucking people in the world" (shot of a BBQ with a big banner that says "UnitedHealth Company BBQ" . This has caused you to be sent to Human Hell; there's a shot of the Devil asking what he's going to do with you and in the background there is a sign that says "LOSERTOWN" and there are are punishment rooms with signage like "return to middle school," "fired on the first day," "40 and single," that sort of thing. You can build the scene in 3D and capture it instead of using imagegen to make it easier to edit.
+>
+> Needless to say your character, being a cow, is looking suitably unimpressed.
+> this is more of a throwaway joke than something I want to be a major part of the game!
+> the rest of the game can be mostly cowboy themed. The rest stops are Cowtrain stations, and you have a SF Clipper card (it should be recognizable but it can have horns on it or something)
+
+- It takes the place of Cow Hell in this game's story. The words in quotation
+  marks stand exactly so.
+- **For every game:** a scene that is told by signs, banners and labels is built
+  in 3D and photographed, not painted by an image tool: its words are right, and
+  one can change them. And a joke is told once; the game does not live on it.
+
+### 5.120 The hand of cards, and every list of cards (2026-12-23)
+
+> minor thing that we shoud fix across all games is how cards display in the hand. See latest screenshot when I hovered over governor. Beast was particularly susceptible because I was constantly drawing cards, but there are a few games where seeing the list of cards (e.g. when to upgrade) just doesn't work very well.
+
+The screenshot: nine cards; the raised one lies over both its neighbours; the
+others overlap unevenly and say "+1 ...", "2 ...", "...".
+
+What it asks, for every game:
+
+- A raised card comes up whole, above the row, and its neighbours move aside.
+  Nobody's cost or name is covered by it.
+- What answers to the pointer is a card's place in the row, not the raised card.
+- All lie evenly. Words stand there whole or not at all: never three dots.
+- While cards are drawn and played, the card under the pointer stays there.
+- In a list (upgrade, remove, sell, copy, a pile, the deck) every card is read
+  without pointing at it. The one pointed at stands large in a fixed place
+  beside the list, before and after side by side.
+- Each game keeps its own hand: these are its manners, not its look.
+
+### 5.121 HOLD FAST: harbour cranes, and who a terrato is (2026-12-23)
+
+> Holdfast styles: I like the hands that behave like harbor cranes. In her ribs and held close are probably my favorite.
+>
+> Terratos look better and I like them playing poker, but it's too much "human head on top of random tentacles. It has to make sense; they have bodies and mouths and eyes all over (remember they are bioengineered for zero gravity, the people who choose to become terratos are the same blue collar dudes who would be buying a F150 with their first roofing paycheck.
+>
+> like they can be offputting! They *are* offputting to our normal human eyes. They look kinda like lovecraftian horrors! In the context of this world they are completely normal and we should make an effort to show them doing ordinary human things. Sitting at a table playing cards is a perfect example.
+>
+> [...] They should be drawn with an eye for toughness and efficiency; the in-universe premise is that humans, being peerless bioengineers, instead of accepting that space was just hostile to life and zero-gravity hard vacuum industry was either going to be brutally dangerous or left to robots, decided to lock in and harden the fuck up.
+>
+> A human face on a terrato body is fine; I don't like the "human bodies making up the ship" aesthetic but terratos take a variety of forms, some more recognizably human than others.
+
+On a terrato who waxes himself as others wax their truck:
+
+> okay this is kinda silly they're going to use soap but a terrato in a shower using a clearly feminine haircare product to wash themselves is pretty great IMO.
+
+What it asks, for this game and for every world with strange people in it:
+
+- **A strange body has a reason and a job,** and one sees both: tough, efficient,
+  nothing for show, a different build for different work.
+- **What is a horror to us is a neighbour to them.** Strange people are shown
+  doing what everybody does, with one true small detail. Nobody in the picture
+  minds.
+- **Who somebody is, is a hint and not a costume.** "The sort who buys a big
+  truck" says how he lives; it does not put a truck into the picture.
+- The ship is a whale with crane arms and not put together out of people.
+
+### 5.122 Design the body, then hide the design (2026-12-23)
+
+On pictures of terratos that had become heaps of mouths and eyes, and then on
+the ones that were right:
+
+> They should look horrifying, but the problem with horror is that it's done *primarily* to be scary. The new style terratos look like big potatoes with mouths and eyes all over. They don't need more than one mouth! This implies either parallel digestive systems (inconvenient) or branching trachea! More eyes are at least useful [...]
+>
+> the problem is that when I tell AI this I don't want, like, tentacles with optic nerves. I am providing this guidance as an example; you need to very carefully *design* the terrato forms. Do a bunch of bioengineering then hide all of that work because for players they only see the cards with, like, the warden reading his kid a bedtime story or the poker table.
+>
+> new poker night is greatly improved, although where some of the space monkey's arms are coming out of isn't quite right. Remember, function, so maybe the bulky one can have like branching tentacles instead of just bulk. But as it stands this is something that is nearly a perfect representation of my vision!
+
+And on the ship:
+
+> one reason I liked the design with hands on both top and bottom is that to really get the harbor crane look you have to see how they could be hauling cargo, and that works better if you have large exposed areas where they can clearly reach in and take the cargo.
+
+What it asks, for every invented body, machine and place:
+
+- **It is worked out before it is painted:** what it does, where the forces go,
+  why each part sits where it does, what is left out. That work goes into a file
+  for builders. The order for the picture says only what one sees.
+- **An explanation of his is an example of how to think,** never a thing to draw.
+- **What something is for can be seen in it:** a hand that hauls cargo needs
+  cargo it can reach.
+- Horror, beauty and strangeness come from a thing being right, not from the wish
+  to make an effect.
+- An image tool is tried again and again, with a better design each time and not
+  with more adjectives.
+
+### 5.123 Portraits in arts of their own (2026-12-23)
+
+> I genuinely like the idea of having  different art styles for many of the portraits, with a single style for the main game. This is something that's easy to do with AI but hard to do with games because they'll have a human artist with a unified style. Basically it's becomes a way to show personality; in the future of hold fast people (at least the people who are interesting enough to get imprisoned by aliens) have the long lives and resources for incredible self-expression/actualization
+
+> they aren't all self-portraits!
+
+- In HOLD FAST each person is shown in an art style of their own, because the
+  style shows who they are. Most of the pictures are simply a moment of a life; a
+  few are likenesses somebody had made. The game around them keeps one style.
+- For another game only where its people are as free to be themselves as these.
+  Everything else in a game stays in one hand.
+
+### 5.124 HOLD FAST: her body (2026-12-23)
+
+> I like the five open bays, although they should be open to space at the "back" and have a horizontal rib in the center because this all does need support, and our ship needs somewhere to put the upgrades that visually replace cargo capacity
+
+- Five bays, one for each place a blow can hit, open to the top, to us and to
+  space behind; uprights between them and one level rib through the middle of all
+  five. An upgrade that costs room for cargo stands in a bay where that cargo
+  was.
+
+### 5.125 HOLD FAST: a whale first, a ship second, and the strip that tells the run (2026-12-23)
+
+> also I don't want to duplicate Neow but I do like the aesthetic of multiple eyes. Maybe, like, instead of being a whale with a whale mouth the ship should have more ship parts (and eyes) but that is extremely evocative of a whale.
+
+> ironic that I would say this but I feel like the new designs don't read as whale-like enough
+>
+> figure out where it makes sense to place the eyes. I also feel like they should read a spaceship parts, so maybe like eyes in domes? that's not quite right. Again, as with the terratos, I want you to think like a bioengineer and spaceship builder. Again, like Tolkein inventing a language and then not really using it, we're going to be doing background work to make a good design and then it's just there. Maybe large eyes in front and smaller eyes throughout.
+>
+> I don't want such a hefty flesh bottom; that's fine for a boat but spaceships are usually in 0g. Maybe a slightly larger middle.
+
+Then, with four whales before him, of which the third was the sperm whale:
+
+> I think that three is the strongest. The thing is that the hands are kind of on the central pillars again because we need the hands as cargo cranes' identity. I don't think we need fins. We don't need front fins. We can have a little tail kind of thing at the back. We don't need multiple eyes in front. I think we have a large eye. When I say large eye I mean large compared to the other eyes. It doesn't have to be like a giant whale eye because eyes are small on whales, but a larger eye and then sort of smaller eyes dotted around the ship, because you want your optical sensors all over.
+>
+> Kind of like the view for number one, even if we are going to see it from the side. The harbor cranes are big and they need support but they need access to the containers. It's not covered, open on one side and covered on the other. It's symmetrical around the "back". Again the hands are placed on top of the ribs and then they're Mostly reaching down instead of reaching around the side. also the middle strip can be a bit larger. We could have it. I like the identity because the middle strip And the forward cargo spaces are going to be where the upgrades take place. The thing is we have more than 10 cargo spaces and we have 5 ribs or 5 targeting points so I don't know.
+>
+> You could have every individual item give something that kind of shows up on the center strip. As the strip progresses from back to front, you kind of fill the containers with mechanical pieces, like mechanical fleshy pieces, showing sort of where it's from. so we keep the five spaces but once it progresses, each one gets filled by a thing.
+
+> And those things are taken back if you remove a card for example. but why would anyone ever do that?
+
+Her body:
+
+- The outline of a sperm whale, no fins, a small tail. One larger eye in the
+  head and small ones wherever she must see what she does. No row of eyes in
+  front, no heavy underside.
+- The arms stand on top of the ribs and reach straight down into the bays.
+  Nothing is covered, and the far side is as open as the near one.
+- The strip through her middle tells the run: each part that joins her leaves a
+  piece on it, from the tail forward, and shows whose it was. The bays beside a
+  filled stretch fill with machinery. Five bays and five places to be hit stay.
+- A part that leaves takes its piece along. The cards she starts with leave none.
+
+For any game whose hero is a body or a machine that grows: what was taken shows
+on it, in the order it came, and whose it was can be seen. Not for a game whose
+hero stays who they are.
+
+### 5.126 HOLD FAST: cranes, hatches, and a picture that must also work in play (2026-12-23)
+
+On the first painting of the body in 5.125, and on the game with it:
+
+> It works; Do you think that the new picture is a bit uglier than the original picture? And you have different-sized hands. I guess that is where it makes sense to have a big base because they do come out of the bottom. The problem is these look ungainly at the pillars.
+>
+> For the art of the ship by itself, I want it to be evocative of cargo cranes, for where the hands are positioned when you're doing battle. Honestly it makes a lot of sense. I hate this but it makes sense to have them at the top. It just looks really ungainly right now. You have these big muscly arms. Sometimes the base of the arm is bigger than the pillar.
+
+> Maybe we could have hatches so it does look closed and then in the art of the full whale, we show it with the hatches open. Also we have things that will modify the number of hands. Again this is a thing where it's sort of art versus how it works under dynamic gameplay conditions.
+
+> Remember it does need space where the ships can block, which is another reason to have the hands. I guess that is the main reason to have the hands on the bottom because we have to be able to show, or we place the blocking space higher above. I don't know. Give me a couple alternatives here and draw them out.
+
+- The arms are slender harbour cranes of one make, with hands of one size. A foot
+  is never wider than what it stands on.
+- In a fight her cargo bays are shut by hatches flush in the hide, and she looks
+  whole; the great pictures show them open. A bay that has become a machine stays
+  open for good.
+- Any number of hands must look as right as five do. What blocks has a row of its
+  own.
+
+For every game:
+
+- **A picture and a page of play are two orders.** The picture shows one good
+  moment. The page has to hold when there are three or nine of a thing, when a
+  thing is gone, and when something must stand in front of something else. Work
+  out those cases before the page is painted, and paint both from one design.
+- **Where the arrangement is open, draw two or three** of the same moment side by
+  side, with the real pieces of the game, and say which one you would build.
+
+### 5.127 HOLD FAST: blast doors on top, open sides, a cubicle for every crate (2026-12-23)
+
+The hatches of 5.126 had been built into her sides. That was a misreading:
+
+> I like 3 for the "where do hands go"
+>
+> when I mentioned hatches I wanted hatches on the top because when we're playing, sometimes you have things that modify the number of hands. Certainly they're going to be modified by how many you have active, Some people change by turn. Are there big hands? It needs to be kind of continuous and feel large. When I say shutters I actually think that fully open sides are good, showing the containers so you can physically pick out the containers. I kind of like that conceit, the containers thing again, because we are going to have things that will modify the total rack space. We will have to have, like, "Oh here storing X, here's a default storage, here's an extra storage."
+>
+> I'm thinking that it should look a little bit like blast doors that open from the top and they are closed when you're in a fight. The sides are open so you can see your containers and pick them out.
+>
+> Again this is all just a conceit so that we can have concept art where they really are evocative of harbor cranes, which I love, where it's like a pillar and it's reaching in from the top. We can also have gameplay.
+>
+> Having marked, the hands have to be able to grow from wherever. Again they do have to have places for enemy ships. We are going to see it from the side but I think that having something where it's like this is a door that's closed (and the hands are kind of coming out from the side when you're looking at it in the side view). When you're looking at it in the overall view, the hands are on the poles. I think that's fine.
+
+> Essentially they can access it either. We're building kind of a cubicle framework around these crates. Again this literally is just because I like the idea of a whale with harbor cranes on it. I know it's a lot of effort but I've kind of taken to this game.
+
+- "3" is: free hands hang below her, a hand that works stands above her back, and
+  what blocks has a row of its own over that.
+- Along her back runs one long armoured line, shut in a fight, open from the top
+  at a dock and in the great pictures, where cranes stand on the posts and reach
+  straight down.
+- Her sides are open always. One rack is one cubicle, the crate in it is picked
+  out itself, and storage that was added looks added.
+- A card that takes two places is a hand half as large again.
+
+### 5.128 A price that comes later (2026-12-23)
+
+On Last Train's Cinders, the dead cards a highball throws:
+
+> One thought about cinders: if you want to make a cinder deck, then cinders shouldn't replace card draw. This is for Last Train.
+
+> Actually maybe it's fine; if you're building a cinder deck it looks like cards have ways to deal with it
+
+> I don't know. I feel like how Spire does it is good, where if something's giving you a debuff now, it adds it to your hand. If you're the Ironclad and you play, there's a card that gives you wounds right now. Sometimes they will give you debuffs in your discard pile. I think, I don't know. We have to figure out how to work it but with the case where you have Cinder stuff on the train and then you use highball like with Spire it works because, I don't know. Look at exactly how the debuffs work. Usually it's like you have to pay the price kind of later. I think intuitively, if you take a cinder and you have no way to deal with cinders, what that means is you shouldn't penalize you now (other than maybe the 2 damage, because you see it now) but it does become a dead draw later on.
+
+> I don't know. Maybe then it becomes too punishing and it would be better if Cinder cleared itself. I don't have a great answer here so I'm actually asking you to put your game design hat on.
+
+- The answer being built: a highball drops its Cinders into an ash pan. They come
+  into the draw pile with the next shuffle, each is one dead draw and burns itself
+  up, and the cards that burn Cinders reach into the pan as well as the hand.
+- For every game: when a strong act of the player's own carries a price, the
+  price is seen now and paid later, and it clears itself. Never on top of the draw
+  pile, where it is certain, whole and at once. The deck built for it takes the
+  price as fuel.
+
+### 5.129 Icon, number, hover, wiki (2026-12-23)
+
+On a stranger's complaint that one learns what a creature does only by pointing at
+it:
+
+> What bothers people most is that you only learn what a creature does when you hover over it.
+> this is fine because it's expected for new players. Having a lot of text becomes annoying when you've played the game a bit, you have an idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good pracitice
+
+- A page is made for the tenth hour. On it stand icons and numbers; pointing (or a
+  finger held) explains in a sentence or two; the wiki has the rest.
+- A report from somebody's first hour that asks for words on the page is answered
+  with a better icon and a better explanation, never with the words.
+- Still a trouble: an icon that reads wrong once it is known, two icons for one
+  thing, a number that is not what then happens, nothing under the pointer.
+
+### 5.130 After the figures, the page around them (2026-12-23)
+
+Only Skating, with its new sculpted figures in the fight:
+
+> Good work; this looks *much* better, though you will still need to do a UI pass I'm noticing a few nits in the interface
+
+- When one part of a page becomes good, the rest is seen anew. A new look ends with a
+  pass over the interface: letters, lines, signs, buttons, badges, all of the stuff
+  the world is made of.
+
+HOLD FAST, with armoured back and signs instead of sentences:
+
+> hold fast blast doors look pretty good. IMO having the numbered ring is sufficient for "how much grip does it take to catch," the rest are fine
+
+- One thing says a thing once. The ring with its number needs no second sign beside it.
+
+### 5.131 A little that always gets through is no mechanic (2026-12-23)
+
+> actual question why does nearly every foe have chip damage mechanics?
+
+There was no good answer. 25 of 40 ships in HOLD FAST took one or two blood a turn,
+"even caught", because a perfect turn would otherwise have been free. It asked
+nothing of the player, made the ships alike and spoiled the game's best moment, a ship
+that is caught.
+
+- Damage nobody can answer, laid over many foes to mend a sum, comes out.
+- A foe gets its weight from what it does itself. At most two or three keep such a
+  burn, large enough that one plays otherwise because of it.
+
+### 5.132 Snowballing, what costs something, and stowing (2026-12-23)
+
+> There is a case for how HOLD FAST tends towards snowballing, because your damage resource and your defense resource are the same (grip) much more than the typical attack/block. Additionally, the bleed mechanic means that instead of just taking a few bad hits that damage is progressive
+>
+> Removing chip damage in most cases will make the game easier so I'd like you to balance around both of these. Maybe add in some direct shots that deal damage right away instead or (or in addition to) opening a wound.
+>
+> hands going limp is *not* a real cost. If anything it's a benefit because when a hand goes limp you simply draw a new one. It's a similar principle as why thin decks are good--you're not losing a hand you're drawing an average hand / with shuffles you're drawing your average card!
+>
+> I'd like to try allowing players to stow containers (and wrecks) into the ship midfight! It'll take an extra turn; where you can throw, go limp, and redraw immediately or let go and go limp immediately your hand takes a turn, stows it, then persists with 2 less grip strength into the next turn (almost always a significant cost, since it's worse than drawing new, but some combos might have a value for it!)
+
+For every game:
+
+- Ask of each game whether what attacks and what defends is the same thing. Where it is,
+  whoever leads gains twice, and the lead must be answered in the second half of the
+  fight, not by a harder first turn.
+- Damage that goes on by itself is worth much early and nothing in the last turn; damage
+  at once is worth the same in every turn. A game wants both.
+- **In a game that fills the hand up again, a card used up is no price.** What costs
+  something is a place that stays filled with a weak card, a card that cannot be put
+  down, a place that stays empty.
+- The gap between a player who knows the parts and one who goes by looks shows the
+  snowball. Bring the upper one down; do not press the whole game.
+
+In HOLD FAST: a hand that holds a container or a wreck may stow it as its act. It stays
+for the next turn with 2 less grip. Blunt weapons take blood at once, blades open a
+wound. In some fights a ship comes later.
+
+**HOLD FAST only: spreading the damage.** It had been written down here for every game;
+the reason holds in this one alone:
+
+> Yeah no chip damage will require a full rebalancing; I'm thinking to spread the damage a bit more as well.
+>
+> Probably should not go in the full every-game harness: spreading damage. The reasoning for this particular game is that it makes the strategy of capturing a ship and using it to block its fellows a little bit weaker. More significantly it makes it actually viable to block with cargo containers [...]
+>
+> I'm asking for this game specifically because how damage is distributed does matter in a way that it doesn't for, say, Beast. For Beast it's basically just a thematic variety. [...] 90% of the time a 10-hit is the same as two 5-hits. Here it's not because if you have another ship it can block one 10-hit but it can't block two 5-hits.
+
+### 5.133 Several bosses an act, and agents may invent (2026-12-23)
+
+On a list of what our stories lacked, the first line of which was that nobody says why
+this boss stands at this place:
+
+> FWIW bosses are often just kinda there, especially when I'm going to have us start building multiple act bosses to give players some variety!
+
+After two versions of one wrestling game, one of them written by an agent that was told to
+work out first what lies under the game, and which had turned "the crowd is your energy"
+into a giant who hoards every chair in town:
+
+> in this particular case I *like* the one with instructions!
+>
+> so this is a good test; I don't want you to take away the incorrect principle--I think giving agents creativity for this is a good thing and I'm going to say yes instead of "even if it 'diverges' from the task." I'm going to go ahead and say, "Just do it."
+
+- A boss needs no reason in the story. It must fit the place.
+- An act has several bosses, one drawn for each run, on the map from the first step. The
+  bosses of an act ask different things, so that no deck walks over all of them. Nothing
+  in a game (map, sound, picture, lesson, ending) needs one particular boss. HOLD FAST and
+  Last Train began with two more for each act on 2026-12-24.
+- An agent that invents may lead away from what was asked. No rule pulls it back.
+
+### 5.134 Say how it plays (2026-12-23)
+
+On three pairs of short game ideas, written by us for the owner to choose from:
+
+> 1A, clear winner: of thetwo. I like the 12-foot holiday skeleton boss. Loudspeaker messages just aren't landing. I do like the idea of having your raccoon family acting like your actual members of society (or at least, this is their normal shpping expedition)
+>
+> 1B. This and a lot of the other ones, I'm going to describe as Claude slop because I don't know how that's supposed to play. I have no idea what this looks like mechanically. It feels like you're trying too hard to compress too much and some of the other ones have the same issue or similar issues.
+>
+> [...] why would your winchman be aboard a dead tug? I have no idea. [...] Some of the numbers are arbitrary, I don't know, not necessary for a story, like a 12-foot holiday skeleton it's fine because that's an actual thing. You can buy that in Home Depot. 340 people give me some idea of the station so it's okay but 11 loads: I don't care if it's 11 or 100 or 2.
+>
+> [...] I don't know what the fuck town shoes are. Like the emphasis is that they weren't wearing hiking boots. You, there's a simpler way to describe it, which is that a surprise storm came and a bunch of hikers were unprepared. With that it becomes better. This one, I actually have an idea of how the game kind of works. [...] I like "each run is one emergency call." This is concise. I don't care about the lamp. What does that add to anything?
+
+- Of an idea, a card, a boss or a page: first what one does in a turn and what makes it
+  hard, in plain sentences, as one tells it to a friend.
+- The plain fact, not an odd detail that has to be decoded. No number that tells nothing.
+  Of each detail: what does it add? What nobody would miss goes out.
+- It was the telling and not the ideas. Two readers who were asked "what do I do in a turn?"
+  could not say it for five of the six texts. Told again in this way, both could for all
+  six. A judge of ideas is asked that question first.
+
+### 5.135 One villain, there from the start (2026-12-24)
+
+> I actually think the boss story connection has been strong for pretty much all the games. Referencing the final boss from the beginning is generally good, in the way that villains work. People only really have enough mental capacity for one major villain. The secondary ones can kind of tie in and for each area we can reference the boss of that area but I think it's fine. For Cowtrain we don't care about the company town until we get to Act Two. It just doesn't exist before Act Two. It doesn't exist after Act Two And I don't think that we need a whole story about how the company town is doing bad things.
+>
+> Last Train, you fight the devil. Pelagic, you see the squid at the beginning, Carmine, who's like, "I'm going to eat the whole whale." [Harrow] is kind of its own thing but you start trying to find Dot and in the end she's going to be sacrificed. You have to save her. [...] only skating. [...] it's really about redeeming [Velvet]. so there's a sort of motivating final boss [...] who stole the Great skatepark, and then there's a story element where it's basically about showing that you're too cool for chaos.
+>
+> Delve Mothlight are much more basic. Something has caused you a problem and you have to go deal with it. Everybody Back In is kind of the same; the doorman let everyone out and you want them all in. [...] Holdfast is kind of the same Something has happened. You have to fight your way to the big bad and resolve it. The basic story is okay but I think that in this case the actual final boss doesn't really matter. The story emphasis is on getting to Viviston and the light timer plays into it.
+
+- A game has one villain. The villain is there from the first minute and is the last fight
+  of every run. What is drawn for a run in the last act is HOW the villain fights: three
+  ways, told on the map from the first step of that act.
+- The bosses of the other acts vary (5.133) and exist in their own act only. Nobody names
+  one before or after it, and nobody explains what it did wrong.
+- HOLD FAST is the exception: its story is getting there while lights still burn, so its
+  last ship may be another one each run.
+
+HOLD FAST, the lights of Viviston:
+
+> By the way it would actually be cool to, instead of having the sort of row of lights, have it be the actual picture, have a number, and then show them going out one by one. Every day it becomes a slightly different picture for the lights.
+
+What makes a small boss, from two games about raccoons who rob a store at night:
+
+> The mini bosses: you're kind of struggling because it's hard to find what a good mini boss for a raccoon robbing a convenient 24-hour store would be. which is why I love the 12-foot skeleton. That's actually just funny.
+
+- Do not invent one. Ask what really stands in such a place and is already strange, funny
+  or frightening there.
+- What somebody in the story wants must be something one does in the game, or it goes out.
+
+### 5.136 Does the deck matter? And what a model's praise is worth (2026-12-24)
+
+On Put It Down, after a fresh test player had called it "very good, funny and unlike any
+deckbuilder I know":
+
+> Using Claude as a reviewer, I have mixed thoughts about it. Put it down. Maybe I just don't get it. I like the concept. I found playing it to be frustrating. What's the strategy? There are cards but they're just slightly better ways of moving your guys up and down and I don't know.
+
+- Every report of a test player said "good" or better and wanted another run. A verdict that
+  is always the same tells nothing: it is neither asked for nor quoted any more. What a
+  player DID counts: turns in which nothing could be done to a foe, moves taken back, turns
+  ended with cards that could have been played (`yard read-runs`).
+- One number for every game: the starting deck alone, picks at random, and the deck a strong
+  player builds, on the same starts. Where they lie close together the cards do not matter.
+- A card does what the player's hand cannot do by itself. When a turn begins there is
+  somebody to do it to.
+
+### 5.137 The held attack is an arrow (2026-12-24)
+
+> I actively don't like the last train, where the card is kind of jerking around and by the enemy. It could be like a targeting arrow pointing to the enemy but sort of moving the card around. I see why that decision was made but I just do not like it. It feels very jerky.
+
+- A card that needs a target stays raised in the hand, and one arrow, drawn in the hand of
+  the game, runs from it to the pointer and takes hold on the foe. A card without a target
+  may follow the pointer. Nothing leaps by itself under a player's hand.
+
+### 5.138 The same corner in every game: deck, map, wiki, menu (2026-12-24)
+
+> Every game should have a wiki button and help so figure out a good consistent interface for that: every game wiki. The wikis are kind of weak. I like search features. But it should be organized so you can I don't know what the best way to do that is. Probably next to the menu, just have a wiki button. The wiki does need sections, like a how-to-play, card lists, event lists, that sort of thing. If it provides gameplay hints I think that's actually good.
+>
+> Similar logic with a wiki button. You should always have a map button that you can pull up because sometimes when you're taking a card, you have to decide on the map.
+
+- On every page of a run the same four signs at the same place in the same order. Each opens
+  over the page, changes nothing, and goes away with the same press.
+- One frame for the wikis of all games: search, the same sections, every term a link. Hints
+  are welcome (this takes back "no strategy", 5.103); they point at a door and do not walk
+  through it ("I don't want to destroy the magic").
+
+### 5.139 Last Train: engines, Heat, and a Highball for every train (2026-12-24)
+
+> having played through Last Train and seen just the raw power of getting your automation setup going I do think it's going to be a bit hard to balance. maybe it's just a game where the point is you set up some crazy engine and just surge your way to victory, which is fine. But I feel like the drawing cards for every Cinder becomes very, very powerful. [...] ideally what I want is: for every available engine sometimes you want to highball when you have a deck that isn't really set up for it (because it's worth it to get your carriages back). [...] I want to have sort of multiple paths to automation victory, maybe like cards again, cards, and artifacts that let you splash. [...] I felt I saw a lot of cards that consumed heat or used heat and I did not see very much that generated heat.
+
+- Counted: 10 cards made Heat and 20 used it, and a rule hid the makers from every deck that
+  had nothing to spend it on. In every game: what makes a thing is offered before and more
+  often than what uses it, and also where nobody uses it yet.
+- For each engine a few cards and one artifact that are good alone and better with it, so
+  that one can splash.
+
+### 5.140 The front page (2026-12-24)
+
+> I would like you to go ahead and put the new versions and battleship onto discordwell.com They should be smaller near the end because I haven't had as much chance to play them. [...] I think that you should sort of figure out which games are really good, which ones are the most polished, and those should sort of be at the top and then a bit of a long tail
+
+- The order stands in `frontend/src/shelf/order.ts`: large the best finished, small the
+  newest, one that is in no list last.
+
+### 5.141 The wiki's frame, and "Why did I lose?" (2026-12-24)
+
+Of the first of two designs for one wiki in every game: "yeah, solid". It is the frame.
+
+- One presses the book, the fight steps back, the light goes down, and everything that has
+  an entry stays lit with its name. One points at a thing and its answer stands beside it,
+  or simply types. Deeper in, the fight is a small framed picture, and pressing it puts one
+  back. The frame is the same everywhere; a game brings its letters, colours, cards and
+  pictures.
+- After a lost run one can ask the game what went wrong, and it says it exactly: it replays
+  the last fight, lets the quick strong player play on from each turn with the cards still
+  to come shuffled anew, finds the one turn that decided it and the smallest change that
+  would have won, and says that in four lines with the two numbers. It runs in the player's
+  own browser and sends nothing anywhere. Last Train first.
+- What follows for every preview: a dearer way out shows when a cheaper one already does the
+  same, and a change of place that silences something of the player's shows before it comes.
+
+### 5.142 A fight must last until the deck is seen (2026-12-24)
+
+- Counted on Put It Down's rebuilt fight: starting deck, picks at random and a strong
+  player's picks climb 81, 86 and 91 times of 96. A fight was over in two turns, so no deck
+  was ever seen. Where the three rows of 5.136 lie together, look first at how many turns a
+  fight takes, then at whether anything asks for a card that the player's hand alone cannot
+  answer. More health is not the answer to either.
+
+### 5.143 A little + beside the title; every name can be looked up (2026-12-24)
+
+> also cards should show if they have an upgrade or not. Little + next to the card title!
+
+- Wherever an upgraded card or its name stands: hand, table, deck, offers, shop, log,
+  tooltip, wiki. Other marks may stay beside it, never instead of it.
+
+> it would be nice, if I had the cow who reveals unknown events, to actually be able to look up what those are in the wiki!
+
+- Whatever says a name on the page can be looked up from there, the map included. Events are
+  a section of every wiki, each with all its choices. This takes back that an Unknown is met
+  only by meeting it, for the wiki; the map goes on hiding it from whoever has nothing that
+  reveals it.
+
+### 5.144 The arrow is a plain arrow; nobody meets an older drawing (2026-12-24)
+
+On the rope that ran from a held attack to the foe, minutes after it was built:
+
+> the leash look is a bit too annoying :-/
+
+- What it does stays (5.137): the card is in the hand and the aim runs from it. How it looks
+  is quiet: a slim curve, nothing at the card's end, a clean head exactly at the pointer.
+  Nothing in the theme of the game (rope, ring, chain), nothing that swings or lags. What one
+  does a hundred times an hour is the last place for a joke.
+- On a slow line a fight was played to its end with the old figures, because the new ones came
+  late. A figure that comes takes its place at once; until then its own dark outline stands
+  there; a drawing that was replaced leaves the build.
+
+### 5.145 Undo, far more generous (2026-12-24)
+
+> I would like undo to be *much* more generous in regular mode, basically all the way up to the last act boss! It should also let you undo shopping decisions and choices when you haven't moved on yet
+
+- On Regular: back as far as one likes, over draws, enemy turns, whole fights and stops, also
+  from a lost run, to the moment after the last act boss one beat. The luck stays the same.
+- On both difficulties: whatever one chose at a stop (a purchase, a card, a relic, a rest, an
+  event's choice) goes back until one sets out for the next stop, also from the map. On Hard
+  only a choice that showed something nobody could know stands.
+- One press is one step; holding the button opens the way back, a line for each turn and stop,
+  and it leads forward again until something new is done.
+- This takes back, for Regular, that a reveal ends what can be undone.
+
+### 5.146 Chains of events (2026-12-24)
+
+Of HOLD FAST's events:
+
+> there are too many that have "this will affect something in the future options." These options aren't themselves bad but [...] the number of events is insufficent for the # of chains
+
+- Counted: sixteen events that stand by themselves, nine that only come back; five of the seven
+  of act 1 offered a chain, an act has two event stops, and a return took one of them. Of the
+  runs with two chains begun, one in four lost one, and in half of them the second act showed
+  nothing but returns.
+- For every game with chains: whoever comes back is seen on the map from the start of the act
+  he is due in and takes no event's place; at most one event in three of an act offers a chain,
+  and nobody is offered a second in the same act; the choice says who comes back and when. An
+  effect kept "for the next fight" twice counts twice.
+- Count it for a new game before its events are written: event stops a run, chains offered,
+  returns, and how many new events a run shows.
+
+### 5.147 Regular, Hard and Tutorial on every title; runs kept on demand; names anybody understands (2026-12-24)
+
+> general rule instead of the hard/easy start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as a tutorial that you can click on
+
+> we should store run histories locally but only on demand
+
+> I really don't understand how "sand the rails" reduces drag. [...] It's kinda confusing
+
+- A title starts a run in one press: **Regular**, **Hard**, **Tutorial**, and no page with a second
+  START behind them. With a saved run Continue stands first and largest, and only then do Regular
+  and Hard ask for a second press, in their own place, and say what is given up.
+- The tutorial has that name in every game, is always there, can be left at any moment and does
+  not open by itself. For a browser that has never played it is the button that is lit.
+- A real choice at the start (who one is, which deck) is the first page of the run.
+- A run is kept when the player presses **Keep this run** on its ending: the way it took, what was
+  offered and taken, each fight, deck and relics, in his browser only. Without the press only its
+  mark stays. What a browser already holds counts as kept.
+- The row of last runs goes from the oldest at the left to the newest at the right, and each mark
+  says its date.
+- Name and picture of a card, a relic and a status point at what it does, for somebody who does
+  not know the trade it comes from. Last Train's Sand the Rails is Release the Brakes.

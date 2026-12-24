@@ -94,11 +94,11 @@ export function doorBars(s: CageState): number {
 function shareBefore(n: number, noun: string): string {
   switch (n) {
     case 25:
-      return `a quarter of ${noun}`;
+      return `¼ of ${noun}`;
     case 50:
       return `half ${noun}`;
     case 75:
-      return `three quarters of ${noun}`;
+      return `¾ of ${noun}`;
     case 100:
       return `all ${noun}`;
     default:
@@ -383,41 +383,41 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
   const num = q(() => "");
   switch (ev) {
     case "spareTurn":
-      return "this turn, a shut door takes only the bars it needs";
+      return "this turn, doors take only the bars they need";
     case "cheapHold":
-      return `this turn, holding the door costs ${num} health for each bar short`;
+      return `this turn, holding the door costs ${num} health a bar`;
     case "spareHalf":
-      return k === 50 ? "this turn, a shut door takes only half the bars it needs, rounded up" : `this turn, a shut door leaves up every bar it did not need, and ${k}% of those it did, rounded down`;
+      return k === 50 ? "this turn, doors take only half the bars they need, rounded up" : `this turn, a shut door leaves up every bar it did not need, and ${k}% of those it did, rounded down`;
     // On a face it is said in `scaffold`'s sentence (words.ts).
     case "scaffoldMore":
       return `a shut door puts up ${q((m) => (m === 1 ? "more bar" : "more bars"))}`;
     case "halfHold":
       return `this turn, holding the door costs 1 health for every ${num} bars short`;
     case "releaseOne":
-      return "the cage's weakest pusher gets out at half its nerve";
+      return "the weakest pusher gets out, halfway to breaking";
     case "releaseNear":
-      return `the cage's weakest pusher gets out ${num} short of its nerve`;
+      return `the weakest pusher gets out, ${num} short of breaking`;
     case "brawl":
-      return `the two hardest pushers fight: take the weaker's push off both as your ${said.block}`;
+      return `the two hardest pushers fight: take the weaker's push off both as ${said.block}`;
     case "brawlOn":
-      return `${text("brawl", k, q, who, said)}. Again while two push`;
+      return `while two push, the hardest two fight: take the weaker's push off both as ${said.block}`;
     case "drawByCells":
-      return `draw a card, and ${num} more for each cell shut this fight`;
+      return `draw a card, +${num} for each cell this fight`;
     case "barsByOut":
       return `put up ${k === 1 ? "as many bars" : `${num} times as many bars`} as it pushed`;
     case "barsByDrew":
       return `put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each card this draws`;
     case "barsByCaught":
-      return `put up a bar for every ${num} things shut in this run`;
+      return `put up a bar for every ${num} shut in this run`;
     case "barsByCaughtAgain":
-      return `put up a bar for every ${num} things shut in this run. Count them again for each cell shut this fight`;
+      return `put up a bar for every ${num} shut in this run, again for each cell this fight`;
     case "blockToBars":
       return `turn ${shareBefore(k, "your Block")} into bars`;
     case "barsUp":
-      return `this fight, every card that puts up bars puts up ${liftWords(k)}`;
+      return `this fight, cards that put up bars put up ${liftWords(k)}`;
     // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Spare Key print theirs.
     case "holdNow":
-      return `shut the door now. If the bars are short, you hold it and lose ${k > 0 ? k : said.doorPrice} health for each bar short`;
+      return `shut the door. Each bar short costs ${k > 0 ? k : said.doorPrice} health`;
     default:
       return ev;
   }
@@ -427,7 +427,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   const it = names[0] ?? "A thing";
   switch (ev) {
     case "build:spare":
-      return "This turn, a shut door takes only the bars it needs.";
+      return "This turn, doors take only the bars they need.";
     case "build:cheap":
       return `This turn, holding the door costs ${n} health for each bar short.`;
     case "build:half":
@@ -439,9 +439,9 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "build:noBrawl":
       return n === 0 ? "The cage is empty, so nobody fights." : "Nothing in the cage has anyone to fight.";
     case "build:releasedNear":
-      return `${it} goes back out of the cage ${n} short of its nerve.`;
+      return `${it} goes back out of the cage, ${n} short of breaking.`;
     case "build:released":
-      return `${it} goes back out of the cage at half its nerve.`;
+      return `${it} goes back out of the cage, halfway to breaking.`;
     case "build:noneOut":
       return "The cage is empty, so nothing goes back out.";
     case "build:noBlock":
@@ -564,7 +564,7 @@ export const build: Family = {
   fresh,
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
-  joins: (ev, k, q, last) => (ev === "barsByOut" && last.ev === "bars" ? `${last.text}, and ${k === 1 ? "as many" : `${q(() => "")} times as many`} more as it pushed` : null),
+  joins: (ev, k, q, last) => (ev === "barsByOut" && last.ev === "bars" ? `${last.text}, plus ${k === 1 ? "" : `${q(() => "")} times `}its push` : null),
   worth,
   now,
   grows,

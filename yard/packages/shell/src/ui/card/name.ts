@@ -50,14 +50,37 @@ export function nameSteps(narrow: boolean, words: boolean): readonly NameStep[] 
  * (its last word 40 px in a 36 px line), and shop faces' names were cut at 11 px. Regression (shell-mend verify, round
  * 1): beside a game's cost badge as wide as half a narrow shop face, "Final Round" stood 38 px in a 27 px line,
  * tightened, and lost its last letter. Regression (2026-12-22): "Headbutt+" on a 92 px face broke beside its cost, on
- * three lines, before its tracking or the row under the cost was tried.
+ * three lines, before its tracking or the row under the cost was tried. Regression (2026-12-23): a `least` of 16 on a
+ * card under 136 px wide left one step, and the card took the whole page down with it.
  */
 export function phoneNameSteps(narrow: boolean, words: boolean, least: number): readonly NameStep[] {
-  const steps = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
+  const over = nameSteps(narrow, words).filter((n) => n.px >= least && n.track === undefined);
+  // Fewer than two: this card has no size as large (16 px on a narrow one), and the size asked for wraps all the same.
+  const steps: readonly NameStep[] = over.length >= 2 ? over : [...over, { px: least, wrap: true }, { px: least, wrap: true, three: true, syllables: true }];
   const tighter = (s: NameStep): readonly NameStep[] => [s, { ...s, track: "0em" }, { ...s, track: "-0.05em" }];
   const own = (s: readonly NameStep[]): readonly NameStep[] => s.map((n) => ({ ...n, own: true as const }));
   const [whole, broken] = [tighter(steps.at(-2)!), tighter(steps.at(-1)!)];
   return [...steps.slice(0, -2), ...whole, ...own(whole), ...own(broken)];
+}
+
+/**
+ * The title's sizes where a game keeps them at `least` or over on a desk's face too (skin `CardSlots.reads`): on one line,
+ * on two, then its letters closer, then on three lines, then a word broken at a syllable; and last, for a title that
+ * stands at none of those, the shell's own sizes under it, so no name is ever cut. `whole`: a game whose names break
+ * between words alone has the smaller sizes before any word is broken (as asked for one game, 2026-12-23).
+ */
+export function keptNameSteps(narrow: boolean, words: boolean, least: number, whole = false): readonly NameStep[] {
+  const at = (px: number, how: Omit<NameStep, "px" | "wrap"> & { readonly wrap?: true } = {}): NameStep => ({ px, wrap: false, ...how });
+  const tracks = [{}, { track: "0em" }, { track: "-0.05em" }];
+  return [
+    ...(narrow ? [16] : [18, 16]).filter((px) => px > least).map((px) => at(px)),
+    at(least),
+    ...tracks.flatMap((t) => (words ? [at(least, { ...t, wrap: true })] : t.track === undefined ? [] : [at(least, t)])),
+    ...tracks.map((t) => at(least, { ...t, wrap: true, three: true })),
+    ...(whole ? [] : [at(least, { wrap: true, three: true, syllables: true })]),
+    ...(whole ? [14, 13, 12, 11, 10, 9] : [14, 13, 12]).filter((px) => px < least).map((px) => at(px, { wrap: true, three: true, track: "-0.05em" })),
+    ...nameSteps(narrow, words).slice(-3),
+  ];
 }
 
 /**
@@ -90,11 +113,13 @@ export const SOFT_HYPHEN = "­";
 
 const VOWEL = /[aeiouy]/i;
 const LETTER = /\p{L}/u;
+/** Two consonants a syllable opens with. */
+const ONSET = /^(s[cklmnptw]|[bcdfgkpt][lr]|[cstw]h)$/i;
 
 /**
  * A word with a soft hyphen at each syllable break a line may take: before a consonant that opens a syllable (a vowel,
- * then one consonant and a vowel: EVE-RY, BO-DY) and between two consonants between vowels (BAR-RIER), never leaving
- * fewer than three letters on either side. A word of six letters or fewer is left whole.
+ * then one consonant and a vowel: EVE-RY, BO-DY), between two consonants between vowels (BAR-RIER), and after the first
+ * of three where the other two open a word (MOON-STONE), never leaving fewer than three letters on either side. A word of six letters or fewer is left whole.
  */
 export function syllables(word: string): string {
   const letters = [...word];
@@ -106,7 +131,8 @@ export function syllables(word: string): string {
   const breaks = new Set<number>();
   for (let i = 1; i < letters.length; i++) {
     const opens = isC(i) && isV(i + 1) && (isV(i - 1) || (isC(i - 1) && isV(i - 2)));
-    if (opens && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
+    const opensTwo = isC(i) && isV(i + 2) && isC(i - 1) && isV(i - 2) && ONSET.test(letters.slice(i, i + 2).join(""));
+    if ((opens || opensTwo) && before(i) >= 3 && total - before(i) >= 3) breaks.add(i);
   }
   return letters.map((c, i) => (breaks.has(i) ? SOFT_HYPHEN + c : c)).join("");
 }

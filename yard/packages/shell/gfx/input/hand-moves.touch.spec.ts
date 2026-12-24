@@ -32,14 +32,14 @@ type Hand = {
   /** Where each card's face and each card shown large is seen, `ms` after what was drawn last. */
   seen(ms: number): Promise<Record<string, Box>>;
 };
-type Win = { hand: Hand; moves: { glide: number; grows: number; back: number; way: number } | null; Moves: typeof import("../../src/ui/hand/moves.ts") };
+type Win = { hand: Hand; moves: { glide: number; grows: number; back: number; turns: number; way: number } | null; Moves: typeof import("../../src/ui/hand/moves.ts") };
 
 async function open(page: Page, step = 130): Promise<void> {
   await page.setContent(HTML);
   await page.addScriptTag({ content: `${code}\nwindow.Moves = Moves;` });
   await page.evaluate((step) => {
     const w = window as unknown as Win;
-    w.moves = { glide: 180, grows: 100, back: 80, way: 0.4 };
+    w.moves = { glide: 180, grows: 100, back: 80, turns: 120, way: 1 };
     const app = document.getElementById("app")!;
     const zone = app.querySelector<HTMLElement>('[data-zone="hand"]')!;
     w.Moves.watchHand(document.body, { moves: () => w.moves, away: () => false });
@@ -132,7 +132,7 @@ test("a card played while the hand still moves turns it from where it is seen", 
   near(got.there["1"], { x: 255 });
 });
 
-test("a card shown large grows out of its place and goes back into it, and those beside it make way", async ({ page }) => {
+test("a card shown large grows out of its place and goes back into it, and those beside it go aside, each still seen whole", async ({ page }) => {
   await open(page);
   await page.evaluate(() => (window as unknown as Win).hand.draw([1, 2, 3, 4, 5]));
   await rest(page);
@@ -152,10 +152,11 @@ test("a card shown large grows out of its place and goes back into it, and those
   near(first["2"], { x: 255 });
   const last = await at(100);
   near(last["large"], { x: 340, y: -90, w: 180, h: 255 });
-  // It covers 35 px of card 2 and 5 px of card 4; each stands clear of it, and card 1 gives a part of what card 2 gives.
-  near(last["2"], { x: 255 - 35 }, 2);
-  near(last["4"], { x: 515 + 5 }, 2);
-  expect(last["1"]!.x).toBeLessThan(125);
+  // It stands from 340 to 520 across the hand, and every other card is seen whole beside it, 4 px from the next.
+  near(last["2"], { x: 340 - 124 }, 2);
+  near(last["1"], { x: 340 - 248 }, 2);
+  near(last["4"], { x: 520 + 4 }, 2);
+  near(last["5"], { x: 520 + 128 }, 2);
   // The pointer still finds each card where it stood.
   expect(await page.evaluate(() => document.querySelector<HTMLElement>('[data-n="2"]')!.offsetLeft)).toBe(255);
   await rest(page);
@@ -167,7 +168,7 @@ test("a card shown large grows out of its place and goes back into it, and those
     }, ms);
   const goes = await back(0);
   near(goes["back"], { x: 340, y: -90, w: 180, h: 255 });
-  near(goes["2"], { x: 220 }, 2);
+  near(goes["2"], { x: 216 }, 2);
   expect(await page.evaluate(() => document.querySelectorAll("[data-peek], [data-peek-of]").length)).toBe(0);
   const gone = await back(79);
   near(gone["back"], { x: 385, y: 20, w: 120, h: 170 }, 2);
@@ -176,7 +177,7 @@ test("a card shown large grows out of its place and goes back into it, and those
   expect(await page.evaluate(() => document.querySelectorAll('[data-fx="peek"]').length)).toBe(0);
 });
 
-test("a card that stands out of its row by a rule of the page keeps that while it makes way and as it comes back", async ({ page }) => {
+test("a card that stands out of its row by a rule of the page keeps that while it stands aside and as it comes back", async ({ page }) => {
   await open(page);
   await page.addStyleTag({ content: '[data-n="2"] > .face { translate: 0 -8px }' });
   await page.evaluate(() => (window as unknown as Win).hand.draw([1, 2, 3, 4, 5]));
@@ -191,10 +192,44 @@ test("a card that stands out of its row by a rule of the page keeps that while i
       [large, ms] as const,
     );
   near(await seen(true, 50), { y: 12 });
-  near(await seen(true, 100), { x: 220, y: 12 }, 2);
+  near(await seen(true, 100), { x: 216, y: 12 }, 2);
   await rest(page);
-  near(await seen(false, 0), { x: 220, y: 12 }, 2);
+  near(await seen(false, 0), { x: 216, y: 12 }, 2);
   near(await seen(false, 79), { x: 255, y: 12 });
+});
+
+test("in a hand whose faces go aside by its own doing, a card grows from where its face is seen and goes back to where that goes", async ({ page }) => {
+  await open(page);
+  await page.addStyleTag({ content: "[data-aside] { transition: translate 100ms linear }" });
+  await page.evaluate(() => {
+    const zone = document.querySelector<HTMLElement>('[data-zone="hand"]')!;
+    zone.dataset["goesAside"] = "read";
+    (window as unknown as Win).hand.draw([1, 2, 3, 4, 5]);
+    for (const face of zone.querySelectorAll<HTMLElement>(".face")) face.dataset["aside"] = "";
+  });
+  await rest(page);
+  const LARGE = { top: "310px", width: "180px", height: "255px" };
+  /** Draws card `uid` large at `left`, each face as far aside as `by` says, and reads the page `ms` later. */
+  const show = (uid: number, left: string, by: readonly number[], ms: number) =>
+    page.evaluate(
+      async ([uid, at, by, ms]) => {
+        const { hand } = window as unknown as Win;
+        if (document.querySelector("[data-peek]")?.getAttribute("data-peek-of") !== String(uid)) {
+          hand.large(uid, at);
+          document.querySelectorAll<HTMLElement>("[data-aside]").forEach((face, i) => (face.style.translate = `${by[i]}px 0px`));
+        }
+        return hand.seen(ms);
+      },
+      [uid, { ...LARGE, left }, by, ms] as const,
+    );
+  near((await show(3, "390px", [-33, -39, 0, 9, 3], 0))["large"], { x: 385, y: 20, w: 120 });
+  // The page's own way, and none of the shell's on top of it.
+  near((await show(3, "390px", [-33, -39, 0, 9, 3], 100))["2"], { x: 255 - 39 });
+  await rest(page);
+  const next = await show(4, "520px", [-33, -39, -39, 0, 9], 0);
+  near(next["large"], { x: 515 + 9, y: 20, w: 120, h: 170 });
+  near(next["back"], { x: 340, y: -90, w: 180, h: 255 });
+  near((await show(4, "520px", [-33, -39, -39, 0, 9], 79))["back"], { x: 385 - 39, y: 20, w: 120, h: 170 }, 2);
 });
 
 test("a fanned card that stands up and grows in its own place turns and grows from how it was seen", async ({ page }) => {
@@ -218,12 +253,61 @@ test("a fanned card that stands up and grows in its own place turns and grows fr
   expect(last["5"]!.x).toBeGreaterThan(before["5"]!.x + 10);
 });
 
+// Regression (a judge's film, 2026-12-24): as others were drawn, the whole cards of a hand were narrow ones without a word
+// from one frame to the next.
+test("a card that loses its words as the row closes up has its new face come down over the old one, and neither is clear", async ({ page }) => {
+  await open(page);
+  const made = (still: boolean) =>
+    page.evaluate(async (still) => {
+      const w = window as unknown as Win;
+      w.moves = still ? null : { glide: 180, grows: 100, back: 80, turns: 120, way: 1 };
+      const painted = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const zone = document.querySelector<HTMLElement>('[data-zone="hand"]')!;
+      const face = (uid: number, words: string | null) => {
+        const el = document.createElement("div");
+        Object.assign(el.dataset, { cardUid: String(uid), cardZone: "hand", ...(words === null ? { cardSpine: "" } : {}) });
+        el.style.cssText = "position: relative; height: 100%; background: #eee";
+        el.textContent = words ?? "a name";
+        return el;
+      };
+      zone.replaceChildren();
+      for (const uid of [1, 2]) {
+        const place = Object.assign(document.createElement("div"), { className: "place" });
+        Object.assign(place.dataset, { handCard: String(uid) });
+        place.style.left = `${uid * 130}px`;
+        place.append(face(uid, "It says what it does."));
+        zone.append(place);
+      }
+      await painted();
+      const place = zone.querySelector<HTMLElement>('[data-hand-card="1"]')!;
+      // As React does it: the old face off, the new one in its place.
+      place.firstElementChild!.remove();
+      place.append(face(1, null));
+      await Promise.resolve();
+      const read = (ms: number) => {
+        for (const a of document.getAnimations()) (a.pause(), (a.currentTime = ms));
+        const now = place.querySelector<HTMLElement>("[data-card-spine]")!;
+        return { faces: [...place.children].map((el) => el.textContent), marked: place.querySelectorAll("[data-card-uid]").length, clip: getComputedStyle(now).clipPath, seen: [...place.children].every((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) };
+      };
+      const [first, half] = [read(0), read(60)];
+      for (const a of document.getAnimations()) a.finish();
+      await painted();
+      return { first, half, last: read(120), other: zone.querySelector('[data-hand-card="2"]')!.childElementCount };
+    }, still);
+  const { first, half, last, other } = await made(false);
+  expect(first).toMatchObject({ faces: ["It says what it does.", "a name"], marked: 1, seen: true });
+  expect(first.clip).toMatch(/ 100%/);
+  expect(half.clip).toMatch(/ (calc\()?(50%|38%)/);
+  expect([last.faces, last.clip, other]).toEqual([["a name"], "none", 1]);
+  expect((await made(true)).first).toMatchObject({ faces: ["a name"], clip: "none" });
+});
+
 test("what already moves by itself, a hand given another size, and a player who wants no motion are left alone", async ({ page }) => {
   await open(page);
   const made = (act: string) =>
     page.evaluate(async (act) => {
       const w = window as unknown as Win;
-      w.moves = { glide: 180, grows: 100, back: 80, way: 0.4 };
+      w.moves = { glide: 180, grows: 100, back: 80, turns: 120, way: 1 };
       const zone = document.querySelector<HTMLElement>('[data-zone="hand"]')!;
       const own = act === "itself" ? { transition: "left .16s linear" } : { transition: "none" };
       zone.style.width = "900px";

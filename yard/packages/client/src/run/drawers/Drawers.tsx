@@ -2,23 +2,29 @@
 // the key help. Each lists public data only; the draw pile shows the window in
 // order, then the other unseen cards sorted by name under ORDER UNKNOWN.
 
-import { useEffect, useRef, useState } from "react";
-import type { CardSymbol, CardType, CardView, LeadView, RunView } from "@yard/core";
+import type { ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type { CardSymbol, CardType, CardView } from "@yard/core";
 import { TURN_RULE } from "@yard/protocol";
 import type { Told } from "@yard/content-noir";
 import { noirStory, witnessOf } from "@yard/content-noir";
 import type { DrawerKind } from "../../shared/app/store.ts";
-import { inCasebook, plainLine } from "../../shared/ui/flags.ts";
-import { useSnap } from "../../shared/app/context.tsx";
-import { Drawer } from "../../shared/ui/Drawer.tsx";
-import { CardFace } from "../../shared/ui/CardFace.tsx";
+import { plainLine } from "../../shared/ui/flags.ts";
+import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { usePace } from "../../shared/app/pace.ts";
+import { useFrameNow } from "../../shared/layout/phone.ts";
+import { phoneTextFloor } from "../../shared/layout/run-phone.ts";
+import { Drawer, DrawerIs } from "../../shared/ui/Drawer.tsx";
+import { ScaledCard } from "../../shared/ui/card/Card.tsx";
 import { Portrait } from "../../shared/ui/Face.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
+import type { Listed } from "../CardRoom.tsx";
+import { CardRoom, LIST_K, Many, once } from "../CardRoom.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
 import { SYMBOL_ORDER } from "../parts.tsx";
-import { Face, SpeakerFace, StoryLines } from "../hub/parts.tsx";
-import { useCardWords } from "../LeadCard.tsx";
+import { SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
+import { Casebook } from "./Casebook.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 
 type Sort = "symbol" | "type" | "cost";
@@ -37,19 +43,71 @@ export function sortedDeck(cards: readonly CardView[], by: Sort): CardView[] {
   return [...cards].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name) || Number(a.upgraded) - Number(b.upgraded) || a.uid - b.uid);
 }
 
-function Faces(props: { readonly cards: readonly CardView[]; readonly act: number }) {
+/** Cards of a drawer, equal ones once; `each`, where their order is told, every one by itself. */
+const listed = (cards: readonly CardView[], each = false): readonly Listed<CardView>[] => (each ? cards.map((c) => [c] as const) : once(cards, (c) => c)).map((all) => ({ id: String(all[0]!.uid), now: all[0]!, n: all.length }));
+
+/** The cards themselves, as the hand draws them, at a size their words are read at. */
+function Faces(props: { readonly cards: readonly Listed<CardView>[]; readonly act: number }) {
+  const phone = useFrameNow()?.form === "phone";
+  const k = phone ? 1 : LIST_K;
   return (
-    <div className="row" style={{ gap: 8 }}>
+    <div className="drawer-cards" style={{ ["--face-k" as string]: k }}>
       {props.cards.map((c) => (
-        <div key={c.uid} data-card-uid={c.uid}>
-          <CardFace face={c} act={props.act} />
+        <div key={c.id} data-card-uid={c.now.uid} data-listed={c.id} style={{ position: "relative" }}>
+          <ScaledCard face={c.now} act={props.act} textFloor={phone ? phoneTextFloor(k) : undefined} />
+          <Many n={c.n} />
         </div>
       ))}
     </div>
   );
 }
 
-export function Drawers(props: { readonly kind: DrawerKind }) {
+/** A drawer of cards, with the one pointed at large beside them. */
+function CardDrawer(props: { readonly title: string; readonly kind: string; readonly act: number; readonly head?: ReactNode; /** Its cards, each stretch of them under its heading, where it has one. */ readonly parts: readonly { readonly head?: string; readonly cards: readonly Listed<CardView>[] }[] }) {
+  return (
+    <Drawer title={props.title} kind={props.kind} cards>
+      <CardRoom cards={props.parts.flatMap((p) => p.cards)} act={props.act}>
+        {props.head}
+        {props.parts.map((p, i) => (
+          <Fragment key={i}>
+            {p.head !== undefined && <h3>{p.head}</h3>}
+            <Faces cards={p.cards} act={props.act} />
+          </Fragment>
+        ))}
+      </CardRoom>
+    </Drawer>
+  );
+}
+
+/** How long a drawer takes over the page, and back off it, in ms at Normal (shared/theme/css.ts `.drawer`). */
+const COMES = 200;
+const GOES = 130;
+
+/** The drawer that is open, and for a moment the one it came over, or the one just put away on its way back. */
+export function Drawers(props: { readonly kind: DrawerKind | null }) {
+  const pace = usePace();
+  const [now, setNow] = useState<{ readonly top: DrawerKind | null; readonly was: DrawerKind | null }>({ top: props.kind, was: null });
+  const seen = now.top === props.kind ? now : { top: props.kind, was: pace === 0 ? null : now.top };
+  if (seen !== now) setNow(seen);
+  useHold(seen.was === null ? null : (seen.top === null ? GOES : COMES) * pace, () => setNow((n) => ({ ...n, was: null })), seen);
+  return (
+    <>
+      {seen.was !== null && (
+        <DrawerIs.Provider key={seen.was} value={seen.top === null ? "going" : "under"}>
+          <DrawerOf kind={seen.was} />
+        </DrawerIs.Provider>
+      )}
+      {seen.top !== null && (
+        <DrawerIs.Provider key={seen.top} value="open">
+          <DrawerOf kind={seen.top} />
+        </DrawerIs.Provider>
+      )}
+    </>
+  );
+}
+
+function DrawerOf(props: { readonly kind: DrawerKind }) {
+  const store = useStore();
   const snap = useSnap();
   const [sort, setSort] = useState<Sort>("type");
   const obs = snap.obs;
@@ -63,17 +121,22 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   switch (props.kind) {
     case "deck":
       return (
-        <Drawer title={`DECK ${obs.run.deck.length}`} kind="deck">
-          <div className="row" role="radiogroup" aria-label="Sort by" style={{ gap: 6, alignItems: "center", marginBottom: 10 }}>
-            <span className="kicker">SORT BY</span>
-            {(["symbol", "type", "cost"] as const).map((s) => (
-              <button type="button" key={s} role="radio" aria-checked={sort === s} data-selected={sort === s ? "true" : undefined} onClick={() => setSort(s)} style={{ fontSize: "var(--fs-md)" }}>
-                {s}
-              </button>
-            ))}
-          </div>
-          <Faces cards={sortedDeck(obs.run.deck, sort)} act={act} />
-        </Drawer>
+        <CardDrawer
+          title={`DECK ${obs.run.deck.length}`}
+          kind="deck"
+          act={act}
+          head={
+            <div className="row" role="radiogroup" aria-label="Sort by" style={{ gap: 6, alignItems: "center", marginBottom: 10 }}>
+              <span className="kicker">SORT BY</span>
+              {(["symbol", "type", "cost"] as const).map((s) => (
+                <button type="button" key={s} role="radio" aria-checked={sort === s} data-selected={sort === s ? "true" : undefined} onClick={() => setSort(s)} style={{ fontSize: "var(--fs-md)" }}>
+                  {s}
+                </button>
+              ))}
+            </div>
+          }
+          parts={[{ cards: listed(sortedDeck(obs.run.deck, sort)) }]}
+        />
       );
     case "relics":
       return (
@@ -103,38 +166,7 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
         </Drawer>
       );
     case "casebook":
-      return (
-        <Drawer title={`CASEBOOK ${inCasebook(obs.run)}`} kind="casebook">
-          {/* The open leads, each as its card says it (BUILD-WORDS W5: the same speech, never a longer one). */}
-          {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
-            <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
-              {obs.screen.leads.map((l) => (
-                <CasebookLead key={l.lead} lead={l} act={act} />
-              ))}
-            </div>
-          )}
-          {obs.run.promises !== undefined && (
-            <div className="col" data-casebook-promises="true" style={{ gap: 12, marginBottom: 18 }}>
-              {obs.run.promises.map((p, i) => (
-                <Promised key={i} promise={p} act={act} />
-              ))}
-            </div>
-          )}
-          {obs.run.flags.length === 0 ? obs.run.promises === undefined && (
-            <p className="serif">
-              <Words text="Nothing yet. When you learn something that changes a later case, it goes here." />
-            </p>
-          ) : (
-            <ol className="type" style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-              {[...obs.run.flags].reverse().map((f) => (
-                <li key={f} data-flag={f}>
-                  {obs.run.flagMeanings[f] ?? f}
-                </li>
-              ))}
-            </ol>
-          )}
-        </Drawer>
-      );
+      return <Casebook obs={obs} />;
     case "log":
       return <Log />;
     case "notebook":
@@ -145,25 +177,24 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
       const shown = new Set<number>([...enc.hand, ...enc.window, ...enc.discard, ...enc.exhausted, ...enc.habits].map((c) => c.uid));
       const unseen = obs.run.deck.filter((c) => !shown.has(c.uid)).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       return (
-        <Drawer title={`DRAW ${enc.window.length + enc.unseenCount}`} kind="draw">
-          <h3>WINDOW</h3>
-          <Faces cards={enc.window} act={act} />
-          <h3>ORDER UNKNOWN</h3>
-          <Faces cards={unseen} act={act} />
-        </Drawer>
+        <CardDrawer
+          title={`DRAW ${enc.window.length + enc.unseenCount}`}
+          kind="draw"
+          act={act}
+          parts={[
+            { head: "WINDOW", cards: listed(enc.window, true) },
+            { head: "ORDER UNKNOWN", cards: listed(unseen) },
+          ]}
+        />
       );
     }
     case "discard":
       return enc === null ? null : (
-        <Drawer title={`DISCARD ${enc.discard.length}`} kind="discard">
-          <Faces cards={enc.discard} act={act} />
-        </Drawer>
+        <CardDrawer title={`DISCARD ${enc.discard.length}`} kind="discard" act={act} parts={[{ cards: listed(enc.discard) }]} />
       );
     case "exhausted":
       return enc === null ? null : (
-        <Drawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted">
-          <Faces cards={enc.exhausted} act={act} />
-        </Drawer>
+        <CardDrawer title={`EXHAUSTED ${enc.exhausted.length}`} kind="exhausted" act={act} parts={[{ cards: listed(enc.exhausted) }]} />
       );
   }
 }
@@ -177,6 +208,14 @@ const SAID = /“|^In the casebook: /;
  * no words (the ending's ledger, its last image) leaves no empty line.
  */
 function Log() {
+  return (
+    <Drawer title="LOG" kind="log">
+      <LogLines />
+    </Drawer>
+  );
+}
+
+function LogLines() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
   const end = useRef<HTMLDivElement>(null);
@@ -185,7 +224,6 @@ function Log() {
     end.current?.scrollIntoView({ block: "end" });
   }, [lines.length]);
   return (
-    <Drawer title="LOG" kind="log">
       <div className="type" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
         {lines.map((l) =>
           l.head ? (
@@ -200,7 +238,6 @@ function Log() {
         )}
         <div ref={end} />
       </div>
-    </Drawer>
   );
 }
 
@@ -209,50 +246,6 @@ function Log() {
  * dismissed was gone). Each day the journal kept a telling for: its close scene (who spoke, the how, and under a rule
  * the what handed on) and the passages that reached the office, oldest first, opened at the newest.
  */
-/** An open lead in the Casebook: its title, and its card's one speech beside the face that says it (VOICE rule 1). */
-function CasebookLead(props: { readonly lead: LeadView; readonly act: number }) {
-  const words = useCardWords(props.lead.lead);
-  return (
-    <div data-casebook-lead={props.lead.lead} className="col" style={{ gap: 4 }}>
-      <h3 style={{ fontSize: "var(--fs-lg)" }}>{props.lead.title}</h3>
-      {words.says.length > 0 && (
-        <div className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-          {words.corner !== null && <SpeakerFace speaker={words.corner} act={props.act} className="face notebook-face" />}
-          <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-            {words.says.join(" ")}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Somebody's promise: who made it, what you answered, what he said would come of it, and whether it has. Kept in the
- * Casebook after it is kept (a player's log, 2026-12-22: 60 gold to Rosa on day 3, and nothing said so afterwards).
- */
-function Promised(props: { readonly promise: NonNullable<RunView["promises"]>[number]; readonly act: number }) {
-  const { name, by, label, says, open, came } = props.promise;
-  return (
-    <div data-promise={open ? "open" : "kept"} className="row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
-      <Face art={by} act={props.act} className="face notebook-face" />
-      <div className="col" style={{ gap: 4, flex: 1, opacity: open ? 1 : 0.75 }}>
-        <h3 style={{ fontSize: "var(--fs-lg)" }}>
-          {name} · {open ? "OPEN" : "KEPT"}
-        </h3>
-        <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-          {/[.!?]"?$/.test(label) ? label : `${label}.`} {says}
-        </p>
-        {came.map((c) => (
-          <p key={`${c.act}-${c.day}`} className="type" data-promise-came={`${c.act}-${c.day}`} style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
-            Act {c.act}, day {c.day}: {[c.pays === "" ? "" : `you paid ${c.pays}`, c.gets].filter((x) => x !== "").join(", and ")}.
-          </p>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function Notebook(props: { readonly act: number }) {
   const snap = useSnap();
   const end = useRef<HTMLDivElement>(null);
@@ -328,7 +321,7 @@ function Help() {
       <table style={{ borderCollapse: "collapse" }}>
         <tbody>
           {KEYS.map(([k, v]) => (
-            <tr key={k} style={{ borderBottom: "var(--stroke-hair) dashed var(--paper)" }}>
+            <tr key={k} style={{ borderBottom: "var(--stroke-hair) dashed currentColor" }}>
               <td className="display" style={{ padding: "6px 10px 6px 0", verticalAlign: "top" }}>
                 {k}
               </td>

@@ -49,9 +49,9 @@ export const bothSides: Fight = {
     id: BOTH_SIDES, name: "Both Sides of the Street", act: 2, tier: "normal", street: false,
     // It is always the day before the vote, so nobody has had longer to get ready.
     grows: { days: [2, 9], healthBps: [10000, 10000] },
-    mech: says(`A Special you hit comes for you. Until you stop the truck it hits you and the strikers, ${TRUCK} harder each turn.`, "A Special you hit comes for you", {
+    mech: says(`A Special you hit comes for you. Until you stop the truck it hits you and the strikers, ${TRUCK} harder each turn.`, "A Special you hit comes for you", { pic: "fist" }, {
       rule: {
-        id: "two_sides", third: { until: STOP_IT, short: "The truck is coming" },
+        id: "two_sides", third: { until: STOP_IT, short: "The truck is coming", sign: { pic: "truck", n: `+${TRUCK}` } },
         sides: [
           { who: STRIKER, against: [SPECIAL, STRAKE], at: { ...movesOf(DEPUTIES, picketSign), [STRAKE]: picketSign[DEPUTIES.length]!.id }, alone: holdsTheLine.id },
           { who: SPECIAL, against: [STRIKER], at: movesOf(PICKET, axeHandle), alone: comes.id, spare: comes.id },
@@ -69,7 +69,7 @@ export const bothSides: Fight = {
         step("read_walts_report", "Read Walt's report out loud", [symbols(4, "lips", "book")], { at: 0.24, pose: "book" }),
         step(STOP_IT, "Stop the truck", [symbols(4, "boot", "key")], { at: 0.32, pose: "force", subject: { thing: "the truck", at: 0.45 } }),
       ),
-      together(step("get_gorskis_name_on_it", "Get Gorski's name on it", [symbols(3, "book", "lips")], { at: 0.2, pose: "book", line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." } })),
+      together(step("get_gorskis_name_on_it", "Get Gorski's name on it", [symbols(3, "book", "lips")], { at: 0.2, pose: "book", line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. I'll let the lake in." } })),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
