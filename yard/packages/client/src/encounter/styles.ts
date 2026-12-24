@@ -273,7 +273,8 @@ button.enc-block { --tick: 1.05; }
 .enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(${asTextOf(15)} * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-.enc-tile-name { font-size: calc(${asTextOf(16)} * var(--u)); line-height: 1; white-space: nowrap; }
+/* A larger name (Settings' TEXT; CaseBand.tsx says how large) stands in the row it had: its capitals have the room there. */
+.enc-tile-name { font-size: calc(var(--name, 16) * var(--u)); line-height: calc(16 * var(--u)); white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }

@@ -30,6 +30,7 @@ import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
+import { useTextPx } from "../shared/theme/text.ts";
 import { closedAt } from "../shared/layout/closed.ts";
 import { BAND } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
@@ -70,6 +71,9 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   );
 }
 
+/** How large a step's name is set at u = 1, at the normal size of the words. */
+const NAME = 16;
+
 function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; readonly reduced: boolean; readonly rewrites: ReadonlyMap<string, ComingRewrite> }) {
   const { m, band, reduced } = props;
   const store = useStore();
@@ -87,11 +91,21 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const shape = `${band.beats.map((b) => b.tiles.map((t) => `${t.key}${t.name === null ? "" : "n"}`).join("+")).join(">")}|${band.optional?.key ?? ""}`;
   const [nameless, setNameless] = useState<string | null>(null);
   const named = !(phone && nameless === shape);
+  // The steps' names as large as he has the words, and a pixel less each time while they alone make the band too wide:
+  // larger words never draw its signs smaller.
+  const most = useTextPx()(NAME), asked = `${shape}@${most}@${box.w}`;
+  const [less, setLess] = useState<{ readonly asked: string; readonly px: number } | null>(null);
+  const px = less?.asked === asked ? less.px : most;
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return;
+    const names = named && el.querySelector(".enc-tile-name") !== null;
     const k = Math.min(1, box.w / Math.max(1, el.offsetWidth));
-    if (named && phone && el.querySelector(".enc-tile-name") !== null && 15.5 * u * k < PHONE.text - 0.01) {
+    if (names && k < 1 && px > NAME) {
+      setLess({ asked, px: Math.max(NAME, px - 1) });
+      return;
+    }
+    if (names && phone && (px - 0.5) * u * k < PHONE.text - 0.01) {
       setNameless(shape);
       return;
     }
@@ -139,7 +153,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       onPointerDown={(e) => (e.target === e.currentTarget || (phone && e.target instanceof Element && e.target.closest(".enc-join") !== null)) && tip.onPointerDown(e)}
       // On a phone the panel, its words read by a hold on its edge, is drawn a tap tall however small it is fitted (mend r1:
       // the last act's band beside the kit's bar at 750 by 340 drew 42 tall).
-      style={{ ...({ "--u": `${u}px`, "--over": `${box.y + BAND.pad * u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: moved.x === 0 && moved.y === 0 ? undefined : `${moved.x}px ${moved.y}px`, transform: large !== 1 ? `scale(${large})` : undefined, transformOrigin: "0 0", zIndex: out > 0 ? "var(--z-flight)" : "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
+      style={{ ...({ "--u": `${u}px`, "--name": px, "--over": `${box.y + BAND.pad * u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: moved.x === 0 && moved.y === 0 ? undefined : `${moved.x}px ${moved.y}px`, transform: large !== 1 ? `scale(${large})` : undefined, transformOrigin: "0 0", zIndex: out > 0 ? "var(--z-flight)" : "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
