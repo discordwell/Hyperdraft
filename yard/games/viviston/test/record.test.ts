@@ -7,10 +7,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { readRunLog } from "../../../packages/protocol/src/index.ts";
 import { replayShellRun } from "../../../packages/shell/node/replay.ts";
 import type { Difficulty } from "../../../packages/shell/src/game.ts";
-import { namespaceOf } from "../../../packages/shell/src/game.ts";
+import { namespaceOf, openEnvelope } from "../../../packages/shell/src/game.ts";
 import { RunLogBox } from "../../../packages/shell/src/session/runlog.ts";
 import { memoryStore, readSlot } from "../../../packages/shell/src/session/save.ts";
-import { Session } from "../../../packages/shell/src/session/session.ts";
+import { expectOf, Session } from "../../../packages/shell/src/session/session.ts";
 import { testDir } from "../../../packages/tmp/src/test.ts";
 import { Hosted, LIMITS, notABrowsersLine, notAPerson } from "../../../tools/play-server/hosted.ts";
 import type { Shape } from "../client/engine.ts";
@@ -84,9 +84,14 @@ describe("the record of a run", () => {
       const key = [...others, `f:back:${hand}`].find((k) => s.act(k).ok);
       if (key === undefined) continue;
       did[key === `f:back:${hand}` ? "back" : "elsewhere"]++;
-      const again = Session.resume<Shape>(game, JSON.parse(JSON.stringify(slot())) as ReturnType<typeof slot>, { store: null });
-      expect(again.obs()).toEqual(s.obs());
-      if (again.undoDepth() > 0) { expect(again.undo()).toBe(true); expect(again.obs()).toEqual(before); }
+      // Regression (2026-12-24): opened by the next build, a turn had lost its UNDO, and nothing of it could be taken back.
+      for (const contentHash of [slot().contentHash, "another build"]) {
+        const it = openEnvelope<Shape>(JSON.stringify({ ...slot(), contentHash }), expectOf(game)); if (it.kind !== "ok") throw new Error(it.kind);
+        const again = Session.resume<Shape>(game, it.envelope, { store: null });
+        expect(again.obs()).toEqual(s.obs());
+        expect(again.undoDepth()).toBe(s.undoDepth());
+        if (again.undoDepth() > 0) { expect(again.undo()).toBe(true); expect(again.obs()).toEqual(before); }
+      }
     }
     expect([did.back >= 3, did.elsewhere >= 3]).toEqual([true, true]);
     const r = replayShellRun(game, readRunLog((s.recordLines() ?? []).map((l) => JSON.stringify(l)).join("\n")).log, null);

@@ -2489,8 +2489,8 @@ export class Stage {
   private fills(v: Fight): void {
     const aim = this.grab === null ? null : this.over(), ship = this.busy || !this.iconic || leads() ? undefined : this.grab === null ? foeOf(v, this.hot) : aim?.verb === "grab" || aim?.verb === "move" ? foeOf(v, aim.to) : undefined; if (ship === undefined) return;
     const hands = enough(this.o.rules, this.grab === null ? (this.shown as Shown).see : (this.outlook?.then ?? (this.shown as Shown).see), ship.id), them = hands.flatMap((id) => { const a = handOf(v, id); return a === undefined || a.on !== null || this.drags(id) ? [] : [a]; }); if (them.length < hands.length) return;
-    // It lies behind the hand: a ring round its number was read as what catches a ship (asked for so, 2026-12-24).
-    const g = this.g; g.save(); for (const a of them) { const p = this.p(a.id), size = this.figure(this.palm(a.id)), r = 1.7 * size, y = p.y + 0.25 * size, light = g.createRadialGradient(p.x, y, 0, p.x, y, r); light.addColorStop(0, "rgba(255,230,163,.85)"); light.addColorStop(0.45, "rgba(255,214,140,.42)"); light.addColorStop(1, "rgba(255,200,120,0)"); g.fillStyle = light; g.beginPath(); g.arc(p.x, y, r, 0, 7); g.fill(); } g.restore();
+    // It falls on all of the hand and past its outline: a ring round its number was read as what catches a ship (asked for so, 2026-12-24).
+    const g = this.g, r = 118 * this.z; for (const a of them) { const p = this.p(a.id), light = g.createRadialGradient(0, 0, 0, 0, 0, r); for (const [at, much] of [[0, 0.44], [0.3, 0.34], [0.55, 0.17], [0.78, 0.05], [1, 0]] as const) light.addColorStop(at, `rgba(255,222,150,${much})`); g.save(); g.globalAlpha = this.come(a.id); g.translate(p.x, p.y + 14 * this.z); g.scale(this.o.rules.places(a) > 1 ? 1.35 : 1, 1); g.fillStyle = light; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); }
   }
   /** The sign at each hand that goes back, and at the one that is pointed at and could (asked for so, 2026-12-24). */
   private signsBack(t: CanvasRenderingContext2D, v: Fight): void {
