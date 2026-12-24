@@ -1,4 +1,4 @@
-"""A script of a new build goes to a browser that holds an older one as its difference from that (RFC 9842;
+"""A new build's page and scripts go to a browser that holds an older build's as their difference from those (RFC 9842;
 src/server/differences.py), made as the build is published (scripts/roguelike/differences.py).
 
 The builds here go through the publish's own steps and the zstd command, and what the site sends is turned back into the
@@ -8,6 +8,7 @@ script with zstd, so a file that would arrive wrong fails here.
 import base64
 import hashlib
 import importlib.util
+import json
 import random
 import shutil
 import subprocess
@@ -38,9 +39,14 @@ def script(changed: str = "", seed: int = 1) -> bytes:
     return "\n".join(lines).encode()
 
 
+def page(says: str) -> str:
+    return f"<title>{says}</title>" + "".join(f"<p>{line}</p>" for line in script("page", 2).decode().splitlines()[:200])
+
+
 def publish(shelf: Path, scripts: dict[str, bytes], commit: str = "aaaaaaaa") -> str:
     """Publishes a build of beast with ``scripts``, pressed as the build leaves them (zlib stands in for brotli)."""
     files = {name: data for script, text in scripts.items() for name, data in ((script, text), (f"{script}.br", zlib.compress(text, 9)))}
+    files["index.html"] = page(commit)
     version = put(shelf, "beast", files, commit=commit)
     subprocess.run([sys.executable, str(MAKE), str(shelf), "beast", version, "-"], check=True)
     return version
@@ -102,6 +108,46 @@ def test_a_browser_that_holds_an_older_script_is_sent_the_difference(shelf, tmp_
     assert headers["etag"] != plain["etag"]
     # One segment: the window it needs is the script's own length, and a browser gives 8 MB (RFC 8878, 3.1.1.1; RFC 9842, 5).
     assert body[44] & 0x20
+
+
+def test_the_page_too_goes_out_as_a_difference(shelf, tmp_path):
+    """A browser compares only with what it may show without asking, which the page is not. So the page has a second
+    address that is kept, and who was here before is told of it."""
+    browser, first, live = Browser(shelf), page("aaaaaaa1").encode(), page("aaaaaaa3").encode()
+    version = published.live(shelf)[0]["version"]
+    second = f"assets/page-{version}.html"
+    _, plain, body = browser.ask("")
+    assert body == live and not {"use-as-dictionary", "link"} & plain.keys() and plain["cache-control"] == "no-cache"
+    for tag, status in (('"another"', 200), (f'"{version}"', 304)):
+        code, headers, _ = browser.ask("", if_none_match=tag)
+        assert (code, headers["link"]) == (status, f'</roguelike/beast/{second}>; rel="compression-dictionary"')
+
+    _, headers, body = browser.ask(second)
+    assert (body, headers["cache-control"]) == (live, "public, max-age=31536000, immutable")
+    assert headers["use-as-dictionary"] == 'match="/roguelike/beast/{assets/page-*.html}?"'
+    assert headers["content-type"] == plain["content-type"] and headers["x-game-version"] == version
+
+    typed, linked = ({"sec_fetch_site": site, "sec_fetch_mode": "navigate"} for site in ("none", "cross-site"))
+    for name, asked in (("", {}), ("", typed), ("", linked), (second, {})):
+        _, headers, body = browser.ask(name, available_dictionary=named(first), if_none_match='"another"', **asked)
+        assert headers["content-encoding"] == "dcz" and rebuilt(body, first, tmp_path) == live and len(body) < 200, (name, asked)
+        assert headers["cache-control"] == ("public, max-age=31536000, immutable" if name else "no-cache")
+    tag = browser.ask("", available_dictionary=named(first))[1]["etag"]
+    assert browser.ask("", if_none_match=tag, available_dictionary=named(live))[0] == 304
+    # The next build's page is not that one, whatever the end of the tag says; the page before keeps its second address.
+    publish(shelf, {"assets/index-DDDDddd4.js": ONE}, "aaaaaaa4")
+    assert browser.ask("", if_none_match=tag)[2] == page("aaaaaaa4").encode()
+    assert browser.ask(second)[2] == live
+    for other in ("assets/page-aaaaaaa1-000000000000.html", "assets/page-.html", "assets/page-../../beast.html", f"wiki/page-{version}.html"):
+        assert browser.ask(other)[0] == 404, other
+
+
+def test_switched_off_the_page_has_one_address(shelf, monkeypatch):
+    monkeypatch.setenv("HYPERDRAFT_YARD_DICTIONARIES", "off")
+    browser, version = Browser(shelf), published.live(shelf)[0]["version"]
+    status, headers, body = browser.ask("", if_none_match='"another"', available_dictionary=named(page("aaaaaaa1").encode()))
+    assert (status, body) == (200, page("aaaaaaa3").encode()) and not {"use-as-dictionary", "link", "content-encoding", "vary"} & headers.keys()
+    assert browser.ask(f"assets/page-{version}.html")[0] == 404
 
 
 def test_every_other_browser_gets_what_it_got(shelf, monkeypatch):
@@ -173,13 +219,13 @@ def test_the_hash_reaches_no_other_file(shelf):
             status, headers, body = browser.ask(NEW, available_dictionary=said.replace("\x00", ""))
             assert (status, headers["content-encoding"], zlib.decompress(body)) == (200, "br", THREE), said
     # A link out of the folder, and a file that is not what its name says.
-    (differences / f"{NEW}.{sha.hex()}.dcz").symlink_to(shelf / "secret.dcz")
+    (differences / "made" / f"{NEW}.{sha.hex()}.dcz").symlink_to(shelf / "secret.dcz")
     assert browser.ask(NEW, available_dictionary=named(secret))[1]["content-encoding"] == "br"
-    (differences / f"{NEW}.{sha.hex()}.dcz").unlink()
-    (differences / f"{NEW}.{sha.hex()}.dcz").write_bytes(secret)
+    (differences / "made" / f"{NEW}.{sha.hex()}.dcz").unlink()
+    (differences / "made" / f"{NEW}.{sha.hex()}.dcz").write_bytes(secret)
     assert browser.ask(NEW, available_dictionary=named(secret))[1]["content-encoding"] == "br"
     # And none of this has an address.
-    for name in ("differences/scripts.json", "../differences/scripts.json", "assets/..%2f..%2fdifferences%2fscripts.json"):
+    for name in ("differences/told.json", "../differences/told.json", "assets/..%2f..%2fdifferences%2ftold.json"):
         assert browser.ask(name)[0] == 404, name
 
 
@@ -191,7 +237,7 @@ def test_a_page_opened_before_a_publish_gets_the_differences_of_its_own_build(sh
 def test_the_differences_of_older_builds_go_and_their_scripts_stay_known(shelf, tmp_path):
     first = next(v for v in published.live(shelf)[0]["was"] if v["commit"] == "aaaaaaa1")
     kept = [p.relative_to(shelf / "beast" / first["version"] / "differences").as_posix() for p in (shelf / "beast" / first["version"] / "differences").rglob("*")]
-    assert kept == ["scripts.json"]
+    assert kept == ["told.json"]
     _, headers, body = Browser(shelf).ask("assets/index-AAAAaaa1.js", available_dictionary=named(TWO))
     assert (headers["content-encoding"], zlib.decompress(body)) == ("br", ONE)
     assert headers["use-as-dictionary"] == 'match="/roguelike/beast/assets/index-*.js"'
@@ -205,7 +251,7 @@ def test_without_differences_beside_it_a_build_is_served_as_before(tmp_path):
     assert "use-as-dictionary" not in headers
     # The next one has nothing to be a difference from: no browser was told to keep this one's scripts.
     version = publish(tmp_path, {"assets/index-BBBBbbb2.js": TWO}, "bbbbbbbb")
-    assert [p.name for p in (tmp_path / "beast" / version / "differences").iterdir()] == ["scripts.json"]
+    assert [p.name for p in (tmp_path / "beast" / version / "differences").rglob("*") if p.is_file()] == ["told.json"]
 
 
 def test_a_script_that_changed_on_the_disk_is_nothing_to_differ_from(tmp_path):
@@ -217,7 +263,7 @@ def test_a_script_that_changed_on_the_disk_is_nothing_to_differ_from(tmp_path):
 
 
 def test_the_newest_come_first_and_the_disk_is_kept(shelf, tmp_path, monkeypatch):
-    """Two builds before it, and room for the difference from one."""
+    """Two builds before it, and room for the script's difference from one."""
     live = folder(shelf, "beast").parent
     before = [live.parent / v["version"] for v in published.live(shelf)[0]["was"]]
     both = sum(p.stat().st_size for p in (live / "differences").rglob("*.dcz"))
@@ -226,11 +272,11 @@ def test_the_newest_come_first_and_the_disk_is_kept(shelf, tmp_path, monkeypatch
     monkeypatch.setattr(made, "BYTES", both - 1)
     (tmp_path / "small").mkdir()
     made.made(live, before, tmp_path / "small")
-    assert [p.name for p in (tmp_path / "small").rglob("*.dcz")] == [f"index-CCCCccc3.js.{hashlib.sha256(TWO).hexdigest()}.dcz"]
+    assert [p.name for p in (tmp_path / "small").rglob("index-*.dcz")] == [f"index-CCCCccc3.js.{hashlib.sha256(TWO).hexdigest()}.dcz"]
     monkeypatch.setattr(made, "SECONDS", -1.0)
     (tmp_path / "late").mkdir()
     made.made(live, before, tmp_path / "late")
-    assert [p.name for p in (tmp_path / "late").rglob("*") if p.is_file()] == ["scripts.json"]
+    assert [p.name for p in (tmp_path / "late").rglob("*") if p.is_file()] == ["told.json"]
 
 
 def test_only_what_pays_is_kept(tmp_path):
@@ -240,7 +286,7 @@ def test_only_what_pays_is_kept(tmp_path):
     publish(tmp_path, {"assets/index-AAAAaaa1.js": ONE, "assets/tiny-AAAAaaa1.js": small, "assets/index-AAAAaaa2.js": twin})
     version = publish(tmp_path, {"assets/index-BBBBbbb1.js": script("another", 9), "assets/tiny-BBBBbbb1.js": small + b"//", "assets/index-BBBBbbb2.js": twin + b"//"}, "bbbbbbbb")
     differences = tmp_path / "beast" / version / "differences"
-    assert (differences / "scripts.json").read_text() == '{\n "assets/index-BBBBbbb1.js": "assets/index-*.js"\n}\n'
-    assert [p for p in differences.rglob("*.dcz")] == []
+    assert json.loads((differences / "told.json").read_text()) == {"index.html": "{assets/page-*.html}?", "assets/index-BBBBbbb1.js": "assets/index-*.js"}
+    assert [p for p in differences.rglob("assets/*.dcz")] == []
     for name in ("assets/tiny-BBBBbbb1.js", "assets/index-BBBBbbb2.js"):
         assert "use-as-dictionary" not in Browser(tmp_path).ask(name)[1], name

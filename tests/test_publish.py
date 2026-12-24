@@ -181,10 +181,10 @@ def test_the_next_version_is_there_as_a_difference_and_a_publish_never_fails_for
 
     name, one = pin("page one", "assets/page-AAAAaaa1.js")
     code, out = publish(main, shelf, site, "beast")
-    assert code == 0 and "0 differences of 1 scripts" in out, out
+    assert code == 0 and "0 differences for 2 files" in out, out
     name, two = pin("page two", "assets/page-BBBBbbb2.js")
     code, out = publish(main, shelf, site, "beast")
-    assert code == 0 and "1 differences of 1 scripts" in out, out
+    assert code == 0 and "2 differences for 2 files" in out, out
     assert coding(name, one) == "dcz" and list((shelf / ".incoming").iterdir()) == []
 
     name, three = pin("page three", "assets/page-CCCCccc3.js")

@@ -4,7 +4,7 @@
     <shelf>/live.json                       which version of each game is live: {"games": [row, ...]}
     <shelf>/<id>/<version>/version.json     that build's row, and the SHA-256 of each of its files
     <shelf>/<id>/<version>/build/           the build
-    <shelf>/<id>/<version>/differences/     its scripts as differences from those of versions before it (differences.py)
+    <shelf>/<id>/<version>/differences/     its page and scripts as differences from those of versions before it (differences.py)
     <shelf>/.incoming/                      copies on their way in, named by nothing
 
 ``src/server/shelf.py`` serves what live.json names. A row is what the front door lists of a game; in live.json it also
@@ -239,8 +239,8 @@ def save(shelf: Path, games: list[dict]) -> None:
     asked = {folder(shelf, v) for g in kept for v in (g, *g["was"][:1])}
     for path in shelf.glob("*/*"):
         if ID.fullmatch(path.parent.name) and VERSION.fullmatch(path.name) and path not in asked:
-            # What a browser holds of it stays known (differences.py): scripts.json is not in this folder.
-            shutil.rmtree(path / "differences" / "assets" if path in keep else path, ignore_errors=True)
+            # What a browser was told to keep of it stays known (differences.py): told.json is not in this folder.
+            shutil.rmtree(path / "differences" / "made" if path in keep else path, ignore_errors=True)
     for path in (shelf / ".incoming").glob("*"):
         if at.timestamp() - path.stat().st_mtime > STALE_COPY.total_seconds():
             shutil.rmtree(path, ignore_errors=True)

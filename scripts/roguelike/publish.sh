@@ -8,9 +8,9 @@
 #   scripts/roguelike/publish.sh --live         what is live
 #
 # For each game: its build, made here or taken from the cache (build-yard.sh); a copy of it beside the live one on the
-# host, of which only the files that changed travel; its scripts as differences from those browsers still hold
-# (differences.py); one step that checks the copy whole and names it live (published.py); then the page, its scripts,
-# its wiki and its questions, read back from the site as a visitor gets them. A page a player has open goes on: the
+# host, of which only the files that changed travel; its page and scripts as differences from those that browsers still
+# hold (differences.py); one step that checks the copy whole and names it live (published.py); then the page, its
+# scripts, its wiki and its questions, read back from the site as a visitor gets them. A page a player has open goes on: the
 # version it came from stays for some days (src/server/shelf.py).
 # One game that fails leaves the others to go on, and what was live of it live.
 #
@@ -61,8 +61,8 @@ picture() {
   [ "${PUBLISH_PICTURE:-on}" = off ] || python3 "${HERE}/picture.py" "${WORK}/$1/build" "$1" "${SITE}" 2>&1 || echo "   picture: WARNING: none (above)"
 }
 
-# The scripts of $1's version $2, in the folder $3, as differences from those of the versions before it. A publish
-# never fails for want of them: a browser is sent the whole script where there is no difference.
+# The page and scripts of $1's version $2, in the folder $3, as differences from those of the versions before it. A
+# publish never fails for want of them: a browser is sent the whole file where there is no difference.
 differences() {
   [ "${HYPERDRAFT_YARD_DICTIONARIES:-on}" = off ] || there python3 - "${SHELF}" "$@" < "${HERE}/differences.py" 2>&1 | sed 's/^/   /' || echo "   WARNING: no differences (above)"
 }
