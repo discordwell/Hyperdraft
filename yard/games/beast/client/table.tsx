@@ -40,7 +40,7 @@ import { BEHIND } from "../mechanics/cage/foes/scp_1471.ts";
 import { stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, shownFace } from "../mechanics/cage/words.ts";
+import { cardPrinted, cardWith, harder, holdsNoise, loudSaid, nameList, numberWord, risesOf, shownFace } from "../mechanics/cage/words.ts";
 import { madeCard, madeFace } from "../mechanics/cage/made.ts";
 import { DARE } from "../mechanics/types.ts";
 import type { MadeCard } from "../mechanics/types.ts";
@@ -1712,8 +1712,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
  */
 function actsOf(face: { readonly effect: readonly Op[] }, now: readonly AmountNow[] = []): readonly CardNumber[] {
   const again = face.effect.flatMap((op, i) => (op.op === "mech" && op.ev === "aimAgain" ? [i] : []));
-  // A card that hits more than once: its first hit's acts, each with how many times ("4×3").
-  if (again.length > 0) return actsOf({ effect: face.effect.slice(0, again[0]) }, now).map((x) => ({ ...x, times: again.length + 1 }));
+  // A card that hits more than once: its first hit's acts, each with how many times ("4×3"), or Peekaboo's as what they come to.
+  const rises = risesOf(face.effect) !== null;
+  if (again.length > 0) return actsOf({ effect: face.effect.slice(0, again[0]) }, now).map((x) => (rises ? x : { ...x, times: again.length + 1 }));
   return face.effect.flatMap((op: Op, i: number): CardNumber[] => {
     if (now.some((a) => a.floor === i)) return [];
     const made = now.find((a) => a.op === i);
