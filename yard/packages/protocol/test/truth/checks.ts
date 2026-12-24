@@ -278,7 +278,9 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
         const met = (t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }): Statuses | null | undefined =>
           front != null && t.e.target.unit === "enemy" && t.e.target.uid === front && seen.screen.view === "encounter" ? seen.screen.enemies.find((e) => e.uid === front)?.statuses : t.at?.target;
         const shows = (n: number, t: Tagged & { e: Extract<GameEvent, { e: "hit" }> }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), met(t) ?? noStatuses()));
-        const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
+        // Under Drunk and Disorderly a card that will miss is aimed at him and hits everybody, as it says.
+        const sweeps = card.miss === "sweeps";
+        const onTarget = hits.filter((t) => !sweeps && t.e.target.unit === "enemy" && (t.e.target.uid === target || t.e.target.uid === front));
         // The target may fall to anything on the way, a trigger included (Con Artist on Sucker Punch's own Exposed).
         const fell = events.some((t) => t.e.e === "defeated" && (t.e.enemy === target || t.e.enemy === front));
         if (onTarget.length !== aimed.length && !(fell && onTarget.length < aimed.length)) say(`${onTarget.length} hits on the target, shown ${aimed.length}`);
