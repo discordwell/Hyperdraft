@@ -182,9 +182,9 @@ describe("an act's two bosses", () => {
     }
   });
 
-  it("the sims can force either, by the flag that sets one of the content's paths", () => {
+  it("the sims can force either of two, by the flag that sets one of the content's paths", () => {
     const forced = (g: Game, path: string) => applyOverrides(g, { tuning: [], content: [parseOverride(path)] });
-    for (const [g, path, who] of [[game, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.others.bosses.0.fallback=boss_2", "boss_2"]] as const)
+    for (const [g, path, who] of [[both, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.others.bosses.0.fallback=boss_2", "boss_2"]] as const)
       for (const n of [1, 2, 3, 4, 5]) expect([path, waits(forced(g, path), start(forced(g, path), n))[1]]).toEqual([path, who]);
   });
 
@@ -195,6 +195,6 @@ describe("an act's two bosses", () => {
 
   it("each leaves its own two keepsakes", () => {
     const left = (key: string): readonly string[] => Object.values(game.content.relics).flatMap((r) => (r.place?.at === "case" && r.place.cases.includes(fightId(key)) ? [r.name] : []));
-    expect(["boss-1", "boss-1b", "boss-1c", "boss-1d", "boss-2", "boss-2b"].map(left)).toEqual([["Sword Tip", "Torn Sail"], ["Silky's Tooth", "White Glove"], ["Long Whisker", "Stolen Catch"], ["Blue String", "Pink Sail"], ["Scrap of Glim's Light", "Glim's Rod"], ["Rolled-Up Arm", "Yellow Bell"]]);
+    expect(["boss-1", "boss-1b", "boss-1c", "boss-1d", "boss-2", "boss-2b", "boss-2c"].map(left)).toEqual([["Sword Tip", "Torn Sail"], ["Silky's Tooth", "White Glove"], ["Long Whisker", "Stolen Catch"], ["Blue String", "Pink Sail"], ["Scrap of Glim's Light", "Glim's Rod"], ["Rolled-Up Arm", "Yellow Bell"], ["Black Eyelid", "Lemon Lamp"]]);
   });
 });

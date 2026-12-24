@@ -17,7 +17,7 @@ import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.t
 import { PULLEY, allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
-import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
+import { CAST, castColours, costFree, costNow, pay, payProblem } from "./mana.ts";
 import { floorNow, ownHears } from "./own.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
@@ -287,6 +287,7 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   }
   if (s.memo[String(uid)]?.off !== undefined) delete s.memo[String(uid)]!.off;
   s.ledger.turn.cards += 1;
+  if (kind !== "source") castColours(es, s, card.data.colours);
   oneThing(es, s, () => {
     atOnce(es, s, { what: "plays", who: { c: uid }, n: s.ledger.turn.cards, cause });
     if (es.enc.outcome !== null) return;

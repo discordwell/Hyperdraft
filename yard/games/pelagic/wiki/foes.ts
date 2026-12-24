@@ -63,6 +63,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-phronima": "A small clear shrimp with claws and enormous eyes. It hollows out other animals and sails about in what is left.",
   "boss-2": "An anglerfish as big as the mouth of the canyon she sits in.",
   "boss-2b": "An octopus longer than a boat, right at the bottom of the canyon. In her arms she holds Whisk, a yellow jelly.",
+  "boss-2c": "A Dana octopus squid, longer than a tall man. The lamps on two of her arms are the biggest lights any animal has, and she flashes them to blind whatever she is about to eat.",
   "a3-first-slime": "Hagfish tied in a knot, in a cloud of their own slime.",
   "a3-first-shells": "A woodlouse of the sea bed, as long as a cat. It can live for years on one meal.",
   "a3-first-frozen": "Squid of Carmine's pack, pale with cold, who do not leave until he says.",
@@ -233,6 +234,7 @@ const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   whale: "From the turn after he has eaten the last of the whale he frenzies, whatever turn it is, and no more kin come",
   inks: "From the turn after your draw pile has run out he frenzies, whatever turn it is, and no more kin come",
   steals: "From the turn after he is down to that he takes no more cards and frenzies, whatever turn it is",
+  blinds: "From the turn after she is down to that she takes two colours at a time and frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */
@@ -319,6 +321,11 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean, at: At): string[] {
     return [
       "Its health is that of all four together: its sail, its mouth, its tentacle and its brood. You choose which of them each of your strikes goes at. One you do not send at any of them goes at the sail, and once the sail is down at the one with least health. What a strike has over once its target is down is lost, unless it has Through.",
       `What is on the page is what counts: how hard the others strike goes up by ${own.each} at once as one of them falls, in the turn you do it. Each does its own until it is down: the sail's strike goes through your guards, the mouth's is the hardest, the tentacle stings what it strikes and what strikes it, and the brood makes all the strikes harder every turn. None of them blocks, and their wounds do not close.`,
+    ];
+  if (own.word === "blinds")
+    return [
+      "All that a card costs you counts for the colour on the card, whichever mana you pay it with. A card of two colours counts for both, and one of no colour for none. If you spend as much on one colour as on another, she takes neither.",
+      "No source of that colour gives you mana through your next turn, not one you lay in it either, and no mana stone of it. A source of two colours gives the other one. Once her second lamp is open she takes the two colours you spend most on, even when they are equal.",
     ];
   if (own.word === "smells") return ["The food is counted as its turn begins, when your followers have eaten. What your guards drop as they sink, and what they stir up, counts from the turn after."];
   if (own.word === "ribbons") return [`${cap(numberWord(own.from))} of its arms are down as the hunt begins, and nothing strikes on turn 1. After that it strikes once for each arm that is down, so an ink before all four are puts off every one still to come by a turn.`];
