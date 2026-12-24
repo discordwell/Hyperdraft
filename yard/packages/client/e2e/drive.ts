@@ -296,7 +296,17 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
       return;
     }
+    case "chooseStep":
+      // A symbol comes off its step by a press on the step.
+      return press(page, page.locator(stepSel(action.step)));
     case "chooseCard": {
+      // A card asked onto the case is raised, and goes there by its SPEND, or by a press on the step it is for.
+      if (await visible(page, `[data-hand-uid="${action.card}"][data-asked="now"]`)) {
+        const at = key.split(">")[1];
+        if (!(await visible(page, `[data-hand-uid="${action.card}"][data-selected="true"]`))) await press(page, page.locator(fingers.has(page) ? `[data-hand-uid="${action.card}"]` : `[data-select="${action.card}"]`));
+        await waitIdle(page);
+        return at === undefined ? pressKey(page, key) : press(page, page.locator(stepSel(at)));
+      }
       // On a phone a card of the hand is chosen by its tab, which is no button of its own.
       const tab = page.locator(`[data-hand-uid="${action.card}"]`);
       if (fingers.has(page) && !(await visible(page, sel(key))) && (await tab.count()) > 0) await press(page, tab);
@@ -313,6 +323,9 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       await pressKey(page, key);
   }
 }
+
+/** A step of the case. */
+const stepSel = (key: string): string => `[data-step-key="${key}"]`;
 
 /** A card of the deck to pick up; the press that works on it is on the card picked up. */
 const pickSel = (key: string): string => `[data-pick-up="${key.replace(/["\\]/g, "\\$&")}"]`;

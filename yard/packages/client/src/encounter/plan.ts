@@ -10,7 +10,7 @@
 // land; and a "?" stood on numbers that were certain.
 
 import type { CardSymbol, CardUid, EncounterView, EndTurnPlan, IntentView, Json, PartView, PlanActor, PlanUnknown, StatusId, StepKey, Sym, SymbolPool, TraitView } from "@yard/core";
-import { STATUSES, coming } from "@yard/core";
+import { HESITATE, STATUSES, coming } from "@yard/core";
 import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
@@ -36,8 +36,11 @@ export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
   return a.arrival !== null ? null : a.intent.nothing !== null || a.intent.hesitate ? a.intent : { ...a.intent, nothing: sp.plan.closes ? "closes" : "falls" };
 }
 
-/** Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes him Hesitate. */
-export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && (a.intent.nothing !== null || a.intent.hesitate) ? [a.uid as number] : [])));
+/**
+ * Everybody on the board whose move comes to nothing if the turn ends as it stands: it would do nothing, or your pitch makes
+ * him Hesitate, or fills a step that turns it into that (the County Recorder's October books, Matron Pruce's charts).
+ */
+export const idleOf = (sp: ScreenPlan): ReadonlySet<number> => new Set(sp.plan.actors.flatMap((a) => (a.uid !== null && a.arrival === null && a.intent !== null && (a.intent.nothing !== null || a.intent.hesitate || a.intent.action === HESITATE.id) ? [a.uid as number] : [])));
 
 /**
  * The fight with the crane's hook where your pitch leaves it (mechanics case/rooms/act2/crane.ts): a step it fills swings the

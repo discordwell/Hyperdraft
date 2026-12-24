@@ -1,6 +1,7 @@
 import { Group } from "three";
 import { world, unavailable } from "../../../shell/src/cinema/scene.tsx";
 import { makeCast } from "./noir-cast.ts";
+import { unmade } from "./unmade.ts";
 
 /** The light the fight's figures stand in: a cool rim from behind, a warm key from over the left. */
 export const LIGHTS = { rim: 0x8ad8ff, key: 0xffdfad };
@@ -12,7 +13,7 @@ export function street(canvas: HTMLCanvasElement) {
   if (unavailable()) return null;
   try {
     return world(canvas, fight, "");
-  } catch {
-    return null;
+  } catch (e) {
+    return unmade("people on the stage", e);
   }
 }

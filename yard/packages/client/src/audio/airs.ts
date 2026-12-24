@@ -5,6 +5,7 @@
 //
 // owner 2026-12-02, BRIEF §5: sound effects are synthesized; no samples are downloaded.
 
+import { spread } from "../../../shell/src/audio/spread.ts";
 import { Synth, takeSeed } from "../../../shell/src/audio/synth.ts";
 import type { Points } from "./strokes.ts";
 import { along, at, band, BAR, boot, breath, cloth, ding, into, iron, key, knock, level, metal, paper, push, room, struck, wood } from "./strokes.ts";
@@ -40,10 +41,13 @@ function round(s: Synth): Synth {
 }
 
 const NOISE = new WeakMap<BaseAudioContext, AudioBuffer>();
-/** The noise an air is made of, as long as its loop: one that came round again each second would be heard to. */
-function blow(s: Synth): void {
+/** The noise an air is made of, as long as its loop: one that came round again each second would be heard to. It is a million numbers, so many at a time. */
+async function blow(s: Synth, spare: () => Promise<void>): Promise<void> {
   const long = Math.ceil(s.ctx.sampleRate * ALL), buffer = s.ctx.createBuffer(1, long, s.ctx.sampleRate), d = buffer.getChannelData(0);
-  for (let i = 0; i < long; i++) d[i] = s.rng() * 2 - 1;
+  for (let i = 0; i < long; ) {
+    await spare();
+    for (const end = Math.min(long, i + 200_000); i < end; i++) d[i] = s.rng() * 2 - 1;
+  }
   NOISE.set(s.ctx, buffer);
 }
 /** It, read from a place of its own by each that asks. */
@@ -327,13 +331,14 @@ const AIRS = {
 export type AirId = keyof typeof AIRS;
 export const AIR_IDS = Object.keys(AIRS) as readonly AirId[];
 
-/** The loop of an air, its end already laid over its start. `spare`: what the page's own thread does of it waits for this, once for each half. */
+/** The loop of an air, its end already laid over its start. `spare`: what the page's own thread does of it waits for this, a few milliseconds at a time. */
 export async function drawAir(make: (channels: number, length: number, rate: number) => OfflineAudioContext, id: AirId, spare: () => Promise<void> = async () => {}): Promise<AudioBuffer> {
-  await spare();
-  const ctx = make(2, ALL * RATE, RATE), s = new Synth(ctx, takeSeed(id, 0)), { loud, lay } = AIRS[id];
-  blow(s);
-  await spare();
-  lay(at(s, loud));
+  const ctx = make(2, ALL * RATE, RATE), { loud, lay } = AIRS[id];
+  await spread(ctx, async (page) => {
+    const s = new Synth(page, takeSeed(id, 0));
+    await blow(s, spare);
+    lay(at(s, loud));
+  }, spare);
   const all = await ctx.startRendering(), loop = ctx.createBuffer(2, LONG * RATE, RATE);
   for (let c = 0; c < 2; c++) {
     const from = all.getChannelData(c), to = loop.getChannelData(c);
