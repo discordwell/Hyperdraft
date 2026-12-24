@@ -72,7 +72,7 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
   const pad = useTapPad(true);
   return (
     <>
-      {named && <NameLabel who={e.id} name={e.name} size={nameSize(m)} style={nameAt(m, e, his(nameSize(m)))} />}
+      {named && <NameLabel who={e.id} name={e.name} page="t:bystander" size={nameSize(m)} style={nameAt(m, e, his(nameSize(m)))} />}
       <div
         {...tip}
         role="img"
