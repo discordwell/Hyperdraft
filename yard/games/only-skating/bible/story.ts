@@ -99,6 +99,8 @@ const cast: Bible["cast"] = [
   // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
   // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
   { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["Bring her here and you can eat first."] },
+  // Act 2's other boss. He is there to be fought, and says nothing.
+  { id: "fighter", name: "the Prizefighter", role: "boss", want: "the purse", fear: "going down" },
   // The collector (LN261, LN270): a name and a design of his own. He keeps ground, and nothing alive.
   { id: "boss-3", name: "Lord Alabaster", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["You're standing on my collection."] },
   // Four of them (LN624), each named in `gods` by its kind of trick, with no colour or number of its own. They sell,
@@ -168,12 +170,12 @@ const throughTheGate = (when: string): Line[] => [
 ];
 
 const act1: Scene[] = [
-  // Three pictures: the war she would rather skate through; Lord Alabaster, who takes the ground from under her; and the
-  // road to the pool he has. The owner, 2026-12-24: "Referencing the final boss from the beginning is generally good, in the
-  // way that villains work", so he stands in front in the second, on every run, and his name is over his own line.
-  // Wheels says the owner's "never ends well" (LN262, 2026-12-13), and Scuff the title (LN258). The armoured knights stand
-  // in the first (LN281). The third gives each god's name beside its kind's sign, in the zine's margin, so every run sees
-  // which god is whose kind (LN624; the names are `gods`, at the foot).
+  // Three pictures, one or two lines each: the war she would rather skate through; Lord Alabaster, who takes the ground
+  // from under her; and the road to the pool he has. The owner, 2026-12-24: "Referencing the final boss from the beginning
+  // is generally good, in the way that villains work", so he stands in front in the second, on every run, and his name is
+  // over his own line. Wheels says the owner's "never ends well" (LN262, 2026-12-13), and Scuff the title (LN258). The
+  // armoured knights stand in the first (LN281). The third gives each god's name beside its kind's sign, in the zine's
+  // margin, so every run sees which god is whose kind (LN624; the names are `gods`, at the foot).
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Lift", fight: false,
     meets: meet(["player", "narrator"], ["sweeper", "narrator"], ["boss-3", "boss-3"], ["mentor", "mentor"], ["sellers", "mentor"]),
@@ -182,8 +184,7 @@ const act1: Scene[] = [
       say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: a black cathedral city under searchlights and far guns, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, drop ships crossing the sky, and high above them all one small, slight woman on a handrail" }),
       say("boss-3", "Please get off. You're standing on my collection.", { when: "the second picture: the best ledges in the city go up on chains into the smoke with her on them; an Attendant has hung a velvet rope round them, a squad of the Unbending stands behind it, as still as pillars, and Lord Alabaster stands in front, as tall as he is" }),
       say("player", "I'm not taking anything. I'm only skating it."),
-      say("mentor", "Lord Alabaster's got the Deep End, our oldest pool.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, with four blots of black ink in its margins, each in the shape of one kind of trick's sign, with DON'T written over it and a name beside it in an old skater's hand: the Carver by spin's, the Scab by grind's, the Kick by flip's, the Catch by Hands'" }),
-      say("player", "I'm going to skate it."),
+      say("player", "Lord Alabaster's got the Deep End, our oldest pool. I'm going to skate it.", { when: "the third picture: the whole road as a page of the zine, from the city to the dome with the pool in it, with four blots of black ink in its margins, each in the shape of one kind of trick's sign, with DON'T written over it and a name beside it in an old skater's hand: the Carver by spin's, the Scab by grind's, the Kick by flip's, the Catch by Hands'" }),
       say("mentor", "If something in the dark offers to help you, say no. It never ends well."),
     ],
   },
@@ -227,6 +228,7 @@ const act1: Scene[] = [
     opening: say("boss-1", "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!", { when: "from the top of the Pay Wagon, a strongbox on tracks with a cannon on it, parked in the only gate out of the city, to the whole Levy drawn up before it; two of the Unbending stand either side of the gate; a crack of dark light runs along its cannon, in the shape of the sign the zine draws for spin, and Velvet is skating away from it" }),
   }),
   { key: "a1-boss", act: 1, day: 12, slot: "boss", title: "The Pay Wagon", fight: true, names: { people: ["boss-1"] } },
+  { key: "a1-clock", act: 1, day: 12, slot: "boss", title: "The Town Clock", fight: true },
   // 8.2: the closing, through the gate; the sergeant goes after her anyway. Where the Pay Wagon stood in it, it lies on its side.
   ...his("a1-boss", {
     key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "Through the Gate", fight: false,
@@ -313,7 +315,9 @@ const act2: Scene[] = [
     opening: say("boss-2", "Nibs! Bring her here and you can eat first.", { when: "on the old highway in front of his camp, which sits across the only road to the dome; two of his brutes have brought Nibs in and stand him beside the Cook, who has him by the arm" }),
     lines: [say("tagalong", "No.")],
   }),
-  { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, names: { people: ["boss-2"] } },
+  { key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true, meets: meet(["boss-2", "boss-2"]) },
+  // He fights whoever comes along the road, for the purse the Levy's front line puts up. He has nothing to say.
+  { key: "a2-ring", act: 2, day: 12, slot: "boss", title: "The Prizefighter", fight: true },
   // 8.3: the closing. The camp wanders off hungry, and the dome is on the horizon.
   ...his("a2-boss", {
     key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "The Dome", fight: false,
@@ -513,7 +517,9 @@ export const story: Bible = {
       // One of an act's bosses waits, dealt for each run, and he is there in his own act only: nothing before it or after
       // it names him, and no run is owed a reason for him (the owner, 2026-12-24). Act 3's is one man, whichever way he fights.
       { act: 1, boss: "boss-1", scene: "a1-boss", why: [] },
+      { act: 1, boss: "town-clock", scene: "a1-clock", why: [] },
       { act: 2, boss: "boss-2", scene: "a2-boss", why: [] },
+      { act: 2, boss: "fighter", scene: "a2-ring", why: [] },
       { act: 3, boss: "boss-3", scene: "a3-boss", why: ["want.ground", "boss-3.harm", "boss-3.tie"] },
       // The villain is the last act's boss: she has sold to everybody in Scuff's way, and now she has sold Scuff.
       { act: 4, boss: "villain", scene: "a4-boss", why: ["boss-4.harm", "turn.cost", "boss-4.why"] },

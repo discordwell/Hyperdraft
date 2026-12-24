@@ -12,6 +12,7 @@ import { createCard, defOf, emitMech, gainPlace, loseForRun, removable, toHandOr
 import type { ChipperView, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { holds } from "./bar.ts";
+import { cardName } from "./card-name.ts";
 import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
@@ -43,7 +44,7 @@ export const chipperActs: Acts<LineState> = {
   },
   name: (es, _s, payload) => {
     const uid = feedOf(payload);
-    return `Feed ${uid === null || es.run.deck[uid] === undefined ? "a card" : defOf(es.game, es.run, uid).name} to the Wood Chipper`;
+    return `Feed ${uid === null ? "a card" : cardName(es, uid)} to the Wood Chipper`;
   },
   read: (typed, at) => {
     const named = /^feed (?:it )?(.+?)(?: to the wood chipper)?$/i.exec(typed.trim())?.[1];
@@ -54,7 +55,7 @@ export const chipperActs: Acts<LineState> = {
   apply: (es, s, payload) => {
     const uid = feedOf(payload)!;
     const { card, tier } = es.run.deck[uid]!;
-    const name = defOf(es.game, es.run, uid).name;
+    const name = cardName(es, uid);
     const n = lineTuning(es.game).parts.chips;
     s.fed = true;
     s.lost = [...(s.lost ?? []), { card, upgraded: tier > 0 }];

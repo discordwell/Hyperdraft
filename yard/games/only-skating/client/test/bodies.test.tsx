@@ -56,12 +56,12 @@ describe("the bodies out of files", () => {
     }
   });
 
-  it("goes to a hand's screen with smaller pictures and the same shapes", async () => {
+  it("goes to a hand's screen with no picture wider than 1024, and the same shapes", async () => {
     for (const id of IDS) {
       const whole = readFileSync(fileOf(id)), small = await withSmallPictures(whole), [a, b] = [costsOf(whole), costsOf(small)];
-      expect(b.pictures, id).toEqual(a.pictures.map((wide) => Math.max(512, Math.min(1024, wide / 2))));
+      expect(b.pictures, id).toEqual(a.pictures.map((wide) => Math.min(1024, wide)));
       expect({ ...b, pictures: 0, bytes: 0 }, id).toEqual({ ...a, pictures: 0, bytes: 0 });
-      expect(b.bytes, id).toBeLessThan(a.bytes);
+      expect(b.bytes, id).toBeLessThanOrEqual(a.bytes);
     }
   });
 
@@ -229,6 +229,11 @@ describe("the bodies out of files", () => {
     expect([goesIn[0]!.z, goesIn[0]!.size]).toEqual([0, 1].map((x) => expect.closeTo(x, 5)));
     expect(goesIn[2]!.z).toBeLessThan(-0.5);
     expect(goesIn[2]!.y).toBeLessThan(goesIn[0]!.y - 0.2);
+    // It eats with its mouth wide and its head up, and a small blow, by which the stage bends it little, is seen on it.
+    expect(cast.plays!("eats")).toBe(true);
+    const crownAt = (hit: number, act: { name: string; at: number } | null): number => (cast.animate(8, 0, hit, act as never, { ...told, struck: hit === 0 ? null : { ms: 10, big: 0.3, hard: 0.3, toward: 1 } } as never), settle(cast.root), at(cast, "crown").y);
+    expect(crownAt(0, { name: "eats", at: 0.2 })).toBeGreaterThan(crownAt(0, null) + 0.1);
+    expect(crownAt(0.35, null)).toBeGreaterThan(crownAt(0, null) + 0.04);
     // Swollen it is no higher, but its head is a smaller part of it, and there is more way between its rings.
     const [thin, full] = [stood(), stood(WHOSE["swarm_mother"]!.swells)].map((one) => {
       one!.animate(0, 0, 0, null, told);

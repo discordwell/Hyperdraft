@@ -332,8 +332,10 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
   // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
   // of its neighbours'.
-  const onHead = order.map((p) => Math.round(Math.max(stage.y + (low.has(p.uid) ? foot + INTENT_CHIP.drawn + 1 : INTENT_ROOM), Math.min(p.contact - p.drawn * crest.get(p.uid)! - INTENT_GAP, kerb.y - AT_FEET - INTENT_CHIP.below))));
-  const beside = new Set(order.filter((p) => !corner.over && foes.length <= BESIDE_MOST && low.has(p.uid) && p.contact - p.drawn * crest.get(p.uid)! < foot + INTENT_CHIP.drawn).map((p) => p.uid));
+  const heads = new Map(foes.map((f) => [f.uid, f.head]));
+  const headOf = (p: (typeof placed)[number]): number => p.contact - p.drawn * crest.get(p.uid)! * (heads.get(p.uid) ?? 1);
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + (low.has(p.uid) ? foot + INTENT_CHIP.drawn + 1 : INTENT_ROOM), Math.min(headOf(p) - INTENT_GAP, kerb.y - AT_FEET - INTENT_CHIP.below))));
+  const beside = new Set(order.filter((p) => !corner.over && foes.length <= BESIDE_MOST && low.has(p.uid) && headOf(p) < foot + INTENT_CHIP.drawn).map((p) => p.uid));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + INTENT_ROW : onHead[i]!]));
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));

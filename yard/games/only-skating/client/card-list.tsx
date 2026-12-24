@@ -16,6 +16,7 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { wordsOf } from "../../../packages/shell/src/ui/card/faces.ts";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { CardBarred } from "./barred.tsx";
+import { faceTitle } from "./card-plus.tsx";
 import { CLOSER } from "./closer-names.ts";
 import { BARE, Cards } from "./closer.tsx";
 import type { Size } from "./shop.tsx";
@@ -82,12 +83,12 @@ function Edge(props: { readonly at: string; readonly name: string; readonly says
 function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string; readonly at: Shape; readonly onShow: (uid: number) => void; readonly onLook: ((name: string) => void) | undefined }) {
   const { cards, at, onLook } = props;
   const c = cards[0]!, n = cards.length, step = n === 1 ? 0 : Math.min(6, PILE / (n - 1));
+  const name = faceTitle(c.face);
   // What it says stands beside the list: held, it opens as everywhere.
-  const says = c.tip ?? { title: c.face.title, line: wordsOf(c.face) };
+  const says = c.tip ?? { title: name, line: wordsOf(c.face) };
   const tip = useTip(says, { hovers: false, page: cardPage(c.face), ...(onLook === undefined && at === LISTED.desk ? { acts: false } : {}) });
   const show = () => props.onShow(c.uid);
   const face = <ListFace face={c.face} zone={props.zone} at={at} />;
-  const name = `${c.face.title}${c.face.upgraded ? "+" : ""}`;
   return (
     <div data-pile={cards.map((x) => x.uid).join(" ")} onPointerEnter={(e) => e.pointerType === "mouse" && show()} onFocus={show} style={{ position: "relative", flex: "none", width: at.w + PILE, height: at.h }}>
       {cards.slice(1).map((_, i) => (

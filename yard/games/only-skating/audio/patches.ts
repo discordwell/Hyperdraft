@@ -643,6 +643,14 @@ export const PATCHES = {
     band(s, { at: 0.004, dur: 0.5, freq: [[0.004, 2500], [0.12, 1700], [0.5, 900]], q: 0.7, loud: [[0.004, 0], [0.05, 1.7], [0.18, 0.8], [0.5, 0]], shake: { hz: 55, depth: 0.6 } });
     chips(s, 0.05, 0.42, 34, [-18, -7], [900, 3600]);
   }),
+  // The Town Clock's bell, struck: the iron on it, and D with its hum under it, as the track has it.
+  "clock.strikes": fx(3400, -3, (s0) => {
+    const s = room(s0, { long: 2.2, wet: 0.32, bright: 2400, near: 0.02 });
+    knock(s, 0, 1500, 1, 0.012);
+    struck(s, { at: 0, f: s.vary(330, 0.02), peak: 0.5, ring: 0.2, dull: 0.8 });
+    push(s, 0, 110, 58, 0.18, 0.8);
+    s.modal(0, [{ f: 73.4, decay: 2.8, amp: 0.7 }, { f: 146.8, decay: 2.4, amp: 1 }, { f: 174.7, decay: 1.7, amp: 0.55 }, { f: 220, decay: 1.4, amp: 0.3 }, { f: 293.7, decay: 1.2, amp: 0.5 }, { f: 392, decay: 0.7, amp: 0.2 }, { f: 587.3, decay: 0.45, amp: 0.2 }]);
+  }, 1),
   "mark.foe": fx(200, -16, (s) => {
     ply(s, 0, s.vary(330, 0.05), 0.7);
     push(s, 0, 140, 84, 0.06, 0.5);

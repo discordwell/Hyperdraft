@@ -1,6 +1,7 @@
 // The only gate. The wall goes up out of the picture on both sides of it, its iron is down, and there is a mile of dark
 // beyond it with the war's light at the end. The wagon stands in the arch, since whoever wants to leave has to pay it.
 // She rides the gate's old oak bar, out of its hooks since the iron came, laid over two of the pay chests; one end has gone.
+// In other runs a clock tower stands there (skin/clock.ts), and the square is empty: nobody pays, and nobody waits.
 
 import * as T from 'three';
 import { box, cord, egg, loft, mesh, plate, ring, rod, type Paint, type XY } from '../materials.ts';
@@ -12,7 +13,7 @@ const set: SpotSet = {
   ground: 'street',
   skyline: { at: [-330, -10], without: ['future:walking-nave', 'future:void-ship'] },
   build(k) {
-    const { x, y, deck, hero, floor, r } = k, top = y(hero.y), walk = y(floor), drop = top-walk, U = .69, fire = new T.MeshBasicMaterial({ color: 0xffb454 });
+    const { x, y, deck, hero, floor, r } = k, pays = k.id === 'gate', top = y(hero.y), walk = y(floor), drop = top-walk, U = .69, fire = new T.MeshBasicMaterial({ color: 0xffb454 });
 
     // ---- the gatehouse: one wall with an arch in it as high as a church, ribs round the arch, a tower at either side ----
     const gate = k.pin(U, .668, -.5), WIDE = 500, RISE = 452;
@@ -35,7 +36,7 @@ const set: SpotSet = {
     for (let i = 0; i<34; i++) { const q = -1.5+r()*3, h = 100+r()*560, m = box(tower, i%2 ? P.stone : P.slate, Math.sin(q)*124, h, Math.cos(q)*108, 42+r()*18, 24, 6); m.rotation.y = q; }
     for (const [q, h] of [[-.5, 210], [.6, 430], [-.4, 520]] as const) { const m = box(tower, P.deep, Math.sin(q)*127, h, Math.cos(q)*111, 13, 74, 6); m.rotation.y = q; }
     // What it says over the way in, in stone; and who it says it to.
-    box(tower, P.steps, 0, 292, 116, 190, 48, 14); letters(tower, P.deep, 'ALL PAY', 0, 292, 125, 25, 5.6);
+    if (pays) { box(tower, P.steps, 0, 292, 116, 190, 48, 14); letters(tower, P.deep, 'ALL PAY', 0, 292, 125, 25, 5.6); }
     loft(right, P.shadow, [[-60, 156, 140], [30, 150, 132], [84, 128, 112], [900, 122, 106]]); for (const h of [330, 610]) loft(right, P.stone, [[h, 126, 110], [h+8, 138, 122], [h+24, 138, 122], [h+32, 126, 110]]);
     const flames: { readonly f: T.Group; readonly g: { on: number } }[] = [];
     for (const [t, a] of [[tower, 34], [right, -64]] as const) { rod(t, P.iron, [a, 126, 116], [a-6, 206, 150], 8, 7, 6); ring(t, P.iron, a-6, 212, 151, 16, 4, true); loft(t, P.iron, [[196, 8, 8], [214, 19, 19], [222, 19, 19]]); t.children[t.children.length-1]!.position.set(a-6, 0, 151); const f = k.part(t, a-6, 222, 151); for (const [d, h, w] of [[0, 62, 15], [-9, 38, 10], [10, 44, 10]] as const) mesh(f, fire, new T.ConeGeometry(w, h, 6), d, h/2-3, d); flames.push({ f, g: glow(t, 560, 560, [a-6, 246, 160], '1.,.46,.14', 's=.52*pow(max(0.,1.-length(q)),2.3);') }); }
@@ -50,13 +51,13 @@ const set: SpotSet = {
     // Split where it broke, and the pin it turned on.
     for (let i = 0; i<5; i++) plate(deck, i%2 ? P.wood : P.gum, [[x(end)-14, walk+4+i*4], [x(end)+14+r()*26, walk+5+i*3+r()*5], [x(end)-14, walk+9+i*4]], 2+i, 3, 0); ring(deck, P.nickel, x(.092), top-R, 9, 11, 3.4);
     // The chests it lies on: banded, locked, and a number on each.
-    for (const [u, w, n] of [[.092, 104, '317'], [.236, 118, '500']] as const) { const c = x(u), t = top-2*R-3-walk; box(deck, P.tomb, c, walk+t/2, -26, w, t, 44); box(deck, P.shadow, c, walk+t*.66, -3, w+2, 4, 4); for (const e of [-1, 1]) box(deck, P.iron, c+e*w*.34, walk+t/2, -3.4, 10, t, 3); box(deck, P.iron, c, walk+5, -3, w+3, 10, 4); box(deck, P.brass, c, walk+t*.6, 0, 17, 21, 4); box(deck, P.deep, c, walk+t*.57, 2.4, 4, 9, 2); letters(deck, P.pewter, n, c, walk+t*.27, 1, 20, 4); }
+    for (const [u, w, n] of [[.092, 104, '317'], [.236, 118, '500']] as const) { const c = x(u), t = top-2*R-3-walk; if (!pays) { for (let i = 0; i<3; i++) box(deck, i%2 ? P.slate : P.stone, c+(i%2 ? 5 : -3), walk+t*(i+.5)/3, -26, w-4*i, t/3-1.6, 44); continue; } box(deck, P.tomb, c, walk+t/2, -26, w, t, 44); box(deck, P.shadow, c, walk+t*.66, -3, w+2, 4, 4); for (const e of [-1, 1]) box(deck, P.iron, c+e*w*.34, walk+t/2, -3.4, 10, t, 3); box(deck, P.iron, c, walk+5, -3, w+3, 10, 4); box(deck, P.brass, c, walk+t*.6, 0, 17, 21, 4); box(deck, P.deep, c, walk+t*.57, 2.4, 4, 9, 2); letters(deck, P.pewter, n, c, walk+t*.27, 1, 20, 4); }
     k.ground(-.06, 1.06, floor, P.shadow, P.pewter);
     for (let u = -.05; u<1.05; u += .034) box(deck, r()<.35 ? P.slate : P.deep, x(u+.016), walk-24, 5, x(.032)-x(0), 26, 2);
     for (const p of k.perches) { const e = y(p.y)-walk, c = x(p.x); box(deck, P.stone, c, walk+e/2-2, -12, 384, e-2, 16); box(deck, P.slate, c, y(p.y)-5, -8, 402, 10, 20); }
 
     // ---- what everybody has paid so far: a chest nobody could lift, too full to shut, and the lamp to count it by ----
-    const chest = k.pin(.285, .682, 1.2), band = (g: T.Object3D, up: number, tall: number): void => { for (const a of [-96, -34, 34, 96]) { box(g, P.iron, a, up+tall/2, 63, 13, tall, 5); for (let i = 0; i<3; i++) egg(g, P.nickel, a, up+tall*(.2+i*.3), 67, 3.4, 3.4, 3); } };
+    const chest = pays ? k.pin(.285, .682, 1.2) : new T.Group(), band = (g: T.Object3D, up: number, tall: number): void => { for (const a of [-96, -34, 34, 96]) { box(g, P.iron, a, up+tall/2, 63, 13, tall, 5); for (let i = 0; i<3; i++) egg(g, P.nickel, a, up+tall*(.2+i*.3), 67, 3.4, 3.4, 3); } };
     box(chest, P.tomb, 0, 62, 0, 236, 124, 120); for (let i = 1; i<4; i++) box(chest, P.shadow, 0, i*31, 61, 236, 3, 2); band(chest, 0, 124); box(chest, P.iron, 0, 121, 2, 244, 9, 126); box(chest, P.brass, 0, 92, 66, 34, 42, 6); box(chest, P.deep, 0, 86, 70, 7, 17, 3);
     const lid = new T.Group(); chest.add(lid); lid.position.set(0, 124, -58); lid.rotation.x = -.42; loft(lid, P.tomb, [[0, 118, 14], [70, 118, 26], [104, 116, 16], [112, 112, 5]], .4, 0, 0, 10); for (const a of [-96, -34, 34, 96]) box(lid, P.iron, a, 52, 20, 13, 102, 12);
     for (let i = 0; i<86; i++) { const a = -104+r()*208, up = 44*(1-(a/112)**2)*r()**.5, m = rod(chest, i%4 ? P.brass : P.pewter, [a, 122+up, -30+r()*76], [a+2, 125+up, -30+r()*76+2], 9, 9, 9); m.quaternion.setFromEuler(new T.Euler(r()*1.6-.2, r(), (r()-.5)*1.1)); }
@@ -67,7 +68,7 @@ const set: SpotSet = {
     rod(chest, P.bark, [142, 0, -20], [136, 330, -20], 6, 5, 7); rod(chest, P.iron, [136, 318, -20], [84, 326, -10], 4, 4, 6); box(chest, P.iron, 84, 306, -10, 34, 6, 30); mesh(chest, fire, new T.CylinderGeometry(12, 12, 34, 8), 84, 284, -10); for (const a of [-13, 13]) box(chest, P.iron, 84+a, 284, 3, 3, 38, 3); box(chest, P.iron, 84, 264, -10, 34, 5, 30); glow(chest, 620, 560, [70, 250, 70], '1.,.62,.22', 's=.42*pow(max(0.,1.-length(q)),2.1);');
     // Whoever waits for his turn at it: the rest of the Levy, from the chest to the wagon's gate, one behind the other.
     const queue: T.Group[] = [];
-    for (let i = 0; i<11; i++) {
+    for (let i = 0; pays && i<11; i++) {
       const m = k.part(k.pin(.352+i*.038+r()*.009, .672-.003*(i%3), .92-.04*(i%2)), 0, 0, -26-9*(i%3)), h = 128+r()*20, coat = i%3 ? P.fern : P.hide;
       loft(m, coat, [[0, 25, 17], [h*.3, 20, 15], [h*.62, 24, 16], [h*.8, 20, 13], [h*.86, 8, 7]], .9); egg(m, P.clay, -3, h*.95, 3, 9.5, 12, 10);
       loft(m, P.shadow, [[h*.98, 14.5, 13.5], [h*1.02, 13, 12], [h*1.08, 6, 6]]);
