@@ -102,7 +102,7 @@ export const HURTS = {
   /** His trunk goes back off it and his head after, what he holds is thrown up, and his knees give. */
   thrown: { hips: { ahead: -0.05, down: 0.08 }, trunk: { bent: -28, turned: -12 }, head: { down: -20 }, front: { ahead: 0.02 }, back: { ahead: -0.05 }, hand: { at: 34, out: 0.08 }, other: { at: 26, out: 0.12 }, bears: { ahead: -0.03, up: 0.02, tips: -9 } },
   /** One who is long and thin folds over it, where it found him: his middle goes back from under him and his knees give, and his chest, his head and his arms come on over that. */
-  folds: { hips: { ahead: -0.12, down: 0.17 }, trunk: { bent: 28, turned: -8 }, head: { down: 20 }, front: { ahead: 0.03 }, back: { ahead: -0.04 }, hand: { at: 22, out: 0.05 }, other: { at: 20, out: 0.05 }, bears: { ahead: -0.03, up: 0.02, tips: -9 } },
+  folds: { hips: { ahead: -0.145, down: 0.16 }, trunk: { bent: 25, turned: -4 }, head: { down: 20 }, front: { ahead: 0.03 }, back: { ahead: -0.04 }, hand: { at: 22, out: 0.05 }, other: { at: 20, out: 0.05 }, bears: { ahead: -0.03, up: 0.02, tips: -9 } },
 } as const satisfies Readonly<Record<string, Sinks>>;
 export type HurtBy = keyof typeof HURTS;
 type Feels = Readonly<Record<Part, readonly [late: number, takes: number, keeps: number]>>;
