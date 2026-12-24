@@ -106,7 +106,8 @@ export function Title({ box, model, send }: Props) {
     addEventListener("pointerdown", back, true); addEventListener("click", back, true); return () => { removeEventListener("pointerdown", back, true); removeEventListener("click", back, true); };
   }, [sure]);
   // One of them is lit: the run that goes on; for whoever never played it the tutorial; else what was begun last (asked for so, 2026-12-24).
-  const lit = saved ? "continue" : !goesOn && !taught() ? "tutorial" : store.lastDifficulty;
+  // The build knows nothing of that: until the script has come none is lit, or for somebody who has played the light would jump (2026-12-24).
+  const lit = saved ? "continue" : import.meta.env.SSR ? null : !goesOn && !taught() ? "tutorial" : store.lastDifficulty;
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
       {import.meta.env.SSR ? <First size={box} stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={!leaves} /></>}
