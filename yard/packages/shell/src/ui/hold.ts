@@ -3,6 +3,11 @@
 /** Now, on the clock pointer events' `timeStamp` is on. */
 export const eventNow = (): number => (typeof performance === "undefined" ? Date.now() : performance.now());
 
+/** A finger's press held this long opens words, and is no tap (ui-v2 section 9). */
+export const TIP_PRESS_MS = 400;
+/** How far a finger may move, in the window's px, and still be a tap or a hold (touch rule 2: a moved press is no hold). */
+export const TIP_SLOP = 10;
+
 /** A timer that runs this late, in ms, ran behind a busy page. */
 const LATE_MS = 40;
 /** How long a page that was busy gets to hear what waited behind it, in ms, and how often: what waited is heard by then, and a page always busy still tells a hold. */
@@ -35,6 +40,9 @@ export function whenHeld(from: number, ms: number, held: () => void): () => void
 
 /** The parts of a pointer's event a hold reads. */
 export type PressPoint = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp: number };
+
+/** Whether the press that landed at `down` and lifted at `up` is a tap: short, and still. */
+export const isTap = (down: PressPoint, up: PressPoint): boolean => up.timeStamp - down.timeStamp < TIP_PRESS_MS && Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) <= TIP_SLOP;
 
 /**
  * A game's own hold: `held` runs once the press `at` has stood `ms` within `slop` px of where it began. It is read from

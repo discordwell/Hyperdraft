@@ -1360,7 +1360,7 @@ const CLOSE_SCENE = "a1-close";
 /**
  * The ending's words where the observation gives none: the story's own (bible/story.ts). Lost, the Site's report and his
  * one line (`loss/report`, `loss/line`); won, the act's close (`a1-close`) as the bible writes it, each line by its
- * speaker: his day done, Ruth on what Keter means, the Thing from the Bottom afraid of him in the stair (LN19), and his
+ * speaker: his day done, Ruth on what Keter means, SCP-2662 afraid of him in the stair (LN19), and his
  * prize. The report is said a sentence a line, its second sentence as two: a line over the picture holds at most twelve
  * words (screen.dress), and the story's second sentence holds fourteen (the integrator, 2026-12-11; ask T7-loss-report
  * to the story's lane). His own lines carry his name, as a scene's do (the lookers, T7 r1 p1); the Site's report is the

@@ -667,7 +667,7 @@ describe("a room a tip has named", () => {
   it("wears its name on the map, on both plans, and no room he was not told of does", () => {
     const stop = (id: string, kind: string, row: number, col: number, more: object = {}) => ({ id, kind, row, col, ...more });
     const real = page("board").run.map!;
-    const stops = [stop("a", "fight", 0, 1, { been: "taken", name: "Hall Moths" }), stop("b", "fight", 1, 0), stop("c", "fight", 1, 2, { name: "The Meeting" }), stop("h", "hard", 2, 0), stop("d", "fight", 2, 2)];
+    const stops = [stop("a", "fight", 0, 1, { been: "taken", name: "D-Class" }), stop("b", "fight", 1, 0), stop("c", "fight", 1, 2, { name: "The Meeting" }), stop("h", "hard", 2, 0), stop("d", "fight", 2, 2)];
     const map = { ...real, at: "a", stops, paths: [["a", "b"], ["a", "c"], ["b", "h"], ["c", "d"]], scenes: [] } as unknown as MapFacts;
     const open = { b: "travel:b" as ActionKey, c: "travel:c" as ActionKey };
     for (const plan of [PAGE_PLAN, phonePlanGeometry(12, { x: 0, y: 0, w: 690, h: 220 })].map((geometry) => createElement(SitePlan, { map, open, geometry, act: 1, game }))) {
@@ -890,7 +890,7 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
   // the mechanic's (ask T7-days-job).
   it("says what a cell's days are and what raises them, and never that they do nothing", () => {
     const [plain, hundred] = [cellTip(BLOCK[0]!), cellTip(BLOCK[1]!)];
-    expect(plain.title).toBe("Hall Moth and Office Chair");
+    expect(plain.title).toBe("D-Class and Researcher");
     expect(plain.line).toBe("Locked up 4 days. You chalk one on its door for each row of the plan you climb: they are your record of how long it has been in.");
     // Regression (a fresh player on Hard, 2026-12-22, shot 0050): a new cell's 0 said how days are chalked, and not what for.
     for (const t of [plain, hundred, cellTip({ ...BLOCK[0]!, days: 0 }), LOCKED_UP]) expect(t.line).toMatch(/your record/);
@@ -1468,7 +1468,7 @@ describe("the pages between fights", () => {
     // Won: Act 1's close as the bible writes it, line by line.
     const close = story.scenes.find((x) => x.key === "a1-close")!;
     expect(endingLines(true).map((l) => l.text)).toEqual(close.lines!.map((l) => l.text));
-    expect(endingLines(true).map((l) => l.by)).toEqual(["The Beast", "Ruth", "The Thing from the Bottom", "The Beast"]);
+    expect(endingLines(true).map((l) => l.by)).toEqual(["The Beast", "Ruth", "SCP-2662", "The Beast"]);
   });
 });
 
