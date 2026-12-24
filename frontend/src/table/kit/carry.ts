@@ -97,6 +97,20 @@ export function drawn(x: number, y: number, grown: number, open = false): { face
   };
 }
 
+/** A hand's row: `mid` is the card that lies in the middle of the hand (between two, a half), `step` px and `deg` degrees from one to the next. */
+export interface Row { n: number; mid: number; step: number; deg: number; closed: boolean }
+
+/**
+ * The row while one's own turn runs. A card that goes leaves those on its left where they lie, and the others close up to them: centred again
+ * after each, the next card of a chain of four was never where one had looked (Kindling, 2026-12-24). What is drawn meanwhile comes on
+ * at the right, and moves the row no further than it must. `fresh` is the row in the middle, `room` how far from there its first and its last may lie.
+ */
+export function rowOf(was: Row | null, fresh: Row, room: number): Row {
+  const { n } = fresh;
+  if (!was?.step || (n > was.n && !was.closed) || (n - 1) * was.step > 2 * room + 0.5) return fresh;
+  return { ...was, n, closed: was.closed || n < was.n, mid: Math.max(was.mid, n - 1 - room / was.step) };
+}
+
 /** Where a hand's cards make room beside the one that is up: px to the side for a card `i`, `up` being the raised one. */
 export function makesRoom(i: number, up: number, card: number): number {
   const far = i - up;

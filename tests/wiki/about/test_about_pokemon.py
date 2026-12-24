@@ -4,7 +4,9 @@ from __future__ import annotations
 import re
 
 from src.cards.pokemon.printed.cards import CARDS
+from src.ai.pokemon.port import SEATS
 from src.engine import pokemon_core as C
+from src.table.game import table_game
 from src.table.games.pokemon import TYPES
 from src.wiki import about, pokemon
 from src.wiki.about.pokemon import ALWAYS, MONS, RULES, SERVED
@@ -114,6 +116,74 @@ def test_when_an_ability_works():
 
 
 # ---------------------------------------------------------------- what is written
+@plays("pokemon", "Does an Ability or a Trainer card end my turn?", "How many Items can I play in a turn?", "Can a Pokémon attack in the turn it evolves?")
+def test_only_an_attack_ends_the_turn():
+    g = position([("Charmeleon", "RR", 20), "Pidgeot ex"], ["Raikou", "Pidgey"], hand=("Charizard ex", "Ultra Ball", "Nest Ball", "Night Stretcher", "Boss's Orders", "Iono"), discard=("Pidgey",), deck=("Pidgey",) * 9)
+    C.make(g, next(m for m in can(g, "evolve") or can(g, "play") if m[1] == hand_card(g, "Charizard ex")))
+    while g.asked:
+        pick(g)
+    for item in ("Nest Ball", "Night Stretcher"):
+        play(g, item)
+        while g.asked:
+            pick(g)
+    use(g, "Pidgeot ex", "")
+    C.make(g, next(m for m in can(g, "play") if m[1] == hand_card(g, "Boss's Orders")))
+    while g.asked:
+        pick(g)
+    assert why(g, "Iono") and g.mover == 0 and g.seats[0].active.damage == 20
+    attack(g, "Burning Darkness")
+    assert g.mover == 1
+
+
+@plays("pokemon", "Can I attack a Pokémon on their Bench?", "What are Tools good for?", "How do I get Energy out of the discard pile?")
+def test_what_reaches_the_bench_what_a_tool_does_and_what_brings_energy_back():
+    said = SAID["#damage", "Can I attack a Pokémon on their Bench?"]
+    reach = {c.name for c in MONS for a in c.attacks if a.anywhere or a.spread}
+    assert reach == set(re.findall(r"of \[([^\]]+)\]", said))
+    tools = {c.name for c in SERVED if c.kind == C.TOOL and not c.attacks}
+    assert tools == set(re.findall(r"\[([^\]]+)\]", SAID["#trainers", "What are Tools good for?"]))
+    back = {c.name for c in SERVED for text in (c.text, *(a.text for a in c.attacks), c.ability.text if c.ability else "") if re.search(r"Energy cards?.* from your discard pile", text)}
+    assert back == set(re.findall(r"\[([^\]]+)\]", SAID["#energy", "How do I get Energy out of the discard pile?"]))
+
+
+@plays("pokemon", "How many cards does Iono give?", "Do I get the cards of Super Rod into my hand?", "Must I switch my own Pokémon with Prime Catcher?")
+def test_what_three_trainers_leave_behind():
+    g = position(["Raikou"], ["Raikou"], hand=("Iono", "Pidgey"), foe_hand=("Pidgey",) * 5, prizes=(6, 2))
+    play(g, "Iono")
+    assert [len(s.hand) for s in g.seats] == [6, 2]
+    g = position(["Raikou"], ["Raikou"], hand=("Super Rod", "Iono"), discard=("Pidgey", "Pidgey", "Fire Energy"))
+    before = len(g.seats[0].deck)
+    play(g, "Super Rod")
+    while g.asked:
+        pick(g)
+    assert len(g.seats[0].deck) == before + 3 and [name(g, c) for c in g.seats[0].hand] == ["Iono"]
+    g = position(["Raikou", "Pidgey"], ["Raikou", "Ralts"], hand=("Prime Catcher",))
+    C.make(g, next(m for m in can(g, "play") if m[1] == hand_card(g, "Prime Catcher")))
+    while g.asked:
+        pick(g)
+    assert [g.face(s.active).name for s in g.seats] == ["Pidgey", "Ralts"]
+
+
+@plays("pokemon", "From whom can Chien-Pao ex discard Energy for Hail Blade?", "Can Electric Generator charge the Pokémon in front?", "Does Munkidori need Darkness Energy?", "How much damage does Do the Wave do with a full Bench?")
+def test_where_the_energy_must_lie():
+    g = position([("Chien-Pao ex", "WW"), ("Frigibax", "WW")], ["Charizard ex", "Raikou"])
+    attack(g, "Hail Blade")
+    assert any(e in g.asked.options for e in named(g, "Frigibax").energy)
+    g = position(["Raikou", "Raikou"], ["Raikou"], hand=("Electric Generator",), deck=("Lightning Energy",) * 9)
+    play(g, "Electric Generator")
+    while g.asked:
+        C.make(g, C.moves(g)[0])
+    assert not g.seats[0].active.energy and len(g.seats[0].bench[0].energy) == 2
+    for energy, works in (("P", False), ("D", True)):
+        g = position([("Raikou", "", 30), ("Munkidori", energy)], ["Raikou"])
+        assert bool(can(g, "ability")) == works
+    g = position([("Dipplin", "G"), *["Pidgey"] * 5], ["Iron Thorns ex"], stadium="Festival Grounds")
+    attack(g, "Do the Wave")
+    assert g.seats[1].active.damage == 100 and g.mover == 0
+    attack(g, "Do the Wave")
+    assert g.seats[1].active.damage == 200 and g.mover == 1
+
+
 def test_every_rule_that_is_written_is_played():
     written = {ask for _, ask, *_ in RULES}
     assert written == PLAYED["pokemon"], (written - PLAYED["pokemon"], PLAYED["pokemon"] - written)
@@ -456,3 +526,71 @@ def test_a_line_of_three():
     front = g.seats[0].active
     assert g.face(front).name == "Charmeleon" and front.damage == 30 and len(front.energy) == 1 and front.status == ()
     assert not any(m[1:2] == (hand_card(g, "Charizard ex"),) for m in C.moves(g)), "not in the same turn"
+
+
+@plays("pokemon", "What is a Basic Pokémon?", "Can I have two of the same Pokémon?", "Can I take a Pokémon back into my hand?", "What is the difference between the Active Pokémon and the Bench?")
+def test_what_may_be_put_down():
+    g = position(["Raikou"], ["Raikou"], hand=["Charmander", "Charmander", "Charmeleon", "Charizard ex", "Miraidon ex"])
+    down = {name(g, m[1]) for m in can(g, "bench")}
+    assert down == {"Charmander", "Miraidon ex"}
+    for _ in range(2):
+        C.make(g, next(m for m in can(g, "bench") if name(g, m[1]) == "Charmander"))
+    assert [g.face(m).name for m in g.seats[0].bench] == ["Charmander", "Charmander"]
+    assert not [c.name for c in SERVED if re.search(r"(Pokémon|Energy|Tool).{0,40} (in play|attached).{0,40}into (your|their) hand", c.text or "")]
+    g = position([("Raikou", "LL"), ("Charmander", "R")], [("Raikou", "")])
+    assert all(m[0] != "attack" or g.face(g.seats[0].active).name == "Raikou" for m in C.moves(g))
+
+
+@plays("pokemon", "How do I see how much damage I will do?", "Why does their attack do more than mine?", "Does Weakness count for a Pokémon ex?")
+def test_how_hard_a_blow_is():
+    weak = next(c for c in MONS if "ex" in c.tags and c.weak and any(m.type == c.weak and "ex" not in m.tags for m in MONS))
+    foe = next(m for m in MONS if m.type == weak.weak and "ex" not in m.tags)
+    g = position([foe.name], [weak.name])
+    assert g.dealt(0, g.seats[0].active, g.seats[1].active, 50) == 100
+    g = position([("Raikou", "LL", 0, "Vitality Band")], ["Charmander"])
+    plain = position([("Raikou", "LL")], ["Charmander"])
+    assert g.dealt(0, g.seats[0].active, g.seats[1].active, 50) == plain.dealt(0, plain.seats[0].active, plain.seats[1].active, 50) + 10
+
+
+@plays("pokemon", "Which Pokémon give only one Prize card?", "Can I look at my Prize cards?")
+def test_prize_cards():
+    assert all((c.prizes == 1) == (not c.name.endswith(" ex")) and c.prizes in (1, 2) for c in MONS)
+    game = table_game("pokemon")
+    g = position(["Raikou"], ["Raikou"])
+    mine = game.board(g, SEATS[0])
+    assert g.seats[0].prizes and not any(c in repr(mine) for c in g.seats[0].prizes + g.seats[1].prizes)
+
+
+@plays("pokemon", "Can I use an Ability from the Bench?")
+def test_which_abilities_need_a_place():
+    said = {c.name: c.ability.text for c in MONS if c.ability}
+    assert {n for n, t in said.items() if "this Pokémon is in the Active Spot" in t} == {"Chien-Pao ex", "Iron Thorns ex"}
+    assert {n for n, t in said.items() if "this Pokémon is on your Bench" in t} == {"Iron Bundle"}
+    g = position(["Raikou", "Kirlia", "Kirlia"], ["Raikou"], hand=["Pidgey", "Pidgey"])
+    assert len({m[1] for m in can(g, "ability")}) == 2
+
+
+@plays("pokemon", "How do I get rid of a Stadium?", "What does Future mean?")
+def test_a_stadium_goes_and_future_pokemon_keep_their_ability():
+    g = position(["Raikou"], ["Raikou"], hand=["Artazon"], stadium="Battle Cage")
+    play(g, "Artazon")
+    assert name(g, g.stadium[0]) == "Artazon" and "Battle Cage" in {name(g, c) for s in g.seats for c in s.discard}
+    assert {c.name for c in SERVED if "future" in c.tags} == {"Iron Hands ex", "Iron Thorns ex", "Iron Bundle"}
+    assert {c.name for c in SERVED if "Future" in (c.text or "") + (c.ability.text if c.ability else "")} == {"Iron Thorns ex"}
+    assert any("Discard a Stadium" in a.text or "discard" in a.text and "Stadium" in a.text for a in CARDS["Chi-Yu"].attacks)
+
+
+@plays("pokemon", "Can I attack without Energy?", "Can I give Energy to a Pokémon on the Bench?", "What does a coin decide?")
+def test_what_an_attack_costs_and_where_energy_goes():
+    assert all(a.cost for c in MONS for a in c.attacks)
+    assert [c.name for c in MONS if any(a.flips for a in c.attacks)] == ["Applin"]
+    g = position([("Dragapult ex", "", 0, "Sparkling Crystal")], ["Raikou"])
+    attack(g, "Jet Headbutt")
+    g = position(["Dragapult ex"], ["Raikou"])
+    assert not can(g, "attack")
+    g = position([("Bloodmoon Ursaluna ex", "RRR")], ["Raikou"], prizes=(6, 4))
+    attack(g, "Blood Moon")
+    g = position(["Raikou"], ["Raikou"], hand=["Pidgey", "Lightning Energy"])
+    C.make(g, can(g, "bench")[0])
+    on = {m[2] for m in C.moves(g) if m[0] == "energy"}
+    assert on == {m.id for m in g.seats[0].mons()} and len(on) == 2

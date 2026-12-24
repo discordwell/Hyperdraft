@@ -161,8 +161,8 @@ def _artifacts(g, seat):
 
 
 def _tap_two(c):
-    for _ in range(2):
-        c.tap(c.pick(_artifacts(c.g, c.ctl), "Tap an artifact"))
+    for one in c.picks(_artifacts(c.g, c.ctl), "Tap two artifacts", 2):
+        c.tap(one)
 
 
 rule("Whirler Rogue", etb(tokens("Thopter", 2)),

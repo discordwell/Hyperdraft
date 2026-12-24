@@ -147,6 +147,10 @@ class Words:
             return f"{source}: {option[-1]}"
         if a.window == "order":
             return f"{self.yours(a.source)} hits {self.thing(option)}"
+        if a.again:
+            return f"Counter {len(a.got) + 1} of {a.of} on {self.thing(option)}"
         if a.kind == "target":
             return f"{source} → {self.thing(option)}"
+        if a.of > 1 or a.window in ("cleanup", "bottom") or a.prompt == "Discard":      # one of several: "Tap your Thopter"
+            return f"{asked.split()[0]} {self.thing(option)}" + (" on the bottom" if a.window == "bottom" else "")
         return f"{asked}: {self.thing(option)}"

@@ -16,6 +16,7 @@ from src.cards.cube.plans import PLANS
 from src.engine import draft_core as D
 from src.table.game import Dealt, Deck, Happening, Setup, TableGame
 from src.table.games import _draft_board as view
+from src.table.games._comes import shown_first
 from src.table.games._mtg_tell import tell
 
 _OWN_AFFAIR = ("send", "home", "send_all", "guard", "unguard", "hold", "first")  # what comes before a move is one
@@ -33,6 +34,7 @@ class _Watched:
         said = {s: _said(game, a, s) for s in readers}
         still = {s: view.board(game, SEATS[s]) for s in readers}
         told: dict[int, list[Happening]] = {s: [] for s in readers}
+        lay = [i for i, o in g.obj.items() if o.zone in ("hand", "lib", "grave")]
 
         def hear(kind: str, source: Optional[str], facts: dict[str, Any]) -> None:
             for s in readers:
@@ -43,12 +45,14 @@ class _Watched:
             result = super().apply(game, a)
         finally:
             g.witness = None
+        obj, played = game.g.obj, {a.source, *(h.source for things in told.values() for h in things if h.kind == "cast")}
+        came = [i for i in lay if i not in played and obj[i].zone == "bf" and obj[i].card.creature]
         for s, things in told.items():
             own = None      # what the move leaves; where something else happens first (they let it through), as it was
             if things:
                 own = things.pop(0).board if _is_the_move(a, things[0]) else still[s]
             things.insert(0, Happening("move", said[s], own))
-        game.told = {SEATS[s]: things for s, things in told.items()}
+        game.told = {SEATS[s]: shown_first(things, came, lambda i: obj[i].card.mv) for s, things in told.items()}
         return result
 
 

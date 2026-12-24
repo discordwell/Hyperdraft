@@ -1,7 +1,8 @@
 /** The house cut open: the guards' rooms above, the thieves in the drain below, and between them cells with curtains and
  *  shafts with doors. The same house from both sides; only what you know of it differs. */
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { MoveButton, Painting, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
+import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
 import { Struck } from './Carried';
@@ -119,6 +120,27 @@ function useRose(n: number): number {
   return rose.on ? rose.times : 0;
 }
 
+const APART = 10; // px between the tape and the card
+/** Whose trade it is to let a card go on the one that lies there. At a desk it goes along at the side of the card that is held: under
+ *  it, no more than its lower edge was seen (2026-12-24). On a phone the picture is small, and it hangs from that. */
+function Trade({ by, beside }: { by: Card; beside: boolean }) {
+  const own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (!beside) return;
+    let next = 0;
+    const follow = () => {
+      next = requestAnimationFrame(follow);
+      const tape = own.current, held = document.querySelector('.t-held:not([hidden]) .t-held-card')?.getBoundingClientRect(), home = (tape?.offsetParent as HTMLElement | null)?.getBoundingClientRect();
+      if (!tape || !held?.width || !home) return;
+      const wide = tape.offsetWidth, right = held.right + APART + wide < window.innerWidth;
+      Object.assign(tape.style, { left: `${(right ? held.right + APART : held.left - APART - wide) - home.left}px`, top: `${held.top + held.height / 2 - tape.offsetHeight / 2 - home.top}px`, translate: 'none' });
+    };
+    follow();
+    return () => cancelAnimationFrame(next);
+  }, [beside]);
+  return <span ref={own} className="scp-meant scp-tape scp-trade"><By card={by} /><Sign is="swap" /></span>;
+}
+
 function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: number; s: Site; seen: Scp; flight: Flight | null; looked: boolean }) {
   const play = usePlay<Scp>(), { board, table, aim, aimed, hold } = play;
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
@@ -152,7 +174,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape" data-ready={play.marked?.placement === cell.place ? '' : undefined}>Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
-        {trade && <span className="scp-meant scp-tape scp-trade"><By card={trade} /><Sign is="swap" /></span>}
+        {trade && <Trade by={trade} beside={!s.phone} />}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" /><Sign is="moon" className="scp-not-yet" /></span></span>}
         {lock && !hold && !(meant && aimed?.kind === 'heat') && <span className="scp-lock" data-move={lock.id} data-meant={aimed === lock ? '' : undefined}><MoveButton move={lock} className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
@@ -215,7 +237,7 @@ function Upstairs({ s }: { s: Site }) {
         </div>
       )}
       <div className="scp-room scp-pile" style={box(h.gone)}>
-        <Pile of={`${who}.graveyard`} label="Thrown away" says={SAYS.gone(who === 'you' ? 'Your' : 'Their', side.graveyard.length)}>{side.graveyard.length ? <Painting art={board.cards[side.graveyard[side.graveyard.length - 1]]?.art} width={100} /> : <span />}</Pile>
+        <Pile of={`${who}.graveyard`} label={`${who === 'you' ? 'Your' : 'Their'} thrown-away cards`} says={SAYS.gone(who === 'you' ? 'Your' : 'Their', side.graveyard.length)}>{side.graveyard.length ? <Painting art={board.cards[side.graveyard[side.graveyard.length - 1]]?.art} width={100} /> : <span />}</Pile>
       </div>
       <div className="scp-vault" style={box([h.vault[0][0], h.vault[0][1], h.vault[h.vault.length - 1][2], h.vault[0][3]])} role="group" aria-label={`Locked up: ${side.score} of ${side.target}`} data-say={SAYS.lockedUp(side.score, side.target)}>
         {h.vault.map((r, i) => (
@@ -285,6 +307,23 @@ function Drain({ s, lit, over }: { s: Site; lit: boolean; over: boolean }) {
   );
 }
 
+/** Their actions: what is left of this turn, and while it is yours what their next one begins with. (2026-12-24: The Midnight Directive
+ *  gave them seven, and their lamps said that none was left.) */
+function Acts({ className }: { className: string }) {
+  const { board: { foe }, preview } = usePlay<Scp>(), then = preview?.change('foe.actions_next')?.to;
+  const next = typeof then === 'number' ? then : foe.actions_next ?? 0, n = next || foe.actions, more = Math.max(0, next - foe.actions_each), was = useRef(more);
+  useEffect(() => {
+    for (let i = was.current; i < more && typeof then !== 'number'; i++) say('lamp', { after: 0.12 * (i - was.current) });
+    was.current = more;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [more]);
+  return (
+    <span className={className} data-say={next ? SAYS.actionsNext('Their', next) : SAYS.actions('Their', n)} aria-label={next ? `Their actions next turn: ${next}` : `Their actions: ${n}`}>
+      {Array.from({ length: Math.max(n, foe.actions_each) }, (_, i) => <i key={i} data-on={!next && i < n ? '' : undefined} data-waits={next && i < n ? '' : undefined} data-more={next && i >= foe.actions_each ? '' : undefined} style={{ '--i': i - foe.actions_each } as CSSProperties} />)}
+    </span>
+  );
+}
+
 /** The other side's money, actions and cards, where that side is. */
 function Theirs({ s, flight }: { s: Site; flight: Flight | null }) {
   const { board } = usePlay<Scp>(), foe = board.foe;
@@ -292,7 +331,7 @@ function Theirs({ s, flight }: { s: Site; flight: Flight | null }) {
     return (
       <div className="scp-theirs scp-cut" style={s.phone ? spot(6, 6, { width: unit(54) }) : spot(40, 30, { width: unit(166) })}>
         <span className="scp-money" data-say={SAYS.money('Their', foe.money)}><Sign is="coin" /><Stat of="foe.money" late={lateFor(flight, 'coin')} label="Their money" /></span>
-        <span className="scp-bulbs" data-say={SAYS.actions('Their', foe.actions)} aria-label={`Their actions: ${foe.actions}`}>{Array.from({ length: Math.max(foe.actions, foe.actions_each) }, (_, i) => <i key={i} data-on={i < foe.actions ? '' : undefined} />)}</span>
+        <Acts className="scp-bulbs" />
       </div>
     );
   }
@@ -301,7 +340,7 @@ function Theirs({ s, flight }: { s: Site; flight: Flight | null }) {
       <span className="scp-money" data-say={SAYS.money('Their', foe.money)}><Sign is="coin" /><Stat of="foe.money" late={lateFor(flight, 'coin')} label="Their money" /></span>
       <span className="scp-hidden-hand" data-their-hand="" data-say={SAYS.thievesCards(foe.hand_size)}><Sign is="card" /><Stat of="foe.hand_size" floats={false} late={lateFor(flight, 'draw')} label="The thieves' cards" /></span>
       {foe.hand.length > 0 && <span className="scp-seen-hand">{foe.hand.map((id) => <Thing key={id} id={id}><Painting art={board.cards[id]?.art} width={60} /></Thing>)}</span>}
-      <span className="scp-matches-left" data-say={SAYS.actions('Their', foe.actions)} aria-label={`Their actions: ${foe.actions}`}>{Array.from({ length: Math.max(foe.actions, foe.actions_each) }, (_, i) => <i key={i} data-on={i < foe.actions ? '' : undefined} />)}</span>
+      <Acts className="scp-matches-left" />
     </div>
   );
 }

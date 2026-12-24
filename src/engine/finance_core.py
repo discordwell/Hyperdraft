@@ -522,9 +522,9 @@ class Floor:
                 owner.hand.append((p.id, p.card))
             elif to != "nowhere":
                 owner.discard.append((p.id, p.card))
-        for cid, card, owner in p.gear:
+        for cid, card, whose in p.gear:
             if not cid.startswith("t"):
-                self.seats[owner].discard.append((cid, card))
+                self.seats[whose].discard.append((cid, card))
         p.gear = ()
         if p.debt and to != "excused" and not self.bailed(p.seat, s.debt + p.debt):
             self.lose(p.seat, p.debt, "due", p.id)
@@ -1042,6 +1042,7 @@ def apply(f: Floor, move: Move) -> Optional[str]:
             return "You cannot repay that much"
         f.cash(me, -move[2])
         f.clear(p, move[2])
+        f.settle()      # a hurt Bull Calf may have lived on the Health of its Debt
         return None
     if kind == "use":
         p = f.find(move[1])
@@ -1189,7 +1190,7 @@ def turns_up(f: Floor, move: Move) -> bool:
     kind = move[0]
     if kind in ("end", "keep"):
         return True
-    if kind in ("swap", "pick", "repay", "send", "back", "block", "unblock"):
+    if kind in ("swap", "pick", "send", "back", "block", "unblock"):
         return False
     if not f.quiet and may_spring(f, move):
         return True
