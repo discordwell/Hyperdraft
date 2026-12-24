@@ -70,7 +70,6 @@ function liesAt(m: EncounterModel, h: Held, slot: number): Place | null {
     const [box, move] = [drawnAt(his), drawnAt(`[data-intent-of]:has(${his})`)];
     return under(box === null || move === null ? box : { ...box, h: Math.max(box.h, move.y + move.h - box.y) });
   }
-  if (h.zone === "optional") return under(drawnAt("[data-control=optional-first]"), TAG);
   if (h.step != null) return under(drawnAt(`[data-step-key="${h.step}"]`), TAG);
   const r = l.clipSlots[slot];
   if (r === undefined) return null;

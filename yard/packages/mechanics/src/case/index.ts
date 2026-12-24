@@ -4,6 +4,7 @@
 export { caseGoals } from "./goals.ts";
 export { caseOps } from "./ops/index.ts";
 export * from "./buy.ts";
+export * from "./first.ts";
 export * from "./module.ts";
 export * from "./progress.ts";
 export * from "./place.ts";

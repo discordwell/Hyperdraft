@@ -546,7 +546,7 @@ export const terms: GameTerms = {
         "Drag a card you won't play into one of the slots. It costs no energy.",
         `You have ${tune.spendLimit} slots a turn unless a card or relic changes that.`,
         "Spending a card does none of its text, except what it says after Spent:.",
-        "The symbols go where they finish the most steps. The order you pick the cards in makes no difference.",
+        "Let a card go on a step and its symbols go there. Press a step and everything goes there first, until it is full or you press it again. The rest goes where it finishes the most steps.",
         "Symbols that no open step can use go to the optional step if it takes them, and are lost if not. They are saved only when all that is left in the open steps is somebody to beat.",
       ],
       rules: ["22", "23", "25", "27", "10"],
@@ -620,7 +620,7 @@ export const terms: GameTerms = {
       short: "A step beside the case. You don't have to fill it, but it pays something when you do.",
       page: [
         "It takes any symbols the case has no use for.",
-        "Press it first and your symbols go there before the case this turn. What it can't use goes to the case as usual.",
+        "Press it, as you can any step, and your symbols go there first. What it can't use goes to the case as usual.",
         "A few take nothing until you press them, because they change the fight itself.",
         "It pays when it fills. A card it gives comes when the case closes.",
         "Anything of yours that happens whenever a step fills happens for this one too.",
