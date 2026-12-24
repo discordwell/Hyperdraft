@@ -176,7 +176,7 @@ function stand(s, foes, { rubble = [], drift = null, mass = null }) {
   s.rubble = rubble.map(([t, o]) => cell(s, t, o * m + a)).filter(([x, y]) => IN(x, y)).map(([x, y]) => y * W + x)
   if (drift) { const [dx, dy] = D[s.face], [t, o] = drift; s.drift = [t * dx - o * m * dy, t * dy + o * m * dx] }
   if (mass) s.mass = cell(s, mass[0], mass[1] * m + a)
-  for (const [t, kind, x, y, face = 2] of foes) { const o = (m < 0 ? -y - (FOES[kind].wide - 1) : y) + a, f = m < 0 && face % 2 ? 4 - face : face; if (t) s.late.push({ t, kind, from: [x, o, f] }); else s.foes.push(foe(s, kind, s.x + x, s.y + o, f)) }
+  for (const [t, kind, x, y, face = 2, shell = 0] of foes) { const o = (m < 0 ? -y - (FOES[kind].wide - 1) : y) + a, f = m < 0 && face % 2 ? 4 - face : face; if (t) s.late.push({ t, kind, shell, from: [x, o, f] }); else s.foes.push(foe(s, kind, s.x + x, s.y + o, f, shell)) }
   return [m, a]
 }
 
