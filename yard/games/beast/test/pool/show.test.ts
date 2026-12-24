@@ -420,7 +420,7 @@ describe("the Show's words, as the cage renders them", () => {
     expect(text("superfan")).toBe("This fight, each Hype a card gives makes it 1 louder. Gain 2 Hype. Used up. Loud 2.");
     // The cards round's better faces, 2026-12-22.
     expect(text("hype_man", 1)).toBe("Gain 2 Hype, +3 for each loose thing. Loud 3.");
-    expect(text("like_sub", 1)).toBe("Every loose thing gives 1 Hype each time a card frightens it, and 1 now. Loud 2.");
+    expect(text("like_sub", 1)).toBe("Every loose thing gives 1 Hype each time a card frightens it, and 1 at once. Loud 2.");
     expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype a turn, +1 for each loose thing. Gain 2 Hype. Used up. Loud 1.");
     expect(text("superfan", 1)).toBe("This fight, cards that give Hype give 1 more and are 1 louder for each. Gain 2 Hype. Used up. Loud 2.");
     expect(text("reaction_shot", 1)).toBe("Calm the cage. Gain 4 Hype, plus 1½ times the push calmed. Quiet.");
