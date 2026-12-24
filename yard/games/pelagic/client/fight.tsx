@@ -260,7 +260,7 @@ function EndTurnFace(props: { readonly words: string; readonly phone: boolean; r
  * itself, the shell's spoken name; the slice's p1 fixer, 2026-12-20), or, past the hand's limit, that the cards over it
  * are spent first.
  */
-export const END_TURN_LINE = { end: "Yours eat first, then strike. What is left of the hunt then eats and strikes.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first." } as const;
+export const END_TURN_LINE = { end: "Yours eat first, then strike. What is left of the hunt then eats and strikes.", spend: "You will hold more cards than your hand's limit: pick the ones to spend first.", costs: "Yours eat, then strike, before the hunt does." } as const;
 
 /**
  * END TURN with an ink half given ends the turn, and what is in her arms is seen to go home to the hand as it does (ink.tsx).
@@ -276,7 +276,7 @@ function EndTurnButton(props: { readonly actionKey: ActionKey | null; /** What s
   const verdict = props.board?.verdict ?? null;
   const costs = props.board === null ? 0 : turnCosts(props.board);
   const doubt = props.board?.doubt === true;
-  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.end} This turn costs you ${costs} health${doubt ? " or more" : ""}.` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
+  const tip = useTip({ title: props.words === "DONE" ? "Done" : "End turn", line: props.first !== null ? props.first : props.board !== null && verdict !== null ? VERDICT[verdict].line(props.board) : props.spend ? END_TURN_LINE.spend : costs > 0 ? `${END_TURN_LINE.costs} This turn costs you ${costs} health${doubt ? " or more" : ""}.` : END_TURN_LINE.end }, { page: THING.term(TERM.round) });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} reason={props.actionKey === null ? (props.first ?? "Not now.") : undefined} moveOn="end-turn" control={CONTROL.endTurn} style={{ width: "100%", height: "100%", padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
       <EndTurnFace words={props.words} phone={props.phone} verdict={verdict} costs={costs} doubt={doubt} />
