@@ -137,6 +137,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   tutorial,
   coached,
   engine,
+  // "Why did I lose?" (packages/lookback): the workers it is worked out in, made when a player presses it.
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   skin: skins,
   art,
   glyphs,

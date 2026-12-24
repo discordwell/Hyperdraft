@@ -35,6 +35,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { useFoePicture } from "../../../packages/shell/src/ui/Foe.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
+import { useLostFight } from "../../../packages/shell/src/lookback/asking.ts";
 import { AgainButton, ChooseButton, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { wideDrawer } from "../../../packages/shell/src/ui/Drawer.tsx";
@@ -1508,6 +1510,29 @@ function LostLines(props: { readonly lines: readonly Said[]; readonly phone: boo
   );
 }
 
+/** Where its lines stand: over the row's right end, on the picture. */
+const WHY_BOX = {
+  desk: { right: 0, bottom: "calc(100% + 14px)", width: 580 },
+  phone: { right: 0, bottom: "calc(100% + 5px)", width: "min(100%, 560px)", fontSize: 14 },
+} as const;
+
+/**
+ * "Why did I lose?" (2026-12-24, as asked: a key as his others are, beside the next run's, which stays first and is
+ * larger). Pressed, it stays in its place with its light gone, over its lines, so no key of the row moves under the pointer.
+ */
+function WhyKey(props: { readonly phone: boolean; readonly style: CSSProperties }) {
+  if (useLostFight() === null) return null;
+  const box: CSSProperties = { ...KEY_FACE, background: "var(--btn)", position: "absolute", zIndex: 4, ...WHY_BOX[props.phone ? "phone" : "desk"] };
+  return (
+    <span style={{ display: "grid", ...(props.phone ? { flex: "1.2 1 0" } : { flex: "none" }) }}>
+      <span aria-hidden="true" className="display" style={{ ...props.style, gridArea: "1 / 1", display: "grid", placeItems: "center", boxSizing: "border-box", padding: props.phone ? "2px 6px" : "0 14px", opacity: 0.55 }}>
+        {ASKS}
+      </span>
+      <WhyLost style={{ ...props.style, gridArea: "1 / 1", background: "var(--btn)" }} box={box} />
+    </span>
+  );
+}
+
 function Ending(props: Dressed) {
   const phone = props.box.form === "phone";
   const o = pageObs(props.model);
@@ -1596,11 +1621,12 @@ function Ending(props: Dressed) {
   const caught = won && o !== null && <GateCaught o={o} style={under ? { flex: "none", padding: "0 8px", background: GLASS, color: "var(--paper)" } : undefined} />;
   const ways = (
     // Other controls than a page before the last has, never one of those with another name on it.
-    <span key="ways" className="row" style={{ gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !inRow ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
+    <span key="ways" className="row" style={{ position: "relative", gap: phone ? 6 : 12, alignItems: "center", flexWrap: phone && !inRow ? "wrap" : "nowrap", ...(phone ? { flex: 1 } : {}) }}>
       <TipButton words={ENDING_TIPS.title} data-control={CONTROL.toTitle} data-move-on="title" style={aside} onClick={() => props.send({ kind: "title" })}>
         {from !== null && gateAsked() !== null ? "OTHER DECKS" : "TITLE SCREEN"}
       </TipButton>
       {from === null && <ChooseButton send={props.send} deals={!offer} style={aside} />}
+      {!won && <WhyKey phone={phone} style={aside} />}
       {again}
     </span>
   );

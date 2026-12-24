@@ -15,7 +15,8 @@ import { useLostFight } from "./asking.ts";
 import { showMe } from "./show.ts";
 
 const ASK = { title: "Why did I lose?", line: "The game plays your last fight again many times and tells you which turn lost it. That takes a minute or two." } as const;
-const ASKS = "WHY DID I LOSE?";
+/** What the button says. A page whose row of keys keeps its place once it is pressed says it there again. */
+export const ASKS = "WHY DID I LOSE?";
 const SHOW = { title: "Show me", line: "See that turn as you played it, then the other way." } as const;
 const FAILED = "That did not work this time. You can ask again.";
 

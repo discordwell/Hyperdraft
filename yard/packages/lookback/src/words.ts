@@ -53,8 +53,19 @@ export function didOf(name: string): Did {
 }
 
 const listed = (xs: readonly string[]): string => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)!}`);
+/** Steps one after another, a verb that stays the same said once: "laid X on block 1, Y on block 2 and Z on block 4". */
+function stepped(xs: readonly string[]): string {
+  const runs: { readonly verb: string; readonly rest: string[] }[] = [];
+  for (const x of xs) {
+    const at = x.search(/\s|$/), verb = x.slice(0, at), rest = x.slice(at + 1);
+    if (runs.at(-1)?.verb === verb) runs.at(-1)!.rest.push(rest);
+    else runs.push({ verb, rest: [rest] });
+  }
+  const said = runs.map((g) => `${g.verb} ${listed(g.rest)}`.trimEnd());
+  return said.length > 1 && runs.some((g) => g.rest.length > 1) ? `${said.slice(0, -1).join(", ")}, and ${said.at(-1)!}` : listed(said);
+}
 /** The same with what is there more than once said once, and how often. */
-const eachOnce = (xs: readonly string[], often: (x: string, n: number) => string): string => listed([...new Set(xs)].map((x) => often(x, xs.filter((y) => y === x).length)));
+const eachOnce = (xs: readonly string[], often: (x: string, n: number) => string): readonly string[] => [...new Set(xs)].map((x) => often(x, xs.filter((y) => y === x).length));
 const times = (n: number): string => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 /** How often a fight played on from a place was won. */
@@ -101,8 +112,8 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
     return c === undefined ? "a card" : cardLabel(c);
   };
   const played = (n: number): string => `The game played on from there ${times(n)}, with the cards to come shuffled anew each time`;
-  const all = (steps: readonly Said<G>[], form: keyof Did): string => eachOnce(steps.map((x) => step(x)[form]), (x, n) => (n === 1 ? x : `${x} ${times(n)}`));
-  const cards = (c: Change<G>): string => eachOnce(c.about.map((uid, i) => card(c.now[i]!.on, uid)), (x, n) => (n === 1 ? x : `${n === 2 ? "two" : n} of ${x}`));
+  const all = (steps: readonly Said<G>[], form: keyof Did): string => stepped(eachOnce(steps.map((x) => step(x)[form]), (x, n) => (n === 1 ? x : `${x} ${times(n)}`)));
+  const cards = (c: Change<G>): string => listed(eachOnce(c.about.map((uid, i) => card(c.now[i]!.on, uid)), (x, n) => (n === 1 ? x : `${n === 2 ? "two" : n} copies of ${x}`)));
 
   /** What was done: "Turn 2. You played X on the clerk." */
   const what = (turn: number, c: Change<G>): string => {
@@ -113,7 +124,7 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
   };
   /** What would have done it, and what that turn would have come to. */
   const other = (c: Change<G>, came: string | null, justNamed = true): string => {
-    if (c.kind === "order") return `It would have been better to ${listed(c.now.map((x) => step(x).do))}, in this order${came === null ? "" : `: ${came}`}.`;
+    if (c.kind === "order") return `It would have been better to ${stepped(c.now.map((x) => step(x).do))}, in this order${came === null ? "" : `: ${came}`}.`;
     if (c.now.length === 0) return came === null ? "It would have been better to leave that out." : `Without that, ${came}.`;
     // The card that was just named is "it".
     const named = justNamed && c.now.length === 1 && c.about.length === 1 && (c.kind === "other" || c.kind === "more") ? card(c.now[0]!.on, c.about[0]!) : null;
