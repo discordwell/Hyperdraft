@@ -268,7 +268,7 @@ button.enc-block { --tick: 1.05; }
 .enc-ko { position: relative; display: inline-flex; color: var(--step-mark); --cut: var(--step-now); }
 .enc-tile[data-tone="wait"] .enc-ko { opacity: 0.8; }
 /* His own head where the man on the floor has his. */
-.enc-ko-face { position: absolute; left: calc(-4 * var(--u)); bottom: calc(2 * var(--u)); display: inline-flex; }
+.enc-ko-face { position: absolute; left: calc(-4 * var(--u)); bottom: calc(5.5 * var(--u)); display: inline-flex; }
 .enc-ko-done { position: absolute; right: calc(-4 * var(--u)); bottom: calc(-4 * var(--u)); display: inline-flex; padding: 2px; border-radius: 50%; background: var(--step-done); color: var(--on-step-done); --cut: var(--step-done); }
 /* An on-fill tab hangs under its tile (layout/encounter.ts BAND.tab is its room). */
 .enc-tab {

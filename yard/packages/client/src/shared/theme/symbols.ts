@@ -403,7 +403,7 @@ export const SYMBOLS = {
   ko: {
     family: "case",
     // A man flat on his back. It was a burst, and so was `energy`.
-    svg: `<circle cx="4.7" cy="16" r="3.4"/><path d="M12 17h3" ${S} stroke-width="5"/><path d="M15 16.8 16.6 9.6 14.2 4.4M15.6 17.4 21 11 20.8 4.6" ${S} stroke-width="3"/><path d="M1.6 21.8h20.8" ${S} stroke-width="2.2"/>`,
+    svg: `<circle cx="4.7" cy="14.1" r="3.4"/><path d="M12 15.1h3" ${S} stroke-width="5"/><path d="M15 14.9 16.6 7.7 14.2 2.5M15.6 15.5 21 9.1 20.8 2.7" ${S} stroke-width="3"/><path d="M1.6 19.9h20.8" ${S} stroke-width="2.2"/>`,
     name: "Defeat",
     title: "Defeat {name}",
     line: "Beat {name}.",
