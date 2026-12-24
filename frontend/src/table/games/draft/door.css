@@ -15,7 +15,7 @@
 .t-table[data-game=draft] .t-door-nav { position: absolute; left: 48px; top: 12px; margin-left: 116px; color: #fff5dc; font-size: 15px; } .t-table[data-game=draft] .t-door-nav a:not(.t-button) { color: inherit; opacity: .85; }
 /* its record stands by the button it is about; what is left in the head is how you stand with your own AI, under the ready decks */
 .t-table[data-game=draft] .t-door-head { display: contents; } .t-table[data-game=draft] .t-door-head h1 { position: absolute; grid-area: auto; left: 48px; top: 7px; color: #fff5dc; font: 700 27px/1.1 var(--t-font); } .t-table[data-game=draft] .t-door-head p, .t-table[data-game=draft] .t-door-record .t-record { display: none; } .t-table[data-game=draft] .t-door-record { order: 1; justify-items: start; }
-.dr-door-words .t-record { margin-top: 24px; font-size: 20px; } .dr-door-words .t-record i { width: 24px; height: 24px; } .dr-door-words .t-record i[data-level=regular] { width: 17px; height: 17px; }
+.dr-door-words .t-record { margin-top: 24px; font-size: 20px; }
 .t-table[data-game=draft] .t-door .t-button:not(.t-main, [data-new]) { box-shadow: 0 0 0 1px rgb(20 36 60 / .16), 0 3px 6px rgb(40 30 80 / .28); }
 @media (max-width: 700px) {
   .t-table[data-game=draft] .t-seat-deck { flex-basis: 96px; } .t-table[data-game=draft] .t-seat-deck > span { padding-inline: 2px; font-size: 14px; }
