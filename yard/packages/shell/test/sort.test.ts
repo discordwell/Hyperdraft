@@ -1,6 +1,6 @@
 // The shared look at the draw pile, its pure part (ui/sort.ts): reading a look off a chassis observation, moving a
 // card, the answer's key, and the page's gesture for any answer, made as the panel takes clicks (ui/Sort.tsx: a click
-// lifts a card, a click on another card puts it in that card's place, a discard switch marks it).
+// lifts a card, a click on a place puts it there, a discard switch marks it).
 
 import { describe, expect, it } from "vitest";
 import type { Gesture } from "../src/page.ts";
@@ -21,14 +21,15 @@ function play(shown: readonly number[], g: Gesture): string {
     if (s.kind !== "click") throw new Error(`a ${s.kind} in a look's gesture`);
     const c = /data-sort-card="(\d+)"/.exec(s.at);
     const d = /data-sort-discard="(\d+)"/.exec(s.at);
+    const p = /data-sort-place="(\d+)"/.exec(s.at);
     if (c !== null) {
-      const uid = Number(c[1]);
-      if (lifted === null) lifted = uid;
-      else if (lifted === uid) lifted = null;
-      else {
-        order = moveTo(order, lifted, order.indexOf(uid));
-        lifted = null;
-      }
+      // Regression (2026-12-24): a place lies over every card once one is lifted, and a run played by machine pressed for the card under it.
+      if (lifted !== null) throw new Error(`a place lies over the card ${c[1]} while ${lifted} is lifted`);
+      lifted = Number(c[1]);
+    } else if (p !== null) {
+      if (lifted === null) throw new Error("a place is there only while a card is lifted");
+      order = moveTo(order, lifted, Number(p[1]));
+      lifted = null;
     } else if (d !== null) {
       const uid = Number(d[1]);
       if (out.has(uid)) out.delete(uid);

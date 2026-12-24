@@ -1,12 +1,11 @@
 // The parts of the wiki's frame that decide something: where a name and an answer stand, what a foe's next turns are, what is
 // lit on a page and as what, and where the page itself stands meanwhile.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CardEntry, Entries, FightRow, FoeEntry, TurnSign } from "../../wiki/src/entries.ts";
 import { ALL_SEEN, noEntries } from "../../wiki/src/entries.ts";
+import { ON_PAPER } from "../../wiki/src/plan/look.ts";
 import { few, listWide, unsaid } from "../src/wiki/frame/bits.tsx";
 import { resultsOf } from "../src/wiki/frame/Found.tsx";
 import { apartIn, madeOf, placeFrom, shutBy } from "../src/wiki/frame/made.ts";
@@ -134,6 +133,17 @@ describe("an answer beside a thing", () => {
     expect(besides(box(400, 700, 60, 24), size, room)).toEqual({ x: 280, y: 448 });
   });
 
+  // Regression (Only Skating on a phone, 2026-12-24): a foe's answer lay under the deck, the map and the wiki's own sign, and "12 health" could not be read.
+  it("keeps clear of the signs in the corner, and stands beside a small thing it has no room over or under", () => {
+    const phone = { w: 844, h: 390 }, corner = { w: 196, h: 40 }, tall = { w: 340, h: 370 };
+    for (const near of [box(487, 95, 90, 36), box(673, 95, 90, 36), box(647, 232, 145, 38), box(600, 80, 130, 150), box(700, 300, 40, 40)]) {
+      const at = { ...besides(near, tall, phone, corner), ...tall };
+      expect([at.x + at.w <= phone.w - corner.w || at.y >= corner.h, meets(at, near), at.x >= 0]).toEqual([true, false, true]);
+    }
+    expect(besides(box(660, 60, 60, 24), { w: 200, h: 90 }, phone, corner)).toEqual({ x: 590, y: 96 });
+    expect(besides(box(700, 6, 60, 60), { w: 200, h: 300 }, phone, corner)).toEqual({ x: 630, y: 78 });
+  });
+
   it("says what the page says of a thing now, where the wiki's own words do not, and never how it is pressed", () => {
     const thing = (says: string) => ({ to: "t:x", kind: "thing" as const, parts: [], title: "", wears: "", says });
     expect(nowSaid(thing("It burns off next turn.\nDrag it onto a carriage."), "Fire burns.")).toBe("It burns off next turn.");
@@ -194,6 +204,14 @@ describe("the next turns of a foe", () => {
     expect(numbers(fewTurns(w, foe, false, null, null))).toEqual([5, 6, 7, 8]);
     const hard = fewTurns(w, foe, true, null, null);
     expect([hard.now, numbers(hard)]).toEqual([false, [10, 12, 14, 16]]);
+  });
+  // Harrow's Goon: its page told one turn, and what he does from the second on was left out.
+  it("end with the moves it makes one of, as the luck falls, once no turn is sure any more", () => {
+    const some = [{ name: "Punch", signs: [sign("hit", 9)] }, { name: "Grab", signs: [sign("hit", 4)] }];
+    const luck = madeOf({ ...w.e, fights: [{ ...w.e.fights[0]!, rows: [{ foe: "a", regular: { turns: [{ signs: [sign("wait", 0)] }], then: { line: "", moves: some } } }] }] } as unknown as Entries);
+    expect(fewTurns(luck, foe, false, null, null).any).toEqual(some);
+    expect(fewTurns(luck, foe, false, { id: "one", turn: 3 }, [sign("hit", 9)])).toMatchObject({ now: true, any: some });
+    expect(fewTurns(w, foe, false, { id: "one", turn: 2 }, [sign("guard", 4)]).any).toEqual([]);
   });
 });
 
@@ -290,12 +308,9 @@ describe("the page under the wiki", () => {
 describe("the page a run is planned on, inside the wiki", () => {
   // Regression (2026-12-24, one game's lead): it took the wiki's ground alone, and pale letters stood on pale paper.
   it("takes every colour of its letters and grounds from the wiki", () => {
-    const look = readFileSync(join(import.meta.dirname, "../../wiki/src/plan/look.ts"), "utf8");
-    const colours = [...new Set([.../:root \{([^}]*)\}/.exec(look)![1]!.matchAll(/--pl-(\w+): #/g)].map((m) => m[1]!))];
-    expect(colours).toContain("paper");
     const given = [...planSheet((name) => `<${name}>`).matchAll(/--pl-(\w+): <([\w-]+)>;/g)].map((m) => [m[1]!, m[2]!] as const);
     // The mark under a word has dark letters of its own on every ground.
-    expect(given.map(([of]) => of).sort()).toEqual(colours.filter((c) => c !== "mark").sort());
+    expect(given.map(([of]) => of).sort()).toEqual(Object.keys(ON_PAPER).filter((c) => c !== "mark").sort());
     expect(Object.fromEntries(given)).toMatchObject({ paper: "leaf", ink: "ink" });
   });
 });

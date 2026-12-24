@@ -137,7 +137,7 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         </svg>
         <Lighthouse act={act} at={beacon} lit={lit} moving={props.moving} />
         {map.stops.map((s) => (
-          <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
+          <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} title={wordsOf(s, map, road, act).title} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <Arrives at={pip} size={84} />
@@ -166,7 +166,7 @@ function Way(props: { readonly d: string; readonly path?: string; readonly gone:
   return <path data-path={props.path} d={props.d} stroke={props.on ? "var(--warm)" : "var(--pale)"} strokeOpacity={props.on ? 1 : props.dim ? 0.2 : 0.62} strokeWidth={props.on ? 2.8 : 2} strokeDasharray="0.5 5.5" />;
 }
 
-function Stop(props: { readonly stop: MapStopView; readonly word: string; /** The name of who keeps the beacon. */ readonly boss: string | null; readonly at: Point; readonly side: number; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly picked: boolean; readonly dim: boolean; readonly onPress: (key: ActionKey | undefined) => void }) {
+function Stop(props: { readonly stop: MapStopView; readonly word: string; /** What a press on it says first: "Fight: Bottlecap". Its page is that one's (yardkit, 2026-12-24: it was the kind's). */ readonly title: string; /** The name of who keeps the beacon. */ readonly boss: string | null; readonly at: Point; readonly side: number; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly picked: boolean; readonly dim: boolean; readonly onPress: (key: ActionKey | undefined) => void }) {
   const { stop: s, side, boss } = props;
   const open = props.actionKey !== undefined, gone = s.been === "taken";
   const harder = s.kind === "hard" || s.kind === "ambush";
@@ -176,7 +176,7 @@ function Stop(props: { readonly stop: MapStopView; readonly word: string; /** Th
   // The lighthouse is the last stop: all of it is pressed.
   const place = boss === null ? { left: props.at.x - side / 2, top: props.at.y - side / 2, width: side, height: side } : { left: props.at.x - 34, top: props.at.y - TALL, width: 76, height: TALL + 18 };
   return (
-    <button type="button" className="ph-stop" data-thing={thingPage(boss ?? props.word) ?? stopPage(s.kind) ?? undefined} {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
+    <button type="button" className="ph-stop" data-thing={thingPage(props.title) ?? stopPage(s.kind) ?? undefined} {...(props.picked ? {} : { "data-tip-through": "" })} data-stop={s.id} data-stop-kind={s.kind} data-stop-been={s.been ?? (open ? "next" : "ahead")} data-opens={props.actionKey} aria-pressed={props.picked} aria-current={props.here ? "location" : undefined}
       aria-label={boss ?? (gone ? `${props.word}, passed` : props.word)} style={{ ...place, opacity: gone || boss !== null ? 1 : s.been === "passed" ? 0.16 : props.dim ? (open ? 0.62 : 0.32) : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" }} onClick={() => props.onPress(props.actionKey)}>
       {(gone || met) && <span className="road-lamp" style={{ width: 54, height: 54, margin: -27, opacity: gone ? 1 : 0.6 }} />}
       {(open || props.picked) && <span className="road-ring" data-picked={props.picked ? "" : undefined} style={boss === null ? { inset: 1 } : { inset: "auto auto 0 12px", width: 44, height: 44 }} />}

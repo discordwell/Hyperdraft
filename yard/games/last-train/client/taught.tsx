@@ -1,4 +1,4 @@
-// What is said or shown once on this device beside the Tutorial (lesson.ts), and kept across runs, as the wiki
+// What is said or shown once on this device in a run, beside the tutorial's lesson (lesson.ts), and kept across runs, as the wiki
 // keeps the furthest act; a fixture's page keeps nothing. In words, the sight: the first time there are two foes to set it
 // on, in a line beside one of them, told once it has stood for a turn.
 // That a press hurries a long turn on is shown without words, on the lever, and is kept once the player has done it; so
@@ -11,9 +11,9 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 
-/** `plays`: a fight has been fought here, and how a card is played and laid is known. */
-export type Taught = "sight" | "hurry" | "mark" | "plays";
-const TAUGHT: readonly Taught[] = ["sight", "hurry", "mark", "plays"];
+/** `lever` is told no more: a device that has it fought before the lesson was there. `plays`: a fight has been fought here, and how a card is played and laid is known. */
+export type Taught = "lever" | "sight" | "hurry" | "mark" | "plays";
+const TAUGHT: readonly Taught[] = ["lever", "sight", "hurry", "mark", "plays"];
 
 /** The turn of a fight by which its player has played cards enough to be told no more how. */
 export const PLAYS_BY = 3;

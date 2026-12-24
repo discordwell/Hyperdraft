@@ -12,7 +12,7 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 
 /** What the engine asks: which way the cards go, how many it takes at most, and the key that ends it early, or none. */
-export type Question = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly done: ActionKey | null };
+export type Question = { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number; readonly done: ActionKey | null; /** They lie in the shell in front of her for the foe that breaks it (Leave the Claw In It). */ readonly loads?: boolean };
 
 /** The button's name on the page (index.tsx `gestures`). */
 export const GIVE = '[data-control="give"]';
@@ -22,6 +22,7 @@ export const GIVEN = "given";
 
 /** What the hand is asked, over its row. */
 export function askOf(q: Question): string {
+  if (q.loads === true) return q.remaining === 1 ? "Press the attack to leave in it" : "Press the attacks to leave in it";
   if (q.choice === "exhaustFromHand") return "Press the cards to stuff in";
   return q.remaining === 1 ? "Press the card that goes on top of your draw pile" : `Press ${q.remaining} cards for the top of your draw pile. The last one is drawn first`;
 }
@@ -53,8 +54,8 @@ export function GiveButton(props: { readonly q: Question; readonly keys: readonl
   // The engine asks no further once it has all it can take.
   const all = q.done === null || n >= Math.min(q.remaining, props.inHand) ? keys : [...keys, q.done];
   const gain = props.shell?.[n] ?? 0;
-  const words = short > 0 ? `Pick ${short}${n > 0 ? " more" : ""}` : q.choice === "topdeck" ? `Put ${n} on top` : n === 0 ? "Keep all" : `Stuff in ${n}`;
-  const tip = useTip({ title: q.choice === "topdeck" ? "Put them on top" : n === 0 ? "Stuff in none" : `Stuff in ${n}`, line: gain > 0 ? `${gain} more Shell. The cards are gone for this fight.` : "" });
+  const words = q.loads === true ? (n === 0 ? "Leave empty" : n === 1 ? "Leave it in" : `Leave ${n} in`) : short > 0 ? `Pick ${short}${n > 0 ? " more" : ""}` : q.choice === "topdeck" ? `Put ${n} on top` : n === 0 ? "Keep all" : `Stuff in ${n}`;
+  const tip = useTip(q.loads === true ? { title: words, line: n === 0 ? "Your old shell stands there with nothing in it." : `The foe that breaks your old shell takes ${n === 1 ? "that attack" : "those attacks"}.` } : { title: q.choice === "topdeck" ? "Put them on top" : n === 0 ? "Stuff in none" : `Stuff in ${n}`, line: gain > 0 ? `${gain} more Shell. The cards are gone for this fight.` : "" });
   return (
     <ActionButton
       actionKey={short > 0 ? null : (all[all.length - 1] ?? null)}

@@ -83,9 +83,9 @@ type Place = {
 };
 /** Each act's tune further off, wetter and darker than the last. */
 export const PLACES: Readonly<Record<1 | 2 | 3, Place>> = {
-  1: { glass: -8, rim: -29, rope: -11, drops: -20, taut: -7, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
-  2: { glass: -10, rim: -25, rope: -11, drops: -20, taut: -5.5, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
-  3: { glass: -9, rim: -28, rope: -8, drops: -21, taut: -6.5, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
+  1: { glass: -8, rim: -29, rope: -11, drops: -20, taut: -4.5, ring: 3.6, room: 3.4, dark: 2400, wet: -9, top: 5200 },
+  2: { glass: -10, rim: -25, rope: -11, drops: -20, taut: -3.5, ring: 4.2, room: 5, dark: 1500, wet: -3, top: 3000 },
+  3: { glass: -9, rim: -28, rope: -8, drops: -21, taut: -4.5, ring: 5, room: 5.5, dark: 1600, wet: -5, top: 3800 },
 };
 
 /** Struck glass with nothing in it that beats: its parts are the note's own octave and twelfth, and the felt takes the edge off. */
@@ -209,10 +209,30 @@ function rope(s: Synth, at: number, f: number, seconds: number, peak: number): v
   src.start(at);
 }
 
+/** How a fight begins, by act: the tune's first three notes at once, over the same open strings its last chord is on. They end on a step over the D, and the chord a won fight ends with comes down on it (2026-12-24: a splash alone, and then the first plucks, as soft as the chart's). */
+const asks = (level: number, seconds: number, dark: number, draw: (d: Synth) => void): AudioSound => fx("effects", 3000, level, 1, (s) => room(s, seconds, dark, -7, (d) => { slosh(d, 0, 1, 420, 1100, 0.7, 7); draw(d); }));
+
 /** One strum over an open D and A, that the lantern's own notes come down on (light.ts): it says which third it is, or neither. */
 const chord = (level: number, seconds: number, dark: number, draw: (d: Synth) => void): AudioSound => fx("effects", 3700, level, 1, (s) => room(s, seconds, dark, -6, draw));
 
 export const CHORDS = {
+  // A mooring rope struck twice, and the glass over it.
+  "fight.1": asks(-2, 1.6, 2400, (d) => {
+    for (const [n, at, peak] of [["D2", 0, 0.62], ["A2", 0.06, 0.5], ["D3", 0.12, 0.42], ["D3", 0.5, 0.34], ["A2", 0.86, 0.44], ["D3", 0.92, 0.36]] as const) rope(d, at, hz(n), 1.5, peak);
+    for (const [n, at, peak] of [["A4", 0.24, 0.3], ["D5", 0.5, 0.32], ["E5", 0.86, 0.36]] as const) glass(d, at, hz(n), 2, peak);
+  }),
+  // The bell of the drowned church, and the glass under the water with it.
+  "fight.2": asks(-2, 2.4, 1600, (d) => {
+    rope(d, 0, hz("D2"), 2, 0.5);
+    bell(d, 0.02, hz("D3"), 2.4, 0.3, 5);
+    bell(d, 0.9, hz("A2"), 2.1, 0.26, 6);
+    for (const [n, at, peak] of [["D5", 0.3, 0.26], ["A4", 0.6, 0.26], ["E5", 0.92, 0.34]] as const) glass(d, at, hz(n), 1.9, peak);
+  }),
+  // Two notes falling, and the deepest string twice.
+  "fight.3": asks(-1.5, 2.6, 1700, (d) => {
+    for (const [n, at, peak] of [["D2", 0, 0.7], ["A1", 0.1, 0.5], ["D2", 0.62, 0.4], ["A1", 1, 0.62]] as const) rope(d, at, hz(n), 1.9, peak);
+    for (const [n, at, peak] of [["D5", 0.3, 0.32], ["A4", 0.62, 0.3], ["G4", 1, 0.34]] as const) glass(d, at, hz(n), 1.9, peak);
+  }),
   "won.1": chord(2.5, 2.2, 2600, (d) => {
     for (const [n, at, peak] of [["D2", 0, 0.6], ["A2", 0.05, 0.5], ["D3", 0.11, 0.42]] as const) rope(d, at, hz(n), 3, peak);
     for (const [n, at, peak] of [["A3", 0.17, 0.4], ["D4", 0.24, 0.42], ["A4", 0.32, 0.26], ["D5", 0.42, 0.2]] as const) glass(d, at, hz(n), 2.6, peak);

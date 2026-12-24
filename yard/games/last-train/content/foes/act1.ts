@@ -117,4 +117,9 @@ export const ACT1_FOES = {
     name: "Hook Car", role: "boss", hp: 32, data: { at: "alongside", role: "hook" },
     cycle: [move("Hook the Back Carriage", null, [word("hook:rear")]), move("Swing at the Cab", "hook", [hit(6)])],
   },
+  // She bets each turn on the damage she will take (mechanics/train/foe-words/bets.ts); her word's number is her first bet.
+  riverboat_queen: {
+    name: "The Riverboat Queen", role: "boss", hp: 200, stands: { tall: 1.5, on: "water" }, data: { at: "alongside", bets: { first: 10, step: 2 } },
+    cycle: [move("Double or Nothing", null, [word("bet", 10)])],
+  },
 } as const satisfies FoeRows;

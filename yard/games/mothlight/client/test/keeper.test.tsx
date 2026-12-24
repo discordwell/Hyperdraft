@@ -15,6 +15,7 @@ import { foesAhead } from "../ahead.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
 import { namesOf } from "../keeper.tsx";
+import { entranceOf } from "../skin/entrances.ts";
 import { COMES, makeRises, risen, fromTheSea } from "../skin/rise.ts";
 import { HERO, encounterOf, enemyId } from "../table.tsx";
 import { scene } from "../views.tsx";
@@ -145,6 +146,13 @@ describe("the way up", () => {
       expect([art, Math.abs(last.under) + Math.abs(last.aside) + Math.abs(last.turn) < 0.06]).toEqual([art, true]);
       expect(risen(art, 3 * COMES.up)).toBeNull();
     }
+  });
+
+  // From film, 2026-12-24: the Buoy King and the Whale came with one and the same entrance.
+  it("is no other keeper's: each does a thing of its own as it comes", () => {
+    const own = keepers.map((c) => [c.name, foesIn(c.id).map((id) => entranceOf(`enemy/${id}`)).find((x) => x !== null)] as const);
+    expect(own.filter(([, gift]) => gift === undefined).map(([name]) => name)).toEqual([]);
+    expect(new Set(own.map(([, gift]) => gift)).size).toBe(own.length);
   });
 });
 

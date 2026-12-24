@@ -4,6 +4,7 @@ import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Motion, Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
+import { gapes } from '../jaws.ts'
 import type { Made } from './make.ts'
 
 const { sin, cos, tan, PI, max, min, floor, abs } = Math
@@ -326,8 +327,8 @@ function tigerShark({ body, moves }: Rig) {
     head.position.set(27 + 22 * strike, 2 * strike, 0)
     head.scale.setScalar(1.1 + .28 * strike)
     head.rotation.z = .04 + .1 * strike - .1 * coil + .24 * recoil
-    // Its mouth never quite shuts.
-    const gape = .2 + .05 * sin(t * .9) * live + .2 * coil + .62 * strike - .1 * recoil + .5 * shed * (1 - ease(leave, .5, .7))
+    // Its mouth never quite shuts, but for the bite.
+    const gape = gapes(strike, .2 + .05 * sin(t * .9) * live, .84) + .2 * coil - .1 * recoil + .5 * shed * (1 - ease(leave, .5, .7))
     upper.rotation.z = gape * .55
     jaw.rotation.z = -gape * .95
     const [px, py] = lie.at(2, -9, 0)
@@ -545,7 +546,7 @@ function snakeMackerel({ body, moves }: Rig) {
     head.position.set(hx, hy, .4)
     head.rotation.z = way(0) + .06 * sin(t * .8) * live * (1 - strike) - .2 * recoil
     head.scale.setScalar(1 + .55 * strike)
-    const gape = .13 + .03 * breath + .2 * coil + .58 * strike + .2 * recoil - .08 * under
+    const gape = gapes(strike, .13 + .03 * breath, .74) + .2 * coil + .2 * recoil - .08 * under
     upper.rotation.z = gape * .8
     jaw.rotation.z = -gape
     throat(gape * .8, -gape)
@@ -612,7 +613,7 @@ function humpback({ body, moves }: Rig) {
     stock.rotation.z = lie.ahead(long) + .16 * sin(slow * 2 - 2.6) * live
     head.position.set(20 + 5 * strike, 1, 0)
     head.rotation.z = -.06 * coil + .06 * strike + .2 * recoil
-    const rise = .03 + .015 * breath + .5 * strike, drop = -.05 - .02 * breath - .66 * strike - .1 * recoil - .2 * sink
+    const rise = gapes(strike, .03 + .015 * breath, .53), drop = -gapes(strike, .05 + .02 * breath, .71) - .1 * recoil - .2 * sink
     upper.rotation.z = rise
     jaw.rotation.z = drop
     gape(rise, drop)
