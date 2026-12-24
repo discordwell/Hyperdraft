@@ -533,7 +533,7 @@ export function makeRoad(table, toy, words) {
   function comes() { table.scene.voice.lands(R.stopAt(s).kind); enter() }
   /** What she leaves lying goes to him, for he has it from now on (../../run/road.mjs, holds): its small picture flies the whole way over the map to where he lies, while what she takes goes to her. No more than three, for more says no more. (The lead, 2026-12-24.) */
   function sends(ids, from) {
-    if (!ids.length || trial) return null; const pics = ids.slice(0, 3).map((id) => (words.parts?.[id] ?? words.cards?.[id])?.pic ?? id), box = sheet.getBoundingClientRect(), [ax, ay] = W.px(...from), [bx, by] = W.last, EACH = 0.09, FLY = 0.66; table.faces?.now(pics)
+    if (!ids.length || trial) return null; const pics = ids.slice(0, 3).map((id) => (words.parts?.[id] ?? words.cards?.[id])?.pic ?? id), box = sheet.getBoundingClientRect(), [ax, ay] = W.px(...from), [bx, by] = W.last, EACH = 0.07, FLY = 0.52; table.faces?.now(pics)
     const all = pics.map((pic) => { const e = document.createElement('i'); e.className = 'sent'; e.dataset.pic = pic; sheet.append(e); return e }), at = (t) => all.forEach((e, i) => { const q = Math.max(0, Math.min(1, (t - i * EACH) / FLY)), k = q * q * (3 - 2 * q); e.style.opacity = Math.min(1, q * 8, (1 - q) * 8); e.style.transform = `translate(${ax + (bx - ax) * k - box.left}px, ${ay + (by - ay) * k - box.top - (phone ? 40 : 90) * Math.sin(Math.PI * k)}px) translate(-50%, -50%) scale(${1 - 0.6 * k})` }); at(0)
     return { len: FLY + EACH * (all.length - 1) + 0.06, at, end: () => all.forEach((e) => e.remove()) }
   }
