@@ -196,7 +196,7 @@
 
 /* ---- the door */
 .t-table[data-page=door] { overflow: auto; }
-.t-door { --face: clamp(110px, 19vw, 240px); position: relative; flex: 1 0 auto; display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 22px; width: 100%; max-width: 1560px; min-height: 100%; margin: 0 auto; padding: 22px 48px 40px; }
+.t-door { --face: clamp(110px, min(19vw, 23.4vh), 240px); position: relative; flex: 1 0 auto; display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 22px; width: 100%; max-width: 1560px; min-height: 100%; margin: 0 auto; padding: 22px 48px 40px; }
 .t-door-picture { position: fixed; inset: 0; z-index: -1; }
 .t-table[data-page=door] { isolation: isolate; }
 .t-door-picture > * { width: 100%; height: 100%; }
@@ -231,11 +231,12 @@
 @media (max-height: 880px) and (min-width: 701px) { .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: 0 -48px; padding: 12px 48px; background: var(--t-ground); } .t-door { padding-bottom: 0; } }
 .t-continue { margin-right: auto; min-height: 52px; }
 .t-continue span { font-weight: 450; }
-.t-level { display: flex; gap: 6px; }
-.t-level .t-button { min-height: 52px; }
-.t-level .t-button:not([aria-checked=true]) { background: color-mix(in srgb, var(--t-ink) 12%, transparent); color: var(--t-ink); }
-.t-learn { appearance: none; min-height: 44px; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.t-start { min-height: 60px; min-width: 210px; font: 700 24px var(--t-display); }
+.t-door-ai { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-right: 12px; }
+.t-door-ai .t-button:not(.t-main), .t-learn { background: color-mix(in srgb, var(--t-ink) 12%, transparent); color: var(--t-ink); }
+.t-ways { display: flex; gap: 10px; }
+.t-learn { min-height: 60px; padding-inline: 22px; font-size: 18px; }
+.t-learn[data-new] { box-shadow: 0 0 0 3px var(--t-accent); } /* nobody has played it here: this is where to begin */
+.t-start { min-height: 60px; min-width: 168px; font: 700 24px var(--t-display); }
 
 @media (max-width: 700px) {
   .t-table { --t-card-w: 92px; --t-strip: 44px; }
@@ -273,7 +274,8 @@
   .t-lesson-steps i[data-is=done] { background: var(--t-panel-ink); }
   .t-lesson-steps i[data-is=now] { box-shadow: inset 0 0 0 2px var(--t-panel-ink); }
   .t-lesson > .t-button { min-height: 48px; padding: 0 13px; }
-  .t-door-foot .t-start { flex: 1; min-width: max-content; min-height: 52px; }
+  .t-door-foot { gap: 10px; } .t-ways { flex: 1 0 100%; gap: 8px; } .t-ways > .t-button { min-width: max-content; min-height: 52px; padding-inline: 14px; } .t-ways > .t-start { flex: 1 1 0; font-size: 22px; }
+  .t-door-ai { flex: 1 0 100%; order: 1; justify-content: space-between; margin: 0; } .t-door-ai > .t-button { min-height: 44px; }
   .t-continue { flex: 1 0 100%; }
 }
 

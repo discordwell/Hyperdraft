@@ -630,19 +630,16 @@ describe('a match in the page', () => {
     });
   });
 
-  // The Ability of a Benched Pokémon took three touches: the card, the only line of its menu, and that again (2026-12-22).
-  it.each([[undefined, 2], [() => 'Roar: draw a card', 1]])('the only line of a touched thing\'s menu takes one press where the game reads it out, and else two', async (lone, presses) => {
-    vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, lone } as unknown as Parameters<typeof defineGame>[0]));
+  it('the only line of a touched thing\'s menu is pointed out by a finger and then taken', async () => {
     first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
     await sit();
     const touch = (el: HTMLElement) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
     touch(screen.getByLabelText('Cub'));
     const line = await screen.findByRole('button', { name: /^Roar/ });
     await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the touch that brought it up
-    for (let i = 1; i <= presses; i++) {
-      expect(moves()).toEqual([]);
-      touch(line);
-    }
+    touch(line);
+    expect(moves()).toEqual([]);
+    touch(line);
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
@@ -1101,6 +1098,25 @@ describe('a match in the page', () => {
       point('pointerup', window, 40, 760, 'touch');
       const note = await screen.findByText('Needs 3 mana'), at = new DOMRect(parseFloat(note.style.left), parseFloat(note.style.top), 160, 40);
       expect([meets(at, END), meets(at, LIFE)]).toEqual([false, false]);
+    });
+
+    // It stood in the window's upper left corner, over the game's name, whenever the mouse had lain on the card before (critic-9c, 2026-12-24).
+    it('why a card cannot be played stands at that card, also when the mouse has read it first', async () => {
+      vi.mocked(loadGame).mockResolvedValue({ ...small, refusal: (own) => own[0].why_not!, Board: () => <><Stat of="you.life" className="life" /><Small /></> });
+      await sit();
+      const rock = screen.getByLabelText('Rock'), field = screen.getByLabelText('Your field');
+      const note = () => document.querySelector<HTMLElement>('.t-note');
+      under(rock);
+      point('pointerover', rock, 40, 760);
+      point('pointermove', rock, 40, 760);
+      await act(() => new Promise((done) => { setTimeout(done, 330); }));
+      point('pointerdown', rock, 40, 760);
+      point('pointerup', window, 40, 760);
+      under(field);
+      point('pointermove', window, 200, 300);
+      point('pointerover', field, 200, 300);
+      await waitFor(() => expect(note()).toHaveTextContent('Needs 3 mana'));
+      expect(note()!.style.top).not.toBe('');
     });
   });
 

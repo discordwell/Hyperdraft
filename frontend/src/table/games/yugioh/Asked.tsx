@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import type { Move } from '../../types';
 import { hasStruck } from './cast';
+import { isHeld } from './held';
 import { Face } from './Face';
 import { NOBODY } from './Field';
 import { clearOf, flat, spanOf, type Point } from './layout';
@@ -155,15 +156,15 @@ export function Tray() {
           </div>
         </div>
       )}
-      {asks && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
+      {asks && table.yours && !wanted.length && !sent && <p className="yg-says yg-asks" style={{ '--yg-river': `${court.project(0, 0, 0)[1]}px` } as CSSProperties} data-hand-asked={moves.some((m) => m.targets.some((id) => board.you.hand.includes(id))) ? '' : undefined} data-words={plain.length > 1 ? '' : undefined}><span><b>{by?.name}</b> {question}</span>{answers}</p>}
     </>
   );
 }
 
-/** The cards being played, the last in front: it works first. */
+/** The cards being played that are held up (`isHeld`), the last in front: it works first. */
 export function Chain() {
   const { board, table } = usePlay<DuelBoard>();
-  const own = board.chain.filter((l) => l.card !== table.shows?.id); // that one the frame holds up, with its words
+  const own = board.chain.filter((l) => l.card !== table.shows?.id && isHeld(board.cards[l.card], l.by, board)); // that one the frame holds up, with its words
   if (!own.length) return null;
   return (
     <div className="yg-chain" key={table.shows ? 'under' : 'over'} data-under={table.shows ? '' : undefined} data-struck={own.some((l) => hasStruck(table.beats, l.card)) ? '' : undefined} aria-label="Being played">

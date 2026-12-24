@@ -5,6 +5,7 @@
 
 .scp { --cut: #3a3933; --chalk: #f1efe4; --hot: #ea2345; --tape: #f0d64a; --paper: #f3efe2; position: absolute; inset: 0; overflow: clip; background: #d9d5c8; color: var(--cut); font-family: var(--t-display); font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .t-table:has(.scp) { background: #d3cfc2; }
+.t-table[data-game=scp] .t-door { --face: clamp(110px, min(19vw, 19vh), 240px); } /* two rows of decks, and the ways to begin stay in the window */
 .t-table:has(.scp-scene:not([data-gone])) { background: #3c3f3d; }
 .t-table:has(.scp-scene:not([data-gone])) .t-strip { color: #ece6d4; }
 .t-table:has(.scp-scene:not([data-gone])) :is(.t-strip-turn, .t-strip-decks) { color: #b9b3a2; }

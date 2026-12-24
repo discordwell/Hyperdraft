@@ -52,7 +52,7 @@ class Step:
 
     n: int
     by: Optional[str]
-    kind: str  # the move's kind; "deal", "undo", "fault" and "over" are the table's own
+    kind: str  # the move's kind, "alone" for one that nobody chose; "deal", "undo", "fault" and "over" are the table's own
     label: str
     source: Optional[str] = None
     targets: tuple[str, ...] = ()
@@ -477,8 +477,8 @@ class Match:
             hidden = set()
         return None if move.source in hidden else move.source, tuple(t for t in move.targets if t not in hidden)
 
-    def _show(self, who: str, seat: str, move: Action, before: Any, quiet: bool) -> None:
-        """The steps ``who`` reads of a move of ``seat``: the move, then what happened inside it."""
+    def _show(self, who: str, seat: str, move: Action, before: Any, quiet: bool, alone: bool = False) -> None:
+        """The steps ``who`` reads of a move of ``seat``: the move, then what happened inside it. ``alone``: it was the only one there was."""
         steps, by, told = self._seen[who], "you" if who == seat else "foe", self.rules.during(self._game, who)
         own = told.pop(0) if told and told[0].kind == "move" else None
         label = own.label if own else move.label if who == seat else self.rules.heard(before, move)
@@ -487,7 +487,7 @@ class Match:
             board = own.board if own and own.board else self._drawn(who)
             source, targets = self._pointed(who, seat, move, before, board)
             steps.append(Step(
-                len(steps), by, move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
+                len(steps), by, "alone" if alone else move.kind, label, source=source, targets=targets, placement=move.placement, board=board,
                 beats=self.rules.beats(before, self._game, move, who)))
         for h in told:
             steps.append(Step(len(steps), h.by, h.kind, h.label, source=h.source, targets=h.targets, board=h.board, beats=list(h.beats)))
@@ -547,9 +547,13 @@ class Match:
             move = self.rules.forced(self._game, port.decision(self._game), self._listed)
             if move is None:
                 break
+            before = fork(self._game) if self.rules.tells(move) else None
             with counted(self.ids):
                 if not port.apply(self._game, move).ok:
                     break
+            if before is not None:
+                for who in self._seen:
+                    self._show(who, mover, move, before, False, alone=True)
             shown = shown or move.chance
         if self._ended is None:
             over = self.rules.port.outcome(self._game)
@@ -715,14 +719,20 @@ def _lying(board: dict[str, Any]) -> dict[str, list[str]]:
     return zones
 
 
-def agreed(boards: list[Any]) -> Any:
-    """What several boards have in common; ``UNSURE`` where they differ."""
+def agreed(boards: list[Any], cards: Optional[set[str]] = None) -> Any:
+    """What several boards have in common; ``UNSURE`` where they differ. ``cards``: the ids of all that lie on them."""
     first = boards[0]
     if all(b == first for b in boards[1:]):
         return first
+    if cards is None:
+        cards = {cid for b in boards if isinstance(b, dict) for cid in b.get("cards") or ()}
     if all(isinstance(b, dict) for b in boards):
         keys = [k for k in first if all(k in b for b in boards)]
-        return {k: agreed([b[k] for b in boards]) for k in keys}
-    if all(isinstance(b, list) for b in boards) and len({len(b) for b in boards}) == 1:
-        return [agreed([b[i] for b in boards]) for i in range(len(first))]
+        return {k: agreed([b[k] for b in boards], cards) for k in keys}
+    if all(isinstance(b, list) for b in boards):
+        if len({len(b) for b in boards}) == 1:
+            return [agreed([b[i] for b in boards], cards) for i in range(len(first))]
+        if all(isinstance(x, str) and x in cards for b in boards for x in b):  # a zone: a card that is there in every deal surely stays
+            stay = [x for x in first if all(x in b for b in boards)]
+            return stay + [dict(UNSURE) for _ in range(max(map(len, boards)) - len(stay))]
     return dict(UNSURE)
