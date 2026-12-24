@@ -96,10 +96,12 @@ one goes below it.
    kept as webp in `art-runs/yard-only-skating/final/vigil/`; then `client/skin/render/wiki.ts new` cuts out the one that
    stands on the map (`foe.town_clock`) and his place's page (`place.a1-clock`).
 
-**A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his words already:
+**A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his story already:
 
 1. `content/keys.ts`: `lord_deep: { ..., kind: "boss", looks: "lord" }` in `FOES`, and in `BOSSES`
-   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss" }`.
+   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep Pool" } }`.
+   `way` is what this way is called, under his name on the map and in the fight; with `opens` he says that as it opens, and
+   without it the scene's line.
 2. `content/act3.ts`: his moves and his health under `lord_deep` (`name: castName("boss-3")`), and his room in `ROOMS3`.
 3. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "lord_deep"`, with a `thing` no other way of his has: it is
    how the map tells them apart.
