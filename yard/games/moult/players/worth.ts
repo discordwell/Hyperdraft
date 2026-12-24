@@ -110,6 +110,8 @@ function add(r: Rates, effect: Effect, times: number): void {
           case "bothMoves": break;
           case "bothMovesAll": r.e += 0.2 * times; break;
           case "missedMe": r.e += (n === 3 ? 2.2 : 1.4) * times; break;
+          // The dearest attack of the hand, for nothing, and out of her hands.
+          case "putsIn": r.d += (n > 1 ? 17 : 12) * times; break;
           case "wind": r.e += (n === 10 ? 2 : 1.1) * times; break;
           case "react": case "most": break;
           default: r.e += 0.35 * times;
@@ -391,4 +393,4 @@ function castWorth(es: EncSim): number {
   for (const c of Object.values(es.run.deck)) if (CASTS.has(c.card)) users++;
   return 0.02 * cast + 0.09 * Math.min(3, users) * Math.min(cast, 30);
 }
-const CASTS: ReadonlySet<string> = new Set(["claw", "worry", "eat", "stand", "climb", "rope", "topple"]);
+const CASTS: ReadonlySet<string> = new Set(["claw", "worry", "eat", "stand", "climb", "rope", "topple", "loaded"]);

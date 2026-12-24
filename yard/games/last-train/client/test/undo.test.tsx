@@ -217,7 +217,7 @@ describe("the page UNDO goes back to", () => {
     expect([key("y"), seen(store)]).toEqual([true, chart]);
   });
 
-  it("has UNDO on its bar, on Hard while there is something to take back, on both forms, and says what", () => {
+  it("has UNDO on its bar, on Hard while there is something to take back or to take again, on both forms, and says what", () => {
     for (const [size, form] of [[DESK, "desk"], [PHONE, "phone"]] as const) {
       const store = storeOf(shop("hard"));
       const undos = (): readonly string[] => tagsWith(redrawOver(store, size, form), { "data-control": "undo" });
@@ -229,7 +229,8 @@ describe("the page UNDO goes back to", () => {
       expect(store.undoName(), form).not.toMatch(/[a-z]:/);
       back(store);
       back(store);
-      expect(undos(), form).toEqual([]);
+      // Its list leads forward again to what was taken back (the shell, 2026-12-24: the button went, and the list with it).
+      expect([store.getSnapshot().shell.undoDepth, undos().length], form).toEqual([0, 1]);
     }
   });
 

@@ -90,11 +90,11 @@ describe("Get My Wind Back", () => {
   const thick = (deck: string, relics: readonly string[] = []): Play => { const p = Play.at("a1_watchman", deck, { relics }); p.enc.player.block = 30; return p; };
   it("gives energy and cards for the next moult in place of Might, once", () => {
     const p = thick("windback windback cut cut plate plate plate plate cut").play("windback");
-    expect([p.view.moult.gets, p.view.moult.might, p.view.moult.per]).toEqual([2, 0, 15]);
+    expect([p.view.moult.gets, p.view.moult.might, p.view.moult.per]).toEqual([3, 0, 10]);
     expect(p.card("windback").why).toBe("Your next moult gives energy already.");
     const { energy, hand } = p, held = hand.length;
     p.moult();
-    expect([p.energy, p.hand.length, p.might]).toEqual([energy - 1 + 2, held + 2, 0]);
+    expect([p.energy, p.hand.length, p.might]).toEqual([energy - 1 + 3, held + 3, 0]);
     expect(p.view.moult.gets).toBeUndefined();
     p.end();
     p.enc.player.block = 20;
@@ -102,17 +102,18 @@ describe("Get My Wind Back", () => {
   });
   it("gives more on the better side, and counts old Shell twice", () => {
     const p = thick("windback+ cut cut cut plate plate plate plate plate plate").play("windback+");
-    expect(p.view.moult.gets).toBe(3);
+    expect(p.view.moult.gets).toBe(4);
     const old = Play.at("a1_watchman", "windback cut cut cut plate plate");
     old.enc.player.block = 30;
     (old.enc.mech!["moult" as never] as { old: number }).old = 30;
-    expect(old.play("windback").view.moult.gets).toBe(4);
+    expect(old.play("windback").view.moult.gets).toBe(6);
   });
   it("comes with the next hand where the moult came after her turn", () => {
     const run = (deck: string) => { const p = thick(deck).play("windback").play("halfway").end(); return { energy: p.energy, cards: p.hand.length, might: p.might, shed: p.view.shedMost }; };
-    const got = run("windback halfway cut cut plate plate plate plate plate plate plate plate plate plate"), n = Math.floor((2 * got.shed) / 15);
+    const got = run("windback halfway cut cut plate plate plate plate plate plate plate plate plate plate"), n = Math.floor((2 * got.shed) / 10);
     expect(n).toBeGreaterThan(0);
-    expect(got).toMatchObject({ energy: 3 + n, cards: 5 + n, might: 0 });
+    // A hand holds ten.
+    expect(got).toMatchObject({ energy: 3 + n, cards: Math.min(10, 5 + n), might: 0 });
   });
   it("makes the Bloody Apron pay energy, and the Trophy Cord nothing", () => {
     const p = Play.at("a1_watchman", "windback cut cut cut plate plate plate plate plate plate plate", { relics: ["apron", "cord"] });
@@ -122,10 +123,10 @@ describe("Get My Wind Back", () => {
     mech.old = 15;
     mech.things.lost = 15;
     p.play("windback");
-    expect([p.view.moult.gets, p.view.moult.cord, p.view.moult.might]).toEqual([3, 0, 0]);
+    expect([p.view.moult.gets, p.view.moult.cord, p.view.moult.might]).toEqual([4, 0, 0]);
     const { energy } = p;
     p.moult();
-    expect([p.energy - energy + 1, p.might]).toEqual([3, 0]);
+    expect([p.energy - energy + 1, p.might]).toEqual([4, 0]);
   });
 });
 
@@ -246,6 +247,86 @@ describe("Out Through the Hole", () => {
       p.end();
     }
     throw new Error("it never hit more than twice");
+  });
+});
+
+describe("Leave the Claw In It", () => {
+  /** An old shell of `cast` Shell lies there, and she has no Shell on: whoever hits, hits that one first. */
+  const left = (hand: string, cast = 4, room = "a1_watchman", given: Parameters<typeof Play.at>[2] = {}): Play => {
+    const p = Play.at(room, hand, given);
+    (p.enc.mech!["moult" as never] as { cast: number }).cast = cast;
+    p.enc.player.block = 0;
+    return p;
+  };
+  const asked = (p: Play): readonly string[] => (p.view.goIn ?? []).map((uid) => p.state.run.deck[uid]!.card);
+  const puts = (p: Play, id: string): Play => p.does({ t: "chooseCard", card: p.enc.piles.hand.find((h) => p.state.run.deck[h.uid]!.card === id)!.uid });
+  const attacks = (p: Play, foe: string): Play => { for (let k = 0; k < 6 && p.seen(foe).intent?.parts.every((x) => x.part !== "hit"); k++) p.end(); return p; };
+
+  it("asks for an attack of the hand, one, and it goes to the discard pile; the better side takes all of them", () => {
+    const p = left("loaded crusher cut plate shoulder").play("loaded");
+    expect(asked(p)).toEqual(["crusher", "cut"]);
+    puts(p, "crusher");
+    expect([p.enc.pending, p.view.stand?.hp, p.view.stand?.in?.length, p.hand]).toEqual([null, 4, 1, ["cut", "plate", "shoulder"]]);
+    expect(p.enc.piles.discard.map((uid) => p.state.run.deck[uid]!.card)).toContain("crusher");
+    const all = puts(puts(left("loaded+ crusher cut plate shoulder").play("loaded+"), "cut"), "crusher");
+    expect([all.enc.pending, all.view.stand?.in?.length]).toEqual([null, 2]);
+  });
+  it("is a plain old shell stood up where she has no attack, or puts none in", () => {
+    expect(left("loaded plate plate plate").play("loaded").enc.pending).toBeNull();
+    const none = left("loaded cut plate").play("loaded").does({ t: "doneChoosing" });
+    expect([none.view.stand?.hp, none.view.stand?.in]).toEqual([4, undefined]);
+  });
+  it("the foe that breaks it takes the blow with the Might she has by then, and what is left of the hit goes on to her", () => {
+    const p = attacks(left("loaded cut plate plate", 4), "watchman"), blow = blowOf("watchman", p.shows("watchman"));
+    (p.enc.mech!["moult" as never] as { cast: number }).cast = 4;
+    p.enc.player.block = 0;
+    p.enc.player.energy = 3;
+    if (!p.hand.includes("loaded")) throw new Error(`no card for it: ${p.hand.join(" ")}`);
+    puts(p.play("loaded"), "cut");
+    p.enc.player.statuses.grit = 3;
+    const { hp } = p.foe("watchman"), her = p.hp;
+    p.end();
+    expect([hp - p.foe("watchman").hp, her - p.hp, p.view.stand]).toEqual([6 + 3, blow - 4, null]);
+  });
+  it("one that falls to it in the middle of its move does not hit again", () => {
+    const p = left("loaded crusher cut plate", 1, "a1_forty", { hard: true });
+    for (let k = 0; k < 8; k++) {
+      const hits = p.seen("forty_legs").intent?.parts.find((x) => x.part === "hit") as { hits: number; perHit: number } | undefined;
+      if (hits !== undefined && hits.hits > 1 && p.hand.includes("loaded") && p.hand.includes("crusher")) {
+        (p.enc.mech!["moult" as never] as { cast: number }).cast = 1;
+        p.enc.player.block = 0;
+        puts(p.play("loaded"), "crusher").weak("forty_legs");
+        const { hp } = p;
+        p.end();
+        expect(p.won).toBe(true);
+        expect(hp - p.hp).toBeLessThanOrEqual(hits.perHit - 1);
+        return;
+      }
+      p.enc.player.block = 30;
+      p.end();
+    }
+    throw new Error("it never hit twice with both cards in the hand");
+  });
+  it("goes with the shell where no foe breaks it", () => {
+    const p = puts(left("loaded cut topple plate").play("loaded"), "cut").play("topple");
+    expect(p.view.stand).toBeNull();
+  });
+  it("keeps what is in it when more is put on to it", () => {
+    const p = puts(left("loaded cut drag plate").play("loaded"), "cut").play("drag");
+    expect([p.view.stand?.hp, p.view.stand?.in?.length]).toEqual([4 + 9, 1]);
+  });
+  it("Put My Back Out takes her Might only as it goes off; the Sledgehammer makes a dear blow land twice", () => {
+    const takes = (card: string, relics: readonly string[]): readonly [number, number] => {
+      const p = left(`loaded ${card} plate plate`, 1, "a1_pismires", { hard: true, relics });
+      puts(p.play("loaded"), card);
+      p.enc.player.statuses.grit = 2;
+      for (const e of p.enc.enemies) Object.assign(e, { hp: 200, maxHp: 200 });
+      p.end();
+      return [800 - p.enc.enemies.slice(0, 4).reduce((n, e) => n + e.hp, 0), p.might];
+    };
+    expect(takes("backout", [])).toEqual([7 + 5 * 2, 0]);
+    const [once, might] = takes("crusher", []), [twice] = takes("crusher", ["sledge"]);
+    expect([might, twice]).toEqual([2, 2 * once]);
   });
 });
 
