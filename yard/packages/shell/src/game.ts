@@ -466,9 +466,10 @@ export type Views<G extends GameShape> = {
   /**
    * Those of them that take the whole page, as the act's map does: on a desk a strip of the page stays in sight round them.
    * By their names, each stands in the shell's frame, and its room is ui/Drawer.tsx `fullDrawer`; where a game says the
-   * place (design px), a drawing stands there alone, with nothing of the shell's round it.
+   * place (design px), a drawing stands there alone, with nothing of the shell's round it. Null where it does not take the
+   * page (`box.form`: a map that does so only on a phone): it is a drawer like the others there.
    */
-  readonly full?: readonly string[] | Readonly<Record<string, (box: DesignBox) => Rect>>;
+  readonly full?: readonly string[] | Readonly<Record<string, (box: DesignBox) => Rect | null>>;
   /**
    * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
    * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
