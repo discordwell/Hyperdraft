@@ -1,6 +1,6 @@
 // What the turn after this one can take of her hull. Nobody knows what he will do; what he can do lies open: his ships that are out, his guns, what is on its way. (A fresh player, 2026-12-23: End turn said "next turn -1", and it was 7.)
 // Only for a match, asked by see() in rules.mjs. The cards he has not laid are not in it, nor a part of his that moves his whole ship. Left out as well, for it takes two of his to do it: that he breaks a ship of hers that stands before his guns, and then fires.
-import { B, CARDS, D, IN, PARTS, RULES, W, armorAt, canFire, canLoad, clone, course, fire, grid, reload, twice } from './core.mjs'
+import { B, CARDS, D, IN, PARTS, RULES, W, armorAt, canFire, canLoad, clone, course, fire, grid, her as lies, reload, twice } from './core.mjs'
 import { them } from './duel.mjs'
 import { facing, partOf, rel, send, sid, ways } from './ships.mjs'
 
@@ -9,7 +9,7 @@ const SIDES = ['port', 'starboard', 'bow', 'stern'], sideOf = (at) => (typeof at
 const takes = (her, b) => b >= 0 && !!her.bays[b] && !her.parts.includes('bunkers')
 /** What one of his ships could do to her next turn, by the side it does it to: { id, to: { side: { n, m, open } }, past, more }. n: its blow. m: a second one, when it is told to work twice. open: it can get to a bay with nothing in it, or to her bow or stern. past: what goes past her armor, a mine under her keel. t: his ship is `me` in it. */
 function reachOf(t, p, g, swept) {
-  const K = CARDS[p.card], to = {}, all = p.held ? new Map() : ways(t, p, g), at = [[p.x, p.y], ...[...all.keys()].map((n) => [n % W, Math.floor(n / W)])], her = t.him, body = K.bursts ? B.cells({ shape: 'her', at: [her.x, her.y], face: her.face }) : []
+  const K = CARDS[p.card], to = {}, all = p.held ? new Map() : ways(t, p, g), at = [[p.x, p.y], ...[...all.keys()].map((n) => [n % W, Math.floor(n / W)])], her = t.him, body = K.bursts ? B.cells(lies(her)) : []
   const near = new Set(), add = (side, n, m, open) => { const q = to[side] ??= { n: 0, m: 0, open: false }; q.n = Math.max(q.n, n); q.m = Math.max(q.m, m); q.open ||= open }
   const hits = K.hits && !(K.loads && p.load <= 0) ? K.hits : 0, again = hits && !(K.loads && p.load < 2) ? hits : 0
   const sends = K.sends && p.age % K.sends === 0 ? CARDS.torpedo.hits + (t.parts.includes('magazine') ? PARTS.magazine.hits : 0) : 0
