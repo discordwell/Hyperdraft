@@ -182,7 +182,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "net",
     sign: (h, at) => {
       const over = at === null ? null : netOver(at), next = at === null ? null : netNext(at);
-      return figure(null, [costs(netCosts(h)), ...(next === null ? [] : [{ does: "nets", kind: next } as const])], { ...(over === null ? {} : { kind: over }), rests: at !== null && over === null });
+      return figure(null, [costs(netCosts(h)), ...(next === null ? [] : [{ does: "nets", kind: next } as const])], { ...(over === null ? {} : { kind: over }), rests: at !== null && over === null && at.es.enc.turn > 1 });
     },
     pays: [],
     place: true,

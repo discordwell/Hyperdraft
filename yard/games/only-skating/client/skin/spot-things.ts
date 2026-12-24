@@ -24,8 +24,9 @@ const star = F("M0-5.200l1.500 3.500 3.800.3-2.900 2.500.9 3.700L0 2.800l-3.300 
 const stone = F("M-1.700-1.700h3.400v3.400h-3.400Z");
 
 
-/** The cords of the Huntsman's net, in the 24-unit box: thrown wide, its rim hanging between its corners. */
-export const NET_CORDS = "M2.500 2.500Q12 6.500 21.500 2.500Q17.500 12 21.500 21.500Q12 17.500 2.500 21.500Q6.500 12 2.500 2.500M8.700 4.500Q10.200 12 8.700 19.500M15.300 4.500Q13.800 12 15.300 19.500M4.500 8.700Q12 10.200 19.500 8.700M4.500 15.300Q12 13.800 19.500 15.300";
+/** The rim of the Huntsman's net, in the 24-unit box, thrown wide and hanging between its corners; and its cords. */
+export const NET_RIM = "M2.500 2.500Q12 5.500 21.500 2.500Q18.500 12 21.500 21.500Q12 18.500 2.500 21.500Q5.500 12 2.500 2.500";
+const NET_CORDS = "M2.500 2.500Q12 6.500 21.500 2.500Q17.500 12 21.500 21.500Q12 17.500 2.500 21.500Q6.500 12 2.500 2.500M8.700 4.500Q10.200 12 8.700 19.500M15.300 4.500Q13.800 12 15.300 19.500M4.500 8.700Q12 10.200 19.500 8.700M4.500 15.300Q12 13.800 19.500 15.300";
 
 /** Every thing by the name its place gives it. */
 export const THINGS = {

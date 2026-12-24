@@ -137,7 +137,7 @@ describe("The Huntsman: his net goes over the kind she did most", () => {
   it("hangs over nothing on her first turn, and as that ends goes to the kind of most of its tricks, or of two level the last", () => {
     const first = does(S, [GRIND, GRIND2, SPIN]);
     expect(first.cost).toEqual([0, 0, 0]);
-    expect([over(first.s), board(first.s).sign.rests, board(first.s).net!.next]).toEqual([null, true, "grind"]);
+    expect([over(first.s), board(first.s).sign.rests, board(first.s).net!.next]).toEqual([null, false, "grind"]);
     expect([over(ride(first.s)), board(ride(first.s)).sign]).toEqual(["grind", { marks: [{ does: "costs", n: "\u22124" }], kind: "grind", rests: false }]);
     expect(over(after(S, [GRIND, SPIN]))).toBe("spin");
     expect(over(after(S, [SPIN, GRIND]))).toBe("grind");

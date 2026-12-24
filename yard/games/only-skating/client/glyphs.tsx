@@ -23,7 +23,7 @@ import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { SIGN_RED } from "./skin/palette.ts";
 import { godMark, icons } from "./skin/flat.ts";
-import { MARKS, NET_CORDS, THINGS, struck } from "./skin/spot-things.ts";
+import { MARKS, NET_RIM, THINGS, struck } from "./skin/spot-things.ts";
 import { splash } from "./skin/splash.ts";
 import { STOP_SIGNS, UNDERCITY_SIGN, cut, dot } from "./skin/stop-signs.ts";
 
@@ -59,9 +59,8 @@ const spot = (shape: SpotShape, title: string): G => ({ svg: kind(SHAPE_KIND[sha
 /** A kind of trick that is not to be done: Old No's sign. */
 const NO = Object.fromEntries(KINDS.map((k) => [`no-${k}`, { svg: struck(kind(k)), title: `No ${k === "hands" ? "Hands" : `${k}s`}` }])) as { readonly [K in Kind as `no-${K}`]: G };
 
-/** The Huntsman's net over a kind of trick: its cords are cut out of the dark, so that the symbol shows through the holes. */
-const NETS = (["var(--ink)", "currentColor"] as const).map((ink, i) => `<path d="${NET_CORDS}" fill="none" stroke="${ink}" stroke-width="${i === 0 ? 3.4 : 1.5}" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
-const NETTED = Object.fromEntries(KINDS.map((k) => [`net-${k}`, { svg: kind(k) + NETS, title: `${k === "hands" ? "Hands" : `${k.charAt(0).toUpperCase()}${k.slice(1)}s`} under a net` }])) as { readonly [K in Kind as `net-${K}`]: G };
+/** The Huntsman's net round a kind of trick: its rim and its weights, as his own sign has them, and the symbol whole inside it. Regression (2026-12-24, on the page at 30 px): with all its cords drawn over the symbol nobody could say which kind it was. */
+const NETTED = Object.fromEntries(KINDS.map((k) => [`net-${k}`, { svg: look(k, KIND_INK[k], 0.56) + `<path d="${NET_RIM}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>` + [[2.6, 2.6], [21.4, 2.6], [2.6, 21.4], [21.4, 21.4]].map(([x, y]) => dot(x!, y!, 2.2)).join(""), title: `${k === "hands" ? "Hands" : `${k.charAt(0).toUpperCase()}${k.slice(1)}s`} under a net` }])) as { readonly [K in Kind as `net-${K}`]: G };
 
 /** A god's name as a title, the story's (bible `gods`): "the Carver" said as "The Carver". */
 const godTitle = (k: keyof typeof gods): string => `${gods[k].name.charAt(0).toUpperCase()}${gods[k].name.slice(1)}`;
@@ -202,7 +201,6 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   up_late: { svg: cut("M13.6.9A11.3 11.3 0 1 0 23.1 14.8A9.2 9.2 0 0 1 13.6.9ZM19 1.2L20.2 4.4L23.4 5.6L20.2 6.8L19 10L17.8 6.8L14.6 5.6L17.8 4.4Z"), title: "Up Late" },
   hush: { svg: cut("M.3 8.4H4.8L11.8 1.5V22.5L4.8 15.6H.3Z") + strip("M14.6 7.6L23 16.4M23 7.6L14.6 16.4", 2.7), title: "Shh" },
   ...NO,
-  ...NETTED,
   ...NETTED,
   // ---- what a place's rule does ----
   spares: { svg: splashed(true), title: "Doesn't hit you" },

@@ -185,7 +185,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | The Long Trench | `daylight` | 2: rides still to go, one straight after the other | a line up, so she can ride on | **over** | a second card |
 | The Field Kitchen | `pots` | none | a landing on the pots | **hits them** 34, half the line; **health** −7, a tenth of it, ten at most | one more part to pick from at the next hard fight |
 | The Flyover | `gap` | 90–120: what a landing must be | the line lands between the two | **nobody else**; **health** −6 | 30 coin |
-| The Huntsman | `net` | none: beside it the kind his net hangs over; it rests while it hangs over nothing | | **health** −4; a net, pale, over the kind it goes to as the turn stands |  |
+| The Huntsman | `net` | none: beside it the kind his net hangs over; from her second turn on it rests while it hangs over nothing | | **health** −4; a net, pale, over the kind it goes to as the turn stands |  |
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
 | Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | (**hits them** 150); **health** −1, the splash |  |
 | The Prizefighter | `fists` | (8: what he hits for now): it stands over him | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
