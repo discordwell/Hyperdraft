@@ -7,7 +7,7 @@ import { isOldGame } from '../shelf/openMatch';
 import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { dealLesson } from './lesson';
+import { dealLesson } from './lesson-steps';
 import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';

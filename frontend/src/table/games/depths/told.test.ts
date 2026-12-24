@@ -2,13 +2,13 @@
 import { expect, it, vi } from 'vitest';
 import { heardIn } from '../../heard';
 import { played } from '../../beats';
-import { follow } from '../../lesson';
+import { follow } from '../../lesson-steps';
 import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Move, Step } from '../../types';
 import game from '.';
 import { beat, tell, type DepthsBeat } from './beats';
-import type { DepthsBoard } from './board';
+import type { DepthsBoard } from './board-state';
 import sound from './sound';
 
 vi.mock('./scene/stage', () => ({}));

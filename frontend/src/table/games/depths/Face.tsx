@@ -1,7 +1,7 @@
 /** A card: its painting, square and whole, with its price at the head and what the boat is worth at its side. */
 import { Painting, pic } from '../../kit';
 import type { FaceProps } from '../../module';
-import type { Card } from './board';
+import type { Card } from './board-state';
 import { hullOf, hullUrl } from './scene/hulls';
 import { Chart, Plate, Price, Reach } from './signs';
 

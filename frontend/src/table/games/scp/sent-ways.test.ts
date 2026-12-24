@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Step } from '../../types';
-import { along, beat, goesOn, lands, leaves, sentOf, until } from './sent';
+import { along, beat, goesOn, lands, leaves, sentOf, until } from './sent-ways';
 import type { Scp } from './types';
 
 const cell = (p: number, card: string | null = null, heat = 0, doors: string[] = []) => ({ place: `cell/${p}`, corridor: `door/${p}`, heat, doors, card });

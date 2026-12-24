@@ -7,7 +7,7 @@ import { Back, Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
-import { beat, goesOn, lands, leaves } from './sent';
+import { beat, goesOn, lands, leaves } from './sent-ways';
 import { TERMS, aboutCard, cause, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';

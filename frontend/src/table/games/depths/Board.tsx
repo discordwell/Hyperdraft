@@ -11,7 +11,7 @@ import type { BoardProps } from '../../module';
 import { read, write } from '../../memory';
 import { PRESS_MS } from '../../reading';
 import type { DepthsBeat } from './beats';
-import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Aim, type Answer, type Card, type DepthsBoard, type Shot, type Side } from './board';
+import { DEPTHS, DEPTH_NAMES, canFire, isBoat, sideOf, type Aim, type Answer, type Card, type DepthsBoard, type Shot, type Side } from './board-state';
 import { Face, fetchPaintings } from './Face';
 import { says } from './losses';
 import glassUrl from './paint/glass.webp?url';

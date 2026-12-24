@@ -150,7 +150,7 @@ export interface Shown extends Beat {
   burned: string[];
   /** How many cards it costs the thieves, whatever else came of it. */
   burns: number;
-  /** So much of its time the great curtain hangs: something comes of it in the house (`sent.ts`). All of it if not said. */
+  /** So much of its time the great curtain hangs: something comes of it in the house (`sent-ways.ts`). All of it if not said. */
   holds?: number;
 }
 type Raw = Record<string, unknown> & { what: string };

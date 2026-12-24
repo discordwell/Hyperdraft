@@ -3,7 +3,7 @@ import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
-import type { Lesson } from './lesson';
+import type { Lesson } from './lesson-steps';
 import type { Dies } from './kit/compare';
 import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';

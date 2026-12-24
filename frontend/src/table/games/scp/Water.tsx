@@ -8,7 +8,7 @@ import { still } from '../../kit/motion';
 import { Back } from './Face';
 import { box, unit, type Rect, type Site } from './plan';
 import type { Flight } from './Sent';
-import { along, type Point, type Sent } from './sent';
+import { along, type Point, type Sent } from './sent-ways';
 import { sideOf, type Scp } from './types';
 import { useRounds } from './useRounds';
 

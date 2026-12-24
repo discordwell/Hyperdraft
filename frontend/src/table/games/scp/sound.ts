@@ -6,7 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { MODES, bubble, chain, creak, drone, embers, flame, glass, knock, paper, scrape, slap, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
-import { outOf, sentOf } from './sent';
+import { outOf, sentOf } from './sent-ways';
 import { known, sideOf, type Scp } from './types';
 
 const v = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Voice => ({ ms, level, variants, draw });

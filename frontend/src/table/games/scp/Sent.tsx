@@ -1,4 +1,4 @@
-/** The other side's turn: what `sent.ts` found on its way is drawn here, from the office's window to where it is meant, and what comes out of the water in `Water.tsx`. */
+/** The other side's turn: what `sent-ways.ts` found on its way is drawn here, from the office's window to where it is meant, and what comes out of the water in `Water.tsx`. */
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
@@ -7,7 +7,7 @@ import { curtainOf } from './curtain';
 import { Back } from './Face';
 import { POWER } from './lamps';
 import { box, slotOf, unit, type Rect, type Site } from './plan';
-import { along, outOf, sentOf, until, type From, type Point, type Sent } from './sent';
+import { along, outOf, sentOf, until, type From, type Point, type Sent } from './sent-ways';
 import { HOUSE, shake } from './tempo';
 import type { Scp } from './types';
 import { useRounds } from './useRounds';

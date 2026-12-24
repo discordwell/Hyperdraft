@@ -3,7 +3,7 @@
  * happened (`fire`, `run`, `guard`, `sink`, `ping`, ...); the springs in here own every movement, and what the frame has
  * laid over a boat (its numbers, what can be touched) is carried along (`follow`).
  */
-import { DEPTH_NAMES, type Card } from '../board';
+import { DEPTH_NAMES, type Card } from '../board-state';
 import type { Who } from '../../../types';
 import { Blasts, HELD_S, bubble, readyBlasts } from './blast';
 import { Shoal } from './shoal';

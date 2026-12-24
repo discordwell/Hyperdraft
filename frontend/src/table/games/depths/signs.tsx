@@ -9,7 +9,7 @@
  */
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { Skull } from '../../kit/icons';
-import { DEPTHS, DEPTH_NAMES } from './board';
+import { DEPTHS, DEPTH_NAMES } from './board-state';
 import { PENNANTS } from './scene/layout';
 import { clamp, mix, rng } from './scene/maths';
 
