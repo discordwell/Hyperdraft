@@ -97,8 +97,8 @@ describe("Drunk's thresholds", () => {
     for (let d = 0; d <= t.drunkCap; d++) if (drunkChances(d, t)[k] > 0) return d;
     return null;
   };
-  // The words table's phrasing (2026-12-09): "may lose its symbols" for dead symbols.
-  const says = (text: string) => ({ miss: /from (\d+) Drunk each Attack card you draw may miss/.exec(text)?.[1], dead: /from (\d+) any card you draw may (?:have dead symbols|lose its symbols)/.exec(text)?.[1] });
+  // Whatever words stand between: "from 3 ... attacks ..., from 4 ... symbols".
+  const says = (text: string) => ({ miss: /from (\d+)[^,.]*\battack/i.exec(text)?.[1], dead: /from (\d+)[^,.]*\bsymbols/i.exec(text)?.[1] });
   const want = { miss: String(first("miss")), dead: String(first("dead")) };
 
   it("are the tuning's in the glossary entry and on the how-it-differs page", () => {

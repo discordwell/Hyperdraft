@@ -199,7 +199,7 @@ describe("a fight he comes to before its stage", () => {
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
     return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage: stage } }, createElement(App))));
   }
-  const waits = (html: string) => tagsWith(html, { "data-loading-page": "" }).length;
+  const waits = (html: string) => tagsWith(html, { "data-loading-page": "bare" }).length;
 
   it("is on its way in a browser, and all here where the page draws its fights itself", () => {
     vi.stubGlobal("location", { search: "" });

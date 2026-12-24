@@ -19,6 +19,7 @@
 
 import type { ActionId, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "./ids.ts";
 import type { ActionDef, Answer, Mark, PatternDef } from "./content.ts";
+import { fixedCast } from "./content.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
@@ -440,9 +441,9 @@ export function tellView(es: EncSim, comes: readonly ComesIn[]): TellView | null
   const slots = waveSlots(es, wave);
   if (slots.length === 0) return null;
   const arrivals: ArrivalView[] = [];
-  for (const { enemy } of slots) {
+  for (const { enemy, cast } of slots) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
-    if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1));
+    if (at === -1) arrivals.push(arrivalOf(es.game, enemy, 1, fixedCast(cast)));
     else arrivals[at] = arrivalOf(es.game, enemy, arrivals[at]!.count + 1);
   }
   for (const [i, a] of arrivals.entries()) {
