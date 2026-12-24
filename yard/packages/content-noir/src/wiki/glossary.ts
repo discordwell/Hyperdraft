@@ -6,7 +6,7 @@
 // `glyph` names the game's own symbol drawing (the client's symbol table).
 
 import type { WikiTerm } from "@yard/core";
-import { goldText } from "@yard/core";
+import { dollars } from "@yard/core";
 import { economy } from "../economy.ts";
 
 export const glossary: readonly WikiTerm[] = [
@@ -28,6 +28,7 @@ export const glossary: readonly WikiTerm[] = [
   // Card words
   { id: "block", name: "Block", kind: "keyword", glyph: "shield", canonical: "block", short: "Absorbs damage. Removed when its owner's turn starts; yours lasts through turn 1.", rules: [72, 66] },
   { id: "exhaust", name: "Exhaust", kind: "keyword", glyph: "exhaust", canonical: "exhaust", short: "After you play it, the card leaves your deck until the case ends.", forms: ["Exhaust", "Exhausts", "Exhausted"], rules: [6, 97] },
+  { id: "once-a-turn", name: "Once a turn", kind: "keyword", short: "Once played, the card stays in your discard pile until your turn ends.", rules: [196, 19] },
   { id: "both", name: "Both", kind: "keyword", short: "When you play this card, its symbols are also spent at the end of the turn. It does not count toward your spend limit.", rules: [7] },
   { id: "pocket", name: "Pocket", kind: "keyword", canonical: "retain", short: "Stays in your hand at the end of your turn if you did not spend it.", rules: [8] },
   { id: "spent", name: "Spent:", kind: "keyword", short: "Text that happens when you spend the card, at the end of your turn. Spending does nothing else a card says.", forms: ["Spent:"], rules: [10, 21] },
@@ -55,7 +56,7 @@ export const glossary: readonly WikiTerm[] = [
   { id: "spend", name: "Spend", kind: "term", glyph: "spend", short: "As your turn ends, put cards from your hand on the case for their symbols. A card is played or spent, not both, unless it has Both.", forms: ["spend", "spends", "spending"], rules: [22, 25, 10] },
   { id: "spend-limit", name: "Spend limit", kind: "term", short: "How many cards you may spend in a turn: 2, never below 1.", forms: ["spend limit"], rules: [23, 24] },
   { id: "hunch", name: "Hunch", kind: "term", short: "Spend cards showing 4 different symbols in a turn for 1 wild; all 5 for 2.", rules: [26] },
-  { id: "floor", name: "Floor", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
+  { id: "floor", name: "Bad hand", kind: "term", short: "Spend 2 or more cards (1 at a spend limit of 1) and place nothing: you get 1 wild on the case.", rules: [29] },
 
   // The case
   { id: "case", name: "Case", kind: "term", glyph: "folder", short: "A day's work: steps you fill with symbols. It closes the moment its last step fills.", forms: ["case", "cases"], rules: [30, 39] },
@@ -95,27 +96,27 @@ export const glossary: readonly WikiTerm[] = [
   { id: "study", name: "Study", kind: "term", glyph: "upgrade", canonical: "smith", short: "Off duty: upgrade 2 cards.", rules: [110] },
   { id: "fence", name: "Shop", kind: "term", canonical: "shop", short: "Off duty: cards, relics and a card removal, new stock every visit.", forms: ["shop"], rules: [110, 126, 127] },
   { id: "relic", name: "Relic", kind: "term", glyph: "relic", canonical: "relic", short: "A lasting item. Elite cases pay a choice of 2, the Act 1 and Act 2 bosses 1 of 3; the shop sells them.", forms: ["relics?"], rules: [100, 101, 126] },
-  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: `A harder case ringed on its lead in red pencil. It pays ${goldText(economy.gold.elite)} gold, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.`, forms: ["elites?"], rules: [100, 112, 121, 132] },
+  { id: "elite", name: "Elite", kind: "term", canonical: "elite", short: `A harder case ringed on its lead in red pencil. It pays ${dollars(economy.gold.elite)}, a choice of 2 relics and a choice of 5 cards. On Hard the first must be followed.`, forms: ["elites?"], rules: [100, 112, 121, 132] },
   { id: "boss", name: "Boss", kind: "term", canonical: "boss", short: "Day 12's case, which ends the act.", forms: ["boss", "bosses", "boss's"], rules: [107, 101, 102] },
   { id: "cold-open", name: "Cold open", kind: "term", short: "Act 1's first case, on day 1.", forms: ["cold open", "cold-open"], rules: [107] },
   { id: "follow-up", name: "Follow-up lead", kind: "term", short: "A lead a closed case adds. It joins the board whatever its size and stays open its full lifespan.", forms: ["follow-ups?"], rules: [96, 117] },
   // The hot tip (story v2 BUILD R7; story v3 10.3's words, 2026-12-09).
-  { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With no elite left, 15 gold.", forms: ["hot tips?"], rules: [187] },
+  { id: "hot-tip", name: "Hot tip", kind: "term", glyph: "tip", short: "An optional step's pay: an elite lead tomorrow, for one day. Follow it that day, or it is gone for the rest of the act. With no elite left, $15.", forms: ["hot tips?"], rules: [187] },
   { id: "midpoint", name: "Midpoint lead", kind: "term", short: "Day 4's new lead. It never goes cold and must be followed by day 11, or day 10 in an act with a late case.", forms: ["midpoint"], rules: [120] },
   // The late case (rule 107; story v2 BUILD R2, Her Mark stage 4, wave b).
   { id: "late-case", name: "Late case", kind: "term", short: "A fixed case on day 11 of an act that has one (Act 2). The act's leads must be followed a day earlier.", forms: ["late cases?"], rules: [107, 120, 132] },
   { id: "split-lead", name: "Split lead", kind: "term", short: "One lead with two routes, each its own case. Following one closes the other.", forms: ["split leads?"], rules: [147, 119] },
   { id: "street-case", name: "Street case", kind: "term", short: "A random case you play when you walk the beat. Street cases may be played more than once.", forms: ["street cases?", "street leads?"], rules: [111, 122] },
-  { id: "goes-cold", name: "Goes cold", kind: "term", glyph: "vanish", short: "A lead past its last day leaves the board: it vanishes, sours, or has a consequence.", forms: ["goes cold", "go cold", "going cold"], rules: [118, 115, 158] },
-  { id: "vanishes", name: "Vanishes", kind: "term", glyph: "vanish", short: "A lead that goes cold and is simply gone.", forms: ["vanish", "vanishes"], rules: [118] },
-  { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days, paying gold but no card.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
+  { id: "goes-cold", name: "Goes cold", kind: "term", short: "A lead past its last day leaves the board: it vanishes, sours, or has a consequence.", forms: ["goes cold", "go cold", "going cold"], rules: [118, 115, 158] },
+  { id: "vanishes", name: "Vanishes", kind: "term", short: "A lead that goes cold and is simply gone.", forms: ["vanish", "vanishes"], rules: [118] },
+  { id: "sours", name: "Sours", kind: "term", glyph: "sour", short: "A lead that goes cold and comes back harder for 2 days, paying money but no card.", forms: ["sours?", "soured", "souring"], rules: [118, 148] },
   { id: "consequence", name: "Consequence", kind: "term", glyph: "consequence", short: "A lead that goes cold sets a flag that changes a later case.", forms: ["consequences?"], rules: [118] },
   { id: "flag", name: "Flag", kind: "term", glyph: "clue", short: "A named fact about the run, set by what you do, that later cases read.", forms: ["flags?"], rules: [103, 104, 105] },
   // The kit (rules 189-193; story v2 BUILD R4, Her Mark stage 4, wave c). Lower case only, so the Shoeshine Kit is no use;
   // "the book" in the kit's rules is the piece, not the symbol, so the piece's entry takes those words whole.
   { id: "kit", name: "Kit", kind: "term", short: "The last act's ritual pieces: the book and up to three others, one of each kind.", forms: ["(?:kits?)"], rules: [189, 190, 191, 192, 193] },
   { id: "piece", name: "Piece", kind: "term", short: "Part of the kit: the book, a bell (boot), a candle (lens), a chant (lips) or chalk (key).", forms: ["(?:pieces?)", "(?:the book)"], rules: [189, 190, 193] },
-  { id: "gold", name: "Gold", kind: "term", glyph: "coin", canonical: "gold", short: "Money for the shop. You start with 99.", forms: ["gold"], rules: [100, 127, 128] },
+  { id: "gold", name: "Money", kind: "term", glyph: "coin", canonical: "gold", short: "What the shop takes. You start with $99.", forms: ["money"], rules: [100, 127, 128] },
   { id: "rare-pity", name: "Rare pity", kind: "term", short: "Each common card offered makes a rare more likely, until a rare is offered.", rules: [124] },
   { id: "hard", name: "Hard", kind: "term", short: "The harder difficulty, chosen as a run starts: shorter leads, a third elite, less healing, earlier waves, Hangover in your deck, tougher elites and bosses.", rules: [130, 131, 132, 133, 134, 135, 136, 137] },
   { id: "profile", name: "Profile", kind: "term", short: "Your record of finished runs. It picks only which story scenes you see, never what a seed deals.", forms: ["profile"], rules: [150, 161] },

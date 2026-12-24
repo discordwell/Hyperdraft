@@ -31,14 +31,19 @@
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
 //                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
+//   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
+//                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
 //                      choice between fights (src/acts.ts); it changes no choice. bin/acts.ts reads it
+//   --tuning NAME      the build under one of its game's named tunings (core tunings.ts), those for measuring among them:
+//                      a rule in several shapes, each played on the same seeds. Rows name it
 //   --regular          Regular difficulty (default Hard)
 //   --again FILE       the runs of rows made with --acts gone through again by their own actions: no player thinks, so
 //                      it takes a second a run, and a newer --acts reads them anew
 //   --again ROWS --given FILE   fights of those runs begun anew by the player, each as it came to be and with each thing of
-//                      FILE given (src/given.ts): [{"id": "Mailbag", "relics": ["mailbag"], "acts": [2, 3]}], or "cards". --tiers
+//                      FILE given (src/given.ts): [{"id": "Mailbag", "relics": ["mailbag"], "acts": [2, 3]}], or "cards"; or
+//                      {"id": "Rookery", "room": "moth_3_rookery", "acts": [3]}: that fight in its place. --tiers
 //                      elite,boss says which kinds of fight (the default), --each N how many of every act and kind (8)
 //   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
 //                      by the player and by the line that goes with it: whether it finds what is there to be done
@@ -90,7 +95,7 @@ const HOSTED = "origin/main";
 class Say extends Error {}
 
 type Args = Readonly<Record<string, string | true>>;
-const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "salts", "workers", "limit", "minutes", "out"];
+const TAKES = ["game", "commit", "player", "cards", "habits", "route", "route-numbers", "camp", "turned", "draft", "opens", "seeds", "from", "runs", "starts", "positions", "again", "given", "tiers", "each", "min-actions", "tuning", "salts", "workers", "limit", "minutes", "out"];
 const SWITCHES = ["tree", "acts", "regular", "check", "help"];
 
 function argsOf(argv: readonly string[]): Args {
@@ -196,8 +201,20 @@ function thingsIn(file: string): Given[] {
   }
 }
 
+type Its = { readonly content?: { readonly name?: string }; readonly tunings?: { readonly list: readonly { readonly name: string }[] } };
+
+/** The game as the build has it. */
+const gameOf = async (build: Build, pack: Ask["pack"]): Promise<Its | undefined> => ((await import(pathToFileURL(join(build.yard, "..", pack.module)).href)) as Record<string, Its>)[pack.export];
+
 async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]): Promise<Start[]> {
   const dir = text(a, "starts");
+  const tuning = text(a, "tuning");
+  if (tuning !== undefined) {
+    const clash = ["starts", "again"].find((k) => a[k] !== undefined);
+    if (clash !== undefined) throw new Say(`--${clash} takes each run's tuning from where it takes the run: --tuning has no place beside it`);
+    const has = ((await gameOf(build, pack))?.tunings?.list ?? []).map((t) => t.name);
+    if (!has.includes(tuning)) throw new Say(`this build of ${game} has no tuning "${tuning}": ${has.length === 0 ? "it has none" : `it has ${has.join(", ")}`}`);
+  }
   if (a["given"] !== undefined && a["again"] === undefined) throw new Say("--given needs --again ROWS: the runs whose fights they are");
   let base: Omit<Start, "salt">[];
   if (dir !== undefined) {
@@ -205,8 +222,7 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     if (statSync(dir, { throwIfNoEntry: false })?.isDirectory() !== true) throw new Say(`there is no folder ${dir}`);
     if (clash !== undefined) throw new Say(`--starts takes each run's seed and difficulty from its log: --${clash} has no place beside it`);
     // A log names its game by the content's own name, which need not be the manifest's id.
-    const content = ((await import(pathToFileURL(join(build.yard, "..", pack.module)).href)) as Record<string, { readonly content?: { readonly name?: string } }>)[pack.export]?.content;
-    const { starts, left } = startsIn(resolve(dir), [game, content?.name ?? game], count(a, "min-actions", 0, 0));
+    const { starts, left } = startsIn(resolve(dir), [game, (await gameOf(build, pack))?.content?.name ?? game], count(a, "min-actions", 0, 0));
     if (left.length > 0) console.error(`${dir}: ${starts.length} starts; left out: ${left.join(", ")}`);
     if (starts.length === 0) throw new Say(`${dir} holds no run log of ${game}`);
     base = starts;
@@ -214,7 +230,7 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     const clash = ["seeds", "from", "runs", "regular", "positions"].find((k) => a[k] !== undefined);
     if (clash !== undefined) throw new Say(`--again takes each run's start from its row: --${clash} has no place beside it`);
     const rows = readRows(readFileSync(text(a, "again")!, "utf8"));
-    const again = rows.flatMap((r) => ((r as { acts?: { keys?: readonly string[] } }).acts?.keys === undefined ? [] : [{ seed: r.seed, difficulty: r.difficulty, salt: r.salt, again: (r as unknown as { acts: { keys: readonly string[] } }).acts.keys }]));
+    const again = rows.flatMap((r) => ((r as { acts?: { keys?: readonly string[] } }).acts?.keys === undefined ? [] : [{ seed: r.seed, difficulty: r.difficulty, salt: r.salt, ...(r.tuning === undefined ? {} : { tuning: r.tuning }), again: (r as unknown as { acts: { keys: readonly string[] } }).acts.keys }]));
     if (again.length === 0) throw new Say(`${text(a, "again")} holds no run with its actions: rows made with --acts have them`);
     if (again.length < rows.length) console.error(`${rows.length - again.length} rows of ${rows.length} have no actions and are left out`);
     const given = text(a, "given");
@@ -235,7 +251,7 @@ async function startsOf(a: Args, game: string, build: Build, pack: Ask["pack"]):
     const [runs, from] = [count(a, "runs", 20), count(a, "from", 0, 0)];
     const most = SEED_POOLS[pool].length;
     if (from + runs > most) throw new Say(`the ${pool} seeds are ${most}: --from ${from} --runs ${runs} goes past them`);
-    const seeds = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard" }));
+    const seeds = seedsOf(pool, runs, from).map((seed) => ({ seed, difficulty: a["regular"] === true ? "regular" : "hard", ...(tuning === undefined ? {} : { tuning }) }));
     const positions = text(a, "positions");
     base = positions === undefined ? seeds : seeds.flatMap((s) => asked(JSON.parse(readFileSync(positions, "utf8")) as Position[]).map((position) => ({ ...s, position })));
   }
@@ -268,6 +284,7 @@ async function askOf(a: Args, { game, build, pack, player, starts }: Asked): Pro
     ...(a["camp"] === undefined ? {} : { camp: text(a, "camp")! }),
     ...(a["turned"] === undefined ? {} : { turned: text(a, "turned")! }),
     ...(draft === undefined || draft === OWN_WAY ? {} : { draft }),
+    ...(a["opens"] === undefined ? {} : { opens: text(a, "opens")! }),
   };
   // What was measured is the strongest player's; one with a person's habits chooses by those.
   if (words[0] !== "strongest" || a["habits"] !== undefined) return { game, pack, player, laid };
@@ -349,7 +366,7 @@ async function play(a: Args): Promise<void> {
   const held = holdFile(out);
   if (held !== null) throw new Say(`${out} ${HELD} (process ${held.heldBy})`);
 
-  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id ?? s.at?.id });
+  const keyOf = (s: Start): string => runKey({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, start: s.log?.id ?? s.position?.id ?? s.at?.id, tuning: s.tuning });
   const before = existsSync(out) ? readFileSync(out, "utf8") : "";
   // A line cut short by a killed command would take the next row with it.
   if (before !== "" && !before.endsWith("\n")) appendFileSync(out, "\n");
@@ -385,12 +402,12 @@ async function play(a: Args): Promise<void> {
     },
     onBad: (s, why) => {
       bad++;
-      appendFileSync(`${out}.bad`, `${JSON.stringify({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, ...(s.log === undefined ? {} : { start: s.log.id }), why, kit })}\n`);
+      appendFileSync(`${out}.bad`, `${JSON.stringify({ game, commit: build.commit, player: name, seed: s.seed, difficulty: s.difficulty, salt: s.salt, ...(s.tuning === undefined ? {} : { tuning: s.tuning }), ...(s.log === undefined ? {} : { start: s.log.id }), why, kit })}\n`);
       console.error(`${startName(s)}: ${why.split("\n")[0]}`);
       tick();
     },
   });
-  console.log(`${game} ${build.commit.slice(0, 9)}, ${name}: ${mine.length === 0 ? "no run ended" : told(mine, a["starts"] !== undefined)}`);
+  console.log(`${game} ${build.commit.slice(0, 9)}${a["tuning"] === undefined ? "" : ` under ${text(a, "tuning")}`}, ${name}: ${mine.length === 0 ? "no run ended" : told(mine, a["starts"] !== undefined)}`);
   if (bad > 0) {
     console.log(`${bad} runs failed: ${file}.bad says why. Run the command again to try them again.`);
     process.exitCode = 1;

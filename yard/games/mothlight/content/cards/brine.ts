@@ -20,9 +20,10 @@ export const brineCards: CardDef[] = [
   card("buoy", "Red Buoy", "common", 1, (up) => [status("exposed", 2), status("bleeding", 5), draw(just(marks)), ...(up ? [grit(just(marks))] : [])],
     ["Apply $0 and $1. Draw $2.",
     "Apply $0 and $1. Draw a card and gain $3."]),
-  card("drift", "Drift Net", "common", 1, (up) => [block(9), up ? does("giveAll") : does("give", 1, true)],
-    ["Gain $0. Move every mark on you to a foe.",
-    "Gain $0. Move every mark on you to every foe."]),
+  // It asked for a foe even with no mark to move, and let go beside Pip it went back without a word (a stranger, 2026-12-23).
+  card("drift", "Drift Net", "common", 1, (up) => [block(9), does("giveAll", 1 + up)],
+    ["Gain $0. Move every mark on you to every foe.",
+    "Gain $0. Move every mark on you to every foe, twice over."]),
   card("prism", "Prism", "uncommon", 1, (up) => [status("exposed", 2), status("bleeding", 6 + 3 * up), does("spread", 1, true)],
     ["Apply $0 and $1. Every other foe gains all the marks this one has.",
     "Apply $0 and $1. Every other foe gains all the marks this one has."]),

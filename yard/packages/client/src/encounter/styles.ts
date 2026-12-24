@@ -4,7 +4,8 @@
 // motion of a game event comes from the effects layer on the replay's clock.
 
 import { PAYS } from "../shared/layout/encounter.ts";
-import { RAISED } from "./hand-places.ts";
+import { TURNED } from "../shared/timeline/durations.ts";
+import { RAISED_K } from "../shared/layout/encounter.ts";
 
 /** The case's file: manila, its front at the top left, a piece of it where symbols are handed in. */
 const MANILA = "linear-gradient(170deg, var(--manila-lit), var(--manila))";
@@ -61,8 +62,24 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 /* A number that changes as he is pointed at, or as a card is clipped, is seen to change. */
 [data-ticks="odd"] { animation: enc-tick-odd calc(160ms * var(--pace)) var(--ease-out); }
 [data-ticks="even"] { animation: enc-tick-even calc(160ms * var(--pace)) var(--ease-out); }
-@keyframes enc-tick-odd { from { scale: 1.2; } }
-@keyframes enc-tick-even { from { scale: 1.2; } }
+@keyframes enc-tick-odd { from, 25% { scale: var(--tick, 1.2); } }
+@keyframes enc-tick-even { from, 25% { scale: var(--tick, 1.2); } }
+button.enc-block { --tick: 1.05; }
+/* What a scry turned up comes in as one stack, face down, and is turned over card by card (ScryPanel.tsx). */
+.enc-scry-new { animation: enc-scry-in calc(${TURNED.in}ms * var(--pace)) var(--ease-out); }
+.enc-scry-new > * { animation: enc-scry-up calc(${TURNED.turn / 2}ms * var(--pace)) var(--ease-out) calc((${TURNED.in + TURNED.turn / 2}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+.enc-scry-new > .enc-scry-back { animation: enc-scry-off calc(${TURNED.turn / 2}ms * var(--pace)) ease-in calc((${TURNED.in}ms + ${TURNED.apart}ms * var(--nth)) * var(--pace)) both; }
+@keyframes enc-scry-in { from { translate: var(--from) 0; } }
+@keyframes enc-scry-up { from { scale: 0 1; } }
+@keyframes enc-scry-off { to { scale: 0 1; } }
+/* What ending the turn takes slides in behind the bar's end as he ends it, and out again with the new hand; the bar keeps its length. */
+.enc-heart { display: inline-flex; flex: none; clip-path: inset(-12px -12px -12px -3px); }
+.enc-heart > * { transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-heart[data-away] > * { translate: calc(-100% - 6px) 0; visibility: hidden; transition: translate calc(60ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5), visibility 0s calc(60ms * var(--pace)); }
+/* His energy goes dull when it is gone, and fills as his turn comes. */
+[data-energy-burst] .burst-art { transition: filter 90ms; }
+[data-energy="0"] > .burst-art { filter: saturate(0.4) brightness(0.62); }
+[data-energy-burst][data-ticks] { animation-duration: calc(240ms * var(--pace)); }
 .enc-leaves { position: absolute; inset: 0; pointer-events: none; }
 :where(.enc-leaves > *) { pointer-events: auto; }
 .enc-leaves[data-by="left"] { --off: -420px 0; --after: 70ms; }
@@ -79,19 +96,23 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 /* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
    panel, spread past its box so nothing inside it moves. */
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }
-/* The card under the pointer grows from its foot and rises, and the ones beside it move aside: quick to come, softer to
+/* The card under the pointer grows from its foot and rises, and all the others move aside: quick to come, softer to
    go. --pace is 1 at Normal and 0 with motion off (shared/app/pace.ts). */
 .enc-hand-card { touch-action: none; transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* The row closes up behind a card that has left it. One on its way in is moved by its flight. */
 .enc-hand-card:not([data-arriving]) { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), left calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* Laid down by hand: none quite straight. */
 .enc-hand-card > .enc-lift { transform-origin: 50% 0; rotate: var(--tilt, 0deg); transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1), rotate calc(140ms * var(--pace)); }
-.enc-hand-card[data-up="true"] > .enc-lift { rotate: 0deg; transform: translateY(var(--up)) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
+.enc-hand-card[data-up="true"] > .enc-lift { rotate: 0deg; transform: translateY(var(--up)) scale(${RAISED_K}); transition-duration: calc(90ms * var(--pace)); animation: enc-widens calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* Out of a full hand it comes wider than its place, too. */
+@keyframes enc-widens { from { scale: var(--grew) 1; translate: var(--slid) 0; } }
 /* The strip that is clear under a risen card is still the card's. */
 .enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--under); }
 /* Pressed, its frame and its controls come out from behind it. */
 @keyframes enc-frame-out { from { outline-offset: calc(-1 * var(--stroke-heavy)); } }
-@keyframes enc-controls-out { from { clip-path: inset(0 50%); } to { clip-path: inset(0 -6px); } }
+@keyframes enc-controls-out { from { clip-path: var(--shut); } to { clip-path: inset(-6px); } }
+.enc-controls { --shut: inset(0 0 0 100%); }
+.enc-controls[data-controls-by="left"] { --shut: inset(0 100% 0 0); }
 .enc-controls { animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-phone-controls > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
@@ -118,36 +139,52 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* It is back under the file before the file comes out into the middle, as the case ends. */
 [data-ends] .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
-.enc-says-short { flex-basis: 100%; font-family: var(--font-body); font-weight: 700; line-height: 1.15; color: var(--spot-on-ink); }
-.enc-on-him { position: absolute; display: grid; place-items: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); box-shadow: 0 0 0 3px var(--ink), 0 0 18px 6px color-mix(in srgb, var(--spot) 70%, transparent); pointer-events: none; }
-.enc-says-left { display: inline-flex; gap: 0.3em; margin-left: 0.5em; vertical-align: baseline; }
-.enc-says-left i { width: 0.62em; height: 0.62em; border-radius: 50%; border: 2px solid currentColor; background: currentColor; }
-.enc-says-left i[data-spent] { background: transparent; opacity: 0.6; }
+/* What it folds into (RuleSign.tsx): a tab of the same paper, out from under the file's end. Only what is out from under it shows. */
+.enc-sign { position: absolute; z-index: -1; left: 100%; top: calc(8 * var(--u)); transform-origin: 0 0; clip-path: inset(-12px -12px -12px 0); }
+.enc-sign[data-under] { left: auto; right: 0; top: 100%; transform-origin: 100% 0; clip-path: inset(0 -12px -12px -12px); }
+.enc-sign[data-apart] { clip-path: none; }
+.enc-sign[data-apart] > .enc-sign-paper { background: var(--spot); animation: none; }
+.enc-sign-paper { display: inline-flex; align-items: center; gap: 0.28em; padding: 0.22em 0.42em 0.22em 0.5em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); color: var(--on-spot); --cut: var(--spot); font-family: var(--font-display); line-height: 1; white-space: nowrap; box-shadow: var(--shadow-hard); cursor: help; animation: enc-sign-out calc(200ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1) calc(90ms * var(--pace)) backwards; }
+.enc-sign[data-under] > .enc-sign-paper { background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.35em) var(--spot); padding-top: 0.42em; animation-name: enc-sign-down; }
+@keyframes enc-sign-out { from { transform: translateX(calc(-100% - 8px)); } }
+@keyframes enc-sign-down { from { transform: translateY(calc(-100% - 8px)); } }
+.enc-sign-pic { position: relative; display: inline-flex; }
+.enc-sign-n { display: inline-flex; align-items: center; gap: 0.12em; font-variant-numeric: tabular-nums; }
+.enc-sign-n[data-won="false"] { opacity: 0.75; }
+.enc-sign-word { font-size: 0.72em; text-transform: uppercase; }
+[data-ends] .enc-sign { display: none; }
 .enc-rule { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; padding: 2px 8px; background: var(--panel); --cut: var(--panel); }
 .enc-rule:empty { display: none; }
+.enc-rule .fact { color: var(--paper); --cut: var(--panel); }
+[data-form="phone"] [data-region="gone-now"] { padding: 3px 8px; background: var(--panel); color: var(--paper); --cut: var(--panel); }
 .enc-pays { display: inline-flex; align-items: center; gap: 0.4em; font-family: var(--font-body); color: var(--paper); }
 .enc-pays .fact { color: var(--paper); --cut: var(--panel); }
 .enc-pays-list { position: absolute; left: 0; display: flex; flex-direction: column; gap: calc(${PAYS.gap} * var(--u)); padding: calc(${PAYS.pad} * var(--u)) calc(11 * var(--u)); background: var(--panel); border-radius: calc(4 * var(--u)); width: max-content; pointer-events: none; transition: top calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-pays-list .enc-pays { justify-content: space-between; height: calc(${PAYS.line} * var(--u)); }
-.enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
+.enc-pays-list .enc-pays { gap: 0.6em; pointer-events: auto; cursor: help; height: calc(${PAYS.line} * var(--u)); }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
-.enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }
-.enc-pays .pay-owes { font-size: 0.97em; white-space: nowrap; }
+.enc-pays-list .enc-pays[data-pays="now"] .fact { color: var(--spot-on-ink); }
+.enc-pays-things { display: flex; align-items: center; gap: 0.7em; }
+.enc-pays .job-stamp { position: static; font-size: calc(17 * var(--u)); }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
-.enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
+.enc-second { display: inline-flex; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
 .enc-tune { display: inline-flex; align-items: center; gap: 0.35em; padding: 0.14em 0.6em; background: var(--ink); color: var(--spot-on-ink); --cut: var(--ink); border: 3px solid var(--spot-on-ink); box-shadow: var(--shadow-hard); font-family: var(--font-display); line-height: 1; }
 .enc-tune-next { display: inline-flex; align-items: center; gap: 0.25em; margin-left: 0.2em; color: var(--paper); opacity: 0.85; }
 /* Your cards in his hands, and his hand on one of yours (Holds.tsx). */
 .enc-holds { position: absolute; left: 0; bottom: calc(100% + 4px); display: flex; flex-wrap: wrap-reverse; width: max-content; max-width: 150%; pointer-events: auto; }
-.enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; white-space: nowrap; max-width: 100%; box-sizing: border-box; }
-.enc-held-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.enc-held { display: inline-flex; align-items: center; gap: 0.3em; padding: 0.15em 0.4em 0.15em 0.2em; border-radius: 4px; border-top: 4px solid; background: var(--paper); color: var(--ink); box-shadow: var(--shadow-hard); line-height: 1; max-width: 100%; box-sizing: border-box; }
+.enc-held-name { min-width: 0; overflow-wrap: anywhere; }
 .enc-held-cost { flex: none; width: 1.35em; height: 1.35em; border-radius: 50%; display: grid; place-items: center; background: var(--cost); color: var(--on-cost); border: 1.5px solid var(--cost-ring); }
-.enc-wanted { position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.14em 0.6em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; pointer-events: none; }
+.enc-wanted { display: inline-flex; --cut: var(--ink); position: absolute; left: 50%; top: 0; transform: translate(-50%, -74%); z-index: 3; padding: 0.18em 0.5em; border-radius: 0.3em; background: var(--ink); color: var(--spot-on-ink); box-shadow: 0 0 0 2px var(--spot-on-ink); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 .enc-phone-tab .enc-wanted { left: auto; right: 0; top: auto; bottom: 0; transform: none; padding: 1px 3px; border-radius: 3px 0 0 0; box-shadow: none; }
+/* On a tab, whose line is measured for its symbols alone, a lit one is no wider than the rest. */
+.enc-phone-tab .sym-lit { padding: 0; border-radius: 1px; box-shadow: 0 0 0 1px var(--sym-lit); }
 /* Cuffed (Hand.tsx): the card you are about to play has the one after it by the wrist, and that one shows it goes to the case. */
+.enc-cuff-link, .enc-pair-tie { transition: left calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), top calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-cuff-link { display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--paper); box-shadow: 0 0 0 2px var(--paper); }
-@media (hover: none) { .enc-cuff-link { pointer-events: none; } }
+@media (hover: none) { .enc-cuff-link, .enc-pair-tie { pointer-events: none; } }
+/* The chain two cards of a pair hang on (Hand.tsx): over the gap, outlined so that it reads on a card's foot and on the table. */
+.enc-pair-tie { display: grid; place-items: center; color: var(--paper); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)) drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)); }
 .enc-hand-card[data-pulls="now"] + .enc-hand-card, .enc-hand-card[data-pulls][data-up="true"] + .enc-hand-card { outline: 4px solid var(--spot); outline-offset: 2px; border-radius: var(--radius-card); }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
@@ -165,6 +202,7 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 [data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 @keyframes enc-ring-closes { from { transform: scale(1.25); } }
 .enc-zone[data-hot="true"] { border-style: solid; border-color: var(--spot); }
+.enc-zone-label[data-no-play] { position: relative; --cut: var(--ink); }
 .enc-zone-label {
   margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);
   font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
@@ -188,9 +226,10 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u));
 }
 .enc-tile[data-tone="now"] { background: var(--step-now); color: var(--on-step-now); border: 3px solid var(--step-ring); box-shadow: 0 0 0 3px var(--step-halo); --cut: var(--step-now); }
-/* While symbols are on their way to it a step stands up, and each ring closes on its own. */
-.enc-tile { transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-tile[data-takes="true"] { translate: 0 -4px; box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
+/* While symbols are on their way to it a step stands out over the place, from its corner so that it stays on the page, and each ring closes on its own. */
+.enc-tile { transform-origin: 0 0; transition: translate calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), scale calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), box-shadow calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-tile[data-hot="true"] { translate: 0 -4px; }
+.enc-tile[data-takes="true"], .enc-tile[data-hot="true"] { box-shadow: 0 0 0 5px var(--spot), 0 6px 0 5px var(--ink); }
 .enc-tile [data-pip="on"] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 .enc-tile[data-tone="wait"] { background: var(--step-wait); color: var(--on-step-wait); border: 2px solid var(--step-tray); --cut: var(--step-wait); }
 /* Gone by and never filled: as one that waits, struck through. */
@@ -217,7 +256,7 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 .enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-.enc-tile-name { font-size: calc(15.5 * var(--u)); line-height: 1; white-space: nowrap; }
+.enc-tile-name { font-size: calc(16 * var(--u)); line-height: 1; white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }
@@ -253,7 +292,10 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 .tile-extra { display: flex; flex-direction: column; gap: 3px; }
 .tile-extra-piece { display: inline-flex; align-items: center; gap: 6px; }
 .tile-extra-start { display: block; padding-left: 10px; border-left: 2px solid currentColor; }
-.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-17 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+.enc-tile-coming { align-items: center; gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(3 * var(--u)); top: calc(-21 * var(--u)); right: calc(-8 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); --glyph: var(--chip-case-glyph); --cut: var(--chip-case); border: calc(1.5 * var(--u)) dashed var(--chip-case-rim); box-shadow: 0 0 0 1.5px var(--chip-ring); border-radius: calc(4 * var(--u)); font-size: calc(16 * var(--u)); line-height: 1; }
+/* Next turn's, in the grey of a move that is not this turn's; and what stops it, in the slot it is given in on him. */
+.enc-tile-coming[data-later] { filter: grayscale(0.9); }
+.enc-tile-stop { display: inline-flex; margin: calc(-1 * var(--u)) calc(-2 * var(--u)) calc(-1 * var(--u)) calc(1 * var(--u)); padding: calc(1 * var(--u)); background: var(--panel); color: var(--paper); --cut: var(--panel); --glyph: var(--paper); border: calc(1.5 * var(--u)) dashed var(--paper); border-radius: calc(3 * var(--u)); }
 .enc-gap { width: calc(6 * var(--u)); }
 .enc-or { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: var(--step-join); opacity: 0.6; transform: skewX(-18deg); }
 /* The rival's track, drawn red in every case (BUILD-WORDS W7; "the red track" in its tooltips and the log): the runner's
@@ -273,8 +315,15 @@ button.enc-loose:hover > i { background: var(--slip-lit); }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
+/* A card that comes to nothing has slipped in its clip and lost its colour. */
+.enc-clip-card { transition: transform calc(160ms * var(--pace)) var(--ease-out), filter calc(160ms * var(--pace)); }
+.enc-reduced .enc-clip-card { transition: none; }
+button.enc-clip-card[data-waste="true"] { transform: rotate(-11deg) translateY(9%); filter: grayscale(0.9) brightness(0.72); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
+/* The padlock on somebody no blow can reach yet: over his health's foot, and grown while a card is held out at him. */
+.foe-lock { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--plate); color: var(--on-plate); --cut: var(--plate); border: 2px solid var(--on-plate); box-sizing: border-box; transition: scale 120ms var(--ease-out), background 120ms, color 120ms; }
+.foe-lock[data-refuses] { scale: 1.6; background: var(--mark); color: var(--paper); --cut: var(--mark); border-color: var(--paper); z-index: 1; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }
 .enc-badge[data-preview="true"] { border-style: dotted; outline: none; }
 [data-region=inspect] a { color: inherit; }
@@ -313,8 +362,9 @@ button.pennant:disabled .pennant-label { text-shadow: none; }
 [data-waiting="true"] button.pennant:disabled { color: var(--on-pennant); }
 [data-waiting="true"] button.pennant:disabled .pennant-label { text-shadow: 3px 3px 0 var(--pennant-shadow); }
 button.pennant .pennant-label[data-long="true"] {
-  white-space: normal; text-align: center; max-width: 9em; font-size: var(--fs-lg); line-height: 0.95; text-shadow: 1.5px 1.5px 0 var(--pennant-shadow);
+  white-space: normal; text-wrap: balance; text-align: center; line-height: 0.95;
 }
+[data-form="phone"] button.pennant .pennant-label[data-long="true"] { font-size: 0.68em; margin: 0 -12px; }
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }

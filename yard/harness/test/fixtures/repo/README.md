@@ -1,6 +1,6 @@
 # Fixture games
 
-A repository root of fixture games for the art tools' tests (`tools/art/{catalog,handoff}.test.ts`), so no test reads a
+A repository root of fixture games for the art tools' tests (`tools/art/catalog.test.ts`), so no test reads a
 live game: a game changes under the tests. `harness/test/fixtures/games.ts` reads a manifest here with this folder as
 the repository's root.
 

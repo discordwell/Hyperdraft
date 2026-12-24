@@ -31,7 +31,7 @@ export const BOUTS: readonly Bout[] = [
   { name: 'front-hunt', place: 'no-mans-land', gods: ['hands'], foes: ['huntsman', 'privateer', 'bought'] },
   { name: 'undercity', place: 'undercity', gods: ['spin'], foes: ['many'] },
   { name: 'undercity-two', place: 'undercity', gods: [], foes: ['bedtime', 'inspector'] },
-  { name: 'undercity-no', place: 'undercity', gods: [], foes: ['old_no'] },
+  { name: 'undercity-no', place: 'undercity', gods: [], foes: ['no_flip', 'old_no'] },
   { name: 'deep-critics', place: 'deep-end', gods: ['spin'], foes: ['critic', 'framer', 'deep_attendant'] },
   { name: 'deep-masks', place: 'deep-end', gods: ['flip'], foes: ['seer', 'mummer', 'mummer'] },
 ];
@@ -145,6 +145,6 @@ export async function drawTheatre(root: HTMLElement, id: string): Promise<void> 
   const outline = (b: Rect) => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="none" stroke="#67646a" stroke-width="1"/>`;
   const parts = [...l.foes.map((f) => f.plate), l.hero.plate, l.line].filter((b) => b.w > 1).map(outline).join('');
   page.insertAdjacentHTML('beforeend', `<svg style="position:absolute;inset:0" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
-    `<rect x="0" y="0" width="${W}" height="${r.y}" fill="#171b25"/><rect x="0" y="${l.bandTop}" width="${W}" height="${H - l.bandTop}" fill="#171b25"/>` +
+    `<rect x="0" y="0" width="${W}" height="${r.y}" fill="#171b25"/><rect x="0" y="${l.kerb.y}" width="${W}" height="${H - l.kerb.y}" fill="#171b25"/>` +
     `${parts}${marks.join('')}<text x="8" y="${H - 8}" fill="#67646a" font-family="monospace" font-size="12">layout: ${whose}</text></svg>`);
 }

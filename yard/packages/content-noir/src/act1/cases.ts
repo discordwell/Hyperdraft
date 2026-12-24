@@ -113,7 +113,7 @@ export const tarStreet: CaseDef = {
   place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
   // Whoever else is in the hall, the house is what he fights: nobody's fall gets Lottie out.
   shut: true,
-  mech: says(`Each turn the smoke takes 1 more card off your draw, till her door is open. The fire hits for ${SMOKE}, or ${FLAMES} once it is.`, "1 card fewer each turn", { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
+  mech: says(`Each turn you draw 1 card fewer, and from turn 2 the smoke hits for ${SMOKE}. Open her door and that stops, but the fire hits for ${FLAMES}.`, "1 card fewer each turn", { pic: "smoke", n: "−1" }, { rule: { id: "the_smoke", opens: stepKey("the_jammed_door") } }),
   // From behind the door: who is left in there if he goes.
   opening: null,
   people: [],
@@ -174,7 +174,7 @@ export const GETS_READY: Growth = { days: [3, 9], healthBps: [3000, 10000] };
 export const bigSalOffice: CaseDef = {
   id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
   grows: GETS_READY,
-  mech: says("Sal counts his money on a turn you don't hit him: 10 Block and 4 Grit.", "Hit Sal, or he counts his money"),
+  mech: says("Sal counts his money on a turn you don't hit him: 10 Block and 4 Grit.", "Hit Sal, or he counts his money", { pic: "grit", n: "+4" }),
   place: salsOffice,
   opening: null,
   people: [],
@@ -232,7 +232,7 @@ export const ashworthStudy: CaseDef = {
   people: [],
   // The footman stands with the butler, and what Augie finds brings the Alderman's driver.
   grows: GROWS,
-  mech: says("The butler won't fight you. Every second turn he reaches for the bell: give him a key, or a Goon comes.", "A key for the bell, or a Goon"),
+  mech: says("The butler won't fight you. Every second turn he rings for a Goon, unless you spend a key on him.", "A key for the bell, or a Goon", { pic: "bell" }),
   enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the gardener" }, ownStep: null }],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Ashworths' driver" }, ownStep: null }], null)],
   scene: { name: "The Study", pattern: null },
@@ -339,7 +339,7 @@ export const waterTower: CaseDef = {
   people: [{ who: BRAKEMAN, at: 0.05 }],
   // Nobody watches the clock here: the mark read, the yard boss comes out of the office.
   grows: GROWS,
-  mech: says(`Each drink for the brakeman, ${A_DRINK} gold, gives 1 of the mark and brings a man.`, "Each drink brings a man", {
+  mech: says(`Buy the brakeman a drink for $${A_DRINK}: it fills 1 of “The chalk mark” and brings one more man to the fight.`, "Each drink brings a man", { pic: "arrive", n: "+1" }, {
     gold: { price: A_DRINK, steps: [stepKey("the_mark_by_matchlight")], onceATurn: true }, rule: { id: "he_sings", brings: GOON, upTo: YARD_MEN },
   }),
   enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), { enemy: GOON, cast: { cast: "fixed", name: "the yard man" }, ownStep: null }],
@@ -390,7 +390,7 @@ export const grayHomburg: CaseDef = {
   // Two rats and the Packard's lookout under the pier; the padlock off, its driver comes back, and the crates open, a dock
   // walloper with him.
   grows: GROWS,
-  mech: says("The tide's coming in. It takes 1 off the crates at the end of any turn you spend nothing on them.", "The tide takes 1 off the crates", { rule: { id: "the_tide", step: stepKey("the_crates") } }),
+  mech: says("The tide's coming in. End a turn without filling any of “The crates” and it takes 1 back.", "The tide takes 1 off the crates", { pic: "water", n: "−1" }, { rule: { id: "the_tide", step: stepKey("the_crates") } }),
   enemies: [slot(E.sewerRat), slot(E.sewerRat), { enemy: GOON, cast: { cast: "fixed", name: "the lookout" }, ownStep: null }],
   waves: [
     wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], null, undefined, { via: WAREHOUSE_DOOR }),
@@ -433,7 +433,7 @@ export const cleanHands: CaseDef = {
   people: [],
   // Two pickers at the coat, and the lining open, one more down the coal hatch.
   grows: GROWS,
-  mech: says("What they took off him is in their sacks: each Ragpicker you put down fills 1.", "A Ragpicker down fills 1", { rule: { id: "the_sacks", who: RAGPICKER } }),
+  mech: says("Their sacks hold the dead man's things: each Ragpicker you put down fills 1 of the open step.", "A Ragpicker down fills 1", { pic: "his_sack", n: "+1" }, { rule: { id: "the_sacks", who: RAGPICKER } }),
   enemies: [slot(E.ragpicker), slot(E.ragpicker)],
   waves: [wave([slot(E.ragpicker)], null, undefined, { via: COAL_HATCH })],
   scene: { name: "The Morgue", pattern: null },
@@ -531,7 +531,7 @@ const ON_THE_STEPS = { x: 0.9, lift: 0.15 };
 export const twelveDollars: CaseDef = {
   id: TWELVE_DOLLARS, name: "Twelve Dollars and a Watch", act: 1, tier: "elite", street: false,
   grows: GETS_READY,
-  mech: says("Every hit of the Peacoat's that gets through your Block gives him 1 Grit.", "Blood gives him Grit", { rule: { id: "draws_blood", who: PEACOAT, grit: 1 } }),
+  mech: says("Every hit of the Peacoat's that gets through your Block gives him 1 Grit.", "Blood gives him Grit", { pic: "draws_blood", n: "+1" }, { rule: { id: "draws_blood", who: PEACOAT, grit: 1 } }),
   place: viaduct,
   opening: null,
   people: [],
@@ -598,7 +598,7 @@ const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: fal
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   grows: GETS_READY,
-  mech: says("The Professor takes half of every hit while one of his boys is standing.", "His boys first: he takes half", { rule: { id: "behind_his_boys", who: PROFESSOR, boys: PICKPOCKET } }),
+  mech: says("The Professor takes half of every hit while one of his boys is standing.", "His boys first: he takes half", { pic: "behind_his_boys" }, { rule: { id: "behind_his_boys", who: PROFESSOR, boys: PICKPOCKET } }),
   place: cableStreet,
   // BUILD-WORDS W2 (2026-12-09): Stanley says it at the cellar door, never Augie.
   opening: null,

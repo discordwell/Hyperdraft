@@ -8,16 +8,19 @@ import { storageKey } from "../../../../packages/shell/src/game.ts";
 import { NO_PAST } from "../../../../packages/shell/src/session/past.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import type { Tried } from "../engine.tsx";
 import { engine as plain } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Lesson } from "../lesson/engine.ts";
-import { LOOK, lessonOf, startOf, withLesson } from "../lesson/engine.ts";
+import { LOOK, comingAs, lessonOf, readies, startOf, withLesson } from "../lesson/engine.ts";
 import type { Ends } from "../lesson/steps.ts";
 import { STEPS, isEnd } from "../lesson/steps.ts";
 import type { Page } from "../lesson/way.ts";
-import { begin, comes, isDue, leave } from "../lesson/way.ts";
+import { begin, comes, isDue, isNext, leave } from "../lesson/way.ts";
 
 const engine = withLesson(plain);
+/** All that is seen: what End turn costs her, and how she wakes, is counted when it is asked. */
+const told = (o: unknown) => ({ ...(o as Tried), ends: (o as Tried).ends?.(null), wakes: (o as Tried).wakes?.() });
 type Seen = { readonly state: GameState; readonly o: Observation; readonly lesson: Lesson };
 type Way = { readonly keys: readonly string[]; readonly seen: readonly Seen[]; readonly end: Ends };
 
@@ -115,6 +118,7 @@ describe("the lesson", () => {
     for (const w of right(3)) {
       const kept = shell(w.seen.find((s) => enc(s).turn === 2)!);
       expect(might(w.seen.at(-1)!)).toBe(Math.floor((2 * kept) / 5));
+      expect(w.end.says).toBe(`${might(w.seen.at(-1)!)} Might. A turn ago the same Shell gave ${Math.floor(kept / 5)}.`);
       expect(early.map((e) => might(e.seen.at(-1)!) * 2)).toContain(might(w.seen.at(-1)!));
     }
   });
@@ -160,9 +164,23 @@ describe("the lesson", () => {
     expect(enc(ended).hand.find((c) => c.name === "Plate")!.why).toBe("Not in this step.");
   });
 
+  // The press that closes the opening held the page a tenth of a second for this (2026-12-23).
+  it("is worked out before it is asked for, once, and is the same step", () => {
+    let seen = 0;
+    const own = withLesson({ ...plain, observe: (state) => { seen++; return plain.observe(state); } }), open = (): GameState => own.starts![startOf(1)]!(1);
+    for (const does of readies(own, startOf(1))) does();
+    const coming = comingAs(own, startOf(1));
+    expect(seen).toBe(1);
+    const state = open(), o = own.observe(state);
+    expect([coming?.obs, coming?.view, coming?.legal]).toEqual([o, own.present(state), own.legal(o)]);
+    expect(seen).toBe(1);
+    expect(told(o)).toEqual(told(see(engine.starts![startOf(1)]!(1)).o));
+    expect(open()).not.toBe(state);
+  });
+
   it("changes nothing outside its own steps", () => {
     const state = plain.newRun({ seed: 9, difficulty: "regular", variant: null }, plain.profiles.fresh);
-    expect(engine.observe(state)).toEqual(plain.observe(state));
+    expect(told(engine.observe(state))).toEqual(told(plain.observe(state)));
     expect(engine.legal(engine.observe(state))).toEqual(plain.legal(plain.observe(state)));
   });
 });
@@ -175,7 +193,7 @@ describe("the way to the lesson and back", () => {
     if (past.length > 0) storage.setItem(storageKey(client.ns, "past"), JSON.stringify({ ...NO_PAST, last: past }));
     const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock, storage, replayer: fakeReplayer }) as unknown as Page;
     store.newRun("regular", { seed: 3 });
-    expect(isDue(store), "over the opening").toBe(false);
+    expect([isNext(store), isDue(store)], "over the opening").toEqual([past.length === 0, false]);
     store.closeIntro();
     return store;
   }
@@ -194,7 +212,7 @@ describe("the way to the lesson and back", () => {
   });
 
   it.each([1, 2, 3, 4, 5, 6])("left at step %i, the run is the one it was", (n) => {
-    const store = begun(), before = saved(store), seen = store.obs();
+    const store = begun(), before = saved(store), seen = told(store.obs());
     comes(store);
     store.send({ kind: "start", name: startOf(n) });
     for (const key of right(n)[0]!.keys) {
@@ -207,7 +225,7 @@ describe("the way to the lesson and back", () => {
     expect(saved(store)).toEqual(before);
     leave(store);
     expect(saved(store)).toEqual(before);
-    expect(store.obs()).toEqual(seen);
+    expect(told(store.obs())).toEqual(seen);
     expect(store.past.last).toEqual([]);
   });
 

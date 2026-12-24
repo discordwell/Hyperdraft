@@ -33,11 +33,11 @@ describe("the rollouts rung's work in one decision", () => {
     const bot = new EncounterSearchBot(pack, o, { ...C3_DEFAULTS(o.t2), width: 1, rollouts: 2 });
     const d = bot.decide(observe(pack, saved.state), publicModel(pack, saved.state));
     expect(d.steps).toBeLessThan(50_000);
-  }, 120_000);
+  });
 
   it("the rung's own decision there makes fewer steps than its bound (3,367,742 before)", () => {
     const bot = makeBot(pack, rungSpec());
     const d = bot.decide(observe(pack, saved.state), publicModel(pack, saved.state));
     expect(d.steps).toBeLessThan(C3_DEFAULTS(botOptions(rungSpec()).t2).maxSteps);
-  }, 120_000);
+  });
 });

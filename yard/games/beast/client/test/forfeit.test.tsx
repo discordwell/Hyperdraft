@@ -15,6 +15,7 @@ import { GATE_DECKS } from "../../content/gate-decks.ts";
 import { game } from "../../content/index.ts";
 import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { FORFEIT } from "../beats.tsx";
 import { DareChips } from "../cage.tsx";
 import { beforeGate } from "../gate.ts";
 import client from "../index.tsx";
@@ -60,6 +61,8 @@ describe("the forfeit of a lost dare", () => {
     expect([lands.at - forfeit.at, falls.at - forfeit.at]).toEqual([540, 540]);
     expect(lands.beats.some((b) => b.beat === "hit")).toBe(false);
     expect(heard([lands])).toEqual(["dare.forfeit"]);
+    // On its way it is the sign that is heard, as its halves part, and not the bonk twice over.
+    expect(forfeit.beats.filter((b) => b.beat === "sound")).toEqual([{ beat: "sound", sound: "dare.snaps", after: FORFEIT.snaps, instead: true }]);
     // And the turn is hardly longer for it.
     expect(lands.at + lands.dur - forfeit.at).toBeLessThan(635 + 500);
   });

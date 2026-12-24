@@ -26,6 +26,8 @@ export const times = (n: number, make: (i: number) => void): void => { for (let 
 export const dice = (seed: number) => (): number => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
 /** Shut for a blink's length now and then. */
 export const blink = (time: number, seed = 0): number => max(0, sin(time * 1.48 + seed)) ** 180;
+/** How far all that a part belongs to is thrown over: what lies in the sea beside a foe takes that back, and stays level. */
+export const thrownOver = (part: THREE.Object3D): number => { let z = 0; for (let on = part.parent; on !== null; on = on.parent) z += on.rotation.z; return z; };
 
 /** Which lamp of a body its eyes are: they go out as it falls and shut as it sleeps. */
 export const EYES = 1;
@@ -69,6 +71,9 @@ export function wardrobe(act: number) {
 /** What is painted with this lamp has the kit's `hole` cut through it. */
 export const PIERCED = 11;
 
+/** How much a clear skin hides of what is in it: `face` where it faces you, `edge` where you look along it. */
+const CLEAR = { face: 0.1, edge: 0.97 } as const;
+
 /** Enamel, brass and light. `ragged`: it can be worn through (`thin`), as cloth and dark are, and have a hole burned in it. */
 function enamel(ragged: boolean, inside: boolean) {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, side: inside || ragged ? THREE.DoubleSide : THREE.FrontSide });
@@ -107,7 +112,24 @@ function enamel(ragged: boolean, inside: boolean) {
         outgoingLight = mix(outgoingLight, vec3(1.9, 0.63, 0.45) + 0.32 * outgoingLight, flash);
         #include <opaque_fragment>`);
   };
-  return { material, lamps: lamps.value, flash, thin, clock, hole: hole.value, line: line.value };
+  const paint = material.onBeforeCompile;
+  let clear: THREE.MeshStandardMaterial | null = null;
+  /** The same paint as a skin that what is in it is seen through, but for its edge and what shines on it. */
+  function glass() {
+    if (clear !== null) return clear;
+    clear = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+    clear.customProgramCacheKey = () => "foe-clear";
+    clear.onBeforeCompile = (shader, renderer) => {
+      paint(shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+        float along = pow(1. - saturate(dot(normal, geometryViewDir)), 1.7), shines = smoothstep(.1, .7, coating.z);
+        outgoingLight = outgoingLight * mix(.25, 1., max(along, shines)) + vColor.rgb * .6 * rim;
+        diffuseColor.a = max(mix(${CLEAR.face}, ${CLEAR.edge}, along), shines);
+        #include <opaque_fragment>`);
+    };
+    return clear;
+  }
+  return { material, glass, lamps: lamps.value, flash, thin, clock, hole: hole.value, line: line.value };
 }
 
 const parsed = new Map<string, THREE.Color>();
@@ -119,6 +141,8 @@ const colorOf = (hex: string): THREE.Color => {
 
 /** A joint of a body: shapes are laid down in it, then baked into one mesh. */
 export class Part extends THREE.Group {
+  /** Its shapes are a clear skin: what is in it is seen through them. */
+  glassy = false;
   private positions: number[] = [];
   private normals: number[] = [];
   private colors: number[] = [];
@@ -301,7 +325,10 @@ export class Part extends THREE.Group {
 /** What a foe's body can be told of the fight (tells.ts), each number eased on its way: its own rule's, and a few that are any foe's. */
 type Said =
   | "guard" | "crust" | "hide" | "shut" | "swells" | "echoes" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins" | "learns" | "locks" | "calls" | "hushed" | "withdraws" | "drawn" | "swallows" | "belly" | "caged"
+  | "wave" | "tide" | "hatches" | "wing" | "aloft"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising" | "down"
+  /** What it burns of itself each move; how many cards it has buried; it draws the tide. */
+  | "burns" | "buries" | "pulls"
   /** The Block it stands behind. */
   | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
@@ -326,6 +353,10 @@ export type Now = {
   readonly flares: number;
   /** Which of its moves it is in the middle of, or -1; and which of that move's blows, from 0. */
   readonly move: number; readonly blow: number;
+  /** Where the one it goes for stands, from its own place, in its own units: for a body that leaves its seat to strike. */
+  readonly to: P2;
+  /** 0 to 1: it comes open, for an egg. */
+  readonly hatch: number;
   readonly tell: (name: Tell) => number;
 };
 export type Motion = (now: Now) => void;
@@ -350,6 +381,8 @@ export type Model = {
   /** How many of its brightest spots have a halo. */
   readonly halos: number;
   readonly tie: Tie | null;
+  /** How far over its place it holds itself now, in its own heights: its shadow stays on the water, and what strikes it goes up to it. */
+  readonly lifted: () => number;
 };
 
 /** Has the two halves meet midway between the two, level there, whichever way each of them leans or lunges. */
@@ -385,6 +418,8 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
     /** What it is told where the fight says nothing: how it looks as its place is measured, and in a picture of it alone. */
     rest: { health: 1, next0: 1 } as Tells,
     tie: null as Tie | null,
+    /** How far over its place it holds itself, for one that leaves the water; its stance says it. */
+    lift: 0,
     wades: false, halos: 4,
     /** Which way it stands, a quarter turned to Pip, and how it sways. */
     stance: ((now: Now) => {
@@ -396,6 +431,12 @@ function makeKit(act: number, options: { readonly ragged: boolean; readonly insi
       parts.push(part);
       part.position.set(x, y, z);
       parent.add(part);
+      return part;
+    },
+    /** A joint whose shapes are a clear skin, over what lies in it. */
+    glass(parent: Part, x: number, y: number, z: number): Part {
+      const part = kit.joint(parent, x, y, z);
+      part.glassy = true;
       return part;
     },
     /** A joint left out when its place is measured: a chain that runs off to another. */
@@ -482,11 +523,11 @@ export function assemble(key: string, act: number, build: Build, options: { read
   rig.add(slump);
   slump.add(body);
   build(kit);
-  for (const part of parts) part.bake(skin.material);
+  for (const part of parts) part.bake(part.glassy ? skin.glass() : skin.material);
   const animate: Model["animate"] = (time, attack, hit, move, tells = REST) => {
     // A fight tells every body its health, and leaves out a rule that is over.
     const { wind, strike, blow } = phase(move), rest = tells.health === undefined ? kit.rest : REST, tell = (name: Tell) => tells[name] ?? rest[name] ?? 0;
-    const now: Now = { time, wind, strike: max(attack, strike), flares: tell("flares"), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), tell };
+    const now: Now = { time, wind, strike: max(attack, strike), flares: tell("flares"), blow, hit, move: move == null ? -1 : Number(/_(\d+)$/.exec(move.name)?.[1] ?? -1), to: [(move?.to?.across ?? -1.6) / rig.scale.x, (move?.to?.up ?? 0) / rig.scale.x], hatch: move?.name.endsWith("_opens") === true ? move.at : 0, tell };
     skin.lamps[0] = 1 + 0.15 * sin(time * 3) + now.flares * 1.6;
     skin.lamps[EYES] = (1 + 0.15 * sin(time * 3) + now.flares * 1.2) * (1 - tell("fallen"));
     skin.flash.value = hit * 0.86 * kit.tough;
@@ -495,8 +536,10 @@ export function assemble(key: string, act: number, build: Build, options: { read
     for (const motion of motions) motion(now);
     // Felled with its last move still to make: it is on its knees, its eyes nearly out, until it rises to make it.
     const down = tell("down") * (1 - 0.7 * max(wind, now.strike)), low = 1 - 0.36 * down;
-    slump.scale.set(1 + 0.06 * down, low, 1);
-    slump.position.y = foot * (1 - low);
+    // One just out of its egg is as small as the egg was, and as high up.
+    const born = move?.name.endsWith("_hatches") === true ? max(0.02, ramp(move.at, 0.12, 0.62)) : 1;
+    slump.scale.set((1 + 0.06 * down) * born, low * born, born);
+    slump.position.y = foot * (1 - low * born) + 26 * (1 - born);
     slump.rotation.z = -0.13 * down;
     skin.lamps[EYES]! *= 1 - 0.75 * down;
   };
@@ -516,5 +559,5 @@ export function assemble(key: string, act: number, build: Build, options: { read
   // It stands on the water, or floats over it, however small it is.
   rig.position.y = -0.5 + kit.float - box.min.y * rig.scale.y;
   foot = box.min.y;
-  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, wades: kit.wades, halos: kit.halos, tie: kit.tie };
+  return { root, animate, plays: (name) => name.startsWith(`${key}_`), lamps: skin.lamps, line: skin.line, wades: kit.wades, halos: kit.halos, tie: kit.tie, lifted: () => kit.lift * rig.scale.y };
 }

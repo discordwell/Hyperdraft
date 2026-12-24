@@ -14,13 +14,15 @@ import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
-import type { Shape } from "../engine.tsx";
+import type { Shape, Stood } from "../engine.tsx";
+import { useHome, useSea } from "../sea.tsx";
+import { lostBy } from "../water.ts";
 import { useArrival } from "./arrive.ts";
 import { standsOver } from "./figure.ts";
 import { FerryIn, HER_LAYERS } from "./ferry.tsx";
 import { DealMarks } from "./offered.tsx";
 import type { Picture } from "./place.tsx";
-import { Place, Quiet, paint, pictureOf, RelicPicture, wideOf } from "./place.tsx";
+import { HIGH, Place, Quiet, paint, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { night, roadStyle, shadowText } from "./skin/look.ts";
 import { wayStyle } from "./skin/way-line.ts";
 import type { RoadView } from "./view.ts";
@@ -30,17 +32,18 @@ import { list } from "../../mechanics/road.ts";
 /** What the run came to, in one line: where it ended. */
 export const endedWords = (won: boolean, run: RunView): string => (won ? "Three beacons are lit, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}.`);
 
-export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
+export function LastPage(props: { /** Who stands on the sea it was lost on. */ readonly stood: Stood | null; readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
-  const beaten = useStore().ended()?.by?.foe ?? null, foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
-  const over = stands ? { ...ABOVE, top: 76 } : ABOVE;
+  const beaten = useStore().ended()?.by?.foe ?? null, foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null;
+  const drawn = useSea(), { home, late, gone } = useHome(), sea = won ? home : drawn && props.stood !== null, stands = sea || standsOver(foe);
+  const over = sea && !won ? named(lostBy(props.box, props.stood!, foe), props.box) : stands ? { ...ABOVE, top: 76 } : ABOVE;
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box);
   const comes = useArrival();
-  // What was carried stands left of the ways on, as large as leaves them their room.
-  const relic = Math.min(54, (wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : 830)) / Math.max(1, run.relics.length) - 14);
+  const kept = keptAt(wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : 830), run.relics.length);
+  const relics = run.relics.map(r => <Relic key={r.relic} relic={r} size={kept.size} />);
   return (
-    <Place box={props.box} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} picture={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
+    <Place box={props.box} open={sea} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} goes={late ? gone : null} {...(sea && !(won && late) ? {} : { picture: pictureOf(won ? "won" : lostTo(foe), run.act) })} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
       <style>{roadStyle + wayStyle}</style>
       <div data-late="">
         {beaten !== null ? <BeatBy size={stands ? 0 : 190} style={over} /> : !won && road.lostTo !== null && (
@@ -51,7 +54,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
         )}
       </div>
       <div ref={comes} className="road-moving">
-        <WayLine way={road.way} won={won} wide={wide} style={{ position: "absolute", left: 0, top: LINE_TOP }} />
+        <WayLine way={road.way} won={won} wide={wide} style={{ position: "absolute", left: 0, top: sea && !won ? SEA_LINE_TOP : LINE_TOP }} />
         <div style={{ position: "absolute", left: 64, right: 64, bottom: 34, display: "grid", gap: 22 }}>
           <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
             <div style={{ flex: 1 }}>
@@ -60,6 +63,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
                 {endedWords(won, run)}
               </p>
             </div>
+            {kept.over && <span data-region="kept" style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 12, maxWidth: Math.ceil(run.relics.length / 2) * (kept.size + 12) }}>{relics}</span>}
             <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
               <RunDeal />
               <EndLine />
@@ -68,7 +72,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
           </header>
           <footer style={{ display: "flex", alignItems: "center", gap: 18, whiteSpace: "nowrap" }}>
             <DeckPack cards={run.deck.length} send={props.send} className="road-quiet" />
-            <span style={{ flex: 1, display: "flex", gap: 14 }}>{run.relics.map(r => <Relic key={r.relic} relic={r} size={relic} />)}</span>
+            <span style={{ flex: 1, display: "flex", gap: 14 }}>{!kept.over && relics}</span>
             <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
             <ChooseButton<Shape> send={props.send} deals={!offer} className="road-quiet" />
             {offer && <DealMarks send={props.send} />}
@@ -80,6 +84,15 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
   );
 }
 
+/**
+ * Where the relics of a run stand on its last page: left of the ways on, as large as those leave them room, or, where that
+ * is too little, over the ways in two rows. In a window of 1440 by 900 seven were dots of 4 px (2026-12-24).
+ */
+export const keptAt = (room: number, relics: number): { readonly size: number; readonly over: boolean } => {
+  const size = Math.min(54, room / Math.max(1, relics) - 14);
+  return size < 40 ? { size: 44, over: true } : { size, over: false };
+};
+
 /** The last page's picture of a run that was lost: with the foe that ended it over Pip, where it is drawn. */
 export const lostTo = (foe: string | null): string => (standsOver(foe) ? `lost:${foe}` : "lost");
 
@@ -90,17 +103,27 @@ export const endsOf = (foes: readonly string[], act: number, last: boolean): rea
 export function EndAhead({ o }: { readonly o: Observation | null }) {
   const at = o?.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind, act = o?.run.act ?? 1;
   const foes = o?.screen.view === "encounter" ? o.screen.enemies.map((e) => e.enemy).join() : "", last = act === 3 && at === LAST_STOP;
+  const sea = useSea();
   useEffect(() => {
-    if (foes === "") return;
+    // Lost on the sea itself, a run ends on no picture of one.
+    if (foes === "" || (sea && !last)) return;
     // The chart has painted what they stand in; the foes have come up out of the sea by then.
     const t = setTimeout(() => endsOf(foes.split(","), act, last).forEach((of) => void paint(of).catch(() => {})), 1500);
     return () => clearTimeout(t);
-  }, [foes, act, last]);
+  }, [foes, act, last, sea]);
   return null;
 }
 
 /** Where the line of lamps hangs: in front of the water, under the beacons, the ferry and whoever ended the run. */
 const LINE_TOP = 446;
+/** Over the sea itself: at the feet of who stands there. */
+const SEA_LINE_TOP = 504;
+
+/** Over a head, in the page's own px. */
+const named = ({ x, head }: { readonly x: number; readonly head: number }, box: DesignBox): CSSProperties => {
+  const k = box.size.h / HIGH;
+  return { ...ABOVE, right: "auto", left: x / k, top: Math.max(62, head / k - 48), translate: "-50% 0", whiteSpace: "nowrap" };
+};
 
 /** Every card the run had, a press away: the page itself is the way that was gone. */
 export function DeckPack(props: { readonly cards: number; readonly send: Send<Shape>; readonly className: string }) {

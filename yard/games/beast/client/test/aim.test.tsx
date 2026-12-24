@@ -200,7 +200,7 @@ function boxOf(markup: string, selector: string): Rect {
 
 const covers = (outer: Rect, inner: Rect, slack = 0.5): boolean => inner.x >= outer.x - slack && inner.y >= outer.y - slack && inner.x + inner.w <= outer.x + outer.w + slack && inner.y + inner.h <= outer.y + outer.h + slack;
 
-it("holding a calm shows each moth's own remaining panic, including the one already at zero", () => {
+it("holding a calm shows on each moth's push what it leaves, and nothing on the one it takes nothing off", () => {
   const s = plain(fightOf("moths", ["hello", "duck"]));
   const [first, second] = encOf(s).enemies;
   first!.hp = 4;
@@ -215,10 +215,9 @@ it("holding a calm shows each moth's own remaining panic, including the one alre
   press(t.draw(), handCard(duck), MOUSE);
   const held = t.draw();
   for (const x of inside) {
-    const kept = turn.previews[`play:${duck}`]!.things[x.uid]!.panic;
-    const field = VALUE.panicAfter(thingFigure(x.uid));
-    expect(held).toContain(`data-value-of="${field}">${kept}<`);
-    expect(pathTo(held, `[data-value-of="${field}"]`)!.some((tag) => tag.includes(`data-tip="${kept} panic left"`))).toBe(true);
+    const kept = turn.previews[`play:${duck}`]!.things[x.uid]!.push;
+    const said = new RegExp(`data-value-of="${VALUE.thingPush(thingFigure(x.uid))}">${x.push}</span>(<span data-preview=""[^>]*>→${kept}<)?`).exec(held);
+    expect(said?.[1] !== undefined).toBe(x.panic > 0);
   }
 });
 
@@ -265,8 +264,8 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     press(t.draw(), handCard(card), MOUSE);
     const held = t.draw();
     const control = `[data-plate-play="${thingFigure(moth!)}"]`;
-    expect(held).toContain('data-glyph="exact"');
-    expect(pathTo(held, control)!.at(-1)).toMatch(/data-tip="Exact break"[^>]*without panic/);
+    expect(held).toContain('data-gate="lit"');
+    expect(pathTo(held, control)!.at(-1)).toMatch(/data-tip="Exact break"[^>]*with no extra push/);
     press(held, control, MOUSE);
     expect(t.acts()).toEqual([playOn(card, moth!)]);
   });
@@ -315,6 +314,28 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(empty(card)).toBe(false);
   });
 
+  // On a phone the finger that drags it lies on the plate that says what it does (Act 1 by finger, 2026-12-23).
+  it("says over the finger what it does to the thing it is held on, on a phone", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s, boxAt(844, 390, "phone"));
+    const says = (over: string | null): string | undefined => {
+      drags.set({ uid: card, from: "hand", x: 500, y: 200, grab: { x: 0, y: 0 }, w: 84, h: 119, over });
+      try {
+        return /data-ghost-says=""[^>]*>(.*?)<\/span><\/span>/.exec(t.draw().replace(/<!-- -->/g, ""))?.[1]?.replace(/<[^>]*>/g, "");
+      } finally {
+        drags.set(null);
+      }
+    };
+    const { fright, nerve } = t.model().obs!.turn!.cage.things.find((x) => x.uid === moth)!;
+    const then = t.model().obs!.turn!.previews[playOn(card, moth!) as string]!.things[String(moth)]!.fright;
+    expect(then).toBeGreaterThan(fright);
+    expect(says(DROP.thing(moth!))).toBe(`→${then}/${nerve}`);
+    expect(says(DROP.stage)).toBeUndefined();
+    expect(says(null)).toBeUndefined();
+  });
+
   it("dropped anywhere on the stage, away from the thing, is played on it", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
@@ -339,6 +360,20 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     press(u.draw(), handCard(card), MOUSE);
     expect(u.model().aim).toBeNull();
     expect(u.acts()).toEqual([]);
+  });
+});
+
+describe("a card in the air, and a click on the hand", () => {
+  it("goes back to its own place, and gives way to another card, with nothing played", () => {
+    const s = oneThing();
+    const [one, other] = [cardIn(s, "surprise"), cardIn(s, "duck")];
+    const t = table(s);
+    press(t.draw(), handCard(one), MOUSE);
+    press(t.draw(), handCard(other), MOUSE);
+    expect(t.model().aim).toBe(other);
+    press(t.draw(), handCard(other), MOUSE);
+    expect(t.model().aim).toBeNull();
+    expect(t.acts()).toEqual([]);
   });
 });
 
@@ -442,7 +477,8 @@ describe("a click or a tap never spends a card", () => {
     expect(dropKey(t.model().legal, card, taken)).toEqual({ key: k === "surprise" ? playOn(card, thingsOf(s, "moth")[0]!) : `play:${card}` });
   });
 
-  it.each(["duck", "put_up_bars", "hello"] as const)("%s aims at no thing: held, the whole room is lit and a click anywhere in it plays it, once", (k) => {
+  // Regression (a stranger's first 25 minutes, 2026-12-23): Put Up Bars rose at a click and nothing showed where it goes.
+  it.each([["duck", HERO], ["put_up_bars", "cage"], ["hello", "moth"]] as const)("%s aims at no thing: held, what it is for is ringed, and a click anywhere in the room plays it, once", (k, on) => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
     const card = cardIn(s, k);
@@ -457,6 +493,7 @@ describe("a click or a tap never spends a card", () => {
       const l = fightLayout(DRESS, t.model(), t.box)!;
       const lit = boxOf(held, '[data-room-lit="false"]');
       expect([lit.x, lit.y, lit.w, lit.y + lit.h]).toEqual([l.stage.x, l.stage.y, l.stage.w, l.bandTop]);
+      expect([...held.matchAll(/data-aim-at="([^"]*)"/g)].map((x) => x[1])).toEqual([on === "moth" ? thingFigure(moth!) : on]);
       press(held, spot, MOUSE);
       expect([spot, t.acts()]).toEqual([spot, [`play:${card}`]]);
     }
@@ -488,8 +525,8 @@ describe("a click or a tap never spends a card", () => {
     const page = t.draw();
     const slot = pathTo(page, handCard(card))!;
     const from = page.indexOf(slot[slot.length - 1]!);
-    expect(page.indexOf('data-narrow-loud=""', from), "its Loud stands over the picture").toBeGreaterThan(from);
-    const path = pathTo(page.slice(0, from).replace(/data-narrow-loud=""/g, "") + page.slice(from), '[data-narrow-loud=""]')!;
+    expect(page.indexOf('class="card-over"', from), "its Loud stands over the picture").toBeGreaterThan(from);
+    const path = pathTo(page.slice(0, from).replace(/ data-loud="\d+"/g, "") + page.slice(from), '[data-loud="1"]')!;
     const win = new EventTarget();
     vi.stubGlobal("window", win);
     vi.stubGlobal("document", Object.assign(new EventTarget(), { querySelector: () => null, querySelectorAll: () => [] }));

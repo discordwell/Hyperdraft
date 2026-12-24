@@ -26,7 +26,6 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
-import { LoudOver } from "./fight.tsx";
 import type { BeastFace } from "./table.tsx";
 import { faceOf, loudNumber, readAgainst } from "./table.tsx";
 
@@ -234,16 +233,6 @@ export function closesOn(on: Listens, holds: () => readonly (Node | null)[], clo
 
 // ---- the face -------------------------------------------------------------------------------------------------------------
 
-/** The raised face as `faceOf` draws a card: its Loud chip off the title where the title leaves it no room (fight.tsx `LoudOver`). */
-function FaceDrawn(props: { readonly face: BeastFace; readonly w: number; readonly h: number; readonly zone: string }) {
-  const f = props.face;
-  return (
-    <LoudOver face={f} w={props.w} h={props.h}>
-      <Card face={f} w={props.w} h={props.h} zone={props.zone} kindWord={false} />
-    </LoudOver>
-  );
-}
-
 /**
  * The face drawn beside its card: the card made better, with its words a tooltip, a ring of the focus ink and the
  * raised mark on a chip that stands on its top edge, off its name (a first-time player, 2026-12-22), so it never reads as one more card offered or of the hand. A picture, never a
@@ -275,7 +264,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       }}
       style={{ position: "absolute", width: props.w, height: props.h, zIndex: "calc(var(--z-dialog) + 1)", borderRadius: "var(--radius)", boxShadow: "var(--shadow-hard)", outline: "var(--stroke) solid var(--focus)", outlineOffset: 3, ...props.style }}
     >
-      <FaceDrawn face={props.raised.face} w={props.w} h={props.h} zone="raised" />
+      <Card face={props.raised.face} w={props.w} h={props.h} zone="raised" />
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="raised" size={14} />
       </span>
@@ -291,15 +280,14 @@ type At = { readonly x: number; readonly y: number; readonly side: RaisedSide; r
 
 /**
  * A card drawn as its page draws it (`children`), whose raised face opens beside it on a right-click or a long press,
- * or on a frame's `raised:<uid>` tag (`openRaised`), inside the window and never over the hand's cards or a control;
- * with `shown`, the raised face stands in the card's place (the deck drawer's toggle), in `zone`. The card's tooltip
- * says how to open it (`raiseLine`). A card with no raised face (`raisedOf` null) is drawn as it is. `side`: where the
- * face stands (default right, or left in the window's right half; "above" for a card of the hand).
+ * or on a frame's `raised:<uid>` tag (`openRaised`), inside the window and never over the hand's cards or a control.
+ * The card's tooltip says how to open it (`raiseLine`). A card with no raised face (`raisedOf` null) is drawn as it is.
+ * `side`: where the face stands (default right, or left in the window's right half; "above" for a card of the hand).
  *
  * In a page drawn in the app's box (a browser) the open face is drawn over the whole box, beside where the card stands;
  * drawn alone (a test's markup), beside the card in the wrapper.
  */
-export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly w: number; readonly h: number; readonly shown?: boolean; readonly zone?: string; readonly side?: RaisedSide; readonly face?: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
+export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly w: number; readonly h: number; readonly side?: RaisedSide; readonly face?: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
   // The face's size: the card's own, or a card's where the page draws the card smaller (a card out this turn, by its spine).
   const size = props.face ?? { w: props.w, h: props.h };
   const snap = useSnap();
@@ -314,7 +302,7 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
     const d = wrap.current?.closest('[data-region^="drawer-"]') != null;
     if (d !== inDrawer) setInDrawer(d);
   });
-  const isOpen = raised !== null && props.shown !== true && openUid === props.uid && (snap.shell.drawer !== null) === inDrawer;
+  const isOpen = raised !== null && openUid === props.uid && (snap.shell.drawer !== null) === inDrawer;
   const [at, setAt] = useState<At | null>(null);
   /** A long press opened the face: the words it opened are laid out again clear of the face once it is drawn. */
   const keepWords = useRef(false);
@@ -361,12 +349,6 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
   });
 
   if (raised === null) return <>{props.children}</>;
-  if (props.shown === true)
-    return (
-      <span data-raisable={String(props.uid)} data-raised-shown="" style={{ position: "relative", display: "block", width: props.w, height: props.h, flex: "none" }}>
-        <FaceDrawn face={raised.face} w={props.w} h={props.h} zone={props.zone ?? "raised"} />
-      </span>
-    );
 
   const onContextMenu = (e: MouseEvent<HTMLElement>): void => {
     e.preventDefault();

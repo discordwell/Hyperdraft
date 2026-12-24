@@ -9,7 +9,7 @@ import { listen } from "../../src/audio/door.ts";
 import type { Told } from "../../src/audio/door.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { CARD_TO_HAND, SYMBOL_FLIGHT } from "../../src/shared/timeline/durations.ts";
-import { DISC, EncounterFx, LOSS, acceptsOf, pickTokens, tokenAt } from "../../src/encounter/fx/fx.ts";
+import { DISC, EncounterFx, STANDS, acceptsOf, pickTokens, poseAt, tokenAt } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
@@ -63,10 +63,30 @@ describe("the effects layer", () => {
     expect(fx.incoming("who_sent_you" as never)).toBe(0);
   });
 
+  it("gathers what is left of the hand from the right, one card after another, and counts each on the pile as it lands", () => {
+    const { store, clock } = s1("normal");
+    const hand: number[] = store.timeline.view().encounter!.hand.map((h) => h.uid);
+    const slot = (uid: number) => 200 + 100 * hand.indexOf(uid);
+    const fx = new EncounterFx(store, (sel) => (sel.includes("hand-uid") ? { x: slot(Number(/\d+/.exec(sel)![0])), y: 700, w: 90, h: 120 } : { x: 60, y: 760, w: 30, h: 40 }));
+    fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 90, h: 120 });
+    expect(store.press(store.endTurnKey()!)).toBeNull();
+    const left: number[] = [];
+    let counted = fx.coming("discard");
+    expect(counted).toBe(hand.length);
+    for (let t = 0; t < 600; t += 5) {
+      clock.advance(5);
+      for (const it of fx.active()) if (it.kind === "card" && it.gathered !== undefined && !left.includes(it.uid) && poseAt(it.keys, fx.now()).r.x < slot(it.uid)) left.push(it.uid);
+      expect(fx.coming("discard")).toBeLessThanOrEqual(counted);
+      counted = fx.coming("discard");
+    }
+    expect(left).toEqual([...hand].reverse());
+    expect(counted).toBe(0);
+  });
+
   it("brings each symbol up over the heads into its own ring, one after another, and stands the step up for them", async () => {
     await assets();
     const { store, clock } = s1("normal");
-    const fx = new EncounterFx(store, (sel) => (sel.includes("ring-index") ? { x: 60, y: 90, w: 14, h: 14 } : { x: 1400, y: 640, w: 80, h: 100 }));
+    const fx = new EncounterFx(store, (sel) => (sel.includes("ring-index") ? { x: 60, y: 90, w: 14, h: 14 } : sel.includes("step-key") ? { x: 40, y: 70, w: 80, h: 50 } : { x: 1400, y: 640, w: 80, h: 100 }));
     store.stage(uidOf(store, "Shot of Rye"));
     store.stage(uidOf(store, "Case File"));
     fx.setScene(enc(store), () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
@@ -86,7 +106,8 @@ describe("the effects layer", () => {
     const mid = way.find((r) => r.y < 370)!;
     expect(mid.x).toBeGreaterThan(1000);
     expect(way.at(-1)!.w).toBeLessThan(DISC);
-    expect(Math.abs(way.at(-1)!.y + way.at(-1)!.w / 2 - 97)).toBeLessThan(8);
+    // Where the ring is while its step stands out from its corner.
+    expect(Math.abs(way.at(-1)!.y + way.at(-1)!.w / 2 - (70 + 27 * STANDS))).toBeLessThan(8);
   });
 
   // Regression (2026-12-23, two watchers): the symbol that goes into a step, which is what this game is about, was silent.
@@ -217,7 +238,7 @@ describe("the effects layer", () => {
     }
     if (loss?.kind !== "loss") throw new Error("no loss told");
     expect(loss.at.x + loss.size / 2).toBeGreaterThan(warning.x);
-    expect(loss.at.y - LOSS.rise - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
+    expect(loss.at.y - loss.size / 2).toBeGreaterThanOrEqual(warning.y + warning.h);
   });
 
   // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.

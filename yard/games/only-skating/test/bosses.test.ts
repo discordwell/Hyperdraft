@@ -69,7 +69,19 @@ describe("the Pay Wagon", () => {
   });
   it("can be taken apart by its own men", () => {
     const s = edit(game, having(start("a1-boss"), 9), (es) => void (es.enc.enemies.at(-1)!.hp = 80));
+    expect(viewOf(s).ride.trick).toMatchObject({ n: 80, name: "Down it goes" });
     expect(ride(s).run.lastEncounter?.result).toBe("victory");
+  });
+  // Regression (2026-12-23, by hand): only Ride on said what the men would tear off; LAND said nothing of those it leaves.
+  it("says on LAND too what the men it leaves will tear off it, and that is what they do", () => {
+    const s = having(start("a1-boss"), 9, 20);
+    const [first, last] = foes(s, "unpaid").map((e) => viewOf(s).lands.find((l) => l.foe === e.uid)!);
+    expect([first!, last!].map((l) => [l.landing.fells.length, l.landing.trick?.n, l.landing.trick?.name])).toEqual([[1, 40, "A plate off"], [1, 40, "A plate off"]]);
+    expect(last!.words).toContain("A plate comes off the Pay Wagon: 40.");
+    const after = endTurn(game, s, `land:${last!.foe}`).state;
+    expect(one(after, "pay_wagon").hp).toBe(430 - 40 - (last!.landing.hurts[one(s, "pay_wagon").uid] ?? 0));
+    const all = having(start("a1-boss"), 9, 60);
+    expect(viewOf(all).lands[0]!.landing.trick).toBeUndefined();
   });
   it("calls a man who doesn't wait for her for each one she sent home at Pressed Men", () => {
     const s = edit(game, start("a1-boss"), (es) => {
@@ -206,6 +218,9 @@ describe("Suet the Cook", () => {
     expect(viewOf(having(s, 0, 149)).lands.map((l) => l.foe)).toEqual(foes(s, "brute").map((e) => e.uid));
     const full = having(s, 200, 5000);
     expect([viewOf(full).thing!.each, viewOf(full).thing!.words.includes("It splashes: you lose 1 health.")]).toEqual([150, true]);
+    // Regression (2026-12-23, a person on Hard): "= 1580. ×1.6: 2528. The pot's 150 on each: 379200": what the landing came to was multiplied by the heat.
+    expect(viewOf(full).thing!.words).toMatch(/The pot's 150 on each\. /);
+    expect(viewOf(full).thing!.words.match(/\d+/g)!.map(Number).filter((n) => n > 5000 * 150 / 2)).toEqual([]);
     const after = endTurn(game, full, "thing").state;
     expect([cook(after).hp, after.run.hp]).toEqual([cook(s).hp - 150, 90 - 1]);
   });
@@ -237,9 +252,65 @@ describe("Suet the Cook", () => {
     expect(viewOf(s).thing?.each).toBe(now);
     expect(foes(endTurn(game, s, "thing").state, "cook")).toHaveLength(1);
   });
+  it("goes over first and reaches him behind it: a heat he can't stand ends the fight, and the button says so", () => {
+    const well = having(start("a2-boss"), 0, 150);
+    expect(viewOf(well).thing!.landing.endsFight).toBe(false);
+    const s = edit(game, well, (es) => void (es.enc.enemies.find((e) => e.enemy === foe("cook"))!.hp = 150));
+    expect(viewOf(s).thing!.landing.endsFight).toBe(true);
+    expect(endTurn(game, s, "thing").state.run.lastEncounter?.result).toBe("victory");
+  });
   it("cooks four and no more: after the last he stands in the open", () => {
     const s = tipped(start("a2-boss"), 4);
     expect([heat(s), viewOf(s).spot.trick!.note]).toEqual([null, "The last one is over"]);
     expect(viewOf(having(s, 0, 10)).lands.map((l) => l.foe)).toContain(cook(s).uid);
+  });
+});
+
+describe("Old No", () => {
+  const SIGNS: readonly FoeKey[] = ["no_spin", "no_grind", "no_hands", "no_flip"];
+  const row = (s: GameState): string[] => read(game, s).enc.enemies.map((e) => e.enemy as string);
+  /** Her turn, every trick of it one of these kinds, and Block enough that nothing of theirs is felt. */
+  const did = (s: GameState, kinds: Partial<Record<"spin" | "grind" | "hands" | "flip", number>>): GameState =>
+    edit(game, having(s, 900), (es) => void Object.assign((es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>).printed, kinds));
+  const half = (s: GameState): number => Math.ceil(one(s, "old_no").maxHp / 2);
+
+  it("stands behind a sign against the kind her deck has most of, and puts up one more each turn against the kind she did most that has none: the board says which", () => {
+    let s = start("a1-under-last");
+    expect(row(s)).toEqual(["no_flip", "old_no"]);
+    const goes: (string | null)[] = [];
+    for (const kinds of [{ flip: 5, grind: 1 }, { flip: 4, hands: 2, spin: 1 }, { flip: 9 }, { flip: 9 }]) {
+      s = did(s, kinds);
+      goes.push(viewOf(s).spot.trick?.note ?? null);
+      s = ride(s);
+    }
+    expect(goes).toEqual(["no grinds next", "no hand tricks next", "no spins next", null]);
+    expect(row(s)).toEqual(["no_flip", "no_grind", "no_hands", "no_spin", "old_no"]);
+  });
+  it("has each sign hit her for a trick of its own kind and no other, for less on Regular", () => {
+    for (const [difficulty, n] of [["hard", 4], ["regular", 2]] as const) {
+      const s = plantHand(game, fightOf(game, fight("a1-under-last"), ["kickflip", "kickflip", "ollie_180", ...Array.from({ length: 9 }, () => "brace")], { hp: 90, difficulty }), ["kickflip", "ollie_180"]);
+      const hp = (x: GameState): number => read(game, x).run.hp;
+      expect(viewOf(s).management.bans).toEqual([{ uid: one(s, "no_flip").uid, kind: "flip", hits: n }]);
+      const spun = play(game, s, inHand(game, s, "ollie_180")[0]!).state;
+      expect(hp(spun)).toBe(hp(s));
+      expect(hp(play(game, spun, inHand(game, spun, "kickflip")[0]!).state)).toBe(hp(s) - n);
+    }
+  });
+  it("gets up with half his health as often as he falls while a sign stands, and stays down for a landing that goes through the last of them into him: the buttons say which", () => {
+    const s = having(start("a1-under-last"), 900, 1000);
+    const says = (x: GameState, k: FoeKey): string => viewOf(x).lands.find((l) => l.foe === one(x, k).uid)!.words;
+    const on = (x: GameState, k: FoeKey): GameState => endTurn(game, x, `land:${one(x, k).uid}`).state;
+    expect(says(s, "old_no")).toContain(`Old No gets back up with ${half(s)}.`);
+    expect(says(s, "no_flip")).toContain("Old No stays down.");
+    expect(on(s, "no_flip").run.lastEncounter?.result).toBe("victory");
+    // It takes the one against flips down with him, and with most of her tricks flips the next is against them again.
+    expect(viewOf(did(s, { flip: 3 })).lands.map((l) => l.landing.trick?.name)).toEqual([undefined, "No flips next"]);
+    // Up behind the next sign, and up again as high as before.
+    let up = s;
+    for (let i = 0; i < 2; i++) {
+      up = having(on(up, "old_no"), 900, 1000);
+      expect([one(up, "old_no").hp, row(up).length]).toEqual([half(s), 2]);
+    }
+    expect(on(up, SIGNS.find((k) => foes(up, k).length > 0)!).run.lastEncounter?.result).toBe("victory");
   });
 });

@@ -11,7 +11,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, opened, revision, tap } from "./finger.ts";
+import { ACT_MS, cardsUp, fightWhere, finger, opened, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -57,6 +57,24 @@ test.describe("by finger", () => {
     expect(await revision(page), "the new turn was not ended").toBe(t.after);
   });
 
+  // Regression (a game's lead, 2026-12-23): a game that draws END TURN without its action's key while the foe's turn plays
+  // had it known by its control's name alone, and a tap on it ended the NEXT turn.
+  test("nor does one on END TURN drawn without its key while the foe's turn plays", async ({ page, browserName }) => {
+    const f = await finger(page, browserName);
+    const tapAt = (p: Point) => tap(f, p);
+    const t = await foesTurn(page, tapAt);
+    await page.evaluate(() => {
+      const b = document.querySelector<HTMLElement>("button[data-move-on][data-action-key]")!, key = b.dataset["actionKey"]!;
+      b.dataset["control"] ??= "end-turn";
+      delete b.dataset["actionKey"];
+      new MutationObserver(() => void (document.body.getAttribute("data-busy") === "false" && (b.dataset["actionKey"] = key))).observe(document.body, { attributes: true, attributeFilter: ["data-busy"] });
+    });
+    await tapAt(t.end);
+    await expect.poll(() => busy(page), { message: "the tap ended the foe's turn", timeout: ACT_MS }).toBe(false);
+    await page.waitForTimeout(600);
+    expect(await revision(page), "the new turn was not ended").toBe(t.after);
+  });
+
   // Regression (three games' touch players, 2026-12-19 and 20): the first tap after END TURN, a buy or a page's arrival
   // only skipped the replay; what it was meant for took a second tap.
   test("a tap on the deck during the foe's turn ends the replay and opens the deck, in one tap", async ({ page, browserName }) => {
@@ -82,6 +100,21 @@ test.describe("by mouse, as on the desk", () => {
     await click(t.end);
     await page.waitForTimeout(600);
     expect(await revision(page), "the new turn was not ended: its controls are still a moment").toBe(t.after);
+  });
+
+  // Regression (a game's lead, 2026-12-23): in the moment after a replay a click did nothing on what it would have pressed
+  // while the replay still played.
+  test("a click that came from elsewhere is taken in the still moment after the foe's turn too", async ({ page }) => {
+    const click = (p: Point) => page.mouse.click(p.x, p.y);
+    const still = () => page.evaluate(() => document.body.getAttribute("data-inert") === "true");
+    const t = await foesTurn(page, click);
+    test.skip(t.deck === null, "the fight draws no deck control");
+    await click(t.end);
+    await click(t.end);
+    await expect.poll(() => busy(page), { message: "two clicks end the foe's turn", timeout: ACT_MS }).toBe(false);
+    expect(await still(), "the clock is held, and the moment with it").toBe(true);
+    await click(t.deck!);
+    await expect.poll(still, { message: "the click ended it", timeout: ACT_MS }).toBe(false);
   });
 
   test("a click on the deck during the foe's turn ends the replay and opens the deck, in one click", async ({ page }) => {
@@ -119,8 +152,7 @@ test.describe("by mouse, as on the desk", () => {
     test.skip(card === null, "the turn's replay ends as its cards are dealt");
     await click(card!);
     await expect.poll(() => busy(page), { message: "the click ended the turn's replay", timeout: ACT_MS }).toBe(false);
-    const lifted = () => page.evaluate((uid) => document.querySelector(`[data-card-zone="hand"][data-card-uid="${uid}"]`)?.closest('[data-selected="true"], [aria-pressed="true"]') !== null, card!.uid);
-    await expect.poll(lifted, { message: "and lifted the card", timeout: ACT_MS }).toBe(true);
+    await expect.poll(async () => (await cardsUp(page)).includes(card!.uid), { message: "and lifted the card", timeout: ACT_MS }).toBe(true);
     expect(await revision(page), "and spent nothing").toBe(t.after);
   });
 });

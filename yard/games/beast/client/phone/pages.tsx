@@ -12,9 +12,9 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import type { CardSheet, PhoneFightLayout, ReadBand } from "./fight.tsx";
-import { GAP, READ_FACE_LEAST, READ_FACE_MOST, phoneCardSheet, phoneHandSlots, phoneReadBand } from "./fight.tsx";
+import { GAP, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, phoneCardSheet, phoneHandSlots, phoneReadBand, tabName } from "./fight.tsx";
 import type { Page, Part } from "./rect.tsx";
-import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
 import { restBays } from "../rest-room.tsx";
@@ -61,10 +61,10 @@ export type FightNeeds = {
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
   const parts: Part[] = [...phoneBar(size, need.bar).parts];
-  // The stage's picture, his camera and the video's timeline: under every part of the page.
+  // The stage's picture, his camera and the hand's rail: under every part of the page.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   if (l.camera.w > 24) parts.push(part("camera", "picture", l.camera, { layer: -1 }));
-  parts.push(part("timeline", "picture", l.phone.timeline, { layer: -1 }));
+  parts.push(part("rail", "picture", l.phone.rail, { layer: -1 }));
   // A choice's prompt stands where the captions stand: the hand is its choices, and the lines wait.
   parts.push(need.choice ? part("prompt", "words", l.choice, { px: 13 }) : part("captions", "words", l.phone.caption, { px: 13 }));
   parts.push(part("hero", need.free ? "control" : "explain", l.phone.heroColumn));
@@ -84,7 +84,8 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
     parts.push(part(`${c.id} intent`, "words", sign, { in: overCage ? "cage" : c.id, px: 12 }));
   }
   parts.push(part("mark", "picture", l.phone.mark));
-  if (need.dares) parts.push(part("dares", "explain", l.dares, { px: 12 }));
+  const corner = need.dares ? cornerOf(l, need.choice) : null;
+  if (corner !== null) parts.push(part("dares", "explain", corner, { px: 12 }));
   if (need.choice) parts.push(part("done", "control", l.done, { px: 16 }));
   else if (need.hold) parts.push(part("hold door", "control", l.phone.split.top, { px: 13 }), part("end turn", "control", l.phone.split.bottom, { px: 13 }));
   else parts.push(part("end turn", "control", l.ends, { px: 13 }));
@@ -93,7 +94,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   tabs.slots.forEach((r, i) => {
     const at = { x: l.hand.x + r.x, y: l.hand.y + r.y, w: r.w, h: r.h };
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.
-    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabs.px }));
+    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabName(need.hand[i]!, r.w, r.h).px }));
   });
   if (need.picked) parts.push(...bandParts(phoneReadBand(l.phone.band, need.free), 2));
   if (need.raised) parts.push(...sheetParts(phoneCardSheet({ x: 0, y: 0, w: size.w, h: size.h }), 3));
@@ -116,8 +117,7 @@ export function sheetParts(s: CardSheet, layer: number): Part[] {
   return [
     part("sheet", "area", s.box, { layer }),
     part("face", "picture", s.face, { in: "sheet", layer }),
-    part("words", "words", s.words, { in: "sheet", layer, px: s.rulesPx, rules: true }),
-    part("peek", "control", s.peek, { in: "sheet", layer }),
+    ...(s.peek === null ? [] : [part("peek", "picture", s.peek, { in: "sheet", layer })]),
     part("close", "control", s.close, { in: "sheet", layer }),
     part("page", "control", s.page, { in: "sheet", layer, px: 14 }),
     ...(s.act === null ? [] : [part("act", "control", s.act, { in: "sheet", layer, px: 14 })]),
@@ -254,7 +254,6 @@ export function phoneRestLayout(size: Size, need: { readonly bar: BarNeeds; read
 // ---- the reward -----------------------------------------------------------------------------------------------------
 
 /** The room of "Pick a card" and its glyph, and of the deck's glyph before the bag's line (bag.tsx `BagLine`). */
-const HEADING_W = 156;
 /** The same of "Pick 2 cards": a bonus pays a second of them (views.tsx `rewardHeading`). */
 const HEADING_MORE_W = 172;
 const BAG_GLYPH = 24;
@@ -275,6 +274,8 @@ export type RewardNeeds = {
   readonly bag?: string | null;
   /** More than one of the cards is his, and the heading says so. */
   readonly more?: boolean;
+  /** The picture the fight was won in stands behind the page, he at its left. */
+  readonly beside?: boolean;
 };
 
 /** Those cells' height over the cards, and the narrowest a card is where there are more than three to choose from. */
@@ -315,11 +316,12 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     return { size, parts, face: { w: 0, h: 0 }, cardsScroll: false };
   }
   const bag = need.bag ?? null;
-  const headW = need.more === true ? HEADING_MORE_W : HEADING_W;
-  const beside = bagBeside(c, headW);
+  // No headline (end-screen.tsx), but where more than one of them is his: the page cannot be read without that.
+  const more = need.more === true;
+  const beside = more ? bagBeside(c, HEADING_MORE_W) : c;
   // His sentence on the first card takes three lines on a narrow phone, and the faces under it give up the height.
-  const head = bag === null ? 32 : Math.max(32, wrap(bag, 12, beside.w - BAG_GLYPH).lines * lineH(12));
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : headW, h: 32 }, { px: 18 }));
+  const head = Math.max(more ? 32 : 0, bag === null ? 0 : wrap(bag, 12, beside.w - BAG_GLYPH).lines * lineH(12));
+  if (more) parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : HEADING_MORE_W, h: 32 }, { px: 18 }));
   if (bag !== null) parts.push(part("bag", "words", { ...beside, h: head }, { px: 12 }));
   const cellH = need.cell === true && need.cards > 0 ? REWARD_CELL_H : 0;
   const under = c.y + head + (cellH === 0 ? GAP : cellH + 2);
@@ -330,12 +332,13 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
     const many = need.cards > 3;
     const across = Math.floor((room.w - (need.cards - 1) * GAP) / need.cards);
     const upright = Math.floor(room.h / 1.4);
-    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < READ_FACE_LEAST ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
+    const most = many ? READ_FACE_MOST.w : cellH > 0 && upright < LOW_FACE_W ? LOW_FACE_W : Math.min(READ_FACE_MOST.w, upright);
     const w = Math.max(many ? MANY_FACE_LEAST : READ_FACE_LEAST, Math.min(most, across));
     face = { w, h: Math.min(Math.round(w * (many ? 2 : 1.4)), cellH === 0 && !many ? Number.POSITIVE_INFINITY : Math.floor(room.h)) };
     const span = need.cards * w + (need.cards - 1) * GAP;
     cardsScroll = span > room.w + 0.5 || face.h > room.h + 0.5;
-    const x0 = cardsScroll ? room.x : Math.round(room.x + (room.w - span) / 2);
+    // Beside his picture, so they stand to the right of it (end-screen.tsx); in the middle with none.
+    const x0 = cardsScroll ? room.x : Math.round(need.beside === true ? room.x + room.w - span - 4 : room.x + (room.w - span) / 2);
     if (cellH > 0) parts.push(part("cell", "explain", { x: cardsScroll ? room.x : x0 - 3, y: under - cellH, w: Math.min(room.w, span + 6), h: cellH }));
     parts.push(part("offer", "area", room));
     for (let k = 0; k < need.cards; k++) {
@@ -392,27 +395,32 @@ export function phoneTraySheet(room: Rect, things: number): { readonly faces: re
   };
 }
 
-/** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
-export const DRAWER_TAB = { least: 128, h: 56 } as const;
+/** What a list says of a card. */
+export type Said = { readonly title: string; readonly text: string };
 
-/** Tabs of `n` cards in columns of `body`, as many rows as stand whole; the rest scroll in it. */
-function tabGrid(body: Rect, n: number, layer: number, inside: string): { readonly parts: Part[]; readonly cols: number; readonly scrolls: boolean } {
-  const cols = Math.max(1, Math.floor((body.w + GAP) / (DRAWER_TAB.least + GAP)));
-  const w = Math.floor((body.w - (cols - 1) * GAP) / cols);
-  const fit = Math.max(0, Math.floor((body.h + GAP) / (DRAWER_TAB.h + GAP)));
-  const parts: Part[] = [];
-  for (let k = 0; k < Math.min(n, cols * fit); k++) parts.push(part(`card ${k + 1}`, "control", { x: body.x + (k % cols) * (w + GAP), y: body.y + Math.floor(k / cols) * (DRAWER_TAB.h + GAP), w, h: DRAWER_TAB.h }, { in: inside, layer, px: 12 }));
-  return { parts, cols, scrolls: n > cols * fit };
+/** Cards with their words whole, in columns of a list `w` wide, each as tall as the tallest of its row, however far that scrolls (as asked, 2026-12-23: every card of a list is read without a press). */
+export function saidTabs(cards: readonly Said[], w: number): { readonly tabs: readonly Rect[]; readonly h: number } {
+  const cols = Math.max(1, Math.floor((w + GAP) / (SAID_TAB.least + GAP))), tabW = Math.floor((w - (cols - 1) * GAP) / cols);
+  const room = tabW - 2 * SAID_TAB.side - 4;
+  const tall = cards.map((c) => Math.max(TAP, 12 + wrap(c.title, SAID_TAB.name, room - SAID_TAB.count, "display").lines * lineH(SAID_TAB.name) + wrap(c.text, SAID_TAB.words, room).lines * lineH(SAID_TAB.words)));
+  const tabs: Rect[] = [];
+  let y = 0;
+  for (let at = 0; at < cards.length; at += cols) {
+    const h = Math.max(...tall.slice(at, at + cols));
+    for (let k = 0; k < Math.min(cols, cards.length - at); k++) tabs.push({ x: k * (tabW + GAP), y, w: tabW, h });
+    y += h + GAP;
+  }
+  return { tabs, h: Math.max(0, y - GAP) };
 }
 
 // ---- Ruth's page ------------------------------------------------------------------------------------------------------
 
 /**
- * Ruth's page (a card made better): the heading, the cards of the deck she can make better as tabs (a tap raises the
- * card as it will be, the card as it was beside it, and MAKE BETTER), and in the column his own reading while she is
- * held, and the ways on (SKIP, SKIP THE REST, BACK).
+ * Ruth's page (a card made better): the heading, the cards of the deck she can make better with their words (a tap raises
+ * the card as it is, the card it becomes beside it, and MAKE BETTER), and in the column his own reading while she is
+ * held, and the ways on (SKIP, SKIP THE REST, BACK). `tabs`: every card's place in the list, from the list's own top.
  */
-export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; readonly cards: number; readonly reading: boolean; readonly ways: number }): Page & { readonly scrolls: boolean } {
+export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; readonly cards: readonly Said[]; readonly reading: boolean; readonly ways: number }): Page & { readonly scrolls: boolean; readonly tabs: readonly Rect[]; readonly tall: number } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`));
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
@@ -422,10 +430,12 @@ export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; rea
   }
   const c = content(size, true);
   parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 18 }));
-  parts.push(part("cards", "area", { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP }));
-  const g = tabGrid({ x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP }, need.cards, 0, "cards");
-  parts.push(...g.parts);
-  return { size, parts, scrolls: g.scrolls };
+  const body: Rect = { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP };
+  parts.push(part("cards", "area", body));
+  const { tabs, h: tall } = saidTabs(need.cards, body.w);
+  // Those in sight before it is scrolled.
+  parts.push(...tabs.flatMap((r, k) => (r.y + r.h <= body.h ? [part(`card ${k + 1}`, "control", { ...r, x: body.x + r.x, y: body.y + r.y }, { in: "cards", px: SAID_TAB.name })] : [])));
+  return { size, parts, scrolls: tall > body.h, tabs, tall };
 }
 
 // ---- the scene, the rest just taken, the ending, the title -------------------------------------------------------
@@ -597,8 +607,6 @@ export const drawerPanel = (size: Size): Rect => {
 
 /** A drawer's needs: which drawer, and how many of what it lists. */
 export type DrawerNeeds =
-  | { readonly kind: "deck" | "draw"; readonly cards: number }
-  | { readonly kind: "discard"; readonly cards: number; readonly out: number; readonly used: number }
   | { readonly kind: "map"; readonly rows: number; readonly perRow: readonly number[] }
   | { readonly kind: "videos"; readonly videos: number }
   | { readonly kind: "video"; readonly acts: number; readonly caught: number }
@@ -633,10 +641,9 @@ function flowIn(body: Rect): { row(h: number): Rect | null; readonly cut: () => 
 
 /**
  * A drawer on a phone (the shell's sheet at the right, its title and close mark at the top; a strip of the page left in
- * sight, which a tap shuts it on): the deck, the draw and discard piles as tabs (the deck with the made-better toggle
- * over them; the discard pile with the cards out this turn and the cards used up over it, each under its words); the
- * plan across, its head the act's place and the Route; the past videos a row each; a past video's sheets, its plan and
- * what it caught; the Site's book a page a row. Rows past the drawer's foot scroll in it (`scrolls`).
+ * sight, which a tap shuts it on): the plan across, its head the act's place and the Route; the past videos a row each;
+ * a past video's sheets, its plan and what it caught; the Site's book a page a row. Rows past the drawer's foot scroll in
+ * it (`scrolls`). The deck and the piles are lists of cards (`saidTabs`).
  */
 export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { readonly scrolls: boolean } {
   const panel = drawerPanel(size);
@@ -646,16 +653,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
   parts.push(part("close", "control", { x: panel.x + panel.w - SIDE - TAP, y: 0, w: TAP, h: TAP }, L));
   const body: Rect = { x: panel.x + SIDE, y: TAP + GAP, w: panel.w - 2 * SIDE, h: size.h - FOOT - TAP - GAP };
   const f = flowIn(body);
-  const cols = Math.max(1, Math.floor((body.w + GAP) / (DRAWER_TAB.least + GAP)));
-  const tabW = Math.floor((body.w - (cols - 1) * GAP) / cols);
-  /** `n` cards as tabs, `cols` to a row, each row laid whole or not at all. */
-  const tabs = (prefix: string, n: number): void => {
-    for (let k = 0; k < n; k += cols) {
-      const r = f.row(DRAWER_TAB.h);
-      if (r === null) return;
-      for (let c = 0; c < Math.min(cols, n - k); c++) parts.push(part(`${prefix}card ${k + c + 1}`, "control", { x: r.x + c * (tabW + GAP), y: r.y, w: tabW, h: DRAWER_TAB.h }, { ...L, px: 12 }));
-    }
-  };
   const words = (name: string, px: number): void => {
     const r = f.row(lineH(px) + 2);
     if (r !== null) parts.push(part(name, "words", r, { ...L, px }));
@@ -668,26 +665,6 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
     }
   };
   switch (need.kind) {
-    case "deck":
-    case "draw": {
-      if (need.kind === "deck") {
-        const r = f.row(TAP);
-        if (r !== null) parts.push(part("raised", "control", { ...r, w: 180 }, { ...L, px: 13 }));
-      }
-      tabs("", need.cards);
-      break;
-    }
-    case "discard": {
-      // The cards out this turn and the cards used up stand over the pile, each group under its words; with none, none.
-      for (const [name, n] of [["out", need.out], ["used", need.used]] as const) {
-        if (n === 0) continue;
-        words(`${name} words`, 12);
-        tabs(`${name} `, n);
-      }
-      if (need.out + need.used > 0) words("pile words", 12);
-      tabs("pile ", need.cards);
-      break;
-    }
     case "map": {
       words("head", 13);
       const top = f.row(0);

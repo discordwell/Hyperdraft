@@ -23,7 +23,7 @@ import { blowForce, carries, cues } from "../beats.tsx";
 import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
-import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, staying } from "../skin/acts.ts";
+import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, WON, staying } from "../skin/acts.ts";
 import { BURSTS, FLEES, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
@@ -233,8 +233,8 @@ describe("beast's cue table on the cage", () => {
     expect(fright.length).toBeGreaterThan(0);
     for (const c of fright) expect(c.seq).toBeLessThan(ran.seq);
     expect(ran.at).toBeGreaterThanOrEqual(Math.max(...fright.map((c) => c.at)));
-    // It went past its nerve: the landing that did it stamps its panic.
-    expect(all(laid, "status").some((x) => x.b.who === thingFigure(thing) && x.b.glyph === "panic")).toBe(true);
+    // It went past what it breaks at: the landing that did it stamps the push it gained.
+    expect(all(laid, "status").some((x) => x.b.who === thingFigure(thing) && x.b.glyph === "push")).toBe(true);
   });
 
   // The clean break (2026-12-22, the cards round's Part 2b): a run-in with no panic is told from a panicked one, and a
@@ -246,8 +246,8 @@ describe("beast's cue table on the cage", () => {
     const laid = layOut(view, [block("play", fright(a, 8, 0), fright(b, 8, 0), cage("panicked", 3, b), cage("ran", 1, a), cage("ran", 1, b), cage("clean:stopped", 0, a), cage("calmed", 3, b), cage("clean:halved", 0, b))], obs, obs);
     const stamps = all(laid, "status").map((x) => [x.b.who, x.b.glyph]);
     expect(stamps).toEqual([
-      [thingFigure(b), "panic"],
-      [thingFigure(a), "exact"],
+      [thingFigure(b), "push"],
+      [thingFigure(a), "into"],
       [thingFigure(b), "runs"],
       [thingFigure(a), "oneShort"],
       [thingFigure(b), "calm"],
@@ -559,7 +559,8 @@ describe("beast's cue table on the cage", () => {
   });
 
   // As asked, 2026-12-23: the door that wins a fight gets more room than any other, and a boss's the most (last-door.ts).
-  it("tells the door that wins: the slam, a stillness, his thumb up with the win's sound, and only then the page", () => {
+  // The thumb is a boss's alone (as asked, 2026-12-23).
+  it("tells the door that wins: the slam, a stillness, his turn to the lens with the win's sound, his thumb up for a boss alone, and only then the page", () => {
     const { view, obs } = handOpen();
     const room = (enemy: string, more: object = {}) => ({ ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy, intent: null }], ...more } }) as unknown as BeastObs;
     const reward = { ...obs, screen: { view: "reward" } } as unknown as BeastObs;
@@ -570,25 +571,27 @@ describe("beast's cue table on the cage", () => {
       const slam = laid.find((c) => eventOf(c)?.e === "defeated")!;
       return {
         door: all(laid, "pose").map((x) => x.b.pose)[0], heard: beatsOf(slam, "sound").map((s) => s.sound), force: beatsOf(slam, "defeat")[0]!.force ?? 0,
-        thumb: at((b) => b.beat === "pose" && b.pose === THUMB) - slam.at, win: at((b) => b.beat === "sound" && b.sound === "fight.won") - slam.at, page: at((b) => b.beat === "cut") - slam.at,
+        does: all(laid, "pose").map((x) => x.b.pose).filter((x) => (Object.values(WON) as string[]).includes(x)),
+        turns: at((b) => b.beat === "pose" && (Object.values(WON) as string[]).includes(b.pose)) - slam.at, win: at((b) => b.beat === "sound" && b.sound === "fight.won") - slam.at, page: at((b) => b.beat === "cut") - slam.at,
         wins: all(laid, "sound").filter((x) => x.b.sound === "fight.won").length, won: laid.reduce<CageTold | null>((was, c) => toldAfter(was, c), null)?.won,
       };
     };
     const plain = told(room("beast_moth"));
-    expect(plain).toMatchObject({ door: DOOR_WINS, heard: ["door.shut", "door.quake"], thumb: 400, wins: 1, won: true });
+    expect(plain).toMatchObject({ door: DOOR_WINS, heard: ["door.shut", "door.quake"], turns: 400, wins: 1, won: true });
+    expect(plain.does).toEqual([WON.won_leans]);
     expect(plain.force).toBeGreaterThanOrEqual(0.5);
-    expect(plain.win).toBeGreaterThan(plain.thumb);
+    expect(plain.win).toBeGreaterThan(plain.turns);
     expect(plain.page).toBeGreaterThan(plain.win + 500);
     for (const enemy of ["beast_grey", BOSSES_LATER.enemies.director as string]) {
       const boss = told(room(enemy));
-      expect(boss, enemy).toMatchObject({ door: DOOR_WINS, heard: ["door.boss"], force: 1, wins: 1, won: true });
-      expect(boss.thumb, enemy).toBeGreaterThanOrEqual(1000);
+      expect(boss, enemy).toMatchObject({ door: DOOR_WINS, heard: ["door.boss"], force: 1, does: [THUMB], wins: 1, won: true });
+      expect(boss.turns, enemy).toBeGreaterThanOrEqual(1000);
       // His cell is carried off as he has his thumb up: the stage walks the longest way there is in 900 ms (director.ts `walkMax`).
-      expect(boss.page - boss.thumb, enemy).toBeGreaterThanOrEqual(900);
+      expect(boss.page - boss.turns, enemy).toBeGreaterThanOrEqual(900);
       expect(boss.page, enemy).toBeGreaterThan(plain.page);
     }
-    // Reduced motion: no thumb and nothing waits for one, and the win is heard.
-    expect(told(room("beast_moth"), "off")).toMatchObject({ thumb: expect.any(Number), wins: 1, page: told(room("beast_moth"), "off").win });
+    // Reduced motion: he does nothing and nothing waits for it, and the win is heard.
+    expect(told(room("beast_moth"), "off")).toMatchObject({ does: [], wins: 1, page: told(room("beast_moth"), "off").win });
     // The front gate's fight tells its own end, and a run lost with the door shut has none.
     expect(told(room(BOSSES_LATER.enemies.unlocked as string, { mech: { cage: { gate: { stage: "two" } } } }))).toMatchObject({ door: DOOR, heard: ["door.shut"], force: 0, wins: 1, won: undefined });
     expect(told(room("beast_moth"), "lively", { ...obs, screen: { view: "over", result: "lost" } } as unknown as BeastObs)).toMatchObject({ door: DOOR, won: undefined });
@@ -676,6 +679,31 @@ describe("beast's cue table on the cage", () => {
     const laid = layOut(view, log, obs, obs);
     expect(all(laid, "pose").map((x) => x.b.who)).toEqual([thingFigure(a)]);
     expect(beatsOf(laid.find((c) => eventOf(c) === log[0]!.children[0])!, "status")).toEqual([{ beat: "status", who: thingFigure(b), glyph: "cornered", delta: 2 }]);
+  });
+
+  // Regression (the last fight, filmed whole, 2026-12-23): with things Creeped Out in the cage, what each got back was told one by
+  // one before the cage opened, two seconds of it for five.
+  it("tells what each thing let out got back as the cage opens, also where its Creeped Out halves in between", () => {
+    const { view, obs, things } = handOpen();
+    const a = things[0]!, b = a + 1;
+    const halves = (foe: number): BeastEvent => cage("dread:halved", 5, foe);
+    const log = [block("endTurn", heal(b, 6), status(b, CORNERED, 1), halves(b), heal(a, 4), status(a, CORNERED, 2), halves(a), cage("burst", 2))];
+    const laid = layOut(view, log, obs, obs);
+    const burst = cageCue(laid, "burst");
+    expect(burst.at).toBe(0);
+    expect(beatsOf(burst, "heal").map((x) => [x.who, x.amount]).sort()).toEqual([[thingFigure(a), 4], [thingFigure(b), 6]].sort());
+    expect(beatsOf(burst, "status").map((x) => x.who).sort()).toEqual([thingFigure(a), thingFigure(b)].sort());
+    expect(laid.filter((c) => c.seq < burst.seq).flatMap((c) => c.beats)).toEqual([]);
+  });
+
+  it("stamps no count and no Cornered as the last room's script comes to its close, on whose turn nothing hits", () => {
+    const { view, obs, things } = handOpen();
+    const opens = (turn: number) => layOut(view, [block("turnStart", { e: "turnStarted", turn: 9 } as BeastEvent, status(things[0]!, COUNTED, 5), status(things[0]!, CORNERED, 2), cage("script", turn))], obs, obs);
+    expect(all(opens(7), "status").map((x) => x.b.glyph)).toEqual(["counted", "cornered"]);
+    expect(all(opens(8), "status")).toEqual([]);
+    // Nor are they heard: a status has a sound of its own, which another stands in for.
+    const heard = opens(8).filter((c) => eventOf(c)?.e === "status").map((c) => beatsOf(c, "sound"));
+    expect(heard).toEqual([0, 1].map(() => [expect.objectContaining({ gain: -80, instead: true })]));
   });
 
   it("holds nothing for a status lost", () => {

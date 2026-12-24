@@ -234,7 +234,7 @@ describe("P-build: the words", () => {
     expect(Object.fromEntries(cardsOf("P-build").map((k) => [k, [textOf(k, 0), textOf(k, 1)]]))).toMatchObject({
       measure: ["Put up 5 bars. This turn, doors take only the bars they need. Quiet.", "Put up 5 bars. This turn, doors take only half the bars they need, rounded up. Quiet."],
       brace: ["Gain 6 Block. This turn, holding the door costs 1 health a bar. Quiet.", "Gain 6 Block. This turn, holding the door costs 1 health for every 2 bars short. Quiet."],
-      not_you: ["The weakest pusher gets out at half its nerve. Put up 4 bars, plus its push. Quiet.", "The weakest pusher gets out 1 short of its nerve. Put up 4 bars, plus its push. Quiet."],
+      not_you: ["The weakest pusher gets out, halfway to breaking. Put up 4 bars, plus its push. Quiet.", "The weakest pusher gets out, 1 short of breaking. Put up 4 bars, plus its push. Quiet."],
       carry_set: ["Put up 7 bars. Turn half your Block into bars. Loud 1.", "Put up 7 bars. Turn all your Block into bars. Loud 1."],
       cage_match: [
         "Put up 6 bars. The two hardest pushers fight: take the weaker's push off both as Block. Quiet.",
@@ -246,7 +246,7 @@ describe("P-build: the words", () => {
       ],
       check_locks: [
         "Draw a card, +1 for each cell this fight. Put up 3 bars for each card this draws. Quiet.",
-        "Draw a card, +1 for each cell this fight. Put up 5 bars for each drawn after your five. Quiet.",
+        "Draw a card, +1 for each cell this fight. Put up 5 bars for each past your five. Quiet.",
       ],
       scaffolding: [
         "This fight, doors take only the bars they need. Put up 4 bars. Used up. Quiet.",
@@ -265,7 +265,7 @@ describe("P-build: the words", () => {
   it("each event the family tells has a line", () => {
     const evs = ["build:spare", "build:cheap", "build:released", "build:noneOut", "build:noBlock", "build:blockToBars", "build:holdOff", "build:half", "build:halfHold", "build:brawl", "build:noBrawl", "build:releasedNear"];
     expect(evs.filter((ev) => cageLine(ev, 1, ["Hall Moth 2"]) === null)).toEqual([]);
-    expect(cageLine("build:released", 1, ["Hall Moth 2"])).toBe("Hall Moth 2 goes back out of the cage at half its nerve.");
+    expect(cageLine("build:released", 1, ["Hall Moth 2"])).toBe("Hall Moth 2 goes back out of the cage, halfway to breaking.");
   });
 
   it("the scalers grow with the counts they read: Cage Match the push in the cage, Carry the Set your Block, Deluxe Cage the cards that put up bars", () => {

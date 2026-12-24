@@ -9,7 +9,7 @@ import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
 import type { Does } from "./vending.tsx";
-import { Working } from "./vending.tsx";
+import { CoinBack, Working } from "./vending.tsx";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
@@ -30,6 +30,8 @@ type Front = {
   /** The dark plate under the coin slot, and the slot's own slit. */
   readonly slot: Rect;
   readonly slit: Rect;
+  /** The cup under it, where a coin it will not have comes back. */
+  readonly back: Rect;
 };
 export type Plan = Front & {
   /** The measure everything thin is drawn in: 1 on a desk's full height. */
@@ -70,6 +72,7 @@ function plan(w: number, h: number, n: number): Plan {
     u, body, foot, window, plate, hatches: Array.from({ length: n }, (_, i) => cell(i)),
     chute: { x: plate.x + rim, y: plate.y + signH + rim, w: plate.w - 2 * rim, h: plate.h - signH - 2 * rim },
     slot: { x: right, y: slotY, w: side, h: Math.round(small ? 24 : 46 * u) },
+    back: { x: Math.round(right + side * 0.2), y: slotY + Math.round(small ? 24 : 46 * u) + Math.round(12 * u), w: Math.round(side * 0.6), h: Math.round(34 * u) },
     pad: { x: right, y: Math.round(y + window.h * (small ? 0.04 : 0.08)), w: side, h: Math.round(window.h * 0.38) },
     vents: small ? null : { x: Math.round(right + side * 0.12), y: ventsY, w: Math.round(side * 0.76), h: Math.round(body.h - 24 * u - ventsY) },
     mouth: small ? null : { x: Math.round(x + cw * 0.5), y: mouthY, w: Math.round(window.w - cw), h: Math.round(body.h - 20 * u - mouthY) },
@@ -78,8 +81,8 @@ function plan(w: number, h: number, n: number): Plan {
 
 /** Where things go on a machine `w` by `h` that holds `n` trays. */
 export function machineInside(w: number, h: number, n = 5): Front {
-  const { window, hatches, chute, slot, slit } = plan(w, h, n);
-  return { window, hatches, chute, slot, slit };
+  const { window, hatches, chute, slot, slit, back } = plan(w, h, n);
+  return { window, hatches, chute, slot, slit, back };
 }
 
 /**
@@ -105,6 +108,7 @@ export function Machine(props: { readonly w: number; readonly h: number; readonl
       <div data-window="" style={at(p.window)}>{props.children}</div>
       <div data-slot="" style={at(p.slot)}>{props.slot}</div>
       <div data-chute="" style={at(p.chute)}>{props.chute}</div>
+      <CoinBack p={p} />
       {props.does != null && <Working p={p} does={props.does} />}
     </div>
   );
@@ -308,6 +312,9 @@ function keypad(b: Brush, p: Plan): void {
   b.round(slot.x, top + 2 * u, slot.w, slot.h + 42 * u, 6 * u, b.shade(top, slot.y + slot.h, "#e3cf9a", "#a8854a", "#5f4522"));
   b.round(x - 24 * u, top + 10 * u, 48 * u, 22 * u, 5 * u, "#3a2812");
   b.round(slit.x, slit.y, slit.w, slit.h, 3 * u, "#050302");
+  const { back } = p;
+  b.round(back.x - 3 * u, back.y - 3 * u, back.w + 6 * u, back.h + 6 * u, 9 * u, b.shade(back.y, back.y + back.h, "#6d7a8b", "#39434f"));
+  b.round(back.x, back.y, back.w, back.h, 7 * u, b.shade(back.y, back.y + back.h, "#010204", "#141b25"));
   b.round(slot.x + 5 * u, slot.y, slot.w - 10 * u, slot.h - 2 * u, 4 * u, "#0d0a08");
 }
 

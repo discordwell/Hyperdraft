@@ -1,5 +1,5 @@
 // The place she sleeps, lying by her fire: sleep there, or work on a card (study.tsx). Each is a paragraph beside the
-// picture, as a choice at an event is one (choice.tsx).
+// picture, as a choice at an event is one (choice.tsx): a sign and its number, and the words where it is pointed at.
 
 import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import type { ReactNode } from "react";
@@ -11,6 +11,7 @@ import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { Paraph } from "./choice.tsx";
 import { Slip } from "./entry.tsx";
+import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { Beside, Heading, Page, keyOf, pageObs } from "./page.tsx";
 import { Sleeper } from "./sleeper.tsx";
@@ -23,7 +24,8 @@ export function Rest(props: Props) {
   if (o === null || o.screen.view !== "board") return null;
   const { hp, maxHp } = o.run;
   const heals = Math.min(maxHp - hp, o.screen.restHeals);
-  const upgrades = upgradesAtRest(game, { relics: o.run.relics.map((r) => r.relic) });
+  // The rule lets her open an empty page of upgrades; this page does not.
+  const upgrades = o.run.deck.some((c) => !c.upgraded && c.type !== "junk") ? upgradesAtRest(game, { relics: o.run.relics.map((r) => r.relic) }) : 0;
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
   // The page is held while she sleeps (beats.tsx): what is shown is the evening, and what is so already the morning.
   const { shown, obs } = props.model, asleep = shown != null && obs !== null && shown !== obs && obs.screen.view !== "study";
@@ -32,20 +34,21 @@ export function Rest(props: Props) {
       <Beside box={props.box} act={o.run.act} picture="page/rest-1" from={600} fromPhone={256} acted={(url, w) => <Sleeper url={url} w={w} asleep={asleep} act={o.run.act} />} />
       <Heading>Rest</Heading>
       <div className="m-doings">
-        <Doing k={does("rest")} held={asleep} on="rest" name="Sleep">
-          {heals === 0 ? <span>You are not hurt.</span> : <><em><Glyph name="health" size={48} />+{heals}</em><span>{hp} to {hp + heals} of {maxHp} health.</span></>}
+        <Doing k={does("rest")} held={asleep} on="rest" name="Sleep" line={heals === 0 ? "" : `From ${hp} to ${hp + heals} of your ${maxHp} health.`}>
+          {heals === 0 ? <span>You are not hurt.</span> : <em><Glyph name="health" size={48} />+{heals}</em>}
         </Doing>
-        <Doing k={upgrades === 0 ? null : does("study")} held={asleep && upgrades > 0} on="study" name={upgrades > 1 ? `Upgrade ${upgrades} cards` : "Upgrade a card"}>
-          {upgrades === 0 ? <span className="m-not">Every card you have is upgraded.</span> : <span>For the rest of the run.</span>}
+        <Doing k={upgrades === 0 ? null : does("study")} held={asleep && upgrades > 0} on="study" name={upgrades > 1 ? `Upgrade ${upgrades} cards` : "Upgrade a card"} line={upgrades === 0 ? "" : `Choose ${upgrades > 1 ? "them" : "it"} from your deck. ${upgrades > 1 ? "They stay" : "It stays"} upgraded for the rest of the run.`}>
+          {upgrades === 0 && <span className="m-not">Every card you have is upgraded.</span>}
         </Doing>
       </div>
     </Page>
   );
 }
 
-function Doing(props: { readonly k: ActionKey | null; /** It takes no press now, and looks as it did when it took one. */ readonly held: boolean; readonly on: string; readonly name: string; readonly children: ReactNode }) {
+function Doing(props: { readonly k: ActionKey | null; /** It takes no press now, and looks as it did when it took one. */ readonly held: boolean; readonly on: string; readonly name: string; /** What it does, where it is pointed at; none where the page says why it cannot be done. */ readonly line: string; readonly children: ReactNode }) {
+  const tip = useTipOn({ title: props.name, line: props.line }, props.line);
   return (
-    <ActionButton actionKey={props.k} moveOn={props.on} tip={null} className="m-doing" attrs={{ "data-does": props.on, ...(props.held ? { "data-held": "" } : props.k === null ? { "data-shut": "" } : {}) }}>
+    <ActionButton actionKey={props.k} moveOn={props.on} tip={props.line === "" ? null : tip} className="m-doing" attrs={{ "data-tip-clear": "others", "data-does": props.on, ...(props.held ? { "data-held": "" } : props.k === null ? { "data-shut": "" } : {}) }}>
       <Slip />
       <Paraph />
       <span className="m-doing-says"><b>{props.name}</b>{props.children}</span>

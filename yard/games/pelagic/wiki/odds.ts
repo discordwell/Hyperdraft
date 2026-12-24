@@ -24,6 +24,8 @@ export type Holds = { readonly act: number; readonly name: string; readonly bps:
 export type OddsPart = { readonly id: string; readonly title: string; readonly lines: readonly string[]; readonly shares: readonly Shares[]; readonly holds: readonly Holds[] };
 
 const WHOLE = 10000;
+/** Pairs (content/pairs.ts), told so that no half is named: which two they are is the player's to find. */
+export const LIKELIER = "From Act 2 on, a card or keepsake you already hold can make another one likelier.";
 const RARITIES = ["common", "uncommon", "rare"] as const;
 const RARITY_NAME = { common: "Common", uncommon: "Uncommon", rare: "Rare" } as const;
 /** "twice", "three times". */
@@ -57,6 +59,7 @@ function cards(game: Game): OddsPart {
       `Once you own ${numberWord(of)} cards of one build, not counting those you started with, ${pagesIn(again)} keeps a place for another of it.`,
       ...(name === undefined ? [] : [`Once you own a ${name}, it is ${times(bristlemouth)} as likely as any other card of its rarity and colours.`]),
       "After a boss no place is kept for a build.",
+      LIKELIER,
       `The ${numberWord(fence.cards)} cards at a Shop come as often as after a Fight, but your colours and your builds change nothing there.`,
     ],
     shares: [
@@ -87,6 +90,7 @@ function keepsakes(game: Game): OddsPart {
       `The boss of Act 1 and the boss of Act 2 each show ${numberWord(ofBoss)} that nothing else gives, and you take one.`,
       `A Shop has ${numberWord(fence.relics)} for sale.`,
       "Every keepsake you do not own yet is as likely as any other, so a rare one comes less often only because there are fewer of them.",
+      LIKELIER,
       ...(later.length === 0 ? [] : [`${andList(later)} ${later.length === 1 ? "is" : "are"} not offered before Act 2.`]),
     ],
     shares: [share("A keepsake from a Treasure, a Hard fight or a Shop in Act 1, while you own none", first), share("The same from Act 2 on", pool)],

@@ -1,0 +1,57 @@
+// Who stands at a stop of the map, or what it is, as a picture: a fight's biggest foe, Wheels at her cart, the hammock of
+// a Rest, a Stash's coins, and Scuff where she stands. The ring under them is the stop (grid.tsx). And a foe small, as a sign. Pictures, never controls.
+
+import type { ReactNode } from "react";
+import type { Game } from "../../../packages/core/src/index.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
+import { game } from "../content/index.ts";
+import { cutOut } from "./art.tsx";
+
+/** What the stops that are no fight are, by the glyph of their kind (grid.tsx `mapGlyphs`). */
+const PLACES: Readonly<Record<string, string>> = { shop: "person/mentor", rest: "thing/hang_rest", stash: "thing/hide_gold" };
+export const HER = "person/player";
+
+/** The case a stop names, or none where it is dealt as it is entered. */
+export const caseAt = (s: Pick<MapStopFacts, "name">, g: Game = game) => (s.name === undefined ? undefined : Object.values(g.content.cases).find((c) => c.name === s.name));
+
+/** The foe a room is known by from afar: the one with the most health. */
+export function leadOf(room: readonly { readonly enemy: unknown }[], g: Game = game): string | null {
+  const foes = room.map((e) => String(e.enemy));
+  const hp = (k: string): number => g.content.enemies[k as keyof typeof g.content.enemies]?.hp ?? 0;
+  return foes.reduce<string | null>((most, k) => (most === null || hp(k) > hp(most) ? k : most), null);
+}
+
+/** A picture cut close to what it shows, so its foot is the thing's own; `dark`: somebody, and not yet known who. */
+type Stands = { readonly art: string; readonly dark?: true };
+
+/** What stands at a stop. Null for one that shows its sign. */
+export function standsAt(s: Pick<MapStopFacts, "name">, glyph: string): Stands | null {
+  if (glyph !== "fight" && glyph !== "hard") return PLACES[glyph] === undefined ? null : { art: PLACES[glyph] };
+  const lead = leadOf(caseAt(s)?.enemies ?? []);
+  return lead === null ? { art: cutOut("trooper"), dark: true } : { art: cutOut(lead) };
+}
+
+/** The picture of `who`, no taller and no broader than `most`, its feet at the middle of its place's foot. */
+export function StopFigure(props: { readonly who: Stands; readonly most: { readonly tall: number; readonly broad: number } }): ReactNode {
+  const { who: { art, dark }, most: { tall, broad } } = props, url = useStore().game.art.picture(art);
+  if (url === null) return null;
+  return (
+    <img
+      src={url}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      data-stands={art}
+      {...(dark === true ? { "data-dark": "" } : {})}
+      style={{ position: "absolute", left: -broad / 2, top: -tall, width: broad, height: tall, maxWidth: "none", objectFit: "contain", objectPosition: "50% 100%", pointerEvents: "none", filter: dark === true ? "brightness(0) drop-shadow(0 0 1px var(--paper)) drop-shadow(0 0 1px var(--paper))" : "drop-shadow(0 2px 3px rgb(0 0 0 / .7))" }}
+    />
+  );
+}
+
+/** A foe as a sign beside a number: the top of his picture in a square of `size` px, light behind him, since most of them wear black. Who he is, the sign he stands in says under the pointer. */
+export function FoeSign(props: { readonly foe: string; readonly size: number }): ReactNode {
+  const { foe, size } = props, url = useStore().game.art.picture(cutOut(foe));
+  if (url === null) return null;
+  return <img src={url} alt="" aria-hidden="true" draggable={false} data-foe-sign={foe} style={{ flex: "none", width: size, height: size, objectFit: "cover", objectPosition: "50% 0", borderRadius: Math.round(size / 6), background: "color-mix(in srgb, var(--paper) 62%, var(--game-iron))", verticalAlign: "middle" }} />;
+}

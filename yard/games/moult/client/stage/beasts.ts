@@ -92,10 +92,10 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   snail_hunter: {
     ...PLAIN, breath: [3000, 0.012], hurt: { x: -0.2, rear: 0.08, bend: -0.08 }, falls: { ...crumple, ms: 760, to: { rear: -0.2, rot: 0.14 }, lands: 0.4 }, holds: { reaches: "squeak" },
     moves: {
-      nip: bite({ step: 0.75, hit: { reach: 0.24, rear: 0.02 }, poses: ["rest", "reach"], at: 0.45, force: 0.3 }),
+      nip: bite({ step: 0.75, hit: { reach: 0.24, rear: 0.02 }, poses: ["rest", "rest"], at: 0.45, force: 0.3 }),
       squeaks: quiet({ wind: 320, stay: 260, draw: { rear: -0.14, x: -0.12, shake: 0.016 }, hit: { rear: -0.12, x: -0.12, shake: 0.008 }, poses: ["rest", "squeak"] }),
-      reaches: point({ wind: 220, wait: 200, go: 260, stop: 150, stay: 160, back: 420, step: 0.35, draw: { x: -0.05, rear: -0.1 }, hit: { reach: 0.5, rear: 0.05 }, poses: ["rest", "reach"], at: 0.62, force: 0.6 }),
-      lunge: bite({ wind: 50, wait: 0, go: 110, hit: { reach: 0.16, lean: 0.08 }, poses: ["rest", "reach"], force: 0.45 }),
+      reaches: point({ wind: 220, wait: 200, go: 260, stop: 150, stay: 160, back: 420, step: 0.35, draw: { x: -0.05, rear: -0.1 }, hit: { reach: 0.05 }, poses: ["rest", "reach"], at: 0.62, force: 0.6 }),
+      lunge: bite({ wind: 50, wait: 0, go: 110, hit: { reach: 0.16, lean: 0.08 }, poses: ["rest", "rest"], force: 0.45 }),
     },
   },
   // A careful poke at a joint, then two steps back.
@@ -148,9 +148,9 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
     moves: {
       shoulders: rush({ wind: 380, wait: 120, go: 230, stop: 150, stay: 90, back: 560, step: 1.05, draw: { x: -0.07, sy: 0.96, rear: -0.03 }, hit: { x: 0.02, rot: 0.05, rear: -0.06 }, poses: ["rest", "rest"], force: 0.85 }),
       under: quiet({ wind: 640, stay: 300, draw: { rear: -0.24, x: 0.05 }, hit: { rear: -0.28, x: 0.12, sy: 0.96 }, poses: ["rest", "low"] }),
-      throws: rush({ wind: 260, wait: 200, go: 130, stop: 120, stay: 420, back: 620, step: 1.1, draw: { rear: -0.3, sy: 0.92 }, hit: { rear: 0.2, rot: -0.09 }, poses: ["low", "throw"], mark: "shove", at: 0.1, force: 1 }),
+      throws: rush({ wind: 260, wait: 200, go: 130, stop: 120, stay: 420, back: 620, step: 1.1, draw: { rear: -0.3, sy: 0.92 }, hit: { rot: -0.04 }, poses: ["low", "throw"], mark: "shove", at: 0.1, force: 1 }),
       lands: rush({ wind: 300, wait: 60, go: 260, stop: 180, stay: 120, back: 620, step: 1.15, leap: 0.5, draw: { sy: 0.88, sx: 1.04 }, hit: { rot: 0.16, rear: -0.1 }, poses: ["rest", "land"], mark: "press", at: 0.7, force: 1 }),
-      lunge: rush({ wind: 150, wait: 0, go: 190, stop: 130, step: 1.1, hit: { rear: 0.12, rot: 0.04 }, poses: ["rest", "throw"], mark: "rake", force: 0.85 }),
+      lunge: rush({ wind: 150, wait: 0, go: 190, stop: 130, step: 1.1, hit: { rot: 0.04 }, poses: ["rest", "throw"], mark: "rake", force: 0.85 }),
     },
   },
   // The whole front comes down like wet sailcloth; the dart is out and back before the horns have moved.
@@ -164,6 +164,26 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       shut: quiet({ wind: 300, poses: ["shut", "shut"] }),
       out: quiet({ wind: 460, poses: ["shut", "rest"], draw: { shake: 0.01 }, hit: { reach: 0.06 } }),
       lunge: rush({ wind: 220, wait: 60, go: 170, stop: 170, step: 1, draw: { rear: 0.22 }, hit: { rear: -0.14, reach: 0.1 }, poses: ["rear", "rest"], mark: "press", at: 0.8, force: 0.9 }),
+    },
+  },
+  // Hind legs to the ground and its forehead to the ball: it leans, and what it leans on goes. It is never quick.
+  dor: {
+    ...PLAIN, breath: [4300, 0.014], heavy: 0.3, hurt: { x: -0.03, rear: 0.04, shake: 0.006 }, falls: { ...over, ms: 1500, lands: 0.6, force: 1, how: "sinks" },
+    moves: {
+      rolls: quiet({ wind: 460, stay: 240, poses: ["rest", "rest"], draw: { x: 0.05, rear: 0.1, sy: 0.97 }, hit: { x: -0.1, lean: 0.12, rear: -0.08 } }),
+      butts: rush({ wind: 340, wait: 90, go: 210, stop: 140, stay: 90, back: 520, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.08 }, hit: { lean: 0.12, rear: -0.1 }, poses: ["rest", "rest"], mark: "butt", at: 0.45, force: 0.8 }),
+      over: rush({ wind: 480, wait: 120, go: 300, stop: 200, stay: 160, back: 620, step: 1, draw: { x: 0.06, rear: 0.14, sy: 0.95 }, hit: { lean: 0.16, rear: -0.12 }, poses: ["rest", "rest"], mark: "press", at: 0.6, force: 1 }),
+      butts_over: rush({ wind: 380, wait: 100, go: 240, stop: 160, stay: 120, back: 620, step: 1.05, draw: { x: -0.08, sy: 0.93, rear: 0.1 }, hit: { lean: 0.15, rear: -0.12 }, poses: ["rest", "rest"], mark: "press", at: 0.55, force: 1 }),
+    },
+  },
+  // It runs over her and she is under it for as long as it has legs; hit, all of it ripples, and it is where it was.
+  forty_legs: {
+    ...PLAIN, breath: [1700, 0.01], heavy: 0.7, hurt: { x: -0.05, bend: -0.1, shake: 0.02 }, falls: { ...crumple, ms: 1500, to: { sy: 0.5, sx: 1.08, bend: 0.2 }, lands: 0.6, force: 0.8, how: "sinks" },
+    moves: {
+      runs: rush({ wind: 260, wait: 60, go: 200, stop: 60, stay: 60, back: 520, step: 1.15, draw: { x: -0.12, rear: 0.12, sy: 0.96 }, hit: { x: 0.1, lean: 0.16, sy: 0.92 }, poses: ["rest", "rest"], mark: "rake", at: 0.35, force: 0.4 }),
+      turns: rush({ wind: 320, wait: 40, go: 200, stop: 60, stay: 60, back: 520, step: 1.15, draw: { x: -0.16, rear: -0.08, sy: 0.94 }, hit: { x: 0.12, lean: 0.12, sy: 0.92 }, poses: ["rest", "rest"], mark: "rake", at: 0.5, force: 0.42 }),
+      sheds: quiet({ wind: 520, stay: 260, poses: ["rest", "rest"], draw: { sy: 0.9, shake: 0.012 }, hit: { sy: 1.03, rear: 0.08 } }),
+      lunge: rush({ wind: 80, wait: 0, go: 150, stop: 50, back: 420, step: 1.1, hit: { lean: 0.16, x: 0.06 }, poses: ["rest", "rest"], mark: "rake", force: 0.35 }),
     },
   },
   // Swings in sideways, works at a joint with its head, and backs off carrying something; hit, it drops a yard and climbs again.
@@ -200,6 +220,11 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
       crusher: rush({ wind: 340, wait: 230, go: 80, stop: 170, stay: 160, back: 480, step: 1, draw: { x: -0.14, lean: -0.24, bend: -0.12, rear: 0.08 }, hit: { lean: 0.3, reach: 0.12, sy: 0.95 }, poses: ["rest", "rest"], mark: "crush", at: 0.55, force: 1 }),
       leaves: rush({ wind: 220, wait: 90, go: 90, stop: 110, stay: 80, back: 380, draw: { x: -0.12, lean: -0.16 }, hit: { lean: 0.22, reach: 0.12 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }),
     },
+  },
+  // Card for card: each hit is a Cut.
+  loy_you: {
+    ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
+    moves: { follows: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }) },
   },
   loy_cast: { ...PLAIN, breath: [3000, 0.006], falls: HUSK, moves: { pokes: point({ wind: 260, wait: 120, go: 70, stop: 110, stay: 90, back: 380, draw: { x: -0.12, lean: -0.08 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }) } },
   // Out of it he is a thin old man on the floor.

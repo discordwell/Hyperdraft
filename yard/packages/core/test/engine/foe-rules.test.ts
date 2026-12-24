@@ -12,6 +12,7 @@ import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
 import { actionDef, showIntents } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
+import { clearedBy } from "../../src/observe.ts";
 import type { EnemyUid } from "../../src/ids.ts";
 import type { EncSim } from "../../src/rules.ts";
 import { foldEvents, projectView } from "../../src/view.ts";
@@ -170,6 +171,8 @@ describe("a module's rules for its foes", () => {
     expect(es.enc.enemies.map((e) => [e.uid, e.hp, e.intent?.action])).toEqual([[uid, 3, A.jab]]);
     expect(es.enc.outcome).toBeNull();
     expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => [e.uid, e.hp])).toEqual([[uid, 3]]);
+    // Regression (2026-12-24): what felling it brings was told as "1 Dummy comes in", a second one.
+    expect(clearedBy(es.game, block.filter((e) => "e" in e))).toMatchObject({ then: "up", comes: [], text: `1 ${enemyDef(es.game.content, E.dummy).name} gets up again` });
     expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length).toBe(1);
   });
 

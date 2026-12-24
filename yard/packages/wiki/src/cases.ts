@@ -6,7 +6,7 @@
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
+import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Difficulty, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
 import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, sumSaid, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
@@ -24,6 +24,8 @@ export type StepFacts = {
   readonly text: string;
   /** Rule 138: what happens the moment it fills, as the screen prints it ("When it fills, every Debtor flees."), or null. */
   readonly onFill: string | null;
+  /** On Hard, that in place of `onFill` (core StepDef `hardOnFill`); absent, the same. */
+  readonly hardOnFill?: string;
   /** Rule 141: "starts with 1 if the cufflink was pocketed". */
   readonly startsWith: readonly string[];
   /** Rule 183: the other steps of its beat, open together with it, by name; empty for a step that has its beat alone. */
@@ -221,8 +223,9 @@ function stepNameOf(game: Game, key: string): string {
 export function describeWaves(game: Game, c: CaseDef): string[] {
   const tc = { game, combat: null } as const;
   // Rule 176: a step whose on-fill calls the next wave brings whichever wave is next when it fills (Big Sal's Talk terms).
-  const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
-  const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
+  const callersOn = (hard: boolean): string => andList(caseSteps(c).filter((s) => opsIn((hard ? s.hardOnFill : undefined) ?? s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`));
+  const [callers, onHard] = [callersOn(false), callersOn(true)];
+  const called = callers === "" && onHard === "" ? "" : ` or a step calls the next wave (${[callers, ...(onHard === callers ? [] : [`on Hard ${onHard}`])].filter((x) => x !== "").join("; ")}, rule 176)`;
   const all = [...c.waves, ...(c.hardWaves ?? [])];
   return all.map((w, i) => {
     const hard = i >= c.waves.length;
@@ -250,7 +253,10 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
     // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
     const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
-    return `${hard ? `On Hard, ${when[0]!.toLowerCase()}${when.slice(1)}` : when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
+    // What one of them does as he comes, on Hard (core `EnemySlot.hardOnIn`): the first who is there to do it.
+    const each = [...new Map(w.enemies.flatMap((s) => (s.hardOnIn === undefined ? [] : [[s.enemy, s.hardOnIn] as const])))];
+    const does = each.length === 0 ? "" : ` On Hard, as it first comes in${each.length > 1 ? ", the first of these who is there does this" : ""}: ${each.map(([enemy, x]) => `${enemyName(game, enemy)}, ${clauses(withVoice(tc, "it"), x)}`).join("; ")}.`;
+    return `${hard ? `On Hard, ${when[0]!.toLowerCase()}${when.slice(1)}` : when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${does}${last}`;
   });
 }
 
@@ -378,8 +384,11 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const rules = actRulesOf(game, c.act)!;
   const out: string[] = [];
   const act = game.content.acts.find((a) => a.act === c.act);
-  if (act !== undefined && bossesOf(act).some((b) => casesOfBoss(b).includes(c.id))) {
-    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.`);
+  const bosses = act === undefined ? [] : bossesOf(act);
+  if (bosses.some((b) => casesOfBoss(b).includes(c.id))) {
+    // An act with several deals a run one of them (core run/deal.ts `pile`).
+    const dealt = bosses.length === 1 ? "" : ` The act has ${bosses.length}, and a run meets one of them: one you have not met yet, or the one you met longest ago.`;
+    out.push(`Act ${c.act}'s ${rules.last.word.toLowerCase()}, at the last stop of its map, after row ${rowSaid(rules.rows - 1)}: every path ends there.${dealt}`);
   }
   const pooled = new Set(Object.values(rules.kinds).flatMap((k) => (k.does.does === "fight" ? (k.does.cases ?? []) : [])));
   const through = rules.spacing?.through ?? {};
@@ -469,9 +478,9 @@ function reachedBy(game: Game, c: CaseDef): string[] {
  * on-fill sentence from it (R33), so the page and the screen word it with one
  * function, rule 139's swaps included.
  */
-export function openingView(game: Game, c: CaseDef): EncounterView {
+export function openingView(game: Game, c: CaseDef, difficulty: Difficulty = "regular"): EncounterView {
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
-  const state = encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: [], flags: openingFlags(game, c), hp: game.content.economy.maxHp }, 1);
+  const state = encounterState(game, { caseId: c.id, difficulty, soured: false, deck, relics: [], flags: openingFlags(game, c), hp: game.content.economy.maxHp }, 1);
   const view = observe(game, state).screen;
   if (view.view !== "encounter") throw new Error(`${c.id} does not open on an encounter`);
   return view;
@@ -497,12 +506,14 @@ export function caseFacts(game: Game): CaseFacts[] {
   return Object.values(content.cases).map((c): CaseFacts => {
     const opening = openingView(game, c);
     const shown = opening.beats.flatMap((b) => b.steps);
+    const shownOnHard = caseSteps(c).some((s) => s.hardOnFill !== undefined) ? openingView(game, c, "hard").beats.flatMap((b) => b.steps) : [];
     const steps = c.beats.flatMap((b) =>
       b.steps.map((s) => ({
         key: s.key,
         name: s.name,
         text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
         onFill: shown.find((v) => v.key === s.key)!.onFill,
+        ...(s.hardOnFill === undefined ? {} : { hardOnFill: shownOnHard.find((v) => v.key === s.key)!.onFill ?? "When it fills, nothing else happens." }),
         startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
         together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
         any: b.any === true,

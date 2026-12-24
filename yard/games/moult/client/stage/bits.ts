@@ -26,7 +26,10 @@ export type Burst = {
   readonly red?: number;
   /** It stays where it fell. */
   readonly lies?: boolean;
-  /** What it comes to rest in: the picture, from side to side, down to its foot, and how much of the ground over that is lain on. */
+  /**
+   * What it comes to rest in: the picture, from side to side, down to where they stand on it, and how much of the ground over that is
+   * lain on. Under their feet is what is written of the foes: a thrown claw lay over the Stag's name and health (a stranger, 2026-12-23).
+   */
   readonly room?: Room;
   /** Whom it was struck off, when it is swept away, and how many pieces of it are left lying then. */
   readonly whose?: string; readonly swept?: number; readonly keeps?: number | undefined;
@@ -111,8 +114,8 @@ function thrown(x: number, y: number, vx: number, vy: number, floor: number, spi
   return { x: x1 + vx * 0.4 * w, y: floor - v2 * w + 0.5 * g * w * w, turn: spin * t1 + spin * 0.5 * w, down: u >= t1 + t2 };
 }
 
-/** Where a piece so large lies, down the page. */
-const lain = (b: Burst, size: number, k: number): number => (b.room === undefined ? (b.floor ?? b.y) - 12 + 34 * k : b.room.foot - size * 0.4 - b.room.deep * k);
+/** Where a piece so large lies, down the page: its farthest corner, laid flat, and the contour round it are over the ground's foot. */
+const lain = (b: Burst, size: number, k: number): number => (b.room === undefined ? (b.floor ?? b.y) - 12 + 34 * k : b.room.foot - size * 0.59 - 1.7 - b.room.deep * k);
 /** How fast it goes across, so that it comes to rest within the picture: one that would be out of it is thrown back from the side. */
 function kept(room: Room | undefined, x: number, y: number, vx: number, vy: number, floor: number, pad: number): number {
   if (room === undefined) return vx;
@@ -137,6 +140,9 @@ const LIMB: Readonly<Record<"limb" | "claw", { readonly of: string; readonly edg
   claw: { of: "hero/idle#0", down: true, far: 660, edge: [[45, 448], [48, 440], [52, 424], [61, 404], [72, 394], [86, 388], [95, 383.6], [108, 386], [118, 392], [132, 386], [146, 385.6], [162, 390.4], [178, 400], [196, 403.6], [212, 406.4], [228, 415.6], [237, 420], [244, 428], [250, 435], [258, 428], [392, 428]] },
 };
 
+/** How a limb lies: turned so far, and so flat. */
+const LIES = { turn: 0.12, flat: 0.75 } as const;
+
 /** How long a stroke stands where a blow met, ms. */
 const STROKES_MS = 330;
 type Stroke = readonly [ax: number, ay: number, bx: number, by: number, bow: number, thick: number];
@@ -155,6 +161,9 @@ const STROKES: Readonly<Record<string, readonly Stroke[]>> = {
 };
 const PRESSED: readonly Stroke[] = [[-0.6, -0.34, -0.2, 0.02, 0.06, 0.8], [0, -0.56, 0, -0.06, 0, 1], [0.6, -0.34, 0.2, 0.02, -0.06, 0.8]];
 Object.assign(STROKES, { shove: STROKES["butt"], press: PRESSED });
+
+/** How fast a flake of gold comes down, shares of her height each ms: thin, and yet it is on the ground in a second. */
+const FLAKE_SINKS = 0.0011;
 
 /** Lays a burst at the moment `t`; false once there is nothing left of it. */
 export function lay(b: Burst, t: number, out: Sink): boolean {
@@ -203,22 +212,24 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return true;
     }
     case "flakes": {
-      // Leaf gold off the ground of the page: thin, so it hardly falls; it turns over, and its back is the red earth it was laid on.
-      if (u > 1300) return false;
+      // Leaf gold off the ground of the page: it is thrown up, turns over as it comes down, its back the red earth it was laid on, and is gone where it meets the floor.
       const n = b.n ?? 14 + Math.round(22 * b.force);
+      let left = false;
       for (let i = 0; i < n; i++) {
         const way = (rnd() - 0.5) * 2.4 + d * 0.5, up = 0.25 + 0.7 * rnd(), slow = 1 - Math.exp(-u / 190), size = b.size * (0.014 + 0.034 * rnd() * rnd()), turn = rnd() * 6 + u * 0.006 * (rnd() - 0.5), over = Math.cos(u * (0.006 + 0.008 * rnd()) + rnd() * 6);
-        const x = b.x + b.size * (0.42 * way * slow * (0.4 + b.force) + 0.02 * Math.sin(u * 0.008 + i)), y = b.y - b.size * 0.4 * up * slow * (0.4 + b.force) + b.size * 0.00042 * u * (0.5 + rnd() * 0.6);
-        const p: number[] = [], sides = 4 + Math.floor(rnd() * 2), gone = 1 - part(u, 900 + 300 * rnd(), 1300);
+        const x = b.x + b.size * (0.42 * way * slow * (0.4 + b.force) + 0.02 * Math.sin(u * 0.008 + i)), y = b.y - b.size * 0.4 * up * slow * (0.4 + b.force) + b.size * FLAKE_SINKS * (0.75 + 0.5 * rnd()) * (u - 190 * slow);
+        const p: number[] = [], sides = 4 + Math.floor(rnd() * 2), gone = clamp((floor - y) / (b.size * 0.09));
+        if (gone > 0) left = true;
         for (let j = 0; j < sides; j++) { const a = (j / sides) * Math.PI * 2, r = size * (0.7 + 0.6 * rnd()); const cx = Math.cos(a) * r, cy = Math.sin(a) * r * over; p.push(x + cx * Math.cos(turn) - cy * Math.sin(turn), y + cx * Math.sin(turn) + cy * Math.cos(turn)); }
         out.poly(p, thin(over > 0 ? (rnd() < 0.4 ? [1, 0.93, 0.68, 1] : [0.72, 0.5, 0.14, 1]) : [0.5, 0.2, 0.13, 1], gone));
       }
-      return true;
+      return left;
     }
     case "limb": case "claw": {
       const src = LIMB[b.kind], pic = LEAVES[src.of.split("#")[0]!];
       if (pic === undefined) return true;
       const xs = src.edge.map(([x]) => x), ys = src.edge.map(([, y]) => y), [l, r, o, m] = [Math.min(...xs), src.down ? Math.max(...xs) : src.far, Math.min(...ys), src.down ? src.far : Math.max(...ys)], k = (b.size * pic.tall) / pic.h;
+      const rests = Math.min(floor - 8, (b.room?.foot ?? Infinity) - LIES.flat * k * (((r - l) / 2) * Math.sin(LIES.turn) + ((m - o) / 2) * Math.cos(LIES.turn)));
       let x = b.x, y = b.y, turn = 0, down = false;
       const go = b.to;
       if (go !== undefined && u < go.ms) {
@@ -227,11 +238,11 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
         y = b.y + (go.y - b.y) * f - 90 * 4 * f * (1 - f);
         turn = d * u * 0.034;
       } else {
-        const at = go === undefined ? thrown(b.x, b.y, kept(b.room, b.x, b.y, d * 0.16, 0.5, floor - 8, b.size * 0.16), 0.5, floor - 8, d * 0.011, u) : thrown(go.x, go.y, -d * 0.2, 0.42, floor - 8, -d * 0.012, u - go.ms);
+        const at = go === undefined ? thrown(b.x, b.y, kept(b.room, b.x, b.y, d * 0.16, 0.5, rests, b.size * 0.16), 0.5, rests, d * 0.011, u) : thrown(go.x, go.y, -d * 0.2, 0.42, rests, -d * 0.012, u - go.ms);
         x = at.x; y = at.y; down = at.down;
-        turn = down ? Math.round(at.turn / Math.PI) * Math.PI + 0.12 : at.turn;
+        turn = down ? Math.round(at.turn / Math.PI) * Math.PI + LIES.turn : at.turn;
       }
-      const c = Math.cos(turn), n = Math.sin(turn), at = ([u, v]: readonly [number, number]): readonly [number, number] => { const px = (u - (l + r) / 2) * k, py = (v - (o + m) / 2) * k; return [x + px * c - py * n, y + (px * n + py * c) * (down ? 0.75 : 1)]; };
+      const c = Math.cos(turn), n = Math.sin(turn), at = ([u, v]: readonly [number, number]): readonly [number, number] => { const px = (u - (l + r) / 2) * k, py = (v - (o + m) / 2) * k; return [x + px * c - py * n, y + (px * n + py * c) * (down ? LIES.flat : 1)]; };
       for (let i = 0; i + 1 < src.edge.length; i++) {
         const [p, q] = [src.edge[i]!, src.edge[i + 1]!], four = src.down ? [p, q, [q[0], src.far] as const, [p[0], src.far] as const] : [p, [src.far, p[1]] as const, [src.far, q[1]] as const, q];
         cut(out, src.of, four.flatMap(at), four.flatMap(([u, v]) => [u / pic.w, v / pic.h]), 1);
@@ -303,8 +314,8 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       // An old one put down on the ground; there once it is painted.
       const pic = LEAVES["foe/loy/gauntlet"];
       if (pic === undefined) return true;
-      const w = b.size * 0.5, h = (w * pic.h) / pic.w;
-      cut(out, "foe/loy/gauntlet", [-w, -h, w, -h, w, h, -w, h].map((v, i) => (i % 2 === 0 ? b.x + d * v * 0.5 : b.y + v * 0.5)), [0, 0, 1, 0, 1, 1, 0, 1], 1);
+      const w = b.size * 0.25, h = (w * pic.h) / pic.w, y = Math.min(b.y, (b.room?.foot ?? Infinity) - h);
+      cut(out, "foe/loy/gauntlet", [-w, -h, w, -h, w, h, -w, h].map((v, i) => (i % 2 === 0 ? b.x + d * v : y + v)), [0, 0, 1, 0, 1, 1, 0, 1], 1);
       return true;
     }
     case "litter": {

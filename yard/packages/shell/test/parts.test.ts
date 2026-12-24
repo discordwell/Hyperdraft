@@ -16,6 +16,7 @@ import { glyphGroups, textParts } from "../src/ui/card/keywords.ts";
 import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
 import { IntentRow, UNREAD_GLYPH } from "../src/ui/plate/IntentChips.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
+import { METRICS } from "../src/theme/css.ts";
 import { faceOf, plates, tiny, tinySkin } from "./fixture/game.tsx";
 import { newRun, observe } from "./fixture/engine.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
@@ -214,18 +215,19 @@ describe("a plate", () => {
   // Regression (ask T7-shield-digits, the second game's slice, 2026-12-09): the shield's number was 19 whatever its
   // digits, so a Guard of 10 stood past the shield's edges in the second game's face, and one of 100 in any (measured in
   // Chromium on the stub: "100" 27.7 px wide in the shield's 23.3 px body, 2.2 px out each side).
-  it("sets its shield's number smaller for more digits, so a digit 0.62 of its size wide stands inside the shield", () => {
-    const sizeOf = (n: number) => {
+  it("keeps its shield's number to be read, and a digit 0.62 of its size wide stands inside the shield whatever it says", () => {
+    const shieldOf = (n: number) => {
       const m = render(testStore().store, createElement(Plate, { plate: { ...plates(o).hero, block: n }, name: "You" }));
-      const tag = tagsWith(m, { "data-value-of": "hero.block" })[0]!;
-      return Number(/font-size:([\d.]+)px/.exec(tag)![1]);
+      const size = Number(/font-size:([\d.]+)px/.exec(tagsWith(m, { "data-value-of": "hero.block" })[0]!)![1]);
+      return { size, wide: Number(/[;"]width:([\d.]+)px/.exec(tagsWith(m, { role: "img", "aria-label": `Block ${n}` })[0]!)![1]) };
     };
-    expect(sizeOf(7)).toBe(19);
-    // The shield is 28 wide by the plate's unit, its body 20 of 24 of it; the digits' run is held to 18.
-    for (const n of [7, 42, 100, 999]) expect(String(n).length * 0.62 * sizeOf(n), `Block ${n}`).toBeLessThanOrEqual(18.001);
-    expect(sizeOf(42)).toBeLessThan(sizeOf(7));
-    expect(sizeOf(100)).toBeLessThan(sizeOf(42));
-    expect(sizeOf(999)).toBe(sizeOf(100));
+    expect(shieldOf(7)).toEqual({ size: 19, wide: 28 });
+    // Of the shield's width its body is 20 in 24; the digits' run is held to 18 in 28, and a number kept larger than that widens it.
+    for (const n of [7, 42, 100, 999]) {
+      const { size, wide } = shieldOf(n);
+      expect((String(n).length * 0.62 * size) / wide, `Block ${n}`).toBeLessThanOrEqual(18 / 28 + 0.001);
+      expect(size, `Block ${n}`).toBeGreaterThanOrEqual(METRICS.deskSize.xs);
+    }
   });
 
   it("is a button carrying the key when it takes an action", () => {

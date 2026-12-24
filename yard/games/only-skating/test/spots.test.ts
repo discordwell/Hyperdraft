@@ -3,12 +3,12 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { forecastTurn } from "../../../packages/core/src/index.ts";
+import { forecastTurn, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
-import { LONGEST, rowOf, said, spotKeys } from "../mechanics/line/spots.ts";
+import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
@@ -31,13 +31,22 @@ const turns = (s: GameState, n: number): (string | null)[][] => {
 /** Coin paid her in a step, whatever they took of it after. */
 const paid = (events: readonly EventBlock[]): number => flat(events as unknown as LogEntry[]).reduce((n, e) => n + (e.e === "gold" && e.delta > 0 ? e.delta : 0), 0);
 const grants = (s: GameState) => read(game, s).enc.bonusRewards;
+/** The parts on the page a won fight's trick pays, past its cards: she may take one, or leave it. */
+const partOffered = (won: GameState): readonly string[] => {
+  const s = act(game, won, "skipCard").state;
+  const legal = legalActions(game, s).map((l) => l.action);
+  expect(legal.some((a) => a.t === "leaveRelic"), "it can be left").toBe(true);
+  expect(act(game, s, "leaveRelic").state.run.relics).toEqual(won.run.relics);
+  return legal.flatMap((a) => (a.t === "takeRelic" ? [a.relic] : []));
+};
 const first = (s: GameState): number => standing(s)[0]!.uid;
 
 describe("the table", () => {
   it("each row's fight knows it, and has no bonus for a kind beside it but in a hard fight or at a boss's", () => {
     for (const key of spotKeys()) {
       const { boss, hard, last } = rowOf(key)!;
-      expect(FIGHTS[key]?.tier, key).toBe(boss !== undefined || last === true ? "boss" : hard === true ? "elite" : "normal");
+      // A hard fight can hang on one of them too (`boss`: once he is gone, whoever is left goes): Old No's has since he puts up signs.
+      expect(FIGHTS[key]?.tier, key).toBe(hard === true ? "elite" : boss !== undefined || last === true ? "boss" : "normal");
       expect(caseLineOf(game, fight(key))?.trick, key).toBe(key);
       expect(lineIn(game, spotFight(key)).spot.bonus, key).toBe(boss !== undefined || hard === true || last === true);
     }
@@ -93,6 +102,22 @@ describe("The Flyover", () => {
     expect(viewOf(lineFor(rich, 100)).spot.trick!.note).toBe("100 now");
     expect(viewOf(lineFor(rich, 121)).lands[0]!.landing.trick).toBeUndefined();
     expect(viewOf(lineFor(rich, 121)).spot.trick!.note).toBe("121 now: too far");
+  });
+  // Regression (2026-12-23, a fresh player): the hover said nothing of a part's was counted, and the Two-Tone Deck's share of the multiplier was.
+  it("goes by the multiplier that stands on the line, a part's share in it too, and says so", () => {
+    const line = [[10, "grind"], [10, "flip"], [10, "flip"]] as const;
+    const far = (parts: readonly string[]): readonly [number, string | null] => {
+      const { points, times, spot } = viewOf(tricksFor(spotFight("a2-gap", { parts }), line));
+      return [Math.floor(points.tricks * times.n + points.plain), spot.trick!.note];
+    };
+    const [bare, bareSays] = far([]), [two, twoSays] = far(["two_tone_deck"]);
+    expect(two).toBeGreaterThan(bare);
+    expect([bareSays, twoSays]).toEqual([`${bare} now`, `${two} now`]);
+    expect(viewOf(S).spot.trick!.rule).toContain("points times multiplier as they stand");
+  });
+  // Regression (2026-12-23, a fresh player): "too far" stood in the green of good news.
+  it("says what is past it as bad news, and what is short of it as neither", () => {
+    expect([40, 100, 121].map((n) => viewOf(lineFor(S, n)).spot.trick!.noteBad)).toEqual([false, false, true]);
   });
   it("ends the fight, and says so, where the landing that does it clears the room", () => {
     const last = endTurn(game, lineFor(S, 400), `land:${first(S)}`).state;
@@ -196,8 +221,9 @@ describe("Scouts", () => {
   it("has him dragged along by a ride out of his hands: half of what she'd land, no Grip and no fall for it, and he keeps hold", () => {
     const S = unhurt(withGrip(spotFight("a2-first-scouts"), 1));
     const him = first(S);
-    expect(viewOf(lineFor(S, 40)).ride.trick, "he hasn't got her yet").toBeUndefined();
-    const held = lineFor(edit(game, S, (es) => void (lineIn(game, es.state).grabbedBy = him)), 41);
+    const loose = lineFor(edit(game, S, (es) => void (lineIn(game, es.state).grabbedBy = null)), 40);
+    expect(viewOf(loose).ride.trick, "with nobody's hand on her").toBeUndefined();
+    const held = lineFor(S, 41);
     const price = viewOf(held).ride;
     expect(price.trick?.n).toBe(20);
     // One Grip, for what he does to her on the ride, as on any ride; tearing loose of him anywhere else takes two.
@@ -207,32 +233,94 @@ describe("Scouts", () => {
     expect(lineIn(game, after).cards).toHaveLength(1);
     expect(lineIn(game, after).grabbedBy).toBe(him);
   });
+  it("has hold of her from the first turn, in which he does nothing else to her; and so has the next, whose sign says so and who does nothing else either", () => {
+    const S = unhurt(spotFight("a2-first-scouts"));
+    const him = first(S);
+    expect(lineIn(game, S).grabbedBy).toBe(him);
+    const hurt = (s: GameState, end: string) => s.run.hp - endTurn(game, s, end).state.run.hp;
+    expect(hurt(lineFor(S, 5), `land:${him}`)).toBe(5);
+    expect([viewOf(S).nextSwing, viewOf(S).nextDoes?.does]).toEqual([0, "grab"]);
+    expect(hurt(lineFor(S, 500), `land:${him}`)).toBe(5);
+    const next = endTurn(game, lineFor(S, 500), `land:${him}`).state;
+    expect(lineIn(game, next).grabbedBy).toBe(first(next));
+    expect(hurt(lineFor(next, 500), `land:${first(next)}`), "the landing that wins costs nothing").toBe(0);
+  });
+  it("bites her for a tenth of the drag, before it, which Block stops: the sign and Ride on have both numbers", () => {
+    const S = unhurt(withGrip(spotFight("a2-first-scouts"), 1)), him = first(S);
+    const block = (s: GameState, n: number): GameState => edit(game, s, (es) => void (es.enc.player.block = n));
+    const ride = (s: GameState) => { const after = endTurn(game, s, "ride").state; return { after, took: s.run.hp - after.run.hp, says: viewOf(s).ride }; };
+    const sign = (s: GameState) => viewOf(s).spot.trick!.sign;
+    // 2 more is what they close in for.
+    const small = block(lineFor(S, 100), 0), rode = ride(small);
+    expect([sign(small).n, sign(small).bad, sign(small).marks.map((m) => m.n)]).toEqual(["5", true, ["50", "\u22125"]]);
+    expect([rode.says.trick?.says, rode.says.takes]).toEqual(["You drag him along: he takes 50, and bites you for 5.", 5 + 2]);
+    expect([hpOf(rode.after, him), rode.took]).toEqual([144 - 50, 5 + 2]);
+    expect(ride(block(small, 7)).took).toBe(0);
+    // It fells him, and he has bitten all the same; the line is still hers, and the next has hold of her.
+    const large = block(lineFor(S, 400), 0), felled = ride(large);
+    expect([felled.took, felled.says.takes]).toEqual([20, 20]);
+    expect([lineIn(game, felled.after).cards.length, lineIn(game, felled.after).grabbedBy]).toEqual([1, first(felled.after)]);
+    expect(first(felled.after)).not.toBe(him);
+    // Nothing on the line drags nobody.
+    const empty = block(lineFor(S, 0), 0);
+    expect([sign(empty).n, viewOf(empty).ride.trick, ride(empty).took]).toEqual([undefined, undefined, 2]);
+  });
 });
 
 describe("The Teeming", () => {
   const S = unhurt(spotFight("a2-first-swarm"));
-  it("shuts a hole with each landing: whoever she lands on is gone, and nobody ever fills his place", () => {
-    const [a, b, c] = standing(S).map((e) => e.uid) as [number, number, number];
-    let s = endTurn(game, lineFor(S, 5), `land:${b}`).state;
+  const [a, b, c] = standing(S).map((e) => e.uid) as [number, number, number];
+  const lands = (s: GameState, n: number, foe: number) => endTurn(game, lineFor(s, n), `land:${foe}`).state;
+  /** What each landing comes to at the holes: how many are shut then. */
+  const shut = (s: GameState): number => trickNow(s)!.n;
+
+  it("shuts the hole a landing stops in: the Crawler there is gone, and nobody ever fills his place", () => {
+    let s = lands(S, 5, b);
     expect(standing(s).map((e) => e.uid)).toEqual([a, c]);
-    expect(trickNow(s)!.n).toBe(1);
+    expect(shut(s)).toBe(1);
     // Two turns on, nobody new has come up.
     s = endTurn(game, endTurn(game, lineFor(s, 0), "ride").state, "ride").state;
     expect(standing(s)).toHaveLength(2);
   });
-  it("brings only as many as there are holes left, and is over at the third", () => {
-    const one = endTurn(game, lineFor(S, 200), `land:${first(S)}`).state;
-    expect(standing(one)).toHaveLength(2);
-    const few = endTurn(game, lineFor(S, 5), `land:${first(S)}`).state;
-    expect(viewOf(few).next.map((x) => x.n), "and the sign says how many").toEqual([2]);
-    // Each of them bites for 10 as he comes up, and the sign says that too: at first of all three.
-    expect([viewOf(S).nextSwing, viewOf(few).nextSwing]).toEqual([30, 20]);
-    expect(S.run.hp - one.run.hp).toBe(20);
-    const two = endTurn(game, lineFor(one, 5), `land:${first(one)}`).state;
-    expect(standing(two)).toHaveLength(1);
-    const price = landing(lineFor(two, 5), first(two));
+  it("runs along the row: past whoever it fells, into the hole of the one it doesn't, and into the last one's where it has nothing left", () => {
+    // 36 health each: 50 fells the first and stops in the second's.
+    const s = lands(S, 50, a);
+    expect([standing(s).map((e) => e.uid), shut(s)]).toEqual([[c], 1]);
+    const price = landing(lineFor(S, 50), a);
+    expect(price.landing.trick?.goes).toEqual([b]);
+    expect(landing(lineFor(S, 5), a).words, "and nothing says he stands").not.toContain("stands at");
+    expect([shut(lands(S, 108, a)), standing(lands(S, 108, a)).length]).toEqual([1, 2]);
+  });
+  it("shuts none with a landing that runs past them all, and all three come up again: twice, and then it's over", () => {
+    expect(landing(lineFor(S, 109), a).landing.trick).toBeUndefined();
+    const again = lands(S, 200, a);
+    expect([standing(again).length, shut(again)]).toEqual([3, 0]);
+    const third = lands(again, 200, first(again));
+    expect([standing(third).length, shut(third)]).toEqual([3, 0]);
+    expect(over(lands(third, 200, first(third)))).toBe(true);
+  });
+  it("has an empty hole stop what would run past, and the last one left stop anything", () => {
+    const one = lands(S, 50, a);
+    const two = lands(one, 200, c);
+    expect([shut(two), standing(two).length], "one hole is left, and one comes up out of it").toEqual([2, 1]);
+    const price = landing(lineFor(two, 200), first(two));
     expect(price.landing.endsFight).toBe(true);
-    expect(over(endTurn(game, lineFor(two, 5), price.payload).state)).toBe(true);
+    expect(over(endTurn(game, lineFor(two, 200), price.payload).state)).toBe(true);
+  });
+  it("brings only as many as there are holes left, and each bites as he comes up", () => {
+    const few = lands(S, 5, a);
+    expect(viewOf(few).next.map((x) => x.n), "and the sign says how many").toEqual([2]);
+    const bite = viewOf(S).nextSwing / 3;
+    expect(viewOf(few).nextSwing).toBe(2 * bite);
+    expect([S.run.hp - lands(S, 108, a).run.hp, S.run.hp - lands(S, 200, a).run.hp]).toEqual([2 * bite, 3 * bite]);
+  });
+  // Regression (2026-12-23, a fresh player on Hard): a landing on a debt's Bailiff here sent him off with a hole he doesn't stand in.
+  it("leaves a debt's Bailiff where he stands, who stops a landing and shuts nothing", () => {
+    const owes = unhurt(spotFight("a2-first-swarm", { debt: owing }));
+    const him = read(game, owes).enc.enemies.find((e) => !String(e.enemy).includes("crawler"));
+    if (him === undefined) throw new Error("no Bailiff came");
+    expect(landing(lineFor(owes, 5), him.uid as number).landing.trick).toBeUndefined();
+    expect(shut(lands(owes, 5, him.uid as number))).toBe(0);
   });
 });
 
@@ -253,18 +341,19 @@ describe("The Licensed", () => {
     const taken = endTurn(game, quiet(lineFor(S, 5)), `land:${him}`).state;
     expect(lost(lineFor(taken, 5), trooper)).toBe(0);
   });
-  it("then no Privateer charges her for riding, and each new one gives her 15 coin, for the rest of the act", () => {
+  it("pays 15 coin at once, and then no Privateer charges her for riding, for the rest of the act", () => {
     // Nobody but him does anything.
     const alone = (s: GameState) => edit(game, s, (es) => es.enc.enemies.filter((e) => (e.uid as number) !== him).forEach((e) => (e.intent!.hesitate = true)));
     const rich = edit(game, S, (es) => void (es.run.gold = 100));
     const rides = (s: GameState) => endTurn(game, alone(lineFor(s, 10)), "ride").state;
     expect(rides(rides(rich)).run.gold).toBe(100 - 8);
     const taken = endTurn(game, alone(lineFor(rich, 40)), `land:${him}`).state;
-    expect(rides(rides(taken)).run.gold, "both his moves, and he charges for neither").toBe(100);
-    // The two of the next fight, as it opens.
+    expect(taken.run.gold).toBe(115);
+    expect(rides(rides(taken)).run.gold, "both his moves, and he charges for neither").toBe(115);
+    // Nor do those of the next fight, who pay her nothing either.
     const won = endTurn(game, lineFor(taken, 500), `land:${him}`).state;
-    const next = nextFight(game, endTurn(game, lineFor(won, 500), `land:${first(won)}`).state, fight("a2-fees"));
-    expect(next.run.gold).toBeGreaterThanOrEqual(100 + 15 + 30);
+    const over_ = endTurn(game, lineFor(won, 500), `land:${first(won)}`).state;
+    expect(nextFight(game, over_, fight("a2-fees")).run.gold).toBe(over_.run.gold);
   });
 });
 
@@ -290,6 +379,12 @@ describe("More Licences", () => {
     expect([lost(lineFor(S, 0), "ride"), lost(lineFor(S, 5), `land:${trooper}`), lost(lineFor(S, 5), `land:${him}`)], "2 of the ride's are for closing in").toEqual([7, 5, 0]);
     expect(lost(lineFor(S, 5000), `land:${him}`), "all three at once, and the next one reads as he comes").toBe(5);
   });
+  // His first is read as he comes in: two pages like the first man's, whoever has a licence in her bag.
+  it("has the next one read two pages too, the first as he walks in", () => {
+    const next = endTurn(game, lineFor(S, 5000), `land:${him}`).state, his = first(next);
+    expect([waitsNow(next, his), trickNow(next)!.n]).toEqual([true, 1]);
+    expect(waitsNow(wait(next), his)).toBe(false);
+  });
   it("sends him back to the first page with a landing that leaves him up", () => {
     const three = wait(wait(S));
     const after = endTurn(game, lineFor(three, 10), `land:${him}`).state;
@@ -303,7 +398,7 @@ describe("The Crater", () => {
   const S = unhurt(withGrip(spotFight("a2-bowl"), 9));
   const ride = (s: GameState) => endTurn(game, lineFor(s, 20), "ride").state;
   it("pays the first landing for the rides before it: a card Fixed, a part, or both", () => {
-    for (const [rides, pays] of [[0, undefined], [1, ["upgraded"]], [2, ["relic"]], [3, ["upgraded", "relic"]]] as const) {
+    for (const [rides, pays] of [[0, undefined], [1, ["upgraded"]], [2, ["relicOf"]], [3, ["upgraded", "relicOf"]]] as const) {
       let s = S;
       for (let i = 0; i < rides; i++) s = ride(s);
       s = lineFor(s, 20);
@@ -314,6 +409,14 @@ describe("The Crater", () => {
       expect(trickNow(after)!.state).toBe(pays === undefined ? "gone" : "done");
       expect(grants(after).map((g) => g.grant)).toEqual(pays ?? []);
     }
+  });
+  // Regression (2026-12-23): the part went on her board as the fight closed, and nobody had asked her.
+  it("offers the part on a page of its own, and she can leave it", () => {
+    let s = S;
+    for (let i = 0; i < 2; i++) s = ride(s);
+    s = endTurn(game, lineFor(s, 20), `land:${first(s)}`).state;
+    while (s.screen.screen === "encounter") s = endTurn(game, lineFor(s, 900), `land:${first(s)}`).state;
+    expect(partOffered(s)).toHaveLength(1);
   });
   it("lifts her a link with each ride, and with each a third less of every hit reaches her, a Bailiff's too", () => {
     const hits = (s: GameState) => forecastTurn(read(game, edit(game, s, (es) => void (es.enc.player.block = 0))), { payload: "ride" }).hits;
@@ -381,6 +484,21 @@ describe("The Bought", () => {
     expect(standing(after).some((e) => e.uid === him)).toBe(false);
     expect(trickNow(after)!.state).toBe("done");
   });
+  it("sends one last who goes down to nothing but his own trick", () => {
+    let s = endTurn(game, lineFor(S, 500), `land:${first(S)}`).state;
+    expect(standing(s)).toHaveLength(1);
+    const him = first(s);
+    s = unhurt(s);
+    expect(trickNow(s)!.key).toBe("a2-debt");
+    expect(viewOf(s).spot.trick?.says).toContain("Only a landing that ends on his kind of trick hits him");
+    expect(viewOf(lineFor(s, 500)).lands.map((l) => l.foe), "a plain card's line").toEqual([]);
+    const kind = KINDS[trickNow(s)!.on[0]!]!;
+    const signs = (x: GameState) => read(game, x).enc.enemies.map((e) => spotTraits(read(game, x), lineIn(game, x), e.uid).map((t) => t.id));
+    expect(signs(s)).toEqual([["his_only", `his_${kind}`]]);
+    const his = edit(game, tricksFor(s, [[500, kind]]), (es) => void (lineIn(game, es.state).tricksThisTurn = 1));
+    expect([viewOf(his).lands.map((l) => l.foe), signs(his)]).toEqual([[him], [[`his_${kind}`]]]);
+    expect(over(endTurn(game, his, `land:${him}`).state)).toBe(true);
+  });
   it("takes her oldest debt with him where she owes one", () => {
     let s = unhurt(spotFight("a2-debt", { debt: owing }));
     for (let i = 0; i < 3; i++) s = endTurn(game, same(s), "ride").state;
@@ -421,28 +539,43 @@ describe("Two Licences", () => {
     expect(viewOf(tricksFor(S, two.slice(1))).ride.trick).toBeUndefined();
     expect(viewOf(tricksFor(S, [two[0], two[2]])).ride.trick).toBeUndefined();
   });
+  // Regression (2026-12-23, a test player's F13): in hand it read "(26 now)", and added nothing, since its own flip made
+  // the two kinds level.
+  it("Come At Me says in hand what it adds, with its own flip on the bar", () => {
+    const S = plantHand(game, fightOf(game, fight("a2-fees"), [...STARTER, "come_at_me"], { difficulty: "hard", act: 2, hp: 60 }), ["come_at_me"]);
+    const read = (tricks: readonly (readonly [number, Kind])[]) => {
+      const s = tricksFor(S, tricks);
+      const v = observe(game, s).screen;
+      const says = v.view === "encounter" ? /\((\d+) now\)/.exec(v.hand[0]!.text ?? "")?.[1] : null;
+      return [Number(says), viewOf(play(game, s, inHand(game, s, "come_at_me")[0]!).state).points.tricks - viewOf(s).points.tricks];
+    };
+    expect(read(two.slice(0, 3)), "it makes them level: neither hits her").toEqual([0, 0]);
+    const [says, adds] = read(two);
+    expect(says, "and here it makes them uneven").toBeGreaterThan(0);
+    expect(adds).toBe(says);
+  });
 });
 
 describe("The Larder", () => {
   const S = unhurt(spotFight("a2-larder"));
   const pair = (k: Kind) => [[3, k], [3, k]] as const;
-  it("gives each kind's shelf once, to a landing all of that kind", () => {
+  it("has four shelves with 20 coin on each, for a landing all of one kind, whichever kind it is", () => {
     let s = S;
     // Whoever has hold of her, or the first of them.
     const on = (x: GameState) => viewOf(x).lands[0]!;
-    for (const k of ["grind", "spin", "hands", "flip"] as const) {
+    for (const [i, k] of (["grind", "grind", "hands", "flip"] as const).entries()) {
+      expect(trickNow(s)!.on).toHaveLength(i);
       const r = endTurn(game, tricksFor(s, pair(k)), on(tricksFor(s, pair(k))).payload);
       s = r.state;
-      if (k === "spin") expect(paid(r.events)).toBe(30);
-      expect(on(tricksFor(s, pair(k))).landing.trick, k).toBeUndefined();
+      expect(paid(r.events)).toBe(20);
     }
-    expect(grants(s).map((g) => (g.grant === "deck" ? g.does : g.grant))).toEqual(["maxHp", "card", "upgrade"]);
     expect(trickNow(s)!.state).toBe("done");
+    expect(on(tricksFor(s, pair("spin"))).landing.trick).toBeUndefined();
   });
   it("comes down on the one she lands on, who does nothing that turn but eat", () => {
     const s = tricksFor(S, pair("spin"));
     const [him, other] = standing(S).map((e) => e.uid) as [number, number];
-    expect(landing(s, him).landing.trick?.says).toBe("All spins: that shelf comes down, and he stops to eat.");
+    expect(landing(s, him).landing.trick?.says).toBe("All spins: a shelf comes down, and he stops to eat.");
     expect(forecastTurn(read(game, s), { payload: `land:${him}` }).bySource.map((x) => x.actor)).toEqual([other]);
     expect(forecastTurn(read(game, tricksFor(S, [[3, "spin"], [3, "flip"]])), { payload: `land:${him}` }).bySource).toHaveLength(2);
   });
@@ -464,7 +597,7 @@ describe("Acquired", () => {
     expect(price.trick?.ends).toBe(true);
     const out = endTurn(game, s, "ride").state;
     expect(over(out)).toBe(true);
-    expect(out.run.relics).toContain(part("velvet_rope"));
+    expect(partOffered(out)).toEqual([part("velvet_rope")]);
   });
   it("has the Attendant at the back: no landing reaches him while a Crawler stands", () => {
     const him = first(S);

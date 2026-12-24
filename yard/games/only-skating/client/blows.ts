@@ -16,3 +16,26 @@ export function hurts(lost: number): { readonly force: number; readonly jolt: nu
 const SHELL = 150;
 const BULLET = 70;
 export const flightOf = (enemy: string | undefined): number => (enemy === "pay_wagon" ? SHELL : BULLET);
+
+/**
+ * The last boss hits her with her own cards (the line's `thrown`), in ms at Normal: its arm goes back, each flies so long,
+ * and they come closer and closer behind one another. `lands`: when each strikes her, from the cue's start; `all`: until the
+ * last of them has, and she has taken it.
+ */
+export const THROWN = { back: 170, fly: 230, apart: 130, sooner: 8, closest: 50, taken: 240 } as const;
+export function volley(n: number): { readonly lands: readonly number[]; readonly all: number } {
+  const lands: number[] = [];
+  for (let i = 0, t: number = THROWN.back + THROWN.fly; i < n; t += Math.max(THROWN.closest, THROWN.apart - THROWN.sooner * i), i++) lands.push(t);
+  return { lands, all: (lands.at(-1) ?? 0) + THROWN.taken };
+}
+
+/**
+ * A foe takes cards of her next hand (the line's `lifted`), in ms at Normal: each is so long on its way, and they leave one
+ * behind another, so that they are counted as they go; many go closer together. `leaves`: when each sets out, from the cue's
+ * start; `all`: until he has the last of them.
+ */
+export const LIFTS = { fly: 520, apart: 120, most: 360 } as const;
+export function liftsOf(n: number): { readonly leaves: readonly number[]; readonly all: number } {
+  const apart = n < 2 ? 0 : Math.min(LIFTS.apart, LIFTS.most / (n - 1));
+  return { leaves: Array.from({ length: n }, (_, i) => i * apart), all: LIFTS.fly + apart * Math.max(0, n - 1) };
+}

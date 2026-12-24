@@ -6,13 +6,13 @@ import { LEVEL, REGULAR, STEPS_IN } from "../content/level.ts";
 import { fightOf } from "./helpers/fight.ts";
 import { blockIs, foes, hitsOn, hp, lands, lined, viewOf } from "./helpers/proof.ts";
 
-/** A Footsore Trooper's first hit, 5, as he steps in. */
-const swingOf = (share: number): number => Math.round(5 * LEVEL[3].plain.hit * STEPS_IN * share);
+/** An Attendant's first hit, 6, as he steps in. */
+const swingOf = (share: number): number => Math.round(6 * LEVEL[3].plain.hit * STEPS_IN * share);
 
-it.each([["hard", swingOf(1)], ["regular", swingOf(REGULAR.hit)]] as const)("on %s, two troopers who step into the room she cleared hit the Block she lands with for %i each, and the sign and the landing's words say so before", (difficulty, swing) => {
-  const s = blockIs(lined(fightOf(game, fight("a3-ditch"), Array.from({ length: 20 }, () => "ollie"), { act: 3, difficulty }), 9000), 10);
-  expect(viewOf(s).nextSwing).toBe(2 * swing);
-  expect(viewOf(s).lands[0]!.words).toContain(`Who steps in hits you for ${2 * swing}.`);
-  expect(hitsOn(s, `land:${foes(s)[0]}`)).toEqual([2 * swing]);
-  expect(hp(s) - hp(lands(s))).toBe(2 * swing - 10);
+it.each([["hard", swingOf(1)], ["regular", swingOf(REGULAR.hit)]] as const)("on %s, the one who steps into the room she cleared hits the Block she lands with for %i, and the sign and the landing's words say so before", (difficulty, swing) => {
+  const s = blockIs(lined(fightOf(game, fight("a3-hook"), Array.from({ length: 20 }, () => "ollie"), { act: 3, difficulty }), 9000), 1);
+  expect(viewOf(s).nextSwing).toBe(swing);
+  expect(viewOf(s).lands[0]!.words).toContain(`Who steps in hits you for ${swing}.`);
+  expect(hitsOn(s, `land:${foes(s)[0]}`)).toEqual([swing]);
+  expect(hp(s) - hp(lands(s))).toBe(swing - 1);
 });

@@ -497,10 +497,10 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hype-get": {
     says: "fact",
-    shows: "Hype Man gives 4 with one thing loose, Turn It Up 3, and Wait For It 2 as the turn ends for each of the four cards kept. Go Viral makes 7 into 14. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
+    shows: "Hype Man gives 4 with one thing loose, Turn It Up 3, and Wait For It 2 as the turn ends for each of the four cards kept, which stand beside the five dealt next. Go Viral makes 7 into 14. Surprise! gives none on a thing that is not On Camera, and 1 on one that is.",
     plays: [
       { setup: fight(room("a2_rot"), { Big: 1 }, [card("Man", "hype_man"), card("Up", "turn_it_up"), card("Wait", "wait_for_it"), card("Viral", "go_viral"), ...some(6, "Duck", "duck")]), script: [play("Man"), now(seen("hype", 4)), play("Wait"), now(seen("hype", 4)), play("Up"), now(seen("hype", 7)), play("Viral"), now(seen("hype", 14))] },
-      { setup: fight(room("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4))] },
+      { setup: fight(room("a2_rot"), { Big: 1 }, [card("Wait", "wait_for_it"), card("Up", "turn_it_up"), ...some(8, "Duck", "duck")]), script: [play("Wait"), now(seen("hype", 0)), end(), now(seen("hype", 2 * 4), { check: "hand", is: ["Up", "Duck1", "Duck2", "Duck3", "Duck4", "Duck5", "Duck6", "Duck7", "Duck8"] })] },
       { setup: fight(room("a2_rot"), { Big: 1 }, [...some(2, "Surprise", "surprise"), card("Face", "thumbnail"), card("Up", "reaction_shot"), card("Duck", "duck")]), script: [play("Up"), play("Surprise1", "Big"), now(seen("hype", 2)), play("Face", "Big"), now(seen("hype", 3)), play("Surprise2", "Big"), now(seen("hype", 4))] },
     ],
   },

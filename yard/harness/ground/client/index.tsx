@@ -19,7 +19,7 @@ import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { lesson } from "./lesson.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, TitlePage, mapOf, pileOf } from "./pages.tsx";
-import { faceOf, uidOf } from "./parts.tsx";
+import { RunCorner, faceOf, uidOf } from "./parts.tsx";
 import { skins } from "./skin.tsx";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
@@ -86,6 +86,8 @@ export default defineGame<Shape>({
     rest: RestPage,
     services: { pick: PickPage, shop: ShopPage, event: EventPage, seam: SeamPage },
     ending: EndPage,
+    corner: RunCorner,
+    full: ["map"],
     drawers: { deck: DeckDrawer, map: MapDrawer, draw: pileOf("draw"), gone: pileOf("gone") },
     route,
     layer: (m) => ((map) => ({ passed: [], open: [], ...(map === undefined ? {} : { map }) }))(mapOf(m)),

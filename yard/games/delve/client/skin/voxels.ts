@@ -5,7 +5,7 @@ import type { Size } from "../../../../packages/shell/src/game.ts";
 import { INK, ramp } from "../skin.tsx";
 
 export type Grain = "rock" | "bed" | "grain" | "end" | "hide" | "weave" | "glass" | "steel" | "leaf";
-const TILE = 12;
+export const TILE = 12;
 const VARIANTS = 4;
 const materials: Grain[] = ["rock", "bed", "grain", "end", "hide", "weave", "glass", "steel", "leaf"];
 
@@ -46,7 +46,7 @@ function atlas() {
   return data;
 }
 
-const texels = atlas();
+export const texels = atlas();
 export const tile = (grain: Grain, seed: number) => (materials.indexOf(grain) * VARIANTS + (seed & 3)) * TILE * TILE;
 
 // The owner, 2026-12-19 (LN471). Both horizontal axes must be visible.
@@ -58,8 +58,8 @@ export type V3 = readonly [number, number, number];
 export type Frame = { readonly o: V3; readonly axes: readonly [V3, V3, V3] };
 const through = (f: Frame, [x,y,z]: V3, o: V3 = [0,0,0]): V3 => [0,1,2].map(k => o[k]! + f.axes[0][k]!*x + f.axes[1][k]!*y + f.axes[2][k]!*z) as unknown as V3;
 type Light = { x: number; y: number; z: number; radius: number; most: number };
-/** A thing in a picture that lives (alive.ts), and the cells it takes there, from the left and the top. A `light` is a lamp of another picture, laid over this one. */
-export type Lives = { readonly what: "lamp" | "light" | "window" | "fire" | "smoke" | "star" | "tuft"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Whether a cell of the picture is open to it, for one that something stands before. */ readonly open?: (x: number, y: number) => boolean };
+/** A thing in a picture that lives (lives.ts), and the cells it takes there, from the left and the top. A `light` is a lamp of another picture, laid over this one. */
+export type Lives = { readonly what: "lamp" | "light" | "breath" | "window" | "fire" | "smoke" | "star" | "tuft" | "dust" | "drip" | "runs" | "pool" | "mole" | "beetle" | "cloth" | "glint" | "moth"; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** Whether a cell of the picture is open to it, for one that something stands before. */ readonly open?: (x: number, y: number) => boolean };
 
 export class Raster {
   private readonly view?: View;
@@ -349,6 +349,14 @@ export class Model {
     });
   }
 
+  /** Its blocks as they are, in its own cells and with nothing rounded, for an eye that stands anywhere (eye.ts). */
+  blocks(): Block[] {
+    return this.parts.map(({ box: [x,y,z,w,h,d,ink,grain = "rock",light = 0,seed = 0], frame }) => {
+      const middle: V3 = [x+w/2,y+h/2,z+d/2];
+      return { middle: frame === null ? middle : through(frame, middle, frame.o), axes: frame?.axes ?? SQUARE, half: [w/2,h/2,d/2], ink, grain, light, seed };
+    });
+  }
+
   place(r: Raster, x: number, y: number, z: number, right = false) {
     for (const s of this.solids(right,1)) {
       if ("box" in s) {
@@ -411,6 +419,9 @@ export class Model {
   }
 }
 
+const SQUARE: Frame["axes"] = [[1,0,0],[0,1,0],[0,0,1]];
+/** One block of a model: its middle, its three axes, each of length one, and half its size along each. */
+export type Block = { readonly middle: V3; readonly axes: Frame["axes"]; readonly half: V3; readonly ink: string; readonly grain: Grain; readonly light: number; readonly seed: number };
 type Skinned = readonly [ink: string, grain?: Grain | undefined, light?: number | undefined, seed?: number | undefined];
 type Solid = { readonly box: Parameters<Raster["box"]> } | { readonly middle: V3; readonly axes: Frame["axes"]; readonly half: V3; readonly ink: Skinned };
 export type Standing = { readonly raster: Raster; readonly x: number; readonly y: number };

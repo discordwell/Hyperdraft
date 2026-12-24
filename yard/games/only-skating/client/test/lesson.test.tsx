@@ -71,7 +71,11 @@ describe("the lesson", () => {
     expect(say(1, "ollie_flip, land:1")).toBe("Two flips are only 15. A flip and a spin hit for 20.");
     expect(say(3, "ollie_flip, ollie_180, land:1")).toBe("He's down. Landed twice, it's only 40.");
     expect(say(4, "ollie, land:1")).toBe("He's down, but the other one got me for 3.");
-    expect(say(5, "land:1")).toBe("All three hit me, for 18.");
+    // A plain card's damage goes on after the multiplier, and the step says so while both numbers stand on the page.
+    const boneless = legalActions(game, lesson.run(six[4]!.state) as GameState).find((a) => a.action.t === "play" && (lesson.run(six[4]!.state) as GameState).run.deck[a.action.card]!.card === "boneless")!;
+    const line = lesson.at(client.engine.observe(press(lesson.run(six[4]!.state) as GameState, boneless.key)) as SkateObs)!;
+    expect(told(six[4]!, line).text).toBe("The white 4 isn't multiplied. LAND it on the front one.");
+    expect(say(5, "land:1")).toBe("All three hit me, for 15.");
     // "One energy less", and the line up, after the ride.
     const next = encounterOf(six[3]!.state.obs)!;
     expect(next.energy).toBe(next.energyPerTurn - 1);

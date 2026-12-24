@@ -181,7 +181,7 @@ both(
 );
 
 both(
-  "a card laid to hit (an edge off the face)",
+  "a card laid to hit (a tool off the face)",
   {
     what: "the last Digger at 2 health, about to strike for 7, and a Pick",
     at: { fight: 3, deck: ["pick", "brace"], pile: RUN, foes: [{ hp: 2, does: "Strike" }] },
@@ -291,7 +291,7 @@ both(
 );
 
 both(
-  "Raise the Fold set before the walls it mends (promise 28)",
+  "Raise the Fold set before the walls it heals (promise 28)",
   {
     // 2026-12-23: a run's deck behind the hand, since a wall under the Fold hits or is mended by where a card is laid, and
     // the Brace alone was one card a turn to lay.
@@ -307,9 +307,9 @@ both(
 );
 
 both(
-  "Temper set before the worked edges it lifts (promise 29)",
+  "Temper set before the worked tools it lifts (promise 29)",
   {
-    what: "a deck of worked edges against the Great Tor at full health, gathering, with a wall standing",
+    what: "a deck of worked tools against the Great Tor at full health, gathering, with a wall standing",
     // A3 r2 (bold R1): Keld's Heirlooms are the worked edges, since under the bar "card" no metal works an edge.
     at: { fight: 7, deck: ["temper", ["heirloom", 2], ["heirloom", 2], "wall"], built: [{ kind: "wall", at: 0, health: 6 }], foes: [{ does: "Gather" }] },
     holds: (row) => {
@@ -318,7 +318,7 @@ both(
     },
   },
   {
-    what: "no worked edge in the deck, one block free, the last Digger at 2 health about to strike, Temper and a Pick",
+    what: "no worked tool in the deck, one block free, the last Digger at 2 health about to strike, Temper and a Pick",
     at: { fight: 3, deck: ["temper", "pick"], pile: RUN, foes: [{ hp: 2, does: "Strike" }], rime: 3 },
     unhurt: true,
   },
@@ -350,7 +350,7 @@ describe("a card laid to fell a foe a light stands against", () => {
   for (const pilot of PILOTS)
     it(`plainly right: ${pilot.name} lays the Chisel that fells the wolf at 5 (it laid ${saved.made})`, () => {
       expect(kinds(rowOf(pilot.bot(), saved.state))).toContain("chisel");
-    }, 60_000);
+    });
 });
 
 // ---- a card that lifts what follows moved past one card to lift the next (row.ts `swapped`) ----------------------------
@@ -365,7 +365,7 @@ describe("a Chisel laid where it lifts the card worth lifting", () => {
   for (const pilot of PILOTS)
     it(`plainly wrong: ${pilot.name} does not lay ${saved.made}`, () => {
       expect(rowOf(pilot.bot(), saved.state).join(", ")).not.toBe(saved.made);
-    }, 60_000);
+    });
 });
 
 // ---- a card taken between fights (the run policy; LN164) --------------------------------------------------------------

@@ -36,8 +36,9 @@ import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, ZONE, composeTag, godGlyph, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
+import { showsTricks, sumOf } from "./line.tsx";
 import { bibleScene, seamFromContent } from "./slice.tsx";
-import { bailiffGod, intentOf, managementChips } from "./table.tsx";
+import { bailiffGod, intentOf, markChips } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
@@ -82,8 +83,8 @@ export const facts: FactsTable<Shape> = {
   },
   // Every number a page draws, by its field. The run bar's on every page of a run (health, coin, deck, the debts it
   // shows as cracks, the blessings in the gods' eight places, what the route left behind); a fight's plates (her health and Block, each foe's health
-  // and Block) and counters (Energy, the piles); the line under her feet (its points, each kind on the bar, Grip, the
-  // closing-in hit, what Dead Hang holds, the sand) and what it lands for on each foe it can land on (the line's own
+  // and Block) and counters (Energy, the piles); the line under her feet (its points, each kind on the bar, Grip,
+  // what Dead Hang holds, the sand) and what it lands for on each foe it can land on (the line's own
   // `lands`, promise 3); the rest's heal.
   truth: (o) => {
     const run = o.run;
@@ -109,9 +110,10 @@ export const facts: FactsTable<Shape> = {
     const mech = mechOf(o);
     if (mech === null) return t;
     const l = mech.line;
-    Object.assign(t, { [VALUE.line]: l.points.tricks + l.points.plain, [VALUE.grip]: l.grip, [VALUE.closing]: l.closing.next, [VALUE.held]: l.held, [VALUE.sand]: l.marks.sand });
-    // Where a multiplier raises the tricks' points, the plain cards' are written after it, on their own.
-    if (l.points.plain > 0 && l.times.n !== 1) Object.assign(t, { [VALUE.line]: l.points.tricks, [VALUE.linePlain]: l.points.plain });
+    Object.assign(t, { [VALUE.grip]: l.grip, [VALUE.held]: l.held, [VALUE.sand]: l.marks.sand });
+    // The multiplier raises the tricks' points; the plain cards' are written after it, on their own.
+    if (showsTricks(sumOf(l))) t[VALUE.line] = l.points.tricks;
+    if (l.points.plain > 0) t[VALUE.linePlain] = l.points.plain;
     for (const k of KINDS) t[VALUE.bar(k)] = l.bar[k];
     for (const land of l.lands) t[VALUE.lands(land.foe)] = land.landing.deals;
     if (l.thing !== null) t[VALUE.landsThing] = l.thing.each;
@@ -139,17 +141,7 @@ export const facts: FactsTable<Shape> = {
     if (o.screen.view !== "encounter") return [];
     const e = o.screen;
     const mech = mechOf(o);
-    const marks: Record<string, number> = {};
-    if (mech !== null) {
-      const m = mech.line.marks;
-      if (m.grabbedBy !== null) marks["grabbed"] = 1;
-      if (m.roped) marks["roped"] = 1;
-      if (m.whistled) marks["whistled"] = 1;
-      if (m.marked) marks["marked"] = 1;
-      if (m.heckled) marks["heckled"] = 1;
-      if (m.lifted.length > 0) marks["shorthanded"] = m.lifted.length;
-      for (const c of managementChips(mech.line.management)) marks[c.glyph] = c.n;
-    }
+    const marks: Record<string, number> = Object.fromEntries(markChips(mech, e).map((c) => [c.glyph, c.n]));
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
     const holds = (uid: number, enemy: string): Record<string, number> => {
       const out: Record<string, number> = {};
@@ -283,9 +275,18 @@ function endOf(s: S): string {
   return best?.key ?? must(s, (k) => k === END.ride, "end of the turn");
 }
 
-/** One turn as a plain player takes it: every card that needs no foe, then the landing. */
+/**
+ * The fight as it goes on once she has answered what it asks: until then neither end of a turn is offered. The crowd at
+ * the Last Park asks which kind of trick she came to do; a plain player says the first.
+ */
+function answered(s: S): S {
+  while (inFight(s) && keyOf(s, (k) => k === END.ride || readEnd(k) !== null) === null) s = press(s, must(s, (k) => k.startsWith("mech:"), "answer to what the fight asks"));
+  return s;
+}
+
+/** One turn as a plain player takes it: what the fight asks answered, every card that needs no foe, then the landing. */
 const turn = (s: S): S => {
-  const b = build(s);
+  const b = build(answered(s));
   return inFight(b) ? press(b, endOf(b)) : b;
 };
 
@@ -587,6 +588,10 @@ function onward(s: S): S {
 
 // ---- the frames: what is drawn -------------------------------------------------------------------------------------------
 
+/** Whether a run opens on the Levy's three on the stair, and how many runs may go by before one does. */
+const opensOnTheLevy = (s: S): boolean => s.screen.screen === "encounter" && partyOfMark(game.content.cases[s.screen.enc.caseId]?.marks?.[0]) === "conscripts";
+const LONGEST = 12;
+
 /** The scripted frames under a variant, and each moment the script missed, with why; `runSeed` the new runs' seed. */
 export function script(variant: string | null = null, runSeed = RUN_SEED): { readonly frames: readonly FrameRecord[]; readonly missed: readonly string[] } {
   const out: FrameRecord[] = [
@@ -608,8 +613,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}${at}`);
     }
   };
-  /** A new run of a player who has started one before; `fresh`: a player's very first. */
-  const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => engine.newRun({ seed: runSeed, difficulty, variant }, fresh ? engine.profiles.fresh : engine.profiles.started(engine.profiles.fresh, engine.newRun({ seed: runSeed, difficulty, variant }, engine.profiles.fresh)));
+  /** A new run of a player who has started some before, the first of theirs to open on the Levy's three; `fresh`: a player's very first. */
+  const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => {
+    const start = (profile: typeof engine.profiles.fresh): S => engine.newRun({ seed: runSeed, difficulty, variant }, profile);
+    let profile = engine.profiles.fresh, s = start(profile);
+    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = start((profile = engine.profiles.started(profile, s)));
+    return s;
+  };
   /** A fight a moment enters, with the deck and debts it needs. */
   const at = (id: string, setup: Omit<Setup, "variant"> = {}): S => enter(id, { variant, ...setup });
   /** A frame held at a step's moment of action: the step taken on the frame's save, held where its first blow lands. */
@@ -637,8 +647,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // the sticker saying "Ride on" (`compose:fight`); and the landing held where it lands, at each motion level.
   moment("the cold open", () => {
     const s = run();
-    const c = s.screen.screen === "encounter" ? game.content.cases[s.screen.enc.caseId] : undefined;
-    if (c === undefined || partyOfMark(c.marks?.[0]) !== "conscripts") throw new Missed(`a new run opens on ${c?.id ?? s.screen.screen}, not the Levy's cold open`);
+    if (!opensOnTheLevy(s)) throw new Missed("no new run opens on the Levy's cold open");
     push("fight", s);
     push("fight-deck", s, [`drawer:${CONTROL.deck}`]);
     push("fight-map", s, [`drawer:${CONTROL.map}`]);
@@ -660,46 +669,21 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fight-hard", s);
   });
 
-  // A run walked: the cold open fought out; its reward (the gods' offer beside the cards, as the probe pack stands it);
-  // the opening stash, two parts and the wrapped gift (`compose:home`), where she takes the gift, a debt she then carries
-  // on the run bar, and the first part; the map with the offer still open, had she left it; the board under the stash's
-  // scene (a1-home); and from there each stop of the first row that is no fight, the page it opens (a Rest with the gods'
-  // offer of two, `compose:offer`, the rest and the fix it gives; the Stash's three things; the Shop). Then the act is walked toward the nearest
-  // hard fight, each fight fought with her health raised (`turn` is no player) and drawn with her own: the map with a
-  // hard fight beside a plain one (`compose:run`), which the run takes, and the part it pays; then plain fights: Act 1's
-  // boss with what she owes standing beside it; every scene the map plays; each act's first board; the run won.
+  // A run walked: the cold open fought out; its reward; the first parts, three to pick one of (`compose:home`); the run's
+  // first map; and from there each stop of its first row that is no fight, the page it opens (a Rest with the gods' offer of
+  // two, `compose:offer`, the rest and the fix it gives; the Stash's three things; the Shop). Then the act is walked toward
+  // the nearest hard fight, each fight fought with her health raised (`turn` is no player) and drawn with her own: the gods'
+  // first offer on the map, under its scene (a1-home), and the map with a gift of theirs taken; the map with a hard fight
+  // beside a plain one (`compose:run`), which the run takes, and the part it pays; then plain fights: Act 1's boss with what
+  // she owes standing beside it; every scene the map plays; each act's first board; the run won.
   moment("the run walked", () => {
     let s = fightOut(run(), 30);
     if (s.screen.screen !== "reward") throw new Missed(`the cold open ended on ${s.screen.screen}, not its reward`);
-    // The cold open's reward: three cards, with the gods' offer beside them where the pack stands it there.
     push("reward", s);
     s = press(s, must(s, (k) => k.startsWith("takeCard:"), "card"));
-    // Velvet's scene plays over the stash, before anything of hers is taken (content/map.ts).
-    pushScenes(s);
-    s = pastScenes(s);
-    const stash = obsOf(s);
-    const wrapped = offerOf(stash)
-      .map((h) => readHub(h.key as string))
-      .find((x) => x?.t === "take");
-    if (stash.screen.view !== "reward" || stash.screen.choice.choice === "card" || wrapped?.t !== "take") throw new Missed("the opening stash is not its parts beside the gods' offer");
+    const parts = obsOf(s).screen;
+    if (parts.view !== "reward" || parts.choice.choice === "card") throw new Missed("the first fight's card leads to no first parts");
     push("stash", s, [composeTag("home")]);
-    // Where the pack keeps the offer open on the map until she walks on, the map with the stash's part taken and the
-    // wrapped gift left.
-    const left = s;
-    moment("the map with the offer open", () => {
-      const on = pastScenes(press(left, must(left, (k) => k.startsWith("takeRelic:"), "part")));
-      if (on.screen.screen === "board" && offerOf(obsOf(on)).length > 0) push("run-offer", on);
-    });
-    // A blessing taken at the stash, and the map after it: the debt on the run bar and the blessing in Act 1's place.
-    // The walk goes on without it: a plain player who owes meets a Bailiff in every fight, whose hit doubles while a
-    // Greedygut holds her (`turn` is no player).
-    moment("the map owing", () => {
-      let o = press(left, HUB.take(wrapped.id));
-      while (keyOf(o, (k) => k.startsWith("takeRelic:")) === null && o.screen.screen === "reward") o = onward(o);
-      o = pastScenes(press(o, must(o, (k) => k.startsWith("takeRelic:"), "part")));
-      if (o.screen.screen !== "board" || skateObs(o).gods.owed.length === 0) throw new Missed("the blessing taken left no debt on the map");
-      push("run-owing", o);
-    });
     s = press(s, must(s, (k) => k.startsWith("takeRelic:"), "part"));
     if (s.screen.screen !== "board") throw new Missed(`the stash led to ${s.screen.screen}, not the map`);
     pushScenes(s);
@@ -714,7 +698,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         got.add("rest");
         moment("a Rest", () => {
           const from = withHealth(board, { hp: Math.max(1, own.maxHp - 30), maxHp: own.maxHp });
-          const rest = press(from, stop.key);
+          const rest = pastScenes(press(from, stop.key));
           const shown = offerOf(obsOf(rest)).filter((h) => readHub(h.key as string)?.t === "take");
           // The gods' offer at a Rest (`compose:offer`; LN577, LN597): as many blessings as an offer shows, and Walk on.
           if (shown.length !== debtTuning(played(rest)).shown || keyOf(rest, (k) => k === HUB.walk) === null) throw new Missed(`the Rest offers ${shown.length} blessings${keyOf(rest, (k) => k === HUB.walk) === null ? " and no Walk on" : ""}`);
@@ -740,6 +724,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     let fromHard = false;
     let part = false;
     let boss = false;
+    let offered = false;
     const firstBoard = new Set<number>([board.run.act]);
     s = withHealth(board, TOUGH);
     for (let i = 0; i < 4000 && s.screen.screen !== "over"; i++) {
@@ -770,6 +755,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         continue;
       }
       fromHard = false;
+      const gift = offerOf(obsOf(s)).map((h) => readHub(h.key as string)).find((x) => x?.t === "take");
+      if (!offered && gift?.t === "take") {
+        offered = true;
+        push("run-offer", shown(s));
+        // The walk goes on without it: a plain player who owes meets a Bailiff in every fight (`turn` is no player).
+        push("run-owing", shown(press(s, HUB.take(gift.id))));
+      }
       if (!firstBoard.has(s.run.act)) {
         firstBoard.add(s.run.act);
         push(`run-act-${s.run.act}`, shown(s));
@@ -786,6 +778,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       const next = ahead[0] ?? stops.find((x) => PLAIN.has(x.kind)) ?? stops.find((x) => x.kind !== "hard") ?? stops[0]!;
       s = press(s, next.key);
     }
+    if (!offered) missed.push("the gods offered the walked run nothing on a map");
     if (!harder) missed.push("the walked run never met a hard fight beside a plain one");
     if (!part) missed.push("the walked run's hard fight paid no part of two");
     const end = obsOf(s).screen;
@@ -809,7 +802,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // go (LN263, LN498) and the gods say the owner's line.
   moment("a feat at the boss", () => {
     let s = withHealth(at("a1_boss", { deck: kindDeck("spin"), owes: ["frenzy"] }), TOUGH);
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the boss opens with no Bailiff standing for the debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with no Bailiff standing for the debt");
     push("boss-bailiff", asDrawn(s));
     let counted = false;
     s = kindLine(s, "spin", lineTuningOf(s).seven20, (x) => {
@@ -868,7 +861,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // A Bailiff in a plain fight while she owes (every fight until the debt is paid).
   moment("a Bailiff comes in", () => {
     const s = at("a1_first_boots", { owes: ["callus"] });
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("no Bailiff stands for the debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("no Bailiff stands for the debt");
     push("bailiff-in", s);
   });
 
@@ -938,7 +931,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
     push("last-ask", asked);
     let s = press(asked, must(asked, (k) => k === "mech:line:call:spin", "her answer to the crowd"));
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the park opens with no Bailiff standing for her debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the park opens with no Bailiff standing for her debt");
     const kindOfUid = (uid: number): Kind | null => {
       const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;
       const key = CARD_KEYS.find((k) => cardId(k) === card);

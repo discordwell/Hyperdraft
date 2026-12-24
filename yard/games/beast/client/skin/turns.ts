@@ -24,11 +24,19 @@ const MOVES: Readonly<Record<Move, { readonly ease: string; readonly old: string
     old: "0% { clip-path: inset(0); animation-timing-function: ease-in; } 40%, 100% { clip-path: inset(50% 0); }",
     new: "0%, 44% { clip-path: inset(50% 0); animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 100% { clip-path: inset(0); }",
   },
-  // Dark, on, one dip, on: the strip lights of the room he shut them in.
+  // They go down once over the page he leaves and come up once on the next (2026-12-23, as asked: a light that comes on
+  // between two darks stays for 120 ms at the least, or it does not come on). They stuttered, dark, on for 40 ms, dim and
+  // on, and on film that one bright frame was read as a fault of the page.
   lights: {
     ease: "linear",
-    old: "0%, 100% { opacity: 0; }",
-    new: "0%, 22% { opacity: .1; } 24% { opacity: 1; } 40%, 50% { opacity: .45; } 54%, 100% { opacity: 1; }",
+    old: "0% { opacity: 1; animation-timing-function: ease-in; } 40%, 100% { opacity: 0; }",
+    new: "0%, 40% { opacity: 0; animation-timing-function: ease-out; } 100% { opacity: 1; }",
+  },
+  // The same picture on both: what was over it goes, and what comes over it comes.
+  freezes: {
+    ease: "ease-out",
+    old: "0% { opacity: 1; } 100% { opacity: 0; }",
+    new: "0%, 100% { opacity: 1; }",
   },
   // The old page goes dark, and the page he comes to is seen through the lens as it opens.
   opens: {

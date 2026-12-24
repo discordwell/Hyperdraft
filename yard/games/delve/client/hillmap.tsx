@@ -14,7 +14,8 @@ import type { DugStop } from "../mechanics/types.ts";
 import { usePixels } from "./card.tsx";
 import type { MapHeads } from "./shape.tsx";
 import { artOf, stopOf } from "./lastdig.tsx";
-import { Cells, Painted, cellOf } from "./painted.tsx";
+import type { Picture } from "./painted.tsx";
+import { Cells, Painted, cellOf, isWhole, paintAhead } from "./painted.tsx";
 import { HALL_MORE } from "./phone/pages.tsx";
 import { GROUND, INK, RUN } from "./skin.tsx";
 import { PLACE } from "./skin/cut.ts";
@@ -41,6 +42,8 @@ export type HillPlaces = {
   readonly top: number;
   /** How far down the page the map may go. */
   readonly foot: number;
+  /** Where the rock is bare of rooms and of the page's own things, at the sides. */
+  readonly bare: readonly Rect[];
   /** From where the sky over it is clear of the page's words, for her house; null where it has no room. */
   readonly clear: number | null;
 };
@@ -48,8 +51,8 @@ export type HillPlaces = {
 /** Her house and the lamp by it, on the grass, in px at the most. */
 export const HOUSE_W = 130;
 
-/** The rock between one row's rooms and the next, the boss's hall beside a room's row, the ground over the first, and how far left of the middle her house starts, clear of the place's name over it. */
-const DESK = { gap: 16, hall: 1.55, over: 24, house: 385 } as const;
+/** The rock between one row's rooms and the next, the boss's hall beside a room's row, the ground over the first, how far left of the middle her house starts, clear of the place's name over it, and how far beside the rooms the rock is bare. */
+const DESK = { gap: 16, hall: 1.55, over: 24, house: 385, side: 20 } as const;
 
 /**
  * Down a desk's page, in `box`: a row of rooms under each other and the boss's hall, taller and wide, at the foot. In it he
@@ -71,8 +74,9 @@ export function deskPlaces(map: MapFacts, box: Rect): HillPlaces {
     signs.set(id, id === last ? { x: at.x + hall.w * 0.17, y: at.y + hall.h / 2 } : { x: hard.has(id) ? x + wide * 0.12 : x, y: y - 5 });
     rooms.set(id, id === last ? at : { x: x - wide / 2, y: y - high / 2, w: wide, h: high });
   }
+  const top = box.y + DESK.over - 14, all = [...rooms.values()], from = Math.min(...all.map((r) => r.x)) - DESK.side, to = Math.max(...all.map((r) => r.x + r.w)) + DESK.side;
   return {
-    goes: "down", signs, size, rooms, top: box.y + DESK.over - 14, foot: box.y + box.h, clear: middle < DESK.house + 8 ? null : middle - DESK.house,
+    goes: "down", signs, size, rooms, top, foot: box.y + box.h, bare: [{ x: 0, y: top, w: from, h: box.y + box.h - top }, { x: to, y: top, w: box.x + box.w - to, h: box.y + box.h - top }].filter((r) => r.w > 0), clear: middle < DESK.house + 8 ? null : middle - DESK.house,
     boss: { x: at.x + hall.w * 0.29, y: at.y + 14, w: hall.w * 0.42, h: hall.h - 18 }, beside: { x: at.x + hall.w * 0.72, y: at.y + hall.h * 0.3, w: hall.w * 0.25, h: hall.h * 0.7 - 10 },
   };
 }
@@ -87,7 +91,7 @@ export function phonePlaces(map: MapFacts, box: Rect, c: { readonly stop: number
   const sign = foot ?? { x: box.x + box.w, y: box.y + box.h / 2 }, hall = pitch * (1 + HALL_MORE) - 6, over = Math.min(sign.y - c.stop / 2 - box.y, hall);
   const at: Rect = { x: sign.x - hall / 2, y: sign.y - c.stop / 2 - over, w: hall, h: over + c.stop + Math.min(44, box.y + box.h - sign.y - c.stop / 2) };
   if (last !== undefined) rooms.set(last, at);
-  return { goes: "across", signs: c.at, size: c.stop, rooms, top: box.y - 10, foot: box.y + box.h, clear, boss: { x: at.x + 2, y: at.y + 3, w: at.w - 4, h: over }, beside: { x: at.x, y: sign.y + c.stop / 2 + 4, w: at.w, h: 30 } };
+  return { goes: "across", signs: c.at, size: c.stop, rooms, top: box.y - 10, foot: box.y + box.h, bare: [], clear, boss: { x: at.x + 2, y: at.y + 3, w: at.w - 4, h: over }, beside: { x: at.x, y: sign.y + c.stop / 2 + 4, w: at.w, h: 30 } };
 }
 
 // ---- what the rooms are ----------------------------------------------------------------------------------------------
@@ -140,7 +144,7 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
     const p = states.get(a)!, q = states.get(b)!;
     return { from: at.get(a)!, to: at.get(b)!, state: p === "dug" && q === "dug" ? "dug" : a === map.at ? q : p === "dug" || p === "passed" || q === "passed" ? "passed" : "ahead" } as const;
   });
-  return { w, h, goes: places.goes, act: act - 1, top: h - Math.round(places.top / cell), clear: places.clear === null ? null : Math.round(places.clear / cell), rooms, ways, at: map.at === null ? null : (at.get(map.at) ?? null) };
+  return { w, h, goes: places.goes, act: act - 1, top: h - Math.round(places.top / cell), bare: places.bare.map(about), clear: places.clear === null ? null : Math.round(places.clear / cell), rooms, ways, at: map.at === null ? null : (at.get(map.at) ?? null) };
 }
 
 // ---- the picture -----------------------------------------------------------------------------------------------------
@@ -172,14 +176,26 @@ function Wren(props: { readonly hill: Hill; readonly cell: number; readonly walk
   );
 }
 
-/** The act's rock over `room`, the whole of the page under its bar, and Wren on it; `walk` where she goes to a stop now. */
-export function HillPicture(props: { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form; readonly walk?: Walk | null }) {
-  const { room, places, act, walk = null } = props, cell = cellOf(room.h, usePixels(), CELLS[props.form]);
-  const hill = hillOf(props.map, props.open, act, props.dug, props.heads ?? {}, places, room, cell);
+/** What the act's rock is drawn from, over `room`, the whole of the page under its bar. */
+export type Rock = { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
+/** The picture of it, on a screen of `px` of its own pixels to one of the page's. */
+function rockPicture(rock: Rock, px: number): Picture & { readonly hill: Hill; readonly cell: number } {
+  const { map, open, act, dug, heads, places, room, form } = rock, cell = cellOf(room.h, px, CELLS[form]);
+  const hill = hillOf(map, open, act, dug, heads ?? {}, places, room, cell);
+  return { region: "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
+}
+/** Paints an act's rock before its page comes: while what she comes from still stands (offered.tsx). */
+export const paintRockAhead = (rock: Rock, px: number): void => paintAhead(rockPicture(rock, px));
+/** Whether an act's rock is there for its page to come with. */
+export const isRockWhole = (rock: Rock, px: number): boolean => isWhole(rockPicture(rock, px));
+
+/** The act's rock on its page, and Wren on it; `walk` where she goes to a stop now. */
+export function HillPicture(props: Rock & { readonly walk?: Walk | null }) {
+  const { room, places, act, walk = null } = props, { hill, cell, ...picture } = rockPicture(props, usePixels());
   const { under } = GROUND[PLACE[act - 1] ?? "hall"], over = act === 1 ? GROUND.fell.sky : GROUND[PLACE[act - 2] ?? "salt"].under;
   return (
     <div data-section={PLACE[act - 1]} style={{ position: "absolute", left: 0, top: 0, width: room.w, height: room.h }}>
-      <Painted region="section" w={hill.w} h={hill.h} cell={cell} of={JSON.stringify(hill)} parts={() => hillMap(hill)} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="at once">
+      <Painted {...picture} w={hill.w} h={hill.h} cell={cell} bare={`linear-gradient(${over} ${places.top}px, ${under} ${places.top}px)`} comes="with its page">
         <Wren hill={hill} cell={cell} walk={walk === null ? null : { ...walk, to: props.map.stops.findIndex((s) => s.id === walk.to) }} />
       </Painted>
     </div>

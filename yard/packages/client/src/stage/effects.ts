@@ -74,8 +74,8 @@ function star(x: number, y: number, r: number, inner: number, n: number, turn: n
 }
 
 /**
- * Where a figure stands this frame, for marks drawn over it. `tip`: where the painting it shows reaches furthest toward
- * the other side (a contact painting's weapon end), or null.
+ * Where a figure stands this frame, for marks drawn over it. `tip`: where what it strikes with ends (actors.ts
+ * `tip`), or null.
  */
 export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1; readonly tip: { readonly x: number; readonly y: number } | null };
 
@@ -141,8 +141,13 @@ export class FxLayer {
    * 4), and stays there while the striker recoils.
    */
   private readonly struck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
+  /** Where the last blow on each of them is marked, and since when. */
+  private readonly onWhom = new Map<Who, { readonly t: number; readonly x: number; readonly y: number }>();
 
   constructor() {
+    // A mark of many points is drawn with a program of its own, which the browser would build while the first blow of a
+    // fight stands still for it: up to 650 ms. In the batch it is drawn with what has drawn the place.
+    this.lines.context.batchMode = this.curtain.context.batchMode = "batch";
     this.root.addChild(this.puffs, this.lines, this.stamps, this.curtain);
   }
 
@@ -246,7 +251,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots);
           const r = f.size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
@@ -274,7 +279,7 @@ export class FxLayer {
         }
         case "guard": {
           // A paper arc where Block stopped it, facing the blow.
-          const { x, y } = this.at(f, sp, spots) ?? { x: sp.front, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots);
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
           // From the arc's own start: an arc goes on from the last point drawn, and after a striker's speed lines it
@@ -329,6 +334,26 @@ export class FxLayer {
             .stroke({ color: PAPER, width: skin.stroke.hair });
           break;
         }
+        case "answer": {
+          // Short strokes off it, as off a door that is knocked on: from under his hand, or from where it lies.
+          if (reduced) break;
+          const at = this.struck.get(f) ?? (f.hand ? sp.tip : null) ?? f.at;
+          this.struck.set(f, at);
+          const u = Math.min(1, (t - f.t0) / (f.t1 - f.t0));
+          const r0 = (16 + 30 * f.size * ease.out(u)) * k;
+          const len = 20 * f.size * k * (1 - u);
+          for (let i = 0; i < 7; i++) {
+            const a = (i * Math.PI * 2) / 7 + f.size;
+            L.moveTo(at.x + Math.cos(a) * r0, at.y + Math.sin(a) * r0).lineTo(at.x + Math.cos(a) * (r0 + len), at.y + Math.sin(a) * (r0 + len));
+          }
+          L.stroke({ color: INK, width: Math.max(5, 7 * k), cap: "round" });
+          for (let i = 0; i < 7; i++) {
+            const a = (i * Math.PI * 2) / 7 + f.size;
+            L.moveTo(at.x + Math.cos(a) * r0, at.y + Math.sin(a) * r0).lineTo(at.x + Math.cos(a) * (r0 + len), at.y + Math.sin(a) * (r0 + len));
+          }
+          L.stroke({ color: PAPER, width: Math.max(2.5, 3.5 * k), cap: "round" });
+          break;
+        }
         case "dust": {
           if (reduced) break;
           // Three puffs in the floor's shadow ink, growing and fading.
@@ -350,21 +375,31 @@ export class FxLayer {
   }
 
   /**
-   * Where a mark struck with a contact painting stands, as first drawn: its striker's weapon end; or, for a blow from
-   * across the room whose weapon ends short of its victim (`victim`), on the victim's front at the weapon's height, never
-   * in the air between them. Null for any other mark.
+   * Where a blow's mark stands, as first drawn: where its striker's fist or weapon ends, no further into his victim
+   * (`victim`) than the middle of him; or, for a blow from across the room that ends short of him, on his front at the
+   * weapon's height, never in the air between them. A mark with no striker (`f.by`) is on his front at its own height.
    */
-  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } | null {
+  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<Who, Spot>): { readonly x: number; readonly y: number } {
     const was = this.struck.get(f);
     if (was !== undefined) return was;
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
-    if (tip === null) return null;
-    const short = (tip.x - victim.front) * victim.side > 0;
+    if (tip === null) return this.stands(f, { x: victim.front, y: victim.feetY - victim.height * f.high });
+    const near = victim.side === 1 ? Math.max : Math.min, far = victim.side === 1 ? Math.min : Math.max;
     const top = victim.feetY - victim.height * 0.9;
     const low = victim.feetY - victim.height * 0.2;
-    const at = { x: short ? victim.front : tip.x, y: Math.min(low, Math.max(top, tip.y)) };
+    return this.stands(f, { x: near(victim.x, far(victim.front, tip.x)), y: Math.min(low, Math.max(top, tip.y)) });
+  }
+
+  private stands(f: Fx, at: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
     this.struck.set(f, at);
+    this.onWhom.set(f.who, { t: f.t0, ...at });
     return at;
+  }
+
+  /** Where the blow that fell on `who` no earlier than `since` is marked, or null when none is drawn yet: what it took, or the shield that stopped it, stands there too (encounter/fx/fx.ts). */
+  struckOn(who: Who, since: number): { readonly x: number; readonly y: number } | null {
+    const at = this.onWhom.get(who);
+    return at === undefined || at.t < since ? null : at;
   }
 
   /** The mouth of the gun as it spoke: what comes out of it stays there while the gun kicks back and sinks. */

@@ -3,7 +3,7 @@
 // game's lines go; another game's are its own.
 
 import { content } from "@yard/content-noir";
-import type { ActionId, CaseId, EnemyId, Game, Growth } from "@yard/core";
+import type { ActionId, CaseId, EnemyId, EnemySlot, Game, Growth } from "@yard/core";
 import { andList, drunkChances, drunkFree } from "@yard/core";
 import type { Model } from "../model.ts";
 import type { OwnPart, WikiOwn } from "../own.ts";
@@ -41,6 +41,15 @@ function caseParts(id: string, game: Game): readonly OwnPart[] {
   ];
 }
 
+/** A move a foe makes before his order, on Hard (core `EnemySlot.hardAtIt`): as you walk in, or as he comes in later. */
+const atItOnHard = (id: string, move: string): string | undefined => {
+  const at = (slots: readonly EnemySlot[]): boolean => slots.some((s) => s.enemy === id && s.hardAtIt === move);
+  const cases = Object.values(content.cases);
+  if (cases.some((c) => at(c.enemies))) return "On Hard, on turn 1: ";
+  const later = cases.filter((c) => at(c.waves.flatMap((w) => w.enemies))).map((c) => c.name);
+  return later.length === 0 ? undefined : `On Hard, first of all in ${andList(later)}: `;
+};
+
 type Bids = { readonly id: string; readonly bid: ActionId; readonly bids: number; readonly instead: Readonly<Record<string, ActionId>> };
 
 /** What somebody who bids against you does once the bids are made (mechanics `case/rooms/act3/lot.ts`): the order on the page is the one before. */
@@ -69,6 +78,7 @@ export const noirOwn: WikiOwn = {
     caseFold: (act) => `Reveal Act ${act} leads, enemies, steps and rewards.`,
     people: "Find who appears in each case. You can only target people who fight.",
     examples: "Follow a fight, plan a day or compare rewards move by move.",
+    called: atItOnHard,
   },
   deckNames: { starter: "Starter", bruiser: "Bruiser (boot)", legwork: "Legwork (lens)", grifter: "Grifter (lips)", fixer: "Fixer (key)", scholar: "Scholar (book)", bridge: "Bridges", drink: "Drinks", neutral: "Neutral", junk: "Junk" },
   symbols: ["boot", "lens", "lips", "key", "book"],

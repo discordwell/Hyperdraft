@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { type At, C, type Kit, type PartShot } from './partkit.ts';
+import { type At, C, type Kit, type PartShot, glow } from './partkit.ts';
 import { random } from './palette.ts';
 
 /**
@@ -82,4 +82,29 @@ const radio: PartShot = { from: [-14, 10], edge: COLD, build(k) {
 /** Her board from underneath, its middle bare: her cards lie there (kerb.tsx). */
 const deck: PartShot = { from: [0, -8], edge: COLD, build(k) { k.under(C.wood, {}, 4.1, 1.08, C.cream, C.ply); } };
 
-export const KERB_SHOTS: Readonly<Record<string, PartShot & { readonly frame?: readonly [number, number] }>> = { 'thing.kerb_iron': iron, 'thing.kerb_stone': stone, 'thing.kerb_tail': tail, 'thing.kerb_nuts': nuts, 'thing.kerb_radio': radio, 'thing.kerb_deck': deck };
+/** Her book of the city, years in a coat pocket: a red cloth cover with a corner gone, its spine mended with grip tape, the way she means to go painted across it. */
+const book: PartShot = { from: [24, 16], lean: -7, edge: COLD, build(k) {
+  const w = 2.3, h = 2.9, thick = .62;
+  k.box(C.red, w, h, .13, { at: [0, 0, -thick/2] }); k.rod(C.red, [-w/2+.02, -h/2, 0], [-w/2+.02, h/2, 0], thick/2+.06);
+  k.box(C.cream, w-.2, h-.2, thick-.1, { at: [.02, 0, 0] });
+  for (const z of [-.18, -.06, .07, .19]) k.box(C.stone, .02, h-.24, .022, { at: [w/2-.075, 0, z] });
+  // Leaves put in later stand out of it.
+  k.box(C.yellow, .5, .34, .02, { at: [w/2-.1, .62, .12], turn: [0, 0, 6] }); k.box(C.sky, .46, .3, .02, { at: [w/2-.12, -.5, -.08], turn: [0, 0, -4] });
+  k.cut(C.red, [[-w/2, -h/2], [w/2-.02, -h/2], [w/2, h/2-.62], [w/2-.3, h/2-.44], [w/2-.5, h/2], [-w/2, h/2]], .13, { at: [0, 0, thick/2] });
+  const front = thick/2+.1;
+  for (const y of [-.86, .8]) { k.box(C.grip, .84, .4, .04, { at: [-w/2+.34, y, front], turn: [0, 0, y > 0 ? 3 : -2] }); k.rod(C.grip, [-w/2+.02, y-.2, 0], [-w/2+.02, y+.2, 0], thick/2+.1); }
+  k.wire(C.cream, [[-.34, -1.02, front], [-.1, -.4, front], [.42, -.3, front], [.3, .3, front], [.7, .62, front]], .085);
+  k.ball(C.cream, .17, { at: [-.34, -1.02, front], size: [1, 1, .4] }); for (const t of [45, -45]) k.box(C.yellow, .52, .13, .07, { at: [.72, .72, front+.05], turn: [0, 0, t] });
+} };
+
+/** Paper by a street lamp: as bright as the numbers sprayed beside it. */
+const PAPER = glow(0xd9cdb2);
+/** A scrap torn off something, a question painted on it with the wide brush, stuck up with a strip of tape. */
+const help: PartShot = { from: [-8, 6], lean: 5, edge: COLD, build(k) {
+  k.cut(PAPER, [[-1.15, -1.36], [-.7, -1.44], [-.3, -1.34], [.12, -1.46], [.62, -1.36], [1.1, -1.42], [1.2, -.7], [1.1, .1], [1.22, .8], [1.12, 1.4], [.5, 1.34], [-.2, 1.44], [-.8, 1.36], [-1.2, 1.42], [-1.12, .5], [-1.24, -.4]], .07);
+  k.wire(C.red, [[-.56, .42, .07], [-.5, .84, .07], [0, 1.02, .07], [.5, .78, .07], [.46, .3, .07], [.08, -.04, .07], [.02, -.42, .07]], .19); k.ball(C.red, .24, { at: [.02, -.94, .06], size: [1, 1, .5] });
+  k.wire(C.red, [[.5, .4, .06], [.52, 0, .06], [.51, -.26, .06]], .04); k.ball(C.red, .07, { at: [.51, -.3, .06] });
+  k.box(C.sky, 1.1, .36, .05, { at: [-.1, 1.4, .08], turn: [0, 0, -5] });
+} };
+
+export const KERB_SHOTS: Readonly<Record<string, PartShot & { readonly frame?: readonly [number, number] }>> = { 'thing.kerb_iron': iron, 'thing.kerb_stone': stone, 'thing.kerb_tail': tail, 'thing.kerb_nuts': nuts, 'thing.kerb_radio': radio, 'thing.kerb_deck': deck, 'thing.kerb_book': book, 'thing.kerb_help': help };

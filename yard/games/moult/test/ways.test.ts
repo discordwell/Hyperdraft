@@ -1,0 +1,113 @@
+// How Perkin Loy fights is drawn, a way for each run, and every way ends in the same place: on the floor, spared or not.
+// Card for card: what Loy does at the end of a turn is counted off the cards she played in it, and stands over Loy's head from the
+// first of them on.
+
+import { describe, expect, it } from "vitest";
+import type { GameState, LogEntry } from "../../../packages/core/src/index.ts";
+import { createLog, dealtAct, gainFavor, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { LEFT } from "../content/story.ts";
+import { LOYS } from "../mechanics/beasts/loy.ts";
+
+const enc = (state: GameState) => {
+  if (state.screen.screen !== "encounter") throw new Error("the fight is over");
+  return state.screen.enc;
+};
+/** The fight, with these cards in her hand and energy for all of them. */
+function facing(fight: string, hand: string, { flags = [], jars = [], of = game }: { readonly flags?: readonly string[]; readonly jars?: readonly string[]; readonly of?: typeof game } = {}): GameState {
+  const state = newRun(of, { seed: seed(5), difficulty: "hard", relics: [], deck: hand.split(" ").map((card) => ({ card, upgraded: false })) } as never);
+  Object.assign(state.run, { act: 3, hp: 900, maxHp: 900, flags: [...flags] });
+  const sim = { game: of, state, log: createLog(false) };
+  for (const jar of jars) gainFavor(sim, jar as never);
+  startEncounter(sim, { caseId: fight as never, soured: false, street: null });
+  enc(state).player.energy = 20;
+  return state;
+}
+const does = (state: GameState, key: (k: string) => boolean): GameState => {
+  const found = legalActions(game, state).find((l) => key(l.key as string));
+  if (found === undefined) throw new Error("it cannot be done");
+  const done = step(game, state, found.action);
+  if (!done.ok) throw new Error("refused");
+  return done.state;
+};
+const plays = (state: GameState, card: string): GameState => {
+  const uid = enc(state).piles.hand.find((h) => (state.run.deck[h.uid]?.card as string) === card)?.uid;
+  return does(state, (k) => k.startsWith(`play:${uid}`));
+};
+const moults = (state: GameState): GameState => does(state, (k) => k.startsWith("mech:") && k.includes("moult"));
+const ends = (state: GameState): GameState => does(state, (k) => k.startsWith("endTurn"));
+/** Every blow that comes at her as she ends the turn now, in its turn. */
+function blows(state: GameState): readonly number[] {
+  const found = legalActions(game, state).find((l) => l.action.t === "endTurn")!, done = step(game, state, found.action), out: number[] = [];
+  const walk = (entries: readonly LogEntry[]): void => { for (const x of entries) if ("block" in x) walk(x.children); else if (x.e === "hit" && x.target.unit === "player") out.push(x.amount); };
+  if (done.ok) walk(done.events);
+  return out;
+}
+/** What stands over Loy's head: how hard, how often, and the Shell. */
+function over(state: GameState): string {
+  const { screen } = observe(game, state);
+  if (screen.view !== "encounter") throw new Error("no fight");
+  return screen.enemies[0]!.intent!.parts.map((p) => (p.part === "hit" ? `${p.perHit} x${p.hits}` : p.part === "mech" ? `${p.ev} ${p.n}` : p.part)).join(", ");
+}
+
+describe("the way Loy fights", () => {
+  it("is drawn by the run, and the map names it from the act's first step", () => {
+    const acts = game.content.acts.find((a) => a.act === 3)!, drawn = new Set<string>();
+    for (let n = 1; n <= 60; n++) {
+      const { run } = newRun(game, { seed: seed(n), difficulty: "hard" });
+      drawn.add(dealtAct(acts, run).boss.fallback as string);
+    }
+    expect([...drawn].sort()).toEqual([...LOYS].sort());
+    expect(new Set(LOYS.map((id) => game.content.cases[id as never]!.name)).size).toBe(LOYS.length);
+  });
+  it.each(LOYS.filter((id) => id !== "a3_loy"))("ends on the floor, and she spares Loy or does not: %s", (fight) => {
+    const first = facing(fight, "cut cut cut cut cut");
+    enc(first).enemies[0]!.hp = 1;
+    const down = plays(ends(first), "cut");
+    expect(enc(down).enemies.map((e) => e.enemy)).toEqual(["loy"]);
+    expect(plays(down, "cut").run.flags).toContain(LEFT.dead);
+    const gone = ends(ends(down));
+    expect(gone.run.flags).toContain(LEFT.alive);
+    expect(gone.run.flags).not.toContain(LEFT.dead);
+  });
+});
+
+describe("card for card", () => {
+  const begins = (hand = "cut cut plate plate cut", jars: readonly string[] = []): GameState => facing("a3_loy_you", hand, { jars });
+  /** One hit of Loy's, and the Shell for one card: the numbers are the game's to change. */
+  const HIT = Number(/^(\d+) x2, dons 0$/.exec(over(begins()))![1]), SHELL = Number(/dons (\d+)$/.exec(over(plays(begins(), "plate")))![1]);
+  it("Loy hits once more for each attack and puts on Shell for each other card, and it is told after each", () => {
+    let state = begins();
+    const told = [over(state)];
+    for (const card of ["cut", "plate", "cut", "plate", "cut"]) told.push(over((state = plays(state, card))));
+    expect(told).toEqual([`${HIT} x2, dons 0`, `${HIT} x3, dons 0`, `${HIT} x3, dons ${SHELL}`, `${HIT} x4, dons ${SHELL}`, `${HIT} x4, dons ${2 * SHELL}`, `${HIT} x5, dons ${2 * SHELL}`]);
+    expect(blows(state)).toEqual([HIT, HIT, HIT, HIT, HIT]);
+    const next = ends(state);
+    expect(enc(next).enemies[0]!.block).toBe(2 * SHELL);
+    expect(over(next)).toMatch(/ x2, dons 0$/);
+  });
+  it("no hit takes Loy below the next third of Loy's health in one turn", () => {
+    const state = begins("cut cut cut cut cut"), loy = enc(state).enemies[0]!, thirds = [2, 1].map((k) => Math.ceil((loy.maxHp * k) / 3));
+    loy.hp = thirds[0]! + 1;
+    const next = ends(plays(plays(state, "cut"), "cut"));
+    expect(enc(next).enemies[0]!.hp).toBe(thirds[0]);
+    enc(next).player.energy = 20;
+    expect(enc(plays(next, "cut")).enemies[0]!.hp).toBeLessThan(thirds[0]!);
+  });
+  it("Loy hits twice if she plays nothing", () => expect(blows(begins())).toEqual([HIT, HIT]));
+  it("Loy moults as she does: all the Shell off at once, for 1 Might for every 5 of it", () => {
+    const state = begins();
+    enc(state).player.block = 10;
+    enc(state).enemies[0]!.block = 43;
+    const after = moults(state);
+    expect(enc(after).enemies[0]).toMatchObject({ block: 0, statuses: { grit: 8 } });
+    expect(over(after)).toBe(`${HIT + 8} x2, dons 0`);
+  });
+  it("a jar is no card", () => {
+    const state = begins("cut cut cut cut cut", [Object.keys(game.content.favors ?? {})[0]!]);
+    const { screen } = observe(game, state);
+    if (screen.view !== "encounter") throw new Error("no fight");
+    const jar = screen.rack![0]!.card.uid;
+    expect(over(does(state, (k) => k.startsWith(`play:${jar}`)))).toMatch(/ x2, dons 0$/);
+  });
+});

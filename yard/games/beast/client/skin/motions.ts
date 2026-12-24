@@ -7,6 +7,7 @@
 
 import type { Stand } from "./acts.ts";
 import type { FlyName } from "./flies.ts";
+import { WALKS_FAR, WALKS_OFF } from "../room-door.ts";
 
 export type Spot = readonly [x: number, y: number, z: number];
 
@@ -81,20 +82,44 @@ export type Motion = {
   readonly front?: boolean;
   /** Whether he stays as it leaves him, and never goes home from it. */
   readonly lies?: boolean;
+  /** He walks out of the picture to his left and does not come back: how far he is by `t`, in his heights. */
+  readonly off?: (t: number) => number;
+  /** Whether his face is to the lens, however his body is turned; its nod and its tilt stay. */
+  readonly lens?: boolean;
+  /** How much further to the right he stands than his place (places.ts), in his heights. */
+  readonly by?: number;
   readonly more?: (s: Loose, m: Moment) => void;
 };
 
 const { sin, cos, PI, abs, max } = Math;
 
+/** His head and his eyes on the open door across the yard, his arms down (`walksOff`). */
+const LOOKS = st({ yaw: 0.75, lean: 0.03, nod: -0.1, turn: 0.25, jaw: 0.05, eyes: 1.15, near: [34, -26, 16], far: [-34, -26, 14], curl: 0.5 });
+
 /** Turned to his camera on the floor at his left, his thumb up to it, beside his face and never before it (`thumb`). */
 const PROUD = st({ yaw: -0.42, lean: -0.05, bow: -0.1, nod: -0.06, tilt: -0.1, jaw: 0.75, eyes: 1.12, crouch: -0.12, near: [43, -3, 20], far: [-38, -12, 12], curl: 1.5, wide: 0.3 });
+// An ordinary fight won (2026-12-23, as asked): what he does into the lens, by what the fight was (../last-door.ts `wonAct`).
+/** His arm on the cage's top rail and his feet crossed (`leans`). */
+const EASY = st({ yaw: 0.1, lean: -0.17, tilt: 0.16, jaw: 0.8, eyes: 1.1, crouch: -0.05, near: [44, 17, 12], far: [-33, -13, 16], curl: 1.2, stepFar: 0.34 });
+/** A finger over his shoulder at who is in the cell beside him (`over_there`). */
+const THERE = st({ yaw: -0.2, lean: 0.08, bow: -0.06, nod: 0.04, tilt: 0.2, jaw: 0.85, eyes: 1.15, near: [36, 15, 20], far: [-35, -12, 16], curl: 1.5, wide: 0.2, held: [0, 0, -1.8] });
+/** Bent a little, his cloth to his brow (`wipes`). */
+const PHEW = st({ yaw: 0.05, lean: 0.1, bow: 0.02, nod: -0.05, tilt: -0.16, jaw: 0.5, eyes: 0.55, crouch: 0.3, near: [34, -20, 24], far: [-29, 47, 20], curl: 0.9, wide: 0.3, held: [0, 0, 0.35] });
+/** On his toes, a flat hand as high as he goes (`so_tall`). */
+const TALL = st({ yaw: 0.1, lean: 0.04, bow: -0.12, tilt: 0.1, jaw: 0.95, eyes: 1.4, crouch: -0.4, near: [45, 49, 12], far: [-32, -14, 14], curl: 1.5, wide: 0.12 });
+/** As many fingers up as he shut in (`counts`). */
+const MANY = st({ yaw: -0.08, lean: 0.06, bow: -0.06, tilt: 0.14, jaw: 0.85, eyes: 1.2, near: [45, 17, 20], far: [-35, -12, 16], curl: 1.5, wide: 0.25 });
 /** He flat on his back, his arms out over his head (`falls`), and how far into the move he lands. */
 const FLAT = st({ yaw: 0.95, lean: 0.06, bow: -0.08, nod: -0.12, tilt: 0.1, near: [40, 30, 6], far: [-40, 26, 4], curl: 0, wide: 0.35 });
 export const LANDS = 0.19;
 
+/** The one hop as he is there with it. */
+const hopOf = (m: Moment): number => { const u = (m.t - 0.15) / 0.18; return u > 0 && u < 1 ? sin(u * PI) : 0; };
+
 export type MotionName =
   | "pounce" | "shout" | "wave" | "pop" | "gift" | "bars" | "duck" | "selfie" | "tiptoe" | "weld"
-  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb" | "rears";
+  | "hug" | "slam" | "point" | "stomp" | "read" | "lights" | "dance" | "bang" | "hush" | "dare" | "chase" | "falls" | "thumb" | "rears"
+  | "leans" | "over_there" | "wipes" | "so_tall" | "counts" | "walksOff";
 
 export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   // Pounce, bars, duck and weld are the second hand's (Codex, 2026-12-22), kept as the better of two of each.
@@ -304,8 +329,26 @@ export const MOTIONS: Readonly<Record<MotionName, Motion>> = {
   thumb: {
     go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: PROUD, hit: PROUD, hold: PROUD,
     more: (s, m) => {
-      const u = (m.t - 0.15) / 0.18, hop = u > 0 && u < 1 ? sin(u * PI) : 0;
+      const hop = hopOf(m);
       s.up += 0.05 * hop; s.near[1] += 7 * hop; s.near[2] += 4 * hop; s.jaw += 0.2 * hop;
     },
   },
+  // One more look at the open door, and he turns his back on it and walks, heavy, out of the picture.
+  walksOff: {
+    go: "run", stand: "home", fly: "none", grip: "near", lies: true, wind: LOOKS, hit: LOOKS, hold: LOOKS,
+    off: (t) => WALKS_FAR * max(0, (t * WALKS_OFF.ms - WALKS_OFF.turns) / (WALKS_OFF.out - WALKS_OFF.turns)),
+  },
+  leans: { go: "run", stand: "cage", by: 0.16, fly: "none", grip: "near", lies: true, lens: true, wind: EASY, hit: EASY, hold: EASY, more: (s, m) => { s.lean -= 0.05 * hopOf(m); } },
+  // His finger jabs twice at them.
+  over_there: {
+    go: "run", stand: "home", fly: "none", grip: "near", lies: true, lens: true, wind: THERE, hit: THERE, hold: THERE,
+    more: (s, m) => { const jab = m.t > 0.16 && m.t < 0.5 ? abs(sin(((m.t - 0.16) / 0.17) * PI)) : 0; s.near[0] += 7 * jab; s.lean -= 0.04 * jab; },
+  },
+  // Once across his brow with it, and he stays there.
+  wipes: {
+    go: "run", stand: "home", fly: "none", grip: "far", lies: true, lens: true, wind: PHEW, hit: PHEW, hold: PHEW,
+    more: (s, m) => { const w = max(0, 1 - max(0, m.t - 0.16) / 0.3); s.far[0] += 14 * sin(w * PI); s.nod -= 0.08 * w; s.jaw += 0.2 * w; },
+  },
+  so_tall: { go: "run", stand: "home", fly: "none", grip: "near", lies: true, lens: true, wind: TALL, hit: TALL, hold: TALL, more: (s, m) => { s.up += 0.06 * hopOf(m); } },
+  counts: { go: "run", stand: "home", fly: "none", grip: "near", lies: true, lens: true, wind: MANY, hit: MANY, hold: MANY, more: (s, m) => { const hop = hopOf(m); s.up += 0.05 * hop; s.near[1] += 7 * hop; } },
 };

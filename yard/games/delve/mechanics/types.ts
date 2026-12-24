@@ -409,8 +409,8 @@ export type WallData = {
  * top, and rings. A spike either grows or counts, never both and never neither (round 5; `check` holds it): Light the
  * Room and Struck Lode add `grows` (1) to their own number at every fire; Raise the Fold and Temper have `grows` 0 and an
  * op that reads a count (`foldMend`, `edgeTier`). Its ring is one noise (`ring`), or the loose ore it shakes loose
- * (`ore`, Struck Lode). When each rings is the Work's (2.10, 6.1): the Fold and Light the Room at every fire, Temper when
- * set and in each later Work it raises an edge (the tuning's `temperRings`).
+ * (`ore`, Struck Lode). When each rings is the Work's (2.10, 6.1): the Fold and Light the Room at every fire, Temper
+ * in each Work it raises an edge (the tuning's `temperRings`).
  */
 export type SpikeData = { readonly grows: number; readonly ring: "ring" | "ore" };
 
@@ -664,7 +664,7 @@ export type FoeSign = {
     | "hands" | "gives"
     /** It stops this card, which breaks a ring of its shell: `n` less on its blow. */
     | "ring"
-    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. */
+    /** The Mason comes up a step he laid: the stone there goes, and he strikes past her walls. A card that `breaks` one first has what he would have struck for (`n`). */
     | "treads"
     /** A Hound runs a block nearer. */
     | "nears"
@@ -715,7 +715,7 @@ export type FoeState = {
   asks?: number;
   /** The foes that lie fallen for it, by uid, the next to get up first. */
   lying?: readonly number[];
-  /** The wall of hers it digs under, by its uid; or `next`, that it digs under one next turn. */
+  /** The wall of hers it is under, by its uid: a Miner digs there, and a Hound goes in after him. Or `next`, that he digs under one next turn. */
   mines?: number | "next";
   /** It carries a lamp, one of the lights lit while it stands (ops/counts.ts `lightsLit`). */
   lamp?: true;
@@ -1013,6 +1013,10 @@ export type BasePort = {
   readonly acts: (at: number, card: number, tier: number, times: number) => void;
   /** What the card firing now, or acting after this Work, read of a count, or how many foes it found of a kind it names (2026-12-22): the page's laid face shows it. A port that shows nothing has none. */
   readonly counts?: (card: number, count: Count | FoeKind, n: number) => void;
+  /** A hit of a card that a foe let do nothing, and its size (2026-12-23): the page's laid face keeps its number. A port that shows nothing has none. */
+  readonly stopped?: (card: number, foe: FoeRef, amount: number) => void;
+  /** `n` tiers that `by` gives the card or thing `to` in this Work (2026-12-23): the page shows each lifter lifting. Only a watched port has it. */
+  readonly lifts?: (by: number, to: number, n: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**
@@ -1273,18 +1277,13 @@ export type CourseTuning = {
   readonly toppleFold: number;
   /** The most walls a Topple throws down, the nearest to its left first. Absent: every one. Set under You Broke It, You Keep It (tuning.ts `courseTuning`). */
   readonly toppleWalls?: number;
-  /** Temper's tiers a step: an edge fires `temperPer` times rise(k) higher, or times k under `temperShape` "flat". */
-  readonly temperPer: number;
-  /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k (standing.ts `temperTiers`). */
-  readonly temperShape: "rising" | "flat";
-  /**
-   * 2026-12-23: Temper gives `temperFirst` tiers in the Work it is laid, and its lift (`temperPer`, `temperShape`) once more for each
-   * Work it has stood. False: that lift at every Work alike (the rule before).
-   */
-  readonly temperGrows: boolean;
-  /** The tiers Temper gives in the Work it is laid under `temperGrows`, however many edges are there. */
-  readonly temperFirst: number;
-  /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
+  /** Temper's tiers a step, at its own metal (tiers.ts `stepsAt`): an edge fires that many higher, times what `temperShape` makes of the edges there. */
+  readonly temperPer: Whole;
+  /** Temper's steps for k edges counted (A4 r2, LN456): "rising" k(k+1)/2, "flat" k, "same" 1 however many (2026-12-23; standing.ts `temperStep`). */
+  readonly temperShape: "rising" | "flat" | "same";
+  /** 2026-12-23: the tiers Temper gives more for each Work it has stood, at its own metal. 0: the same at every Work. */
+  readonly temperGrows: Whole;
+  /** Temper rings in each Work it raises an edge, and in no other (as asked, 2026-12-23); false: only as it is set (arm quiet). */
   readonly temperRings: boolean;
   /**
    * The edges Temper counts (A4 r2, LN449, LN456: no card marks an edge any more, so Temper counts what stands on the
@@ -1338,6 +1337,8 @@ export type NoiseTuning = {
   readonly hpPerLevel: number;
   /** Rise an arrival gains for each level above the first: what each hit adds. */
   readonly hitPerLevel: number;
+  /** The health she dug on for (`Wait.more`) that makes each of its hits 1 harder. */
+  readonly moreAHit: number;
   /**
    * What a fight won adds to the act's count beside what it heard, in units (LN28; synthesis 2.10 and 12.1: each cell
    * opened is heard): `cell` for a plain fight, `cellHarder` for a harder one (its case's tier `elite`).

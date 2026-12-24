@@ -64,8 +64,10 @@ export function waysBeats(cue: EventCue, at: At): readonly Beat[] {
   switch (e.e) {
     case "day":
     case "encounterStarted":
-    case "runEnded":
       return [{ beat: "cut" }];
+    // A run that ends with its fight has had the cut with that.
+    case "runEnded":
+      return at.before?.screen.view === "encounter" ? [] : [{ beat: "cut" }];
     // On its way to the deck, or to its place on the bar (takings.tsx).
     case "cardGained":
       return [holds("card", at)];

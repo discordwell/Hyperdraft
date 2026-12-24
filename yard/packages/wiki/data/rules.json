@@ -16,7 +16,8 @@
         9,
         10,
         11,
-        151
+        151,
+        196
       ]
     },
     {
@@ -512,7 +513,7 @@
     {
       "n": 27,
       "section": "2.3",
-      "text": "The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.",
+      "text": "A card you let go on a step puts its symbols there. The game places all your other spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.",
       "order": false,
       "terms": [],
       "cites": []
@@ -2031,6 +2032,16 @@
       "order": false,
       "terms": [
         "Somebody at the office door"
+      ],
+      "cites": []
+    },
+    {
+      "n": 196,
+      "section": "2.1",
+      "text": "**Once a turn:** after you play this card, it stays in your discard pile until your turn ends, and a shuffle leaves it there.",
+      "order": false,
+      "terms": [
+        "Once a turn"
       ],
       "cites": []
     }

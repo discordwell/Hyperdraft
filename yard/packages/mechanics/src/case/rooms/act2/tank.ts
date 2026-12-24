@@ -35,7 +35,7 @@ const LEFT_BELOW = 8;
 function leftNow(es: EncSim): string {
   const { energy } = es.enc.player, next = es.enc.turn + 1;
   if (runsOut(es, next)) return "Last of the air: up next turn";
-  if (paysGold(es.game)) return `${energy} gold left for the dive`;
+  if (paysGold(es.game)) return `$${energy} left for the dive`;
   return takes(es, next) > 0 ? `${energy} energy, next turn takes ${takes(es, next)}` : `${energy} energy left for the dive`;
 }
 
@@ -68,5 +68,5 @@ export const tankRule: RoomRule<Up | null> = {
   carries: true,
   value: (es, s) => (s !== null ? -LEFT_BELOW * unseen(es) : A_BREATH * es.enc.player.energy),
   // The breaths left, for the picture (his bubbles, and the glass that fogs).
-  observe: (es, s) => ({ short: s !== null ? "Going up" : leftNow(es), air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
+  observe: (es, s) => ({ short: s !== null ? "Going up" : leftNow(es), sign: { n: es.enc.player.energy }, air: { n: es.enc.player.energy, of: dataOf(es).energy } }),
 };

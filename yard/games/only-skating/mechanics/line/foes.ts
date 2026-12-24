@@ -25,15 +25,16 @@
 //   turn ends). A line held over his net and landed on the knife's turn answers it, and so does Block.
 
 import type { Amount, CardUid, EncSim, EnemyState, EnemyUid, Game, HitAnswer, IncomingHit, MechFault, StatusDef, StatusTable } from "../../../../packages/core/src/index.ts";
-import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { actionDef, changeStacks, dealHit, defOf, emitMech, enemyDef, evalAmount, gainGold, hesitate, loseForRun, loseHp, loseTier, momentOf, removable, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { PartyId } from "../../bible/story.ts";
 import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
-import type { Bar, HitFlag, LineCard, LineFoeEv, LineState } from "../types.ts";
+import type { Bar, HitFlag, Kind, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
+import { KIND_WORD } from "./say.ts";
 import { holdsMark } from "./spot-verbs.ts";
 
 // ---- the foes' statuses ------------------------------------------------------------------------------------------------
@@ -120,6 +121,8 @@ export const FOE_EV = {
   marked: "marked",
   /** Heckled: a trick like the last one scores nothing next turn; n: 1. */
   heckled: "heckled",
+  /** The first trick of her next turn scores nothing; n: 1. */
+  hushed: "hushed",
   /** A trick of the line went into a frame; n: its card's uid. */
   framed: "framed",
   /** A fee or loot took coin; n: coin taken. */
@@ -130,17 +133,22 @@ export const FOE_EV = {
   freed: "freed",
   /** Lost Property ate a card out of her hand; n: its uid. */
   ate: "ate",
-  /** Old No's sign went up against a kind; n: the kind's place in `KINDS`. */
-  signed: "signed",
   /** A foe she felled got back up; n: the health it has. */
   gotUp: "gotUp",
   /** A foe she felled would have got back up, and the landing keeps it down; n: the kinds of trick that takes. */
   staysDown: "staysDown",
   /** A foe's aim broken: it loses its move; n: the health she took. */
   aimBroken: "aimBroken",
+  /** Whoever is against the kind of trick she has just played (`about.foe`) hits her for it; n: the hit, before her Block. */
+  against: "against",
   /** The Receiver keeps the cards of the landing that put it down; n: how many. */
   kept: "kept",
-  /** A foe took a card of her next draw; n: 1. */
+  /** It hits her with them, and with those in her hand, one after another (`Thrown`); n: the health they take together. */
+  thrown: "thrown",
+  /** One of them threw a trick of hers out of the deck for good, or its Fix (`about.card`); n: 1. */
+  tossed: "tossed",
+  unfixed: "unfixed",
+  /** A foe took cards of her next draw; n: how many. */
   lifted: "lifted",
   /** A foe took the Block she had left; n: how much. */
   collected: "collected",
@@ -171,8 +179,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         polish(es, s, k, by);
         return;
       case "rope":
-        s.roped = true;
-        emitMech(es, LINE, FOE_EV.roped, 1, () => `${foeName(es, by)} ropes you off: no grinds next turn.`);
+        rope(es, s, by, "grind");
         return;
       case "grab":
         if (by === null) return;
@@ -211,7 +218,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return;
       case "heckle":
         s.heckled = true;
-        emitMech(es, LINE, FOE_EV.heckled, 1, () => `${foeName(es, by)} has seen it before: next turn a trick of the same kind as the one before it scores nothing.`);
+        emitMech(es, LINE, FOE_EV.heckled, 1, () => `${foeName(es, by)} has seen it before: next turn a trick of the same kind as the one before it scores nothing.`, by === null ? undefined : { foe: by });
         return;
       case "frame":
         if (by !== null) frame(es, s, by);
@@ -220,11 +227,9 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         if (by !== null) collect(es, by);
         return;
       case "lift":
-        if (by === null) return;
-        for (let i = 0; i < k; i++) {
-          s.lifted.push(by as number);
-          emitMech(es, LINE, FOE_EV.lifted, 1, () => `${foeName(es, by)} takes a card: you draw 1 fewer next turn.`, { foe: by });
-        }
+        if (by === null || k === 0) return;
+        for (let i = 0; i < k; i++) s.lifted.push(by as number);
+        emitMech(es, LINE, FOE_EV.lifted, k, () => `${foeName(es, by)} takes ${k === 1 ? "a card" : `${k} cards`}: you draw ${k} fewer next turn.`, { foe: by });
         return;
       case "aim":
         // Its turn has come, so the aim held (`breakAims`): the hit beside this word is what it does.
@@ -440,6 +445,61 @@ export function foesCheck(game: Game): readonly MechFault[] {
 
 // ---- the words, one at a time --------------------------------------------------------------------------------------------
 
+/** No tricks of this kind on her next turn. */
+export function rope(es: EncSim, s: LineState, by: EnemyUid | null, kind: Kind): void {
+  s.roped = true;
+  s.ropedOff = kind;
+  emitMech(es, LINE, FOE_EV.roped, 1, () => `${foeName(es, by)} ropes you off: no ${KIND_WORD[kind].many} next turn.`, by === null ? undefined : { foe: by });
+}
+
+/** The first trick of her next turn scores nothing. */
+export function hush(es: EncSim, s: LineState, by: EnemyUid): void {
+  s.hushed = true;
+  emitMech(es, LINE, FOE_EV.hushed, 1, () => `${foeName(es, by)} has seen your next trick: the first of your next turn scores nothing.`, { foe: by });
+}
+
+/** One trick of hers out of her piles, on the wall until he falls. A copy that is gone by then can't be hung. */
+export function hang(es: EncSim, s: LineState, uid: number, by: EnemyUid): void {
+  const { piles } = es.enc;
+  if (piles.exhausted.includes(uid as CardUid) || ![...piles.discard, ...piles.window, ...piles.unseen].includes(uid as CardUid)) return;
+  toExhausted(es, uid as CardUid);
+  s.seized.push({ by: by as number, uid });
+  emitMech(es, LINE, FOE_EV.seized, uid, () => `${foeName(es, by)} hangs ${cardName(es, uid)} on the wall until he falls.`, { foe: by });
+}
+
+/** What of a trick of hers goes for good where it is thrown out: its Fix, where it has one, else the card, but never one a shop would not take out; null for nothing. */
+export function goesOut(es: EncSim, uid: number): "fix" | "card" | null {
+  const card = es.run.deck[uid as CardUid];
+  if (card === undefined) return null;
+  if (card.tier > 0) return "fix";
+  return card.lifetime !== "run" || removable(es.game, es.run).some((c) => (c.uid as number) === uid) ? "card" : null;
+}
+/** It goes: the card out of the deck, and off the line where it stayed there; or its Fix, and she keeps the card. */
+export function throwsOut(es: EncSim, s: LineState, uid: number, by: EnemyUid): void {
+  const what = goesOut(es, uid);
+  if (what === null) return;
+  const { card, tier, lifetime } = es.run.deck[uid as CardUid]!, name = cardName(es, uid);
+  if (lifetime === "run") s.lost = [...(s.lost ?? []), { card, upgraded: tier > 0, ...(what === "fix" ? { stays: true as const } : {}) }];
+  if (what === "fix") loseTier(es, uid as CardUid);
+  else {
+    for (const c of s.cards.filter((x) => x.uid === uid)) offLine(s, c);
+    loseForRun(es, uid as CardUid);
+  }
+  emitMech(es, LINE, what === "fix" ? FOE_EV.unfixed : FOE_EV.tossed, 1, () => (what === "fix" ? `${foeName(es, by)} takes the Fix off ${name}, for good.` : `${foeName(es, by)} throws ${name} out of your deck, for good.`), { foe: by, card: uid as CardUid });
+}
+
+/** One trick off the line, with its points and what it put on the bar. */
+function offLine(s: LineState, c: LineCard): void {
+  s.cards.splice(s.cards.indexOf(c), 1);
+  s.trickPoints = Math.max(0, s.trickPoints - c.points);
+  for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
+}
+
+/** So much of her coin, whatever Block she has. */
+export function robs(es: EncSim, k: number, by: EnemyUid): void {
+  takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`, by);
+}
+
 /**
  * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
@@ -452,13 +512,9 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
     const c = s.cards.findLast((x) => !x.plain && !ofTheCall(s, x)) ?? s.cards.findLast((x) => !x.plain);
     if (c === undefined) break;
     taken.push(c);
-    s.cards.splice(s.cards.indexOf(c), 1);
+    offLine(s, c);
   }
   if (taken.length === 0) return;
-  for (const c of taken) {
-    s.trickPoints = Math.max(0, s.trickPoints - c.points);
-    for (const kind of KINDS) s.bar[kind] = Math.max(0, s.bar[kind] - c.put[kind]);
-  }
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
   emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
 }
@@ -591,11 +647,11 @@ export function foeName(es: EncSim, uid: EnemyUid | null): string {
 }
 
 /** Takes up to `k` of her coin, never below 0; returns what it took. */
-function takeCoin(es: EncSim, k: number, say: (took: number) => string): number {
+function takeCoin(es: EncSim, k: number, say: (took: number) => string, by?: EnemyUid): number {
   const took = Math.min(k, Math.max(0, es.run.gold));
   if (took <= 0) return 0;
   gainGold(es, -took);
-  emitMech(es, LINE, FOE_EV.paid, took, () => say(took));
+  emitMech(es, LINE, FOE_EV.paid, took, () => say(took), by === undefined ? undefined : { foe: by });
   return took;
 }
 

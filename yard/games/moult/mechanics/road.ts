@@ -127,6 +127,9 @@ const found = (game: Game, run: RunState, stop: MapStop): RelicId | null => [...
 export type Told = {
   readonly glyph: "health" | "most" | "gold" | "shell" | "limb" | "holds" | "might" | "cast" | "cracked" | "leaking" | "upgrade" | "remove" | "card" | "relic" | "jar";
   readonly n: number | null;
+  /** What her health, her most or her purse changes by, or what then waits in the fights ahead: the page draws these as a sign and a number (the owner, 2026-12-23). None in a run saved before that. */
+  readonly by?: number;
+  readonly waits?: Pick<Owed, "what" | "n" | "lasts">;
   readonly text: string;
   /** The same once it is done. */
   readonly done: string;
@@ -149,18 +152,33 @@ function oneOf(game: Game, run: RunState, id: string): string {
 }
 const Upper = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
+/** What a thing of a choice leaves waiting in the fights ahead, as the run keeps it; null for what is settled at once. */
+function owedOf(x: Cost | Gain, cost: boolean): Pick<Owed, "what" | "n" | "lasts"> | null {
+  if (!("lasts" in x)) return null;
+  const sign = cost ? -1 : 1, owes = (what: Effect, n: number): Pick<Owed, "what" | "n" | "lasts"> => ({ what, n, lasts: x.lasts });
+  if ("wears" in x) return owes("wears", sign * x.wears);
+  if ("limb" in x) return owes("limb", x.limb);
+  if ("holds" in x) return owes("holds", sign * x.holds);
+  if ("might" in x) return owes("might", x.might);
+  if ("stands" in x) return owes("stands", x.stands);
+  if ("foesWear" in x) return owes("foesWear", x.foesWear);
+  if ("foesMight" in x) return owes("foesMight", x.foesMight);
+  if ("foesCracked" in x) return owes("foesCracked", x.foesCracked);
+  return owes("foesLeaking", x.foesLeaking);
+}
+
 export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: boolean): Told {
   if ("health" in x) {
     const n = cost ? x.health : Math.min(x.health, Math.max(0, run.maxHp - run.hp));
-    return { glyph: "health", n: x.health, text: `${cost ? "Lose" : "Heal"} ${n}${cost ? " health" : ""}`, done: cost ? `${n} health lost` : `${n} health back` };
+    return { glyph: "health", n: x.health, by: cost ? -n : n, text: `${cost ? "Lose" : "Heal"} ${n}${cost ? " health" : ""}`, done: cost ? `${n} health lost` : `${n} health back` };
   }
-  if ("gold" in x) return { glyph: "gold", n: x.gold, text: cost ? `Pay ${pearls(x.gold)}` : `Get ${pearls(x.gold)}`, done: cost ? `${pearls(x.gold)} paid` : pearls(x.gold) };
-  if ("most" in x) return { glyph: "most", n: x.most, text: `${cost ? "Lose" : "Gain"} ${x.most} max health`, done: `${x.most} ${cost ? "less" : "more"} max health` };
+  if ("gold" in x) return { glyph: "gold", n: x.gold, by: cost ? -x.gold : x.gold, text: cost ? `Pay ${pearls(x.gold)}` : `Get ${pearls(x.gold)}`, done: cost ? `${pearls(x.gold)} paid` : pearls(x.gold) };
+  if ("most" in x) return { glyph: "most", n: x.most, by: cost ? -x.most : x.most, text: `${cost ? "Lose" : "Gain"} ${x.most} max health`, done: `${x.most} ${cost ? "less" : "more"} max health` };
   const joins = (id: CardId, tier: number, text: string): Told => ({ glyph: "card", n: null, text, done: `${nameOf(game, id)} is in your deck`, card: { id, tier } });
   const goes = (glyph: "card" | "remove", id: string, text: string): Told => ({ glyph, n: null, text, done: `${Upper(oneOf(game, run, id))} is gone from your deck`, card: { id: cardId(id), tier: copyOf(run, id)?.tier ?? 0 } });
   if ("curse" in x) return joins(cardId(x.curse), 0, `${nameOf(game, x.curse)} joins your deck`);
   if ("card" in x) return cost ? goes("card", x.card, `Give up ${oneOf(game, run, x.card)}`) : joins(cardId(x.card), 0, `Get ${nameOf(game, x.card)}`);
-  if ("without" in x) return goes("remove", x.without, `${Upper(oneOf(game, run, x.without))} goes from your deck`);
+  if ("without" in x) return goes("remove", x.without, `${Upper(oneOf(game, run, x.without))} leaves your deck`);
   const nothing = (glyph: Told["glyph"], text = "Nothing"): Told => ({ glyph, n: null, text, done: text });
   if ("draft" in x) {
     const id = drafted(game, run, stop, x.draft);
@@ -183,7 +201,7 @@ export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, c
   }
   if ("jar" in x) { const name = game.content.favors?.[favorId(x.jar)]?.name ?? x.jar; return { glyph: "jar", n: null, text: `Get ${name}`, done: `You have ${name}`, jar: x.jar }; }
   // What waits in the fights ahead is said the same way after as before.
-  const waits = (glyph: Told["glyph"], n: number, text: string): Told => ({ glyph, n, text, done: text.replace(/^Walk into/, "You walk into") });
+  const owes = owedOf(x, cost), waits = (glyph: Told["glyph"], n: number, text: string): Told => ({ glyph, n, ...(owes === null ? {} : { waits: owes }), text, done: text.replace(/^Walk into/, "You walk into") });
   const begins = typeof x.lasts === "number" && x.lasts > 1 ? "begin" : "begins";
   if ("wears" in x) return waits("shell", x.wears, `Walk into ${starts(x.lasts)} wearing ${x.wears} ${cost ? "less" : "more"} Shell`);
   if ("limb" in x) return waits("limb", x.limb, `Walk into ${starts(x.lasts)} ${x.limb === 1 ? "a limb" : `${x.limb} limbs`} short`);
@@ -236,7 +254,6 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   const { game } = sim;
   const run = sim.state.run;
   const sign = cost ? -1 : 1;
-  const owe = (what: Effect, n: number, lasts: Lasts): Owed => ({ what, n, lasts, from });
   if ("health" in x) {
     if (!cost) healRun(sim, x.health);
     else {
@@ -254,15 +271,7 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   else if ("relic" in x) giveRelic(sim, relicId(x.relic));
   else if ("find" in x) { const id = found(game, run, stop); if (id !== null) giveRelic(sim, id); }
   else if ("jar" in x) gainFavor(sim, favorId(x.jar));
-  else if ("wears" in x) return owe("wears", sign * x.wears, x.lasts);
-  else if ("limb" in x) return owe("limb", x.limb, x.lasts);
-  else if ("holds" in x) return owe("holds", sign * x.holds, x.lasts);
-  else if ("might" in x) return owe("might", x.might, x.lasts);
-  else if ("stands" in x) return owe("stands", x.stands, x.lasts);
-  else if ("foesWear" in x) return owe("foesWear", x.foesWear, x.lasts);
-  else if ("foesMight" in x) return owe("foesMight", x.foesMight, x.lasts);
-  else if ("foesCracked" in x) return owe("foesCracked", x.foesCracked, x.lasts);
-  else return owe("foesLeaking", x.foesLeaking, x.lasts);
+  else { const owes = owedOf(x, cost); return owes === null ? null : { ...owes, from }; }
   return null;
 }
 

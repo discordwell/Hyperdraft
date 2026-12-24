@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, asksMore, atIt, attack, cycle, defeat, exposes, fleeAll, heHesitates, onHard, onceFilled, saysOnHard, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
+import { action, always, asksMore, atIt, attack, cycle, defeat, exposes, fleeAll, heHesitates, onHard, onceFilled, onTheCase, saysOnHard, step, summon, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_undertaker");
 const CRALE = enemyId("amos_crale");
@@ -16,7 +16,7 @@ const BEARER = enemyId("pallbearer");
 const HITS = { base: 10, per: 6 };
 const HITS_ON_HARD = { base: 14, per: 8 };
 const beaten = { of: { count: "beaten" } } as const;
-const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten` } });
+const rule = (h: typeof HITS): CaseRules => ({ says: { line: `He hits for ${h.base}, and ${h.per} more for every man you've beaten here.`, short: `+${h.per} for each man beaten`, sign: { pic: "coffin", n: `+${h.per}` } } });
 /** How many men carry a box. */
 const BEARERS = 3;
 
@@ -26,8 +26,9 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const BOX = "the_one_thats_nailed_shut";
 const NAILS = 2;
 const measure = onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
-const nails = stoppedBy({ symbol: "key" }, action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)]));
-const nailsAgain = stoppedBy({ symbol: "key" }, action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
+/** On Hard the first thing in it is your best card, and it comes back when the box is open. */
+const nails = onHard([{ op: "mech", id: "case", ev: "boxed", n: 1 }], onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)])));
+const nailsAgain = onTheCase("key", action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
 
 const people: readonly EnemyDef[] = [
   {
@@ -42,7 +43,7 @@ const another = action("another_of_the_sons", "Another of the Sons", [summon(BEA
 export const undertaker: Fight = {
   kase: {
     id: CASE, name: "The Undertaker", act: 3, tier: "elite", street: false,
-    mech: saysOnHard(rule(HITS), rule(HITS_ON_HARD)),
+    mech: saysOnHard(rule(HITS), { ...rule(HITS_ON_HARD), rule: { id: "boxed" } }),
     place: { plate: "bg/case/the_undertaker", mirror: false, ways: [] },
     opening: null,
     people: [],
@@ -53,7 +54,7 @@ export const undertaker: Fight = {
     beats: [
       together(
         step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book", onFill: [fleeAll(BEARER)] }),
-        step(BOX, "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 }, onFill: [heHesitates(CRALE), exposes(CRALE, 3)] }),
+        step(BOX, "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 }, onFill: [heHesitates(CRALE), exposes(CRALE, 3)], hardOnFill: [heHesitates(CRALE), exposes(CRALE, 3), { op: "giveBack" }] }),
         step("defeat_crale", "Defeat Amos Crale", [defeat(CRALE)], { at: 0.36, pose: "boot" }),
       ),
     ],

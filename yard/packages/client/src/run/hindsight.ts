@@ -40,7 +40,7 @@ export function wayOut(game: Game, last: LastPress): { readonly card: string; re
   if (view.enemies.some((e) => e.intent === null)) return null;
   const ended = parseSpendPayload(last.action.payload);
   if (ended === null) return null;
-  const { spend, optionalFirst } = ended;
+  const { spend, optionalFirst, sent } = ended;
   const nameOf = (uid: number): string => view.hand.find((c) => c.uid === uid)?.name ?? "";
   const plays = legalActions(game, last.state).map((l) => l.action).filter((a) => a.t === "play");
   let stands: string | null = null;
@@ -50,12 +50,12 @@ export function wayOut(game: Game, last: LastPress): { readonly card: string; re
   };
   for (const c of view.hand) {
     const others = spend.filter((u) => u !== c.uid);
-    if (others.length === spend.length && consider(c.uid, after(game, last.state, spendAction([...spend, c.uid], optionalFirst))?.fate)) return { card: c.name, closes: true };
+    if (others.length === spend.length && consider(c.uid, after(game, last.state, spendAction([...spend, c.uid], optionalFirst, sent))?.fate)) return { card: c.name, closes: true };
     for (const p of plays) {
       if (p.card !== c.uid) continue;
       const played = after(game, last.state, p);
       if (played === null || toldHim(played.events)) continue;
-      const fate = played.fate === "stands" ? after(game, played.state, spendAction(others, optionalFirst))?.fate : played.fate;
+      const fate = played.fate === "stands" ? after(game, played.state, spendAction(others, optionalFirst, sent))?.fate : played.fate;
       if (consider(c.uid, fate)) return { card: c.name, closes: true };
     }
   }
@@ -113,8 +113,8 @@ export function readBack(game: Game, last: LastPress | null, over: Observation, 
   const broke = brokeHim(journal, run.maxHp);
   if (broke !== null) return `It was ${broke}. You never got up from that one.`;
   const door = last === null ? null : atDoor(game, last.state.run);
-  if (door !== null && last !== null && last.state.run.gold >= door.price) return `${door.who.name} was at your door this morning. ${door.price === 100 ? "A hundred" : door.price} gold. You had ${last.state.run.gold}.`;
-  return run.gold >= 300 ? `You died with ${run.gold} gold on you.` : null;
+  if (door !== null && last !== null && last.state.run.gold >= door.price) return `${door.who.name} was at your door this morning. $${door.price}. You had $${last.state.run.gold}.`;
+  return run.gold >= 300 ? `You died with $${run.gold} on you.` : null;
 }
 
 /** The earlier case that took two fifths of his health and after which he never stood above half of it. */

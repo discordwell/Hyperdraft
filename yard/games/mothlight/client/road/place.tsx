@@ -10,6 +10,7 @@ import { later } from "../../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
+import { carries } from "../passages.ts";
 import { useTurning } from "../turning.ts";
 import type { Standing } from "./figure.ts";
 import { castOver, standingIn } from "./figure.ts";
@@ -28,17 +29,18 @@ export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb}
 
 /**
  * A picture: what it is called, and what draws it. `share`: how much of a whole one's width it has, where it is a part of
- * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole. `paint`: the picture
+ * one. `left`: only so much of it from its left edge, to be laid over the whole, at half its size where it is only light
+ * that is another and not `fine`. `paint`: the picture
  * with the same paint, where only who stands in this one is another.
  */
-export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly paint?: Picture };
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number; readonly fine?: boolean; readonly paint?: Picture };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
-/** `out`: its left part, with the light that is taken there gone. */
+/** `out`: its left part, with what is taken there gone. */
 export const pictureOf = (id: string, act: number, out = false): Picture => ({
   key: `${id}-${act}${out ? "-out" : ""}`,
   ...(id.startsWith("lost:") ? { paint: pictureOf("lost", act) } : {}),
-  ...(out ? { left: OUT_W } : {}),
+  ...(out ? { left: OUT_W, fine: SPOTS[id]?.within !== undefined } : {}),
   svg: async () => {
     await DRAWINGS.want();
     const { it } = DRAWINGS.now();
@@ -76,13 +78,13 @@ async function shares({ key, svg }: Picture, of: Picture): Promise<HTMLCanvasEle
 
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
 export function paint(of: Picture): Promise<HTMLCanvasElement> {
-  const { key, svg, share = 1, left } = of;
+  const { key, svg, share = 1, left, fine = false } = of;
   const known = painted.get(key) ?? (of.paint !== undefined ? shares(of, of.paint) : new Promise<HTMLCanvasElement>((done, failed) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = left !== undefined ? left / 2 : Math.round(share * Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
-      const w = left !== undefined ? WIDE / 2 : canvas.width, h = Math.round((w * image.naturalHeight) / image.naturalWidth);
+      canvas.width = left !== undefined ? left / (fine ? 1 : 2) : Math.round(share * Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
+      const w = left !== undefined ? WIDE / (fine ? 1 : 2) : canvas.width, h = Math.round((w * image.naturalHeight) / image.naturalWidth);
       canvas.height = h;
       // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, w, h);
@@ -104,7 +106,7 @@ export function paint(of: Picture): Promise<HTMLCanvasElement> {
   return known;
 }
 
-/** A picture whose light may be taken is painted without it, once the page has been read a moment. */
+/** A picture whose light, or what else stands in it, may be taken is painted without it, once the page has been read a moment. */
 export function useLightOut(choice: string, act: number): void {
   useEffect(() => {
     if (SPOTS[choice]?.out === undefined) return;
@@ -113,8 +115,9 @@ export function useLightOut(choice: string, act: number): void {
   }, [choice, act]);
 }
 
-export function Painted({ of }: { readonly of: Picture }) {
-  const ref = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off";
+/** `over`: what moves in it. `goes`: the place itself stands behind it now. It thins away with that, and says when it has. */
+export function Painted({ of, goes, over }: { readonly of: Picture; readonly goes?: (() => void) | null | undefined; readonly over?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null), all = useRef<HTMLDivElement>(null), still = levelOf(useStore().getSnapshot().shell.settings.motion) === "off";
   useLayoutEffect(() => {
     let gone = false;
     const asked = performance.now();
@@ -123,23 +126,33 @@ export function Painted({ of }: { readonly of: Picture }) {
       if (gone) return;
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
       place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
+      if (cast !== null && !still) carries(cast);
       // One that had to be painted first comes up out of the dark.
       if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);
-  return <div ref={ref} className="road-picture" aria-hidden="true" />;
+  const thins = useRef<Animation>(null);
+  useEffect(() => {
+    // A page that is left while it does goes on with it.
+    if (goes == null) { thins.current?.cancel(); return; }
+    const el = all.current;
+    if (still || el === null || typeof el.animate !== "function") { goes(); return; }
+    thins.current = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: "ease-in-out", fill: "forwards" });
+    void thins.current.finished.then(goes, () => {});
+  }, [goes != null]);
+  return <div ref={all} style={{ position: "absolute", inset: 0 }}><div ref={ref} className="road-picture" data-painting={of.key} aria-hidden="true" />{over}</div>;
 }
 
 export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;
 
-export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
+/** `open`: it lies on the sea itself, and paints none of its own. */
+export function Place(props: { readonly open?: boolean; readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly goes?: (() => void) | null; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
   const scale = props.box.size.h / HIGH;
-  const page = useTurning("covered", paceOf(useStore().getSnapshot()));
+  const page = useTurning(props.open === true ? "open" : "covered", paceOf(useStore().getSnapshot()));
   return (
-    <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", inset: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
-      {props.picture !== undefined && <Painted of={props.picture} />}
-      {props.over}
+    <div ref={page} data-region={props.region} data-over-sea={props.open === true ? "" : undefined} style={{ ...ROAD, position: "absolute", inset: 0, overflow: "hidden", background: props.open === true ? "none" : "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
+      {props.picture !== undefined && <Painted of={props.picture} goes={props.goes ?? null} over={props.over} />}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
       <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>

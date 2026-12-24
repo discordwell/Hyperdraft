@@ -32,10 +32,10 @@ import { PHONE, useForm } from "../shared/layout/phone.ts";
 import { closedAt } from "../shared/layout/closed.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
-import type { Band, TabPart, Tile, Way } from "./band.ts";
+import type { Band, ComingRewrite, TabPart, Tile, Way } from "./band.ts";
 import { bandOf } from "./band.ts";
 import { signed } from "./chips.ts";
-import { fxOf } from "./fx/fx.ts";
+import { STANDS, fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { UnderFile } from "./Says.tsx";
 import { at } from "./place.ts";
@@ -43,15 +43,16 @@ import { CoinSlot } from "./CoinSlot.tsx";
 import { FoundSlip, foundSoFar, strip } from "./Found.tsx";
 
 /**
- * `rewrites`: the steps the Scene's coming move rewrites, each with how many more symbols it will take (its tile wears a
- * dashed pencil and the count; screen look 3, defect 9).
+ * `rewrites`: the steps a coming move rewrites, each with how many more symbols it will take (its tile wears a dashed
+ * pencil and the count; screen look 3, defect 9) and the symbol that stops him who does it; next turn's in grey.
  */
-export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendLanding | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, number | null> }) {
+export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendLanding | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, ComingRewrite> }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const { enc, pv, layout, obs } = props.m;
-  const band = bandOf(enc, { shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
+  const kase = store.game.content.cases[enc.case.id];
+  const band = bandOf(enc, { fights: kase?.tier === "normal" && kase.shut !== true, shown: pv.beats, meter: pv.meter, landing: (k) => fx.incoming(k), ahead: fx.optionalAhead(), preview: props.preview, meanings: obs.run.flagMeanings, title: store.currentSession()?.caseTitle(obs) ?? null });
   return (
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
@@ -61,7 +62,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   );
 }
 
-function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; readonly reduced: boolean; readonly rewrites: ReadonlyMap<string, number | null> }) {
+function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; readonly reduced: boolean; readonly rewrites: ReadonlyMap<string, ComingRewrite> }) {
   const { m, band, reduced } = props;
   const store = useStore();
   const snap = useSnap();
@@ -90,10 +91,13 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   });
   const tip = useTip(band.tip, { reduced });
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
-  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} named={named} onInspect={() => inspect(t.key)} />;
-  // The case closing: this is its file, and it slides out of its corner to the middle, over the heads.
+  const drag = dragOf(store);
+  const step = () => drag.get()?.step ?? null;
+  const under = useSyncExternalStore(drag.subscribe, step, step);
+  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} takes={fx.takes(t.key)} hot={under === t.key} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.get(t.key)} named={named} onInspect={() => inspect(t.key)} />;
+  // The case closing: this is its file, and it slides out of its corner to the middle of the table.
   const out = fx.closed()?.file ?? 0;
-  const file = closedAt(m.layout.backdrop).file;
+  const file = closedAt(m.layout.backdrop, store.getSnapshot().mode === "guided").file;
   const [wide, high] = [ref.current?.offsetWidth ?? 1, ref.current?.offsetHeight ?? 1];
   const large = fit + (Math.min(file.w / wide, file.h / high) - fit) * out;
   const moved = { x: (file.x + (file.w - wide * large) / 2 - box.x) * out, y: (file.y + (file.h - high * large) / 2 - box.y) * out + fx.given() };
@@ -150,7 +154,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} />
+      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -221,13 +225,15 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
+function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; /** Symbols are on their way to it. */ readonly takes: boolean; /** A card held over it goes there when let go. */ readonly hot?: boolean; readonly rewritten: boolean; readonly coming?: ComingRewrite | undefined; readonly optional?: boolean; readonly named?: boolean; /** Null where what it stands in is pressed instead (`OpenOptional`): it takes no pointer of its own. */ readonly onInspect: (() => void) | null }) {
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
   // On a phone a step says the joins it stands in (`joinLines`).
   const joins = useForm() === "phone" && props.joins !== undefined && props.joins.length > 0 ? joinLines(props.joins) : "";
-  const said = joins === "" ? t.tip : { ...t.tip, line: `${t.tip.line} ${joins}` };
+  const comes = t.state === "done" ? null : (props.coming?.says ?? null);
+  const line = [t.tip.line, comes, joins].filter((x) => x !== null && x !== "").join(" ");
+  const said = line === t.tip.line ? t.tip : { ...t.tip, line };
   // A tile opens its panel when tapped; its words open on a hold (DESIGN 1.1 rule 2).
   const tip = useTip(extra === undefined ? said : { ...said, extra }, { reduced: props.reduced, acts: true });
   const { onInspect } = props;
@@ -254,6 +260,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
       data-filled={t.state === "done" ? "true" : undefined}
       data-tone={optional && t.state !== "done" ? "optional" : tone}
       data-takes={props.takes ? "true" : undefined}
+      data-hot={props.hot === true ? "true" : undefined}
       data-ghost-done={t.ghostDone ? "true" : undefined}
       data-step-piece={t.piece?.kind}
       data-started={t.startedBy.length > 0 ? t.startedBy.length : undefined}
@@ -270,7 +277,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
               onInspect();
             },
           })}
-      style={{ ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 1 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
+      style={{ ...(props.takes ? { scale: String(STANDS), zIndex: 2 } : {}), ...(t.state === "done" && props.stamp !== 1 ? { transform: `scale(${props.stamp})`, zIndex: 2 } : {}), ...(t.state === "done" && wide > 0 ? { minWidth: wide } : {}) }}
     >
       {lost ? (
         <EnemyFace enemy={t.life!.rises} act={m.act} size={34 * u} />
@@ -304,11 +311,23 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           <Art assetKey={t.piece.picture} act={m.act} fit="contain" />
         </span>
       )}
+      {/* The relic of yours whose symbols stand on it as the case opens, while it is news. */}
+      {t.piece === null && t.startRelic !== null && m.enc.turn <= 1 && t.state !== "done" && (
+        <span className="enc-tile-piece" data-tile-relic={t.startRelic} aria-hidden="true" style={{ width: 24 * u, height: 24 * u }}>
+          <Art assetKey={`relic/${t.startRelic}`} act={m.act} fit="contain" />
+        </span>
+      )}
       {props.coming !== undefined && t.state !== "done" ? (
-        // A Rewrite the Scene makes as this turn ends: the dashed pencil and how many more the step will take.
-        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming === null ? "" : signed(props.coming)} aria-hidden="true">
+        // A Rewrite somebody makes as this turn ends, or in grey the turn after: the dashed pencil, how many more the step
+        // will take, and the card to give him for it.
+        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming.n === null ? "" : typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n} data-later={props.coming.later ? "true" : undefined} data-stop={props.coming.stop ?? undefined} aria-hidden="true">
           <Sym name="rewrite" size={16 * u} />
-          {props.coming !== null && <span className="num">{signed(props.coming)}</span>}
+          {props.coming.n !== null && <span className="num">{typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n}</span>}
+          {props.coming.stop !== null && (
+            <span className="enc-tile-stop">
+              <Sym name={CARD_SYMBOL[props.coming.stop]} size={16 * u} />
+            </span>
+          )}
         </span>
       ) : (
         props.rewritten && (
@@ -371,7 +390,11 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
           ))}
         </span>
       )}
-      {first && <span className="enc-optional-first display" aria-hidden="true">FIRST</span>}
+      {first && (
+        <span className="enc-optional-first" aria-hidden="true">
+          <Sym name="first" size={18 * u} />
+        </span>
+      )}
       {pad.node}
     </div>
   );
@@ -399,7 +422,7 @@ function WayView(props: { readonly w: Way; readonly m: EncounterModel; readonly 
       <span className="enc-way enc-deed" data-deed={w.mark} data-missed={w.missed ? "true" : undefined}>
         <span className="enc-syms">
           {w.enemy !== null && <EnemyFace enemy={w.enemy} act={m.act} size={26 * u} />}
-          <span className="display">{w.mark}</span>
+          <span className="display" style={{ fontSize: `max(1em, ${16 * u}px)` }}>{w.mark}</span>
         </span>
         {w.count > 1 && <Pips count={w.count} placed={w.placed} ghost={0} label={`${w.placed} of ${w.count}`} scale={u} />}
       </span>
@@ -483,5 +506,5 @@ function Reward(props: { readonly reward: Tile["reward"][number]; readonly u: nu
 
 function FistTile(props: { readonly fist: NonNullable<Band["fist"]>; readonly u: number; readonly reduced: boolean }) {
   const tip = useTip(props.fist.tip, { reduced: props.reduced });
-  return <Fist standing={props.fist.standing} sets={props.fist.sets.length > 0} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
+  return <Fist barred={props.fist.waits} standing={props.fist.standing} sets={props.fist.sets.length > 0} label={`${props.fist.tip.title}. ${props.fist.tip.line}`} scale={props.u} attrs={tip} />;
 }

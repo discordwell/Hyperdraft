@@ -48,7 +48,7 @@ export const HULL_PAST = 14;
  */
 export function hullSvg(w: number, h: number, boards: readonly { readonly y: number; readonly h: number }[], stern: boolean): string {
   return kept(`hull ${w} ${h} ${boards.map((b) => `${b.y}+${b.h}`).join()} ${stern}`, () => {
-    const mid = w / 2, bow = stern ? Math.min(h * 0.8, w * 0.86) : w * 0.86, wide = mid - 4, k = w / 130, P = HULL_PAST;
+    const mid = w / 2, bow = Math.min(stern ? h * 0.8 : h, w * 0.86), wide = mid - 4, k = w / 130, P = HULL_PAST;
     const side = (inset: number, from: number) => {
       const foot = stern ? h - 7 - inset : h + 30;
       const half = (y: number) => Math.max(0, wide - inset) * beam((y - from) / (bow - from)) * (stern ? 1 - 0.1 * Math.max(0, (y - bow) / (h - bow)) ** 2 : 1);
@@ -81,7 +81,8 @@ export function hullSvg(w: number, h: number, boards: readonly { readonly y: num
 
 const CSS = `
 /* The line of lights */
-.string { position: absolute; left: 0; right: 0; top: 0; z-index: var(--z-live); pointer-events: none; color: var(--paper); font-size: 17px; }
+/* Over the open sea a card that is up can be played on: a press on the Rules, a relic or a pile is theirs, and it played the card (filmed 2026-12-23). */
+.string { position: absolute; left: 0; right: 0; top: 0; z-index: calc(var(--z-live) + 2); pointer-events: none; color: var(--paper); font-size: 17px; }
 :is(.string-lamp, .string-pip, .string-relics, .string-deal, .string-quay button) { pointer-events: auto; }
 .string button { position: absolute; top: 0; margin: 0; padding: 0; border: 0 !important; background: none !important; box-shadow: none; min-width: 0; min-height: 0; display: block; }
 .string-rope { position: absolute; left: 0; top: 0; overflow: visible; }
@@ -111,11 +112,15 @@ const CSS = `
 .string-quay button::before { content: ""; position: absolute; left: 50%; top: 50%; width: 190%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(${LAMP}, 0.42), transparent); opacity: 0; transition: opacity 140ms; pointer-events: none; }
 .string-quay button:is(:hover, :focus-visible)::before { opacity: 1; }
 .string-quay button:is(:hover, :focus-visible) img { scale: 1.1; }
+/* How many cards the deck has, on its picture: the one number on the quay. */
+.quay-n { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 20px; line-height: 1; color: #fff6dc; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 3px rgba(10, 6, 16, 0.95), 0 0 6px rgba(10, 6, 16, 0.8); }
+[data-form="phone"] .quay-n { font-size: 15px; }
+.string-quay button[aria-pressed="true"]::before { opacity: 1; }
 .string-deal { position: absolute; }
 .string-unsaved { position: absolute; padding: 4px 12px; border-radius: 6px; background: #efe2c6; color: #14284a; font-size: 16px; white-space: nowrap; }
 
 /* Pip's boat */
-.boat { position: absolute; z-index: var(--z-live); pointer-events: none; color: #fff6dc; }
+.boat { position: absolute; z-index: calc(var(--z-live) + 2); pointer-events: none; color: #fff6dc; }
 .boat > img { position: absolute; left: ${-HULL_PAST}px; top: ${-HULL_PAST}px; max-width: none; }
 /* The night water it lies on, and the light that is broken on the water beside it. */
 .boat::before { content: ""; position: absolute; inset: -26px -34px -30px -60px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.4) 62%, transparent); }

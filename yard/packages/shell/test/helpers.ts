@@ -17,9 +17,9 @@ import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "./fixture/replayer.ts";
 
-export function testStore(opts: { readonly storage?: KeyValueStore | null; readonly speed?: "normal" | "fast" | "instant"; readonly game?: GameClient<TinyShape> } & Partial<Omit<StoreDeps<TinyShape>, "game" | "clock" | "replayer">> = {}): { readonly store: Store<TinyShape>; readonly clock: ManualClock } {
+export function testStore(opts: { readonly storage?: KeyValueStore | null; readonly speed?: "normal" | "fast" | "instant"; readonly game?: GameClient<TinyShape> } & Partial<Omit<StoreDeps<TinyShape>, "game" | "clock">> = {}): { readonly store: Store<TinyShape>; readonly clock: ManualClock } {
   const clock = new ManualClock();
-  const store = new Store<TinyShape>({ randomSeed: () => 1, strict: true, ...opts, game: opts.game ?? tiny, clock, storage: opts.storage ?? null, replayer: fakeReplayer });
+  const store = new Store<TinyShape>({ randomSeed: () => 1, strict: true, ...opts, game: opts.game ?? tiny, clock, storage: opts.storage ?? null, replayer: opts.replayer ?? fakeReplayer });
   store.setSettings({ speed: opts.speed ?? "instant" });
   return { store, clock };
 }

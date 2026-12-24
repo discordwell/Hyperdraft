@@ -14,7 +14,8 @@ import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, plan
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, LIGHT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
-import { EAR, STEP, aliveIn, seedOf, twitch } from "./alive.ts";
+import { EAR, aliveIn, seedOf, twitch } from "./alive.ts";
+import { STEP } from "./lives.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, familyOf, figure, figureAspect, inksOf, modelOf, plain, tallOf } from "./cast.ts";
 import { BEHIND, BLOW, BOSS_BLOWS, FALLS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, WOKEN, fallsBy, passes, takesBlow, type Blow } from "./foes.ts";
@@ -26,7 +27,7 @@ import { poseAt } from "./motions.ts";
 import { bossComes, endMusic } from "./quiet.ts";
 import { Tor } from "./tor.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
-import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, type Cracked } from "./paint.ts";
+import { buried, contact, cracked, drawFigure, picture, rimOf, shadow, surface, underfoot, SHADE, type Cracked } from "./paint.ts";
 import { pointed } from "./pointed.ts";
 import { TRICKLE_GOES, clods, coldBreath, trickle, type Trickle, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
@@ -339,8 +340,8 @@ export class FightStage {
       if (b.beat === "own" && b.move === ROW_LANDS) this.rowLands = t;
       if (b.beat === "own" && b.move === FELLED) this.fells(b.who, t, FALLS.ms);
       if (b.beat === "own" && b.move === LAST_BLOW) endMusic();
-      // One that strikes back as it falls comes to her where she stands at home.
-      if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS) && !d.beats.some(x => runOf(x) !== null)) actor.wins();
+      // One that strikes back as it falls comes to her there, beside it (2026-12-23: she walked home under it, and its last number hung over the stage).
+      if (b.beat === "own" && (b.move === LAST_BLOW || b.move === BOSS_FALLS)) actor.wins();
       const hangs = hangsFor(b);
       if (hangs !== null) actor.said(t, t+hangs);
       if (b.beat === "own" && b.move === FIGHT_WON) this.flares = t+(b.n ?? 0);
@@ -881,15 +882,23 @@ export class FightStage {
   }
 }
 
-/** Wren in a pose, stood by her own place, which her idle picture shares. */
-export function standWren(stamp: Stamp, body: Body, hands: Hands, x: number, y: number, { unit, k }: Pick<View, "unit" | "k">, light: Lighting = 0, alpha = 1, ground = y) {
+/** Wren in a pose, stood by her own place, which her idle picture shares, and the shadow she stands on: each a picture and where it lies. */
+export function wrenOn(body: Body, hands: Hands, x: number, y: number, { unit, k }: Pick<View, "unit" | "k">, ground = y) {
   const model = new Model(), a = anchors(String(k));
   wren(model, body, hands);
   const s = model.stand(true, k), { w: wide, h: high } = s.raster;
   const px = x/unit+a.x-(s.x-5*k+3.5*k*.625), py = y/unit-a.up+(s.y+5*k*.25+3.5*k*.5);
-  const box = { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit };
-  const floor = shadow(String(Math.round(figure("hero").w*k*.64)));
-  stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
-  stamp(surface(s.raster, light), box.x, box.y, box.w, box.h, alpha);
+  const floor = underfoot(String(Math.round(figure("hero").w*k*.64)));
+  return {
+    r: s.raster, box: { x: Math.round(px)*unit, y: Math.round(py-high)*unit, w: wide*unit, h: high*unit },
+    s: floor, under: { x: Math.round(x/unit-floor.w/2)*unit, y: Math.round(ground/unit-floor.h*.7)*unit, w: floor.w*unit, h: floor.h*unit },
+  };
+}
+
+/** Draws her so. */
+export function standWren(stamp: Stamp, body: Body, hands: Hands, x: number, y: number, view: Pick<View, "unit" | "k">, light: Lighting = 0, alpha = 1, ground = y) {
+  const { r, box, s, under } = wrenOn(body, hands, x, y, view, ground);
+  stamp(surface(s), under.x, under.y, under.w, under.h, alpha*SHADE);
+  stamp(surface(r, light), box.x, box.y, box.w, box.h, alpha);
   return box;
 }

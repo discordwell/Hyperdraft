@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { INERT_MS } from "../src/app/store.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { storageKey } from "../src/game.ts";
-import { tiny } from "./fixture/game.tsx";
+import { newRun } from "./fixture/engine.ts";
+import { driveTo, tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const key = (s: string) => s as never;
@@ -57,6 +58,37 @@ describe("the store", () => {
     expect(store.getSnapshot().shell.inert).toBe(true);
     store.lapse();
     expect(store.getSnapshot().shell.inert).toBe(false);
+  });
+
+  // Regression (a game's lead, 2026-12-23): a press 0.3 to 0.6 s after a page had come did nothing, and one before that or
+  // after it was taken.
+  it("counts that moment from when the page a step led to came, or from the press that last hurried it", () => {
+    const { store, clock } = testStore();
+    store.loadFixture(driveTo(newRun({ seed: 1, difficulty: "regular", variant: null }), "reward"));
+    store.setSettings({ speed: "normal" });
+    const page = () => store.getSnapshot().model.shown?.page;
+    const take = () => store.press("take:hit");
+    expect([page(), take()]).toEqual(["reward", null]);
+    while (page() === "reward") clock.advance(10);
+    const came = clock.now();
+    while (store.getSnapshot().shell.busy) clock.advance(10);
+    expect(clock.now() - came).toBeLessThan(INERT_MS);
+    expect(store.isInert()).toBe(true);
+    clock.advance(came + INERT_MS - clock.now());
+    expect(store.isInert()).toBe(false);
+    expect(store.press("end")).toBeNull();
+
+    store.loadFixture(driveTo(newRun({ seed: 1, difficulty: "regular", variant: null }), "reward"));
+    expect(take()).toBeNull();
+    while (page() === "reward") clock.advance(10);
+    clock.advance(60);
+    const pushed = clock.now();
+    expect(store.press("end")).toBe("skipped");
+    while (store.getSnapshot().shell.busy) clock.advance(10);
+    clock.advance(pushed + INERT_MS - 1 - clock.now());
+    expect(store.press("end")).toBe("inert");
+    clock.advance(1);
+    expect(store.press("end")).toBeNull();
   });
 
   it("ends the player's own replay at a new press, which is taken", () => {

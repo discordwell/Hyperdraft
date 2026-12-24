@@ -36,6 +36,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 10. Spending a card never does what its text says, except its Spent: text, so a spent Drink adds no Drunk and gives no energy.
 11. Every card has one upgraded version, printed in full, and a card can be upgraded once.
 151. A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Theory, and for pairs.
+196. **Once a turn:** after you play this card, it stays in your discard pile until your turn ends, and a shuffle leaves it there.
 
 ### 2.2 The turn
 
@@ -62,7 +63,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 24. A change to your spend limit lasts only for the current turn unless it says otherwise.
 25. Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
-27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
+27. A card you let go on a step puts its symbols there. The game places all your other spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
 28. Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens.
 29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.
 
@@ -433,10 +434,10 @@ Costs are energy, symbols are in brackets, and upgrades are printed in full. Num
 | Jab ×2 | Attack, 1 | Deal 6 damage. | [boot] | Deal 11 damage. |
 | Duck ×2 | Skill, 1 | Gain 5 Block. | [key] | Gain 9 Block. |
 | Rough Up | Attack, 2 | Deal 9 damage. Apply 1 Exposed. | [boot] | Deal 14 damage. Apply 2 Exposed. |
-| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 5. Draw 1 card. |
+| Snoop | Skill, 1 | Scry 3. Draw 1 card. | [lens] | Scry 3. Draw 1 card that costs nothing and stays in your hand until you use it. Once a turn. |
 | Sweet Talk | Skill, 1 | Apply 2 Shaken. | [lips] | Apply 3 Shaken. |
 | Shot of Rye | Skill, 0 | Gain 1 energy. Drink. | [lips] | Gain 1 energy. Draw 1 card. Drink. |
-| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 3 cards. |
+| Case File | Skill, 1 | Draw 2 cards. | [lens, book] | Costs 0. Draw 3 cards. Once a turn. |
 | Gumshoe | Attack, 1 | Deal 4 damage. Gain 4 Block. | [lens, key] | Deal 7 damage. Gain 7 Block. |
 
 Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy **[R: spire-economy rec 4]**, and the two weakest effects carry two symbols each **[R: dual-use rec 4]**. No two starters show 4 different symbols, so the starter never makes a Hunch: Hunch is a deckbuilding goal.

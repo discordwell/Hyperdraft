@@ -40,6 +40,7 @@ import { type Within, giftBeats, partBeats } from "./keeps.tsx";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import { atBunk } from "./bunk.tsx";
+import { THROUGH } from "./skin/struck.ts";
 import { brokenAt } from "./skin/tor.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
@@ -132,6 +133,8 @@ const HOLD = {
   won: 1500,
   struck: 440,
   chimes: 600,
+  /** And where he struck her as he fell, so long from the end of that blow's own hold (290 to 320 ms): 1.5 s from the blow again. */
+  wonStruck: 1210,
   /** She lies there and nothing stirs, before the page turns (2026-12-23, as asked of a lost run: "the blow, the fall, a beat of quiet"); a press skips it. */
   wrenLies: 1500,
   /** The Toll-taker's hand goes out, and the card into his box (2026-12-22). */
@@ -643,6 +646,11 @@ function isLast(cue: EventCue, foe: number, at: At): boolean {
   const all = (cue.within[0]?.children ?? [cue.event]).flatMap(flat);
   return !all.slice(all.indexOf(cue.event) + 1).some((x) => x.e === "arrived" || (x.e === "defeated" && (x.enemy as unknown as number) !== foe));
 }
+/** The blow on Wren that the last foe to fall in a block struck as he fell. */
+function lastStrike(block: Block<DelveEvent>): Of<"hit"> | undefined {
+  const all = block.children.flatMap(flat), fell = all.findLastIndex((e) => e.e === "defeated"), one = all[fell], after = all.slice(fell + 1);
+  return one?.e === "defeated" && lastActOf(after, one.enemy as unknown as number) !== null ? after.findLast(isHeroHit) : undefined;
+}
 /** The fight is won with the fall a cue tells: `chimes` ms on he lies there, the chime is heard, the lamps flare and the hand goes down (2026-12-23). */
 const wonWith = (foe: number, chimes: number): Beat => ({ beat: "own", move: FIGHT_WON, who: foeFigure(foe), n: chimes, ms: 0 });
 /** The blow that fells the last of them ends the fight's music. */
@@ -869,6 +877,15 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
 
 /** When a card on its way to a block is heard to land, ms after it leaves: the shell flies it 200 (stage/timing.ts `card`), and it is on the stone a frame or two before the end. 2026-12-23: it was heard as it left the hand. */
 const LANDS = 170;
+/**
+ * A card stands on one, two or three blocks, and a wide one is heard to be wide (2026-12-23, as asked): it comes down
+ * deeper, and its feet one after the other, the first the loudest.
+ */
+const FEET = { apart: 70, wide: [{ rate: 1, gain: 0 }, { rate: 0.9, gain: -1 }, { rate: 0.8, gain: -1 }], softer: [0, -5, -8] } as const;
+export function laidDown(wide: number, after: number): readonly Beat[] {
+  const feet = Math.min(Math.max(wide, 1), 3), { rate, gain } = FEET.wide[feet - 1]!;
+  return FEET.softer.slice(0, feet).map((softer, i) => ({ beat: "sound", sound: "row.lay", after: after + i * FEET.apart, ...(feet === 1 ? {} : { rate: rate * (1 - 0.06 * i), gain: gain + softer }) }) as const);
+}
 
 /** Whether the step being laid out now is a drop's. */
 let dropped = false;
@@ -891,7 +908,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const e = cue.event;
   if (e.e === "row") {
     if (e.card === null || e.from === null || e.to === null) return [];
-    const laid = (after: number): readonly Beat[] => (e.to?.startsWith("block:") === true ? [{ beat: "sound", sound: "row.lay", after }] : []);
+    const laid = (after: number): readonly Beat[] => (e.to?.startsWith("block:") === true ? laidDown(at.before?.turn?.widths[e.card!] ?? 1, after) : []);
     if (dropped) return laid(0);
     return [{ beat: "card", uid: e.card, from: e.from, to: e.to }, ...laid(at.level === "off" ? 0 : LANDS), ...(e.back ?? []).map((l): Beat => ({ beat: "card", uid: l.uid, from: ZONE.block(l.at), to: ZONE.hand }))];
   }
@@ -899,7 +916,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "walk":
       return walkBeats(at.level ?? "light");
     case "left":
-      return leftBeats(at.level ?? "light");
+      return leftBeats(at.before, at.level ?? "light");
     case "cardGained":
     case "relic":
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
@@ -1052,6 +1069,10 @@ function seenOf(cue: Cue<DelveEvent>, at: At): readonly Beat[] {
     return "level" in at && at.level !== "off" && !within.theirs ? whereSheIs(all) : all;
   }
   if (cue.t === "block" && cue.edge === "start" && cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
+  // The last of them struck her as he fell: the page waits after that blow as after any last one, until its number is gone
+  // and she is home (2026-12-23: it turned under her, and the number hung over the cards of the next).
+  const last = cue.t === "block" && cue.edge === "end" && cue.within.length === 0 && !("level" in at && at.level === "off") && isWon(at) ? lastStrike(cue.block) : undefined;
+  if (last !== undefined) return [{ beat: "hold", ms: HOLD.wonStruck + (last.absorbed > 0 ? THROUGH : 0), press: "over" }];
   // The fight is lost, and stands on the page until its end is told.
   if (cue.t === "block" && cue.edge === "start" && cue.block.block === "encounterEnd" && isLost(at) && !("level" in at && at.level === "off")) return [{ beat: "hold", ms: HOLD.wrenLies, press: "over" }];
   return [];

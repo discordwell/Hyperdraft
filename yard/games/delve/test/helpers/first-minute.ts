@@ -58,8 +58,15 @@ function slice(o: Slice) {
  */
 export function fellRecords(o: Slice): FightRecord[] {
   const { game, pop, units } = slice(o);
-  return playUnits(game, pop, units, REFERENCE, o.difficulty ?? "regular") as FightRecord[];
+  const difficulty = o.difficulty ?? "regular";
+  const key = (u: FightUnit): string => `${difficulty} ${JSON.stringify(u)}`;
+  const fresh = units.filter((u) => !played.has(key(u)));
+  playUnits(game, pop, fresh, REFERENCE, difficulty).forEach((r, i) => played.set(key(fresh[i]!), r as FightRecord));
+  return units.map((u) => played.get(key(u))!);
 }
+
+/** The fights played so far, by unit and difficulty: two tests that read the same fights play them once (2026-12-23). */
+const played = new Map<string, FightRecord>();
 
 /** Fork fell-turn's measure on its arm as decided, for a slice of its population. */
 export async function firstMinute(o: Slice) {

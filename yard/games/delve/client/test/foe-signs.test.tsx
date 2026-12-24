@@ -18,6 +18,7 @@ import { game } from "../../content/index.ts";
 import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
 import client from "../index.tsx";
+import { rowFace, stoppedOn } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
@@ -88,7 +89,7 @@ describe("the Lake Eel on the page", () => {
   const EEL: FoePut = { key: "eel", move: "Shock" };
 
   it("has the number of its Shock on its head and under the stretch, both the fight's, and both change with the row", () => {
-    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 40], [["pick", "pick", null, "pick", "pick"], 16]] as const) {
+    for (const [row, n] of [[["pick", "pick", "pick", "pick", "pick"], 30], [["pick", "pick", null, "pick", "pick"], 12]] as const) {
       const s = laid([EEL], row);
       expect(head(s)).toEqual([["hit", n], ["stretch", null]]);
       expect(engine.observe(s).turn!.after.signs.map((x) => x.n)).toEqual([n]);
@@ -96,7 +97,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("longest unbroken stretch, 8 a block, and 3 a block from the card that fells it.");
+        expect(page, box).toContain("longest unbroken stretch, 6 a block (8 in a harder fight), and 3 a block from the card that fells it.");
       }
     }
   });
@@ -111,7 +112,7 @@ describe("the Lake Eel on the page", () => {
 describe("a move that her row changes", () => {
   it("is over the foe's head as the row will bring it: the Climber's arm, the Horn-blower's horn", () => {
     const CLIMBER: FoePut = { key: "climber" };
-    expect(head(laid([CLIMBER], [null]))).toEqual([["hit", 29], ["reach", null]]);
+    expect(head(laid([CLIMBER], [null]))).toEqual([["reach", 29]]);
     expect(head(laid([CLIMBER], ["pick"]))).toEqual([["hit", 14]]);
     const HORN: FoePut = { key: "hornblower" };
     expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");
@@ -127,14 +128,22 @@ describe("the King's Miner's pick under her wall, on the page before Work", () =
     const s = miner(2);
     for (const box of ["desk", "phone"] as const) for (const say of ['data-sign="pick" data-sign-n="18"', "His pick is under your Drystone Wall, which does not meet it."]) expect(render(s, box), box).toContain(say);
     expect(signsListed(engine.observe(s).turn!.after.signs, { foe: () => "The Miner", thing: () => "your wall" }).map((x) => [x.title, x.line])).toEqual([
-      ["Dug under", "The Miner's pick comes up from under your wall, which does not meet it."],
-      ["Pick", "The Miner's pick fires on block 2 for 18."],
+      ["Dug under", "The Miner strikes from under your wall, which does not meet it."],
+      ["Pick", "The Miner's pick activates on block 2 for 18."],
     ]);
   });
 
   // Regression (2026-12-22, seen on a phone): a wall that fires has marks of its own over it, and in their row the pick's 16 was squeezed to 1.
-  it("keeps its whole number in a phone's row of marks", () => {
-    expect(/data-marks-at="1".*?(<span data-sign="pick"[^>]*>)/s.exec(render(miner(2, "cairn"), "phone"))?.[1]).toContain("flex-shrink:0");
+  it("keeps its whole number out of a phone's row of marks, at the wall's foot", () => {
+    const page = render(miner(2, "cairn"), "phone");
+    expect(/<div data-marks-at="1".*?<\/div>/s.exec(page)?.[0]).not.toContain('data-sign="pick"');
+    expect(page).toContain('data-sign="pick" data-sign-n="24"');
+  });
+
+  // Regression (2026-12-23): the block said the Miner's 18 alone, of the 46 that came up there.
+  it("has a mark of its own for the Hound that goes in after him, beside his", () => {
+    const s = laid([{ key: "household" }, { key: "hound" }], [null, { stands: { kind: "wall", tier: 4, health: 40 } }], { len: 6, before: (es, c) => { es.enc.turn = 2; Object.assign(c, { place: "hall" }); } });
+    for (const box of ["desk", "phone"] as const) expect(render(s, box), box).toMatch(/data-sign="pick" data-sign-n="18".{0,900}data-sign="bite" data-sign-n="28"/s);
   });
 
   it("is said on his plate the turn before", () => {
@@ -159,9 +168,9 @@ describe("the harder foes of the caves on the page", () => {
 describe("the Lamp-eater on the page", () => {
   it("its blow of 28 on its head turns to a hand and a grasp of 14 as a light is laid, with a hand on that light, and its hover says it eats and grabs", () => {
     const EATER: FoePut = { key: "hungry" };
-    expect(head(laid([EATER], [null]))[0]).toEqual(["hit", 28]);
+    expect(head(laid([EATER], [null]))[0]).toEqual(["reach", 28]);
     const s = laid([EATER], ["lamp"]);
-    expect(head(s)).toEqual([["hit", 14], ["reach", null], ["claim", null]]);
+    expect(head(s)).toEqual([["reach", 14], ["claim", null]]);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
@@ -189,8 +198,48 @@ describe("the Mender on the page", () => {
   });
 });
 
+// Regression (a stranger, 2026-12-23): "Against the stone man my Mattock lost its hit number. I took it for a fault of the
+// row. A small red sign meant that he keeps the first card that strikes him, and my best card was gone."
+describe("a laid card that a foe stops", () => {
+  /** The uid of the card laid from block `at`. */
+  const from = (s: DelveState, at: number): number => Number(s.row.find((x) => x.at === at)!.uid);
+
+  it("keeps the hit's number, struck through, where the Risen Stone keeps the card, which is seen in him, and wears no sign", () => {
+    const s = laid([{ key: "stone", move: "Settle" }], ["mattock", null, "pick"], { meadow: true });
+    const o = engine.observe(s), mattock = from(s, 0), pick = from(s, 3);
+    expect([o.turn!.dealt[mattock], o.turn!.stopped[pick]]).toEqual([undefined, undefined]);
+    const n = o.turn!.stopped[mattock]![0]!.amount;
+    // As much as it deals where another card is the first to strike him.
+    const other = laid([{ key: "stone", move: "Settle" }], ["pick", "mattock"], { meadow: true });
+    expect(engine.observe(other).turn!.dealt[from(other, 1)]![0]!.amount).toBe(n);
+    expect([stoppedOn(o, mattock), stoppedOn(o, pick)]).toEqual(["hit", null]);
+    expect(rowFace(o, mattock)!.face).toMatchObject({ first: `Hit ${n}`, stopped: true });
+    for (const box of ["desk", "phone"] as const) {
+      const page = render(s, box);
+      expect([...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["hit"]);
+      expect(page, box).not.toContain('data-sign="sticks"');
+    }
+    // Its words say it, on the card's hover and in a phone's list.
+    const m = { obs: o, shown: null, view: engine.present(s) };
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, mattock), namesOn(m)).map((x) => x.title)).toEqual(["Sticks"]);
+  });
+
+  it("keeps all its numbers where it is spent on a stone, and does so for a shut shell's second card", () => {
+    const spent = laid([{ key: "maren" }], ["brace"], { before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid as unknown as number }) });
+    const o = engine.observe(spent), brace = from(spent, 0);
+    expect([stoppedOn(o, brace), rowFace(o, brace)!.face]).toEqual(["all", expect.objectContaining({ first: expect.stringMatching(/^Guard [1-9]/), stopped: true })]);
+    const shell = laid([{ key: "shell" }], ["pick", "mattock"]), shut = engine.observe(shell), second = from(shell, 1);
+    expect([stoppedOn(shut, second), rowFace(shut, second)!.face]).toEqual(["hit", expect.objectContaining({ first: expect.stringMatching(/^Hit [1-9]/), stopped: true })]);
+  });
+
+  it("strikes out the sentence that says its hit, where the card says another thing first", () => {
+    const s = laid([{ key: "stone", move: "Settle" }], ["counterweight"], { meadow: true }), page = render(s, "desk");
+    expect([rowFace(engine.observe(s), from(s, 0))!.face.stopped, /data-stopped="hit" data-stopped-line="(\d)"/.exec(page)?.[1]]).toEqual([undefined, "1"]);
+  });
+});
+
 describe("the Shield-bearer on the page", () => {
-  it("dims what lies under his shield and does nothing, laid or standing, with its 0, and a card that digs there not", () => {
+  it("strikes out what lies under his shield and does nothing, laid or standing, as whatever else a foe stops, and a card that digs there not", () => {
     const s = laid([{ key: "bearer" }], ["pick", null, null, "wall", { stands: "cairn" }, { kind: "pick", tier: 3 }], {
       before: (es, c) => {
         Object.assign(c.foes![es.enc.enemies[0]!.uid]!, { from: 3, to: 5 });
@@ -200,12 +249,15 @@ describe("the Shield-bearer on the page", () => {
     const [, wall, cairn] = Object.keys(s.inner.run.deck).map(Number);
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
-      expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])).sort(), box).toEqual([wall, cairn].sort());
-      expect([...page.matchAll(/data-sign="stops" data-sign-n="0"/g)], box).toHaveLength(2);
+      expect([...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), box).toEqual(["all"]);
+      expect([...page.matchAll(/ data-stands-stopped="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([cairn]);
+      expect(page, box).not.toContain('data-sign="stops"');
       expect(page, box).toContain('data-sign-ground="covers"');
       expect(page, box).toContain("While the shield is over it, it does nothing.");
       expect(page, box).toContain("His shield is over blocks 4 to 6.");
     }
+    const o = engine.observe(s);
+    expect([stoppedOn(o, wall!), stoppedOn(o, cairn!), rowFace(o, wall!)!.face]).toEqual(["all", "all", expect.objectContaining({ first: expect.stringMatching(/^Wall [1-9]/), stopped: true })]);
     // What an empty block under it says of itself, on its hover and in a phone's list.
     const named = { thing: () => "", foe: () => "Shield-bearer" };
     expect(signsListed([{ foe: 1, kind: "covers", on: { block: 3, to: 5 } }], named).map((x) => x.line)).toEqual(["Shield-bearer's shield is over this block. Nothing here does anything but dig."]);
@@ -214,16 +266,16 @@ describe("the Shield-bearer on the page", () => {
 
 // 2026-12-23, as asked: "what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her".
 describe("a notch of The King's on the page before Work", () => {
-  it("dims the last block with its 0, stands a man on it faint, and says which card breaks the notch", () => {
+  it("strikes out what lies on the last block, stands a man on it faint, and says which card breaks the notch", () => {
     const s = laid([{ key: "stowe" }], ["pick", "pick", null, "brace"], { len: 4, before: (es) => void Object.assign(es.enc.enemies[0]!, { hp: 201, maxHp: 300 }) }), brace = s.row.at(-1)!.uid;
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
-      expect([...page.matchAll(/data-sign-dim="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([brace]);
+      expect([[...page.matchAll(/ data-stopped="(\w+)"/g)].map((x) => x[1]), stoppedOn(engine.observe(s), brace)], box).toEqual([["all"], "all"]);
       expect([...page.matchAll(/data-foe-thing="man" data-over="(\d+)"/g)].map((x) => Number(x[1])), box).toEqual([3]);
     }
     // What the card's hover lists, a phone's hold too.
     const m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there fires until he is felled.");
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 3, brace), namesOn(m)).map((x) => x.line)).toContain("Pick breaks a notch. Hall Miner steps onto block 4: nothing there activates until he is felled.");
   });
 });
 
@@ -302,6 +354,39 @@ describe("The King's staff on the page before Work", () => {
   it("is there with no number in a turn nothing comes up", () => {
     const s = cracked([], { before: (es) => void (es.enc.enemies[0]!.intent = { ...es.enc.enemies[0]!.intent!, hesitate: true }) });
     for (const box of ["desk", "phone"] as const) expect([slab(s, box), render(s, box).includes('data-slab="quiet"')], box).toEqual([[], true]);
+  });
+});
+
+// As asked on 2026-12-23: "It must be SEEN on turn three that a card on a step breaks it: the step's sign, what it does to
+// him or to the blow, and the forecast that falls as the card is held over it." A card held over a place counts as laid there.
+describe("the Mason's steps on the page before Work", () => {
+  it("breaks the step under any card, strikes out what he would tread it for, and takes that off what she will lose", () => {
+    const f = foeFight([{ key: "maren", move: "Spear" }], ["brace", "pick"], { hard: true, lit: true, before: (es, c) => void (c.stones = { 0: es.enc.enemies[0]!.uid, 1: es.enc.enemies[0]!.uid }) });
+    const bare: DelveState = { inner: f.s, row: [] }, [brace, pick] = f.uids.map(Number) as [number, number];
+    const lay = (uid: number): DelveState => {
+      const r = engine.step(bare, KEY.lay(uid, 0));
+      if (!r.ok) throw new Error(r.reason);
+      return r.state;
+    };
+    const loses = (s: DelveState): number => engine.observe(s).turn!.after.hero.struck;
+    for (const box of ["desk", "phone"] as const) {
+      const shows = (s: DelveState) => {
+        const page = render(s, box);
+        return {
+          steps: [...page.matchAll(/data-foe-thing="(step[\w-]*)" data-over="(\d+)"/g)].map((m) => [m[1], Number(m[2])]),
+          treads: [...page.matchAll(/data-sign="treads" data-sign-n="(\d+)"/g)].map((m) => Number(m[1])),
+          spared: [...page.matchAll(/data-spared="(\d+)"[^>]*><span data-sign="breaks" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [Number(m[1]), Number(m[2]), m[3]!.includes("line-through")]),
+          spent: page.includes('data-stopped="all"'),
+        };
+      };
+      expect(shows(bare), box).toEqual({ steps: [["step", 0], ["step", 1]], treads: [10, 10], spared: [], spent: false });
+      const broken = { steps: [["step-broken", 0], ["step", 1]], treads: [10], spared: [[0, 10, true]] };
+      expect(shows(lay(brace)), box).toEqual({ ...broken, spent: true });
+      expect(shows(lay(pick)), `${box}, one that digs`).toEqual({ ...broken, spent: false });
+    }
+    expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([10, 10]);
+    const s = lay(brace), m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 10."]);
   });
 });
 

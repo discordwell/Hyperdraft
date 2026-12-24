@@ -1,12 +1,13 @@
 // The slack line of lights over every page of a run, in the place of a bar: each relic a lamp of its own shape with its
-// words when pointed at, Pip's lantern at the lowest point as bright as it is strong, and at the quay's end the book of
-// rules and the burner whose wick is turned for the settings. It hangs still. It stirs as a page comes and as a heavy
-// blow lands, a relic that goes off flares, and Pip's lantern swings as it is lit or goes out. What is owned and spent
-// lies in the boat under it (boat.tsx).
+// words when pointed at, Pip's lantern at the lowest point as bright as it is strong, and on the quay at its end the deck,
+// the chart, the book of rules and the burner whose wick is turned for the settings. It hangs still. It stirs as a page
+// comes and as a heavy blow lands, a relic that goes off flares, and Pip's lantern swings as it is lit or goes out. What
+// is spent lies in the boat under it (boat.tsx).
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { sendOf } from "../../../packages/shell/src/app/store.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../packages/shell/src/ui/Deals.tsx";
@@ -15,7 +16,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { MothObs } from "./engine.tsx";
 import { useLanternSaid } from "./lantern.tsx";
 import type { Flares, Gust, Hook, Line } from "./line.ts";
-import { LAMP_H, STIR_MS, drawnAt, hooksOf, lineOf, stirred } from "./line.ts";
+import { LAMP_H, QUAY, STIR_MS, drawnAt, hooksOf, lineOf, stirred } from "./line.ts";
 import { paceOf } from "./pace.ts";
 import { listed } from "./phone/words.tsx";
 import { POST, ROPE, THREAD, aboardUrl, installStringCss, lanternUrl, quaySvg, shineOf } from "./skin/string.ts";
@@ -29,6 +30,9 @@ type Relic = MothObs["run"]["relics"][number];
 /** What comes as a page does: a breath of wind. */
 const BREATH = 0.45;
 
+/** How far apart the places are that a swinging lamp is told, in ms. */
+const SWUNG_MS = 40;
+
 /** The rope between its ends with what hangs at `loads` on it, `at` px down from where it hangs in a calm at each point. */
 function ropeOf(line: Line, loads: readonly number[], at: (along: number) => number = () => 0): string {
   const { from, to, lamp } = line, n = 40, wide = to.x - from.x;
@@ -38,25 +42,27 @@ function ropeOf(line: Line, loads: readonly number[], at: (along: number) => num
 
 /** Stirs the line and all that hangs on it: once as it comes, and at every gust after. */
 function useStirs(line: Line, loads: readonly number[], gust: Gust | null, pace: number) {
-  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), seen = useRef(gust?.n ?? 0), now = useRef({ line, loads });
+  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), swings = useRef<Animation[]>([]), seen = useRef(gust?.n ?? 0), now = useRef({ line, loads });
   now.current = { line, loads };
   const stir = (hard: number): void => {
     const mine = ++run.current, began = clock.now();
+    // The lamps are swung by the browser: a style written into the page at every frame has the styles of all of it worked out again.
+    for (const a of swings.current) a.cancel();
+    swings.current = [...(host.current?.querySelectorAll<HTMLElement>("[data-hangs]") ?? [])].flatMap((lamp, i) => {
+      if (typeof lamp.animate !== "function") return [];
+      const { from, to } = now.current.line, along = (Number(lamp.dataset["hangs"]) - from.x) / (to.x - from.x), n = Math.ceil(STIR_MS / SWUNG_MS);
+      return [lamp.animate(Array.from({ length: n + 1 }, (_, k): Keyframe => { const s = stirred(along, (STIR_MS * k) / n, hard, i); return { translate: `0 ${s.y.toFixed(2)}px`, rotate: `${s.turn.toFixed(2)}deg` }; }), { duration: STIR_MS })];
+    });
     const draw = (): boolean => {
       const el = host.current, { line: l, loads: on } = now.current, ms = clock.now() - began;
       if (el === null || mine !== run.current) return false;
       const over = ms >= STIR_MS;
       for (const path of el.querySelectorAll(".string-rope path")) path.setAttribute("d", ropeOf(l, on, over ? undefined : (along) => stirred(along, ms, hard).y));
-      for (const [i, lamp] of [...el.querySelectorAll<HTMLElement>("[data-hangs]")].entries()) {
-        const s = stirred((Number(lamp.dataset["hangs"]) - l.from.x) / (l.to.x - l.from.x), ms, hard, i);
-        lamp.style.translate = over ? "" : `0 ${s.y.toFixed(2)}px`;
-        lamp.style.rotate = over ? "" : `${s.turn.toFixed(2)}deg`;
-      }
       return !over;
     };
     clock.loop(draw);
   };
-  useEffect(() => { if (pace > 0) stir(BREATH); return () => { run.current++; }; }, []);
+  useEffect(() => { if (pace > 0) stir(BREATH); return () => { run.current++; for (const a of swings.current) a.cancel(); }; }, []);
   useEffect(() => {
     const n = gust?.n ?? 0, came = n > seen.current;
     seen.current = n;
@@ -111,37 +117,40 @@ function Relics({ o, line, hooks, next, flares, pace, phone }: { readonly o: Mot
   const held = o.run.relics, come = useLanded("relics", held.length);
   const tip = useTip(listed(held.length === 1 ? "Your relic" : `Your ${held.length} relics`, "", held.map((r) => ({ art: `relic/${r.relic}`, name: r.name, line: r.text }))));
   const lamps = held.map((relic, i) => ({ relic, at: hooks[i]!, size: line.lamp, flares: flares[relic.relic] ?? 0, comes: i >= come, pace }));
-  const bulb = <i className="string-bulb" data-hook="next" aria-hidden="true" style={{ left: next.x - line.lamp / 2, top: next.y, width: line.lamp, height: line.lamp }} />;
+  // What is on its way comes to where its picture will hang, not to the bulb that marks the place.
+  const bulb = <><i className="string-bulb" aria-hidden="true" style={{ left: next.x - line.lamp / 2, top: next.y, width: line.lamp, height: line.lamp }} /><i data-hook="next" aria-hidden="true" style={{ position: "absolute", left: next.x - line.lamp / 2, top: next.y + next.thread + line.lamp * (LAMP_H - 1), width: line.lamp, height: line.lamp }} /></>;
   if (held.length === 0) return bulb;
   if (!phone) return <>{bulb}<span data-region="relics" className="string-row">{lamps.map((l) => <Lamp key={l.relic.relic} {...l} />)}</span></>;
   // The press is a thumb's, however few hang there.
-  const xs = hooks.map((h) => h.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, wide = Math.max(line.press, Math.max(...xs) - Math.min(...xs) + line.lamp + 8), from = Math.round(mid - wide / 2);
+  const xs = hooks.map((h) => h.x), mid = (Math.min(...xs) + Math.max(...xs)) / 2, wide = Math.max(line.press, Math.max(...xs) - Math.min(...xs) + line.lamp + 8), over = Math.round(mid - wide / 2);
+  // A lone relic hangs so near Pip's lantern that a thumb's width round it lay under the lantern (yardkit, 2026-12-23): the press stands clear of it, to the left.
+  const from = held.length === 1 ? Math.min(over, Math.floor(line.low.x - line.pip / 2) - 1 - wide) : over;
   return <>{bulb}<span {...tip} data-region="relics" role="img" aria-label={held.map((r) => r.name).join(", ")} className="string-relics" style={{ left: from, width: wide, height: line.press }}>{lamps.map((l) => <SmallLamp key={l.relic.relic} {...l} from={from} />)}</span></>;
 }
 
 /** How many lights Pip's lantern was last seen with: what a fight did to it is seen on the page after. */
 let stood: number | null = null;
-/** How long after a page comes its lantern is lit or goes out, in ms at the plain speed. */
+/** How long after a page comes its lantern is lit or goes out, in ms at the plain speed; on a page that stands it does so at once. */
 const TURNS_MS = 420;
 
 function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Line; readonly pace: number }) {
   const { lit } = o.lantern, { title, line: says, flame } = useLanternSaid(o), tip = useTip({ title, line: says });
-  const el = useRef<HTMLSpanElement>(null), [seen, setSeen] = useState(pace === 0 ? lit : stood ?? lit), { low, pip } = line;
+  const el = useRef<HTMLSpanElement>(null), stands = useRef(false), [seen, setSeen] = useState(pace === 0 ? lit : stood ?? lit), { low, pip } = line;
   useLayoutEffect(() => { stood = lit; }, [lit]);
   useEffect(() => {
-    const it = el.current;
+    const it = el.current, waits = stands.current ? 0 : TURNS_MS * pace;
+    stands.current = true;
     if (seen === lit || it === null) return;
     if (pace === 0 || typeof it.animate !== "function") return setSeen(lit);
-    let on = true;
-    const waits = it.animate([{}, {}], { duration: TURNS_MS * pace }), turns = (): void => {
-      if (!on) return;
+    const turns = (): void => {
       setSeen(lit);
       const more = lit > seen;
       it.animate([{ transform: "rotate(0deg)" }, { transform: `rotate(${more ? 15 : -11}deg)`, offset: 0.12 }, { transform: `rotate(${more ? -11 : 8}deg)`, offset: 0.32 }, { transform: "rotate(7deg)", offset: 0.52 }, { transform: "rotate(-4deg)", offset: 0.72 }, { transform: "rotate(0deg)" }], { duration: 1500 * pace, easing: "ease-in-out" });
       if (more) it.querySelector(".lamp-flare")?.animate([{ opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, offset: 0.2, easing: "ease-out" }, { opacity: 0, scale: 1.1 }], { duration: 900 * pace });
     };
-    void waits.finished.then(turns, turns);
-    return () => { on = false; };
+    if (waits === 0) return turns();
+    const then = setTimeout(turns, waits);
+    return () => clearTimeout(then);
   }, [lit, seen]);
   const shine = shineOf(seen);
   return (
@@ -156,11 +165,21 @@ function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Li
   );
 }
 
-function Quay({ line, high }: { readonly line: Line; readonly high: number }) {
-  const store = useStore(), { press, quay, to } = line;
-  const phone = press < 48 || quay === 2 * press + 2, top = high - (phone ? 7 : 12), size = phone ? 32 : 42, post = phone ? 7 : 10;
-  const thing = (key: string, x: number) => ({ style: { left: x, width: press, minWidth: press, height: press, padding: 0 }, picture: <img src={aboardUrl(key)} alt="" draggable={false} width={size} height={size} style={{ top: top - size * 0.93 }} /> });
-  const book = thing("book", quay - 2 * press), wick = thing("burner", quay - press);
+type Thing = { readonly style: CSSProperties; readonly picture: ReactNode };
+/** What the map's button does: opens it over the page, or puts it away; on the map's own page it stands lit, and a press does nothing. */
+export type MapAt = "shut" | "open" | "here";
+
+/**
+ * The corner of every page of a run: the deck, the map, the rules and the settings, in this order (the owner, 2026-12-24:
+ * "You should always have a map button that you can pull up"; the order is every game's).
+ */
+function Quay({ line, high, phone, cards, map }: { readonly line: Line; readonly high: number; readonly phone: boolean; readonly cards: number; readonly map: MapAt | null }) {
+  const store = useStore(), send = sendOf(store), { press, quay, to } = line, deck = useLanded("deck", cards);
+  const top = high - (phone ? 7 : 12), size = phone ? 32 : 42, post = phone ? 7 : 10;
+  const thing = (key: string, x: number): Thing => ({ style: { left: x, width: press, minWidth: press, height: press, padding: 0 }, picture: <img src={aboardUrl(key)} alt="" draggable={false} width={size} height={size} style={{ top: top - size * 0.93 }} /> });
+  const [cardsAt, mapAt, book, wick] = ["deck", "chart", "book", "burner"].map((key, i) => thing(key, quay - (QUAY - i) * press)) as [Thing, Thing, Thing, Thing];
+  const keyed = (line: string, key: string): string => (phone ? line : `${line} Key: ${key}.`);
+  const deckTip = useTip({ title: `Your deck, ${cards} cards`, line: keyed("Every card you own.", "D") }), mapTip = useTip({ title: "Map", line: keyed("Every stop of this coast and the ways between them.", "M") });
   return (
     <span className="string-quay" style={{ width: quay, height: high }}>
       <img src={quaySvg(quay + 12, high - top, 0)} alt="" style={{ left: -12, top }} />
@@ -169,11 +188,19 @@ function Quay({ line, high }: { readonly line: Line; readonly high: number }) {
         <path d={`M${24 - post} ${to.y - 6}H24V${top + 2}H${24 - post}Z`} fill={POST.body} /><path d={`M${24 - post} ${to.y - 6}h${post * 0.34}V${top + 2}h${-post * 0.34}Z`} fill={POST.top} /><path d={`M${22 - post} ${to.y - 8}H26V${to.y - 4}H${22 - post}Z`} fill={POST.dark} />
         <path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.wound} strokeWidth={3.6} /><path d={`M${22 - post} ${to.y}Q${24 - post / 2} ${to.y + 3} 26 ${to.y}M${22 - post} ${to.y + 3.4}Q${24 - post / 2} ${to.y + 6.4} 26 ${to.y + 3.4}M${22 - post} ${to.y + 6.8}Q${24 - post / 2} ${to.y + 9.8} 26 ${to.y + 6.8}`} fill="none" stroke={POST.rope} strokeWidth={2} />
       </svg>
+      <button type="button" {...deckTip} data-control="deck" aria-label={`Deck ${cards}`} style={cardsAt.style} onClick={() => send({ kind: "drawer", open: "deck" })}>{cardsAt.picture}<span className="quay-n" style={{ bottom: Math.max(0, press - top) }}><span data-value-of="deck">{deck}</span></span></button>
+      {map !== null && <button type="button" {...mapTip} data-control="map" aria-label="Map" aria-pressed={map !== "shut"} style={mapAt.style} onClick={map === "here" ? undefined : () => send({ kind: "local", msg: { t: "chart", open: map === "shut" } })}>{mapAt.picture}</button>}
       {store.game.words.terms !== undefined && <RulesButton style={book.style}>{book.picture}</RulesButton>}
       <SettingsButton style={wick.style}>{wick.picture}</SettingsButton>
     </span>
   );
 }
+
+/** The corner alone, over what lies on the page. */
+export const Corner = ({ box, o }: { readonly box: DesignBox; readonly o: MothObs }) => {
+  const high = topOf(box);
+  return <div className="string display" style={{ height: high }}><Quay line={lineOf(box)} high={high} phone={box.form === "phone"} cards={o.owned.length} map={o.run.map === undefined ? null : "shut"} /></div>;
+};
 
 /** The run's deal, or the tuning it plays where that is not the game's own, on the line's far end. */
 function Plays({ name, phone }: { readonly name: string | null; readonly phone: boolean }): ReactNode {
@@ -184,8 +211,8 @@ function Plays({ name, phone }: { readonly name: string | null; readonly phone: 
   return <span {...tip} className="string-deal display" data-variant={v.name} role="img" aria-label={v.title} style={{ left: 18, top: 20 }}>{v.title}</span>;
 }
 
-/** `o`: what the page tells of the run so far. `gust`, `flares`: what a fight's replay tells the line of. */
-export function LightString({ box, o, gust = null, flares = {} }: { readonly box: DesignBox; readonly o: MothObs; readonly gust?: Gust | null; readonly flares?: Flares }) {
+/** `o`: what the page tells of the run so far. `cards`: how many the deck has. `gust`, `flares`: what a fight's replay tells the line of. */
+export function LightString({ box, o, cards = o.owned.length, map = "shut", gust = null, flares = {} }: { readonly box: DesignBox; readonly o: MothObs; readonly cards?: number; readonly map?: MapAt; readonly gust?: Gust | null; readonly flares?: Flares }) {
   const line = lineOf(box), high = topOf(box), phone = box.form === "phone", snap = useSnap(), pace = paceOf(snap), deal = useStore().deal();
   // A deal's mark hangs at the far end.
   const { hooks, next } = hooksOf(line, o.run.relics.length, deal === null ? 0 : phone ? line.press : 230), loads = [line.low.x, ...hooks.map((h) => h.x)];
@@ -199,7 +226,7 @@ export function LightString({ box, o, gust = null, flares = {} }: { readonly box
       <PipsLantern o={o} line={line} pace={pace} />
       <Relics o={o} line={line} hooks={hooks} next={next} flares={flares} pace={pace} phone={phone} />
       <Plays name={o.run.tuning?.name ?? null} phone={phone} />
-      <Quay line={line} high={high} />
+      <Quay line={line} high={high} phone={phone} cards={cards} map={o.run.map === undefined ? null : map} />
       {snap.shell.saveError !== null && <span className="string-unsaved" role="status" style={{ right: 12, top: high + 6 }}>Not saving: this browser blocked storage.</span>}
     </div>
   );

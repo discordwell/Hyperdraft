@@ -2,7 +2,7 @@
 // the acts' seams and the bosses' openings make of a run, through the core's own run layer.
 
 import { describe, expect, it } from "vitest";
-import type { GameState, MapState } from "../../../packages/core/src/index.ts";
+import type { Difficulty, GameState, MapState } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP,
   NEW_PROFILE,
@@ -125,12 +125,15 @@ describe("the plan of every act (synthesis 12.1)", () => {
   });
 
   // A4 (2026-12-18): the meadow has three cold opens; a player's first run meets the first listed (rule 150), so the
-  // first minute's fight stays the first run's first.
-  it("the first minute's fight stays a first run's first: the first choice made, the run goes straight into Wolves at the Door", () => {
-    const s = intoFirstFight(game, newRun(game, { seed: seed(3), difficulty: "hard", profile: NEW_PROFILE }));
-    if (s.screen.screen !== "encounter") throw new Error("not a fight");
-    expect(s.screen.enc.caseId).toBe(fightId(1));
-    expect(caseDef(game.content, fightId(1)).name).toBe("Wolves at the Door");
+  // first minute's fight stays the first run's first. On Hard no run opens with the wolves (2026-12-23), a first one neither.
+  it("the first minute's fight stays a first run's first: the first choice made, the run goes straight into Wolves at the Door, but never on Hard", () => {
+    const opens = (difficulty: Difficulty, n: number): string => {
+      const s = intoFirstFight(game, newRun(game, { seed: seed(n), difficulty, profile: NEW_PROFILE }));
+      if (s.screen.screen !== "encounter") throw new Error("not a fight");
+      return caseDef(game.content, s.screen.enc.caseId).name;
+    };
+    expect(opens("regular", 3)).toBe("Wolves at the Door");
+    for (let n = 1; n <= 12; n++) expect(opens("hard", n), `seed ${n}`).not.toBe("Wolves at the Door");
   });
 
   it("an act has three middle fights, no two with the same foes, An Old Tunnel the meadow's first", () => {
@@ -260,13 +263,16 @@ describe("a stop with one way on (ADDENDUM 10 item 7)", () => {
     return s;
   };
 
-  // 2026-12-22: the bunk is come to at once and waits there on its night (test/bunk.test.ts), at full health too, so a
-  // player never walks through it unseen; the boss still waits on the map after it.
-  it("the bunk after the Trader is come to at once and holds the run there, at any health, and the boss waits after it", () => {
+  // 2026-12-22: the bunk holds the run on its night (test/bunk.test.ts), at full health too, so a player never walks through
+  // it unseen; the boss still waits on the map after it.
+  it("the bunk after the Trader waits on the map, holds the run at any health, and the boss waits after it", () => {
     for (const act of ACTS)
       for (const share of [1, 0.5]) {
-        const s = leftTrader(act, (max) => Math.floor(max * share));
-        const at = `act ${act}, health ${s.run.hp} of ${s.run.maxHp}`;
+        const left = leftTrader(act, (max) => Math.floor(max * share));
+        const at = `act ${act}, health ${left.run.hp} of ${left.run.maxHp}`;
+        const come = step(game, left, waysOn(left)[0]!);
+        if (!come.ok) throw new Error(come.rejected.reason);
+        const s = come.state;
         expect(s.screen.screen, at).toBe("board");
         expect(s.run.map!.stops.find((x) => x.id === s.run.map!.at)!.kind, at).toBe("bunk");
         expect(s.run.hp, at).toBe(Math.floor(s.run.maxHp * share));
@@ -278,13 +284,20 @@ describe("a stop with one way on (ADDENDUM 10 item 7)", () => {
       }
   });
 
-  it("keeps the one-way hops between other stops: the middle fight is gone to at once", () => {
-    for (const act of ACTS) {
-      const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 2)!.id, 3);
-      endDay(sim(s));
-      if (s.screen.screen !== "encounter") throw new Error(`act ${act}: the middle fight waited (${s.screen.screen})`);
-      expect(MIDDLES[act - 1]).toContain(s.screen.enc.caseId);
-    }
+  // Regression (played by finger on a phone, 2026-12-23): LEAVE at the stall opened a harder fight with no map between.
+  it("waits on the map for the press, whichever stop it is: the middle fight, the bunk and the boss", () => {
+    for (const act of ACTS)
+      for (const row of [2, 4, 5]) {
+        // An event's choices would stand on the board first.
+        const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === row && x.kind !== "bench")!.id, row + 1);
+        endDay(sim(s));
+        const at = `act ${act}, from row ${row}`;
+        expect(s.screen.screen, at).toBe("board");
+        expect(s.run.map!.stops.find((y) => y.id === s.run.map!.at)!.row, at).toBe(row);
+        const ways = waysOn(s);
+        expect(ways, at).toHaveLength(1);
+        expect(s.run.map!.stops.find((y) => y.id === ways[0]!.stop)!.row, at).toBe(row + 1);
+      }
   });
 });
 

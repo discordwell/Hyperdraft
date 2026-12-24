@@ -3,7 +3,7 @@
 // event kinds: the fixture's cue table says what each cue means, and the shell times that.
 
 import { describe, expect, it } from "vitest";
-import type { Delivered, Log } from "../../src/game.ts";
+import type { Delivered, Log, Pressed } from "../../src/game.ts";
 import { ManualClock } from "../../src/stage/clock.ts";
 import { PRESS_LEAD_MS, READ_DIGIT_MS, READ_MS, RETURN_MS, STAMP, cueTiming, readMs } from "../../src/stage/timing.ts";
 import { LAST_BLOW_HOLD_MS, createReplayer, layoutReplay } from "../../src/stage/timeline.ts";
@@ -287,6 +287,28 @@ describe("the replayer", () => {
     r.skip();
     clock.advance(10);
     expect(r.progress()!.t).toBeCloseTo(steady + 50, 5);
+  });
+
+  // What a press does to the clock is told to what goes by a clock of its own: a sound laid ahead of its cue.
+  it("says how much a press passed over, or how much quicker the rest goes by, and names the cues passed over", () => {
+    const { clock, r, got } = make();
+    const told: Pressed[] = [];
+    r.onPress!((p) => told.push(p));
+    const log: Log<FxEvent> = [{ e: "count", ms: 1000 }, { e: "pace", rate: 2, ends: true }, ...act("e1", "hero", { hits: 3 }), { e: "pace", rate: 1 }, ...act("e2", "hero")];
+    const { cues } = lay(log);
+    const [quick, steady] = cues.filter((c) => c.beats.some((b) => b.beat === "pace")).map((c) => c.at);
+    r.play({ shown: log, expected: endOf(log), kind: "other", panels: [] });
+    clock.advance(100);
+    r.skip();
+    expect(told).toEqual([{ replay: 1, over: 900 - PRESS_LEAD_MS, by: 1 }]);
+    clock.advance(PRESS_LEAD_MS + 10);
+    // In the quick stretch, 20 ms of it on: the rest of it would have taken half its length.
+    r.skip();
+    expect(told[1]).toEqual({ replay: 1, over: (steady! - quick! - 20) / 2, by: 1 });
+    clock.advance(1);
+    expect(got.filter((d) => d.passed === true).map((d) => d.at)).toEqual(cues.filter((c) => c.at > quick! + 20 && c.at < steady!).map((c) => c.at));
+    r.skip();
+    expect(told[2]).toEqual({ replay: 1, over: 0, by: 4 });
   });
 
   it("folds at once at Instant, every cue a snap", () => {

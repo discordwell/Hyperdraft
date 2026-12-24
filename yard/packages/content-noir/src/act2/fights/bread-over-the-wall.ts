@@ -35,7 +35,7 @@ const guard: EnemyDef = {
 export const breadOverTheWall: Fight = {
   kase: {
     id: BREAD, name: "Bread over the Wall", act: 2, tier: "normal", street: false,
-    mech: says(`You draw up to five, bread included. ${FED} loaves over and you may go.`, "Bread takes up your hand", { rule: { id: "bread", loaf: LOAF, loaves: LOAVES, guard: GUARD, go: ENOUGH } }),
+    mech: says(`You draw up to five, bread included. ${FED} loaves over and you may go.`, "Bread takes up your hand", { pic: "takes_a_loaf", n: FED }, { rule: { id: "bread", loaf: LOAF, loaves: LOAVES, guard: GUARD, go: ENOUGH } }),
     place: { plate: "bg/case/bread_over_the_wall", mirror: false, ways: [] },
     opening: null,
     people: [{ who: NELL, at: 0.06 }],

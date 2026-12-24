@@ -10,8 +10,9 @@ import { guardCards } from "../../content/cards/guard.ts";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { FELT_MS } from "../fell.ts";
+import { drawnOf } from "../skin/heft.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
-import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say } from "../skin/light.ts";
+import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say, lingers } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
 import { makeFoe } from "../skin/foes.ts";
 import { OWNS } from "../skin/rares.ts";
@@ -74,10 +75,11 @@ it("has the act's beacon nearer with every stop toward it, at its foot by the ke
   expect(eclipseOf(3, 1, 1)).toBeLessThan(eclipseOf(3, 2, 1));
 });
 
-it("covers the moon in Act 3 alone, and wholly only before its keeper", () => {
-  for (const tier of [0, 1, 2]) expect([eclipseOf(1, tier), eclipseOf(2, tier)]).toEqual([0, 0]);
-  expect(eclipseOf(3, 0)).toBeGreaterThan(0);
-  expect(eclipseOf(3, 1)).toBeLessThan(1);
+it("has the Eclipse on the moon from the first stop, further on with each, and wholly only in the last fight", () => {
+  const seen = [1, 2, 3].flatMap((act) => [0, 0.5, 1].map((near) => eclipseOf(act, 0, near)));
+  expect(seen[0]).toBeGreaterThan(0);
+  for (let i = 1; i < seen.length; i++) expect(seen[i]!).toBeGreaterThan(seen[i - 1]!);
+  expect(Math.max(...seen, eclipseOf(1, 2), eclipseOf(2, 2), eclipseOf(3, 1))).toBeLessThan(1);
   expect(eclipseOf(3, 2)).toBe(1);
 });
 
@@ -135,12 +137,13 @@ it("fits a blow to a card nobody has named, by what it does", () => {
   for (const c of guardCards) expect(blowOf(c.id).plan).toBe("guard");
 });
 
-it("shows a card's own blow, and waits for it only as long as it takes to come", () => {
+it("shows a card's own blow, and waits for it only as long as it takes to come and a heavy one to be drawn back for", () => {
   const state = fight("1_pier", ["breakers", "fold", "fold", "fold", "fold"], (enc) => { enc.player.block = 5; });
   const play = toldOf(state, "play:1").find((c) => c.of === "play")!.beats;
   expect(kind(play, "pose")).toMatchObject({ who: "hero", pose: "moth_breakers", as: "play" });
   expect(kind(play, "attack")).toMatchObject({ hits: 2, swing: "shot" });
-  expect(kind(play, "hold")!.ms).toBe(blowOf("moth_breakers").lead);
+  expect(kind(play, "hold")!.ms).toBeGreaterThanOrEqual(blowOf("moth_breakers").lead);
+  expect(kind(play, "hold")!.ms).toBeLessThanOrEqual(blowOf("moth_breakers").lead + drawnOf(1));
   expect(Math.max(...Object.keys(game.content.cards).map((id) => blowOf(id).lead))).toBeLessThanOrEqual(420);
   expect(kind(toldOf(state, "play:1", "off").find((c) => c.of === "play")!.beats, "hold")!.ms).toBe(0);
 });
@@ -152,7 +155,7 @@ it("names a foe's blow by its move, and a Habit's by its card", () => {
   const moves = next.screen.enc.enemies.map((e) => e.intent?.action);
   expect(turn.filter((c) => c.of === "enemyAct").map((c) => kind(c.beats, "pose")?.pose)).toEqual(moves);
   expect(moves).toHaveLength(2);
-  expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2");
+  expect(kind(turn.find((c) => c.of === "triggered")!.beats, "pose")!.pose).toBe("again:moth_wall:2:all");
 });
 
 // Regression (filmed 2026-12-23): a foe with no health left stood for half a second between the blow and its fall.
@@ -208,4 +211,13 @@ it("draws less of the sea only on a machine that misses frames by drawing it", (
   expect(after(60, 16.7)).toBeGreaterThan(0.45);
   // A page left in the background is not a slow one.
   expect(after(400, 16.7)).toBe(1);
+});
+
+// Filmed 2026-12-23: Red Tide's moon was white again in the frame the next card was let go in.
+it("lets what a card did to the sky go out of it over some frames, and holds back nothing that comes", () => {
+  const seen: number[] = [1];
+  for (let t = 16; t <= 960; t += 16) seen.push(lingers(seen.at(-1)!, 0, 16));
+  for (let i = 1; i < seen.length; i++) expect(seen[i - 1]! - seen[i]!).toBeLessThan(0.13);
+  expect(seen.at(-1)).toBe(0);
+  expect(lingers(0.2, 0.9, 16)).toBe(0.9);
 });

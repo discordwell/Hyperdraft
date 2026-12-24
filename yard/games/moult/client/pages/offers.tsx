@@ -4,24 +4,19 @@
 import { useEffect } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../../packages/core/src/index.ts";
-import { useForm } from "../../../../packages/shell/src/app/box.ts";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import { game } from "../../content/index.ts";
 import { cardFace } from "../pack.tsx";
 import { groundOf } from "../stage/scene.ts";
 import type { Owned } from "./deck.tsx";
-import { foughtIn, greatOne } from "./killed.tsx";
+import { foughtIn } from "./killed.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Paid } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { Falls, Opens, fetchOyster, useOpens } from "./oyster.tsx";
 import type { Props } from "./page.tsx";
-import { Heading, Page, Said, Way, keyOf, onPhone, pageObs, useStill } from "./page.tsx";
+import { Page, Said, Way, keyOf, onPhone, pageObs, useStill } from "./page.tsx";
 import { InOyster, Prize } from "./prize.tsx";
 import { Takes } from "./takes.tsx";
 
@@ -37,11 +32,10 @@ export function Reward(props: Props) {
   const last = o === null ? undefined : o.run.map?.stops.find((s) => s.id === o.run.map!.at);
   const chest = last?.kind === "chest";
   const { fought } = moreOf(o), ground = fought === null ? undefined : groundOf({ enemies: [], case: { id: fought } } as never);
-  // What a boss leaves is chosen beside what is left of it.
-  const fell = chest || fought === null ? [] : foughtIn(fought), boss = relics.length === 0 ? null : greatOne(fell), oyster = chest && relics.length > 0;
+  const fell = chest || fought === null ? [] : foughtIn(fought), oyster = chest && relics.length > 0;
   // The replay holds this page once she has taken one: the run has it already, and the page not yet.
   const has = (of: Observation | null, r: string): boolean => of?.run.relics.some((x) => x.relic === r) ?? false;
-  const taken = oyster || boss !== null ? (relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null) : null, still = useStill();
+  const taken = relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null, still = useStill();
   const opens = useOpens(oyster && !still ? `${o!.run.act} ${last!.id} ${o!.run.day} ${o!.run.gold} ${o!.run.deck.map((c) => c.uid).join()}` : null) && taken === null;
   useEffect(() => { if (chest) fetchOyster(); }, [chest]);
   const ways = on.map((l) => (
@@ -54,33 +48,26 @@ export function Reward(props: Props) {
     return (
       <Page {...props} region="reward" ground={ground} fell={fell}>
         <Takes
-          box={box} deck={o.run.deck as unknown as readonly Owned[]} took={took?.card ?? null} strip={ground !== undefined && !onPhone(box)} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} brief={false} />}
+          box={box} deck={o.run.deck as unknown as readonly Owned[]} relics={o.run.relics.map((r) => r.relic)} took={took?.card ?? null} none={took === null && ways} paid={<PaidOut paid={moreOf(o).paid} />}
           cards={cards.map((of) => ({ of, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === of.card) }))}
         />
       </Page>
     );
   }
-  if (o !== null && (oyster || boss !== null)) {
-    const offers = { box, act: o.run.act, took: taken?.relic ?? null, none: taken === null && ways, paid: <PaidOut paid={moreOf(o).paid} brief={oyster} />, things: relics.map((r) => ({ id: r.relic, name: r.name, says: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) };
+  if (o !== null && relics.length > 0) {
+    const offers = { box, act: o.run.act, took: taken?.relic ?? null, none: taken === null && ways, paid: <PaidOut paid={moreOf(o).paid} />, things: relics.map((r) => ({ id: r.relic, name: r.name, says: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) };
     return (
       <Page {...props} region="reward">
-        {boss === null ? <InOyster {...offers} over={still ? undefined : taken !== null ? (room) => <Falls room={room} /> : opens ? (room) => <Opens room={room} /> : undefined} /> : <Prize {...offers} ground={ground ?? null} foe={boss} his={taken === null || !isHis(taken.relic)} />}
+        {oyster ? <InOyster {...offers} over={still ? undefined : taken !== null ? (room) => <Falls room={room} /> : opens ? (room) => <Opens room={room} /> : undefined} /> : <Prize {...offers} ground={ground ?? null} fell={fell} his={taken === null || !isHis(taken.relic)} />}
       </Page>
     );
   }
+  // Nothing there to have.
   return (
     <Page {...props} region="reward" ground={chest ? undefined : ground} fell={fell} className="m-offer">
       <div className="m-top">
-        <Heading>{relics.length > 1 ? "Take one" : "Take it"}</Heading>
-        <PaidOut paid={moreOf(o).paid} brief={false} />
+        <PaidOut paid={moreOf(o).paid} />
       </div>
-      {relics.length > 0 && (
-        <div data-region="options" className="m-things">
-          {relics.map((r) => (
-            <ThingTile key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} moveOn="relic" />
-          ))}
-        </div>
-      )}
       <div className="m-foot">
         {ways}
       </div>
@@ -91,8 +78,11 @@ export function Reward(props: Props) {
 /** Whether a relic is one that a great foe has on him, and nobody else. */
 const isHis = (relic: string): boolean => game.content.relics?.[relic as never]?.place !== undefined;
 
-/** `brief`: a jar stands there as its picture alone, and says itself where it is pointed at. */
-function PaidOut(props: { readonly paid: Paid | null; readonly brief: boolean }) {
+/**
+ * What she has been paid. A jar stands there as its picture alone, and says itself where it is pointed at: the owner, 2026-12-23,
+ * "an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki".
+ */
+function PaidOut(props: { readonly paid: Paid | null }) {
   if (props.paid === null) return null;
   const { gold, jars } = props.paid;
   return (
@@ -100,35 +90,20 @@ function PaidOut(props: { readonly paid: Paid | null; readonly brief: boolean })
       {gold > 0 && <span><Glyph name="gold" size={30} />+{gold}</span>}
       {jars.map((j, i) => {
         const jar = game.content.favors?.[j as never];
-        return jar === undefined ? null : <JarFound key={i} id={j} name={jar.name} brief={props.brief} />;
+        return jar === undefined ? null : <JarFound key={i} id={j} name={jar.name} />;
       })}
     </p>
   );
 }
 
-function JarFound(props: { readonly id: string; readonly name: string; readonly brief: boolean }) {
+function JarFound(props: { readonly id: string; readonly name: string }) {
   const does = cardFace(`jar_${props.id}`)?.text ?? "";
   const tip = useTipOn({ title: props.name, line: `${does} Used once, on your turn. Costs nothing.`.trim() }, does);
   return (
     <span {...tip}>
       <i className="m-jar"><Art artKey={`jar/${props.id}`} w={58} h={58} fit="contain" /></i>
-      {props.brief ? <Said>And a jar: {props.name}</Said> : <>And a jar: {props.name}</>}
+      <Said>And a jar: {props.name}</Said>
     </span>
-  );
-}
-
-/** A thing she can have: its picture, its name and what it does, all of it the press that takes it. */
-export function ThingTile(props: { readonly art: string; readonly name: string; readonly says: string; readonly k: ActionKey | null; readonly moveOn?: string }) {
-  const store = useStore();
-  // On a phone a hold is how a thing is read, and what the tile itself says may lie below the edge.
-  const words = useForm() === "phone" ? { title: props.name, line: props.says } : { title: (props.k === null ? undefined : store.nameOf(props.k)) ?? props.name, line: "" };
-  const tip = useTipOn(words, props.says);
-  return (
-    <ActionButton actionKey={props.k} tip={tip} className="m-tile" {...(props.moveOn === undefined ? {} : { moveOn: props.moveOn })}>
-      <span data-goes={props.art.replace("/", ":")}><Art artKey={props.art} w={200} h={200} fit="contain" /></span>
-      <b>{props.name}</b>
-      <span data-words="rules"><Words text={props.says} way="mark" /></span>
-    </ActionButton>
   );
 }
 

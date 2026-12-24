@@ -1,8 +1,11 @@
 // The plan page's stylesheet. Every class starts with `pl-`; every colour and face is a variable (`PlanLook`), whose first
 // value is the wiki's own. `lookOf` gives those of a game the shell draws, from its skin.
 
-/** The page's colours and faces, each a CSS value; what a game leaves out is the wiki's own. */
-export type PlanLook = Partial<Record<"paper" | "panel" | "ink" | "soft" | "line" | "hard" | "bar" | "mark" | "head" | "text" | "num", string>>;
+/**
+ * The page's colours and faces, and `round`, how far the corners of its presses are rounded ("0px", "999px"), each a CSS
+ * value; what a game leaves out is the wiki's own. A skin says no corners, so a game gives `round` in its plan file.
+ */
+export type PlanLook = Partial<Record<"paper" | "panel" | "ink" | "soft" | "line" | "hard" | "bar" | "mark" | "head" | "text" | "num" | "round", string>>;
 
 /** What of a skin the page is dressed from (packages/shell/src/game.ts `Skin`). */
 export type SkinOf = {
@@ -72,6 +75,7 @@ export const PLAN_CSS = `
   --pl-paper: #F6F1E3; --pl-panel: #FBF8EE; --pl-ink: #1D1A19; --pl-soft: #5b5a57; --pl-line: #d8ccb0;
   --pl-hard: #B3261E; --pl-bar: #3E5268; --pl-mark: #F2D03C;
   --pl-head: "League Gothic", "Arial Narrow", system-ui, sans-serif; --pl-text: "Source Serif 4", Georgia, serif; --pl-num: ui-sans-serif, system-ui, sans-serif;
+  --pl-round: 4px;
 }
 .pl-page { margin: 0; background: var(--pl-paper); color: var(--pl-ink); font: 17px/1.5 var(--pl-text); }
 .pl-main { max-width: 1660px; margin: 0 auto; padding: 14px 20px 48px; }
@@ -98,10 +102,10 @@ export const PLAN_CSS = `
 .pl-pick .pl-picked { font: 26px/1.1 var(--pl-head); }
 .pl-only { font: 13px/1.3 var(--pl-num); color: var(--pl-soft); white-space: nowrap; }
 .pl-key { display: flex; gap: 6px; }
-.pl-press { background: transparent; border: 1px solid var(--pl-line); border-radius: 4px; padding: 3px 9px; min-height: 30px; font: 14px/1.3 var(--pl-num) !important; cursor: pointer; }
+.pl-press { background: transparent; border: 1px solid var(--pl-line); border-radius: var(--pl-round); padding: 3px 9px; min-height: 30px; font: 14px/1.3 var(--pl-num) !important; cursor: pointer; }
 .pl-press[aria-pressed=true] { background: var(--pl-ink); color: var(--pl-paper); border-color: var(--pl-ink); }
 .pl-press:hover { border-color: var(--pl-ink); }
-.pl-type { width: 100%; max-width: 250px; border: 1px solid var(--pl-line); background: var(--pl-panel); border-radius: 4px; padding: 5px 8px; font: 14px/1.3 var(--pl-num) !important; }
+.pl-type { width: 100%; max-width: 250px; border: 1px solid var(--pl-line); background: var(--pl-panel); border-radius: var(--pl-round); padding: 5px 8px; font: 14px/1.3 var(--pl-num) !important; }
 .pl-bars { display: flex; gap: 22px; min-width: 0; }
 .pl-bar-act { flex: 1 1 0; min-width: 78px; }
 .pl .pl-bar-head { margin: 0 0 2px; font: 13px/1.3 var(--pl-num); color: var(--pl-soft); display: flex; justify-content: space-between; gap: 6px; }
@@ -118,7 +122,7 @@ export const PLAN_CSS = `
 .pl-col i:first-child { background: color-mix(in srgb, var(--pl-bar) 38%, var(--pl-paper)); border-radius: 3px 3px 0 0; }
 .pl-col i:first-child[style^="height: 0%"] + i, .pl-col i:first-child[style="height: 0px;"] + i { border-radius: 3px 3px 0 0; }
 .pl-bars li:hover .pl-col, .pl-bars li:focus .pl-col { background: color-mix(in srgb, var(--pl-ink) 7%, transparent); }
-.pl-tip { position: fixed; z-index: 20; background: var(--pl-ink); color: var(--pl-paper); font: 14px/1.35 var(--pl-num); padding: 7px 10px; border-radius: 4px; max-width: 300px; pointer-events: none; }
+.pl-tip { position: fixed; z-index: 20; background: var(--pl-ink); color: var(--pl-paper); font: 14px/1.35 var(--pl-num); padding: 7px 10px; border-radius: min(var(--pl-round), 12px); max-width: 300px; pointer-events: none; }
 .pl-tip span { display: block; }
 .pl-tip span:first-child { opacity: .8; }
 
@@ -142,7 +146,7 @@ export const PLAN_CSS = `
 .pl-rh, .pl-crew { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 1.1; padding: 0; text-align: left; }
 .pl-crew { background: none; border: 0; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pl-gr[data-of] .pl-rh { padding-left: 21px; font-size: 13px; color: var(--pl-soft); }
-.pl-cell { border: 0; padding: 0; min-height: 28px; border-radius: 3px; cursor: pointer; ${cell("bar", FILL.low)} position: relative; }
+.pl-cell { border: 0; padding: 0; min-height: 28px; border-radius: min(var(--pl-round), 3px); cursor: pointer; ${cell("bar", FILL.low)} position: relative; }
 .pl .pl-cell.deep { color: var(--pl-paper); ${cell("bar", FILL.deep)} }
 .pl-gr[data-as=hard] .pl-cell { ${cell("hard", FILL.low)} }
 .pl .pl-gr[data-as=hard] .pl-cell.deep { ${cell("hard", FILL.deep)} }
@@ -166,7 +170,7 @@ export const PLAN_CSS = `
 .pl .pl-told dl { display: block; }
 .pl-told dt { font-weight: 600; margin-top: 10px; }
 .pl-foes { font-variant-numeric: tabular-nums; }
-.pl-shut { border: 1px dashed var(--pl-soft); border-radius: 4px; padding: 0 12px; }
+.pl-shut { border: 1px dashed var(--pl-soft); border-radius: min(var(--pl-round), 12px); padding: 0 12px; }
 .pl-shut > div { padding-bottom: 6px; }
 .pl-shut dl, .pl-shut dd { margin: 0; }
 .pl-shut dt { font-weight: 600; margin-top: 10px; }
@@ -186,7 +190,7 @@ export const PLAN_CSS = `
 .pl-stop ul { margin: 6px 0; padding: 0 0 0 18px; }
 .pl-offer { margin: 10px 0 12px; }
 .pl .pl-what { font-size: 18px; margin-bottom: 5px; }
-.pl-how { display: inline-block; font: 600 12px/1.3 var(--pl-num); padding: 3px 7px; border-radius: 3px; border: 1px solid var(--pl-ink); vertical-align: 2px; }
+.pl-how { display: inline-block; font: 600 12px/1.3 var(--pl-num); padding: 3px 7px; border-radius: min(var(--pl-round), 3px); border: 1px solid var(--pl-ink); vertical-align: 2px; }
 .pl-offer[data-how=given] .pl-how { background: var(--pl-ink); color: var(--pl-paper); }
 .pl-offer[data-how=buy] .pl-how { border-style: dashed; }
 .pl-when { color: var(--pl-soft); }
@@ -201,7 +205,7 @@ export const PLAN_CSS = `
 
 /* The lists: a thing a row, its steps side by side, its chance at the end of each act. */
 .pl-find { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin: 0 0 8px; font: 15px/1.3 var(--pl-num); }
-.pl-find input, .pl-find select { border: 1px solid var(--pl-line); background: var(--pl-panel); border-radius: 4px; padding: 5px 8px; min-height: 34px; }
+.pl-find input, .pl-find select { border: 1px solid var(--pl-line); background: var(--pl-panel); border-radius: var(--pl-round); padding: 5px 8px; min-height: 34px; }
 .pl-shown-of { color: var(--pl-soft); }
 /* How many a run meets of those found, its columns over the rows' own. */
 .pl-met { margin: 0 8px 0 auto; }
@@ -212,7 +216,7 @@ export const PLAN_CSS = `
 .pl-met table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .pl-met th, .pl-met td { border: 0; padding: 0; background: none; text-align: right; font: 14px/1.35 var(--pl-num); }
 .pl-met :is(td, thead th:not(:first-child)) { width: calc(200px / var(--n)); }
-.pl-met thead th { color: var(--pl-soft); font-size: 12px; }
+.pl-met thead th { color: var(--pl-soft); font-size: 12px; vertical-align: bottom; }
 .pl-met tbody th { padding-right: 12px; }
 .pl-met td { font-size: 16px; font-weight: 600; white-space: nowrap; }
 .pl-list { list-style: none; margin: 0; padding: 0; }
@@ -224,19 +228,21 @@ export const PLAN_CSS = `
 .pl-name b { display: block; font: 24px/1.05 var(--pl-head); }
 .pl-name small { color: var(--pl-soft); font: 14px/1.3 var(--pl-num); }
 .pl-row[data-rarity=rare] .pl-name small { color: var(--pl-hard); }
-.pl-pic { width: 68px; height: 68px; flex: none; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--pl-bar) 14%, var(--pl-panel)); }
+.pl-pic { width: 68px; height: 68px; flex: none; border-radius: min(var(--pl-round), 12px); overflow: hidden; background: color-mix(in srgb, var(--pl-bar) 14%, var(--pl-panel)); }
 .pl-pic img, .pl-pic .pic { display: block; width: 100%; height: 100%; object-fit: cover; border: 0; }
 .pl-forms { display: grid; grid-template-columns: repeat(var(--f), minmax(0, 1fr)); gap: 6px 22px; }
 .pl-form { min-width: 0; font-size: 17px; line-height: 1.4; }
 .pl-step { display: block; font: 12px/1.3 var(--pl-num); color: var(--pl-soft); margin-bottom: 2px; }
 .pl-figs { display: inline-flex; gap: 6px; margin-right: 8px; font: 13px/1.3 var(--pl-num); }
-.pl-figs > span { border: 1px solid var(--pl-line); border-radius: 3px; padding: 1px 6px; }
+.pl-figs > span { border: 1px solid var(--pl-line); border-radius: min(var(--pl-round), 3px); padding: 1px 6px; }
 .pl mark, .pl-figs .pl-new { background: var(--pl-mark); color: #1b1a17; border-radius: 2px; padding: 0 2px; border-color: transparent; }
 .pl mark a { color: inherit; }
 .pl del { color: var(--pl-soft); }
 .pl-chance { text-align: right; align-self: start; }
 .pl .pl-chance p { margin: 0; font: 13px/1.3 var(--pl-num); color: var(--pl-soft); }
 .pl-ends { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+/* One name over two lines beside one over one: their numbers stand level. */
+.pl-ends > span { display: flex; flex-direction: column; justify-content: space-between; }
 .pl-ends small { display: block; font: 12px/1.3 var(--pl-num); color: var(--pl-soft); }
 .pl-ends b { font-size: 18px; font-weight: 600; }
 .pl .pl-from { font-size: 15px; color: var(--pl-soft); }
@@ -248,11 +254,24 @@ export const PLAN_CSS = `
 .pl-src thead th { color: var(--pl-soft); font: 13px/1.3 var(--pl-num); }
 .pl .pl-taken { margin: 0 0 14px; color: var(--pl-soft); font-size: 15px; max-width: 110ch; }
 
+/*
+ * On a desk nothing one has to read stands under 16 px (asked for on 2026-12-23): the small sizes above are a phone's,
+ * upright or held sideways.
+ */
+@media (min-width: 641px) and (min-height: 481px) {
+  .pl-press, .pl-type { font-size: 16px !important; }
+  .pl .pl-bar-head, .pl-only, .pl-tip, .pl .pl-sum, .pl .pl-paid, .pl-grid, .pl-gh, .pl-n, .pl-rh, .pl-crew, .pl-gr[data-of] .pl-rh,
+  .pl-who dl, .pl .pl-crowd, .pl-crowd b, .pl-how, .pl .pl-small, .pl-find, .pl-met th, .pl-met td, .pl-met thead th, .pl-name small,
+  .pl-step, .pl-figs, .pl .pl-chance p, .pl-ends small, .pl .pl-from, .pl-src, .pl-src caption, .pl-src thead th, .pl .pl-taken { font-size: 16px; }
+  .pl-bar-head b, .pl-met td { font-size: 18px; }
+  .pl-gr { grid-template-columns: minmax(118px, 1.2fr) repeat(var(--n), minmax(0, 34px)) repeat(var(--k), 52px); }
+}
 @media (max-width: 1100px) {
   .pl-strip { grid-template-columns: 190px 1fr; gap: 12px; }
   .pl-row { grid-template-columns: 200px minmax(0, 1fr); }
   .pl-chance, .pl-row > .pl-from { grid-column: 2; text-align: left; }
   .pl-ends { justify-content: start; grid-auto-columns: auto; gap: 0 22px; }
+  .pl-ends > span { display: block; }
   .pl-ends small { display: inline; margin-right: 6px; }
   .pl-ends b { font-size: 16px; }
   .pl-met { margin: 0; }

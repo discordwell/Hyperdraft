@@ -3,11 +3,14 @@
 // flap falls. By the times of the step that tells it (stops.ts), so what is heard is heard as it is seen.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Plan } from "./machine.tsx";
 import { COILS, COIL_R, chuteFlap } from "./machine.tsx";
+import { run, useMoves } from "./door.tsx";
 import { ease, leap, swell } from "./skin/foe-pose.ts";
+import { onRefused } from "./skin/no.ts";
 import { Painted } from "./skin/painted.tsx";
 import type { Hands, Spot } from "./stop-moves.ts";
 import { jumps, kept, useStop } from "./stop-moves.ts";
@@ -110,6 +113,47 @@ function Loop(props: { readonly r: Rect; readonly x: number; readonly u: number 
   );
 }
 
+/** His coin, `d` px across, not to be seen until it is moved. */
+const coinOf = (d: number, u: number): CSSProperties => ({ position: "absolute", left: 0, top: 0, width: d, height: d, boxSizing: "border-box", borderRadius: "50%", border: `${Math.max(1, 1.6 * u)}px solid #3a2812`, background: "radial-gradient(circle at 34% 28%, #fff3cc 0 12%, #e9c064 34%, #a9782a 100%)", boxShadow: `inset 0 0 0 ${3 * u}px #c9973f, inset 0 0 0 ${4 * u}px #7a5418`, opacity: 0 });
+
+/** Its coin back (skin/no.ts), in ms: it is down in the return, has lain down there, and somebody has taken it. */
+const BACK = { falls: 70, lies: 270, gone: 1500 } as const;
+/** Down out of the works into the cup, up twice off its floor, and there it lies. */
+function comesBack(el: HTMLElement, p: Plan, d: number, t: number): void {
+  const { back } = p, floor = back.y + back.h - d * 0.62, u = share(t, 0, BACK.falls);
+  const y = (t < BACK.falls ? mix(back.y - d * 0.4, floor, u * u) : floor) - leap(t, BACK.falls, 160, d * 0.34) - leap(t, 160, BACK.lies, d * 0.12);
+  el.style.opacity = String(1 - share(t, BACK.gone - 200, BACK.gone));
+  // It rolls as it falls, and lies down on its side.
+  el.style.transform = `translate(${mix(back.x + back.w * 0.3, back.x + back.w / 2 - d / 2, share(t, 0, BACK.lies))}px, ${y}px) rotate(${90 * share(t, 0, BACK.lies)}deg)`;
+  el.style.clipPath = `inset(${Math.max(-2, back.y - y)}px -2px -2px -2px)`;
+}
+/** What the machine will not sell him: his coin back in the return, and no more (2026-12-23, as asked: "No shaking of a price"). */
+export function CoinBack(props: { readonly p: Plan }) {
+  const { p } = props, at = useRef<HTMLSpanElement>(null), d = Math.max(12, 30 * p.u);
+  const { clock } = useStore();
+  const moves = useMoves(), latest = useRef(p);
+  latest.current = p;
+  useLayoutEffect(() => {
+    let stop = (): void => {};
+    const ends = onRefused((by) => {
+      if (by !== "machine") return;
+      stop();
+      stop = run(clock, (ms) => {
+        if (at.current === null) return false;
+        comesBack(at.current, latest.current, d, moves || ms >= BACK.gone ? ms : BACK.lies);
+        return ms < BACK.gone;
+      });
+    });
+    return () => { ends(); stop(); };
+  }, [clock, moves, d]);
+  return (
+    <>
+      <style>{"[data-no-sale] [data-refused] { animation: none; }"}</style>
+      <span ref={at} data-coin-back="" aria-hidden="true" style={{ ...coinOf(d, p.u), pointerEvents: "none" }} />
+    </>
+  );
+}
+
 /** What moves on the machine's front as it works, over the page's own things. */
 export function Working(props: { readonly p: Plan; readonly does: Does }) {
   const { p, does } = props;
@@ -131,7 +175,7 @@ export function Working(props: { readonly p: Plan; readonly does: Does }) {
   const r = buys ? p.hatches[does.hatch] : undefined;
   return (
     <div ref={all} data-working={does.on} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 6 }}>
-      <span data-coin="" style={{ position: "absolute", left: 0, top: 0, width: d, height: d, boxSizing: "border-box", borderRadius: "50%", border: `${Math.max(1, 1.6 * p.u)}px solid #3a2812`, background: "radial-gradient(circle at 34% 28%, #fff3cc 0 12%, #e9c064 34%, #a9782a 100%)", boxShadow: `inset 0 0 0 ${3 * p.u}px #c9973f, inset 0 0 0 ${4 * p.u}px #7a5418`, opacity: 0 }} />
+      <span data-coin="" style={coinOf(d, p.u)} />
       {r !== undefined && (
         <div style={{ ...box(r), overflow: "hidden" }}>
           {COILS.map((x) => (

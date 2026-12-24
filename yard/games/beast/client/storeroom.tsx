@@ -30,7 +30,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const take = useTip(keepWords(t), { page: trophyPage(t.relic) });
   const read = useTip({ title: t.name, line: t.text }, { focusable: false });
   const button = { actionKey: t.k, tip: take, control: `take-${t.relic}`, moveOn: "relic" } as const;
-  const takes = <span className="display" style={{ display: "grid", placeItems: "center", height: TAKE[form].h, borderRadius: "var(--radius)", background: PALETTE.ink, color: PALETTE.paper, fontSize: 15 }}>TAKE</span>;
+  const takes = <span className="display" style={{ display: "grid", placeItems: "center", height: TAKE[form].h, borderRadius: "var(--radius)", background: PALETTE.ink, color: PALETTE.paper, fontSize: form === "desk" ? 16 : 15 }}>TAKE</span>;
   const name = (
     <span className="display" data-trophy-name="" style={{ fontSize: at.name, lineHeight: `${lineH(at.name)}px`, ...(form === "phone" ? { flex: 1, textAlign: "left" } : {}) }}>
       {t.name}

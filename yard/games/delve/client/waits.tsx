@@ -35,23 +35,20 @@ export const Rise = (props: { readonly n: number; readonly size: number }) => (
   </span>
 );
 
-/**
- * His figure `h` tall, and the health he has now on a chip at his feet, or at his side (`beside`) where a small figure
- * would stand behind it. `to`: the health he goes up to. `bare`: no chip, his health said beside him.
- */
-export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly bare?: boolean; readonly beside?: boolean }) {
+/** His figure `h` tall, and the health he has now on a chip at his feet, or at his side (`beside`) where a small figure would stand behind it. `to`: the health he goes up to. */
+export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly beside?: boolean }) {
   const { h, who } = props;
   const to = props.to ?? null;
   const art = look.figureArt(who.kind);
   const w = Math.round(Math.min(h * 1.15, h * figureAspect(art)));
   return (
-    <span data-wait-hp={props.bare === true ? undefined : who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
+    <span data-wait-hp={who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
       <Art artKey={art} w={w} h={h} fit="contain" />
-      {props.bare !== true && <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
+      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
         <Glyph name="arrive" size={11} />
         {to === null ? who.hp : `${who.hp} → ${to}`}
         {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
-      </span>}
+      </span>
     </span>
   );
 }
@@ -60,11 +57,11 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
  * He who waits with the boss, at the notch of the boss's bar where he steps in (as asked, 2026-12-23: "the notch with his
  * head stands on the boss's bar from the fight's first frame, so that whoever counts on ending the boss in one Work sees
  * him there"). The bar is the shell's and its length goes with the health's digits, so its place is read off it: `share`
- * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`under`) it hangs
- * from it, as what the Work leaves of the boss stands over that plate's corner.
+ * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`on`) on the bar
+ * itself, as the boss's body ends at the plate's top and his signs stand under the bar.
  */
-export function AtNotch(props: { readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
-  const { h, share } = props, under = props.under === true;
+export function AtNotch(props: { readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
+  const { h, share } = props, on = props.on === true;
   const me = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const tip = useTip(props.words, { focusable: false });
@@ -74,7 +71,7 @@ export function AtNotch(props: { readonly kind: string; readonly share: number; 
     const read = (): void => {
       let x = bar.offsetWidth * share, y = 0;
       for (let e: HTMLElement | null = bar; e !== null && e !== host; e = e.offsetParent as HTMLElement | null) [x, y] = [x + e.offsetLeft, y + e.offsetTop];
-      if (under) y += bar.offsetHeight;
+      if (on) y += bar.offsetHeight / 2;
       setAt((was) => (was !== null && was.x === x && was.y === y ? was : { x, y }));
     };
     read();
@@ -82,15 +79,15 @@ export function AtNotch(props: { readonly kind: string; readonly share: number; 
     const seen = new ResizeObserver(read);
     seen.observe(bar);
     return () => seen.disconnect();
-  }, [share, under]);
+  }, [share, on]);
   // On a light tab of his own, as a dark figure on the dark plate and the place's ground is not to be seen at this size.
-  const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = under ? 2 : 3, stem = under ? 3 : 11;
+  const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = on ? 2 : 3, stem = on ? 0 : 11;
   const [wide, tall] = [w + 2 * pad, h + 2 * pad];
   return (
-    <span ref={me} {...(under ? {} : tip)} data-at-notch={props.kind} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (under ? 0 : tall + stem), width: wide, height: tall + stem, visibility: at === null ? "hidden" : "visible", zIndex: "var(--z-live)", ...(under ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: under ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
-      {props.breaks !== undefined && <span style={{ position: "absolute", left: wide / 2 - 2, [under ? "top" : "bottom"]: -6, width: 4, height: 16, background: INK.gold, animation: `delve-notch-breaks ${420 * props.breaks}ms ease-out both` }} />}
-      <span style={{ position: "absolute", left: wide / 2 - 1.5, top: under ? 0 : tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />
-      <span style={{ position: "absolute", inset: under ? `${stem}px 0 0 0` : `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
+    <span ref={me} {...(on ? {} : tip)} data-at-notch={props.kind} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (on ? tall / 2 : tall + stem), width: wide, height: tall + stem, visibility: at === null ? "hidden" : "visible", zIndex: "var(--z-live)", ...(on ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: on ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
+      {props.breaks !== undefined && <span style={{ position: "absolute", left: wide / 2 - 2, [on ? "top" : "bottom"]: -6, width: 4, height: 16, background: INK.gold, animation: `delve-notch-breaks ${420 * props.breaks}ms ease-out both` }} />}
+      {!on && <span style={{ position: "absolute", left: wide / 2 - 1.5, top: tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />}
+      <span style={{ position: "absolute", inset: `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
         <Art artKey={art} w={w} h={h} fit="contain" />
       </span>
     </span>
@@ -105,7 +102,7 @@ const CALLED_CSS = `@keyframes delve-notch-calls{0%{opacity:0;transform:translat
  * her course (2026-12-23, as asked: "If the rule brings him one turn later, let the notch show whom it will bring").
  * `part`: the health from one notch to the next; `stepped`: how many have stepped this turn.
  */
-export function NotchCalls(props: { readonly kind: string; readonly hp: number; readonly max: number; readonly part: number; readonly stepped: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly under?: boolean }) {
+export function NotchCalls(props: { readonly kind: string; readonly hp: number; readonly max: number; readonly part: number; readonly stepped: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean }) {
   const { hp, part, stepped } = props, pace = usePace(), was = useRef(hp);
   const [on, setOn] = useState<{ readonly at: number; readonly stepped: number; readonly since: number } | null>(null);
   useLayoutEffect(() => {
@@ -123,7 +120,7 @@ export function NotchCalls(props: { readonly kind: string; readonly hp: number; 
   return (
     <>
       <style>{CALLED_CSS}</style>
-      <AtNotch key={on.since} kind={props.kind} share={on.at / props.max} h={props.h} words={props.words} under={props.under === true} breaks={pace} />
+      <AtNotch key={on.since} kind={props.kind} share={on.at / props.max} h={props.h} words={props.words} on={props.on === true} breaks={pace} />
     </>
   );
 }
@@ -182,13 +179,13 @@ export function useGrowing(grew: AtBoss["grew"], who: ArrivalView): Growing {
   if (step === 0) return { who: was, runs: grew.by, gained: null };
   if (was === null) return { who, runs: null, gained: null };
   const up = (from: number, to: number): number => Math.round(from + ((to - from) * step) / RUNS.steps);
-  return { who: { ...who, hp: up(was.hp, who.hp), rise: up(was.rise, who.rise) }, runs: null, gained: { hp: who.hp - was.hp, rise: who.rise - was.rise } };
+  return { who: { ...who, hp: up(was.hp, who.hp), rise: up(was.rise, who.rise), hit: up(was.hit, who.hit) }, runs: null, gained: { hp: who.hp - was.hp, rise: who.rise - was.rise } };
 }
 
 const GROWS_CSS = `@keyframes delve-wait-grows{0%{transform:none}35%{transform:scale(1.25)}100%{transform:none}}@keyframes delve-wait-gained{0%{opacity:0;translate:0 10px}100%{opacity:1;translate:0 0}}`;
 
-/** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head. */
-export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly children: ReactNode }) {
+/** He who waits, as `useGrowing` has him: `children` his figure, the one that runs up to him over it, `h` tall, and what he gained over his head (not where he is `bare`). */
+export function GrowingFigure(props: { readonly g: Growing; readonly h: number; readonly bare?: true; readonly children: ReactNode }) {
   const { g, h } = props;
   const lively = useLively();
   const art = g.runs === null ? null : look.figureArt(g.runs);
@@ -201,7 +198,7 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
           <Art artKey={art} w={Math.round(Math.min(h * 1.15, h * figureAspect(art)))} h={h} fit="contain" />
         </span>
       )}
-      {g.gained !== null && (
+      {g.gained !== null && props.bare !== true && (
         <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", background: "var(--game-ink-coal)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
           <Glyph name="arrive" size={11} />
           {`+${g.gained.hp}`}

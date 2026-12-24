@@ -5,6 +5,7 @@
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { paced } from "../shared/app/pace.ts";
 import { STAMP_DOWN, pressedOn, shut } from "../shared/ui/pressed.ts";
+import { CLIP_MS } from "../shared/timeline/durations.ts";
 import type { Heard, SoundId } from "./cues.ts";
 
 const CARD = "[data-card-uid]";
@@ -99,11 +100,11 @@ type Hands = Pick<Snapshot, "staging" | "revision" | "status" | "selected">;
 export function handSounds(was: Hands, now: Hands, keyed: boolean): readonly Heard[] {
   const out: Heard[] = [], more = now.staging.spend.length - was.staging.spend.length;
   if (keyed && now.selected !== null && now.selected !== was.selected) out.push({ sound: "card.lift" });
-  // Staging is the client's own (SPEC §6.3): a card clipped in snaps under a paper clip, one taken out slides from it, one
+  // Staging is the client's own (SPEC §6.3): a card clipped in snaps under a paper clip as it lands, one taken out slides from it, one
   // the spend limit sends back is refused. A new step's staging change is the game's, and its own cues sound it.
   // Regression (2026-12-03, VERIFY-client defect 14): staging and unstaging made no sound.
   if (now.staging.spend === was.staging.spend || more === 0) return out;
-  if (now.revision === was.revision) out.push(more > 0 ? { sound: "card.clip", detune: 90 * Math.min(5, now.staging.spend.length - 1) } : { sound: "card.unclip" });
+  if (now.revision === was.revision) out.push(more > 0 ? { sound: "card.clip", inMs: paced(CLIP_MS), detune: 90 * Math.min(5, now.staging.spend.length - 1) } : { sound: "card.unclip" });
   else if (more < 0 && /a spend slot closed/.test(now.status ?? "")) out.push({ sound: "ui.lock" });
   return out;
 }

@@ -109,6 +109,8 @@ the page answered.
 ## See it
 
 - `?sharp=0.4` in the address draws the stage at less than half its size, for a machine with no graphics card.
+- `?widest=3456` lets a 3D stage be drawn as many pixels wide as the window has, where 2048 is the most without it. Look at both
+  on the machine that is to show it, and time a frame of each.
 - `?hooks=1&frozen=1` holds the clock. `await __yard.press("play:3:e1")`, then `await __yard.clock.advance(16)` for each
   frame. `__yard.stage().figures` says where each figure is drawn and its `act`: the name and how far through.
 - Look at the frame where `act.at` is 0.5. The figure should be on the foe, and the number should be up.

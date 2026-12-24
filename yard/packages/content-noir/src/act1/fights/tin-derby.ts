@@ -32,7 +32,7 @@ export const tinDerby: Fight = {
   case: {
     id: CASE, name: "The Tin Derby", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says("Every symbol you spend moves its horse one length. The first one home pays its odds.", "First one home pays", { rule: { id: "horses", symbolsDealt: true } }),
+    mech: says("Every symbol you spend moves its horse one length. The first one home pays its odds.", "First one home pays", { pic: "horseshoe" }, { rule: { id: "horses", symbolsDealt: true } }),
     place: { plate: "bg/case/the_tin_derby", mirror: false, ways: [] },
     opening: null,
     people: [],
@@ -51,7 +51,7 @@ export const tinDerby: Fight = {
   where: { district: "flats", spot: [0.24, 0.17] },
   close: {
     speaker: "bust/vendor", knows: ["street"],
-    cracked: ["It was a gray Packard, he says."],
+    cracked: [],
     hands: {},
   },
   comes: { channel: "paper", circles: ["street"] },

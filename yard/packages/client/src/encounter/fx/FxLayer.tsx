@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { useStore } from "../../shared/app/context.tsx";
 import { Glyph } from "../../shared/ui/Glyph.tsx";
-import { Card } from "../../shared/ui/card/Card.tsx";
+import { Card, CardBack } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
 import { DISC, LOSS, ease, fxOf, poseAt, tokenAt } from "./fx.ts";
 import { closedAt } from "../../shared/layout/closed.ts";
@@ -29,8 +29,8 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
     transform: `rotate(${p.rot ?? 0}deg)`,
     clipPath: burnt > 0 ? `inset(0 0 ${Math.round(burnt * 100)}% 0)` : undefined,
   };
-  if (face === null) return null;
-  if (it.mini)
+  if (face === null && it.back !== true) return null;
+  if (it.mini && face !== null)
     return (
       <div data-fx="card" data-fx-uid={it.uid} className="enc-clip-card" style={{ ...style, left: r.x + (r.w - it.size.w) / 2, top: r.y + (r.h - it.size.h) / 2, width: it.size.w, height: it.size.h, transform: `rotate(-2deg) scale(${r.w / it.size.w})`, ...({ "--cut": "var(--band)" } as object) }}>
         <ClipFace face={face} symbols={[]} act={props.act} w={it.size.w} h={it.size.h} />
@@ -41,7 +41,7 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
   const k = r.w / Math.max(1, base.w);
   return (
     <div data-fx="card" data-fx-uid={it.uid} style={{ ...style, width: base.w, height: base.h, left: r.x + (r.w - base.w) / 2, top: r.y + (r.h - base.h) / 2, transform: `rotate(${p.rot ?? 0}deg) scale(${k})` }}>
-      <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />
+      {face === null ? <CardBack w={base.w} h={base.h} /> : <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />}
       {burnt > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "var(--ink)" }} />}
     </div>
   );
@@ -61,14 +61,17 @@ function Token(props: { readonly it: Extract<Item, { kind: "token" }>; readonly 
 /** What a blow took: bare at the chest it struck, cream on a foe and red on Augie, or in the shield that stopped it. */
 function Loss(props: { readonly it: Extract<Item, { kind: "loss" }>; readonly t: number; readonly still: boolean }) {
   const { it, t, still } = props;
-  const up = still ? 1 : ease(t / LOSS.up);
-  const going = still ? 0 : Math.max(0, (t - LOSS.up - LOSS.stays) / LOSS.goes);
+  const rises = it.his && !it.blocked ? LOSS.his : LOSS.up;
+  const up = still ? 1 : ease(t / rises);
+  const going = still ? 0 : Math.max(0, (t - rises - LOSS.stays) / LOSS.goes);
+  const at = { x: it.starts.x + (it.at.x - it.starts.x) * up, y: it.starts.y + (it.at.y - it.starts.y) * up };
   const edge = Math.max(5, it.size * 0.13);
   const [fill, rim] = it.his && !it.blocked ? ["var(--hp)", "var(--paper)"] : ["var(--paper)", "var(--ink)"];
   return (
-    <span data-fx="loss" data-loss={it.n} data-blocked={it.blocked ? "true" : undefined} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${it.at.x}px, ${it.at.y - LOSS.rise * up}px) translate(-50%, -50%) scale(${(0.7 + 0.3 * up) * (1 - going * going)})`, display: "inline-grid", placeItems: "center", fontSize: it.size, lineHeight: 1, color: fill, WebkitTextStroke: `${edge}px ${rim}`, paintOrder: "stroke fill", ...({ "--cut": "var(--chip-self)" } as object) }}>
+    <span data-fx="loss" data-loss={it.n} data-blocked={it.blocked ? "true" : undefined} className="display" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${at.x}px, ${at.y}px) translate(-50%, -50%) scale(${(0.7 + 0.3 * up) * (1 - going * going)})`, display: "inline-grid", placeItems: "center", fontSize: it.size, lineHeight: 1, color: fill, WebkitTextStroke: `${edge}px ${rim}`, paintOrder: "stroke fill", ...({ "--cut": "var(--chip-self)" } as object) }}>
       {it.blocked && <Sym name="shield" size={it.size * 1.7} style={{ gridArea: "1 / 1", color: "var(--chip-self)", filter: "drop-shadow(2px 0 0 var(--chip-self-rim)) drop-shadow(-2px 0 0 var(--chip-self-rim)) drop-shadow(0 2px 0 var(--chip-self-rim)) drop-shadow(0 -2px 0 var(--chip-self-rim))" }} />}
-      <span style={{ gridArea: "1 / 1" }}>{it.n}</span>
+      {/* Positioned, or the shield, which its filter lifts, is drawn over its own number. */}
+      <span style={{ gridArea: "1 / 1", position: "relative" }}>{it.n}</span>
     </span>
   );
 }
@@ -96,7 +99,7 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
   if (items.length === 0 && stamp === null) return null;
   return (
     <div data-region="fx" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
-      {stamp !== null && <ClosedStamp at={closedAt(props.size).stamp} text={stamp.words} scale={stamp.scale} />}
+      {stamp !== null && <ClosedStamp at={closedAt(props.size, store.getSnapshot().mode === "guided").stamp} text={stamp.words} scale={stamp.scale} />}
       {items.map((it) => {
         if (it.kind === "card") return t < it.keys[0]!.t ? null : <FlyingCard key={it.id} it={it} t={t} act={props.act} />;
         if (it.kind === "token") return t < it.keys[0]!.t ? null : <Token key={it.id} it={it} t={t} />;
@@ -117,7 +120,8 @@ export function FxLayer(props: { readonly act: number; /** The page's, which pla
         }
         if (it.kind === "light") {
           const out = 10 * (1 - ease(f));
-          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: it.at.x - out, top: it.at.y - out, width: it.at.w + 2 * out, height: it.at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
+          const at = fx.found(it.on) ?? it.at;
+          return <div key={it.id} data-fx="light" style={{ position: "absolute", left: at.x - out, top: at.y - out, width: at.w + 2 * out, height: at.h + 2 * out, border: "var(--stroke-heavy) solid var(--spot)", boxShadow: "0 0 18px 4px var(--spot)", opacity: 1 - f * f }} />;
         }
         if (it.slip === true) {
           // It comes up out of his notebook and stands, and goes when it has been read.

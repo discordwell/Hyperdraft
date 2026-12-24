@@ -4,12 +4,12 @@
 // a person sees does.
 
 import type { Amount, CardDef, CardInstance, Count, Effect, EncSim, EnemyDef, EnemyState, Game, StaticMod, Trigger } from "../../../packages/core/src/index.ts";
-import { enemyDef, opsIn } from "../../../packages/core/src/index.ts";
+import { enemyDef, opsIn, waveSlots } from "../../../packages/core/src/index.ts";
 import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
-import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext } from "../mechanics/moult.ts";
+import { TUNING, holdsNow, holdsRule, mightOf, moultCost, oldNext, rules } from "../mechanics/moult.ts";
 
 /** Each turn: damage with no Might, how often Might counts in it, Shell, and energy's worth of anything else. */
 export type Rates = { d: number; h: number; b: number; e: number };
@@ -26,7 +26,7 @@ const OFTEN: Readonly<Record<string, number>> = {
 };
 /** What a rule of hers that holds is worth a turn, in energy; -: it costs her. */
 const RULES: Readonly<Record<string, number>> = {
-  moults: 0.7, freeMoult: 0.6, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, most: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5,
+  moults: 0.7, freeMoult: 0.6, strained: -0.2, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5,
 };
 
 type N = { readonly n: number; readonly m: number };
@@ -103,7 +103,7 @@ function add(r: Rates, effect: Effect, times: number): void {
           case "limb": r.e -= 0.35 * n * times; break;
           case "regrow": r.e += 0.35 * n * times; break;
           case "prop": r.b += 0.7 * n * times; break;
-          case "react": break;
+          case "react": case "most": break;
           default: r.e += 0.35 * times;
         }
         break;
@@ -186,6 +186,7 @@ const BEYOND: Readonly<Record<string, (k: Known) => number>> = {
   // The King: what is loaded is fired in the end; a louse not hit is stronger each turn; what has fastened stays.
   loads: ({ r }) => r["n"]!,
   barbers: ({ of }) => 0.4 * of("razor"),
+  sews: () => 4,
   drinks: ({ r }) => 1.2 * r["might"]!,
   begs: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["sucks"] ?? 0) + 1.5) : 0),
   roots: ({ r, mine }) => (mine?.in === true ? r["n"]! + r["more"]! * ((mine.made["feeds"] ?? 0) + 1.5) : 0),
@@ -275,13 +276,15 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const rivet = es.enc.piles.habits.map((uid) => es.run.deck[uid]!).find((c) => c.card === ("rivet" as never));
   const grown = slips ? r.b / TUNING.per : shut ? Math.min(holdsNow(s), p.block + 0.7 * r.b) / ((rivet?.tier ?? 0) > 0 ? 3 : 5) : 0;
   if (slips || holdsRule(es, "noShell")) r.b = 0;
-  // Barely Felt It holds while she is Soft: of the hits of a turn, about the half that comes once her Shell is through.
-  const small = holdsRule(es, "most"), numb = holdsRule(es, "barely");
+  // Barely Felt It: her Might stops so much of the hits that find her Soft, once: over about three turns, of whoever stands.
+  const stops = Math.max(0, ...rules(es, "barely")) * st.grit / (3 * Math.max(1, es.enc.enemies.length));
+  // No hit over so much: a foe's turn is about 2.3 of them, and it is a turn or two more by the time most of them land.
+  const small = s.most == null ? Infinity : 2.3 * (s.most.n + 1.5);
   const hit = r.d / Math.max(1, r.h);
   const mine = s.beasts;
   const boss = es.enc.tier === "boss";
   const casts = castWorth(es);
-  const felt = (t: number): number => { const n = small ? Math.min(t, 7) : t; return numb ? Math.max(0.1 * n, n - 0.6 * st.grit) : n; };
+  const felt = (t: number): number => { const n = Math.min(t, small); return Math.max(0.3 * n, n - stops); };
   const foes = es.enc.enemies.filter((e) => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => PROPS.has(r.is)) !== true).map((e) => {
     const x = e.statuses as unknown as { exposed: number; shaken: number };
     return { t: felt(threat(es, e, s)), hp: toFell(es, e, s, hit + st.grit), x, blow: felt(blowDrawn(es, e, s)) };
@@ -295,6 +298,12 @@ export function lookAhead(es: EncSim, stays = false): Ahead {
   const digs = (e: EnemyState): boolean => (enemyDef(es.game.content, e.enemy).mech?.[MOULT] as unknown as BeastData | undefined)?.rules.some((r) => r.is === "buries") === true;
   const adults = es.enc.enemies.filter((e) => e.enemy !== ("grub" as never));
   if (mine !== undefined && es.enc.enemies.some((e) => digs(e) && (mine.foes[e.uid]?.in === true || (mine.foes[e.uid]?.done !== true && adults.length > 1)))) for (let k = 0; k < 3; k++) foes.push({ t: 4, hp: 11, x: { exposed: 0, shaken: 0 }, blow: 0 });
+  // Those on their way in are counted as standing there, as the sign at the picture's edge says they will be: a room is not won while it is empty.
+  const next = es.enc.waves.findIndex((w) => w.came === 0);
+  if (next >= 0) for (const { enemy } of waveSlots(es, next)) {
+    const def = enemyDef(es.game.content, enemy), as = { uid: -1, enemy, block: 0, statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 } } as unknown as EnemyState;
+    foes.push({ t: felt(threat(es, as, s)), hp: es.run.difficulty === "hard" ? (def.hardBaseHp ?? def.hp) : def.hp, x: { exposed: 0, shaken: 0 }, blow: 0 });
+  }
   foes.sort((a, b) => b.t / b.hp - a.t / a.hp);
 
   // A limb lost and a card glued are each a card not drawn, until she climbs out: soon with Shell on, later without.
@@ -339,8 +348,13 @@ export function worthOf(es: EncSim, t: Temper): number {
   const goes = loss > 8 ? loss : 8 * Math.exp((loss - 8) / 14);
   const left = hp - goes;
   const dies = 1 / (1 + Math.exp(left / (4 + 0.18 * goes)));
-  return (t.boss ? 0.45 : 1) * Math.max(left, -10) - (0.8 + 0.25 * Math.max(0, es.enc.turn - 6)) * turns - t.death * dies + (t.boss ? 0.1 * hp : 0);
+  const worth = (t.boss ? 0.45 : 1) * Math.max(left, -10) - (0.8 + 0.25 * Math.max(0, es.enc.turn - 6)) * turns - t.death * dies + (t.boss ? 0.1 * hp : 0);
+  // No living end of a turn may be worth less than being dead, not even with a jar spent on it: she ended turns with three Plates in her hand and died of a blow they stop (2026-12-23).
+  const least = t.death - LAST, low = least - 5;
+  return worth >= -low ? worth : -low - 5 * (1 - Math.exp((worth + low) / 12));
 }
+/** How much more any life is worth than none: more than the dearest jar. */
+const LAST = 10;
 
 /** What a first run makes of the same: the health she has, the health they have, who fell, the numbers on her. */
 function atSight(es: EncSim): number {

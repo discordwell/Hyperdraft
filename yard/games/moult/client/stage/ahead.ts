@@ -1,11 +1,15 @@
 // What a fight wants of its pictures, had before it begins, so that it begins at once. While the title and the map are up,
 // one after another: she as she stands and with nothing on, the ground and the leaf, her first cards; then the beasts of
 // the act, those that are met most first; then the rest of her and of her shells. Hers go on the canvas itself (warm.ts).
+// What the pages of the road ask for goes before that rest (pages/coming.ts). Nothing of it is fetched while the page waits
+// for a picture itself: ten at once had held the story's first back for thirteen seconds on a slow line (2026-12-23).
 
 import { GROUNDS } from "../book/pictures.ts";
 import { MANNER } from "../book/manner.ts";
 import { PLATES } from "../pages/pictures.ts";
+import { awaited, quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { unavailable } from "../../../../packages/shell/src/cinema/available.ts";
+import { LOOK } from "../look.ts";
 import "./bestiary.ts";
 import { imageOf, packedOf } from "./fetched.ts";
 import { PICTURES } from "./pictures.ts";
@@ -13,7 +17,7 @@ import { warm } from "./warm.ts";
 import { game } from "../../content/index.ts";
 
 /** Every address one picture is made of. */
-const urlsOf = (name: string): readonly string[] => {
+export const urlsOf = (name: string): readonly string[] => {
   const p = PICTURES[name];
   return p === undefined ? [] : [p.url, p.order, p.pen, ...(p.arm ?? []).map((x) => x.url)].filter((x): x is string => x !== undefined);
 };
@@ -30,7 +34,9 @@ function beastsOf(act: number): readonly string[] {
 }
 
 type Wanted = { readonly url: string } | { readonly plate: string } | { readonly drawn: string };
-let line: Wanted[] = [], runs = false;
+/** The story's first picture and who stands in the first fight; what a page has asked for; and the rest. */
+let first: Wanted[] = [], soonest: Wanted[] = [], line: Wanted[] = [], runs = false;
+const next = (): Wanted | undefined => first.shift() ?? soonest.shift() ?? line.shift();
 const had = new Set<string>();
 const nameOf = (w: Wanted): string => Object.values(w)[0]!;
 /** The page's own work goes first. */
@@ -38,11 +44,12 @@ const idle = (): Promise<void> => new Promise((done) => (typeof requestIdleCallb
 async function fetches(): Promise<void> {
   if (runs) return;
   runs = true;
-  for (let w = line.shift(); w !== undefined; w = line.shift()) {
+  for (let w = next(); w !== undefined; w = next()) {
     if (had.has(nameOf(w))) continue;
     had.add(nameOf(w));
     try {
       await idle();
+      if (awaited().length > 0) await quiet();
       if ("url" in w) await packedOf(w.url);
       else if ("plate" in w) await imageOf(w.plate).decode();
       else if (unavailable()) for (const url of urlsOf(w.drawn)) await imageOf(url).decode();
@@ -56,6 +63,19 @@ async function fetches(): Promise<void> {
   }
   runs = false;
 }
+const plates = (urls: readonly (string | undefined)[]): Wanted[] => urls.filter((u) => u !== undefined).map((u) => ({ plate: u }));
+/**
+ * The drawings the book's sheet has in it, but for the settings'. The browser makes a small page of each the first time
+ * something wears it: the tabs and the frames of the first fight, eleven at once, held it for 70 ms as it opened (2026-12-23).
+ */
+const drawings = (): readonly string[] => LOOK.split("\n").filter((rule) => !rule.includes("drawer-settings")).flatMap((rule) => [...rule.matchAll(/url\("(data:image\/svg\+xml[^"]*)"\)/g)].map((x) => x[1]!));
+/** Pictures of pages that come soon, before what else is in the line. */
+export function soon(urls: readonly (string | undefined)[]): void {
+  soonest.push(...plates(urls));
+  void fetches();
+}
+/** Who stands in the first fight there is, the lesson's (lesson/steps.ts). */
+export const OPENS = ["hero/idle", "foe/watchman/rest"] as const;
 /** The beasts the act has most of, as they stand: on the canvas before they are met, and left on it after. */
 let near: readonly string[] = [];
 export const stays = (pic: string): boolean => !pic.startsWith("foe/") || near.includes(pic);
@@ -63,11 +83,11 @@ export const stays = (pic: string): boolean => !pic.startsWith("foe/") || near.i
 export function ahead(act: number): void {
   near = beastsOf(act).map((dir) => `${dir}rest`).filter((pic) => PICTURES[pic] !== undefined).slice(0, 6);
   for (const pic of near) had.delete(pic);
-  const drawn = (names: readonly string[]): Wanted[] => names.map((n) => ({ drawn: n })), plates = (urls: readonly (string | undefined)[]): Wanted[] => urls.filter((u) => u !== undefined).map((u) => ({ plate: u }));
+  const drawn = (names: readonly string[]): Wanted[] => names.map((n) => ({ drawn: n }));
   const grounds = Object.values(GROUNDS);
+  first = [...plates(drawings()), ...plates([MANNER.book?.vellum.url, PLATES["scene/open-1"]]), ...drawn([...OPENS, "hero/soft"]), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]), ...drawn(near.slice(0, 2))];
   line = [
-    ...plates([MANNER.book?.vellum.url]), ...drawn(["hero/idle", "hero/soft"]), ...plates([...grounds.slice(0, 1), ...["cut", "crusher", "plate", "eyes"].map((c) => PLATES[`card/${c}`])]),
-    ...drawn(near.slice(0, 2)), ...drawn(["hero/jab", "hero/crush", "hero/guard", "hero/hurt"]), ...drawn(near), ...beastsOf(act).flatMap(under).flatMap(urlsOf).map((url) => ({ url })),
+    ...drawn(["hero/jab", "hero/crush", "hero/guard", "hero/hurt"]), ...drawn(near), ...beastsOf(act).flatMap(under).flatMap(urlsOf).map((url) => ({ url })),
     ...drawn([...under("hero/"), "cast/stand", "cast/front", "cast/fallen"]), ...plates(grounds),
   ];
   void fetches();

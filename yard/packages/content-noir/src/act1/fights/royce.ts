@@ -52,7 +52,7 @@ export const royce: BossFight = {
   ],
   case: {
     id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
-    mech: says("Every other turn he hands you a paper. Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end.", "Sign It, and he doesn't swing", { rule: { id: "signed", paper: STATEMENT, pen: SIGN_IT } }),
+    mech: says("Every other turn he hands you a paper. Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end.", "Sign It, and he doesn't swing", { pic: "paper" }, { rule: { id: "signed", paper: STATEMENT, pen: SIGN_IT } }),
     place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ROYCE }, says: "I shot the Ragman, Augie, and I've got the girl. Sit down and sign." },
     people: [{ who: DOT, at: { x: 0.86, lift: 0.03 } }],
@@ -66,9 +66,9 @@ export const royce: BossFight = {
       ),
       // Out of the cells, she stands behind him.
       { ...together(
-        step("read_him_his_testimony", "Read him his testimony", [symbols(3, "book", "lips")], { at: 0.26, pose: "book", onFill: [apply("exposed", TESTIMONY, { sel: "named", enemy: ROYCE })] }),
+        step("read_him_his_testimony", "Read him his testimony", [symbols(3, "book", "lips")], { at: 0.3, pose: "book", onFill: [apply("exposed", TESTIMONY, { sel: "named", enemy: ROYCE })] }),
         step("defeat_captain_royce", "Defeat Captain Royce", [defeat(ROYCE)], { at: 0.36, pose: "boot" }),
-      ), people: [{ who: DOT, at: 0.04 }] },
+      ), people: [{ who: DOT, at: 0.17 }] },
     ],
     optional: null, rival: null, onClose: [], followUps: [],
   },

@@ -14,16 +14,19 @@
 // defect 3, 2026-12-06); a scry that turned up nothing shows the window alone (rule 86, defect 5).
 
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CardUid, CardView } from "@yard/core";
+import { sound } from "../audio/door.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { paced } from "../shared/app/pace.ts";
+import { TURNED } from "../shared/timeline/durations.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
-import { Card } from "../shared/ui/card/Card.tsx";
+import { Card, CardBack } from "../shared/ui/card/Card.tsx";
 import { swallowReleaseClick } from "../shared/ui/click.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
-import { Words } from "../shared/ui/Words.tsx";
+import { Fact } from "../run/parts.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
 import { designPoint } from "./drag.ts";
@@ -35,8 +38,20 @@ import { answerKey, arrangerOf, discard, fresh, gapAt, moveTo, pick, scryGeometr
 /** A pointer drag of one card: where it is (panel pixels), where it was grabbed, and where a drop would put it. */
 type Held = { readonly uid: CardUid; readonly x: number; readonly y: number; readonly dx: number; readonly dy: number; readonly to: number | "tray" | null };
 
-/** The choice's one line, in the player's words. */
-export const SCRY_LINE = "The top of your draw pile. Drag to order: 1 is drawn next.";
+/** What the choice asks, under the pointer. */
+const ORDER = { page: "t:scry", title: "The top of your draw pile", line: "Drag to order: 1 is drawn next." };
+
+/** Whether the `n` cards the scry `of` turned up are still being turned over; each is heard as it turns. */
+function useTurning(of: string | null, n: number): boolean {
+  const [seen, setSeen] = useState<string | null>(null);
+  useEffect(() => {
+    if (of === null) return setSeen(null);
+    for (let k = 0; k < n; k++) sound("flip", { nth: k, inMs: paced(TURNED.in + TURNED.apart * k) });
+    const timer = setTimeout(() => setSeen(of), paced(TURNED.in + TURNED.apart * n + TURNED.turn));
+    return () => clearTimeout(timer);
+  }, [of, n]);
+  return of !== null && seen !== of;
+}
 
 export function ScryPanel(props: { readonly m: EncounterModel }) {
   const store = useStore();
@@ -45,12 +60,14 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
   useSyncExternalStore(arranger.subscribe, arranger.version, arranger.version);
   const [held, setHeld] = useState<Held | null>(null);
   const { enc, layout } = props.m;
-  const p = enc.pending;
-  if (p === null || p.choice !== "scryPlace" || !props.m.live) return null;
+  const p = props.m.live && enc.pending?.choice === "scryPlace" ? enc.pending : null;
+  const turning = useTurning(p === null ? null : p.revealed.map((c) => c.uid).join(), p?.revealed.length ?? 0);
+  if (p === null) return null;
   const a = arranger.of(p);
   const shown = shownOf(p);
   const face = new Map(shown.map((c) => [c.uid, c] as const));
   const isNew = new Set(p.revealed.map((c) => c.uid));
+  const turns = (uid: CardUid) => (turning && isNew.has(uid) ? p.revealed.findIndex((c) => c.uid === uid) : null);
   const g = scryGeometry(layout, shown.length, p.by !== null);
   const tray = trayRect(g);
   const set = (next: Arrangement) => arranger.set(next);
@@ -162,7 +179,7 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
           const c = face.get(uid)!;
           const r = slotRect(g, i);
           return (
-            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} floor={floor} onPointerDown={grab(uid)} onClick={(e) => tapKept(uid, i, local(e.clientX, e.clientY).x)} />
+            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} turns={turns(uid)} from={slotRect(g, 0).x} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} floor={floor} onPointerDown={grab(uid)} onClick={(e) => tapKept(uid, i, local(e.clientX, e.clientY).x)} />
           );
         })}
         {/* While a card is picked, every place it can go shows as a dashed mark between the cards. */}
@@ -213,10 +230,7 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
         </span>
         {p.window.length > 0 && <Count sym="eye" n={p.window.length} tip={{ page: "t:window", title: `${p.window.length} already on top`, line: "An earlier scry put them on top of your draw pile. Move or discard them too." }} data="placed" />}
         {p.revealed.length > 0 && <Count sym="deck" n={p.revealed.length} spot tip={{ page: "t:scry", title: `${p.revealed.length} new`, line: "This scry turned them up from your draw pile." }} data="new" />}
-        {/* A phone's head is a tap high and narrower than the line: it stands on two (2026-12-21, at 750 by 340: "Drag to order: 1 i…"). */}
-        <span data-choice-line="true" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.2, paddingBottom: 2, overflow: "hidden", ...(props.phone ? {} : { whiteSpace: "nowrap", textOverflow: "ellipsis" }) }}>
-          <Words text={SCRY_LINE} />
-        </span>
+        <Fact sym="swap" tone="paper" size={24} data={{ "choice-line": "true" }} tip={ORDER} />
         <span className="keycap" aria-hidden="true" style={{ position: "static" }}>
           ← →
         </span>
@@ -279,6 +293,9 @@ function Slot(props: {
   readonly n: number;
   readonly c: CardView;
   readonly isNew: boolean;
+  /** Which of the new ones it is while they are turned over, from the stack they came in as, at `from`; null once it lies face up. */
+  readonly turns: number | null;
+  readonly from: number;
   readonly picked: boolean;
   readonly lifted: boolean;
   readonly act: number;
@@ -291,7 +308,7 @@ function Slot(props: {
   // On a phone the number is pressed as a tap's size, reaching over the head's gap; the card over its foot keeps its own.
   const pad = useTapPad(true);
   return (
-    <div data-scry-card={props.c.uid} data-scry-pos={props.n} data-new={props.isNew ? "true" : undefined} data-picked={props.picked ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge, visibility: props.lifted ? "hidden" : "visible" }}>
+    <div className={props.turns === null ? undefined : "enc-scry-new"} data-scry-card={props.c.uid} data-scry-pos={props.n} data-new={props.isNew ? "true" : undefined} data-picked={props.picked ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge, visibility: props.lifted ? "hidden" : "visible", ...(props.turns === null ? {} : ({ "--from": `${props.from - r.x}px`, "--nth": props.turns } as object)) }}>
       <span {...tip} data-scry-badge={props.n} style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 7px", borderRadius: 12, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.isNew ? { background: "var(--spot)", color: "var(--on-spot)" } : { background: "var(--paper)", color: "var(--on-paper)" }) }}>
         {props.n}
         {!props.isNew && <Sym name="eye" size={14} />}
@@ -301,6 +318,11 @@ function Slot(props: {
       <div data-tip-acts="true" onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
         <Card face={props.c} act={props.act} w={r.w} h={r.h} trueSize tips typeWord={false} textFloor={props.floor} />
       </div>
+      {props.turns !== null && (
+        <div className="enc-scry-back" style={{ position: "absolute", left: 0, top: props.badge, pointerEvents: "none" }}>
+          <CardBack w={r.w} h={r.h} />
+        </div>
+      )}
     </div>
   );
 }

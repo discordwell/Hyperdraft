@@ -4,10 +4,12 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, TuningName, View } from "@yard/core";
-import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
+import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventBlock, Game, IntentView, DealId, LogEntry, Observation, ScreenView, SentTo, StepKey, TuningName, View } from "@yard/core";
+import { dealNamed, defaultTuning, knownVariant, openBeatIndex, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
+import type { NoteDay } from "../session/found.ts";
+import { unread } from "../session/found.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
@@ -42,7 +44,7 @@ export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" |
 
 export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
 
-export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
+export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; /** The step each card was put on, where more than one is open. */ readonly sent: SentTo };
 
 /** END TURN's guards (SPEC §6.8): an end of turn that kills, and the first encounter's empty end of turn. */
 export type EndGuard = "kills" | "ask";
@@ -225,7 +227,7 @@ export const behindPictures = (s: Pick<Snapshot, "seam" | "cutscene" | "actCard"
 /** A day off a place offers. */
 export type DayOffAsk = "rest" | "study" | "fence";
 
-const NO_STAGING: Staging = { spend: [], optionalFirst: false };
+const NO_STAGING: Staging = { spend: [], optionalFirst: false, sent: {} };
 
 /** The drawers that are a fight's piles: looking in one is `pile:<name>` in the run's record. */
 /** A fight's piles: a look at one is `pile:<kind>`; any other drawer, the deck's included, is `drawer:<kind>` (@yard/protocol's Look). */
@@ -903,6 +905,21 @@ export class Store {
     this.emit();
   }
 
+  /** What he has found out, as the casebook has it (session/found.ts). */
+  casebook(): readonly NoteDay[] {
+    return this.session?.casebook() ?? [];
+  }
+
+  /** Its lines he has not looked at. */
+  unread(): ReadonlySet<string> {
+    return this.session === null ? new Set() : unread(this.session.casebook(), this.session.read);
+  }
+
+  /** The casebook lies open. */
+  readCasebook(): void {
+    if (this.session?.readCasebook() === true) this.emit();
+  }
+
   /** A first-time teaching line has shown (§8). */
   markTaught(id: string): void {
     this.session?.markTaught(id);
@@ -1361,7 +1378,7 @@ export class Store {
   }
 
   endTurnKey(): string | null {
-    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst) ?? null;
+    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst, this.staging.sent) ?? null;
   }
 
   /** Whether the optional step can go first: a legal end of turn with the staged set, an empty one too, takes it so (§6.7). */
@@ -1372,7 +1389,7 @@ export class Store {
   /** Whether the staged spend puts symbols on the case that the optional step would take, were it first (rule 42): its frame then lights. */
   optionalFirstWanted(): boolean {
     if (this.staging.optionalFirst || this.staging.spend.length === 0 || this.session === null) return false;
-    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
+    const onOptional = (first: boolean): number => this.session?.plan(this.staging.spend, first, this.staging.sent)?.landing.steps.filter((x) => x.optional).reduce((a, x) => a + x.adds, 0) ?? 0;
     return onOptional(true) > onOptional(false);
   }
 
@@ -1382,16 +1399,25 @@ export class Store {
     if (this.staging.spend.includes(uid) && !this.staging.optionalFirst) this.toggleOptionalFirst();
   }
 
-  stage(uid: CardUid): void {
+  /**
+   * Puts a card in a spend slot, and on the step `to` if it was let go there: where two stand side by side its symbols go
+   * to that one. A card in a slot already only goes to the other step.
+   */
+  stage(uid: CardUid, to: StepKey | null = null): void {
     const obs = this.session?.obs();
     if (obs === undefined || obs.screen.view !== "encounter") return;
-    if (this.staging.spend.includes(uid)) return;
+    if (this.staging.spend.includes(uid)) {
+      if (to === null) return;
+      this.staging = { ...this.staging, sent: { ...this.staging.sent, [uid]: to } };
+      this.reconcileStaging();
+      return this.emit();
+    }
     if (!this.spendable().has(uid)) {
       return this.refuse("That card cannot be spent.");
     } else if (this.staging.spend.length >= obs.screen.spendLimit) {
       return this.refuse("Your spend slots are full.");
     } else {
-      this.staging = { ...this.staging, spend: [...this.staging.spend, uid] };
+      this.staging = { ...this.staging, spend: [...this.staging.spend, uid], sent: to === null ? this.staging.sent : { ...this.staging.sent, [uid]: to } };
       this.stagedTurn = obs.screen.turn;
       this.status = null;
       if (this.selected === uid) this.selected = null;
@@ -1401,7 +1427,8 @@ export class Store {
   }
 
   unstage(uid: CardUid): void {
-    this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid) };
+    const { [uid]: _, ...sent } = this.staging.sent;
+    this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid), sent };
     if (!this.optionalFirstOffered()) this.staging = { ...this.staging, optionalFirst: false };
     this.emit();
   }
@@ -1435,7 +1462,7 @@ export class Store {
 
   /** Sets the staging directly (the test hook `stage`). */
   setStaging(spend: readonly CardUid[], optionalFirst = false): void {
-    this.staging = { spend: [...spend], optionalFirst };
+    this.staging = { spend: [...spend], optionalFirst, sent: {} };
     this.stagedTurn = this.session?.obs().screen.view === "encounter" ? (this.session.obs().screen as EncounterView).turn : -1;
     this.emit();
   }
@@ -1484,7 +1511,17 @@ export class Store {
       }
     }
     if (why.length > 0) this.status = why.join(" ");
-    this.staging = { spend, optionalFirst };
+    this.staging = { spend, optionalFirst, sent: enc.pending === null ? this.sentStill(enc, spend) : this.staging.sent };
+  }
+
+  /** Of the cards put on a step, those whose step is still one of several open: a step filled or passed over lets go of its cards, and with one step open there is nothing to say. */
+  private sentStill(enc: EncounterView, spend: readonly CardUid[]): SentTo {
+    const open = enc.beats[openBeatIndex(enc.beats)]?.steps.filter((x) => !x.filled && x.goals.some((g) => g.goal === "symbols")) ?? [];
+    if (open.length < 2) return {};
+    return Object.fromEntries(spend.flatMap((u) => {
+      const to = this.staging.sent[u];
+      return to !== undefined && this.session!.endTurnKey([u], false, { [u]: to }) !== null ? [[u, to]] : [];
+    }));
   }
 
   select(uid: CardUid | null): void {
@@ -1497,9 +1534,13 @@ export class Store {
     this.emit();
   }
 
-  /** He carries a card: why the last thing was refused is no longer said (on a phone it lay over the card). */
+  /**
+   * He carries a card: why the last thing was refused is no longer said (on a phone it lay over the card), and a card that
+   * was up lies down. Regression (played by finger, 2026-12-23): a card opened and then dragged stood on the page twice.
+   */
   carries(): void {
     if (this.status !== null) this.setStatus(null);
+    if (this.selected !== null) this.select(null);
   }
 
   aim(uid: CardUid): void {

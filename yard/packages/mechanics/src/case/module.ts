@@ -3,16 +3,18 @@
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
 // keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, EnemyUid, Json, Mechanic, Words } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import type { CardUid, EncSim, EnemyUid, Json, Mechanic, SentTo, Words } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, openSteps, parseSpendPayload, progressSteps, settle, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import { symbolGoalOf } from "./place.ts";
 import { endTurnSpend } from "./spend.ts";
 import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
 import type { Pays } from "./buy.ts";
 import { owe } from "./rival.ts";
 import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
-import { heardBy, roomRule, ruleOf } from "./rooms/index.ts";
-import { keep, saysOf } from "./rooms/rule.ts";
-import type { CaseRoom, Says } from "./rooms/rule.ts";
+import { heardBy } from "./rooms/index.ts";
+import { roomRule, ruleOf } from "./rooms/played.ts";
+import { keep, roomOf, saysOf } from "./rooms/rule.ts";
+import type { CaseRoom, RuleSign, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -104,9 +106,9 @@ export function spendOptions(es: EncSim, all = false): string[] {
 }
 
 /** The spend in a payload, its uids ascending (the spend is a set, rule 27), or null when the payload is not a spend. */
-function spendOf(payload: string): { readonly spend: CardUid[]; readonly optionalFirst: boolean } | null {
+function spendOf(payload: string): { readonly spend: CardUid[]; readonly optionalFirst: boolean; readonly sent: SentTo } | null {
   const p = parseSpendPayload(payload);
-  return p === null ? null : { spend: [...p.spend].sort((a, b) => a - b), optionalFirst: p.optionalFirst };
+  return p === null ? null : { ...p, spend: [...p.spend].sort((a, b) => a - b) };
 }
 
 /** A word reaches the room's rule. What comes of it may have sent somebody off, so the fight settles: with nobody left the room is cleared (rule 180). */
@@ -127,11 +129,21 @@ export type CaseView = {
   readonly now?: Json;
 };
 
-/** What a rule says by END TURN as things stand, in place of the fight's own short line (`now.short`). */
+/** What a rule says in a few words as things stand, in place of the fight's own (`now.short`). */
 const shortNow = (now: Json | undefined): string | null => {
   const short = (now as { readonly short?: unknown } | null | undefined)?.short;
   return typeof short === "string" ? short : null;
 };
+
+/**
+ * The rule's words and its sign as things stand: how many are left (`now.left`), what your next pint costs where your
+ * health is a symbol, and what the rule itself says of its sign (`now.sign`).
+ */
+function saysNow(es: EncSim, says: Says, now: Json | undefined): Says {
+  const { left, sign } = (now ?? {}) as { readonly left?: { readonly n: number }; readonly sign?: Partial<RuleSign> };
+  const pint = roomOf(es).health === undefined ? {} : forSale(es) === null ? { off: true as const } : { n: `\u2212${forSale(es)!.price}` };
+  return { ...says, short: shortNow(now) ?? says.short, sign: { ...says.sign, ...(left === undefined ? {} : { n: left.n }), ...pint, ...sign } };
+}
 
 function caseView(es: EncSim): CaseView | null {
   const says = saysOf(es);
@@ -140,7 +152,7 @@ function caseView(es: EncSim): CaseView | null {
   const now = rule?.observe?.(es, mechState(es, caseModule));
   if (says === null && sale === null && rule === undefined) return null;
   return {
-    ...(says === null ? {} : { says: shortNow(now) === null ? says : { ...says, short: shortNow(now)! } }),
+    ...(says === null ? {} : { says: saysNow(es, says, now) }),
     ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),
     ...(rule === undefined ? {} : { rule: rule.id }),
     ...(now === undefined ? {} : { now }),
@@ -149,7 +161,7 @@ function caseView(es: EncSim): CaseView | null {
 
 function caseLines(view: CaseView, words: Words): string[] {
   return [
-    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
+    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${(shortNow(view.now) ?? "") === "" ? "" : ` ${view.says.short}.`}`]),
     ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
     ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
   ];
@@ -230,7 +242,7 @@ export const caseModule: Mechanic = {
     turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
-      const symbols = endTurnSpend(es, p.spend, p.optionalFirst);
+      const symbols = endTurnSpend(es, p.spend, p.optionalFirst, p.sent);
       if (es.enc.outcome !== null) return;
       // What the spend itself changed of the rule's is in what each is given.
       ruleOf(es)?.pitched?.(es, mechState(es, caseModule), symbols);
@@ -260,11 +272,13 @@ export const caseModule: Mechanic = {
     menu: spendMenu,
     problem: (es, payload) => {
       const p = spendOf(payload);
-      if (p === null) return `"${payload}" is not a spend: card uids joined by commas, ":opt" for the optional step first`;
+      if (p === null) return `"${payload}" is not a spend: card uids joined by commas, each with "@" and the step it is put on if you say so, ":opt" for the optional step first`;
       // One key for one spend (X4b): a spend is a set (rule 27), written in ascending uids, as the menu lists it.
-      const key = spendPayload(p.spend, p.optionalFirst);
+      const key = spendPayload(p.spend, p.optionalFirst, p.sent);
       if (key !== payload) return `write the spend's cards in ascending order: ${key}`;
-      return spendMenu(es).includes(key) ? null : "that spend is not legal now (rules 9, 22, 23, 42)";
+      if (!spendMenu(es).includes(spendPayload(p.spend, p.optionalFirst))) return "that spend is not legal now (rules 9, 22, 23, 42)";
+      // The menu lists no cards put on a step: which of two open steps a card goes to is the player's to say, not a move of its own.
+      return Object.values(p.sent).every((to) => openSteps(es.enc.progress).some((s) => s.key === to && symbolGoalOf(s.def) !== null)) ? null : "that step takes no symbols now";
     },
     name: (payload, card) => {
       const p = spendOf(payload);

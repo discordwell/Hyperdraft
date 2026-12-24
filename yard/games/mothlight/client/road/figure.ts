@@ -33,13 +33,17 @@ export async function standingIn(picture: string, svg: string): Promise<readonly
   return all.filter((s) => s !== null);
 }
 
+/** The chart's, which a press on the title may ask for, comes behind all that the page itself waits for. */
+if (typeof Image !== "undefined") Object.assign(new Image(), { fetchPriority: "low", src: FILES["mark"] });
+
 const share = (n: number): string => `${(100 * n).toFixed(2)}%`;
 const at = ([x, y]: readonly [number, number]): string => `${share(x)} ${share(y)}`;
 
 function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanvasElement | null, still: boolean): HTMLElement {
   const el = document.createElement("div");
   el.className = "road-figure";
-  Object.assign(el.dataset, { who: figure.who, stance: figure.stance, ...(figure.when === undefined ? {} : { when: figure.when }), ...(still ? { still: "" } : {}) });
+  const [l, t, w, h] = sprite.box;
+  Object.assign(el.dataset, { who: figure.who, stance: figure.stance, feet: `${(-l / w).toFixed(4)} ${(-t / h).toFixed(4)} ${(1 / h).toFixed(4)}`, ...(figure.when === undefined ? {} : { when: figure.when }), ...(still ? { still: "" } : {}) });
   Object.assign(el.style, { left: share(box[0] / W), top: share(box[1] / H), width: share(box[2] / W), height: share(box[3] / H) });
   const rows = Math.ceil(sprite.cells.length / sprite.across);
   const cell = (name: string, into: HTMLElement): HTMLElement | null => {
@@ -82,7 +86,7 @@ function drawn({ figure, sprite, url, box, over }: Standing, painting: HTMLCanva
   /** The lantern's own light, that rises and falls: `reach` in his heights. */
   const halo = (name: string, reach: number): void => {
     if (sprite.lit === 0) return;
-    const h = document.createElement("u"), r = (reach * figure.h) / box[2], tall = (r * box[2]) / box[3];
+    const h = document.createElement("u"), r = (reach * (figure.shines ?? figure.h)) / box[2], tall = (r * box[2]) / box[3];
     h.className = `fig-${name}`;
     Object.assign(h.style, { left: share(sprite.flame[0] - r), top: share(sprite.flame[1] - tall), width: share(2 * r), height: share(2 * tall) });
     el.append(h);

@@ -14,7 +14,8 @@ import { stage as table } from "../art.tsx";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { EAR, SLEEPER, STEP, seedOf, sleeps, twitch } from "../skin/alive.ts";
+import { EAR, SLEEPER, seedOf, sleeps, twitch } from "../skin/alive.ts";
+import { STEP } from "../skin/lives.ts";
 import { FightStage, type Showing } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
 

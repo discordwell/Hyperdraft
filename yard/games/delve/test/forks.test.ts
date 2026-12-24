@@ -647,12 +647,12 @@ describe("the whole-run forks' populations", () => {
     else expect(m, `${id} ${arm}`).toHaveProperty("a");
   };
 
-  it("each whole-run fork's as-decided arm runs once on one seed through players/forks.ts, and its measure reads the runs", { timeout: 300_000 }, async () => {
+  it("each whole-run fork's as-decided arm runs once on one seed through players/forks.ts, and its measure reads the runs", async () => {
     for (const id of WHOLE_RUN_FORKS) await once(id, "as-decided");
   });
 
   // The sweep over every arm (45 greedy runs, about 8 s): pnpm game:soak runs it, pnpm game its sample above.
-  it("every arm of each whole-run fork runs once on one seed through players/forks.ts", { tags: ["sweep"], timeout: 300_000 }, async () => {
+  it("every arm of each whole-run fork runs once on one seed through players/forks.ts", { tags: ["sweep"] }, async () => {
     for (const id of WHOLE_RUN_FORKS) for (const arm of forks.find((f) => f.id === id)!.arms) await once(id, arm.name);
   });
 });

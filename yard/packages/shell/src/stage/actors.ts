@@ -8,7 +8,7 @@
 // where the scene has the figure face the other way than its picture does (`ArtTable.drawnFacing`).
 
 import type { Texture } from "pixi.js";
-import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite, Texture as PixiTexture } from "pixi.js";
+import { ColorMatrixFilter, Container, Graphics, Mesh, MeshPlane, Sprite } from "pixi.js";
 import { again } from "../art/again.ts";
 import { hasCome, quiet } from "../art/coming.ts";
 import type { ArtTable, StageFigure, StageTable } from "../game.ts";
@@ -18,6 +18,7 @@ import type { Measured } from "./drawing.ts";
 import { STAND_IN_BOX, measure, raster, svgUrl, turnsAbout } from "./drawing.ts";
 import type { Fills, Spot } from "./effects.ts";
 import { pixiColor, towardMatrix } from "./effects.ts";
+import { textureOf } from "./kept-texture.ts";
 import type { StageTokens } from "./light.ts";
 import { POOL_ALPHA, SHADOW_ALPHA } from "./light.ts";
 import type { Body, Sample } from "./rig.ts";
@@ -54,7 +55,7 @@ function loadDrawing(art: ArtTable, key: string, pose: string, url: string | nul
   if (p === undefined) {
     const src = url ?? svgUrl(art.standIn(key)(STAND_IN_BOX));
     p = raster(src, undefined, mirrored)
-      .then((c): PoseArt => ({ ...measure(c), texture: PixiTexture.from(c), status: url === null ? "standin" : "picture" }))
+      .then((c): PoseArt => ({ ...measure(c), texture: textureOf(c), status: url === null ? "standin" : "picture" }))
       .catch(() => {
         caches.get(art)?.delete(id);
         return null;

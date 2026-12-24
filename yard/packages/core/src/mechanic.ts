@@ -407,6 +407,11 @@ export type HubActs<R extends Json = Json> = {
   /** The scenes (content `MapRules.stopScenes`) an event stop that waits shows as the run comes to it, by id. Absent: none. */
   readonly scenes?: (game: Game, run: RunState, r: R | null, stop: MapStop) => readonly string[];
   /**
+   * The scenes (content `MapRules.stopScenes`) played as the module's acts come to stand on the board, by id: asked as a day
+   * begins on the map, and as the run comes to a stop that waits on its choice (`StopDoes` either). Absent: none.
+   */
+  readonly opens?: (game: Game, run: RunState, r: R | null) => readonly string[];
+  /**
    * A fight the act just taken on the board starts, once its run state is kept: at an event stop, in the place of what is
    * left of its day, which ends as that fight's rewards do. The module forgets it as the fight closes. Absent, or null: none.
    */
@@ -631,7 +636,7 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * the number over one just in is the one he will hit for (a pot that grows each turn). Absent: nothing of it does.
    */
   readonly turnAhead?: (es: EncSim, s: S) => void;
-  /** Why this card cannot be played now, or null. */
+  /** Why this card, or this favor thrown as one, cannot be played now, or null. */
   readonly canPlay?: (es: EncSim, s: S, card: CardUid, face: CardFace) => string | null;
   /**
    * The cost printed on this hand card as the run plays it, before anything takes off it (a relic's "every card costs 1").
@@ -666,8 +671,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * from 1 to `WEIGHT_MOST` (rng.ts `drawWeighted`). A reward's cards have `offerWeight`. The defining module's only. Absent: 1.
    */
   readonly likelier?: (game: Game, run: RunState, thing: CardId | RelicId) => number;
-  /** Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any. The defining module's only. Absent: any. */
-  readonly offersCard?: (game: Game, run: RunState, card: CardId) => boolean;
+  /**
+   * Whether a run may be offered this card now, in a reward or a shop (a relic's "never offered"). A place it would leave with none offers any.
+   * `laid`: the cards that lie in the same reward already, so a card may wait for its partner beside it; a shop gives none. The defining module's only. Absent: any.
+   */
+  readonly offersCard?: (game: Game, run: RunState, card: CardId, laid: readonly CardId[]) => boolean;
   /**
    * How much less energy this hand card costs now (ask only-skating T4-cost-less: a blessing's "the first card you play
    * each turn costs 1 less"). Read by `playCost`, so the hand's cost, the refusal and the play itself all read it, and
@@ -1223,10 +1231,13 @@ function definingJson(game: Game, run: RunState, enc: EncounterState | null): st
 
 let comparing = true;
 
-/** Leaves the L62 comparison out, for a measure that plays thousands of fights of a pack the gates have read: it is an eighth of their time. On unless told. */
+/** Leaves the L62 comparison out for the rest of a process or thread, for a measure that plays thousands of fights of a pack the gates have read: it is an eighth of their time. On unless told. Code others call uses `uncompared`. */
 export function compareRiskWrites(on: boolean): void {
   comparing = on;
 }
+
+/** Whether it is on: the shared tests ask it of each file they have run (loops/shared-worker.ts). */
+export const comparesRiskWrites = (): boolean => comparing;
 
 /** `body` without the L62 comparison, for a copy that is thrown away: what a hook wrote there it writes again in the fight itself, where it is compared. */
 export function uncompared<T>(body: () => T): T {
@@ -1652,9 +1663,9 @@ export const mechRelicSuits = (game: Game, run: RunState): ((relic: RelicId) => 
 export const mechLikelier = (game: Game, run: RunState, thing: CardId | RelicId): number => (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.likelier?.(game, run, thing) ?? 1;
 
 /** The cards of a pool the defining module lets a run be offered (`offersCard`), or all of them where it would leave none. */
-export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[]): readonly C[] {
+export function mechOfferCards<C extends { readonly id: CardId }>(game: Game, run: RunState, pool: readonly C[], laid: readonly CardId[] = []): readonly C[] {
   const offers = (game.rules as { readonly mechanics?: Mechanics }).mechanics?.defining.offersCard;
-  const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id));
+  const may = offers === undefined ? pool : pool.filter((c) => offers(game, run, c.id, laid));
   return may.length > 0 ? may : pool;
 }
 

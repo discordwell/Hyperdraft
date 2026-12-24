@@ -26,7 +26,7 @@ export const thePot: Fight = {
   case: {
     id: CASE, name: "The Pot", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`The pot grows ${GROWS_BY} gold a turn while they both roll. Each of them hits for ${HIT}, and 1 more for every 10 in it.`, `The pot grows ${GROWS_BY} a turn`, {
+    mech: says(`The pot grows $${GROWS_BY} a turn while they both roll. Each of them hits for ${HIT}, and 1 more for every $10 in it.`, `The pot grows $${GROWS_BY} a turn`, { pic: "coin" }, {
       rule: { id: "the_pot", roll: [NICKELS, BUTCHER], opens: OPENS, grows: GROWS_BY, most: MOST },
     }),
     place: { plate: "bg/case/the_pot", mirror: false, ways: [] },

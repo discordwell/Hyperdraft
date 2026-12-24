@@ -152,5 +152,5 @@ describe("act one on the run's map", () => {
           const row = playMeasuredRun(g, 1_000_000 + i, makeBot(g, { bot }), newStats(), { difficulty, cap: 20_000, tier0: "off" });
           expect(["won", "lost"], `${bot} ${difficulty} seed ${1_000_000 + i}`).toContain(row.result);
         }
-  }, 240_000);
+  });
 });

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { stageGaveUp } from "./available.ts";
 import { type Cinema, type Shot as Flown, unavailable, world } from "./scene.tsx";
-import type { Rect, Shot, StageProps, StageProbe } from "../game.ts";
+import type { Rect, Shot, StageProps, StageProbe, Travelled } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import type { Rig } from "../stage/director.ts";
@@ -39,6 +39,7 @@ export function makeStage(style:Cinema) {
   const latest = useRef(props);
   latest.current = props;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const whole = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const [failed,fail] = useState(unavailable);
   const update = useRef<() => void>(() => {});
@@ -49,6 +50,8 @@ export function makeStage(style:Cinema) {
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
+      gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
+      front:(who,pose,using=null)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
@@ -81,6 +84,7 @@ export function makeStage(style:Cinema) {
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
     let facts:StageProbe;
+    let travelled:Travelled | null = null;
     // The cut the picture stands in, and when it was made.
     let cut:{ readonly shot:Shot; readonly t0:number } | null = null;
     // When the last picture was drawn, for what turns to the lens.
@@ -104,7 +108,8 @@ export function makeStage(style:Cinema) {
       else if (cut === null || !same(cut.shot,shot)) cut = {shot,t0:stamp};
       director.level = reduced ? "light" : level;
       director.prune(stamp);
-      scene.size(current.scale,current.form ?? "desk");
+      const below = current.scene.below ?? 0;
+      scene.size(current.scale,current.form ?? "desk",height/(height+below));
       scene.look(cut === null ? null : nearer(cut.shot.part,reduced ? 0 : Math.min(1,(stamp-cut.t0)/NEARS.over)),width,height);
       // A blow built up to lights the whole stage and pushes it in for a moment.
       let jolt = 0;
@@ -165,13 +170,18 @@ export function makeStage(style:Cinema) {
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.shots?.draw(reduced ? [] : shotsAt(stamp));
       const [right,down] = director.quakeAt(stamp);
-      scene.draw(time,jolt,[right/width,down/height],current.scene.mood,current.scene.scenery);
+      // It comes nearer as one with what lies on it, and grows over what the page had under it.
+      const gone = director.travelledAt(stamp);
+      travelled = gone && {...gone,from:{x:current.scene.rect.x,y:current.scene.rect.y}};
+      if (whole.current) whole.current.style.transform = gone ? `scale(${gone.nearer})` : "";
+      scene.draw(time,jolt,[right/width,down/height],current.scene.mood,current.scene.scenery,(gone?.x ?? 0)*unit);
       facts = {t:stamp,acting:director.lit(),figures,moving:director.moving(stamp),renders:++renders};
       told.carry(director.away(stamp),latest.current.onAway);
       told.tell(director.present(stamp));
     }
     update.current = () => {
       const current = latest.current;
+      director.travels = current.scene.travels ?? null;
       driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
       // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
       if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
@@ -196,7 +206,7 @@ export function makeStage(style:Cinema) {
     });
     const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
@@ -224,7 +234,7 @@ export function makeStage(style:Cinema) {
   },[failed,backdrop]);
   useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);
   if (failed) return <StandardStage {...props} />;
-  return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
+  return <div ref={whole} data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h+(props.scene.below ?? 0),overflow:"hidden",transformOrigin:"0 0"}}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />
     <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />
     <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />

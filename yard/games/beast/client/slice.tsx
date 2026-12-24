@@ -14,11 +14,13 @@ import type { GameEvent, View } from "../../../packages/core/src/index.ts";
 import type { Block, Committed, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER } from "./acts.ts";
-import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
-import { seamAt, seamOf } from "./seam.ts";
+import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
+import { playing, seamAt, seamOf, unseen } from "./seam.ts";
+import { scriptTurn } from "./script-shots.ts";
+import { LEAVES } from "./skin/acts.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, isMade } from "./shape.tsx";
-import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
+import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, LostRoom, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 
@@ -52,7 +54,9 @@ const JUDGED: Readonly<Record<string, DareTold["now"] | undefined>> = { won: "wo
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "arrive" && b.by?.pose === "allAlong") return { ...(told ?? { ran: [], burst: false }), lamps: "out", lampsAt: d.at ?? 0 };
+  for (const b of d.beats ?? []) if (b.beat === "sound" && b.sound.startsWith("tape.")) return { ...(told ?? { ran: [], burst: false }), quiet: "tape", quietAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
+  for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
   if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
   if (d.cue.t !== "event") return told;
@@ -69,6 +73,10 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const { lamps, lampsAt, ...was } = told;
     return toldAfter(was, d);
   }
+  if (told?.quiet !== undefined && (d.at ?? 0) > (told.quietAt ?? 0)) {
+    const { quiet, quietAt, ...was } = told;
+    return toldAfter(was, d);
+  }
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };
@@ -82,6 +90,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), { now: dare, n: e.n }] };
   }
+  if (e.e === "cardUpgraded" && d.cue.within.some((b) => b.block === "play")) return { ...(told ?? { ran: [], burst: false }), better: e.card as unknown as number };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.unlocked) return { ...(told ?? { ran: [], burst: false }), gate: "open" };
   if (e.e === "arrived" && e.def === BOSSES_LATER.enemies.scp3125) return { ...(told ?? { ran: [], burst: false }), gate: "goes" };
   if (e.e !== "mech" || e.by !== CAGE) return told;
@@ -92,6 +101,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   const sign = signIn(e);
   if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   if (sign?.kind === "sinks" && "card" in sign.on) return { ...was, sunk: [...(was.sunk ?? []), sign.on.card] };
+  if (sign?.kind === "comesUp" && "card" in sign.on) return { ...was, behind: sign.on.card };
   if (sign?.kind === "givesBack") return { ...was, gaveBack: [...(was.gaveBack ?? []), sign.foe] };
   // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
   const out = outIn(e);
@@ -176,8 +186,17 @@ export function wonAfter(step: Pick<Committed<Shape>, "before" | "after">, won: 
   return step.before.screen.view === "encounter" ? { shown: step.before, obs: step.after, view: null, told: null } : won;
 }
 
-/** The room being won as a cue of the winning step lands: as the page shows it then, until the fight's end takes it off the page. */
-const wonTold = (won: WonRoom, view: View | undefined, told: CageTold | null): WonRoom => (view === undefined || view.encounter === null ? won : { ...won, view, told });
+/** The room being won or lost as a cue of its last step lands: as the page shows it then, until the fight's end takes it off the page. */
+const roomTold = <R extends WonRoom | LostRoom>(room: R, view: View | undefined, told: CageTold | null): R => (view === undefined || view.encounter === null ? room : { ...room, view, told });
+
+/** The last room's stages from its open door on: a run lost in one of them ends as the script there says it. */
+const SCRIPTED: ReadonlySet<string> = new Set(["door", "part", "script", "left", "done"]);
+
+/** The room a step lost the run in (`Local.lost`), its last picture still to be told; none in the last room once its door is open. */
+export function lostIn(step: Pick<Committed<Shape>, "before" | "after" | "ended">): LostRoom | undefined {
+  const gate = step.before.turn?.cage.gate;
+  return step.ended !== "lost" || step.before.screen.view !== "encounter" || (gate != null && SCRIPTED.has(gate.stage)) ? undefined : { shown: step.before, obs: step.after, view: null, told: null, tape: "blow" };
+}
 
 /**
  * The room just won, with what a cue after its fight healed him: a trophy's heal, told on the page of what the fight
@@ -199,6 +218,7 @@ export const slice: Slice<Shape> = {
     legal: i.legal,
     aim: i.local.aim,
     over: i.local.over ?? null,
+    play: i.local.play ?? null,
     heard: i.local.heard ?? null,
     rest: i.local.rest,
     scene: i.local.scene,
@@ -211,6 +231,9 @@ export const slice: Slice<Shape> = {
     video: i.local.video ?? null,
     removing: i.local.removing ?? false,
     won: i.local.won ?? null,
+    lost: i.local.lost ?? null,
+    plans: i.local.plans ?? [],
+    script: i.local.script ?? null,
   }),
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -222,16 +245,25 @@ export const slice: Slice<Shape> = {
         return { ...local, heard: { n: (local.heard?.n ?? 0) + 1, what: msg.what, ...(msg.step === undefined ? {} : { step: msg.step }) } };
       case "lit":
         return local.told?.lamps === undefined ? local : { ...local, told: { ...local.told, lamps: "lit" } };
+      case "named":
+        return local.told?.quiet === undefined ? local : { ...local, told: { ...local.told, quiet: "named" } };
       case "closes":
         return local.told?.script === undefined ? local : { ...local, told: { ...local.told, script: { ...local.told.script, part: msg.part } } };
       case "over":
-        return { ...local, over: msg.on };
+        return { ...local, over: msg.on, play: msg.play };
+      case "tape":
+        return local.lost === undefined ? local : { ...local, lost: { ...local.lost, tape: msg.at } };
       case "rested":
         return { ...local, rest: { heal: msg.heal, by: "rest" } };
       case "restSeen":
         return { ...local, rest: null };
-      case "scene":
-        return { ...local, scene: msg.to ?? local.scene + 1 };
+      case "scene": {
+        const scene = msg.to ?? local.scene + 1;
+        const was = local.history ?? NO_HISTORY;
+        const plays = playing(local.seam ?? null, obs, was.scenes);
+        const history = scene < plays.pictures ? was : withScenes(was, plays.ids);
+        return { ...local, scene, ...(history === was ? {} : { history }) };
+      }
       case "raised":
         return { ...local, raised: !(local.raised ?? false) };
       case "video":
@@ -252,17 +284,20 @@ export const slice: Slice<Shape> = {
   // once the run ends, the device's history move on with the step (history.tsx). The deck's toggle stays as it was.
   onStep: (step, local) => {
     const healed = healedOf(step);
-    const seam = seamOf(step.shown);
+    const seam = unseen(seamOf(step.shown), local.history?.scenes);
     const plans = plansAfter(local.plans ?? [], step);
     const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over the Shop with any step: a card taken out, or a buy, leaves its page as it now is (LN539).
-    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, ...kept } = local;
-    const won = wonAfter(step, before);
+    const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, lost: _lost, ...kept } = local;
+    const won = wonAfter(step, before), lost = lostIn(step);
+    const script = scriptTurn(step.after);
     return {
       ...kept,
+      ...(script === null || script === scriptTurn(step.before) ? {} : { script }),
       aim: null,
       over: null,
+      play: null,
       rest: healed,
       scene: 0,
       told: null,
@@ -270,14 +305,16 @@ export const slice: Slice<Shape> = {
       ...(plans.length === 0 ? {} : { plans }),
       ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),
       ...(won === undefined ? {} : { won }),
+      ...(lost === undefined ? {} : { lost }),
     };
   },
   onCue: (d, local, view) => {
     const told = toldAfter(local.told, d);
     const was = local.cuts ?? [];
     const cuts = cutsAfter(was, d);
-    const won = local.won === undefined ? undefined : healedWon(wonTold(local.won, view, told), d, view);
-    return told === local.told && cuts === was && won === local.won ? local : { ...local, told, ...(cuts === was ? {} : { cuts }), ...(won === undefined ? {} : { won }) };
+    const won = local.won === undefined ? undefined : healedWon(roomTold(local.won, view, told), d, view);
+    const lost = local.lost === undefined ? undefined : roomTold(local.lost, view, told);
+    return told === local.told && cuts === was && won === local.won && lost === local.lost ? local : { ...local, told, ...(cuts === was ? {} : { cuts }), ...(won === undefined ? {} : { won }), ...(lost === undefined ? {} : { lost }) };
   },
   // The page draws the newest observation from here, which holds who is in the cage.
   onSettle: (obs, local) => ({ ...local, told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),

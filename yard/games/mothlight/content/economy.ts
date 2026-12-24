@@ -10,7 +10,9 @@ export const SPENT = "Spent between fights.";
 
 export const economy: Economy = {
   maxHp: 64, startGold: 5, energy: 3, handCap: 10, playsPerTurn: { limit: 99, shownFrom: 80 },
-  healAfterCase: { regular: 2, hard: 0 }, bossHealMissing: { regular: 10000, hard: 6000 }, restHeal: 3000,
+  // A won fight heals nothing of itself: the sign says "Win on 1: Flame. If not: heal", and every win healed 2 besides, so two
+  // strangers could not tell what they were healed for (2026-12-23). What it gave a run is in the rests: 30% of the health before.
+  healAfterCase: { regular: 0, hard: 0 }, bossHealMissing: { regular: 10000, hard: 6000 }, restHeal: 3600,
   gold: { normal: { min: 1, max: 2 }, elite: { min: 3, max: 4 }, boss: { min: 5, max: 6 } },
   cardPrice: { common: 5, uncommon: 7, rare: 11 }, relicPrice: { common: 12, uncommon: 15, rare: 18 },
   removal: { base: 6, step: 2 }, fence: { cards: 5, relics: 3, halfPrice: 0, odds: "elite", stays: "open" },

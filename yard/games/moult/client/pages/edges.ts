@@ -39,7 +39,7 @@ export const EDGES_CSS = `
 .m-jars > .m-thing[data-empty] > * { width: 88% !important; }
 .m-margin .m-waits { display: grid; gap: ${k(8)}; justify-items: center; }
 .m-margin .m-owed { height: auto; padding: 0 ${k(4)} ${k(9)}; gap: ${k(3)}; background: none; box-shadow: none; }
-.m-margin .m-owed svg:first-child { width: ${k(27)}; height: ${k(27)}; } .m-margin .m-owed b + svg { width: ${k(20)}; height: ${k(20)}; } .m-margin .m-owed b { font-size: ${k(21)}; }
+.m-margin .m-owed svg { width: ${k(27)}; height: ${k(27)}; } .m-margin .m-owed b { font-size: ${k(21)}; }
 .m-margin .m-owed[data-foes] { background: ${INK.iron}; padding-top: ${k(3)}; } .m-margin .m-owed i { bottom: ${k(3)}; }
 .m-badges { display: grid; grid-template-columns: repeat(2, ${k(46)}); gap: ${k(7)} ${k(3)}; } .m-badges:has(> .m-thing:first-child + .m-next) { grid-template-columns: ${k(46)}; } .m-next:empty { width: ${k(46)}; height: ${k(46)}; margin-bottom: ${k(-46)}; }
 .m-badges[data-small] { grid-template-columns: repeat(3, ${k(31)}); gap: ${k(6)} ${k(2)}; }
@@ -82,7 +82,7 @@ ${P} .m-heart svg { width: 25px; height: 23px; } ${P} .m-heart > b:first-of-type
 ${P} .m-heart:has(.m-healed) > svg { translate: -14px; } ${P} .m-margin .m-healed { font-size: 16px; left: calc(50% - 1px); top: 4px; }
 ${P} .m-purse { min-height: 44px; } ${P} .m-purse svg { width: 22px; height: 22px; } ${P} .m-purse b { font-size: 20px; margin-top: 0; }
 ${P} .m-jars { height: 44px; align-items: center; } ${P} .m-jars > .m-thing { width: 18px; height: 44px; min-width: 0; min-height: 0; pointer-events: none; } ${P} .m-jars > .m-thing > * { height: 26px !important; }
-${P} .m-margin .m-waits { gap: 1px; } ${P} .m-margin .m-owed { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; align-content: center; gap: 0 2px; width: 52px; height: 44px; padding: 0 0 6px; box-sizing: border-box; } ${P} .m-margin .m-owed svg:first-child { grid-column: 1 / 3; justify-self: center; } ${P} .m-margin .m-owed b + svg { width: 15px; height: 15px; } ${P} .m-margin .m-owed svg:first-child { width: 21px; height: 21px; } ${P} .m-margin .m-owed b { font-size: 16px; }
+${P} .m-margin .m-waits { gap: 1px; } ${P} .m-margin .m-owed { justify-content: center; gap: 2px; width: 52px; height: 44px; padding: 0 0 6px; box-sizing: border-box; } ${P} .m-margin .m-owed svg { width: 21px; height: 21px; } ${P} .m-margin .m-owed b { font-size: 16px; }
 ${P} .m-margin .m-owed i { left: 0; right: 0; justify-content: center; bottom: 2px; }
 ${P} .m-badges { display: flex; flex-direction: column; gap: 1px; } ${P} .m-badges > .m-thing { width: 44px; height: 44px; } ${P} .m-badges > .m-thing > b { font-size: 16px; right: -5px; bottom: 0; }
 
@@ -97,6 +97,8 @@ ${P} [data-region="fight"] [data-region="band"] > .row { background: ${INK.chalk
 /* A drawer lies on the leaf: her margin and the tabs stay in sight round it. */
 [data-region^="drawer-"]:not([data-region="drawer-settings"], [data-region="drawer-credits"]) { left: var(--f-left, 0px) !important; right: var(--f-right, 0px) !important; width: auto !important; }
 [data-region="drawer-settings"] { right: var(--f-right, 0px) !important; }
+/* Opened by a key it takes the focus, and has nothing on it to show for that. */
+[data-region^="drawer-"][role="dialog"]:focus-visible { outline: none !important; }
 ${P}:has([data-region="run-bar"]) [data-region="drawer-settings"] { left: var(--f-left) !important; width: auto !important; max-width: none !important; }
 /* The map is as wide as the leaf, and its name stands over it already. */
 [data-region="drawer-map"][role="dialog"] { padding: 14px 0 0 !important; } [data-region="drawer-map"] > .row:first-child { padding: 0 ${k(30)}; } [data-region="drawer-map"] .m-ahead h1 { display: none; }

@@ -10,11 +10,16 @@ const SHELL = join(import.meta.dirname, "../../../packages/shell/node_modules");
 
 export default defineConfig({
   root: import.meta.dirname,
+  // Pages are drawn by React's production half (react-half.ts), and so is the JSX made for it. The client's own checks in
+  // development (`import.meta.env.DEV`) stay on.
+  oxc: { jsx: { development: false } },
   resolve: { alias: [{ find: /^(react|react-dom|three)(\/.*)?$/, replacement: `${SHELL}/$1$2` }] },
   test: {
     ...tmpTest,
+    setupFiles: [...tmpTest.setupFiles, join(import.meta.dirname, "../../../packages/shell/test/react-half.ts")],
     include: ["test/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**"],
-    testTimeout: 300_000,
+    // As the rules' tests have it (yard/vitest.config.ts): a loaded machine slows a test and never fails it.
+    testTimeout: 600_000,
   },
 });

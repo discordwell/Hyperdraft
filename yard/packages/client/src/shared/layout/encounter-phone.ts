@@ -259,8 +259,15 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const before = owedAt(ahead.from + 2 * GAP);
   const onHim = (r: Rect): boolean => right(r) > augieBack + GAP;
   const favors = inMargin.some(onHim) && before.every((r) => right(r) <= ahead.to) ? before : inMargin;
+  // Whoever stands by there is seen whole (Dot behind him, out of the cage).
+  const rail = { ...margin, h: (c.inPlay ?? 0) * (PHONE.tap + GAP) };
+  const onSomebody = (c.inPlay ?? 0) > 0 && (c.by ?? []).some((mark) => {
+    const s = standAt(picture, mark);
+    const tall = figureH * s.scale;
+    return lieOver(rail, rect(s.x - tall / 8, s.y - tall, tall / 4, tall));
+  });
   // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx).
-  const inPlay = !onHim(margin) && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
+  const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
 
   return {
     u,
@@ -298,6 +305,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     hand,
     handCards,
     raisedTop: handY - E.stands,
+    raisedW: card.w,
     card,
     clip,
     clipSlots,

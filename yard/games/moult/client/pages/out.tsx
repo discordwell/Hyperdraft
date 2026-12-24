@@ -1,27 +1,26 @@
-// Taking a card out of the deck: the deck laid out over the page, copies as one. A press picks a card, the button at the
-// top then says what goes and for how much, and only it takes it. Back or Escape and nothing is paid.
+// Taking a card out of the deck: her entry as the red tab opens it (whole.tsx). A press picks a card: red ink goes through
+// its name, and it stands large beside the others over the button that takes it, with its price. Back or Escape and nothing
+// is paid.
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ActionKey, CardFace } from "../../../../packages/shell/src/game.ts";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { cutsOut } from "./cut.ts";
-import { Face, laidFor } from "./face.tsx";
+import { INK } from "../inks.ts";
+import { Bare } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
-import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
-import { Heading, onPhone, roomOf, sized, unitOf } from "./page.tsx";
-import { Spread } from "./spread.tsx";
+import { STRUCK, strikesOut } from "./strikes.ts";
+import type { One } from "./whole.tsx";
+import { Whole } from "./whole.tsx";
 
-export type Going = { readonly uid: number; readonly face: CardFace; /** How many alike she has. */ readonly n: number; readonly key: ActionKey | null; readonly why: string | null };
+export type Going = One & { readonly key: ActionKey | null };
 
-export function Out(props: { readonly box: Props["box"]; readonly cards: readonly Going[]; readonly price: ReactNode; readonly gone: string; /** The one she has just had cut out, while the page is held for it to be seen. */ readonly cut: number | null; readonly onBack: () => void }) {
-  const { box, cards, cut } = props, all = useRef<HTMLDivElement>(null), pace = usePace();
-  const [picked, setPicked] = useState<number | null>(null);
-  const back = useRef(props.onBack);
+export function Out(props: { readonly box: Props["box"]; readonly cards: readonly Going[]; readonly relics: readonly string[]; readonly price: ReactNode; /** What there is to know before one is picked. */ readonly line: string; /** The one she has just had taken out, while the page is held for it to be seen. */ readonly cut: number | null; readonly onBack: () => void }) {
+  const { box, cards, cut, relics } = props, all = useRef<HTMLDivElement>(null), pace = usePace(), back = useRef(props.onBack), first = useTip({ title: "Take it out", line: "Pick a card first." });
   back.current = props.onBack;
   useEffect(() => {
     const shut = (e: KeyboardEvent): void => {
@@ -32,41 +31,47 @@ export function Out(props: { readonly box: Props["box"]; readonly cards: readonl
     addEventListener("keydown", shut);
     return () => removeEventListener("keydown", shut);
   }, []);
-  const going = cards.find((c) => c.uid === (cut ?? picked) && (c.key !== null || cut !== null)) ?? null;
   useLayoutEffect(() => {
-    const card = cut === null ? null : all.current?.querySelector<HTMLElement>(`[data-control="${TAKE_OUT.pick(cut)}"] .m-face`);
-    if (card == null || all.current === null || pace === 0) return;
-    return cutsOut(all.current, card, pace, going !== null && going.n > 1 ? "card" : "nothing");
+    const leaf = all.current?.querySelector<HTMLElement>(".m-whole"), entry = cut === null ? null : leaf?.querySelector<HTMLElement>(".m-was > .m-entry");
+    if (leaf == null || entry == null || pace === 0) return;
+    return strikesOut(leaf, entry, pace, (cards.find((c) => c.uid === cut)?.n ?? 1) > 1);
   }, [cut]);
-  const first = useTip({ title: "Take it out", line: "Pick a card first." });
-  const u = unitOf(box);
-  const phone = onPhone(box);
-  const room = roomOf(box);
+  const take = (uid: number | null): ReactNode => (
+    <ActionButton actionKey={cards.find((c) => c.uid === uid)?.key ?? null} tip={uid === null ? first : null} control={TAKE_OUT.take} className="m-way m-main m-take">
+      <span>Take it out</span>
+      {props.price}
+    </ActionButton>
+  );
   return (
-    <div ref={all} className="m-out m-offer" data-cutting={cut === null ? undefined : ""} data-region="take-out" role="dialog" aria-label="Which one goes?" data-form={box.form} style={sized(box)}>
-      <div className="m-top" data-take-out-ask="">
-        <Heading>{going === null ? "Which one goes?" : `${going.face.title} goes`}</Heading>
-        <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : {})} control={TAKE_OUT.take} className="m-way m-main m-take">
-          <span>Take it out</span>
-          {props.price}
-        </ActionButton>
-        {going === null ? <p>It costs more each time.</p> : !phone && <p>{props.gone}</p>}
-        <div className="m-foot"><button type="button" className="m-way" data-control={WAY_BACK} onClick={props.onBack}>Back</button></div>
-      </div>
-      <Spread
-        cards={cards} keyOf={(c) => c.uid} zone="remove" gap={phone ? 12 : 26 * u} most={phone ? 0.86 : 1.16 * u} least={phone ? 0.62 : 0.8 * u}
-        room={{ w: room.w - (phone ? 32 : 128 * u), h: room.h - (phone ? 66 : 176 * u) }}
-        draw={(c, scale) => <Pickable card={c} scale={scale} on={picked === c.uid && cut === null} cut={cut === c.uid} laid={laidFor(box)} onPick={() => setPicked(c.uid)} />}
+    <div ref={all} className="m-out" data-cutting={cut === null ? undefined : ""} data-region="take-out" role="dialog" aria-label="Which one goes?" data-form={box.form}>
+      <Bare />
+      <Whole
+        box={box} cards={cards.map((c) => ({ ...c, stays: c.key === null && c.uid !== cut }))} zone="remove" relics={relics} next="none" title="Which one goes?" line={<p>{props.line}</p>}
+        way={<button type="button" className="m-way" data-control={WAY_BACK} onClick={props.onBack}>Back</button>}
+        deed={{ ask: take, control: TAKE_OUT.pick, label: (name) => `Pick ${name}`, how: "strikes", done: cut }}
       />
     </div>
   );
 }
 
-/** A card of the deck to pick; one that has to stay is dim, and says why. */
-function Pickable(props: { readonly card: Going; readonly scale: number; readonly on: boolean; readonly cut: boolean; readonly laid: number; readonly onPick: () => void }) {
-  const { face, uid, key, why } = props.card, n = props.card.n - (props.cut ? 1 : 0);
-  const tip = useTipOn({ title: face.title, line: key === null ? (why ?? "It stays in your deck.") : "" }, face.text);
-  const body = <><Face face={face} scale={props.scale} zone="remove" laid={props.laid} />{n > 1 && <b className="m-many" aria-label={`${n} of them`}>×{n}</b>}</>;
-  if (key === null && !props.cut) return <span {...tip} className="m-stays">{body}</span>;
-  return <button type="button" {...tip} className="m-card" data-control={TAKE_OUT.pick(uid)} data-picked={props.on ? "" : undefined} aria-label={`Pick ${face.title}`} aria-pressed={props.on} onClick={props.onPick}>{body}</button>;
-}
+const O = ".m-out", GOES = `${O} .m-card[data-picked]`, ALL = `${O} :is(.m-card, .m-place)[data-picked="all"]`, ONE = `${O} :is(.m-card, .m-place)[data-picked="one"]`;
+export const OUT_CSS = `
+${O} { position: absolute; left: var(--f-left); right: var(--f-right); top: var(--f-top); bottom: 0; z-index: 3; color: ${INK.iron}; }
+/* The tabs are sewn onto the leaf, and reach a little way over it. */
+${O}[data-form="desk"] { right: calc(var(--f-right) + 21 * var(--k)); } ${O}[data-form="phone"] { right: calc(var(--f-right) + 4px); }
+${O} .m-all > header > p { margin: 0; font-size: max(var(--small), calc(25 * var(--u))); line-height: 1.1; }
+.m-take.m-take, .m-take.m-take:hover { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); white-space: nowrap; } .m-take.m-take:not(:disabled) .m-price { color: inherit; } .m-take.m-take:disabled .m-price { color: ${INK.iron}; }
+${O}[data-cutting] { overflow: hidden; } ${O}[data-cutting] .m-ask { visibility: hidden; }
+/* The one picked is to be cut out along the red, and the pen has gone through its name; or through the number of them, and one less stands beside it. */
+${GOES} .m-slip { opacity: 1; } ${GOES} .m-slip path { stroke: ${INK.hornDark}; stroke-width: 2.6; stroke-dasharray: 9 6; }
+${O} .m-entry-name > span, ${O} .m-entry-name s { position: relative; } ${O} .m-entry-name > span::after, ${O} .m-entry-name s::after { content: ""; position: absolute; left: -4%; right: -4%; top: 30%; height: .5em; background: ${STRUCK} 0 0 / 100% 100% no-repeat; clip-path: inset(0 100% 0 0); }
+${ALL} .m-entry-name > span::after, ${ONE} .m-entry-name s::after { clip-path: inset(0); transition: clip-path .13s ease-out; }
+/* The one less is left out where the name is so long that it would not go in. */
+${ONE} .m-entry-name > i { flex: 0 1 auto; display: flex; flex-flow: row-reverse wrap; gap: 1em .4em; height: 1.02em; overflow: clip; overflow-clip-margin: 3px; } ${ONE} .m-entry-name > i::after { content: "×" attr(data-less); color: ${INK.hornDark}; }
+.m-place[data-picked="one"] .m-entry-name > i { flex: none; flex-flow: row-reverse; height: auto; }
+/* One of them on its way out. */
+.m-struck .m-slip { opacity: 1; } .m-struck .m-entry-name > i { display: none; }
+/* What has to stay is in ink alone. */
+.m-card[data-stays] .m-entry { --kind: ${INK.flake} !important; } .m-card[data-stays] .m-initial { color: ${INK.iron}; } .m-card[data-stays] .m-bar :is(path, circle):not([fill="none"]) { fill: ${INK.flake}; } .m-card[data-stays] .m-entry-mini > * { filter: url(#m-bare); } .m-card[data-stays] .m-entry-says { color: ${INK.umber}; }
+${O}[data-form="phone"] .m-take.m-take { padding: 6px 14px 9px; gap: 10px; }
+`;

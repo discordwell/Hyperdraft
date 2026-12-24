@@ -40,7 +40,10 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
   more than its one event (the third of a run, 200 ms late, the music down under it) is a `sound` beat in the game's cue
   table. `node games/last-train/audio/listen.ts --out <dir>` writes each sound and whole turns with the track as files.
 - **Behind its cue:** `after`, ms at Normal. At Fast, and once a press hurries the replay, it comes as much sooner as the
-  replay does, so a sound laid behind a blow stays with it.
+  replay does, so a sound laid behind a blow stays with it. What a cue has laid ahead goes with a press as well, one whose
+  take is still being drawn too: it comes as much sooner, and what was to be heard in the part of a hold the press passes
+  over is not. Of the cues a press passes over in one go (a `pace` with `press: "ends"`) one is heard, the heaviest blow, or
+  else the last that has a sound.
 - **Loudest as a blow lands:** `lands`, the ms of the sound, as drawn, that falls as its cue ends. Ask for it on the attack's
   cue, which ends as its first blow lands, however far the stage has him step for it. In a cue shorter than that (at Fast,
   a foe who stands close) the sound comes in part way, so its loudest still falls on the blow. A sound's whole length
@@ -57,6 +60,8 @@ Then `node tools/audio/build.ts --game <id>` and `node tools/audio/report.ts --g
 - **A quiet that lasts:** `hush: (page, obs, model) => dB` says how far the beds stand down for as long as it says so: 12
   once the last foe has fallen and until the reward is laid out, 0 otherwise. It is asked at every change of the page as it
   is drawn. A blow meanwhile takes the beds no higher.
+- **The music down for as long as something lasts:** `dipFor` beside a sound's `dip`, in ms: a boss on his way in. `BedHand.sink`
+  takes the same as its third number.
 
 ## The mix, for every game
 
@@ -67,6 +72,15 @@ Nothing is asked for; each line may be turned another way in `GameAudio.mix`.
 - **A sound does not pile up on itself.** Asked for again within 120 ms at the same pitch, it is 3 dB softer each time, to
   9 dB; no more than six of one sound play over each other (`voices`), and the oldest dies away for the next.
 - **Nothing clips.** All that sounds together stays under `truePeak` (-2), and a sound cut short fades in 50 ms.
+- **A press cuts no sound off.** What is heard as a replay is skipped or overtaken rings out, gone within about a second, or
+  whole with `ringOn`; what was yet to begin is not heard.
+- **A sound's takes are as loud as each other**, to 1.5 dB: one that stands further off is brought in.
+- **No page is silent while its music is on the way.** The last page's ground plays on until this page's is heard, a drawn
+  loop or a file. A bed stands louder or softer beside the others by its `level`, dB.
+- **The first press is heard at once.** Each of the interface's sounds is drawn before any loop is; with `early` that is
+  done before anybody has pressed.
+- **Drawing never holds the hand.** What is asked for is drawn at once. Every other take, and the loop of a page to come, is
+  drawn as the page has a moment to spare, one by one, and none while a finger or a button is down.
 - **A whole turn is heard at some -21 LUFS** (`gain.master`, 2 dB), as loud as a game in a browser is played at. A game
   whose own sounds are already loud sets `gain.master` lower.
 - **A drawn bed that is a layer of another** (`layerOf`) joins it wherever it stands. With `enters`, a beat in seconds, it

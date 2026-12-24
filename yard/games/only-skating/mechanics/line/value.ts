@@ -41,7 +41,7 @@ import { PART_ROWS, partKey } from "./parts.ts";
 import { partsAfter, receiverOf, velvetOf } from "./park.ts";
 import { landable, thingInReach } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
-import { spotWorth } from "./spots.ts";
+import { spotBrings, spotWorth } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -52,7 +52,7 @@ export const BLOCK_HP = 0.5;
 const BLOCK_ENOUGH = 80;
 /** The share of turn ends the searching player rides on (synthesis 2.4): how often a Grip held meets a ride. */
 export const RIDE_SHARE = 0.37;
-/** The rides on one line that cost its worth nothing, and the share of it each ride after them takes. */
+/** The rides on one line that cost its worth nothing, and the share of it each ride after them takes; on a line that takes all it can reach already, every ride does. */
 const RIDES_FREE = 3;
 const TIRES = 0.2;
 /** A card drawn, in health. */
@@ -224,8 +224,11 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // A Grip's worth: the wipe-out it saves on the share of turns she rides, the energy at what a turn's landing is worth.
   const energyHp = (FOE_HP * plain) / Math.max(1, energy);
   const grip = RIDE_SHARE * (t.wipeOut.hp + t.wipeOut.energy * energyHp);
-  // What an open line is worth over an empty one wears off as she rides on it: without this a player whom nothing hurts rides for ever.
-  const keeps = Math.max(0, 1 - TIRES * Math.max(0, s.ridden - RIDES_FREE));
+  // What an open line is worth over an empty one wears off as she rides on it: without this a player whom nothing hurts rides for
+  // ever. One that is enough as it lies gains nothing by another turn, and the fight's clock runs on: without this a line of ten
+  // times the Receiver's health was ridden for three turns at each of its parts, until they closed in on her on turn 23.
+  const enough = landsFor(es, s, s.trickPoints, s.plainPoints, barAtStart(es, s), 0) >= open;
+  const keeps = Math.max(0, 1 - TIRES * Math.max(0, s.ridden - (enough ? 0 : RIDES_FREE)));
   let v = FOE_HP * (open - plain) * (open > plain ? keeps : 1);
   v -= Math.max(0, closingHit(es, s) - closingHit(es, { ...s, closing: 0 }));
   // What Dead Hang holds is owed at any landing but the one that ends the fight, and none does while a room is still to come.
@@ -240,8 +243,8 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   v += callWorth(es, s, handFresh);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
-  // The same of one that falls and gets back up.
-  v -= FOE_HP * toRise(es, s);
+  // The same of one that falls and gets back up, and of whoever the place has still to bring in: Suet's next pot comes with a man.
+  v -= FOE_HP * (toRise(es, s) + spotBrings(es, s));
   return Number.isFinite(v) ? v : 0;
 }
 
@@ -263,12 +266,18 @@ function companyGives(es: EncSim, s: LineState): number {
   return companyWorth(es, s, before, w, fightsAhead(es)) + waitsWorth(es, s, w);
 }
 
-/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
+/** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper, the worms and whoever threw one out did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
 function takenOut(es: EncSim, s: LineState): number {
   const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
   if ((s.lost ?? []).length === 0) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
+  // A card that only lost its Fix is in the deck still: it was there Fixed.
+  const had = [...left];
+  for (const x of s.lost) {
+    if (x.stays === true) had.splice(had.findIndex((c) => c.card === x.card && !c.upgraded), 1);
+    had.push(x);
+  }
+  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, had));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------

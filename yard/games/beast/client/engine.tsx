@@ -26,7 +26,7 @@ import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf } from "./acts.ts";
 import { GATE_STARTS } from "./gate.ts";
-import type { BeastObs, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
+import type { BeastObs, BeastState, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
@@ -191,10 +191,10 @@ function bonusTakenOf(state: GameState, o: Observation): BeastObs["bonusTaken"] 
   return back === undefined ? undefined : { name: stepOf(played(state), state.run.lastEncounter!.case)?.name ?? "Bonus", gave: -back.n };
 }
 
-/** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight. */
+/** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight, nor where somebody waits at the side door (content/hard.ts): it stands where they would lie. */
 function fallenOf(state: GameState): readonly Fallen[] {
   const s = state.screen;
-  if (s.screen !== "encounter") return [];
+  if (s.screen !== "encounter" || (state.run.difficulty === "hard" && played(state).content.cases[s.enc.caseId]!.hardWaves !== undefined)) return [];
   return fallenIn(state.run.seed as number, state.run.act, planRow(state), s.enc.caseId as string);
 }
 
@@ -232,6 +232,21 @@ export function goesOn(state: GameState): GameState | null {
   return continueRetired(game, { ...state, screen: { ...s, enc: { ...s.enc, mech: { ...s.enc.mech, [CAGE]: filled } } } });
 }
 
+/** The page's observation of a state; `ahead` as `turnFrom` takes it. */
+function observed(state: BeastState, ahead = true): BeastObs {
+  const g = played(state);
+  const o = observe(g, state);
+  const block = blockOf(state);
+  const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
+  const owed = (dares?.owed ?? []).slice();
+  const page: BeastObs = { ...o, turn: turnFrom(g, state, o, ahead), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
+  seen.set(page, state);
+  return page;
+}
+
+/** A state's counts as the page gives them, for a check that steps through many: nothing of what each play would do from there. */
+export const counted = (state: BeastState): BeastObs => observed(state, false);
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
@@ -245,16 +260,8 @@ export const engine: Engine<Shape> = {
     return { before, log: log as unknown as Log<GameEvent> };
   },
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state): BeastObs => {
-    const g = played(state);
-    const o = observe(g, state);
-    const block = blockOf(state);
-    const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
-    const owed = (dares?.owed ?? []).slice();
-    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
-    seen.set(page, state);
-    return page;
-  },
+  observe: (state) => observed(state),
+  counted,
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).
   // Regression (unit-1-engine, T7 r10, 2026-12-15): the template's filter kept only the end with payload "", which the

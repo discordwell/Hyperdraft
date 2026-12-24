@@ -7,8 +7,8 @@
 // slight tooltip says the rest, and nothing on a plate is a word.
 
 import { describe, expect, it } from "vitest";
-import type { EncounterView, GameState, IntentView } from "@yard/core";
-import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload } from "@yard/core";
+import type { EncounterView, EnemyDef, GameState, IntentView } from "@yard/core";
+import { actionId, cardId, endTurnPlan, enemyId, observe, parseSpendPayload, progressSteps, step } from "@yard/core";
 import { noir, wiki } from "@yard/content-noir";
 
 const glossaryShaken = wiki.terms.find((t) => t.id === "shaken")!.short;
@@ -21,7 +21,7 @@ import { intentChips, statusChips, tellChips } from "../../src/encounter/chips.t
 import { heartOf } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { assets, frameAt, render, tagsWith } from "./helpers.ts";
+import { assets, frameAt, render, tagsWith, s1 } from "./helpers.ts";
 
 function encOf(state: GameState, game = noir): EncounterView {
   const o = observe(game, state);
@@ -111,10 +111,10 @@ describe("an intent's chips", () => {
     expect(chips[0]!.tip.line).toBe("Gives Mayor Hale back 12 health.");
   });
 
-  it("draws an arrival as the door, the faces of who comes and how many; at its cap nobody, and why", () => {
+  it("draws an arrival as the door, the faces of who comes, and how many where it is more than one; at its cap nobody, and why", () => {
     const boss = ref("v2-boss");
     const ledger = chipsOf(boss, "The Ragman");
-    expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: "1", riders: [], byThen: null, faces: ["debtor"] }]);
+    expect(ledger.map(look)).toEqual([{ family: "board", sym: "arrive", times: null, n: null, riders: [], byThen: null, faces: ["debtor"] }]);
     // The crowded cellar: four rats stand, the drain's cap, so its pick would bring no one (rule 155, decision 1).
     const cellar = ref("v2-cellar");
     const drain = cellar.scene.intent!;
@@ -163,6 +163,19 @@ describe("an intent's chips", () => {
     const tag = heartOf(endTurnPlan(noir, s, "")!, encOf(s), model.enemyName)!;
     expect(tag.tip.line).toMatch(/^Goon: /);
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon"`);
+  });
+
+  // Regression (a reviewer's film, 2026-12-23): it told the turn after while the men were still striking for this one.
+  it("puts the heart tag away while the turn he ended plays itself out, and back with the new hand", async () => {
+    await assets();
+    const { store } = s1();
+    store.setSettings({ speed: "normal" });
+    const away = () => tagsWith(render(store), { class: "enc-heart" }).map((tag) => tag.includes('data-away="true"'));
+    store.press(store.endTurnKey()!);
+    expect(store.getSnapshot().acting?.t).toBe("endTurn");
+    expect(away()).toEqual([true]);
+    store.timeline.finish();
+    expect(away()).toEqual([false]);
   });
 
   it("draws every rat's bite as what it does, and the heart tag sums them with no Block", () => {
@@ -284,7 +297,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
       { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
     expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
-    expect([...comingRewrites({ enc: e }, [e.scene.intent], tell)]).toEqual([["before_the_next_stop", 1]]);
+    expect([...comingRewrites({ enc: e }, [{ intent: e.scene.intent, by: null, later: false }], tell)]).toEqual([["before_the_next_stop", { n: 1, later: false, stop: null, says: null }]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
     // The tell's row's first two chips: the door, then the pencil and its "+1".
@@ -303,18 +316,58 @@ describe("a man who goes for the case", () => {
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const e = o.screen; const him = e.enemies.find((x) => x.intent?.action === action)!;
     const chip = intentChips(him.intent!, { actor: him.statuses, you: e.statuses, meter: e.meter, steps: e.beats.flatMap((b) => b.steps) }).find((c) => c.sym === "rewrite")!;
-    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [him.intent], null).values()] };
+    return { n: chip.n, takes: chip.takes, line: chip.tip.line, tile: [...comingRewrites({ enc: e }, [{ intent: him.intent, by: him.name, later: him.justIn }], null).values()].map((x) => [x.n, x.later, x.stop]) };
   }
   it("says how many more the step will ask, on him and on the step", async () => {
-    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [2] });
+    expect(await goes("coffee_in_the_jungle_act3", "answers_for_tuesday")).toMatchObject({ n: "+2", tile: [[2, false, "lips"]] });
   });
-  it("says what will come off the step, with nothing on the step's tile while nothing stands there", async () => {
-    expect(await goes("the_raid_wagon_act2", "strikes_it_out")).toMatchObject({ n: "−2", line: expect.stringMatching(/^2 come off ".+"\.$/), tile: [null] });
-    expect(await goes("glass_plates", "puts_the_light_on")).toMatchObject({ n: "all", line: expect.stringMatching(/^Everything on ".+" comes off\.$/), tile: [null] });
+  // A player had thrown away both cards that would have stopped him before he saw which they were (2026-12-23).
+  it("says a turn ahead what will come off the step, and what stops him, on him and on the step", async () => {
+    expect(await goes("the_raid_wagon_act2", "strikes_it_out")).toMatchObject({ n: "−2", line: expect.stringMatching(/^2 come off ".+"\.$/), tile: [[-2, true, "lips"]] });
+    expect(await goes("glass_plates", "puts_the_light_on")).toMatchObject({ n: "all", line: expect.stringMatching(/^Everything on ".+" comes off\.$/), tile: [["all", true, "boot"]] });
   });
   it("draws the symbols the step will take where he turns it round, and no number", async () => {
     const { n, takes, tile } = await goes("the_funhouse", "turns_the_glass_round");
-    expect({ n, takes: [...takes!].sort(), tile }).toEqual({ n: null, takes: ["book", "boot", "lips"], tile: [null] });
+    expect({ n, takes: [...takes!].sort(), tile }).toEqual({ n: null, takes: ["book", "boot", "lips"], tile: [[null, false, "lens"]] });
+  });
+
+  /** The game with something else to stop his hand on the drawer than on the signature. */
+  const drawerByKey = ((): typeof noir => {
+    const him = noir.content.enemies["the_other_sloane" as never] as EnemyDef;
+    const actions = him.pattern.actions.map((a) => (a.id === "shuts_the_drawer" ? { ...a, answer: { symbol: "key" as const } } : a));
+    return { ...noir, content: { ...noir.content, enemies: { ...noir.content.enemies, [him.id]: { ...him, pattern: { ...him.pattern, actions } } } } };
+  })();
+  /** The Other Mr. Sloane's second turn, one symbol short on `key`, with a card that brings it pitched. */
+  async function lastOne(key: string, card: string): Promise<string> {
+    await assets();
+    const { firstTurnState } = await import("../../src/shared/hooks/fixtures.ts");
+    const next = step(drawerByKey, firstTurnState(drawerByKey, "the_other_mr_sloane"), { t: "endTurn", payload: "" as never });
+    if (!next.ok || next.state.screen.screen !== "encounter") throw new Error("no second turn");
+    const state = structuredClone(next.state) as GameState;
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    const { enc } = state.screen;
+    const at = progressSteps(enc.progress).find((x) => x.key === key) as { placed: number };
+    at.placed = 4;
+    const { uid } = enc.piles.hand[0]!;
+    state.run.deck[uid] = { ...state.run.deck[uid]!, card: cardId(card) };
+    const { store } = testStore();
+    store.load(new Session(drawerByKey, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    store.timeline.finish();
+    expect(render(store), "a boot stops him").toContain('data-answer-of="');
+    store.setStaging([uid], false);
+    return render(store);
+  }
+  // Played, 2026-12-23: with the pitch that fills the Other Mr. Sloane's signature his move is at the drawer instead, and the
+  // tab there asked for the key that stops it on another turn, while he took what stops the signature.
+  it("asks on the step for what he takes this turn, though the pitch makes another move of his", async () => {
+    const markup = await lastOne("which_of_us_signed_it", "case_file");
+    const tab = /data-rewrite-coming="[^"]*"[^>]*/.exec(markup.slice(markup.indexOf('data-step-key="the_open_drawer"')))?.[0];
+    expect(tab).toContain('data-stop="boot"');
+  });
+  // Played, 2026-12-23: the drawer full, he Hesitates, and the box beside his pause still asked for a card.
+  it("asks for nothing where the pitch makes him Hesitate", async () => {
+    // The grey one beside it is for his next turn, and stays.
+    expect((await lastOne("the_open_drawer", "jab")).replaceAll(/data-answer-of="[0-9]+" data-answer-later/g, "")).not.toContain('data-answer-of="');
   });
 });
 

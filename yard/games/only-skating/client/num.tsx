@@ -4,7 +4,10 @@
 // new number comes in, so no two ever cross. Nothing else on the page moves for it. What the numbers are is would.ts's.
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { ATTR } from "../../../packages/shell/src/page.ts";
+import { tooSlowFor } from "../../../packages/shell/src/stage/clock.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { comesDown, pageRate } from "./pace.ts";
 import { SIGN_RED } from "./skin/palette.ts";
@@ -49,6 +52,17 @@ const aside = ({ to, size, gap = 0, ink }: Aside): CSSProperties => ({
   ...(ink === undefined ? {} : { color: ink }),
 });
 
+/** Whether what comes to stand on the page now is what it said of the card before (would.ts `useWould`): a number then is there at once and only comes down onto its place. */
+export const Foretold = createContext(false);
+/**
+ * On a number that was foretold, and on one that counts here (`takes`): the shell doesn't count up to it as well
+ * (packages/shell/src/ui/numbers.ts). Regressions (2026-12-23, traced): with a line lying, the 23 a card promised at every
+ * foe's feet went back to 20 as it lay down and ran up to 23; and on a slow page each number of a count was counted up to.
+ */
+const useSaid = (takes?: Takes): Readonly<Record<string, string | undefined>> => ({ [ATTR.valueSaid]: useContext(Foretold) || takes?.roll !== undefined || takes?.clicks !== undefined ? "" : undefined });
+/** Whether nobody would see a number on its way for so long: it stands where it goes at once. */
+const unseenFor = (ms: number): boolean => document.visibilityState === "hidden" || tooSlowFor(ms);
+
 /**
  * How a number takes its new value, in ms at Normal: `after` a wait, running up to it for `roll`, or coming down onto its
  * place from `slam` times its size. `fresh`: it comes down from so many times its size where there was none before.
@@ -59,32 +73,38 @@ export type Takes = { readonly after?: number; readonly roll?: number; readonly 
 /** What is written while a number is on its way to `now`. */
 function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElement | null>): string {
   const was = useRef(now);
+  const said = useContext(Foretold);
   const [on, setOn] = useState<string | null>(null);
   useLayoutEffect(() => {
-    if (takes?.fresh !== undefined) comesDown(box.current, takes.fresh, takes.after);
+    if (takes?.fresh !== undefined) comesDown(box.current, takes.fresh, said ? 0 : takes.after);
   }, []);
   useLayoutEffect(() => {
     const from = was.current;
     was.current = now;
     const k = takes === undefined || from === now ? 0 : pageRate();
     if (takes === undefined || k === 0) return;
+    if (said) return takes.slam === undefined ? undefined : comesDown(box.current, takes.slam);
     const { after = 0, slam, clicks } = takes;
     const [a, b] = [wholeIn(from), wholeIn(now)];
     const ups = clicks !== undefined && a !== null && b !== null && b > a ? b - a : 0;
     const roll = ups > 0 ? clicks! * (ups - 1) : (takes.roll ?? 0);
+    if (unseenFor((after + roll) * k)) return slam === undefined ? undefined : comesDown(box.current, slam);
     const t0 = performance.now();
     let raf = 0;
+    /** What a frame asks for is drawn in that frame: left to React it came with the next, and on a slow page the old number stood for one more. */
+    let draws: (on: string | null) => void = setOn;
     const step = (): void => {
       const t = (performance.now() - t0) / k - after;
       if (t >= 0 && (t >= roll || a === null || b === null)) {
-        setOn(null);
+        draws(null);
         if (slam !== undefined) comesDown(box.current, slam);
         return;
       }
-      setOn(t < 0 || a === null || b === null ? from : now.replace(/[\d,]+/, (ups > 0 ? a + Math.floor(t / clicks!) + 1 : Math.round(a + ((b - a) * t) / roll)).toLocaleString("en-US")));
+      draws(t < 0 || a === null || b === null ? from : now.replace(/[\d,]+/, (ups > 0 ? a + Math.floor(t / clicks!) + 1 : Math.round(a + ((b - a) * t) / roll)).toLocaleString("en-US")));
       raf = requestAnimationFrame(step);
     };
     step();
+    draws = (x) => flushSync(() => setOn(x));
     return () => {
       cancelAnimationFrame(raf);
       setOn(null);
@@ -93,45 +113,49 @@ function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElem
   return on ?? now;
 }
 /** A number by itself that comes to its new value so. */
-export function Taking(props: { readonly now: string; readonly takes: Takes; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties }) {
+export function Taking(props: { readonly now: string; readonly unseen?: boolean; readonly takes: Takes; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties }) {
   const box = useRef<HTMLSpanElement>(null);
   return (
-    <span ref={box} {...props.attrs} style={{ display: "inline-block", ...props.style }}>
+    <span ref={box} {...props.attrs} {...useSaid(props.takes)} style={{ display: "inline-block", ...props.style, ...(props.unseen === true ? UNSEEN : {}) }}>
       {useTaken(props.now, props.takes, box)}
     </span>
   );
 }
+const UNSEEN: CSSProperties = { visibility: "hidden" };
 /** A whole number as the page writes it, its sign aside; null for one written shorter. */
 const wholeIn = (text: string): number | null => (/^[+×−]?[\d,]+$/.test(text) ? Number(text.replace(/[^\d]/g, "")) : null);
 
-/** What was there `ms` at Normal ago: a thing drawn late takes all it says with it. `key` says whether it changed. */
+/** What was there `ms` at Normal ago: a thing drawn late takes all it says with it. `key` says whether it changed. What was said before is there at once. */
 export function useLater<T>(value: T, key: string, ms: number): T {
+  const said = useContext(Foretold);
   const [seen, setSeen] = useState({ key, value });
   useLayoutEffect(() => {
-    const wait = ms * pageRate();
+    const wait = said || unseenFor(ms * pageRate()) ? 0 : ms * pageRate();
     if (wait === 0) return setSeen({ key, value });
     const timer = setTimeout(() => setSeen({ key, value }), wait);
     return () => clearTimeout(timer);
   }, [key]);
-  return seen.key === key ? value : seen.value;
+  return said || seen.key === key ? value : seen.value;
 }
 
 /**
  * A number, `now` as the page writes it. `would`: what it would be, as the page would write it; the same or none changes
  * nothing. `anew`: what stands before it changes, so it is told again though it reads the same. `size`: the px it is
  * written at with the card, where it is not the size it has. `holds`: another number stands right after it, so it takes
- * the room of the longer of the two.
+ * the room of the longer of the two. `unseen`: there is nothing it is the number of now, so nothing stands there, whatever
+ * it is on its way to; what a card looked at would make it still does.
  */
-export function Num(props: { readonly now: string; readonly would?: string | undefined; readonly by: Aside; readonly anew?: boolean; /** How it comes to a new `now`; absent, it is there at once. */ readonly takes?: Takes | undefined; /** The sign that goes aside with it, where it changes too. */ readonly sign?: ReactNode; readonly ink?: string; readonly size?: number; readonly holds?: boolean; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+export function Num(props: { readonly now: string; readonly would?: string | undefined; readonly by: Aside; readonly anew?: boolean; /** How it comes to a new `now`; absent, it is there at once. */ readonly takes?: Takes | undefined; /** The sign that goes aside with it, where it changes too. */ readonly sign?: ReactNode; readonly ink?: string; readonly size?: number; readonly holds?: boolean; readonly unseen?: boolean; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties; readonly children?: ReactNode }) {
   const { would, by, ink = WOULD_INK } = props;
   const box = useRef<HTMLSpanElement>(null);
   const now = useTaken(props.now, props.takes, box);
+  const stands = useSaid(props.takes);
   const changes = would !== undefined && (would !== now || props.anew === true);
   // It grows to the right where the old one goes left or another stands after it, else both ways.
   const from = props.holds === true || by.to === "left" ? ({ left: 0, justifyContent: "flex-start" } as const) : ({ left: "50%", justifyContent: "center" } as const);
   return (
     <span ref={box} style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap", ...(props.holds === true && changes && would !== UNSURE ? { minWidth: `${Math.max(now.length, would.length)}ch` } : {}), ...props.style }}>
-      <span {...props.attrs} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}) }}>
+      <span {...props.attrs} {...stands} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}), ...(props.unseen === true ? UNSEEN : {}) }}>
         {changes && props.sign}
         {now}
       </span>

@@ -37,6 +37,8 @@ const act1: Found = {
   dips_on_the_trolley_act1: { spot_the_dips: "The dips learned at Cable Street School." },
   the_eleventh_day_of_the_dance: { number_thirty_ones_locker: "Dot's good shoes, and a railroad map." },
   two_undertakers: { who_he_was: "Emil Benes, docker. He owed the Ragman." },
+  // Whichever horse comes home first: the lead asks what car it was, and he pays with that.
+  the_tin_derby: Object.fromEntries(["the_favorite", "aunt_clara", "second_mortgage", "honest_mistake", "gone_sunday"].map((h) => [h, "A gray Packard came for Dot."])),
   three_minutes_with_victor: { under_his_straw: "Dot's blanket. Nobody looks behind a bear." },
   the_ice_house: { which_block_hes_in: "A man in ice, chalked. No boots." },
   cuffed_to_the_witness: { down_the_back_stairs: "Sid will swear the Hill buys debtors.", where_he_threw_the_key: "Sid says Dot read her own page." },
@@ -78,6 +80,7 @@ const act2: Found = {
   going_up: { what_fitch_is_carrying: "Coyle's gunmen, paid a week ahead." },
   one_of_each: { strike_the_dead: "The landlady's husband voted four times." },
   the_other_detective: { the_bellhops_story: "A miner took papers into Room 512.", the_register: "Room 511: Harlan Dunne. Hale pays.", the_connecting_door: "Dunne took the miner's papers next door." },
+  the_judges_private_bottle: { get_it_signed: "The judge's name, to open Number Nine." },
   on_the_book: { the_big_book: "A dead man's card, still open." },
   the_powder_shed: { the_companys_seal: "The company stole its own powder." },
   soldier_dace: { the_water_bottle: "Salt water, from the company doctor." },
@@ -124,6 +127,37 @@ const act3: Found = {
 };
 
 export const found = { ...act1, ...act2, ...act3 } as Readonly<Record<CaseId, Readonly<Record<string, string>>>>;
+
+/**
+ * What somebody told him as a case closed, by the words they said (a case story's `cracked`, `passed` or a swap's), as he
+ * writes it down: only where it names somebody or something he is after that no step of the case answers. The casebook
+ * alone shows it; the close itself has the voice.
+ */
+export const heard: Readonly<Record<string, string>> = {
+  "Dot went out by the window, mister. In a hurry.": "Dot left by the window, in a hurry.",
+  "She ran for the Viaduct.": "Dot ran for the Viaduct.",
+  "She left these. And a mark on my pillar that ain't one of ours.": "There's a strange mark on Tuesday's pillar.",
+  "I owe Fritz Haller eleven dollars, and now he wants a letter out of Mr. Ashworth's study instead.": "Haller wants a letter from Ashworth's study.",
+  "Two in the morning, a Packard pulls up. A fella all in gray gets out and chalks that thing.": "A man in gray comes in a Packard and chalks the mark.",
+  "That's three this month out of the lake with no shoes on.": "Three drowned men this month, and no shoes.",
+  "It wasn't the Ragman that Dot was scared of, mister. It was some gentleman.": "Dot feared some gentleman, not the Ragman.",
+  "That reporter's notebook was all bums going missing out of the jungle.": "A reporter's notebook: men missing from the jungle.",
+  "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill.": "Ida Pruitt owes somebody up on Crown Hill.",
+  "It was never the Ragman's money, Augie. Ida Pruitt owes somebody up on Crown Hill.": "Ida Pruitt owes somebody up on Crown Hill.",
+  "The Ragman taught her pockets. \"That's for the lucky ones,\" she told me. \"The rest go up the Hill.\"": "The Ragman's unlucky ones go up the Hill.",
+  "It's a gray Packard, he says, and he never saw the man who pays him.": "The car after Dot is a gray Packard.",
+  "You see a lot from a flagpole. A gray car stops on Cable Street every night at two, he says.": "A gray car stops on Cable Street at two each night.",
+  "Some fella in gray gloves signed for her.": "A man in gray gloves signed for Dot's coffin.",
+  "Nobody pays, then, and nobody digs. We sit down in Number Nine until election day.": "The miners sit in Number Nine until election day.",
+  "We're going down to sit in Number Nine until election day. Nobody digs for Hale till then.": "The miners sit in Number Nine until election day.",
+  "It all goes out again on Monday, to the mayor's campaign.": "On Mondays the silver goes to the mayor's campaign.",
+  "That take belongs to the Ashworth Trust, Sloane. I collect for them now that the Ragman's dead.": "Big Sal collects for the Ashworth Trust now.",
+  "Those are company divers. They work the old flooded tunnels.": "Company divers work the old flooded tunnels.",
+  "They still had Dot's father's card. He died down there ten years ago, and they've billed Ida ever since.": "Ida's been billed ten years for a dead man.",
+  "A mile of props down there, and no payroll for it. Somebody's digging for free.": "Somebody digs the long drift for free.",
+  "That's your name next to mine, mister. You'll tell the judge about that.": "Your name is next to Dot's.",
+  "Last time they lit a new lamp down here, the jungle was empty by spring.": "They light a new lamp, and the jungle empties.",
+};
 
 /** What a step of a case told him once it was filled, or null for one that asks nothing. */
 export const foundIn = (id: CaseId | null, step: string): string | null => (id === null ? null : (found[id]?.[step] ?? null));

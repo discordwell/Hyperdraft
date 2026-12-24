@@ -29,7 +29,7 @@ export const GIVEAWAY_KINDS = {
   // face, as a power's does (words.ts), so its words open with a sentence of their own: led by its floor, it opened
   // "Frighten every loose thing #." as Bump in the Night, Hello, Everybody! and four more cards that stay (page.look-alike).
   // 2026-12-22: rare to uncommon, so the Giveaway starts on more than rares.
-  giveaway: { name: "Biggest Giveaway Ever", group: "giveaway", route: "giveaway", role: "reader", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(0, c("giveaway", 3), c("scareLoose", 2)), upgraded: face(0, c("giveaway", 4), c("scareLoose", 2)) },
+  giveaway: { name: "Biggest Giveaway Ever", group: "giveaway", route: "giveaway", role: "reader", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(0, c("scareLoose", 2), c("giveaway", 3)), upgraded: face(0, c("scareLoose", 2), c("giveaway", 4)) },
   // The bridge into the Show: cards used up into Hype, used up once a fight (F1); its draw is its floor. A3 r1
   // (P-giveaway): the synthesis's `giveAway 1, draw 3, topdeck 1, hypeByUsed 2` said itself in 43 words, over
   // `cards.words` (content.card-words), and opened as Give It Away and Bargain Bin, which stay (page.look-alike). Its Hype

@@ -2,8 +2,9 @@
 // flicker, each in its own time. Smoke climbs in cubes, stars go out and come back, a tuft bends.").
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STEP, aliveIn, live } from "../skin/alive.ts";
+import { aliveIn, live } from "../skin/alive.ts";
 import { bunkhouse } from "../skin/bunkhouse.ts";
+import { STEP } from "../skin/lives.ts";
 import { room } from "../skin/land.ts";
 import type { Lives, Raster } from "../skin/voxels.ts";
 import { entrance, garden, roadside } from "../skin/world.ts";
@@ -73,8 +74,8 @@ describe("a page's scene that lives", () => {
 
   /** A page that shows a picture twice as large: every drawing on it, and its frames by hand. */
   function page(world: Raster, lively: boolean) {
-    const drawn: { readonly w: number; readonly h: number }[] = [], frames: ((t: number) => void)[] = [], shown = { hidden: false };
-    const canvas = () => ({ width: 0, height: 0, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: () => {} }) });
+    const drawn: { readonly w: number; readonly h: number }[] = [], frames: ((t: number) => void)[] = [], shown = { hidden: false }, made = { pictures: 0 };
+    const canvas = () => ({ width: 0, height: 0, getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(4 * w * h) }), putImageData: () => void made.pictures++ }) });
     vi.stubGlobal("document", { createElement: canvas, get hidden() { return shown.hidden; } });
     vi.stubGlobal("requestAnimationFrame", (next: (t: number) => void) => frames.push(next));
     const ctx = { canvas: { width: 2 * world.w, height: 2 * world.h }, setTransform: () => {}, drawImage: (...a: number[]) => drawn.push({ w: a.length > 5 ? a[7]! : a[3]!, h: a.length > 5 ? a[8]! : a[4]! }) };
@@ -89,7 +90,7 @@ describe("a page's scene that lives", () => {
       }
       return painted;
     };
-    return { drawn, frames, shown, stop, run };
+    return { drawn, frames, shown, made, stop, run };
   }
 
   it("paints the whole picture once and then only patches, at most twelve times a second", () => {
@@ -102,6 +103,22 @@ describe("a page's scene that lives", () => {
     p.stop();
     p.run(20_000, 100);
     expect(p.frames).toEqual([]);
+  });
+
+  // At a map's first steps one frame in five took up to 28 ms (measured 2026-12-23).
+  it("makes the pictures of a step in the frames before it, and none in the frame that paints it", () => {
+    vi.stubGlobal("performance", { now: () => 0 });
+    const p = page(room("fell", 288, 88), true);
+    p.run(50_000, 200);
+    let ahead = 0;
+    for (let t = 50_200; t < 55_000; t += 1000 / 60) {
+      const had = p.made.pictures, painted = p.run(t, 1);
+      if (painted > 0) expect(p.made.pictures).toBe(had);
+      else ahead += p.made.pictures - had;
+    }
+    expect(ahead).toBeGreaterThan(10);
+    p.stop();
+    p.run(60_000, 100);
   });
 
   it("paints nothing while the page is hidden", () => {

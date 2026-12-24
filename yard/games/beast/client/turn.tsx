@@ -269,8 +269,11 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
   return out;
 }
 
-/** The turn from an observation already made of `state` (engine.tsx `observe` makes it once). */
-export function turnFrom(game: Game, state: GameState, o: Observation): CageTurn | null {
+/**
+ * The turn from an observation already made of `state` (engine.tsx `observe` makes it once). `ahead` false: without what
+ * each play would do, which is most of the work and read only by a page that is drawn.
+ */
+export function turnFrom(game: Game, state: GameState, o: Observation, ahead = true): CageTurn | null {
   if (!waits(state) || o.screen.view !== "encounter" || state.screen.screen !== "encounter") return null;
   const cage = o.screen.mech?.[CAGE] as unknown as CageView | undefined;
   if (cage === undefined) return null;
@@ -284,7 +287,7 @@ export function turnFrom(game: Game, state: GameState, o: Observation): CageTurn
     doors: now.doors,
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
     ends: endsOf(game, state, o, cage),
-    previews: previewsOf(game, state, o.legal, now),
+    previews: ahead ? previewsOf(game, state, o.legal, now) : {},
     played: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number),
     // Ask T5-chalk-shown: the Stick of Chalk's waiting Fright, once the module's view carries it.
     chalk: (cage as CageView & { readonly chalk?: number }).chalk ?? 0,

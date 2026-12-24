@@ -1,5 +1,6 @@
 // Where a run stops for something else than a fight or a choice: the wreck, the cove, and open sea, the trading boat's too (trader.ts).
 
+import { chapel, cliff } from "./coves.ts";
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";
 import { blob, boat, shore, tower } from "./places.ts";
@@ -14,8 +15,8 @@ function moon(p: Paint, act: Act, x: number, y: number, r: number): void {
   } else p.sky({ x, y, r, dark: act === 1 ? 0.8 : 0.45 }, 0.6);
 }
 
-/** A ship broken over a reef, her side open, and something in the hold that shines back. */
-export function wreck(act: Act): string {
+/** A ship broken over a reef, her side open, and something in the hold that shines back until it is taken. */
+export function wreck(act: Act, out = false): string {
   const p = new Paint(nights[act - 1]!, 400, 90 + act), n = p.night, hot = { x: 640, y: 590, r: 340 };
   moon(p, act, 880, 150, 52);
   const far = shore(p, act);
@@ -39,15 +40,18 @@ export function wreck(act: Act): string {
   p.add(p.solid("M620 720L628 668H724L734 720Z", ["#7d5638", "#33211f"], { hot, edge: [0, 4], more: `<path d="M624 694H730M650 668v52M704 668v52" stroke="#2a1a18" stroke-width="4"/>` }), p.solid("M630 668Q632 630 676 626Q722 630 722 668L712 664Q706 640 676 638Q646 640 640 664Z", ["#7d5638", "#33211f"], { hot, edge: [0, 3] }));
   let gold = "";
   for (let i = 0; i < 26; i++) gold += `<ellipse cx="${f(p.between(640, 714))}" cy="${f(p.between(654, 668))}" rx="7" ry="3.500"/>`;
-  p.add(`<g fill="${FLAME.glow}" stroke="#a8622a" stroke-width="1">${gold}</g><path d="M664 654l6 -20l10 -4l4 22" fill="none" stroke="${FLAME.heart}" stroke-width="4"/>`, p.sparks(676, 660, 90, 130, 18, FLAME.glow));
+  p.add(`<g fill="${FLAME.glow}" stroke="#a8622a" stroke-width="1">${out ? "" : gold}</g><path d="M664 654l6 -20l10 -4l4 22" fill="none" stroke="${FLAME.heart}" stroke-width="4"/>`, p.sparks(676, 660, 90, 130, 18, FLAME.glow));
   p.add(p.foam(230, 1000, 748, 0.8), p.foam(560, 800, 738, 0.8));
   p.add(p.rock(330, 880, 380, 118, { hot: { x: 520, y: 760, r: 230 } }), p.pip(500, 776, 146, { stance: "lifts", look: [44, 10] }));
   return p.svg();
 }
 
-/** A cove out of the wind: a bed made up in a boat, a lamp, a bench to work at. */
-export function cove(act: Act): string {
-  const p = new Paint(nights[act - 1]!, 380, 110 + act), n = p.night, hot = { x: 806, y: 430, r: 640 };
+/** A cove: a bed made up in a boat, a lamp, a bench to work at. Each act has one of its own (coves.ts). */
+export const cove = (act: Act): string => (act === 1 ? beach() : act === 2 ? chapel() : cliff());
+
+/** The first act's: a beach out of the wind. */
+function beach(): string {
+  const act = 1, p = new Paint(nights[0], 380, 111), n = p.night, hot = { x: 806, y: 430, r: 640 };
   moon(p, act, 1010, 196, 44);
   const far = shore(p, act);
   p.add(far); p.haze(0.5); p.water(far); p.glitter(1010, 240, 90, n.moon, 0.6);

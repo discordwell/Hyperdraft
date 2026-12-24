@@ -6,90 +6,20 @@
 //
 // Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts): the shell's tokens, the
 // game's own as `--game-<name>`, the inks the drawings made in code take theirs from (art.tsx, glyphs.tsx: `PALETTE`),
-// and the card's two slots (the Loud number and the punched tag), which draw in them.
+// and the card's two marks (the Loud number and the punched tag), which draw in them.
 
+import type { HTMLAttributes, Ref } from "react";
 import type { CardFace, CardSlots, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { PALETTE } from "./skin/palette.ts";
+import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
+import { NamedUnder } from "./named.tsx";
+import type { BeastFace } from "./table.tsx";
 
-/**
- * The packet's inks (its style kit, `art-runs/yard-beast/style/gloss/compose/kit.py` and `frame.py`, by the names they
- * have there), for every drawn part. Several carry a second name a reader of the packet would look for (`chalk` is his
- * pink, `slate` the cell doors' steel, `hazard` the lemon).
- */
-export const PALETTE = {
-  /** The one ink line round every shape: deep bottle green. */
-  ink: "#164234",
-  /** The Deep Cells' dark, never black. */
-  deep: "#184032",
-  /** His colour: hot magenta pink, a cool bluish pink. Nothing but his things wears it. */
-  pink: "#E23AAE",
-  chalk: "#E23AAE",
-  /** The light inside a stroke of his chalk. */
-  chalkLight: "#F8AADE",
-  /** His chalk a step lighter: the focus ring, which reads on the deep green and on paper alike. */
-  chalkBright: "#EC52BA",
-  paper: "#FAFAF2",
-  cream: "#F4EABE",
-  creamLight: "#F8F2D6",
-  /** Institutional green gloss paint. */
-  wall: "#96CDAA",
-  wallDark: "#78B892",
-  green: "#3CA06E",
-  /** Pool-tile cyan. */
-  tile: "#7ED0CE",
-  tileLight: "#A0DED8",
-  pool: "#96D6DC",
-  /** Blue-grey concrete. */
-  floor: "#88A0C8",
-  floorLight: "#9EB4D6",
-  concrete: "#546EA0",
-  carpet: "#7E96C4",
-  /** Slate-blue steel: the cell doors, both discs, the guards' uniforms. */
-  door: "#566AB6",
-  slate: "#566AB6",
-  doorDark: "#3A4C96",
-  /** The slate steel a step lighter: the ring of rivets round both discs. */
-  doorLight: "#8795C8",
-  ceiling: "#468068",
-  sage: "#88BA96",
-  hedge: "#2C7052",
-  teal: "#1E786E",
-  night: "#222870",
-  nightLight: "#3A4AA0",
-  dusk: "#684CB0",
-  /** The Site's hazard yellow: stripes, caution marks, the highlighter on the plan; never large. */
-  lemon: "#F4E25A",
-  hazard: "#F4E25A",
-  highlight: "#F6EC78",
-  steel: "#B8C4C0",
-  steelDark: "#7E8E8A",
-  lilac: "#C8B4E2",
-  lilacDark: "#9680BE",
-  /** His fur. */
-  plum: "#7A4A80",
-  plumLight: "#AA80B0",
-  /** The guards' grease pencil: a deep slate. */
-  grease: "#283E5C",
-  /** The guards' red pencil: the ring round a Hard room's cross on the plan, (packet section 4), and since 2026-12-22 the Clerk's stamp (signs.tsx), the coordinator's word. */
-  greaseRed: "#CE3440",
-  /** The plan's print: slate-blue lines on pale paper. */
-  print: "#4660AA",
-  printLight: "#BECAE6",
-  sheet: "#F7F6EC",
-  /** A room on the plan he can no longer reach: washed grey. */
-  grey: "#CED2D0",
-  /** The captions' box: the ink's own green. */
-  caption: "#103A2E",
-  /** The emergency strip along a wall's foot. */
-  strip: "#E2FCEE",
-  /** A white tube light; a dead one. */
-  tube: "#F0FFF6",
-  tubeDead: "#82A896",
-} as const;
-
-export type Ink = (typeof PALETTE)[keyof typeof PALETTE];
+export { PALETTE, type Ink } from "./skin/palette.ts";
 
 /**
  * His chalk (packet section 1): the pink he marks his things with. The cage's nerve bar runs past its end in it for panic,
@@ -109,6 +39,18 @@ export const FACES = {
   body: '"Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif',
   mono: "Menlo, Consolas, monospace",
 } as const;
+
+/**
+ * What one has to read, in design px: 16 on the screen in a window 1728 wide, whose page is drawn 1.0378 times its size
+ * (asked for, 2026-12-23: "nothing one has to read stands under 16 px at 1728 wide, in the hand too").
+ */
+export const READ = 15.5;
+
+/** What a part one reads is drawn at in the form the page is drawn in: READ or more on a desk; a phone keeps its own size. */
+export function useRead(): (px: number) => number {
+  const desk = useForm() === "desk";
+  return (px) => (desk ? Math.max(px, READ) : px);
+}
 
 export const gloss: Skin = {
   id: "gloss",
@@ -130,7 +72,7 @@ export const gloss: Skin = {
     chip: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink },
     // A plate is flat paper with the ink line (packet section 8); his health green, a thing's slate blue, a boss's
     // night blue, and Fright in his chalk where a bar shows it.
-    plate: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, trough: PALETTE.creamLight, back: PALETTE.paper, health: { hero: PALETTE.green, enemy: PALETTE.door, boss: PALETTE.nightLight, villain: PALETTE.dusk, fright: PALETTE.pink } },
+    plate: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, trough: PALETTE.creamLight, back: PALETTE.paper, health: { hero: PALETTE.green, enemy: PALETTE.door, boss: PALETTE.nightLight, villain: PALETTE.dusk, fright: PALETTE.pink }, least: READ },
     // A card is paper with the ink line; its back the Site's steel. A rare card's frame and tag are his pink.
     card: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, back: { fill: PALETTE.doorDark, text: PALETTE.paper }, rarity: { starter: PALETTE.ink, common: PALETTE.steelDark, uncommon: PALETTE.door, rare: PALETTE.pink, special: PALETTE.ink } },
     // A struck figure flashes toward paper, never red; the light under whoever acts is the floodlight's pale cyan. The
@@ -162,7 +104,13 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { cost: (f) => <Loud face={f} />, rarity: (f) => <Tag face={f} />, kind: "left" },
+  card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f) => <Tag face={f} />, kind: "none" },
+  // A mouse's tip is read across a desk: 16.6 px at 1728 wide, its name in proportion (as asked, 2026-12-23). The box and
+  // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
+  // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
+  // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
+  // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
+  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }",
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
@@ -190,35 +138,90 @@ export function speakerSvg(loud: number): string {
   return cone + arcs;
 }
 
+/** The speaker crossed out: the sign for "quiet" where the game draws a sign for a word (glyphs.tsx). No card wears it. */
+export const QUIET_SVG = `${speakerSvg(0)}<path d="M15.4 9.2l5.4 5.6M20.8 9.2l-5.4 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
+
+/** A face's Loud number, or null for a card with none (Hard's junk) and a face the shell or a test makes. */
+export const loudOf = (f: CardFace): number | null => (f as Partial<BeastFace>).loud ?? null;
+
+/** Whether a face's own words say it is quiet. */
+export const quietOf = (f: CardFace): boolean => (f as Partial<BeastFace>).quiet === true;
+
+/** The same face without either, for a page that draws its Loud among marks of its own (fight.tsx `NarrowCard`). */
+export const withoutLoud = (f: CardFace): CardFace & Pick<BeastFace, "loud" | "quiet"> => ({ ...f, loud: null, quiet: false });
+
 /**
- * The Loud number in the cost slot: a speaker and the number in the ink, on paper. The cage spends no energy (every card
- * is free), so the slot carries the card's Loud, which the fight's table puts in the face's `cost`. A quiet card (0)
- * draws the speaker alone; a card with no number (Hard's junk, never played) draws nothing. Its tooltip says what the
- * number does, as the cage's rule says it (mechanics/cage/words.ts `cage.loud`: "When a card has done its act,
- * everything not shut in takes its Loud number as Fright, in the cage or out").
+ * The Loud mark: a speaker and the number in the ink, on paper. It is what a card in the hand says of its noise, and the
+ * tip of the word "Loud" shows it (`termMark`). A quiet card wears none: a card without a mark is quiet (as asked, 2026-12-23).
+ * `edged`: over a picture, an edge of paper round it. `fresh`: new on a card made better, ringed as the shell rings a new cost.
  */
-export function Loud(props: { readonly face: CardFace; readonly small?: boolean; /** Over a picture: an edge of paper round it. */ readonly edged?: boolean }) {
-  const n = props.face.cost;
-  const quiet = n !== null && n <= 0;
-  const tip = useTip(quiet ? { title: "Quiet", line: "It frightens nothing." } : { title: `Loud ${n ?? 0}`, line: `Once it has done its job, everything not shut in takes ${n ?? 0} Fright, in the cage or out.` }, { focusable: false });
-  if (n === null) return null;
-  // On a card made better, a Loud number that is not what it was is marked as the shell marks a new cost.
-  const fresh = props.face.was !== undefined && props.face.was.cost !== n;
-  const edge = [...(props.edged === true ? [`0 0 0 1.5px ${PALETTE.paper}`] : []), ...(fresh ? ["0 0 0 3px var(--focus)"] : [])];
+function LoudMark(props: { readonly n: number; readonly small?: boolean | undefined; readonly edged?: boolean | undefined; readonly fresh?: boolean | undefined; readonly ref?: Ref<HTMLSpanElement> } & HTMLAttributes<HTMLSpanElement>) {
+  const { n, small = false, edged = false, fresh = false, ...rest } = props;
+  const px = small ? 14 : 18, edge = edged ? 1.5 : 0;
+  const rings = [...(edged ? [`0 0 0 ${edge}px ${PALETTE.paper}`] : []), ...(fresh ? [`0 0 0 ${edge + 3}px var(--focus)`] : [])];
   return (
-    <span
-      {...tip}
-      className="display"
-      data-loud={n}
-      data-new={fresh ? "" : undefined}
-      role="img"
-      aria-label={quiet ? "Quiet" : `Loud ${n}`}
-      style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: props.small === true ? 20 : 24, padding: quiet ? "0 3px" : props.small === true ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(edge.length === 0 ? {} : { boxShadow: edge.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: props.small === true ? 14 : 18, lineHeight: 1 }}
-    >
-      <svg width={props.small === true ? 14 : 18} height={props.small === true ? 14 : 18} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
-      {!quiet && <span>{n}</span>}
+    <span {...rest} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(rings.length === 0 ? {} : { boxShadow: rings.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: small ? READ : 18, lineHeight: 1 }}>
+      <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
+      <span>{n}</span>
     </span>
   );
+}
+
+/**
+ * A card's Loud mark with its tip, which says what the number does, as the cage's rule says it (mechanics/cage/words.ts
+ * `cage.loud`: "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or
+ * out"). A part of the card (`useCardPart`): the pointer resting on it opens its tip, and a finger's press is the card's.
+ */
+export function Loud(props: { readonly n: number; readonly was?: CardFace["was"] | undefined; readonly small?: boolean; readonly edged?: boolean }) {
+  const { n, was } = props;
+  const tip = useCardPart({ title: `Loud ${n}`, line: `Once it has done its job, everything not shut in takes ${n} Fright, in the cage or out.` });
+  // On a card made better, a mark that is not what it was is marked as the shell marks a new word.
+  const fresh = was !== undefined && (was.cost ?? 0) !== n;
+  return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}`} />;
+}
+
+/** The mark a card wears for a word of the game's, in that word's own tip: who has only seen the mark knows it there. */
+function termMark(id: string) {
+  return id === "loud" ? <LoudMark n={3} aria-hidden="true" data-term-mark={id} /> : null;
+}
+
+/** The Loud chip's height, with a hair's room over it and under; and its name's under it, with NAMES on. */
+const LOUD_ROOM = 26;
+const LOUD_NAMED_ROOM = 38;
+
+/**
+ * Where a card wears its Loud number: over its picture's lower right corner, on every whole face, in the hand and off it
+ * (asked for, 2026-12-23: beside the title on one card and over the picture on the next, it had to be looked for). A
+ * picture its words left too low for the mark wears none, and the words say it. On a spine it stands at the top. A quiet
+ * card wears none, and the word does not come back in its place (as asked, 2026-12-23): its mark is there and empty, so
+ * the shell does not write the sentence it cut from the words again.
+ */
+function loudOver(f: CardFace, room: number | null) {
+  const n = loudOf(f);
+  if (n === null) return quietOf(f) ? <></> : null;
+  if (room !== null && room < LOUD_ROOM) return null;
+  const chip = <Loud n={n} was={f.was} edged={room !== null} />;
+  return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph="loud">{chip}</NamedUnder>;
+}
+
+/** The least face its words are read on; a smaller one is known by its picture and its signs, and is held to be read. */
+const READ_FACE = { w: 128, h: 170 } as const;
+/** The least face without its words whose name is read on it: a hand of ten or more, and the deck's drawer. */
+const READ_NAMED = 96;
+/** The sentence a card's words end on, which its mark says too; not one that counts ("Loud 2 for each"). */
+const SAYS_LOUD = /\s*\b(?:Loud \d+(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \d+ now\))?)\.$/;
+
+/**
+ * What a card keeps before its picture: its name and its words at a size that is read, and the words without the sentence
+ * its mark says, or no mark (asked for, 2026-12-23: a line of words less is a picture more in a hand of eight; and the
+ * noise is told once on a large card too). A card with no other words keeps it. A name breaks between its words and never inside one
+ * (asked for the same day): one that is too long gets smaller letters.
+ */
+export function readsAt(f: CardFace, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string; readonly whole: true } | null {
+  if (f.text === "") return w < READ_NAMED ? null : { name: READ, words: READ, text: "", whole: true };
+  if (w < READ_FACE.w || h < READ_FACE.h) return null;
+  const rest = loudOf(f) === null && !quietOf(f) ? "" : f.text.replace(SAYS_LOUD, "");
+  return { name: READ, words: READ, text: rest === "" ? f.text : rest, whole: true };
 }
 
 /** Holes punched in a card's tag by rarity: none for a starter or a card given. */

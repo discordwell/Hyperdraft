@@ -32,7 +32,7 @@ import type { ActionDef, ActionId, Amount, EnemyDef, HowDone, NonEmpty, Op, Trai
 import { actionId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
-import { DIP } from "../mechanics/line/spots-bosses.ts";
+import { DIP, POT } from "../mechanics/line/spots-bosses.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
 import type { Later, Orders } from "./act1.ts";
@@ -205,8 +205,9 @@ export const FOES2: readonly Foe[] = [
   // hot (mechanics/line/spots-bosses.ts). What is spat back at a landing (`fat`) takes the rest.
   {
     key: "cook", name: castName("boss-2"), hp: 338, data: { party: "brutes", role: "boss", habit: { does: "fat", n: 40 } },
-    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }],
-    cycle: [move("Cleaver", "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")]), move(DIP, "flame", [hit(5)])],
+    traits: [{ id: "glowing_cleaver", name: "Glowing Cleaver", says: "His cleaver hits 3 more each time he swings it." }, { id: "dip", name: DIP, says: `He dips you in the pot that hangs there, for ${POT.dip[0]} for each 100 of its heat.` }],
+    // What the last is worth is the pot's (`POT.dip`): written here is the first pot's, for whoever reads of him before a fight.
+    cycle: [move("Cleaver", "knife", [hit(4)], 3), move("Grab for the Pot", "fist", [hit(4), onLine("grab")]), move(DIP, "flame", [hit(3)])],
   },
 ];
 
@@ -251,7 +252,6 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  */
 const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-first-scouts": ["brute"],
-  "a2-first-swarm": ["crawler", "crawler", "crawler"],
   "a2-trench": ["front_trooper", "front_trooper"],
   "a2-seal": ["privateer"],
   "a2-bigger": ["privateer"],
@@ -287,6 +287,8 @@ const GROWN = LEVEL[2].plain.hit * 1.5;
  * every turn.
  */
 const LATER2: Readonly<Record<string, readonly Later[]>> = {
+  // As many as there are open holes, and twice: whoever runs past them all meets them again (mechanics/line/spots2.ts).
+  "a2-first-swarm": [{ foes: ["crawler", "crawler", "crawler"] }, { foes: ["crawler", "crawler", "crawler"] }],
   "a2-road": ([["crawler", "crawler", "crawler", "crawler"], ["swarm_mother", "crawler"]] as const).map((foes) => ({ foes, onIn: { regular: swingsIn(foes, GROWN * REGULAR.hit), hard: swingsIn(foes, GROWN) } })),
 };
 /** What whoever steps in opens on, where it isn't his own order from its start: this Greedygut has hold of her as he comes (mechanics/line/spots2.ts). */
@@ -299,6 +301,8 @@ const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
 
 /** What each of a room does first, where it isn't his own order from its start. */
 const ORDERS2: Orders = {
+  // He has hold of her as it opens (mechanics/line/spots2.ts): his bib first, so that being held is all of the first turn.
+  "a2-first-scouts": [does("brute", "Bib Up", "Take a Bite", "Grab")],
   // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
   "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
   // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).

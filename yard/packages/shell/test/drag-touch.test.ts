@@ -1,11 +1,11 @@
 // A drag the browser takes away (ui/drag.ts; the YARD kit's touch rules, DESIGN 1.1): a card lifted by a finger is
 // never left stuck to the page. A cancelled pointer (the browser took the touch for a gesture), the page hidden, the
 // phone turned, the window losing focus, or a new press after this one's release was lost each end the drag, and the card
-// springs back from where it was; nothing is dropped and nothing more is heard from the pointer. The browser's own touch
-// is gfx/input/drag.touch.spec.ts.
+// springs back from where it was; nothing is dropped and nothing more is heard from the pointer. So it is as the page it
+// was lifted on goes. The browser's own touch is gfx/input/drag.touch.spec.ts and page-change.touch.spec.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DragStore, startDrag } from "../src/ui/drag.ts";
+import { DragStore, drags, putDown, startDrag } from "../src/ui/drag.ts";
 import { TIP_PRESS_MS, TIP_SLOP, tips } from "../src/ui/Tip.tsx";
 
 type Win = EventTarget;
@@ -90,6 +90,26 @@ describe("a drag the browser takes away", () => {
     sprungBack(store, drops);
   });
 
+  // Regression (a player, 2026-12-23): a card held as the last foe fell was still in the air over the reward, and its release
+  // was the new page's.
+  it("is put down as its page goes, and its release presses nothing on the page that came", () => {
+    const drops: (string | null)[] = [];
+    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", { x: 100, y: 600 }) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken") });
+    win.dispatchEvent(pointer("pointermove", { x: 180, y: 420 }));
+    expect(drags.get()).toMatchObject({ uid: 7 });
+    putDown();
+    sprungBack(drags, drops);
+    const lands = (): boolean => win.dispatchEvent(new Event("click", { cancelable: true }));
+    expect(lands(), "the release's own click").toBe(false);
+    win.dispatchEvent(pointer("pointerdown", { x: 300, y: 300 }));
+    expect(lands(), "the next press's").toBe(true);
+  });
+
+  it("swallows no click where nothing was held as the page changed", () => {
+    putDown();
+    expect(win.dispatchEvent(new Event("click", { cancelable: true }))).toBe(true);
+  });
+
   it("drops where the finger lets go, as before", () => {
     const { store, drops } = lifted();
     win.dispatchEvent(pointer("pointerup", { x: 180, y: 420 }));
@@ -110,7 +130,8 @@ describe("a drag the browser takes away", () => {
     // The card is a tooltip's anchor too: the same press claims it (Tip.tsx `useTip` onPointerDown).
     tips.touchDown({ id: tips.id(), el: card, from: card, words: () => ({ title: "Strike", line: "Deal 6." }), acts: true, took: () => undefined }, { pointerId: 1, clientX: down.x, clientY: down.y });
     const store = new DragStore();
-    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", down) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+    const press = pointer("pointerdown", down);
+    startDrag({ uid: 7, from: "hand", event: press as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
     const lift = { x: down.x, y: down.y - 8 };
     expect(Math.hypot(lift.x - down.x, lift.y - down.y)).toBeLessThan(TIP_SLOP);
     tips.touchMove({ pointerId: 1, clientX: lift.x, clientY: lift.y });
@@ -119,7 +140,7 @@ describe("a drag the browser takes away", () => {
     vi.advanceTimersByTime(TIP_PRESS_MS + 100);
     expect(tips.get(), "the card's words over the lifted card").toBeNull();
     // Let go off any target: the card springs back, and nothing is left open to take the next tap.
-    win.dispatchEvent(pointer("pointerup", lift));
+    win.dispatchEvent(Object.defineProperty(pointer("pointerup", lift), "timeStamp", { value: press.timeStamp + TIP_PRESS_MS + 100 }));
     expect(store.getBack()).toMatchObject({ uid: 7 });
     vi.advanceTimersByTime(TIP_PRESS_MS + 100);
     expect(tips.get()).toBeNull();
