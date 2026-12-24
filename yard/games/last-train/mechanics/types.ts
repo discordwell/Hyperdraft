@@ -20,6 +20,7 @@
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Act, ByTier, CarName, Hears, Rule, StandingName, Till } from "./language.ts";
+import type { Doing } from "./train/acts.ts";
 
 export * from "./language.ts";
 
@@ -785,7 +786,16 @@ export type TrainCtx = {
   readonly data: (key: string) => CardData | null;
   /** A foe kind's train data, by its key (the Drovers' smoke, the Town's model). */
   readonly foe: (key: string) => FoeData | null;
+  /** On a reading alone, set on its own copy of the fight: who is told of what is done there as it is done (`Sees`). */
+  sees?: Sees;
 };
+
+/**
+ * What a reading is told of a fight's copy as cards and carriages do what they do: each act as it comes to be done, and the
+ * doing of it (`does`, which the reader calls), one inside another where an act sets another off; and each hit that lands
+ * on a foe, by the act then under way.
+ */
+export type Sees = { readonly act: (act: Act, d: Doing, does: () => void) => void; readonly hit?: (foe: number) => void };
 
 /** Held to plain JSON at compile time: a state type that is not fails here. */
 export type IsJson<T extends Json> = T;

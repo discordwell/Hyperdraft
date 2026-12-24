@@ -189,6 +189,10 @@ export function chipsApart(heads: readonly number[], step: number): readonly num
 }
 /** The line over a waiting figure's chip, its name or its count of turns (fight.tsx `Told`). */
 export const TOLD_LINE_H = 17;
+/** The line under it with Names on, its symbol's name. */
+export const TOLD_NAME_H = 14;
+/** As many who wait as have a second line; more have one each. */
+const TOLD_LINED = 2;
 /** How far Wren's figure reaches in front of her feet, as a share of her height (table.tsx `HERO_FRONT`). */
 const HERO_FRONT = 0.3;
 /** The blocks the course is drawn for at full size (table.tsx `COURSE_SPAN`): a prop moves only WORK up to it. */
@@ -225,6 +229,8 @@ export type PhoneFightParts = {
   readonly tabH: number;
   /** The plates' height (one row on a phone; with Names on the chips' names are in each figure's words, a tap away). */
   readonly plateH: number;
+  /** Whether those who wait have one line each, one under the other: more than two of them, or two whose symbols' names have no room. */
+  readonly toldSlim: boolean;
 };
 
 /** The desk's shape with the phone's parts. Its `piles.draw`, `.discard` and `.exhausted` are all the one control. */
@@ -328,11 +334,16 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     const p = place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
     return p;
   });
-  // With a line over them they stand as much further apart, as far as the page leaves room (2026-12-23: two who join a
-  // fight on turn two lay one over the other, name and turn). The one on top needs room for a line only where he has one.
-  const heads = waiting.map((p) => p.intent.y), over = (lined: boolean | undefined): number => TOLD_CHIP_H + (lined === true ? TOLD_LINE_H : 0);
-  const onTop = heads.reduce((at, y, i) => (y >= heads[at]! ? i : at), 0);
-  const chipsY = chipsApart(heads, Math.max(TOLD_CHIP_H + 4, Math.min(over(shapes.lined?.includes(true)) + 4, (Math.min(...heads) - over(shapes.lined?.[onTop])) / Math.max(1, told - 1))));
+  // Two who wait have a line of their own over their chips where the page has room for it, or their symbols' names under
+  // them (2026-12-23: two who join a fight on turn two lay one over the other, name and turn). The one on top needs room for
+  // a line only where he has one. More than two stand one under the other in one line each and with no name, the soonest on
+  // top (as asked, 2026-12-24: at 667 by 331 one's name lay on another's chip, and that on the third's); so do two whose
+  // symbols' names have no room.
+  const heads = waiting.map((p) => p.intent.y), toldSlim = told > TOLD_LINED || (names && Math.min(...heads) < told * (TOLD_CHIP_H + TOLD_NAME_H)), high = (lined: boolean | undefined): number => TOLD_CHIP_H + (toldSlim ? 0 : names ? TOLD_NAME_H : lined === true ? TOLD_LINE_H : 0);
+  const onTop = heads.reduce((at, y, i) => (y >= heads[at]! ? i : at), 0), tall = high(shapes.lined?.includes(true));
+  const step = Math.min(tall + 4, Math.max(toldSlim || names ? tall : TOLD_CHIP_H + 4, (Math.min(...heads) - high(shapes.lined?.[onTop])) / Math.max(1, told - 1)));
+  const soonest = waiting.map((_, i) => i).sort((a, b) => (shapes.soon?.[a] ?? 0) - (shapes.soon?.[b] ?? 0) || a - b), foot = Math.max(Math.min(...heads), TOLD_CHIP_H + (told - 1) * step);
+  const chips = toldSlim ? waiting.map((_, i) => ({ x: rim.x + rim.w, y: foot - (told - 1 - soonest.indexOf(i)) * step })) : chipsApart(heads, step).map((y, i) => ({ x: waiting[i]!.intent.x, y: Math.max(high(shapes.lined?.[i]), y) }));
 
   const rimLeft = Math.min(rim.x, rim.x + inner - apart.w - (told - 1) * apart.step);
   // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
@@ -355,7 +366,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     ground,
     bandTop: handTop,
     figures,
-    told: waiting.map((p, i) => ({ ...p, intent: { x: p.intent.x, y: Math.max(INTENT_H, chipsY[i]!) } })),
+    told: waiting.map((p, i) => ({ ...p, intent: chips[i]! })),
     rim,
     course,
     beside,
@@ -366,7 +377,7 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     piles: { draw: piles, discard: piles, exhausted: piles },
     undo,
     form: "phone",
-    phone: { piles, columns, sheet, courseView, scrolls, blocks: n, tabH, plateH },
+    phone: { piles, columns, sheet, courseView, scrolls, blocks: n, tabH, plateH, toldSlim },
   };
 }
 

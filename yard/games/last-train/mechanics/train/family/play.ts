@@ -203,6 +203,6 @@ export const PLAY: Family<"playLine", "cardsPlayed" | "laid", "played" | "couple
       },
       worth: (a) => 2 + (a.activate === true ? ONE_MORE : 0),
     },
-    swingLay: { stack: "any", says: () => alone("you may couple a card on a loaded carriage", "the old card comes back to your hand"), worth: () => 1 },
+    swingLay: { stack: "any", says: () => alone("you may couple a card on a loaded carriage, once a turn on each", "the old card comes back to your hand"), worth: () => 1 },
   },
 };

@@ -228,7 +228,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- hits -----------------------------------------------------------------------------------------------------------
   "t:block": [
     { id: "block-carriages", q: "Does my Block protect my carriages?", a: "Yes. A hit on a carriage takes your Block first, and if that stops all of it, the carriage stays on the train.", also: ["does Block save a carriage", "how do I keep a carriage from being destroyed", "how do I protect my train"] },
-    { id: "block-dodge", q: "Can I dodge a hit?", a: `No. Only ${card("holy_cow")} makes hits deal nothing. Block stops a hit, and a foe you beat before it acts never hits you.`, also: ["how do I dodge", "is there a way to dodge", "can I make a foe miss", "can I avoid getting hit", "can I avoid a hit"] },
+    { id: "block-dodge", q: "Can I dodge a hit?", a: `No. Only ${card("holy_cow")} makes hits deal nothing, and only once a fight. Block stops a hit, and a foe you beat before it acts never hits you.`, also: ["how do I dodge", "is there a way to dodge", "can I make a foe miss", "can I avoid getting hit", "can I avoid a hit"] },
     { id: "block-carries", q: "Does Block carry over to my next turn?", a: "No. What is left goes as your next turn starts. Your carriages make theirs after that, in the pass, so you keep it for the foes' next moves.", also: ["do I lose my Block", "how long does Block last", "does Block stay"] },
     { id: "block-laid", q: "Does Block from a card I couple help this turn?", a: "Yes. The card activates as you end your turn, before the foes act.", also: ["does a coupled Brace block this turn", "is laying a Block card in time"] },
     { id: "block-boiler", q: `Does Block stop ${card("runaway_boiler")}'s damage?`, a: "No. It costs you health, however much Block you have.", also: ["can I block the boiler", "does Block help with Runaway Boiler"] },
@@ -317,6 +317,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:extra-card": [
     { id: "past-whistle", q: `Do the ${draws} cards I start the turn with count for ${card("whistle_stop")}?`, a: "No. It counts only the cards you draw after those.", also: ["does the opening draw count for Whistle Stop", "what is an extra card"] },
   ],
+  "c:holy_cow": [
+    { id: "holy-twice", q: `Can I play ${card("holy_cow")} twice in a fight?`, a: "Yes, but hits land as usual the second time: it stops them once a fight. A second copy stops them once more.", also: ["does Holy Cow work every turn", "how often does Holy Cow work", "why did Holy Cow do nothing"] },
+  ],
   "c:dining_car": [
     { id: "dining-opening", q: `Do the ${draws} cards I start the turn with count for ${card("dining_car")}?`, a: "Yes. It counts every card you draw this turn, so as a carriage it gives you 1 energy at the start of each turn, unless it sits out.", also: ["does the opening draw count for Dining Car", "when does Dining Car give energy"] },
     { id: "dining-once", q: `Can ${card("dining_car")} give energy more than once a turn?`, a: "No. Only your third card of the turn does it.", also: ["does Dining Car trigger on the sixth card"] },
@@ -402,5 +405,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "r:swing_coupling": [
     { id: "uncouple-swing", q: `Can I use the old card the turn I couple another on it with ${fit("swing_coupling")}?`, a: `Yes. It is back in your hand at once, to play or couple for its cost. An old Cinder burns you for ${ash.burn} if you still hold it when you end your turn.`, also: ["where does the old card go with Swing Coupling", "can I replace a Cinder with Swing Coupling", "does Swing Coupling give me the card back", "can I use the old card this turn"] },
     { id: "swing-when", q: `When does a card I couple with ${fit("swing_coupling")} activate?`, a: "When you end your turn, together with the other cards you coupled, from front to back.", also: ["does a card I lay on a carriage activate this turn", "does the new card activate at once with Swing Coupling"] },
+    { id: "swing-twice", q: "Can I couple two cards on the same loaded carriage in one turn?", a: "No. A loaded carriage takes one card a turn. Next turn it takes another.", also: ["how many cards can I couple on a loaded carriage", "why can't I couple another card on this carriage", "can I swap the card again this turn"] },
   ],
 };

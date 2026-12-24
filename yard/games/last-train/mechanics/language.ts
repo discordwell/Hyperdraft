@@ -209,7 +209,8 @@ export type Which = {
  * Block: `moreBlock`: whenever you gain Block, n more [add]. `keepBlock`: you keep your Block between turns, up to n of it,
  * or all of it [most]. `blockToHeat`: Block you still have as your turn starts becomes n Heat each, before any is kept [most].
  *
- * Foes' hits: `noHits`: they deal nothing, to you, your Block or your train, and are hits all the same [any]. `softer`:
+ * Foes' hits: `noHits`: they deal nothing, to you, your Block or your train, and are hits all the same (a card played
+ * with `first` and `inFight` leaves it so often a fight, whatever it is played for) [any]. `softer`:
  * the first each turn lands n softer [add].
  * `takesAll`: a hit on this carriage stops there, however hard (`to: "hand"`: and its card goes to your hand). `holds`:
  * nothing takes this carriage off the train, no hook, card or fire, until hits have dealt it n in all. `carHolds`: any carriage takes up to n of a hit [most]. `decoy`: a
@@ -238,8 +239,8 @@ export type Which = {
  * `hitsMore`: a hit a carriage lands deals n more [add]. `sharedHerd`: every cow counts as aboard every carriage [any].
  * `cowsCount`: each cow counts n times [times]. `dragSlips`: the first n Drag each fight don't stick [add]. `moreCars`: the
  * train has n more carriages, or fewer [add]. `boxcars`: n empty boxcars ride at the back [add]. `swingLay`: a card may be
- * laid on a loaded carriage [any]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and with
- * `activate` one that you move activates, once a turn whatever says so [any].
+ * laid on a loaded carriage, one a turn on each [any]. `moves`: you can move your carriages in your turn (lays.ts, the act `move:`), and
+   * with `activate` one that you move activates, once a turn whatever says so [any].
  *
  * The lever and the ash: `highballCost`: a Highball costs n energy [least]. `noWideOpen`: the lever has no Wide open [any].
  * `fewerCinders`: a Highball drops n fewer [add]. `softCinders`: a Cinder you hold burns you for n [least].

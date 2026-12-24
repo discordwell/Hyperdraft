@@ -25,7 +25,7 @@ import type { AshView } from "../mechanics/ash/index.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
-import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
+import { layOf, layPayload, liftOf, liftPayload, moveOf as moveRead } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -44,6 +44,9 @@ export type { AshView, Lay, Lever, Paint, TrainView, Trouble, TurnAhead };
 export const layKey = (l: Lay): ActionKey => layPayload(l) as ActionKey;
 /** A laid card taken back to the hand: `lift:12`. */
 export const liftKey = (card: number): ActionKey => liftPayload(card) as ActionKey;
+
+/** The coupled carriage an act of the train's moves to another place (`move:12@3`), by its card, and where to; null for any other. What lets it be moved is the train's to say (`legal`). */
+export const moveOf = (a: LtAction): Lay | null => (a.t === "inner" && a.action.t === "mech" && a.action.id === TRAIN ? moveRead(a.action.payload) : null);
 
 /** The fight a start waits at, opened (content/starts.ts): `open:slag`. */
 export const openKey = (id: StartId): ActionKey => `open:${id}` as ActionKey;
@@ -166,6 +169,8 @@ export type FightObs = {
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
   readonly third?: number;
+  /** The loaded carriages that have taken a card this turn and take no other, while something lets a card go onto a loaded one; absent where none has. */
+  readonly took?: readonly number[];
   /** What each kind of foe standing has of its own, with this fight's numbers: whoever it calls in comes with the health said here. */
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */

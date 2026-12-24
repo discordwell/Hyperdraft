@@ -57,16 +57,13 @@ export const wideLine = (m: { readonly passes: number; readonly alight: number; 
 /** Why it can't be pulled again: all there is to say of it then. */
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
 
-/** Said of a card in the hand whose Play side is all for carriages, while none has a card on it. */
-export const IDLE_LINE = "No carriage is coupled yet, so played now it does nothing.";
-
 /** The Cinders a pull drops. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 // 2026-12-23: "It drops 2 Cinders into your ash pan." is the owner's own sentence.
 export const throwsLine = (cinders: number): string => `\nIt drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;
 
-/** On the carriage a foe will climb onto in place of one the turn fells (claimed.tsx). */
+/** On the carriage a foe will climb onto in place of one the turn fells (claimed.tsx). `works`: it activates with a foe aboard all the same (forecast.ts `worksBoarded`). */
 // 2026-12-24, as asked: this sentence, on the carriage he will take.
-export const climbsHere = (who: string, he: "he" | "it"): string => `If ${who} falls this turn ${he} climbs on here. This carriage does nothing while ${he} stands on it.`;
+export const climbsHere = (who: string, he: "he" | "it", works: boolean): string => `If ${who} falls this turn ${he} climbs on here. This carriage ${works ? "still activates" : "does nothing"} while ${he} stands on it.`;
 
 /** The arm's grip, pointed at: the two ways to pull it. */
 export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the notch itself.", touch: "Pull it to a notch and let go, or tap the notch itself.", keys: "Press a notch to end the turn there." } as const;

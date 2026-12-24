@@ -514,7 +514,8 @@ export const LOAD: Family<
     },
     // What they add to this carriage's numbers, so a herd that counts everywhere, or twice, counts so here too.
     ownCows: {
-      reads: cowsOf,
+      // Asked for as it is read: this file may be loaded before acts.ts is (table.ts).
+      reads: (ctx, d) => cowsOf(ctx, d),
       each: "cow aboard this carriage",
       many: "cows aboard this carriage",
       asks: (least) => `if ${least === 1 ? "a cow is" : `${numberWord(least)} cows are`} aboard this carriage`,

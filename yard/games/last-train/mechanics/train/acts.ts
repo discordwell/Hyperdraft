@@ -42,38 +42,37 @@ export type ActAt =
 /**
  * One side's acts under way: where, in which chain, what they answer; the health their hits took, and what the last act
  * that takes something took. `gone`: the carriages its last `destroy` took off. `there`: the card of the carriage a `cows`
- * act is putting cows on now. `sees`: told of each act as it comes to be done, for one who reads what the side comes to
- * (plays-now.ts).
+ * act is putting cows on now.
  */
-export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; gone?: readonly Lines[]; readonly there?: number; readonly sees?: Sees };
-export type Sees = (act: Act, d: Doing) => void;
+export type Doing = { readonly at: ActAt; readonly chain: Chain; readonly about: About | null; dealt: number; took: number; gone?: readonly Lines[]; readonly there?: number };
 
 /** A card whose Play line a carriage does: the card, the flatcar it is laid on or stood on, and the tier it does it at. */
 export type Lines = { readonly card: number; readonly flatcar: number; readonly tier: 0 | 1 };
 
 /** Does a side's acts in order. Returns the health its own hits took (a fire's, for what hears damage dealt). */
-export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null, sees?: Sees): number {
-  const d: Doing = { at, chain, about, dealt: 0, took: 0, ...(sees === undefined ? {} : { sees }) };
+export function doActs(ctx: TrainCtx, acts: readonly Act[], at: ActAt, chain: Chain = newChain("hand"), about: About | null = null): number {
+  const d: Doing = { at, chain, about, dealt: 0, took: 0 };
   doAll(ctx, acts, d);
   return d.dealt;
 }
 
-/** Some acts of the side under way, in order. */
+/** Some acts of the side under way, in order, each told to a reading that `sees` them (plays-now.ts, marks.ts). */
 export function doAll(ctx: TrainCtx, acts: readonly Act[], d: Doing): void {
   for (const act of acts) {
     const row = actRow(act.do);
     if (ctx.port.over() && !(row.outlives === true && ctx.port.health() > 0)) continue;
-    d.sees?.(act, d);
-    row.does(ctx, act as never, d);
+    const does = (): void => row.does(ctx, act as never, d);
+    if (ctx.sees === undefined) does();
+    else ctx.sees.act(act, d, does);
   }
 }
 
 /** A card is played: it counts among the turn's cards at once, its Play side is done at its tier, and then it is heard. */
-export function playCard(ctx: TrainCtx, card: number, target: number | null, sees?: Sees): void {
+export function playCard(ctx: TrainCtx, card: number, target: number | null): void {
   const nth = tallied(ctx, "played");
   ctx.s.turn.cards.push(card);
   startsPlay(ctx, card);
-  doActs(ctx, playedActs(ctx, card), { face: "played", card, target }, undefined, null, sees);
+  doActs(ctx, playedActs(ctx, card), { face: "played", card, target });
   settleFoes(ctx);
   hear(ctx, "played", { card }, nth, newChain("hand"));
 }
@@ -84,13 +83,13 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null, see
  * a play. Each time over it may activate each carriage once, as a card played may; what is deaf in the chain stays so.
  * One nobody knows, in a reading of the turn ahead (types.ts `blind`), does nothing.
  */
-export function doesPlayLine(ctx: TrainCtx, { card, flatcar, tier }: Lines, times: number, chain: Chain, sees?: Sees): void {
+export function doesPlayLine(ctx: TrainCtx, { card, flatcar, tier }: Lines, times: number, chain: Chain): void {
   const c = dataOfCard(ctx, card);
   if (c === null || ctx.s.blind?.includes(card) === true) return;
   ctx.s.lined = [...(ctx.s.lined ?? []).filter((x) => x !== card), card];
   for (let i = 0; i < times && !ctx.port.over(); i++) {
     ctx.port.emit("line", 0, { card, flatcar });
-    const dealt = doActs(ctx, c.data.played[tier], { face: "played", card, target: null }, { ...chain, pairs: new Set() }, { card, flatcar }, sees);
+    const dealt = doActs(ctx, c.data.played[tier], { face: "played", card, target: null }, { ...chain, pairs: new Set() }, { card, flatcar });
     ctx.port.emit("lined", dealt, { card, flatcar });
   }
 }
@@ -145,11 +144,30 @@ export const fromOf = (d: Doing): From => ({ flatcar: d.at.face === "coupled" ? 
 export const aboutOf = (d: Doing): { readonly card?: number; readonly flatcar?: number } => (d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : d.at.face === "played" ? { card: d.at.card } : {});
 
 /** `on` and `while`: on a Couple side they are rules, read where they are heard and where they hold. A card played, or an answer, leaves one for as long as it says. */
-export function stay(ctx: TrainCtx, rule: Listen | Hold, d: Doing): void {
+export function stay(ctx: TrainCtx, said: Listen | Hold, d: Doing): void {
   if (d.at.face === "coupled" && !d.at.heard) return;
   const by = d.at.face === "bolted" ? 0 : d.at.card;
+  const rule = said.do === "while" ? leftBy(ctx, said, by) : said;
+  if (rule === null) return;
   const when = `+${ctx.port.turn()}.${ctx.s.turn.cards.length}`;
   ctx.s.lasting.push({ key: `${when}.${ctx.s.lasting.filter((l) => l.key.startsWith(`${when}.`)).length}`, by, rule, till: rule.till ?? "fight", ...(rule.uses === undefined ? {} : { left: rule.uses }) });
+}
+
+/** What a card keeps its count under, of a rule it leaves only so often a fight. */
+const leaves = (card: number, what: Hold["what"]): string => `${card}/leaves/${what}`;
+/** Whether a card has left this rule as often as it may this fight (`first` with `inFight`): played again, it leaves none. */
+export const leftOften = (ctx: TrainCtx, rule: Hold, card: number): boolean => rule.inFight === true && (ctx.s.fight.used[leaves(card, rule.what)] ?? 0) >= (rule.first ?? Infinity);
+
+/** The rule a card leaves now, or null once it has left it as often as it may this fight. It goes by the card: two of a kind have each their own times. */
+function leftBy(ctx: TrainCtx, said: Hold, card: number): Hold | null {
+  if (said.inFight !== true || said.first === undefined) return said;
+  if (leftOften(ctx, said, card)) return null;
+  const { used } = ctx.s.fight;
+  const key = leaves(card, said.what);
+  used[key] = (used[key] ?? 0) + 1;
+  // Its count is kept here: what stays holds for as long as it says.
+  const { first: _first, inFight: _inFight, ...rule } = said;
+  return rule as Hold;
 }
 
 /** `if`. */

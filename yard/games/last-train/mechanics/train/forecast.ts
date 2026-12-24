@@ -29,6 +29,7 @@ import type { Bet } from "./foe-words/bets.ts";
 import { betsOn } from "./foe-words/bets.ts";
 import { standsUpWith } from "./family/road.ts";
 import { cardData } from "./data.ts";
+import { holdsNow } from "./holds.ts";
 import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
 import { ctxOf } from "./port.ts";
@@ -172,6 +173,8 @@ export type TurnAhead = {
   readonly cows: readonly CowsClimb[];
   /** Foes that come in by then (the Company Town's next model, the one a felled foe becomes), each with the health it comes with (`came`), what the next pass leaves it (`hp`) and the flatcar it stands on (`on`), null for none. */
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number; readonly on: number | null }[];
+  /** A carriage a foe stands on activates all the same then (language.ts `worksBoarded`). */
+  readonly worksBoarded: boolean;
   /** The carriages that burn up as this turn ends or as the next one does, or null when none does. */
   readonly fire: FireAhead | null;
 };
@@ -270,6 +273,7 @@ type Read = {
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
   readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly on: number | null }[];
+  readonly worksBoarded: boolean;
   readonly beforeActs: Moment;
   readonly beforeDraw: Moment;
   /** The next hand was drawn: the fight was not over by then. */
@@ -669,6 +673,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     acts,
     cows,
     arrives: arrives.map((x) => ({ ...x, on: standsOn(s, x.foe) })),
+    worksBoarded: holdsNow(ctxOf(es, s), "worksBoarded"),
     beforeActs: beforeActs ?? moment(),
     beforeDraw: beforeDraw ?? moment(),
     drew: beforeDraw !== null,
@@ -850,6 +855,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     acts: r.acts,
     cows: r.cows,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
+    worksBoarded: r.worksBoarded,
     // Where some draw wins the fight and some other does not, the fires are told off one that goes on.
     fire: fireOf(all.find((x) => x.later !== null) ?? r, same, health, (f) => (all.length === 1 || !all.some((x) => x.mixed || x.later?.mixed === true)) && alike(all, f)),
   };
@@ -1008,6 +1014,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
     acts: [],
     cows: [],
     arrives: [],
+    worksBoarded: false,
     fire: null,
   };
 }
