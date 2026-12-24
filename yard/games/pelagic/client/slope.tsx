@@ -121,6 +121,12 @@ function laying(map: MapFacts, rect: Rect, inside: Rect, ended = false) {
   return { scrolls, laid, w, h, high: Math.max(h, rect.h) + (!scrolls ? 0 : ended ? 0.36 * rect.h : KEY_H) } as const;
 }
 
+/** How far across the page she lies who was beaten at the stop she is at; null for one beaten at none. */
+export function fellAcross(map: MapFacts, act: number, rect: Rect, inside: Rect): number | null {
+  const { laid, w, h } = laying(map, rect, inside, true);
+  return map.at === null ? null : rect.x + chartOf(map, act, { w, h }, laid).at(map.at).x;
+}
+
 /** The slope she goes back to from the stop she is at, in `rect`; `losts`: how much of her arms may be without strength by then. */
 export type Ahead = { readonly map: MapFacts; readonly act: number; readonly foot: string; readonly rect: Rect; readonly level: MotionLevel; readonly losts: readonly number[] };
 /** Pictures of it that are drawn together, by all that they hang on. */
