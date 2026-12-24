@@ -56,6 +56,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { SinksUnder } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { widthOf } from "./letters.ts";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE, READ, useRead } from "./skin.tsx";
 import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
@@ -807,10 +808,8 @@ function useStood(arrived: boolean, box: Rect): boolean {
   return arrived || stood.current === at;
 }
 
-/** What a digit of the display face takes across, as a share of its size. */
-const DIGIT_W = 0.56;
 /** How wide a sign's chip stands with no card held (`Count`), before the page has drawn it. */
-const chipWide = (n: SignChip["n"], px: number, tight: boolean): number => px + 2 + (tight ? 7 : 13) + (n === null ? 0 : (tight ? 1 : 2) + String(n).length * DIGIT_W * px);
+const chipWide = (n: SignChip["n"], px: number, tight: boolean): number => px + 2 + (tight ? 7 : 13) + (n === null ? 0 : (tight ? 1 : 2) + widthOf(String(n), px, "loud"));
 /** Between two chips of a plate that folds some, in px. */
 const FOLDED_GAP = 2;
 
@@ -853,7 +852,7 @@ export function ThingLine(props: ThingLineProps) {
   const gap = compact ? FOLDED_GAP : 4;
   const rows = Math.max(1, Math.floor((props.box.h - (compact ? 40 : 28) - gap) / 26));
   const fits = (up: readonly SignChip[], more: boolean): boolean =>
-    rowsOf([...(compact && shield !== false ? [28] : []), ...up.map((c) => chipWide(c.n, px, chipSize <= 14)), ...(more ? [2 * DIGIT_W * px + 4] : [])], props.box.w, more ? FOLDED_GAP : gap) <= rows;
+    rowsOf([...(compact && shield !== false ? [28] : []), ...up.map((c) => chipWide(c.n, px, chipSize <= 14)), ...(more ? [widthOf("+9", px, "loud") + 4] : [])], props.box.w, more ? FOLDED_GAP : gap) <= rows;
   const { shown, folded } = usePlateSigns(`${e?.enemy ?? ""} ${props.turn ?? 0} ${props.onBody?.includes("keys") === true}`, own, props.held === true || pv !== null, fits);
   return (
     <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} {...(props.held === true ? { ...CLEAR, [TIP_OVER]: "" } : {})} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...at(props.box, { height: undefined, transform: `translateY(min(0px, ${props.box.h}px - 100%))` }), display: "flex", flexDirection: "column", gap: compact ? 2 : 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>

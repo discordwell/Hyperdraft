@@ -147,8 +147,8 @@ const layerAt = (state: GameState) => {
 
 /** The plan's sheet as the page draws it: its picture's SVG, and the attributes on it. */
 function sheetIn(markup: string): { readonly svg: string; readonly tag: string } {
-  const tag = [...markup.matchAll(/<img\b[^>]*data-plan-sheet="[^"]*"[^>]*>/g)].map((m) => m[0])[0]!;
-  return { tag, svg: decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]*)"/.exec(tag)![1]!.replaceAll("&amp;", "&")) };
+  const [, tag, svg] = /(<span\b[^>]*data-plan-sheet="[^"]*"[^>]*>)(.*?)<\/span>/s.exec(markup)!;
+  return { tag: tag!, svg: svg! };
 }
 
 /** The glyph a stop is drawn with on the page: the first glyph inside its element. */

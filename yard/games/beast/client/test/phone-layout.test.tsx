@@ -330,12 +330,12 @@ describe("the fight on a phone", () => {
   // Regression (a fight by finger, 2026-12-23): with three in a short cage END TURN's row ran past both its edges.
   it("keeps the row of what an end costs inside its button: the health whole, the bars that break where both fit", () => {
     const least = ENDS_W.narrow - 12, most = ENDS_W.wide - 12;
-    expect(endRow(most, { broken: 4, price: 9, rare: 0 })).toEqual({ px: 12, bars: true });
-    for (const w of [least, most]) for (const broken of [0, 6, 14, 120]) for (const [price, rare] of [[0, 0], [0, 1], [9, 0], [9, 1], [10, 0], [10, 1], [12, 0]] as const) {
+    expect(endRow(most, { broken: 4, price: "−12 HEALTH", rare: 0 })).toEqual({ px: 12, bars: true });
+    for (const w of [least, most]) for (const broken of [0, 6, 14, 120]) for (const [price, rare] of [["", 0], ["", 1], ["−6 HEALTH", 0], ["−6 HEALTH", 1], ["−28 HEALTH", 0], ["−28 HEALTH", 1], ["−28+? HEALTH", 0]] as const) {
       const { px, bars } = endRow(w, { broken, price, rare });
-      const parts = [...(bars ? [END_ROW.glyph + textW(1 + String(broken).length, px, "display")] : []), ...(rare > 0 ? [END_ROW.glyph + textW(1, px, "display")] : []), ...(price > 0 ? [textW(price, px, "display")] : [])];
+      const parts = [...(bars ? [END_ROW.glyph + textW(`−${broken}`, px, "display")] : []), ...(rare > 0 ? [END_ROW.glyph + textW("2", px, "display")] : []), ...(price !== "" ? [textW(price, px, "display")] : [])];
       expect(bars && broken === 0).toBe(false);
-      expect(parts.reduce((a, x) => a + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1), `${w}: ${broken} bars, ${price} letters, ${rare} rare`).toBeLessThanOrEqual(w);
+      expect(parts.reduce((a, x) => a + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1), `${w}: ${broken} bars, "${price}", ${rare} rare`).toBeLessThanOrEqual(w);
     }
   });
 
@@ -511,7 +511,7 @@ describe("the pages between fights on a phone", () => {
       // (2026-12-23): "UNDER OBSER-VATION", a word broken in its middle.
       for (const name of [...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name)) {
         const said = miniName(name, shop.thing.w), words = name.split(/ |(?<=-)/);
-        expect([name, words.every((x) => textW(x.length, said.px, "display") <= shop.thing.w - 8 + 0.01), said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        expect([name, words.every((x) => textW(x, said.px, "display") <= shop.thing.w - 8 + 0.01), said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
         expect(said.px, `${at(s)}, ${name}`).toBeGreaterThanOrEqual(s.w >= 844 ? 11 : 8);
       }
       // A tray raised: its two things a read face's width, clear of each other, of BUY and of the close mark.
@@ -541,17 +541,17 @@ describe("the pages between fights on a phone", () => {
           for (const caught of [0, 3, MOST_THINGS]) keep(phoneEndingLayout(s, { bar: RUN_BAR, last, won, caught, block: true, buttons: last ? 2 : 1 }), `the ending, ${last ? "last" : "a"} page, ${won ? "won" : "lost"}, ${caught} caught`);
       // The title on one line: "Everybody Back In" at 20 px at the least; a longer one smaller, the card unchanged.
       for (const buttons of [3, 4, 5])
-        for (const titleChars of [TITLE.length, 24])
+        for (const words of [TITLE, "TWENTY-FOUR LETTERS LONG"])
           for (const ran of [false, true]) {
-            const title = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140 });
+            const title = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140 });
             keep(title, `the title, ${buttons} buttons${ran ? ", his last runs" : ""}`);
-            if (titleChars === TITLE.length) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
+            if (words === TITLE) expect(title.titlePx, at(s)).toBeGreaterThanOrEqual(20);
             // With a save this build does not load said on the card too, his runs give their room before the card is cut.
-            const refused = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
+            const refused = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140, refusedChars: SAVE_REFUSED.unread.length });
             keep(refused, `the title, ${buttons} buttons, a save not loaded${refused.ran ? ", his last runs" : ""}`);
             if (ran && s.h >= 360) expect(refused.ran, at(s)).toBe(true);
             // So too under a line that says where the run he left stands.
-            const waits = phoneTitleLayout(s, { buttons, ran, titleChars, hookChars: 140, stands: true });
+            const waits = phoneTitleLayout(s, { buttons, ran, title: words, hookChars: 140, stands: true });
             keep(waits, `the title, ${buttons} buttons, a run that waits${waits.ran ? ", his last runs" : ""}`);
             if (ran && s.h >= 360) expect(waits.ran, at(s)).toBe(true);
           }

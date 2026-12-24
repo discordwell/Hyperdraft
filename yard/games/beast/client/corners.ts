@@ -2,6 +2,7 @@
 // 2026-12-23: "NO STRIP ON TOP. The four corners of a viewfinder"). finder.tsx draws them; a phone's are laid in phone/bar.tsx. Pure.
 
 import type { DesignBox, DressItem, Rect, Size } from "../../../packages/shell/src/game.ts";
+import { SPARE, widthOf } from "./letters.ts";
 
 /** How far the bright angles stand in from the picture's edge, how long each arm is, and how thick. */
 export const ANGLE = { inset: 8, arm: 38, w: 3 } as const;
@@ -55,11 +56,8 @@ export const handSides = (size: Size): { readonly left: number; readonly right: 
 
 // ---- the words at the top ---------------------------------------------------------------------------------------------
 
-/**
- * How wide words stand at most, in design px, `px` high: the display face in capitals, by the widest face of its stack
- * (Arial's; DIN Alternate is narrower), the tracking in it.
- */
-export const wordsWide = (s: string, px = 16): number => ([...s].reduce((a, c) => a + (c === " " ? 5 : /[\p{L}&]/u.test(c) ? 12 : 9.5), 0) * px) / 16;
+/** How wide words stand at most, in design px, `px` high, in the loud face. */
+export const wordsWide = (s: string, px = 16): number => widthOf(s, px, "loud") * SPARE;
 
 /** The rows' own measures: from the picture's edge, the gap between two things of a row, a sign before its number, a key of the camera and its gap, his face. */
 export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, face: 54, chapter: 20, words: 16 } as const;

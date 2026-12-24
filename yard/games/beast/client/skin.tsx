@@ -12,7 +12,8 @@ import type { HTMLAttributes, Ref } from "react";
 import type { CardFace, CardSlots, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
-import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
+import { FACES, STAND_INS, loadType } from "./faces.ts";
+import { TRACK } from "./letters.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
@@ -28,17 +29,6 @@ export { PALETTE, type Ink } from "./skin/palette.ts";
 export const CHALK = PALETTE.chalk;
 
 const kebab = (s: string): string => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-
-/**
- * The display face: DIN Alternate, the Site's signage. Its capitals rise 0.718 of its size and its line box puts the
- * baseline 0.856 down a box one size high, so a word in a button stands in its middle (0.497) with no override (measured
- * from the face's own tables, 2026-12-11). Words: Avenir Next. Both are the system's.
- */
-export const FACES = {
-  display: '"DIN Alternate", "DIN Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif',
-  body: '"Avenir Next", Avenir, "Helvetica Neue", Arial, sans-serif',
-  mono: "Menlo, Consolas, monospace",
-} as const;
 
 /**
  * What one has to read, in design px: 16 on the screen in a window 1728 wide, whose page is drawn 1.0378 times its size
@@ -88,7 +78,7 @@ export const gloss: Skin = {
   },
   fonts: {
     faces: FACES,
-    load: (fonts) => loadFaces(fonts, ['700 20px "DIN Alternate"', '400 16px "Avenir Next"', '600 16px "Avenir Next"']),
+    load: loadType,
   },
   game: {
     // The template's grid (grid.tsx), while a page still draws it.
@@ -104,13 +94,13 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f) => <Tag face={f} />, kind: "none" },
+  card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f) => <Tag face={f} />, rarityRoom: () => 0, kind: "none" },
   // A mouse's tip is read across a desk: 16.6 px at 1728 wide, its name in proportion (as asked, 2026-12-23). The box and
   // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: "@media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }",
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
 };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */

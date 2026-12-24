@@ -9,7 +9,8 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
-import { nameIn } from "./names.ts";
+import { game } from "../content/index.ts";
+import { longestOf, nameIn } from "./names.ts";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { ZONE } from "./shape.tsx";
 import { Loud, loudOf, withoutLoud } from "./skin.tsx";
@@ -19,11 +20,13 @@ import { liesIn } from "./skin/pictures.ts";
 const EDGE = 5;
 /** What stays white between the name's end and the next card. */
 const CLEAR = 4;
-/** The name's sizes, largest first, and the one down to which its letters keep their room; how high a line of it is. */
-const NAME_PX = [18, 17, 16, 15, 14, 13, 12, 11, 10, 9] as const, NAME_GOOD = 14;
+/** The name's sizes, largest first; the least it stands at on one line, and the one down to which its letters keep their room on more; how high a line of it is. */
+const NAME_PX = [18, 17.5, 17, 16.5, 16, 15.5, 15, 14.5, 14, 13.5, 13, 12.5, 12, 11, 10, 9] as const, NAME_ONE = 12, NAME_GOOD = 14;
 const LINE = 1.08, NAME_TOP = 6;
-/** On every strip of a row a name has one height, two lines' or on a narrow one three, so that the pictures begin at one height too. */
-const nameTall = (inSight: number): number => (inSight >= 100 ? 35 : 52);
+/** The longest name a card can have, made better. */
+const LONGEST = longestOf(Object.values(game.content.cards).map((c) => `${c.name}+`));
+/** On every strip of a row a name has one height, so that the pictures begin at one height too: a line's where every name of the game stands on one, and in a fuller hand two lines' or three. */
+const nameTall = (room: number): number => (room >= NAME_ONE * LONGEST ? 20 : room >= 91 ? 35 : 52);
 
 /** Whether a card is in flight on the effects overlay (the shell hides the card in its place while its copy flies). */
 export function useFlyingCard(uid: number): boolean {
@@ -44,9 +47,9 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
   const loud = loudOf(face);
   const away = chipWhileFlying(useFlyingCard(face.uid));
   const picture = useCardPicture(face.id ?? null);
-  const tall = nameTall(inSight), top = NAME_TOP + tall + 3;
-  const name = `${face.title}${face.upgraded === true ? "+" : ""}`, room = inSight - EDGE - CLEAR;
-  const set = nameIn(name, room, (px) => Math.floor((tall + 4) / (px * LINE)), NAME_PX, NAME_GOOD);
+  const room = inSight - EDGE - CLEAR, tall = nameTall(room), top = NAME_TOP + tall + 3;
+  const name = `${face.title}${face.upgraded === true ? "+" : ""}`;
+  const set = nameIn(name, room, (px) => Math.floor((tall + 4) / (px * LINE)), NAME_PX, NAME_GOOD, NAME_ONE);
   const window = { w: w - 2 * EDGE, h: h - top - EDGE };
   return (
     <span data-strip="" style={{ position: "relative", display: "block", width: w, height: h }}>

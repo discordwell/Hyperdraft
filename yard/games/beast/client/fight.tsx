@@ -80,6 +80,7 @@ import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, lineRoom } from "./corners.ts";
+import { SPARE, widthOf } from "./letters.ts";
 import { FightPage, HANGS, HUNG_CSS, Peg, Rail, hangs, useSwings, heldUp, liesUnder } from "./rail.tsx";
 import { StripCard, chipWhileFlying, useFlyingCard } from "./strip.tsx";
 import type { Raised } from "./raised.tsx";
@@ -736,9 +737,8 @@ const standsUp = (astray: boolean): CSSProperties => ({ position: "absolute", in
  * Loud chips wrapped to a second row, up over its glyph's foot.
  */
 export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | null, w: number): boolean {
-  const digits = (n: number | null): number => (n === null ? 0 : String(n).length);
-  const chips = numbers.map((x) => 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0));
-  if (loud !== null) chips.push(loud <= 0 ? 26 : 30 + digits(loud) * 11);
+  const chips = numbers.map((x) => 28 + widthOf(chipNumber(x), 17, "loud") + (x.per !== undefined ? 15 : 0));
+  if (loud !== null) chips.push(loud <= 0 ? 26 : 28 + widthOf(String(loud), 18, "loud"));
   return chips.reduce((a, c) => a + c, 0) + NARROW_CHIP_GAP * Math.max(0, chips.length - 1) > w - 4;
 }
 
@@ -746,14 +746,14 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
  * The numbers a card shows in a machine's booth, `w` wide: all of them, or where they would stand over its name, none, and
  * its Loud alone. Regression (played under One More Crisp, 2026-12-22): The Unboxing's three chips covered half its name.
  */
-export function boothNumbers(title: string, numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
-  const wide = [...numbers.map((x) => 24 + chipNumber(x).length * 8 + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [26 + String(loud).length * 8])];
+export function boothNumbers(numbers: readonly CardNumber[], loud: number | null, w: number): readonly CardNumber[] {
+  const wide = [...numbers.map((x) => 22 + widthOf(chipNumber(x), READ, "loud") + (x.per !== undefined ? 13 : 0)), ...(loud === null ? [] : [21 + widthOf(String(loud), READ, "loud")])];
   let [rows, left] = [0, 0];
   for (const c of wide) {
     if (c > left) [rows, left] = [rows + 1, w - 4];
     left -= c + 2;
   }
-  return rows + (title.length * 7 > w ? 2 : 1) <= 3 ? numbers : [];
+  return rows <= 2 ? numbers : [];
 }
 
 /** The gap between a narrow face's chips. */
@@ -1615,20 +1615,15 @@ const CAPTION_LEAST = 320;
 const CAPTION_FS = 20;
 export const CAPTION_H = Math.round(CAPTION_FS * 1.3) + 6;
 export const CAPTION_GAP = 6;
-/** A body face's widest mean advance, as a share of its size, and a speaker's capitals at the small size. */
-const ADVANCE = 0.52;
-const SPEAKER = 0.66 * 14;
 /** His head, as a share of his height (an intent's chips: table.tsx `INTENT_REACH`, `INTENT_ROOM`). */
 const headOf = (f: Stand): Rect => ({ x: f.feet.x - f.height * 0.32, y: f.feet.y - f.height, w: f.height * 0.64, h: f.height * 0.3 });
 
-/** A caption's width on one line: its words at the large size (at `advance`), its speaker's name at the small, and its padding. */
-const lineWidth = (c: Said, advance = ADVANCE): number => Math.ceil(c.text.length * advance * CAPTION_FS + (c.by === null ? 0 : c.by.length * SPEAKER + 8) + 24);
 /**
- * The body face's mean advance, as a share of its size, measured on the captions as drawn (G2 r2 p0, the looker-screen's
- * 1024 frames: "with her coat on and her key in her hand." stood on one line 385 px wide): whether a line wraps is read at
- * it, so a line that stands on one line is never cut; where it stands is read at the widest (`ADVANCE`).
+ * A caption's width on one line: its words at the large size, its speaker's name at the small, and its padding. Whether a
+ * line wraps is read at the words' own width, so a line that stands on one line is never cut; where it stands, at a little
+ * more (`SPARE`).
  */
-const MEAN_ADVANCE = 0.46;
+const lineWidth = (c: Said, spare = SPARE): number => Math.ceil(spare * (widthOf(c.text, CAPTION_FS) + (c.by === null ? 0 : widthOf(c.by, 14, "loud"))) + (c.by === null ? 0 : 8) + 24);
 
 /**
  * The lines said over the stage, each that would wrap across `w` cut at its words into as few pieces, as even as they
@@ -1639,11 +1634,11 @@ const MEAN_ADVANCE = 0.46;
  */
 export function fitLines(said: readonly Said[], w: number): readonly Said[] {
   return said.flatMap((c) => {
-    if (lineWidth(c, MEAN_ADVANCE) <= w) return [c];
+    if (lineWidth(c, 1) <= w) return [c];
     const words = c.text.split(" ");
     for (let k = 2; k <= words.length; k++) {
       const lines = evenPieces(words, k).map((text, i) => ({ by: i === 0 ? c.by : null, text }));
-      if (lines.every((x) => lineWidth(x, MEAN_ADVANCE) <= w)) return lines;
+      if (lines.every((x) => lineWidth(x, 1) <= w)) return lines;
     }
     return [c];
   });
@@ -2125,7 +2120,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const w = booth?.w ?? Math.round(OUT_CARD.w * 1.3);
     const h = Math.round((w * OUT_CARD.h) / OUT_CARD.w);
     const face = faceOf(c, uid, then);
-    return { name: c.name, w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={boothNumbers(c.name, cardNumbers(then, c), face.loud ?? null, w)} w={w} h={h} playable selected={false} zone="booth" /> };
+    return { name: c.name, w, h, drawn: booth === undefined ? <Card face={face} w={w} h={h} zone="net" spine /> : w < WORDLESS_UNDER ? <PictureCard face={face} w={w} h={h} /> : <NarrowCard face={face} numbers={boothNumbers(cardNumbers(then, c), face.loud ?? null, w)} w={w} h={h} playable selected={false} zone="booth" /> };
   };
   // A door shut pays: its price is counted out one thing at a time, and more tune in with each (the coordinator, 2026-12-22).
   const tally: Tally | null = shutNow === null || shutNow.prices.length === 0 ? null : { prices: shutNow.prices, counted, big: slamFor(wonByThisStep(m) ? lastDoor(o) : null, shutNow.heads) };

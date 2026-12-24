@@ -806,7 +806,7 @@ function plan(act: number): Drawn {
       cols += `<text x="${n(x)}" y="${n(m * 1.9)}" text-anchor="middle">${PLAN_COLS[c]}</text>`;
       if (c > 0) rules += `M${n(x0 + (c * (x1 - x0)) / PLAN_COLS.length)} ${n(m * 2.6)}V${n(h - m * 1.6)}`;
     }
-    const print = `<g font-family="'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-weight="700" font-size="${n(fs)}" fill="${PALETTE.print}">${numbers}${cols}</g>`;
+    const print = `<g font-family="Beast Loud" font-weight="700" font-size="${n(fs)}" fill="${PALETTE.print}">${numbers}${cols}</g>`;
     const grid = stroke(rules, PALETTE.printLight, 1) + `<path d="${box(m * 2.6, m * 2.6, w - m * 4.6, h - m * 4.2)}" fill="none" stroke="${PALETTE.print}" stroke-width="1.6"/>`;
     // The title block in the bottom-left corner, clear of the rows' rooms (a row's first room stands a fifth of the way in).
     const tw = Math.min(w * 0.2, 220);
@@ -814,7 +814,7 @@ function plan(act: number): Drawn {
     const tx = m * 2.6;
     const ty = h - m * 1.6 - th;
     const tf = th / 4.2;
-    const title = flat(box(tx, ty, tw, th), PALETTE.sheet) + `<path d="${box(tx, ty, tw, th)}" fill="none" stroke="${PALETTE.print}" stroke-width="1.4"/>` + `<path d="M${n(tx)} ${n(ty + th * 0.48)}H${n(tx + tw)}" stroke="${PALETTE.printLight}" stroke-width="1"/>` + `<g font-family="'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-weight="700" fill="${PALETTE.print}"><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.36)}" font-size="${n(tf * 1.3)}">${PLACE_OF_ACT[act] ?? "THE SITE"}</text><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.82)}" font-size="${n(tf * 0.9)}">PLAN · SHEET ${act} OF 3</text></g>`;
+    const title = flat(box(tx, ty, tw, th), PALETTE.sheet) + `<path d="${box(tx, ty, tw, th)}" fill="none" stroke="${PALETTE.print}" stroke-width="1.4"/>` + `<path d="M${n(tx)} ${n(ty + th * 0.48)}H${n(tx + tw)}" stroke="${PALETTE.printLight}" stroke-width="1"/>` + `<g font-family="Beast Loud" font-weight="700" fill="${PALETTE.print}"><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.36)}" font-size="${n(tf * 1.3)}">${PLACE_OF_ACT[act] ?? "THE SITE"}</text><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.82)}" font-size="${n(tf * 0.9)}">PLAN · SHEET ${act} OF 3</text></g>`;
     const pins = ([[m * 1.2, m * 1.2], [w - m * 1.6, m * 1.2], [m * 1.2, h - m * 1.6], [w - m * 1.6, h - m * 1.6]] as const).map(([x, y]) => inked(ellipse(x, y, m * 0.55, m * 0.55), PALETTE.tile, 1.2)).join("");
     return svg(size, sheet + grid + print + title + pins, `0 0 ${n(w)} ${n(h)}`, "none");
   };

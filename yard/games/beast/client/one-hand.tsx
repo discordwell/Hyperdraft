@@ -17,6 +17,7 @@ import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
+import { SPARE, widthOf } from "./letters.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -218,7 +219,7 @@ function addWide(rungs: readonly Rung[], costs: number | null, phone: boolean, b
   const size = addSize(phone, bed);
   const font = signFont(phone, bed);
   const paper = phone ? (bed ? 12 : 11) : bed ? 22 : 68;
-  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, 0.7 * font * r.card.name.length)));
+  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, widthOf(r.card.name, font, "loud") * SPARE)));
   const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 36 : bed ? 98 : 93;
   return paper + pays.reduce((a, b) => a + b, 0) + cost;
 }

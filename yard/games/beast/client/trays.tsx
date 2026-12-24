@@ -232,11 +232,11 @@ const MINI_NAME = 12, MINI_LINE = 14;
  */
 export function miniName(name: string, w: number): { readonly px: number; readonly h: number } {
   const words = name.split(/ |(?<=-)/), room = w - 8;
-  const px = Math.min(MINI_NAME, Math.floor((MINI_NAME * 10 * room) / textW(Math.max(...words.map((x) => x.length)), MINI_NAME, "display")) / 10);
+  const px = Math.min(MINI_NAME, Math.floor((MINI_NAME * 10 * room) / Math.max(...words.map((x) => textW(x, MINI_NAME, "display")))) / 10);
   let [lines, used] = [1, 0];
   for (const word of words) {
-    const wide = textW(word.length + (used > 0 ? 1 : 0), px, "display");
-    [lines, used] = used + wide <= room ? [lines, used + wide] : [lines + 1, textW(word.length, px, "display")];
+    const wide = textW(`${used > 0 ? " " : ""}${word}`, px, "display");
+    [lines, used] = used + wide <= room ? [lines, used + wide] : [lines + 1, textW(word, px, "display")];
   }
   return { px, h: Math.ceil((lines * px * MINI_LINE) / MINI_NAME) };
 }

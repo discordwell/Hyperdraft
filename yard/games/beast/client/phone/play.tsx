@@ -1274,7 +1274,7 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number]; /** The width i
   const o = props.o;
   const row = endRow(props.w, {
     broken: o.clears ? 0 : o.hits.bars,
-    price: pricedEnd(o) ? "− HEALTH".length + (o.costs > 0 ? String(o.costs).length : 0) + (mayBeMore(o) ? (o.costs > 0 ? 2 : 1) : 0) : 0,
+    price: pricedEnd(o) ? `−${o.costs > 0 ? o.costs : ""}${mayBeMore(o) ? (o.costs > 0 ? "+?" : "?") : ""} HEALTH` : "",
     rare: (o.doors !== null && o.doors.swings > 0 ? 1 : 0) + (o.doors?.back === true ? 1 : 0) + (o.endsRun ? 1 : 0),
   });
   const parts: ReactNode[] = [];

@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { widthOf } from "../letters.ts";
 import type { Observation, View } from "../../../../packages/core/src/index.ts";
 import { NEW_PROFILE, newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import type { GameClient, GameShape } from "../../../../packages/shell/src/game.ts";
@@ -440,9 +441,9 @@ describe("the cover", () => {
       expectPlay(html, "new-run");
     }
   });
-  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper in the Arial fallback. It goes over as many
-  // lines as it needs; its longest word, 6.37 times its size across in Arial's bold, stands whole in its own column.
-  it("keeps the title's longest word whole even in the wider fallback face", async () => {
+  // Regression (Chromium, 2026-12-21): the title's last N ran off its paper. It goes over as many lines as it needs; its
+  // longest word stands whole in its own column.
+  it("keeps the title's longest word whole", async () => {
     const client = await clientWith(CREDITS);
     const store = titleStore({ ...client, words: { ...client.words, title: "Everybody Back In" } });
     for (const [w, h] of SIZE_GRID) {
@@ -450,7 +451,7 @@ describe("the cover", () => {
       const [most, share] = /data-region="cover"[^>]*width:min\((\d+)px, (\d+)%\)/.exec(html)!.slice(1).map(Number);
       const column = Math.min(most!, (share! / 100) * w);
       const size = Number(/<h1[^>]*font-size:(\d+)px/.exec(html)![1]);
-      expect(size * 6.37).toBeLessThanOrEqual(column);
+      expect(widthOf("Everybody", size, "loud")).toBeLessThanOrEqual(column);
     }
   });
   it("says its tagline in his chalk, and the game's title and hook", async () => {

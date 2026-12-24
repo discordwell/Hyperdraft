@@ -46,6 +46,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
+import { SPARE, widthOf } from "./letters.ts";
 import { art, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindHisDoors, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, studyCount } from "./acts.ts";
@@ -395,12 +396,12 @@ export function useBossPage(g: Game, act: number, room: Room | undefined): BossP
 }
 
 /**
- * What the boss's page letters its title at, in design px, where the sheet has the room beside the stair, the least it
- * comes down to where it has not, and the share of a letter's size its width takes.
+ * What the boss's page letters its title at, in design px, where the sheet has the room beside the stair, and the least it
+ * comes down to where it has not.
  * Above the least text a page may show at the grid's smallest size (targets.ts `screen.text-floor`). Regression (G2 r1
  * p1, the looker-screen, 2026-12-17): at 6, "THE COUNTING MAN" stood about 5 px tall at 1024 and 1280 by 720.
  */
-const PAGE_TITLE = { read: READ, least: 9, width: 0.62 } as const;
+const PAGE_TITLE = { read: READ, least: 9 } as const;
 
 /** A page's title in lines of whole words: one, or two as even as its words let them be. */
 export function titleLines(title: string): readonly string[] {
@@ -422,17 +423,17 @@ export function titleLines(title: string): readonly string[] {
 export function bossPageOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): Rect {
   const { size, lines, longest } = pageTitleOf(sheet, page);
   const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64), Math.min(sheet.rowH * 1.2, PAGE_TITLE_TOP + size * lines + PAGE_PICTURE)));
-  const w = Math.round(Math.max(h * 0.78, longest * size * PAGE_TITLE.width + 8));
+  const w = Math.round(Math.max(h * 0.78, longest * size + 8));
   const x = Math.max(sheet.grid.x + 2, page.room.box.x - BOSS_PAGE_GAP - w);
   return { x, y: Math.round(page.room.cy - h / 2), w, h };
 }
 
-/** Its title's size, as large as it is read at where that stands between the sheet's frame and the stair; its lines, and the longest's letters. */
+/** Its title's size, as large as it is read at where that stands between the sheet's frame and the stair; its lines, and the longest's width of its size. */
 function pageTitleOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): { readonly size: number; readonly lines: number; readonly longest: number } {
   const said = titleLines(page.title ?? "");
-  const longest = Math.max(1, ...said.map((l) => l.length));
+  const longest = Math.max(1, ...said.map((l) => widthOf(l, 1, "loud") * SPARE));
   const room = page.room.box.x - BOSS_PAGE_GAP - sheet.grid.x - 2 - 8;
-  return { size: Math.max(PAGE_TITLE.least, Math.min(PAGE_TITLE.read, Math.floor((room * 2) / (PAGE_TITLE.width * longest)) / 2)), lines: said.length, longest };
+  return { size: Math.max(PAGE_TITLE.least, Math.min(PAGE_TITLE.read, Math.floor((room * 2) / longest) / 2)), lines: said.length, longest };
 }
 
 /** Over the title on the boss's page, its pin; and under it, the picture's least. */
@@ -448,14 +449,14 @@ const BOSS_PAGE_GAP = 10;
  * a boss with no figure has typed lines. Regression (seen on the pages, 2026-12-22): O-5's page and the Grey Man's showed
  * a plain shape with two eyes, long after both were drawn as figures.
  */
-function bossPageSvg(sheet: Sheet, page: BossPage, font: string): string {
+function bossPageSvg(sheet: Sheet, page: BossPage): string {
   const r = bossPageOf(sheet, page);
   const x = r.x - sheet.paper.x;
   const y = r.y - sheet.paper.y;
   const said = titleLines(page.title ?? "").map((l) => xml(l.toUpperCase()));
   const { size } = pageTitleOf(sheet, page);
   const top = y + PAGE_TITLE_TOP;
-  const title = said.map((l, i) => `<text x="${x + r.w / 2}" y="${top + size * (i + 1)}" text-anchor="middle" font-size="${size}" fill="${PALETTE.ink}" ${font}>${l}</text>`).join("");
+  const title = said.map((l, i) => `<text x="${x + r.w / 2}" y="${top + size * (i + 1)}" text-anchor="middle" font-size="${size}" fill="${PALETTE.ink}" ${LETTERED.loud}>${l}</text>`).join("");
   const under = said.length === 0 || said[0] === "" ? y + r.h * 0.4 : top + size * said.length + 3;
   const room = { w: r.w - 8, h: y + r.h - 3 - under };
   const still = page.still ?? "none";
@@ -471,6 +472,9 @@ function bossPageSvg(sheet: Sheet, page: BossPage, font: string): string {
   return `<g data-boss-page="" transform="rotate(-5 ${x + r.w / 2} ${y + r.h / 2})"><rect x="${x}" y="${y}" width="${r.w}" height="${r.h}" fill="${PALETTE.paper}" stroke="${PALETTE.steelDark}" stroke-width="1"/>${title}${drawing ?? lines}<circle cx="${x + r.w / 2}" cy="${y + 4}" r="3.5" fill="${PALETTE.tile}" stroke="${PALETTE.ink}" stroke-width="1.2"/></g>`;
 }
 
+/** The game's two faces on the sheet: it stands in the page itself, since a picture of its own (an img) has no fonts of the page's. */
+const LETTERED = { loud: 'style="font-family:var(--font-display);letter-spacing:var(--track-display)"', plain: 'style="font-family:var(--font-body);font-weight:700"' } as const;
+
 /**
  * The sheet itself as a picture drawn in code (packet section 4): pale paper in a thin print frame held by four
  * drawing pins, row numbers 0 to 12 down the margin, columns A to G across the top, his block's guard post printed at
@@ -484,10 +488,9 @@ export function sheetSvg(sheet: Sheet, act: number, g: Game = game, page: BossPa
   const h = p.h;
   const x0 = gr.x - p.x;
   const y0 = gr.y - p.y;
-  const font = `font-family="Avenir Next, Avenir, Helvetica Neue, Arial, sans-serif" font-weight="600"`;
   const size = Math.max(9, Math.min(12, Math.round(rowH * 0.32)));
-  const rows = Array.from({ length: PLAN_ROWS }, (_, b) => `<text x="${x0 - 8}" y="${y0 + gr.h - (b + 0.5) * rowH + size / 3}" text-anchor="end" font-size="${size}" fill="${PALETTE.print}" ${font}>${b + 1}</text>`).join("");
-  const cols = Array.from({ length: PLAN_COLS }, (_, c) => `<text x="${x0 + (c + 0.5) * colW}" y="${y0 - 8}" text-anchor="middle" font-size="${size}" fill="${PALETTE.print}" ${font}>${"ABCDEFG"[c]}</text>`).join("");
+  const rows = Array.from({ length: PLAN_ROWS }, (_, b) => `<text x="${x0 - 8}" y="${y0 + gr.h - (b + 0.5) * rowH + size / 3}" text-anchor="end" font-size="${size}" fill="${PALETTE.print}" ${LETTERED.plain}>${b + 1}</text>`).join("");
+  const cols = Array.from({ length: PLAN_COLS }, (_, c) => `<text x="${x0 + (c + 0.5) * colW}" y="${y0 - 8}" text-anchor="middle" font-size="${size}" fill="${PALETTE.print}" ${LETTERED.plain}>${"ABCDEFG"[c]}</text>`).join("");
   // The title block in the corner, its lettering as large as its width lets the place's name stand. Row 0 prints no room:
   // regression (the looker-screen, T7 r3, 2026-12-12), a printed "GUARD POST" box under row 1 read as a room with no way
   // to it, and as a second guard post beside the plan's own.
@@ -498,7 +501,7 @@ export function sheetSvg(sheet: Sheet, act: number, g: Game = game, page: BossPa
   const pin = (x: number, y: number) => `<circle cx="${x}" cy="${y}" r="5" fill="${PALETTE.tile}" stroke="${PALETTE.ink}" stroke-width="1.5"/>`;
   const name = (g.content.acts.find((a) => a.act === act)?.name ?? "").toUpperCase();
   const place = xml(name);
-  const big = Math.max(7, Math.min(size + 3, Math.floor((tb.w - 14) / (0.66 * name.length))));
+  const big = Math.max(7, Math.min(size + 3, Math.floor((tb.w - 14) / Math.max(1, widthOf(name, 1, "loud") * SPARE))));
   const small = Math.max(7, Math.min(size - 2, big - 2));
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">`,
@@ -507,17 +510,23 @@ export function sheetSvg(sheet: Sheet, act: number, g: Game = game, page: BossPa
     rows,
     cols,
     `<rect x="${tbx}" y="${tby}" width="${tb.w}" height="${tb.h}" fill="${PALETTE.sheet}" stroke="${PALETTE.print}" stroke-width="1"/>`,
-    `<text x="${tbx + 7}" y="${tby + tb.h * 0.38}" font-size="${big}" fill="${PALETTE.print}" ${font}>${place}</text>`,
-    `<text x="${tbx + 7}" y="${tby + tb.h * 0.64}" font-size="${small}" fill="${PALETTE.print}" ${font}>PLAN</text>`,
+    `<text x="${tbx + 7}" y="${tby + tb.h * 0.38}" font-size="${big}" fill="${PALETTE.print}" ${LETTERED.loud}>${place}</text>`,
+    `<text x="${tbx + 7}" y="${tby + tb.h * 0.64}" font-size="${small}" fill="${PALETTE.print}" ${LETTERED.plain}>PLAN</text>`,
     // A sheet for each act of the run (the looker-rules, T7 r3: "SHEET 1 OF 3" on a run of one act).
-    `<text x="${tbx + 7}" y="${tby + tb.h * 0.88}" font-size="${small}" fill="${PALETTE.print}" ${font}>SHEET ${act} OF ${g.content.acts.length}</text>`,
-    page === null ? "" : bossPageSvg(sheet, page, font),
+    `<text x="${tbx + 7}" y="${tby + tb.h * 0.88}" font-size="${small}" fill="${PALETTE.print}" ${LETTERED.plain}>SHEET ${act} OF ${g.content.acts.length}</text>`,
+    page === null ? "" : bossPageSvg(sheet, page),
     pin(9, 9),
     pin(w - 9, 9),
     pin(9, h - 9),
     pin(w - 9, h - 9),
     "</svg>",
   ].join("");
+}
+
+/** That sheet on the page. `plan`: the act's plan, where it is the one he walks. */
+export function SheetPicture(props: { readonly sheet: Sheet; readonly act: number; readonly game: Game; readonly page: BossPage | null; readonly plan?: string }) {
+  const { page, plan, sheet } = props, p = sheet.paper;
+  return <span aria-hidden="true" {...(plan === undefined ? {} : { "data-plan-sheet": plan })} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block", pointerEvents: "none" }} dangerouslySetInnerHTML={{ __html: sheetSvg(sheet, props.act, props.game, page) }} />;
 }
 
 // The plotted course: the rooms ahead the player pressed, kept for the page's life, by the plan it was plotted on (as
@@ -1314,7 +1323,7 @@ export function SitePlan(props: { readonly over?: ReactNode; readonly map: MapFa
       )}
       <div ref={plan} data-region="map" onPointerOver={pointed} onPointerLeave={() => setOver(null)} onFocus={pointed} onBlur={() => setOver(null)} style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
         {/* The act's sheet, by the art key of its plan (shape.tsx `ART.plan`), which the 3D redo may paint (LN193). */}
-        <img alt="" aria-hidden="true" draggable={false} data-plan-sheet={ART.plan(props.act)} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
+        <SheetPicture sheet={sheet} act={props.act} game={g} page={page} plan={ART.plan(props.act)} />
         <svg width={sheetW} height={props.h} viewBox={`0 0 ${sheetW} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
           {/* The corridors: the plan's print under its pale blue tint; one out of reach washed grey. Each is drawn whole
               in turn over a margin of the sheet's paper, the shut ones first, so where two cross the later passes over the

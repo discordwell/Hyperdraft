@@ -76,7 +76,7 @@ const MARK_PX = 11;
 const MARK_GAP = 4;
 
 /** How wide a tab's mark stands: its glyph, what it writes, and what a scaler counts. */
-const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW(chipNumber(x).length, MARK_PX)) + (x.per === undefined ? 0 : 1 + MARK_PX);
+const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW(chipNumber(x), MARK_PX)) + (x.per === undefined ? 0 : 1 + MARK_PX);
 
 /**
  * What a card does, as its tab shows it in `w` px beside its Loud: its first `most` acts, a scaler's with what it counts
@@ -86,7 +86,7 @@ const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW
  */
 export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number): readonly CardNumber[] {
   const kept = numbers.slice(0, most);
-  const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud).length, MARK_PX));
+  const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud), MARK_PX));
   while (kept.length > 1 && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room) {
     const bare = kept.findLastIndex((x) => x.n === null);
     kept.splice(bare < 0 ? kept.length - 1 : bare, 1);

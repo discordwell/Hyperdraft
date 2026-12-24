@@ -42,7 +42,7 @@ import { Count } from "./cage.tsx";
 import { engine } from "./engine.tsx";
 import { gameAt } from "./acts.ts";
 import { Sticker } from "./deals.tsx";
-import { MARKS, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, sheetSvg, useBossPage } from "./grid.tsx";
+import { MARKS, SheetPicture, corridorOrder, corridorWidths, corridorsOf, mapGlyphs, planOf, sheetOf, useBossPage } from "./grid.tsx";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -309,13 +309,12 @@ export function PastPlan(props: { readonly plan: KeptPlan; readonly result: Past
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const taken = (id: string) => byId.get(id)?.been === "taken";
   const glyphs = mapGlyphs(g, props.plan.act);
-  const p = sheet.paper;
   // The boss's page stays pinned beside the last stop, as it hung on the wall (grid.tsx `bossPage`).
   const lastRoom = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)?.id ?? "");
   const page = useBossPage(g, props.plan.act, lastRoom);
   return (
     <div data-past-plan={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
-      <img alt="" aria-hidden="true" draggable={false} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.plan.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
+      <SheetPicture sheet={sheet} act={props.plan.act} game={g} page={page} />
       <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {corridorOrder(map.paths, (a, b) => !taken(a) || !taken(b)).map(([a, b]) => {
           const pts = lines.get(`${a}>${b}`);

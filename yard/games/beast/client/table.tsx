@@ -390,8 +390,6 @@ export const BAND_H = 214;
 export const END_COLUMN = 312;
 /** UNDO's column at the band's right edge, beside the ends of the turn. */
 export const UNDO_W = 60;
-/** The END TURN chip's width: its eight capitals in the display face at the large size, its padding and its edge. */
-export const END_TURN_W = 118;
 
 /** Room under an end of the turn for two rows of its forecast's chips, which no press acts on (cage.tsx `EndUnder`): DONE stands there. */
 export const ENDS_UNDER = 44;

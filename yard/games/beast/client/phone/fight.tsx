@@ -430,10 +430,11 @@ const equalTabs = (count: number, hand: Rect): readonly HandSpot[] => phoneHandS
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 
 /**
- * A tab's name in the display face, 12 px high or 11, the least a phone's text is, and how high a line of it is. A word
- * too wide for that is smaller, so that it is not broken and the whole hand stays in sight (2026-12-23).
+ * A tab's name: on one line, 13 px high down to 10, whose capitals are as high as those of the least text of a phone (as
+ * asked, 2026-12-24). In a full hand a name too long for that goes over its lines, and a word too wide for them is smaller,
+ * so that it is not broken and the whole hand stays in sight (2026-12-23). And how high a line of it is.
  */
-const TAB_NAME_PX = [12, 11.5, TEXT_LEAST, 10.5, 10, 9.5, 9, 8.5, 8] as const;
+const TAB_NAME_PX = [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8] as const, TAB_NAME_ONE = 10;
 export const TAB_NAME_LEAST = 8;
 export const TAB_LINE = 1.06;
 /** The room inside a tab's border, and at its top, where its name stands clear of the clip over it. */
@@ -450,8 +451,8 @@ export const TAB_SAYS_W = 84;
 
 const tabRows = (h: number) => (px: number): number => Math.floor((h - 4 - TAB_TOP - TAB_PAD - TAB_MARKS_H) / (px * TAB_LINE));
 /** A card's name on its tab: whole over its marks, and no word of it broken. */
-export const tabName = (name: string, w: number, h: number): NameSet => nameIn(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST);
-const holdsName = (name: string, w: number, h: number): boolean => setName(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST) !== null;
+export const tabName = (name: string, w: number, h: number): NameSet => nameIn(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST, TAB_NAME_ONE);
+const holdsName = (name: string, w: number, h: number): boolean => setName(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST, TAB_NAME_ONE) !== null;
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
@@ -544,13 +545,13 @@ export function sheetNote(s: CardSheet): Rect {
 export const END_ROW = { gap: 5, glyph: 12 } as const;
 /**
  * The row of what an end costs, in `w`: its letters' size, and whether the bars that break stand in it (`broken`: how many,
- * 0 for none). The health (`price`, its letters; 0 for none) and the rare marks (`rare` of them) always do. Regression (a
+ * 0 for none). The health (`price`, its words; "" for none) and the rare marks (`rare` of them) always do. Regression (a
  * fight by finger, 2026-12-23): with three in a short cage "−14 −28 HEALTH" and what stood before it ran past both of
  * END TURN's edges. The bars lost are in the button's own words too.
  */
-export function endRow(w: number, of: { readonly broken: number; readonly price: number; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
+export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
   const wide = (px: number, bars: boolean): number => {
-    const parts = [...(bars ? [END_ROW.glyph + textW(1 + String(of.broken).length, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW(1, px, "display")), ...(of.price > 0 ? [textW(of.price, px, "display")] : [])];
+    const parts = [...(bars ? [END_ROW.glyph + textW(`−${of.broken}`, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW("2", px, "display")), ...(of.price !== "" ? [textW(of.price, px, "display")] : [])];
     return parts.reduce((n, x) => n + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1);
   };
   for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };

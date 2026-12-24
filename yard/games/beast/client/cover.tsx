@@ -43,6 +43,7 @@ import { GATE_WORDS, GateCard } from "./gate-page.tsx";
 import { gateAsked, leaveGate } from "./gate.ts";
 import { ON_HARD } from "./hard.ts";
 import { NO_HISTORY } from "./history.tsx";
+import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
@@ -104,8 +105,8 @@ export const LETTERS = "#fff5d8";
 const { deep: DARK, light: LAMP } = DEEP_CELLS;
 /** The name on the wall: the sign's letters, their own shade under them, the lamps' light about them. The ending's line stands so too (wall-line.tsx). */
 export const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
-/** The most a letter of the name takes across, of its size, in the widest fallback face. */
-const LETTER = 0.72;
+/** The most words of the name take across, of its size. */
+const across = (words: string): number => widthOf(words, 1, "loud") * SPARE;
 /**
  * How far the hall and him in it lie left of the middle, in heights of the window: it keeps its size by that height, so in
  * a window little wider than tall his open hand was cut off by the right edge. Regression (seen at 1024 by 768, 2026-12-23).
@@ -148,7 +149,7 @@ function HowHardCard(props: ViewProps<Shape> & { readonly card: CSSProperties; r
   const { w: W, h: H } = props.box.size;
   const foot = Math.round(H * 0.06);
   // Over the contracts the name has one line.
-  const nameSize = offered ? `min(var(--fs-title), ${Math.floor(props.width / (words.title.length * LETTER))}px)` : props.titleSize;
+  const nameSize = offered ? `min(var(--fs-title), ${Math.floor(props.width / across(words.title))}px)` : props.titleSize;
   // A phone's card is as wide as the row at its foot, clear of the ways to the rules at the page's top right, and the
   // lowest phone's is set closer, so that all of it stands there.
   const at: CSSProperties = phone ? { width: Math.max(410, Math.round(W * 0.56)), ...(H < 320 ? { gap: 4, padding: "6px 16px" } : {}) } : offered ? { bottom: foot + CONTRACTS.h + CONTRACTS.gap } : { bottom: foot, minHeight: props.high };
@@ -218,7 +219,7 @@ export function Cover(props: ViewProps<Shape>) {
   // and scrolling where a short box still cuts it (the YARD kit, beast stage 2).
   const buttons = (save.kind === "ok" ? 1 : 0) + 1 + (credited ? 1 : 0) + (history.videos.length > 0 ? 1 : 0) + (history.book.length > 0 ? 1 : 0);
   const finished = store.past.last.length > 0;
-  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, titleChars: words.title.length, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0, stands: goingOn(save)?.at != null }) : null;
+  const phone = props.box.form === "phone" ? phoneTitleLayout(props.box.size, { buttons, ran: finished, title: words.title, hookChars: words.hook?.length ?? 0, refusedChars: save.kind === "stale" ? save.said.length : 0, stands: goingOn(save)?.at != null }) : null;
   const ran = phone?.ran ?? finished;
   const phoneCard = phone?.parts.find((x) => x.name === "card")?.r ?? null;
   // The disc takes up a run that goes on. Over one that is won it starts the next, and a plain button opens the ending.
@@ -237,9 +238,9 @@ export function Cover(props: ViewProps<Shape>) {
       ? { position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: columnW, gap: 14, color: LETTERS }
       : { position: "absolute", left: phoneCard.x, bottom: FOOT, width: phoneCard.w, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
   // A desk's name goes over as many lines as it has long words, each whole on the wall left of his raised hand.
-  const longest = Math.max(...words.title.split(" ").map((x) => x.length));
+  const longest = Math.max(...words.title.split(" ").map(across));
   const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.115, aroundHim / (longest * LETTER)));
+  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.115, aroundHim / longest));
   // As high on the one page as on the other, so the name stands still as NEW RUN is pressed.
   const high = Math.round(titleSize * 1.88) + (finished ? 325 : 290);
   const others: CSSProperties = phone === null ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(150px, auto))", gap: 10 } : { display: "grid", gridTemplateColumns: `repeat(${phone.cols}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 };
@@ -264,7 +265,7 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
     );
   // The gate's heading on its one line keeps left of his raised hand as the name does.
-  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / (GATE_WORDS.title.length * LETTER))}px)`;
+  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title))}px)`;
   return (
     <div data-region={asks ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>

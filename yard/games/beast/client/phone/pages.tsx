@@ -465,7 +465,7 @@ export function phoneRestedLayout(size: Size, need: { readonly bar: BarNeeds }):
 }
 
 /** A button of the ending's at its least: "TITLE SCREEN" at 13 px in the display face and its padding. */
-export const ENDING_BUTTON_W = Math.ceil(textW(12, 13, "display") + 16);
+export const ENDING_BUTTON_W = Math.ceil(textW("TITLE SCREEN", 13, "display") + 16);
 
 /**
  * The ending (views.tsx `Ending`): the run bar; its picture at the left as a scene's stands, its page of lines at the
@@ -534,14 +534,14 @@ export const STANDS_PX = 13;
  * under them says where it stands (`stands`): the disc's column is too narrow for it. Where that line or a save that was not
  * loaded (`refusedChars`) is on the card too, the shortest phone has no room for both, and his runs give theirs (`ran` false).
  */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly titleChars: number; readonly hookChars: number; readonly refusedChars?: number; readonly stands?: boolean }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
+export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly title: string; readonly hookChars: number; readonly refusedChars?: number; readonly stands?: boolean }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
   const room = size.h - 2 * FOOT;
   const refused = need.refusedChars ?? 0;
   const shape = (cols: number, ran = need.ran) => {
     const cardW = Math.min(size.w - 2 * SIDE, Math.max(COVER_DISC + cols * COVER_BUTTON.w + cols * GAP + 6 + 2 * 16, Math.round(size.w * 0.56)));
     const inner = cardW - 2 * 16;
     // The title on one line, as the desk's cover sets it: as large as TITLE_PX, smaller where its letters need it.
-    const titlePx = Math.min(TITLE_PX, Math.floor(inner / Math.max(1, textW(need.titleChars, 1, "display"))));
+    const titlePx = Math.min(TITLE_PX, Math.floor(inner / Math.max(1, textW(need.title, 1, "display"))));
     const hookH = need.hookChars === 0 ? 0 : linesOf(need.hookChars, 13, inner) * lineH(13);
     const rows = Math.ceil(need.buttons / cols);
     const playH = Math.max(COVER_DISC, rows * TAP + (rows - 1) * GAP);
