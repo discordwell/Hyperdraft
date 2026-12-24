@@ -49,12 +49,12 @@ export type Played = { readonly stops: readonly Left[];  readonly seed: number; 
 /** A player: the next key for a state. Give each run its own. */
 export function pilot(habits: Habits = HABITS, who: Fighter = "QUICK", seed = 1): (s: RunState) => string {
   const strike = fighter(who, seed);
-  // What a container is worth in a fight is the captain's to say: the rest of the run lies in it.
+  // What a container is worth in a fight is the captain's to say: the rest of the run lies in it. Said for one press and taken back, as whoever plays next in this process weighs with the same table.
   const price = WORTH as { crate: number };
   return (s) => {
     if (s.asks.length === 0 && s.place.at === "fight") {
-      price.crate = habits.crate;
-      return `f:${strike(s.place.fight)}`;
+      const was = price.crate; price.crate = habits.crate;
+      try { return `f:${strike(s.place.fight)}`; } finally { price.crate = was; }
     }
     if (s.asks.length === 0 && s.place.at === "chart" && s.blood < HUNGRY && run.legal(s).some((a) => a.key === "feed")) return "feed";
     if (s.asks.length === 0 && s.place.at === "chart") return `go:${plan(s, habits, harder(s)).stops[0]}`;
