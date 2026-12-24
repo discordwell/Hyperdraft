@@ -139,6 +139,7 @@ export const SORT = {
 
 export const sortSel = {
   card: (uid: number): string => `[${SORT.cardAttr}="${uid}"]`,
+  place: (at: number): string => `[${SORT.placeAttr}="${at}"]`,
   discard: (uid: number): string => `[${SORT.discardAttr}="${uid}"]`,
   take: (uid: number): string => `[${SORT.takeAttr}="${uid}"]`,
   done: `[data-control="${SORT.done}"]`,
@@ -148,7 +149,7 @@ export const sortSel = {
 /**
  * How a player makes a look's answer on the panel as it opens (the cards in the order shown, none discarded), for the
  * drivers that make every action by its gesture (gfx/drive.ts): each card brought to its place by a click on it and a
- * click on the card standing there, each card left out discarded by its switch, then DONE. An answer the panel opens on
+ * click on that place, which lies over the card standing there, each card left out discarded by its switch, then DONE. An answer the panel opens on
  * is DONE alone. A look that takes one card is answered by a press on it. Null when the key is no answer to this look.
  */
 export function sortGesture(choice: SortChoice, key: string): Gesture | null {
@@ -163,7 +164,7 @@ export function sortGesture(choice: SortChoice, key: string): Gesture | null {
   const steps: Gesture[] = [];
   target.forEach((u, i) => {
     if (now[i] === u) return;
-    steps.push({ kind: "click", at: sortSel.card(u) }, { kind: "click", at: sortSel.card(now[i]!) });
+    steps.push({ kind: "click", at: sortSel.card(u) }, { kind: "click", at: sortSel.place(i) });
     now = moveTo(now, u, i);
   });
   for (const u of out) steps.push({ kind: "click", at: sortSel.discard(u) });
