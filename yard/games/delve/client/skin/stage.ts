@@ -318,16 +318,40 @@ export class FightStage {
       this.walks.comes(who, goes, t, GAITS[goes].ms);
     }
   }
-  /** One who waited at the edge and is called in sets out from there, and there are never two of him. */
-  private fromTheEdge(scene: StageScene) {
+  /**
+   * The scene, with each outline at the edge gone on with as who it is. Who still waits keeps his, whatever number the page
+   * has for him by now. Who is called in sets out from his, and there are never two of him: by his gait, or, with none, as
+   * that figure itself (`StageFigure.was`).
+   * Regression (filmed, 2026-12-24): only one with a gait did. A Crawler came in from beyond the stage while his outline
+   * faded beside him for 0.3 s; and after a turn one came in, the outlines of the others slid off and came up anew.
+   */
+  private fromTheEdge(scene: StageScene): StageScene {
     const { rigs } = this.driver.director, now = this.driver.time.now();
-    for (const [who, r] of [...rigs]) {
-      if (r.kind !== "waiting" || r.leaveAt !== null || scene.figures.some(f => f.id === who)) continue;
-      const he = scene.figures.find(f => f.kind === "fighter" && !rigs.has(f.id) && plain(f.art) === plain(r.art) && this.walks.isComing(f.id, now));
-      if (he === undefined) continue;
-      this.walks.setsOutFrom(he.id, r.slot.final());
-      rigs.delete(who);
-    }
+    const outlines = [...rigs.values()].filter(r => r.kind === "waiting" && r.leaveAt === null);
+    const names = (r: Rig, who: string) => {
+      if (rigs.get(r.who) === r) rigs.delete(r.who);
+      r.who = who;
+      rigs.set(who, r);
+    };
+    // The first of a kind is called in first, so those who wait on are the last of it.
+    const waitOn = scene.figures.filter(f => f.kind === "waiting").reverse().flatMap(f => {
+      const i = outlines.findLastIndex(r => plain(r.art) === plain(f.art));
+      return i < 0 ? [] : [{ r: outlines.splice(i, 1)[0]!, who: f.id }];
+    }).reverse();
+    const figures = scene.figures.map((f): StageFigure => {
+      const i = f.kind !== "fighter" || rigs.has(f.id) ? -1 : outlines.findIndex(r => plain(r.art) === plain(f.art));
+      if (i < 0) return f;
+      const r = outlines.splice(i, 1)[0]!;
+      if (this.walks.isComing(f.id, now)) {
+        this.walks.setsOutFrom(f.id, r.slot.at(now));
+        rigs.delete(r.who);
+        return f;
+      }
+      names(r, `${f.id}-waited`);
+      return { ...f, was: r.who };
+    });
+    for (const { r, who } of waitOn) if (r.who !== who) names(r, who);
+    return { ...scene, figures };
   }
 
   place(scene: StageScene, level: MotionLevel, playing: boolean, snap: boolean) {
@@ -347,7 +371,7 @@ export class FightStage {
       if ([...this.held].some(who => this.walks.setsOut(who) === Infinity)) this.letIn(this.driver.time.now());
       this.held.clear();
     }
-    this.fromTheEdge(scene);
+    this.scene = this.fromTheEdge(scene);
     const { director, time } = this.driver, stood = this.present(), he = stood.find(who => this.boss.is(who));
     const tall = new Map([...director.rigs.values()].map(r => [r.who, { had: r.height, from: r.height*this.sizeOf(r, time.now()) }]));
     this.driver.place(this.whole(), level === "off", playing);
