@@ -17,6 +17,8 @@ import { INK, PAINT, RARITY } from "./skin.tsx";
 /** The Devil's raspberry in a lighter ink, for a number on the deep plum, and in a deeper one under white letters. */
 const DEVIL = { light: "#F06AA2", deep: "#C42B68" } as const;
 const BOOK = { leaf: "#33214A", deep: "#26173A", raise: "#46305F", veil: "#1D1030", stub: "#E2D7C3", ties: "#3A2751" } as const;
+const SKY = art.picture("land/1-sky") ?? "";
+const LINE = art.picture("land/1-line") ?? "";
 
 const CSS = `
 .wk {
@@ -34,34 +36,29 @@ const CSS = `
 .wk .lt-eyes { display: block; width: 300px; max-width: 100%; height: auto; fill: ${INK.steel}55; color: ${INK.plumDeep}; }
 [data-form="phone"].wk-root .lt-eyes { width: 200px; }
 
-/* Each middle tab is one loaded flatcar. The ground keeps dark iron readable, and the base is a cropped piece of the
-   painted flatcar so every load has the same deck and truck. */
+/* One dusk and one painted trestle run behind the whole shelf. The six middle tabs share a short piece of the painted
+   flatcar, so their loads belong to one train instead of six toy boxes. */
+.wk .wk-rail { background: linear-gradient(180deg, color-mix(in srgb, var(--w-veil) 30%, transparent), color-mix(in srgb, var(--w-deep) 58%, transparent)), url("${SKY}") center / cover no-repeat; }
 .wk .lt-shelf-pic { position: relative; display: block; width: 100%; height: 100%; overflow: visible; isolation: isolate; }
-.wk .lt-shelf-ground { position: absolute; z-index: 0; inset: 4px 0 8px; background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--w-raise) 52%, transparent) 54%, color-mix(in srgb, var(--w-raise) 76%, transparent) 100%); }
 .wk .lt-shelf-flatcar { position: absolute; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
-.wk .lt-shelf-flatcar > img { position: absolute; left: -27.5%; bottom: 0; width: 155%; height: 48%; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.wk .lt-shelf-flatcar > img { position: absolute; left: 5%; bottom: 0; width: 90%; height: auto; max-width: none; }
 .wk .lt-shelf-pic > img { position: absolute; z-index: 2; display: block; max-width: none; object-fit: contain; object-position: 50% 100%; }
 .wk .lt-shelf-engine > img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0% 50%; }
 .wk .lt-shelf-caboose > img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
-.wk .lt-shelf-foe > img { left: -8%; top: 0; width: 116%; height: 88%; }
+.wk .lt-shelf-foe > img { left: -8%; top: 0; width: 116%; height: 76%; }
 .wk .lt-shelf-fitting > img { left: 10%; top: 0; width: 80%; height: 76%; filter: drop-shadow(0 1px 0 var(--w-line)); }
-.wk .lt-shelf-event > img { left: 5%; top: 0; width: 90%; height: 55%; border: 2px solid var(--w-line); border-radius: 3px; object-fit: cover; }
+.wk .lt-shelf-event > img { left: 5%; top: 0; width: 90%; height: 76%; border: 2px solid var(--w-line); border-radius: 3px; object-fit: cover; object-position: 50% 10%; }
 .wk .lt-shelf-hint > img { left: 20%; top: 0; width: 60%; height: 76%; }
-.wk .lt-shelf-cardload { position: absolute; z-index: 2; left: 29%; top: 1px; width: 42%; height: 57%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); }
+.wk .lt-shelf-cardload { position: absolute; z-index: 2; left: 28%; top: 1px; width: 44%; height: 68%; box-sizing: border-box; padding: 2px; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); }
 .wk .lt-shelf-cardload > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .wk .lt-shelf-cardcost { position: absolute; z-index: 1; left: 2px; top: 2px; display: grid; place-items: center; width: 9px; aspect-ratio: 1; border-radius: 50%; background: var(--w-hot); color: var(--w-hot-ink); font: 800 8px/1 var(--w-head); }
-.wk .lt-shelf-wordload { position: absolute; z-index: 2; left: 14%; top: 2px; width: 72%; height: 49%; display: grid; place-items: center; box-sizing: border-box; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); color: var(--w-paper-ink); font: 800 16px/1 var(--w-head); letter-spacing: .08em; }
-.wk .lt-shelf-light { position: absolute; z-index: 3; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at 50% 42%, var(--w-hot) 0%, transparent 66%); mix-blend-mode: screen; }
+.wk .lt-shelf-wordload { position: absolute; z-index: 2; left: 14%; top: 2px; width: 72%; height: 68%; display: grid; place-items: center; box-sizing: border-box; border: 2px solid var(--w-line); border-radius: 3px; background: var(--w-paper); color: var(--w-paper-ink); font: 800 16px/1 var(--w-head); letter-spacing: .08em; }
 .wk .wk-tab.wk-on .lt-shelf-pic { filter: drop-shadow(0 0 7px var(--w-hot)); }
-.wk .wk-tab.wk-on .lt-shelf-light { opacity: .2; }
 .wk .lt-shelf-small .lt-shelf-wordload { font-size: 9px; border-width: 1px; }
-.wk .lt-shelf-small .lt-shelf-cardload { border-width: 1px; padding: 1px; }
+.wk .lt-shelf-small .lt-shelf-cardload { left: 21%; width: 58%; border-width: 1px; padding: 1px; }
 .wk .lt-shelf-small .lt-shelf-cardcost { width: 6px; font-size: 6px; }
-.wk .wk-tabs { position: relative; }
-.wk .wk-tabs:has(.lt-shelf-pic)::before { content: ""; position: absolute; z-index: 0; left: 10px; top: 0; bottom: 0; width: 3px; background: var(--w-line); box-shadow: 4px 0 var(--w-raise); opacity: .72; }
-.wk .wk-tabs:has(.lt-shelf-pic) .wk-tab::after { content: ""; position: absolute; z-index: 0; left: 10px; right: 10px; top: 65%; height: 2px; background: var(--w-line); box-shadow: 0 3px var(--w-raise); opacity: .72; }
-.wk .wk-tabs:has(.lt-shelf-pic) .wk-tab > :is(.wk-pic, b) { position: relative; z-index: 1; }
-[data-form="tall"] .wk .wk-tabs:has(.lt-shelf-pic)::before, [data-form="tall"] .wk .wk-tabs:has(.lt-shelf-pic) .wk-tab::after { display: none; }
+.wk .wk-tabs:has(.lt-shelf-pic) { background: url("${LINE}") center / 100% 22% repeat-y; }
+[data-form="tall"] .wk-tabs:has(.lt-shelf-pic) { background: linear-gradient(var(--w-line), var(--w-line)) center 56% / 100% 2px no-repeat; }
 `;
 
 // ---- what a foe looks at -----------------------------------------------------------------------------------------------
@@ -142,7 +139,7 @@ const SHELF_ART = {
   cards: { kind: "card", key: "card/brace" },
   foes: { kind: "foe", key: ART.foe("yard_bull") },
   relics: { kind: "fitting", key: "relic/nose_ring" },
-  events: { kind: "event", key: "page/shed" },
+  events: { kind: "event", key: "mail_van" },
   words: { kind: "word" },
   hints: { kind: "hint", key: "stoker" },
   plan: { kind: "caboose", key: ART.caboose },
@@ -150,7 +147,7 @@ const SHELF_ART = {
 type ShelfSection = keyof typeof SHELF_ART;
 
 function shelfUrl(key: string): string | null {
-  return key.startsWith("char/") || key.startsWith("enemy/") || key === ART.engine || key === ART.caboose || key === "stoker" ? figureUrl(key, "idle") : art.picture(key);
+  return figureUrl(key, "idle") ?? art.picture(key);
 }
 
 function Flatcar() {
@@ -167,11 +164,9 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
   const frame = `lt-shelf-pic lt-shelf-${shelf.kind}${compact}`;
   if (shelf.kind === "word") {
     return (
-      <span className={frame} data-shelf-section={id}>
-        <span className="lt-shelf-ground" aria-hidden="true" />
+      <span className={frame} data-shelf-section={id} aria-hidden="true">
         <Flatcar />
         <span className="lt-shelf-wordload" aria-hidden="true">ABC</span>
-        <span className="lt-shelf-light" aria-hidden="true" />
       </span>
     );
   }
@@ -179,29 +174,23 @@ function ShelfPicture(props: PicLook & { readonly otherwise: ReactNode }) {
   if (url === null) return props.otherwise;
   if (shelf.kind === "card") {
     return (
-      <span className={frame} data-shelf-section={id}>
-        <span className="lt-shelf-ground" aria-hidden="true" />
+      <span className={frame} data-shelf-section={id} aria-hidden="true">
         <Flatcar />
         <span className="lt-shelf-cardload"><Picture url={url} style={{}} /><span className="lt-shelf-cardcost">1</span></span>
-        <span className="lt-shelf-light" aria-hidden="true" />
       </span>
     );
   }
   if (shelf.kind === "engine" || shelf.kind === "caboose") {
     return (
-      <span className={frame} data-shelf-section={id}>
-        <span className="lt-shelf-ground" aria-hidden="true" />
+      <span className={frame} data-shelf-section={id} aria-hidden="true">
         <Picture url={url} style={{}} />
-        <span className="lt-shelf-light" aria-hidden="true" />
       </span>
     );
   }
   return (
-    <span className={frame} data-shelf-section={id}>
-      <span className="lt-shelf-ground" aria-hidden="true" />
+    <span className={frame} data-shelf-section={id} aria-hidden="true">
       <Flatcar />
       <Picture url={url} style={{}} />
-      <span className="lt-shelf-light" aria-hidden="true" />
     </span>
   );
 }
