@@ -1,6 +1,6 @@
 // The probe pack's slow tests (`pnpm game:soak`; T4 unit pack, round 2). Whole runs on the Site's plan from its first
 // row to the run's end, on both difficulties, with Tier 0's deep invariants on every step: by the searching player
-// (t2), which wins fights and so walks the plan, its rewards, its Rest, Read and Shop rooms and its Stores; and by the
+// (t2), which wins fights and so walks the plan, its rewards, its Rest, Read and Shop rooms and its Lockers; and by the
 // greedy policy. And promise 24 on the probe's eight fights: under a player that plays every loud card it holds (what a
 // first-time person does and the reference player does not, LN156), and with a deck of the three kept cards alone,
 // every fight ends by its own rules. Dev seeds.

@@ -142,8 +142,8 @@ export function poseAt(keys: readonly Key[], t: number): Rect {
 
 /** A pop or a stamp stays at least this long (ms of the replay's clock), whatever its cue's length. */
 export const POP_MS = 420;
-/** A blow's number on the figure it hit, ms at Normal: it is hit in over `lands`, stands from the blow for `stands`, and goes over `goes`. */
-export const ON_BODY = { lands: 90, stands: 350, goes: 140 } as const;
+/** A blow's number on the figure it hit, ms at Normal: it is hit in over `lands`, stands from the blow for `stands`, one that `ends` whoever took it as long as that blow holds them (game.ts Beat "hit"), and goes over `goes`. It stands on the middle of it, and that last one over its head, `over` of its mark's height from its top, so that the blow is seen. */
+export const ON_BODY = { lands: 90, stands: 350, goes: 140, over: -0.45 } as const;
 /** A stamp slams on over its first 30%, holds, and drops to the plate over its last 25%. */
 export const STAMP_MS = 460;
 
@@ -569,8 +569,8 @@ export class Effects {
 
   /** The middle of a figure, where a blow's number stands on it, else its plate's top; null for one not on the page. */
   private bodyOf(who: FigureId): Point | null {
-    const r = this.locate(attrIs(ATTR.blowsOn, who)) ?? this.locate(attrIs(ATTR.numbersOf, who)) ?? this.locate(attrIs(ATTR.plateOf, who));
-    return r === null ? null : { x: r.x + r.w / 2, y: r.y };
+    const on = this.locate(attrIs(ATTR.blowsOn, who)), r = on ?? this.locate(attrIs(ATTR.numbersOf, who)) ?? this.locate(attrIs(ATTR.plateOf, who));
+    return r === null ? null : { x: r.x + r.w / 2, y: on === null ? r.y : r.y + r.h / 2 };
   }
 
   private lay(b: Beat, t0: number, dur: number): void {
@@ -615,7 +615,8 @@ export class Effects {
         if (body !== null) {
           // The next blow's number takes the place of the last one's on the same body.
           this.items = this.items.map((it) => (it.kind === "pop" && it.room !== null && it.who === who && it.until > from ? { ...it, until: from } : it));
-          this.items.push({ kind: "pop", id, of, who, n, at: { x: body.x + body.w / 2, y: body.y + body.h / 2 }, room: body.w, from, until: from + (still ? dur : (ON_BODY.stands + ON_BODY.goes) * pace), still, force: b.beat === "hit" ? (b.force ?? 0) : 0 });
+          const ends = b.beat === "hit" && b.ends === true;
+          this.items.push({ kind: "pop", id, of, who, n, at: { x: body.x + body.w / 2, y: body.y + body.h * (ends ? ON_BODY.over : 0.5) }, room: body.w, from, until: from + (still ? dur : ((ends ? (b.pause ?? ON_BODY.lands) : ON_BODY.stands) + ON_BODY.goes) * pace), still, force: b.beat === "hit" ? (b.force ?? 0) : 0 });
           return;
         }
         this.items.push({ kind: "pop", id, of, who, n, at: { x: plate.x + plate.w / 2, y: plate.y }, room: null, from, until: from + (still ? dur : Math.max(dur, POP_MS)), still, force: b.beat === "hit" ? (b.force ?? 0) * Math.min(1, plate.h / 64) : 0 });

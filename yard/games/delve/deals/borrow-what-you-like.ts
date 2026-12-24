@@ -6,7 +6,7 @@ import type { Kind, KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
 
 const RARES = (Object.keys(KINDS) as KindKey[]).filter((k) => (KINDS[k] as Kind).rarity === "rare");
-/** The rares he is not lent, the number to turn: Tansy alone sells the two of these. Too strong, hold back Temper, then Double Shift, then Guide Stone. */
+/** The rares he is not lent, the number to turn: Tansy alone sells the two of these. Too strong, hold back Temper, then Double Shift, then Twin Cairn. */
 const HELD_BACK: readonly KindKey[] = RARES.filter((k) => (KINDS[k] as Kind).fenceOnly === true);
 
 export const BORROW_WHAT_YOU_LIKE: DealFile = {

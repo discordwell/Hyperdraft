@@ -202,6 +202,16 @@ describe("a finger's pinned tooltip and the next tap", () => {
     const button = { matches: () => true, getAttribute: () => null, closest: () => null, disabled: false } as unknown as Element;
     expect(tap(doc, (sel) => (sel === "[data-tip]" ? button : null)).defaultPrevented).toBe(true);
   });
+
+  it("shuts them on a tap on the control they are of, and presses it where it can be pressed", () => {
+    for (const refuses of [true, false]) {
+      const { doc, tips } = page();
+      const el = { isConnected: true, matches: () => true, disabled: refuses, getAttribute: () => null, hasAttribute: () => false, parentElement: null, closest: () => null } as unknown as HTMLElement;
+      tips.show(1, { title: "Ride on", line: "End your turn." }, el, true, el);
+      expect(tap(doc, (sel) => (sel === "[data-tip]" ? el : null)).defaultPrevented).toBe(refuses);
+      expect(open(tips)).toBeNull();
+    }
+  });
 });
 
 describe("a finger's second tap on a card of the hand whose words are open", () => {
@@ -485,6 +495,10 @@ describe("a finger's open words", () => {
       expect(more).toHaveLength(1);
       expect(more[0]).toMatch(/min-height:44px/);
       expect(markup).toContain(">MORE</button>");
+      // Its title has the room its marks leave, however few words stand under it: held to its longest word, one of a map's
+      // stops with no line under it stood one word wide and as high as the screen (played by thumb, 2026-12-24).
+      expect(markup).toMatch(/flex:1 0 min-content[^>]*>Weak</);
+      expect(markup).not.toMatch(/[";]width:min-content[^>]*>Weak</);
       // Touchable, and never past the box's edges.
       const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
       for (const rule of ["pointer-events:auto", "max-width:min(calc(var(--fs-sm) * 300 / 14), calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);

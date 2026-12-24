@@ -77,10 +77,10 @@ export const beasts1: EnemyDef[] = [
     hp: 180, role: "elite",
     moves: [
       move("back", "Sheds the back half", "club", strikes(14), does("back", 0)), move("front", "Sheds the front half", "club", strikes(14), does("front", 0), does("feeds", 0)),
-      move("grows", "Grows plate", null, plates(25)), move("leans", "Leans on you", "club", strikes(19)),
+      move("leans", "Leans on you", "club", strikes(14), plates(20)),
     ],
     lunge: move("lunge", "Walks over you", "club", strikes(19)),
-    rules: [{ is: "halves", wears: 30 }],
+    rules: [{ is: "halves", wears: 20 }],
   }),
   beast("annis", "Annis Thrupp", {
     hp: 145, role: "elite",
@@ -103,8 +103,9 @@ export const beasts1: EnemyDef[] = [
       move("shoulders", "Shoulders you", "club", strikes(14)), move("under", "Gets its horns under you", null, winds()),
       move("throws", "Throws you", "hook", fall()), move("lands", "Comes down on you", "club", strikes(15, 2)),
     ],
+    put: [move("tosses", "Throws your old shell at you", "hook", does("tosses"), strikes(0))],
     lunge: move("lunge", "Hooks at you", "hook", strikes(18)),
-    rules: [{ is: "throws" }], grows: { shoulders: 5, lands: 3, lunge: 4 },
+    rules: [{ is: "throws", casts: true }], grows: { shoulders: 5, lands: 3, lunge: 4 },
   }),
   beast("wallfish", "The Wallfish", {
     hp: 285, role: "boss",
@@ -146,9 +147,9 @@ export const fights1: CaseDef[] = [
   fight(1, "a1_diggers", "Sexton and Ked", "normal", "sexton", "ked"),
   fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"),
   // The Corpse-carrier wears their dead on its back.
-  late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"] }),
+  late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"], soon: 2 }),
   // One big moult does for the pair. These two come for her while she is Soft from it.
-  late(or(fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"), "sexton", "sexton_hen"), DEEP, { comes: ["trapjaw", "ked"] }),
+  late(or(fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"), "sexton", "sexton_hen"), DEEP, { comes: ["ked", "trapjaw"], soon: 1, after: 1 }),
   // One wide blow out of a big moult does for them all, and the cast of it is what the Squire comes for. A fifth pismire was too many: weak decks lost 3 of 24 fights, and none before.
   late(fight(1, "a1_pismires", "Four Pismires", "normal", "pismire", "pismire", "pismire", "pismire"), DEEP, { comes: ["squire"] }),
   // One Ked has her as she walks in: moult for little at once, or bear it. The cast of that moult is what the Squire is waiting for.
@@ -158,11 +159,11 @@ export const fights1: CaseDef[] = [
   // These are got rid of by many small moults, and that is how the jaws would have her.
   late(or(fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"), "snail_hunter", "ked", "ked"), DEEP, { comes: ["trapjaw"] }),
   // She sits in Shell here until the charge is stopped, and then strikes once. One of these reaches past Shell, the other bites while she is Soft.
-  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { comes: ["trapjaw", "snail_hunter@squeaks"] }),
+  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { comes: ["trapjaw", "snail_hunter@squeaks"], soon: 1 }),
   // These two want one big blow each. The blow that would do for two small ones springs the one and heats the other.
   late(or(fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"), "trapjaw@stings", "bombardier"), DEEP, { comes: ["pismire", "pismire"] }),
   // He is at a grave as she walks in: moult or kill him, or three grubs come up. Nobody here minds how long she sits in Shell; the Snail-hunter does. (Two of them, and the picture held seven.)
-  late(or(fight(1, "a1_widow", "Sexton and Corpse-carrier", "normal", "sexton", "corpse_carrier@sticks"), "sexton", "corpse_carrier"), DEEP, { opens: ["sexton@buries"], comes: ["snail_hunter@squeaks"] }),
+  late(or(fight(1, "a1_widow", "Sexton and Corpse-carrier", "normal", "sexton", "corpse_carrier@sticks"), "sexton", "corpse_carrier"), DEEP, { opens: ["sexton@buries"], comes: ["snail_hunter@squeaks"], soon: 1 }),
   // Its spray falls before the fourth pismire bites: where they came together, ordinary decks lost 13 health here, and lose 6 so.
   late(or(fight(1, "a1_nest", "Pismires and Bombardier", "normal", "pismire", "pismire", "pismire", "bombardier@refills"), "pismire", "pismire", "pismire", "bombardier"), DEEP, { opens: ["", "", "", "bombardier@refills"], comes: ["pismire"] }),
   fight(1, "a1_antlion", "The Ant-lion", "elite", "antlion"),

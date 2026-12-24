@@ -1,4 +1,4 @@
-// The refresher: six positions with one order each, as states of our own rules. What is right is read from the rules playing it, never written down beside it.
+// The tutorial: seven positions with one order each, as states of our own rules. What is right is read from the rules playing it, never written down beside it.
 // A lesson: ../board/refresher.js. lessons.test.mjs plays every order of every one.
 import { CARDS } from './cards.mjs'
 import { W, follow, newFight, settle } from './core.mjs'
@@ -29,28 +29,32 @@ export function meeting(his, more) {
  *  good(state, before): what came of it; answer or wrong says so. (The lead, 2026-12-23, after a fresh player whose turn ended by itself and cost 4 hull: "One move each, End turn pressed by the player.") */
 export const lessons = [
   {
-    over: 'Launch', asks: 'Drag the Corvette onto one of her bays.', then: ['It leaves the bay when the turn ends. Press End turn.'], answer: 'It is out. Once a turn you can drag it to a foe or to a place, for nothing.',
+    over: 'Launch', asks: 'This is your ship. Drag the Corvette onto one of her six bays, the open holds in her sides.', then: ['That took one of her three orders, the dots beside the cards. The Corvette leaves the bay when you press End turn.'], answer: 'It is out. In a fight you can send it on once every turn, and that takes no order.',
     state: board([['chaser', 12, 3, 2, { held: 2 }]], { hand: ['corvette'] }), good: (s) => s.ships.length === 1, moves: /^card/,
   },
-  { // together, in one turn (the lead, 2026-12-23: "The lesson with the guns shows it")
-    over: 'Fire', asks: (s) => (s.hand.length ? 'The Gunship breaks when 5 reach it in one turn, and one Gun brings 3. Lay the second Gun beside the first, then press Fire.' : 'Now press Fire.'),
-    then: ['She fires when the turn ends. Press End turn.'], answer: 'Guns wait for Fire, and each fires out of its own side.', wrong: '3 of 5 reached it. What does not break this turn is whole again.',
-    state: board([['gunboat', 8, 9, 3, { held: 3 }]], { bays: { 3: 'gun' }, hand: ['gun'] }), done: (s) => !!s.fire, good: (s) => !s.foes.length, moves: /^(card|fire)/,
+  { // a ship that is out, and the number on End turn (the owner's order for the title, by the lead, 2026-12-24)
+    over: 'What it costs', asks: 'A torpedo comes at her. End turn says what this turn takes from her hull: −3. Drag the Fighters onto the torpedo.', then: ['Now End turn takes nothing from her. Press it.'], answer: 'End turn always shows what it takes from her, and beside that what comes the turn after.',
+    state: board([['chaser', 13, 3, 2, { held: 2 }]], { ships: [['fighters', 11, 4]], torps: [[8, 3, 1]] }), good: (s, was) => s.lights === was.lights, moves: /^send:s\d+:s/,
+  },
+  { // together, in one turn (the lead, 2026-12-23: "The lesson with the guns shows it"). A Gun alone on its side brings 5, so it is somebody whom 5 do not break
+    over: 'Fire', asks: (s) => (s.hand.length ? 'It takes 6 damage in one turn to break the Railgun. One Gun on a side does 5, two do 3 each. Lay the second Gun beside the first.' : 'Now press Fire, the button at the top.'),
+    then: ['Fire took an order too. She shoots when the turn ends: press End turn.'], answer: 'Guns wait for Fire, and each fires out of its own side.', wrong: 'That was less than 6. What does not break in one turn is whole again.',
+    state: board([['monitor', 8, 9, 3, { held: 3 }]], { bays: { 3: 'gun' }, hand: ['gun'] }), done: (s) => !!s.fire, good: (s) => !s.foes.length, moves: /^(card|fire)/,
   },
   { // where somebody will be
-    over: 'Torpedo', asks: 'A Torpedo leaves its bay this turn and runs the next. Lay it where it will meet the Chaser.', then: ['Press End turn: it leaves the bay.', 'It runs three spaces a turn. Press End turn.'], answer: 'It went to where the Chaser would be.', wrong: 'The Chaser was somewhere else by then.',
+    over: 'Torpedo', asks: 'A Torpedo runs a turn later, and by then the Chaser is in the red frame. Hold the Torpedo over her bays and lay it where its line runs into that frame.', then: ['Press End turn: it leaves the bay.', 'It runs three spaces a turn. Press End turn.'], answer: 'It went to where the Chaser would be.', wrong: 'The Chaser was in the red frame by then, and the line of the Torpedo did not run there.',
     state: board([['chaser', 8, 11, 0]], { hand: ['torpedo'] }), good: (s) => !s.foes.length, moves: /^card/,
   },
   { // the turn after next
-    over: 'Swing', asks: 'The Gunship is held. Order the swing that brings her over it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
+    over: 'Swing', asks: 'The pale fields are where a swing takes her. What is still there is crushed. The Gunship is held and cannot leave: swing toward it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
     state: board([['gunboat', 10, 2, 3, { held: 3, count: 1 }]]), good: (s) => !s.foes.length, moves: /^wheel/,
   },
   { // what cannot get out of it
-    over: 'In her way', asks: 'What lies in her way steps aside, unless something holds it. Lay the Grapple on the Gunship ahead of her.', then: ['It is held from the next turn. Press End turn.', 'It cannot leave now. Press End turn.'], answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'It was held, but not in her way.',
+    over: 'In her way', asks: 'The bright field is where she goes this turn. Whoever lies there steps aside, unless something holds it. Lay the Grapple on the Gunship ahead of her.', then: ['It is held from the next turn. Press End turn.', 'It cannot leave now. Press End turn.'], answer: 'What cannot get out of her way is crushed, whatever its size.', wrong: 'It was held, but not in her way.',
     state: board([['gunboat', 10, 6, 0, { count: 1, to: [12, 6, 0] }], ['chaser', 6, 9, 0, { count: 1 }]], { hand: ['grapple'] }) /* it goes on before her while the Grapple closes (letter 40 of the lead, 23 December), and next turn it would step aside */, good: (s) => !s.foes.some((f) => f.kind === 'gunboat'), moves: /^card/,
   },
   { // armor
-    over: 'The other great ship', asks: 'His way is red. Armor lies on his bow and on his sides, and none on his stern. Drag the Bombers onto his stern, the end with the engines.', then: ['Press End turn.'], answer: 'All 4 went into his hull. In every turn in which his bow stops something, one plate of it is gone.', wrong: 'The armor of that side took 2 of the 4.',
+    over: 'The other great ship', asks: 'The bars beside his hull are armor: 2 on each side, 4 at his bow. Drag the Bombers onto his engines, where he has none.', then: ['Press End turn.'], answer: 'All 4 went into his hull. Each bar stops 1 a turn, and the bow loses one in every turn it stops something.', wrong: 'The armor of that side took 2 of the 4.',
     state: meeting({ at: [7, -5, 0] }, { ships: [['bombers', 8, 3]] }), good: (s, was) => was.him.lights - s.him.lights === 4, moves: (key, s) => /^send:s\d+:him/.test(key) || legal(s).some((k) => k.key === key && k.to?.with === 'him'), // the spaces beside him as well, those behind his engines too
   },
 ]

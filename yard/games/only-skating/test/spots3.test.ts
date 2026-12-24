@@ -135,7 +135,7 @@ describe("Bad News", () => {
     const [one] = uids(S) as [number];
     expect(viewOf(lineFor(S, 900)).lands.map((l) => l.foe)).not.toContain(mask);
     const alone = endTurn(game, lineFor(S, 900), `land:${one}`).state;
-    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and 3 health for landing while he stands").toEqual([[mask], 236, hits(7) + 3]);
+    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and 3 health for landing while he stands").toEqual([[mask], 236, hits(9) + 3]);
     expect(viewOf(lineFor(alone, 900)).lands.map((l) => l.foe)).toEqual([mask]);
   });
   it("says on Ride on that he goes, where nothing of theirs gets through", () => {
@@ -200,7 +200,7 @@ describe("Two Bidders", () => {
   const [a, b] = uids(S) as [number, number];
   it("has the one she didn't land on pay what he bids and go, by her first landing alone", () => {
     const card = endTurn(game, lineFor(S, 50), `land:${a}`);
-    expect([uids(card.state), paid(card.events), grants(card.state)]).toEqual([[a], 0, [{ grant: "upgraded", n: 1 }]]);
+    expect([uids(card.state), paid(card.events), grants(card.state)]).toEqual([[a], 0, [{ grant: "card", tier: "normal" }]]);
     const coin = endTurn(game, lineFor(S, 50), `land:${b}`);
     expect([uids(coin.state), paid(coin.events), grants(coin.state)]).toEqual([[b], 35, []]);
     const both = lineFor(S, 546);

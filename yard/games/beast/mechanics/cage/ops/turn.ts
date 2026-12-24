@@ -3,7 +3,7 @@
 //
 // - `scareByTurns n` (aimed): n more for each turn of the fight before this one (Found You!). `scareFirst n` (aimed): n
 //   more where no other card has frightened it this turn; Creeped Out landing is no card (Jump Scare). `scareByDrawn n`
-//   (aimed): n more for each card drawn after the deal, `CageState.drawn` (Previously On); `barsByDrawn n`: n bars for each
+//   (aimed): n more for each card drawn after the deal, `CageState.drawn` (Extra! Extra!); `barsByDrawn n`: n bars for each
 //   (Check the Locks' better face).
 // - `barsNext n`, `barsAfter n`: n bars more as his next turn starts, and as the one after it does (Steel Bars). What
 //   lifts a card's bars (Deluxe Cage) lifts them as the card is played.
@@ -12,7 +12,7 @@
 // - `blockByPlays n`, `barsByPlays n`: for each card played this turn, this one too (Lean on It). `quietTwice`, read
 //   from the card's face: a quiet card counts twice for both.
 // - `trade n`: up to n cards of his hand discarded, 0 for as many as he likes; `drawTraded n`: that many drawn and n more
-//   (Read Me the Rules). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
+//   (New Plan). `box n`: up to n cards of his hand into the box until his next turn starts (box.ts).
 // - `hypeByLeft n`, `blockByLeft n`: as his turn ends, n Hype and n Block for each card left in his hand; `leftBack`: those
 //   cards wait in the box and come back as his next turn starts (Wait For It). It is used up: with Block for the cards
 //   held back, two copies that came round held O-5 off for ever (2026-12-22).
@@ -75,7 +75,7 @@ const creepAt = (quiet: number, every: number): number => 1 + (every > 0 ? Math.
 
 /**
  * The cards Lean on It counts: those played this turn and itself, and with `quietTwice` on its face each quiet one once
- * more. It is printed quiet, so it counts so too unless something lifts its Loud (Up to Eleven), asked as its noise would
+ * more. It is printed quiet, so it counts so too unless something lifts its Loud (Turn It Up), asked as its noise would
  * ask it (rules.ts `noise`).
  */
 function played({ s, port, ctx }: Pick<PointCtx, "s" | "port" | "ctx">): number {
@@ -262,7 +262,7 @@ const at: Points = {
 const barsNoun = (n: number): string => (n === 1 ? "bar" : "bars");
 const PLAYED = "for each card played this turn, this one too";
 const DRAWN = "for each extra card drawn this turn";
-const NEXT = "as your next turn starts";
+const NEXT = "as your next turn starts", NEXT_TURN = "next turn";
 const LEFT = "at turn's end, each card in hand gives ";
 /** What Wait For It pays for a card held back, both in one clause. */
 const bothLeft = (hype: string, block: string): string => `${hype} and ${block.replace(LEFT, "")}`;
@@ -316,15 +316,17 @@ const MORE: Partial<Readonly<Record<PoolCardEv, { readonly floor: string; readon
   scareByTurns: { floor: "scare", each: "for each turn before this one" },
   scareFirst: { floor: "scare", each: "if no card has frightened it this turn" },
   scareByDrawn: { floor: "scare", each: DRAWN },
-  barsNext: { floor: "bars", each: NEXT },
 };
 
 function joins(ev: PoolCardEv, k: number, q: Quantity, last: Joined, said: Said): string | null {
   const more = MORE[ev];
   if (more !== undefined) return last.ev === more.floor ? `${last.text}, +${q(() => "")} ${more.each}` : null;
   switch (`${last.ev} ${ev}`) {
+    // Exact wording asked for, 2026-12-24: "Put up 6 bars now, and 6 next turn.", "... and 6 on each of your next 2 turns."
+    case "bars barsNext":
+      return `${last.text} now, and ${q(() => "")} ${NEXT_TURN}`;
     case "barsNext barsAfter":
-      return last.text.replace(NEXT, "as each of your next 2 turns starts");
+      return last.text.replace(NEXT_TURN, "on each of your next 2 turns");
     case "blockByPlays barsByPlays":
       return `${last.text.replace(` ${PLAYED}`, "")} and ${q(barsNoun)} ${PLAYED}`;
     case "trade drawTraded":

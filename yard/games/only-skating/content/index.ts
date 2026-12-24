@@ -101,7 +101,10 @@ const economy: Economy = {
   // 2.11: a fight's three cards at common 60, uncommon 37 and rare 3 in a hundred; a hard fight's at 50, 40 and 10.
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: 0, perCommon: 0 },
-  upgradedOfferByAct: [0, 0, 0],
+  // The owner, 2026-12-18, of another of our games: "it's rarely worth taking upgradeable cards later on because they all
+  // start at tier 1 ... maybe make half of them the current tier". So half the cards offered in Act 2 come fixed, and from
+  // Act 3 on all of them; a rare never does (core run/rewards.ts `offerTier`), and the shop's shelves are as they were.
+  upgradedOfferByAct: [0, 5000, 10000],
   offerSize: 3,
   // A hard fight's part is one of three shown, its own among them.
   eliteRelicOffer: 3,
@@ -138,7 +141,7 @@ const tuning: SkateGameTuning = {
   roomWaves: true,
   topTier: 1,
   starterTier: 0,
-  // A Yanked foe deals half (line/foes.ts `YANKED`, the only status that makes a hit smaller).
+  // A Disarmed foe deals half (line/foes.ts `YANKED`, the only status that makes a hit smaller).
   shakenBps: 5000,
   mech: { line: LINE_TUNING, debt: DEBT_TUNING },
 };

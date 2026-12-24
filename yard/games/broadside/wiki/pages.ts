@@ -9,7 +9,7 @@ import { compileTerms, termsUsed } from "../../../packages/wiki/src/registry.ts"
 import { fight, run } from "../content/run.ts";
 import { LIES } from "../play/grid/board/foot.js";
 import { drawn, ICONS } from "../play/grid/board/icons.js";
-import { FOES, RULES } from "../play/grid/shadow/core.mjs";
+import { FOES, PARTS, RULES } from "../play/grid/shadow/core.mjs";
 import { WORDS } from "../play/grid/shadow/words.mjs";
 import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
 import { hints } from "./hints.ts";
@@ -45,7 +45,7 @@ const cardPage = (id: string): Page => {
 const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, ...goesWith(id), `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] }, pairLinks(id));
 /** What helps against whom: nothing for somebody who is met nowhere. */
 const helpsWith = (id: string): readonly string[] => (hints.helps[id] === undefined ? [] : [`What helps: ${hints.helps[id]}`]);
-const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text, ...helpsWith(kind)] });
+const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [f.great ? `As much hull as he had left when he broke. One turn takes at most ${PARTS.bulkheads.most} of it.` : `Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text, ...helpsWith(kind)] });
 const captainPage = (id: string, act: number): Page => {
   const c = run.captain(id), later = ROAD.again[id], then = later === undefined ? undefined : run.captain(later);
   return page({ id: captainId(id), kind: "foe", title: calledOf(id), shelf: "captains", under: ACTS[act]!.name, lines: [...shipOf(id), c.asks, ...helpsWith(id), ...(c.chase ? [`From turn ${c.chase} on he comes for her and goes one space faster than she does.`] : []), ...(c.heir ? ["He can hold the end of the last act when the run before this one was lost."] : []), c.stays ? "He holds the end of the act and does not get away: all his hull has to go." : `Down to ${WORDS.half(c.hull)} hull by turn ${RULES.lasts} and he is beaten. With more he gets away.`, ...(then === undefined ? [] : [`Met an act later: ${then.now} ${shipOf(later!).join(" ")}`])] }, [...new Set(c.deck.map(cardId)), ...c.parts.map(partId)]);

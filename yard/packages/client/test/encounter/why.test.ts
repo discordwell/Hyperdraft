@@ -1,15 +1,16 @@
 // Regression (the Her Mark 4b look, finding 2): a card that cannot be played says why on the screen in the core's words,
 // and the core cites the rule it follows for the text game (noir's `Words.ruleNumbers`). Section Four, Act 2's first case,
 // has no enemies, so every attack in a fresh hand said "it targets an enemy and none is on the board (rule 71)": a rule's
-// number on a player's screen (WORDS rule 7). The card's line, P on a selected card and a drop all say it without.
+// number on a player's screen (WORDS rule 7). The card's line, P on a selected card and a drop all say it without, in six
+// words at the most.
 
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { cannotPlay } from "../../src/encounter/HandCard.tsx";
 import { encounterKey } from "../../src/encounter/keys.ts";
 import { drop } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { plainWhy } from "../../src/encounter/why.ts";
+import { cannotPlay, plainWhy } from "../../src/encounter/why.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
@@ -31,6 +32,32 @@ describe("why a card cannot be played, on the screen", () => {
     expect(plainWhy("it costs 2 energy and you have 1")).toBe("it costs 2 energy and you have 1");
   });
 
+  it("says each reason the core has in six plain words at the most, with nothing the core's own does not say", async () => {
+    // The sentences as the core and this game's modules write them, so a new one, or one worded anew, is met here.
+    const read = async (file: string, from: string, to: string) => {
+      const text = await readFile(new URL(`../../../${file}`, import.meta.url), "utf8");
+      const at = text.indexOf(from);
+      expect(at, file).toBeGreaterThan(0);
+      return text.slice(at, text.indexOf(to, at));
+    };
+    const core = await read("core/src/engine/encounter.ts", "export function cannotPlay(", "return mechRefusal(");
+    const drink = await read("mechanics/src/drink/index.ts", "canPlay:", "\n");
+    const air = await read("mechanics/src/case/rooms/act3/on-the-air.ts", "canPlay:", "\n");
+    const shown = (s: string) => s.replace(/\$\{paid \? " to hit" : ""\}/, " to hit").replace(/\$\{cite\(\d+\)\}/, "").replace(/\$\{[^}]*\}/g, "3");
+    const written = [...`${core}\n${drink}\n${air}`.matchAll(/"([^"\n]*)"|`([^`\n]*)`/g)]
+      .map((x) => shown(x[1] ?? x[2]!))
+      .filter((s) => /^[A-Za-z].* /.test(s) && !s.includes(" gold ") && !/^rule /.test(s));
+    expect(written.length).toBeGreaterThanOrEqual(15);
+    const said = new Map([...written, "it costs 3 energy and you have 1"].map((why) => [why, cannotPlay({ why, type: "skill" })]));
+    for (const [why, line] of said) {
+      expect(line.replace(/\.$/, "").split(" ").length, line).toBeLessThanOrEqual(6);
+      expect(line, why).toMatch(/^[A-Z].*\.$/);
+    }
+    expect([...said.values()]).toContain("It costs 3 to hit now.");
+    expect(said.get("it costs 3 energy and you have 1")).toBe("It costs 3, you have 1.");
+    expect(cannotPlay({ why: null, type: "skill" })).toBe("You cannot play this now.");
+  });
+
   it("names no rule at Section Four, on the card, by P and by a drop on the stage", () => {
     const store = sectionFour();
     const e = enc(store);
@@ -38,14 +65,15 @@ describe("why a card cannot be played, on the screen", () => {
     const attack = e.hand.find((h) => h.why !== null && h.why.includes("none is on the board"));
     // The core still cites it, for the text game.
     expect(attack?.why).toMatch(/\(rule 71\)$/);
-    expect(cannotPlay(attack!)).toBe("You cannot play this now: it targets an enemy and none is on the board.");
+    expect(attack!.type).toBe("attack");
+    expect(cannotPlay(attack!)).toBe("Nobody to hit.");
     store.select(attack!.uid);
     encounterKey({ key: "p", altKey: false } as KeyboardEvent, store, store.getSnapshot());
-    expect(store.getSnapshot().status).toBe("You cannot play this now: it targets an enemy and none is on the board.");
+    expect(store.getSnapshot().status).toBe("Nobody to hit.");
     store.setStatus(null);
     const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     expect(drop(store, m, { uid: attack!.uid, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, zone: "play", target: null })).toBe("refused");
-    expect(store.getSnapshot().status).toBe("You cannot play this now: it targets an enemy and none is on the board.");
+    expect(store.getSnapshot().status).toBe("Nobody to hit.");
   });
 });
 
@@ -67,6 +95,6 @@ describe("the wave note's mark", () => {
       expect(markup).not.toContain("data-wave-tail");
       expect(markup).not.toContain('data-stander="waiting"');
     }
-    expect(NOTES.find((n) => n.id === "wave")!.at).toBe('[data-wave-tail], [data-stander="waiting"]');
+    expect(NOTES.find((n) => n.id === "wave")!.at).toBe('[data-wave-tail="tell"], [data-stander="waiting"][data-due="true"]');
   });
 });

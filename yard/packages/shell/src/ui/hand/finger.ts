@@ -12,6 +12,8 @@ import { tips } from "../Tip.tsx";
 export const READ_MS = 360;
 /** How far a finger may stray and still be held, in window px. */
 const STRAY = 6;
+/** How far a tap may slip on its card, in window px: a browser still makes a click of it (Chromium's own measure). */
+const SLIPS = 15;
 /** How steep a finger's way is once it goes up out of the row and no more along it: so much up for each px along. */
 const CLIMBS = 0.2;
 
@@ -95,7 +97,14 @@ export function readByFinger(o: FingerRead): void {
     show(o.uid);
   };
   const letGo = whenHeld(o.event.timeStamp, READ_MS, hold);
-  const strays = (e: PointerEvent): boolean => Math.hypot(e.clientX - from.x, e.clientY - from.y) >= STRAY;
+  const far = (e: PointerEvent): number => Math.hypot(e.clientX - from.x, e.clientY - from.y);
+  const strays = (e: PointerEvent): boolean => far(e) >= STRAY;
+  /**
+   * Whether it may still be a tap that slips on its card, which is read by nothing. Regression (played by a machine by
+   * finger at 1024 by 768, 2026-12-24): a card drawn large while the finger was on it was another element by the time that
+   * lifted, the browser made no click, and a tap that slipped 9 px picked nothing up.
+   */
+  const slips = (e: PointerEvent): boolean => far(e) < SLIPS && e.clientY >= o.row().top && (o.under(e.clientX, e.clientY) ?? o.uid) === o.uid;
   /**
    * Whether the finger stood out its time before it went, by its own clock. Regression (asked by a game's lead,
    * 2026-12-23, filmed at 844 by 390): on a busy page the timer had yet to run when a finger that had stood 450 ms set out
@@ -122,6 +131,7 @@ export function readByFinger(o: FingerRead): void {
         letGo();
         hold();
       }
+      if (!held && slips(e)) return;
       // Its explanation gives way to the reading.
       tips.lifted(id);
       show(o.uid);

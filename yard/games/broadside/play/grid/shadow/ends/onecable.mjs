@@ -4,7 +4,7 @@ import { B, D, gripped, her, say } from '../core.mjs'
 import { budge, lose } from '../ships.mjs'
 import { them } from '../duel.mjs'
 
-/** from: the turn in which it hangs between them. winds: from the turn on in which it gets shorter, a space for each of them when a turn ends, until they lie side by side. Without that both stood and swung: of 24 matches 11 went past turn twelve and the longest took 32, with it 2 and 13 (24 December 2026). */
+/** from: the turn in which it hangs between them. winds: from the turn on in which it gets shorter, a space for each of them when a turn ends, until they lie side by side. Without that both stood and swung: of 24 matches 11 went past turn twelve and the longest took 32, with it 2 and 13; of 40 later ones 12 and 40, with it 3 and 14, for the same 3.6 of her hull. She has a way to swing as often as without it (24 December 2026). */
 export const RULE = { from: 2, winds: 6 }
 /** What lies between the two: three spaces wide, from hull to hull, along the cable from the middle of the one to the middle of the other. One space wide it cut half a ship of hers in a match, for hardly anybody lay on it; three wide 1.5 of them (24 matches of real decks, 24 December 2026). */
 export function line(s) {
@@ -24,5 +24,6 @@ export const onecable = {
   drags(s, his, n) { if (s.turn + n - 1 < RULE.from) return 0; const o = !!s.chair === his ? s.him : s; return o.helm?.in === n && !gripped(o) ? o.helm.by : 0 },
   moved(s) { if (s.turn < RULE.from) return; if (s.turn >= RULE.winds) { const [x, y] = s.him.lay, held = (id) => say({ t: 'held', id, by: 'cable' }); if (!budge(s, [x, y], 'cable')) held('me'); if (!s.over && !them(s, () => budge(s, [-x, -y], 'cable'))) held('him') } const on = new Set(line(s).map(String)); cuts(s, on); them(s, () => cuts(s, on)) },
   pulls: (s, at, his, was = at) => (his === null || s.turn + 1 < RULE.winds ? [0, 0] : nearer(was, was.other ?? (!!s.chair === his ? s.him : s))),
-  tells: (s) => ({ from: RULE.from, winds: Math.max(0, RULE.winds - s.turn), line: s.turn < RULE.from ? null : line(s) }),
+  /** way: where to it draws her when this turn ends; him the other way. null: it does not yet. */
+  tells: (s) => ({ from: RULE.from, line: s.turn < RULE.from ? null : line(s), way: s.turn < RULE.winds ? null : nearer(s, s.him), signs: [{ id: 'winds', ...(s.turn < RULE.winds ? { turns: RULE.winds - s.turn + 1 } : { n: 1 }) }] }),
 }

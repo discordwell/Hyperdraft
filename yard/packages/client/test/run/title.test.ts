@@ -1,0 +1,165 @@
+// The title (run/TitlePage.tsx, starts.ts). The owner, 2026-12-24, for every game: "general rule instead of the hard/easy
+// start where you have to click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty
+// options, as well as a tutorial that you can click on". One press begins a run; only over a saved run does the button ask
+// first; the page's first script and the game draw the same title.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeAll, describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import { storedFacts } from "../../src/run/Door.tsx";
+import { pressTitle } from "../../src/run/Title.tsx";
+import { SLIP_MS, givesUpOf, pressStart } from "../../src/run/starts.ts";
+import { TitlePage } from "../../src/run/TitlePage.tsx";
+import { DesignBox } from "../../src/shared/app/frame.tsx";
+import { Store } from "../../src/shared/app/store.ts";
+import { SAVE_KEY, memoryStore } from "../../src/shared/session/save.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { frameOf, pastOf, wholeOf } from "../../src/shared/layout/screens.ts";
+import { coverWide, titlePicture } from "../../src/shared/layout/title-picture.ts";
+import { assets, frameAt, render } from "../encounter/helpers.ts";
+
+type Kept = ReturnType<typeof memoryStore>;
+const open = (storage: Kept): Store => {
+  const store = new Store({ game: noir, clock: new ManualClock(), storage, strict: true, randomSeed: () => 1 });
+  store.setSettings({ speed: "instant" });
+  return store;
+};
+const row = (n: number) => ({ now: n, best: n, wins: n, runs: n });
+const won = (storage: Kept, regular: number, hard: number, last: "regular" | "hard") =>
+  storage.setItem("yard.noir.past", JSON.stringify({ streaks: { regular: row(regular), hard: row(hard) }, last: [{ won: true, difficulty: last, at: null, where: null, by: null }] }));
+/** Edits the save as the browser keeps it. */
+const saved = (storage: Kept, edit: (env: { contentHash: string; state: { screen: unknown } }) => void) => {
+  const env = JSON.parse(storage.getItem(SAVE_KEY)!) as Parameters<typeof edit>[0];
+  edit(env);
+  storage.setItem(SAVE_KEY, JSON.stringify(env));
+};
+
+/** The title's buttons in their order, the lit one marked, as the game draws them; and as the first script does, before it. */
+const buttons = (markup: string): string[] => [...markup.matchAll(/<button[^>]*data-control="([^"]+)"[^>]*>/g)].map((m) => (m[0].includes("data-first") ? `[${m[1]}]` : m[1]!)).filter((c) => !["wiki", "settings", "credits"].includes(c));
+const drawn = (storage: Kept): string[] => buttons(render(open(storage)));
+const early = (storage: Kept): string[] => {
+  const facts = storedFacts(storage as unknown as Storage, new URLSearchParams());
+  const frame = frameAt(1440, 900);
+  return buttons(renderToStaticMarkup(createElement(DesignBox, { frame, ask: null, past: facts.past, children: createElement(TitlePage, { ...facts, still: true, behind: null, press: () => {} }) })));
+};
+
+beforeAll(assets);
+
+describe("the title", () => {
+  it("has Regular, Hard and the tutorial in one order, and lights the one he most likely wants", () => {
+    const at: readonly [string, (s: Kept) => void, string[]][] = [
+      ["a browser nobody has played in", () => {}, ["regular", "hard", "[tutorial]"]],
+      ["played before, last on Hard", (s) => won(s, 1, 0, "hard"), ["regular", "[hard]", "tutorial"]],
+      ["played before, last on Regular", (s) => won(s, 1, 0, "regular"), ["[regular]", "hard", "tutorial"]],
+      ["a run to go on with", (s) => open(s).newRun("hard"), ["[continue]", "regular", "hard", "tutorial"]],
+      ["a run that is over", (s) => {
+        open(s).newRun("hard");
+        won(s, 0, 1, "hard");
+        saved(s, (env) => { env.state.screen = { screen: "over", result: "lost" }; });
+      }, ["regular", "[hard]", "tutorial", "continue"]],
+    ];
+    for (const [name, make, want] of at) {
+      const storage = memoryStore();
+      make(storage);
+      expect(early(storage), `${name}, before the game has come`).toEqual(want);
+      expect(drawn(storage), name).toEqual(want);
+    }
+  });
+
+  it("begins a run at one press, with no page between", () => {
+    for (const difficulty of ["regular", "hard"] as const) {
+      const store = open(memoryStore());
+      pressTitle(store, difficulty);
+      expect(store.getSnapshot()).toMatchObject({ mode: "run", screen: "encounter" });
+      expect(store.getSnapshot().obs!.run.difficulty).toBe(difficulty);
+    }
+  });
+
+  it("asks who tells it only where there is somebody to choose, and a press on one of them begins it", () => {
+    const storage = memoryStore();
+    won(storage, 0, 1, "hard");
+    const store = open(storage);
+    pressTitle(store, "regular");
+    expect(store.getSnapshot().screen).toBe("encounter");
+    store.toTitle();
+    pressTitle(store, "hard");
+    expect(store.getSnapshot().screen).toBe("tellers");
+    const page = render(store);
+    expect(buttons(page)).toEqual(["[teller-augie]", "back"]);
+    expect(page).toMatch(/data-witness="[^"]+" data-seen="true"/);
+    // Nothing is given up before somebody is chosen.
+    store.toTitle();
+    expect(store.getSnapshot().save.kind).toBe("ok");
+    pressTitle(store, "hard");
+    store.startRun("hard");
+    expect(store.getSnapshot().obs!.run).toMatchObject({ difficulty: "hard", tuning: { name: "as-told" } });
+  });
+});
+
+describe("the line on recording", () => {
+  it("stands until this browser has begun a run, and never on a page that records nothing", () => {
+    const facts = (address = "", record = true) => {
+      const storage = memoryStore();
+      if (!record) open(storage).setSettings({ record });
+      return storedFacts(storage as unknown as Storage, new URLSearchParams(address)).records;
+    };
+    expect([facts(), facts("hooks=1"), facts("", false)]).toEqual([true, false, false]);
+  });
+});
+
+describe("over a saved run", () => {
+  it("asks what is given up, and only then", () => {
+    const storage = memoryStore();
+    const gives = () => storedFacts(storage as unknown as Storage, new URLSearchParams()).givesUp;
+    expect(gives()).toBeNull();
+    won(storage, 0, 3, "hard");
+    const store = open(storage);
+    store.newRun("hard");
+    store.toTitle();
+    expect(gives()).toEqual({ asks: "Give up Act 1, day 1?", costs: "That ends your 3 straight on Hard." });
+    expect(givesUpOf(store.getSnapshot().obs?.run ?? { act: 1, day: 1 }, store.givesUp())).toEqual(gives());
+    saved(storage, (env) => { env.state.screen = { screen: "over", result: "lost" }; });
+    expect(gives()).toBeNull();
+    // Regression (the hosted phone build, 2026-12-20): a new run over a save nobody can read gave no warning.
+    storage.setItem(SAVE_KEY, "{");
+    expect(gives()).toEqual({ asks: "Give up your saved run?", costs: null });
+  });
+
+  it("begins at the second press on the same button, and a double click is one press", () => {
+    expect(pressStart(null, "hard", false, 0, 1)).toBe("begins");
+    const asked = pressStart(null, "hard", true, 1000, 1);
+    expect(asked).toEqual({ what: "hard", at: 1000 });
+    if (asked === "begins") return;
+    expect(pressStart(asked, "hard", true, 1000 + SLIP_MS - 1, 1)).toEqual({ what: "hard", at: 999 + SLIP_MS });
+    expect(pressStart(asked, "hard", true, 1700, 2)).toEqual({ what: "hard", at: 1700 });
+    expect(pressStart(asked, "hard", true, 1000 + SLIP_MS, 1)).toBe("begins");
+    // The other one asks for itself.
+    expect(pressStart(asked, "regular", true, 5000, 1)).toEqual({ what: "regular", at: 5000 });
+  });
+});
+
+// Regression (the owner's side, 2026-12-24): at 1280 by 720 the picture ended 40 px before the window's left and right
+// edges, a strip of bare ground on each side.
+describe("the title's picture", () => {
+  it("reaches all four edges of the window at every shape of it, a phone's notch and home bar included", () => {
+    const none = { top: 0, right: 0, bottom: 0, left: 0 };
+    const at = [[1280, 720], [1440, 900], [1728, 934], [1920, 1080], [1024, 768], [2560, 1080], [1024, 1366], [844, 390], [1000, 420]].map(([w, h]) => ({ w: w!, h: h!, insets: none }));
+    for (const { w, h, insets } of [...at, { w: 844, h: 390, insets: { top: 0, right: 47, bottom: 21, left: 47 } }]) {
+      const fit = frameOf({ w, h }, undefined, insets);
+      if (!fit.ok) throw new Error(`${w} by ${h} has no box`);
+      const past = pastOf(fit.frame, { w, h });
+      const frame = wholeOf({ ...fit.frame, past });
+      const { x, y, scale } = { ...fit.frame.offset, scale: fit.frame.scale };
+      const name = `${w} by ${h}`;
+      // The page is the window.
+      expect([x - past.left * scale, y - past.top * scale, frame.size.w * scale, frame.size.h * scale].map((n) => Math.round(n * 1000) / 1000 + 0), name).toEqual([0, 0, w, h]);
+      // The picture covers the page; on a phone its left edge may lie under the words' panel.
+      const pic = titlePicture(frame.size.w, frame.size.h);
+      expect(pic.x, name).toBeLessThanOrEqual(frame.form === "phone" ? 0.25 * coverWide(frame.size.w) : 0);
+      expect(pic.y, name).toBeLessThanOrEqual(0);
+      expect(pic.x + pic.w, name).toBeGreaterThanOrEqual(frame.size.w);
+      expect(pic.y + pic.h, name).toBeGreaterThanOrEqual(frame.size.h);
+    }
+  });
+});

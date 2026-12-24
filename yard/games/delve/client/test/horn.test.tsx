@@ -46,6 +46,11 @@ describe("the horn and the heart", () => {
       const markup = page(f.save, form, size);
       for (const s of signs(markup)) {
         if (s.glyph !== "arrive") continue;
+        // The Horn-blower's own sign where he calls nobody (rule-signs.ts).
+        if (!/^\d/.test(s.then)) {
+          expect(markup, f.id).toContain('data-rule="arrive"');
+          continue;
+        }
         const n = Number(/^\d+/.exec(s.then)?.[0]);
         expect(n, `${f.id}: a horn, then "${s.then.slice(0, 40)}"`).toBeGreaterThanOrEqual(1);
         expect(n, `${f.id}: a horn, then "${s.then.slice(0, 40)}"`).toBeLessThanOrEqual(MOST);

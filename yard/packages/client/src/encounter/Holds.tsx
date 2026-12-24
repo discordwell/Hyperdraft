@@ -7,10 +7,11 @@ import type { CaseView } from "@yard/mechanics";
 import { Drawing } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardWords } from "../shared/ui/card/words.ts";
+import { cardName, cardWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
 import { ruleDrawing } from "./rule-things.ts";
+import { NameLines } from "../shared/ui/card/Name.tsx";
 
 /** The rule's own words for it: who, your hand in the order he would take it, and what is said of the card where he does something else than take it. */
 type Wants = { readonly by: number; readonly cards: readonly CardUid[]; readonly says?: string };
@@ -65,11 +66,10 @@ export function Holds(props: { readonly m: EncounterModel; readonly uid: number 
 function Held(props: { readonly face: CardFaceView; readonly size: number }) {
   const { face, size } = props;
   const tip = useTip(cardWords(face));
-  const name = `${face.name}${face.upgraded ? "+" : ""}`;
   return (
-    <span {...tip} data-held={face.card} role="img" aria-label={`${name}, cost ${face.cost ?? "none"}. ${face.text}`} className="enc-held display" style={{ fontSize: size, borderTopColor: BAR[face.type].background }}>
+    <span {...tip} data-held={face.card} role="img" aria-label={`${cardName(face)}, cost ${face.cost ?? "none"}. ${face.text}`} className="enc-held display" style={{ fontSize: size, borderTopColor: BAR[face.type].background }}>
       <span className="enc-held-cost" style={{ fontSize: size * 0.85 }}>{face.cost ?? "\u2013"}</span>
-      <span className="enc-held-name">{name}</span>
+      <span className="enc-held-name"><NameLines face={face} /></span>
     </span>
   );
 }

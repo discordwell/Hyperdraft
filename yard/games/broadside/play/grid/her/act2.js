@@ -1,10 +1,11 @@
 // act2.js: the ships of the seven captains of the second act. Each does two things that work together, and both are seen on him from far off.
+import * as T from 'three'
 import { bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { bridge, built, frame, O, spine, stern } from './his.js'
-import { goesOff, parts } from './last.js'
-import { beak, both, dart, GAPS, gun, LIP, mine, nest, pod, rim } from './parts.js'
+import { goesOff, parts, sinksBack, sinksFront, tears } from './last.js'
 import { BAYS } from './line.js'
+import { beak, both, dart, GAPS, gun, LIP, mine, nest, pod, rim } from './parts.js'
 
 /** WHAT HE LEAVES BEHIND HIM: mines in every gap, a row of them down his back, and at his stern two long racks from which they fall. His bow is round and small, for he always goes away */
 function belt(g) {
@@ -98,5 +99,32 @@ function onecable(g) {
   stern(g); g.sides((s) => bell(g, -184, 8, s * 27, 9, { long: 18, skin: O.steel, inner: INK.himDark }))
 }
 
+/** THE HALVES: two ships that hold on to each other. Before the seam a red one with a tower of guns on each of its walls, behind it a dark one that is all engine, with a wedge as wide as he is before it; and across the seam four red clamps, so that one sees where he will break. Plain for now (24 December 2026).
+ *  Both halves are drawn where they lie in him. SEAM: the wall between his second bays and his last. */
+const SEAM = -63, MIDDLE = -3 * 50 / 1.15 /* of the back, three spaces behind his (../shadow/ends/halves.mjs); he is drawn 1.15 times as large (ship.js) */
+const FORE = BAYS.map((_, i) => i).filter((i) => BAYS[i].x > SEAM), AFT = BAYS.map((_, i) => i).filter((i) => BAYS[i].x < SEAM)
+function fore(g) {
+  hue(g, O.side).prism(rect(SEAM + 6, 116, -21, 21), -16, 8, { bev: 0.6 }); frame(g, { bays: FORE.map((i) => BAYS[i]), from: SEAM + 6, walls: [35] }); beak(g, [[176, 0], [176, 30], [150, 58], [112, 60]], { h: 18, k: 0.1, thick: 14 })
+  both(g, (o) => plate(g, o([[SEAM + 7, 0.8], [108, 0.8], [108, 20], [SEAM + 7, 20]]), (x, z) => 15 - 0.2 * Math.abs(z), O.deck, { thick: 8 }))
+  for (const x of [-34, 35, 104]) { hue(g, O.slab).prism(rect(x - 17, x + 17, -25, 25), 8, 24, { bev: 1.2, taper: 2 }); hue(g, O.deck).prism(rect(x - 11, x + 11, -17, 17), 23, 32, { bev: 1, taper: 2 }); for (const e of [-1, 1]) for (const s of [-1, 1]) gun(g, x + e * 7, 25, s * 62, 3.6, 46) } // three towers, each with a pair of guns to either side
+  for (const z of [-34, 0, 34]) hue(g, O.deep).prism(rect(SEAM + 3, SEAM + 9, z - 9, z + 9), -12, 4, { bev: 0.6 })
+}
+function aft(g) {
+  g.paint = { [O.deck]: O.slab, [O.slab]: O.deep, [O.edge]: O.slab }
+  hue(g, O.side).prism(rect(-160, SEAM - 8, -21, 21), -16, 10, { bev: 0.6 }); frame(g, { bays: AFT.map((i) => BAYS[i]), from: -146, to: SEAM - 10, walls: [] })
+  both(g, (o) => { const l = [[SEAM - 4, 0], [SEAM - 6, 30], [SEAM - 18, 62], [SEAM - 27, 62], [SEAM - 24, 0]]; hue(g, O.slab).prism(o(l), -20, 12, { bev: 1 }); plate(g, o(l.map(([x, z]) => [x, Math.max(z, 0.8)])), () => 18, O.deck, { thick: 8, edge: 2 }); rim(g, o([[SEAM - 1, 0], [SEAM - 3, 31], [SEAM - 16, 65], [SEAM - 18, 62], [SEAM - 6, 30], [SEAM - 4, 0]]), () => 17) }) // the wedge
+  hue(g, O.deck).prism(mirror([[-158, 20], [-140, 26], [-100, 16], [-92, 6]]), 9, 26, { bev: 1.4, taper: 4 })
+  for (const [z, r] of [[0, 21], [-39, 15], [39, 15]]) { hue(g, O.side).prism(rect(-160, -140, z - r * 0.8, z + r * 0.8), -12, 8, { bev: 1 }); bell(g, z ? -176 : -184, -2, z, r, { long: r * 1.7, skin: O.steel, inner: INK.himDark }) }
+  g.paint = null
+}
+function halves(g) {
+  fore(g); aft(g); g.sides((s) => { for (const [a, b] of [[8, 20], [44, 58]]) { hue(g, O.red).prism(rect(SEAM - 19, SEAM + 19, s * a, s * b), 10, 23, { bev: 1.6 }); hue(g, O.red).prism(rect(SEAM - 19, SEAM + 19, s * (a + 2), s * (b - 2)), -22, -12, { bev: 1 }) } }) // the clamps
+}
+const DRIVES = [[-184, -2, 0, 21], [-176, -2, -39, 15], [-176, -2, 39, 15]], none = new T.BufferGeometry(); none.setAttribute('position', new T.BufferAttribute(new Float32Array(9), 3))
+/** only: the bays it has. seam: where it broke. The back has none that opens, and nothing on its nose that could be torn off */
+const half = (build, only, seam, shapes = (q) => q) => ({ ...build, only, seam, shapes: () => shapes(build.shapes()) }), blunt = (q) => ({ ...q, ...Object.fromEntries(Object.keys(q).filter((k) => /^(slab|bare|leaf)/.test(k)).map((k) => [k, none])) })
+const WHOLE = built(halves, DRIVES, { line: [[178, 0], [178, 31], [152, 61]] }, tears), FRONT = half(built(fore, [[SEAM, -4, -34, 8], [SEAM, -4, 34, 8]], { line: [[178, 0], [178, 31], [152, 61]] }, sinksFront), FORE, SEAM)
+const BACK = half(built((g) => { g.at(-MIDDLE, 0, 0, 0, () => { aft(g); for (const i of AFT) hue(g, O.slab).prism(rect(BAYS[i].x - 20, BAYS[i].x + 20, BAYS[i].s * 22, BAYS[i].s * 57), 0, 13, { bev: 1.4 }) }) }, DRIVES.map(([x, ...q]) => [x - MIDDLE, ...q]), { line: [[60, 0], [58, 30], [46, 60]] }, sinksBack), [], SEAM - MIDDLE, blunt)
+
 /** by the ids of ../shadow/captains.mjs */
-export const ACT2 = { belt: built(belt, undefined, { line: [[159, 0], [159, 24], [144, 48], [130, 60], [116, 60]] }), escort: built(escort, undefined, { line: [[181, 0], [181, 7], [152, 19], [114, 21]], wide: 14 }), range: built(range, undefined, { line: [[189, 0], [189, 4], [128, 29], [114, 48]] }), boarder: built(boarder, undefined, { line: [[194, 12], [189, 42], [168, 63], [138, 71], [110, 63]] }), inout: built(inout, undefined, { line: [[178, 27], [182, 36], [158, 62], [114, 62]] }), spearhead: built(spearhead, [[-188, -2, 0, 21]], { line: [[190, 0], [122, 66]] }), salvo: built(salvo, undefined, { line: [[184, 0], [184, 46], [170, 67]], wide: 13 }, goesOff({ shape: (g) => hue(g, INK.himEdge).lathe([[0, 0], [0.80, 0], [0.74, 0.45], [0.4, 1.2], [0, 1.65]], 10), at: RACKS.flatMap(cells) })), onecable: built(onecable, undefined, { line: [[194, 18], [194, 30], [182, 50], [146, 65]], dim: true }, parts) }
+export const ACT2 = { belt: built(belt, undefined, { line: [[159, 0], [159, 24], [144, 48], [130, 60], [116, 60]] }), escort: built(escort, undefined, { line: [[181, 0], [181, 7], [152, 19], [114, 21]], wide: 14 }), range: built(range, undefined, { line: [[189, 0], [189, 4], [128, 29], [114, 48]] }), boarder: built(boarder, undefined, { line: [[194, 12], [189, 42], [168, 63], [138, 71], [110, 63]] }), inout: built(inout, undefined, { line: [[178, 27], [182, 36], [158, 62], [114, 62]] }), spearhead: built(spearhead, [[-188, -2, 0, 21]], { line: [[190, 0], [122, 66]] }), salvo: built(salvo, undefined, { line: [[184, 0], [184, 46], [170, 67]], wide: 13 }, goesOff({ shape: (g) => hue(g, INK.himEdge).lathe([[0, 0], [0.80, 0], [0.74, 0.45], [0.4, 1.2], [0, 1.65]], 10), at: RACKS.flatMap(cells) })), halves: WHOLE, 'halves.front': FRONT, 'halves.back': BACK, onecable: built(onecable, undefined, { line: [[194, 18], [194, 30], [182, 50], [146, 65]], dim: true }, parts) }

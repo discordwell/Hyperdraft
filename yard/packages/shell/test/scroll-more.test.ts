@@ -8,7 +8,7 @@ import { StoreContext } from "../src/app/context.tsx";
 import type { Store } from "../src/app/store.ts";
 import type { GameShape } from "../src/game.ts";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
-import { PHONE_STRIP, ScrollMore, footGiven, onToWhole, stripStands } from "../src/ui/ScrollMore.tsx";
+import { PHONE_STRIP, ScrollMore, footGiven, onToWhole, onwards, seenWhole, stripStands } from "../src/ui/ScrollMore.tsx";
 import { boxAt, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
@@ -191,5 +191,68 @@ describe("the strip under a list where a thing moves", () => {
     const short = await list(300);
     await short.tells("transitionend", 310);
     expect(short.strip()).toBe("none");
+  });
+});
+
+describe("a list whose pieces are seen whole", () => {
+  // Regression (a stall by finger, 2026-12-24, at 667 by 331): the list of her cards ended in the middle of a card's sentence.
+  it("shows none of them cut wherever it rests, and its arrow goes to each in turn until the last is seen", () => {
+    for (const talls of [[94, 110, 92, 128, 74], [60, 110, 60, 110], [92, 92, 92, 92, 92], [92]]) {
+      const lies = talls.reduce<{ top: number; foot: number }[]>((all, tall) => [...all, { top: (all.at(-1)?.foot ?? -6) + 6, foot: (all.at(-1)?.foot ?? -6) + 6 + tall }], []);
+      const end = lies.at(-1)!.foot;
+      for (let room = 130; room <= end; room++) {
+        const seen = new Set<number>();
+        for (let at = 0, presses = 0; ; presses++) {
+          const { top, foot, next } = seenWhole(lies, at, room), from = at + top, to = at + room - foot;
+          lies.forEach((l, i) => {
+            const shown = Math.min(l.foot, to) - Math.max(l.top, from);
+            expect(shown <= 1 || shown >= l.foot - l.top - 1, `${talls.join()} in ${room} at ${at}: piece ${i} shows ${shown}`).toBe(true);
+            if (shown > 1) seen.add(i);
+          });
+          if (next === null) break;
+          expect(next, `${talls.join()} in ${room} at ${at}`).toBeGreaterThan(at);
+          expect(presses).toBeLessThan(lies.length);
+          at = Math.min(next, end - room);
+        }
+        expect([...seen].sort(), `${talls.join()} in ${room}`).toEqual(lies.map((_, i) => i));
+      }
+    }
+  });
+
+  it("shows a piece taller than the room as far as it goes", () => {
+    expect(seenWhole([{ top: 0, foot: 200 }, { top: 206, foot: 300 }], 0, 150)).toEqual({ top: 0, foot: 0, next: null });
+  });
+});
+
+/** A list `tall` px high, drawn at `k`, with rows of cards `row` px high and `down` px from one to the next, scrolled to `at`. */
+function cards(tall: number, rows: number, row: number, down: number, k = 1) {
+  let at = 0;
+  const rect = (y: number, h: number) => ({ top: 100 + k * y, bottom: 100 + k * (y + h), height: k * h }) as DOMRect;
+  const all = Array.from({ length: rows }, (_, i) => ({ getBoundingClientRect: () => rect(4 + i * down - at, row) }));
+  const el = { clientHeight: tall, offsetHeight: tall, getBoundingClientRect: () => rect(0, tall), querySelectorAll: () => all } as unknown as HTMLElement;
+  const most = Math.max(0, 4 + rows * down - tall);
+  /** The rows that stand whole, and then a press on the cue. */
+  return () => {
+    const whole = Array.from({ length: rows }, (_, i) => i + 1).filter((n) => 4 + (n - 1) * down >= at && 4 + (n - 1) * down + row <= at + tall);
+    at = Math.min(most, at + onwards(el));
+    return whole;
+  };
+}
+
+describe("a press on the cue that more is below", () => {
+  // Regression (played by a machine at 1440 by 900, 2026-12-24): 26 cards in six rows, three to a screen, took three screens.
+  it("goes on by whole rows of cards, each seen whole and none passed over", () => {
+    for (const k of [1, 0.8]) {
+      const next = cards(788, 6, 244, 262, k);
+      expect([next(), next()], `drawn at ${k}`).toEqual([[1, 2, 3], [4, 5, 6]]);
+    }
+    const phone = cards(290, 5, 224, 236);
+    expect(Array.from({ length: 5 }, phone)).toEqual([[1], [2], [3], [4], [5]]);
+  });
+  it("goes on by most of a screen where a row is higher than the list, and where there are no cards", () => {
+    const next = cards(200, 3, 300, 320);
+    next();
+    expect(next()).toEqual([]);
+    expect(onwards({ clientHeight: 300, offsetHeight: 300, getBoundingClientRect: () => ({ top: 0, height: 300 }), querySelectorAll: () => [] } as unknown as HTMLElement)).toBe(240);
   });
 });

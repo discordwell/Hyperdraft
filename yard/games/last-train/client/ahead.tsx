@@ -98,6 +98,8 @@ export function shownAhead(m: Model, rest: Rest | null, held: Held | null): Turn
   const f = o?.fight ?? null;
   if (o === null || f === null) return null;
   if (m.ending !== undefined) return f[m.ending];
+  // Nothing can be done on it any more (a turn of a lost fight shown again, once it has won there): no end of a turn is to come.
+  if (m.legal.length === 0 && !m.shell.busy) return null;
   const newest = m.obs?.inner.screen.view === "encounter" ? m.obs.inner.screen.turn : null;
   if (newest === null || m.view?.inner.encounter?.turn !== newest || (m.shell.busy && m.shell.replayKind !== "own")) return null;
   if (held !== null) {

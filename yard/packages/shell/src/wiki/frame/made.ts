@@ -1,8 +1,8 @@
 // A game's wiki file made ready to be drawn (packages/wiki/src/entries.ts): each entry by its address and by its path, and
 // what of it goes together. Made once a file.
 
-import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
-import { SECTIONS, allEntries, isOpen, linksOf, pathOf, placeOf } from "../../../../wiki/src/entries.ts";
+import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
+import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf } from "../../../../wiki/src/entries.ts";
 import type { Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
@@ -18,6 +18,8 @@ export type Wiki = {
   /** The small questions of each address, and each by its id. */
   readonly asksOn: ReadonlyMap<string, readonly Ask[]>;
   readonly asks: ReadonlyMap<string, Ask>;
+  /** The hints, each by its place on their page. */
+  readonly hints: ReadonlyMap<string, HintAt>;
   /** The sections this game has something in, in the order of the shelf. */
   readonly sections: readonly SectionId[];
   /** Made as the first letter is typed. */
@@ -51,6 +53,7 @@ export function madeOf(e: Entries): Wiki {
     groups: new Map(e.groups.map((g) => [g.id, g])),
     asksOn,
     asks: new Map(e.asks.map((a) => [a.id, a])),
+    hints: new Map(hintsOf(e).map((h) => [h.to, h])),
     sections: SECTIONS.filter((s) => has[s]),
     index: () => (index ??= indexOf(e)),
     speaking: (word) => speaks.get(word) ?? { cards: [], relics: [] },
@@ -77,6 +80,7 @@ export const tabOf = (w: Wiki, s: SectionId): string => w.e.sections[s]?.short ?
 /** A place in the wiki: what its state's last page says (wiki/store.ts), read. */
 export type Place =
   | { readonly on: "table" }
+  | { readonly on: "now" }
   | { readonly on: "entry"; readonly to: Address; readonly ask: string | null }
   | { readonly on: "section"; readonly id: SectionId; readonly query: URLSearchParams }
   | { readonly on: "side"; readonly cards: readonly string[] }
@@ -85,8 +89,10 @@ export type Place =
   | { readonly on: "nothing" };
 
 /** Where a page stands now that has moved, a page of the game's own that another entry says as well (entries.ts `moved`); any other as it is. */
-const nowAt = (w: Wiki, page: string | null): string | null => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
+export const nowAt = <P extends string | null>(w: Wiki, page: P): P | string => (page === null || w.at.has(page) ? page : ((w.e.moved as Readonly<Record<string, string>> | undefined)?.[page] ?? page));
 
+/** The place where what stands on the page the player was on is gathered to be read. */
+export const NOW = "/now";
 const SIDE = "/side/";
 /** The place where these cards lie side by side. */
 export const sideOf = (cards: readonly string[]): string => `${SIDE}${cards.map((id) => pathOf(`c:${id}`).slice("/cards/".length)).join(",")}`;
@@ -101,6 +107,7 @@ export function placeFrom(w: Wiki, asked: string | null): Place {
   if (w.at.has(page)) return { on: "entry", to: page as Address, ask: null };
   const [path = "", query = ""] = page.split("?");
   const with_ = new URLSearchParams(query);
+  if (path === NOW) return { on: "now" };
   if (path.startsWith(SIDE)) return { on: "side", cards: path.slice(SIDE.length).split(",").map((s) => w.paths.get(`/cards/${s}`)?.slice(2)).filter((id) => id !== undefined) };
   const at = placeOf(path, w.paths);
   if (at === null) return { on: "nothing" };
@@ -133,7 +140,8 @@ export function picOf(w: Wiki, to: string): Pic | null {
   if (x === undefined) return null;
   switch (x.kind) {
     case "c": case "e": case "r": return x.to;
-    case "t": return x.it.sign === undefined ? null : `glyph:${x.it.sign}`;
+    // A word that says what a stop is has the stop's sign.
+    case "t": return x.it.sign === undefined ? (w.e.stops.find((s) => s.word === x.it.id)?.pic ?? null) : `glyph:${x.it.sign}`;
     case "s": return x.it.pic ?? null;
     case "d": return x.it.pic ?? null;
     case "v": {
@@ -203,6 +211,55 @@ export const shutBy = (x: { readonly waits?: { readonly act?: number; readonly m
 
 /** What nobody is told of yet: no list, no search and no link says that it exists. */
 export const untold = (x: AnyEntry | undefined, at: Reached): boolean => x?.it.waits?.unsaid === true && !isOpen(x.it.waits, at);
+
+// ---- two of one name --------------------------------------------------------------------------------------------------
+
+/** What one line says of an entry. */
+export function lineOf(x: AnyEntry): string {
+  switch (x.kind) {
+    case "c": return x.it.tiers[0].text.map((s) => bare(s.text)).join(" / ");
+    case "e": return x.it.rule;
+    case "r": return bare(x.it.text);
+    case "t": return x.it.plain ?? bare(x.it.short);
+    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map((w) => w.name).join(" · ");
+    case "s": return x.it.line;
+    case "d": return x.it.line;
+    case "u": return bare(x.it.text[0] ?? "");
+  }
+}
+
+/** The first word in which lines that begin alike differ, in each of them; null where they differ from the start on, and tell themselves apart. */
+function firstWordOf(lines: readonly string[]): readonly (string | null)[] {
+  const all = lines.map((l) => l.split(/\s+/).map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")));
+  const i = all[0]!.findIndex((w, n) => all.some((words) => words[n] !== w));
+  return all.map((words) => (i <= 0 ? null : words[i] || null));
+}
+
+/**
+ * What tells entries of one name apart, said after the name: the act, then what the game says of it (`Entry.beside`), then a
+ * foe's health, then the first word in which their lines differ. One whose name no other of `tos` has gets nothing.
+ */
+export function apartIn(w: Wiki, tos: readonly string[], hard: boolean): ReadonlyMap<string, string> {
+  const told = new Map<string, string>();
+  const foe = (x: AnyEntry): FoeEntry | null => (x.kind === "e" ? x.it : null);
+  const WAYS: readonly ((xs: readonly AnyEntry[]) => readonly (string | null)[])[] = [
+    (xs) => xs.map((x) => (x.kind === "e" || x.kind === "v") && x.it.act !== undefined ? `Act ${x.it.act}` : null),
+    (xs) => xs.map((x) => x.it.beside ?? null),
+    (xs) => xs.map((x) => foe(x)).map((f) => (f === null ? null : `${(hard ? f.health.hard : undefined) ?? f.health.regular} health`)),
+    (xs) => firstWordOf(xs.map(lineOf)),
+  ];
+  const tell = (xs: readonly AnyEntry[], way: number): void => {
+    if (xs.length < 2 || way === WAYS.length) return;
+    const says = WAYS[way]!(xs), by = new Map<string | null, AnyEntry[]>();
+    xs.forEach((x, i) => by.set(says[i]!, [...(by.get(says[i]!) ?? []), x]));
+    if (by.size > 1) for (const [say, same] of by) if (say !== null) for (const x of same) told.set(x.to, [told.get(x.to), say].filter((s) => s !== undefined).join(", "));
+    for (const same of by.values()) tell(same, way + 1);
+  };
+  const names = new Map<string, AnyEntry[]>();
+  for (const x of once(tos).flatMap((to) => w.at.get(to) ?? [])) names.set(x.it.name.toLowerCase(), [...(names.get(x.it.name.toLowerCase()) ?? []), x]);
+  for (const same of names.values()) tell(same, 0);
+  return told;
+}
 
 // ---- odds and ends ---------------------------------------------------------------------------------------------------
 

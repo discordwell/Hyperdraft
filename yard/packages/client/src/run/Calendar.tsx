@@ -2,18 +2,19 @@
 // day cells and no words. A past day is struck through and shows what it went
 // on, the case's picture or the day off's symbol, its name the tooltip; today
 // is lit in the spot; each open lead's picture stands small on its last day,
-// an elite's in the red pencil's ring; day 12 holds the boss's burst, and in an
+// an elite's in the red pencil's ring; day 12 holds the boss's face, and in an
 // act with a late case (rule 107: Act 2's Last Rally) day 11 holds that case's
 // picture, its name under the pointer (Her Mark 4b, W13). The days off left are
 // pips on the off-duty row, not here.
 
-import type { BoardView, CaseId, Content } from "@yard/core";
+import type { AheadPerson, BoardView, CaseId, Content } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { DAYS_PER_ACT } from "../shared/ui/RunBar.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { DayDone, OffDutyKind } from "./account.ts";
 import { OFF_DUTY_LABEL, daysDone } from "./account.ts";
 import { CasePicture, leadCases } from "./LeadCard.tsx";
+import { EnemyFace } from "../shared/ui/Face.tsx";
 import { Fact } from "./parts.tsx";
 
 /** The symbol a day off is drawn with, on the calendar and its tile: Rest's heal, Study's upgrade, the Fence's coin. */
@@ -31,6 +32,19 @@ export function caseNamed(content: Content, name: string): CaseId | null {
   const lead = Object.values(content.leads).find((l) => l.title === name);
   if (lead === undefined) return null;
   return lead.target.kind === "case" ? lead.target.case : (lead.target.routes[0]?.case ?? null);
+}
+
+/** Who waits on the last day: his face where the act has dealt him one, else the case itself. */
+function BossDay(props: { readonly boss: AheadPerson | undefined; readonly act: number; readonly today: boolean }) {
+  const { boss } = props;
+  const words = { page: "t:boss", title: boss?.title ?? "The boss", line: "" };
+  const tip = useTip(words);
+  if (boss === undefined || boss.who === null) return <Fact sym="folder" tone={props.today ? "ink" : "paper"} size={24} tip={words} data={{ what: "boss" }} />;
+  return (
+    <span {...tip} data-what="boss" role="img" aria-label={words.title} style={{ display: "inline-flex" }}>
+      <EnemyFace enemy={boss.who.enemy} act={props.act} size={24} ring="var(--mark)" />
+    </span>
+  );
 }
 
 /** A small picture with its words as a tooltip: a past day's case, or a lead on its last day. */
@@ -96,7 +110,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
                 })}
               </span>
             )}
-            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ page: "t:boss", title: props.board.ahead?.people.boss.title ?? "The boss", line: "" }} data={{ what: "boss" }} />}
+            {boss && !past && leads.length === 0 && <BossDay boss={props.board.ahead?.people.boss} act={run.act} today={today} />}
             {lateDay && !past && leads.length === 0 && <span className="cal-tags"><Thumb content={props.content} caseId={late} act={run.act} title={lateName} line="" data={{ what: "late-case" }} /></span>}
           </div>
         );

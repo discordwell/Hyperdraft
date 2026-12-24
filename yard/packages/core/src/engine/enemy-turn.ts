@@ -11,7 +11,7 @@ import { drive, runEffect } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { wavesOnTheirTurn } from "./waves.ts";
 import { runFoeActed, runFoeActs, runFoeAgain, runFoesDone } from "../mechanic.ts";
-import { standUp } from "./down.ts";
+import { settleUp, standUp } from "./down.ts";
 import { progressSteps } from "../query.ts";
 import { caseHere } from "../run/jobs.ts";
 
@@ -37,6 +37,7 @@ export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "
  */
 export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
   const { enc, log } = es;
+  settleUp(es);
   enc.phase = "enemy";
   log.open("enemyTurn", `Enemy turn ${enc.turn}`);
   enemyPhase(es, watch);

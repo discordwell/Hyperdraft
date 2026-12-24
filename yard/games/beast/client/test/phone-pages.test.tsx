@@ -18,6 +18,7 @@ import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { RECORD_NOTICE } from "../../../../packages/protocol/src/runlog/words.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { PILE_OPENS } from "../fight.tsx";
@@ -35,7 +36,7 @@ import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { shutInOf } from "../offer.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
-import { FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
 import { RAISE_LINE_TOUCH, TOUCH_SAYS, sayFor } from "../phone/words.tsx";
 import { script } from "./scripted.ts";
@@ -164,7 +165,7 @@ describe("the run's pages on a phone", () => {
       const rows = Math.max(12, ...map.stops.map((x) => (x.row ?? 0) + 1));
       const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((x) => (x.row ?? 0) === r).length);
       const l = phoneRunLayout(box.size, { bar: barNeedsOf(o), rows, perRow, rested: model.rest?.heal != null });
-      const plan = tagsWith(markup, { "data-plan-across": null });
+      const plan = tagsWith(markup, { "data-region": "map" });
       expect(plan.length, at(s)).toBe(1);
       near(boxOf(plan[0]!), l.plan, `${at(s)} the plan`);
       const stops = tagsWith(markup, { "data-stop": null });
@@ -244,21 +245,20 @@ describe("the run's pages on a phone", () => {
 
 describe("the cover on a phone", () => {
   // The cover's card stood taller than a 712 by 300 box, its title cut off the top (the frames' sweep, 2026-12-19): on a
-  // phone it is laid out by phoneTitleLayout, standing whole above the page's foot.
-  it("stands the card whole in the box, its title at the layout's size, every button a finger tall", () => {
+  // phone it is laid out by phoneTitleLayout, whose ways to begin are as large as the room under the words lets them be.
+  it("draws the title as its layout has it, every key a finger tall", () => {
     for (const s of PHONES) {
       setInputKind("touch", undefined);
       const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
       const box = phoneBox(s);
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
-      const card = tagsWith(markup, { "data-region": "cover" });
-      expect(card.length, at(s)).toBe(1);
-      const l = phoneTitleLayout(s, { buttons: 2, ran: false, titleChars: client.words.title.length, hookChars: client.words.hook?.length ?? 0 });
-      const want = l.parts.find((p) => p.name === "card")!.r;
-      expect(card[0], at(s)).toContain(`width:${want.w}px`);
-      expect(card[0], at(s)).toContain(`max-height:${s.h - 2 * FOOT}px`);
+      const l = phoneTitleLayout(s, { keys: ["SETTINGS", "CREDITS"], ran: false, title: client.words.title, hook: client.words.hook ?? "", saved: false, notice: RECORD_NOTICE });
+      expect(tagsWith(markup, { "data-region": "cover-words" })[0], at(s)).toContain(`width:${l.wordsW}px`);
+      expect(markup, at(s)).toContain(`width:min(${l.most}px, ${l.rowW}px)`);
       expect(markup, at(s)).toContain(`font-size:${l.titlePx}px`);
-      for (const t of tagsWith(markup, { "data-control": null }).filter((x) => ["settings", "credits"].includes(attr(x, "data-control") ?? ""))) expect(t, at(s)).toContain(`min-height:${TAP}px`);
+      const keys = tagsWith(markup, { "data-control": null }).filter((x) => ["settings", "credits"].includes(attr(x, "data-control") ?? ""));
+      expect(keys, at(s)).toHaveLength(2);
+      for (const t of keys) expect(t, at(s)).toContain(`min-height:${TAP}px`);
     }
   });
 });
@@ -339,8 +339,8 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("keys", PILE_OPENS)).toBe(PILE_OPENS);
     expect(sayFor("touch", PILE_OPENS)).toBe("Tap it to see its cards.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
-    // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Clicker: Cards that count things in the cage count 2 more.")).toBe("Clicker: Cards that count things in the cage count 2 more.");
+    // No false hits: the Tally Counter trophy keeps its name, and no card's or trophy's words change, at any tier.
+    expect(sayFor("touch", "Tally Counter: Cards that count things in the cage count 2 more.")).toBe("Tally Counter: Cards that count things in the cage count 2 more.");
     const ctx = { game, combat: null };
     for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
     for (const r of Object.values(game.content.relics)) {

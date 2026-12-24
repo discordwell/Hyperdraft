@@ -1,17 +1,18 @@
-// What the search finds as one types: small questions that were asked before, and entries by their sections; beside the
-// list the one that is chosen, whole enough that most who ask need go no further.
+// What the search finds as one types: first the answer, whole enough that most who ask need go no further, and after it
+// the lists it was chosen from, the small questions that were asked before and the entries by their sections.
 //
-// The owner, 2026-12-24: "I like search features."
+// The owner, 2026-12-24: "I like search features." The owner's Mac, the same day, of the second design: "an answer first and
+// lists after it", with the thing beside it "and SEE IT, which leads to the thing on the page".
 
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
-import type { Ask, Reached, SectionId } from "../../../../wiki/src/entries.ts";
+import type { AnyEntry, Ask, HintAt, Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import { bare, pathOf } from "../../../../wiki/src/entries.ts";
 import { find, shownOf } from "../../../../wiki/src/find.ts";
-import { CARD_W, Face, Gl, Pic, Plain, Row, Txt, Wide, cls, lineOf, useShut } from "./bits.tsx";
+import { CARD_W, Face, Gl, Pic, Plain, Row, To, Txt, Wide, cls, few, useShut } from "./bits.tsx";
 import { WaysOf } from "./pages/events.tsx";
 import type { Wiki } from "./made.ts";
-import { cap, headOf, picOf, shutBy, untold } from "./made.ts";
+import { apartIn, cap, headOf, lineOf, picOf, shutBy, untold } from "./made.ts";
 import { Short } from "./Peek.tsx";
 import type { Frame, LitPage } from "./state.ts";
 import { useFrame, useReading } from "./state.ts";
@@ -25,6 +26,9 @@ export type Results = { readonly parts: readonly Part[]; readonly order: readonl
 /** More than so many stand in two columns. */
 const ONE_COLUMN = 7;
 
+/** What is still ahead counts for so much less: of two that answer a line alike, the one the player has met comes first. */
+const AHEAD = 0.9;
+
 /** What a typed line finds; null while it says nothing to look for. */
 export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySet<string>): Results | null {
   const found = find(w.index(), line);
@@ -32,7 +36,8 @@ export function resultsOf(w: Wiki, line: string, at: Reached, opened: ReadonlySe
   const told = (to: string): boolean => !untold(w.at.get(to), at);
   // An answer about what is still ahead waits with it.
   const open = (to: string): boolean => shutBy(w.at.get(to)?.it, at, opened, to) === null;
-  const shown = shownOf({ ...found, hits: found.hits.filter((h) => told(h.doc.to)), asks: found.asks.filter((a) => open(a.ask.on)) });
+  const hits = found.hits.filter((h) => told(h.doc.to)).map((h) => (h.exact || open(h.doc.to) ? h : { ...h, sum: h.sum * AHEAD })).sort((a, b) => Number(b.exact) - Number(a.exact) || b.sum - a.sum);
+  const shown = shownOf({ ...found, hits, asks: found.asks.filter((a) => open(a.ask.on)) });
   const asks: Part[] = shown.asks.length === 0 ? [] : [{ head: "Asked before", asked: true, all: null, rows: shown.asks.map((a) => ({ to: a.ask.on, ask: a.ask })) }];
   const rest = shown.groups.map((g): Part => ({
     head: headOf(w, g.section),
@@ -55,20 +60,28 @@ export function useResults(line: string, frame: Frame): Results | null {
   return useMemo(() => (line.trim() === "" ? null : resultsOf(w, line, reached, opened)), [w, line, reached, opened]);
 }
 
-export function Found(props: { readonly found: Results | null; readonly chosen: number; readonly lit: LitPage; readonly line: string; readonly onChoose: (n: number) => void; readonly more?: (line: string) => ReactNode }) {
-  const { w } = useFrame();
+export function Found(props: { readonly found: Results | null; readonly chosen: number; readonly lit: LitPage; readonly line: string; readonly more?: (line: string) => ReactNode }) {
+  const { w, hard } = useFrame();
   const { found, chosen } = props;
   const list = useRef<HTMLDivElement>(null);
+  // Another line, or its first answer again: from the head. On a phone answer and lists go along as one, and bringing the
+  // first row in sight took the answer over it away (seen 2026-12-24).
   // (A browser's scrolling may answer with a promise, which React would take for the way to undo this.)
   useEffect(() => {
-    list.current?.querySelector(`[data-wk-n="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
+    if (list.current === null) return;
+    if (chosen > 0) list.current.querySelector(`[data-wk-n="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
+    else for (const el of [list.current, list.current.parentElement!]) el.scrollTop = 0;
   }, [chosen, found]);
+  const parts = useMemo(() => (found?.parts ?? []).map((p) => ({ ...p, apart: apartIn(w, p.rows.map((r) => r.to), hard) })), [w, found, hard]);
   if (found === null || found.order.length === 0)
     return (
       <div className="wk-found" data-wk-found="">
-        <div className="wk-none">
-          <b>Nothing by that name.</b>
-          <p>Try a word from the card, a number, or what the thing looks like.</p>
+        <div className="wk-shown">
+          <h2>Nothing by that name.</h2>
+          <p className="wk-answer">Try a word from the card, a number, or what the thing looks like.</p>
+        </div>
+        <div className="wk-hits">
+          <Tries />
           {props.more?.(props.line)}
         </div>
       </div>
@@ -77,8 +90,11 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
   let n = 0;
   return (
     <div className={cls("wk-found", found.wide && "wk-wide")} data-wk-found="">
+      <div className="wk-shown" role="status" key={at.ask?.id ?? at.to}>
+        {at.ask === undefined ? <Preview to={at.to} lit={props.lit} /> : <Answered ask={at.ask} lit={props.lit} />}
+      </div>
       <div className="wk-hits" ref={list}>
-        {found.parts.map((p) => (
+        {parts.map((p) => (
           <section key={p.head} className={p.asked ? "wk-asked" : ""}>
             <h3>
               {p.head}
@@ -91,12 +107,12 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
             {p.rows.map((r) => {
               const i = n++;
               return r.ask === undefined ? (
-                <Row key={r.to} to={r.to} n={i} on={i === chosen} />
+                <Row key={r.to} to={r.to} n={i} on={i === chosen} apart={p.apart.get(r.to)} />
               ) : (
                 <a key={r.ask.id} className={cls("wk-row wk-question", i === chosen && "wk-on")} href={`#${askedAt(r.ask)}`} data-wk-to={askedAt(r.ask)} data-wk-n={i}>
                   <span>
                     <b>{r.ask.q}</b>
-                    <i>{bare(r.ask.a)}</i>
+                    <i>{few(bare(r.ask.a))}</i>
                   </span>
                 </a>
               );
@@ -105,45 +121,164 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
         ))}
         {props.more?.(props.line)}
       </div>
-      <div className="wk-shown" key={at.ask?.id ?? at.to}>
-        {at.ask === undefined ? <Preview to={at.to} lit={props.lit} /> : <Answered ask={at.ask} />}
-      </div>
     </div>
   );
 }
 
-/** A question with its answer, and under it what it is about. */
-export function Answered(props: { readonly ask: Ask }) {
+/** Questions one could type instead, the game's own: each asks itself when it is pressed. */
+function Tries() {
   const { w } = useFrame();
-  const x = w.at.get(props.ask.on);
+  const tries = w.e.say.examples ?? [];
+  return tries.length === 0 ? null : (
+    <div className="wk-tries">
+      <h3>Or ask</h3>
+      {tries.map((q) => (
+        <button key={q} type="button" className="wk-try" data-wk-ask={q}>
+          {q}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A question with its answer, what it is about drawn under it, and the way there. */
+export function Answered(props: { readonly ask: Ask; readonly lit: LitPage }) {
+  const { w } = useFrame();
+  const { ask, lit } = props;
+  const x = w.at.get(ask.on);
   return (
     <>
-      <h2>{props.ask.q}</h2>
+      <h2>{ask.q}</h2>
       <p className="wk-answer">
-        <Txt text={props.ask.a} />
+        <Txt text={ask.a} />
       </p>
       {x !== undefined && (
-        <a className="wk-about" href={`#${pathOf(x.to)}`} data-wk-to={x.to}>
-          <Pic pic={picOf(w, x.to)} w={64} h={52} />
-          <span>
-            <b>{cap(x.it.name)}</b>
-            <Plain text={lineOf(x)} />
-          </span>
-        </a>
+        <>
+          <Shows of={x} />
+          <Leads to={x} page={askedAt(ask)} lit={lit} />
+        </>
       )}
     </>
   );
 }
 
-function Preview(props: { readonly to: string; readonly lit: LitPage }) {
-  const { w, draw, form, reached } = useFrame();
+/** What a word is best seen on, where the game names it (entries.ts `WordEntry.shows`), and may be shown. */
+function shownBy(w: Wiki, x: AnyEntry): AnyEntry | null {
+  const by = x.kind === "t" && x.it.shows !== undefined ? w.at.get(x.it.shows) : undefined;
+  return by ?? null;
+}
+
+/** What an answer is about, drawn: a card as it lies once it is played, a foe as it stands, a word on the thing it is seen on. */
+function Shows(props: { readonly of: AnyEntry }) {
+  const { w, draw, form } = useFrame();
   const shut = useShut();
-  const x = w.at.get(props.to);
+  const { of } = props, by = shownBy(w, of), x = by === null || shut(by) !== null ? of : by;
+  if (shut(x) !== null) return null;
+  const k = form !== "desk" ? 0.5 : 1, px = (n: number): number => Math.round(n * k);
+  const drawn = ((): ReactNode => {
+    switch (x.kind) {
+      case "c": {
+        if (draw.Placed !== undefined)
+          return (
+            <div className="wk-placed">
+              <draw.Placed card={x.it.id} />
+            </div>
+          );
+        const wide = form !== "desk" ? CARD_W.phone.step : CARD_W.desk.step;
+        return (
+          <div style={{ width: wide, height: Math.round(wide / draw.shape) }}>
+            <Face id={x.it.id} tier={0} w={wide} />
+          </div>
+        );
+      }
+      case "e": return <Pic pic={x.to} w={px(270)} h={px(210)} alt={x.it.name} />;
+      case "r": return <Pic pic={x.to} w={px(150)} h={px(150)} alt={x.it.name} />;
+      case "v": return x.it.pic === undefined ? null : <Wide pic={x.it.pic} alt={x.it.name} />;
+      case "t": case "s": case "d": {
+        const pic = picOf(w, x.to);
+        return pic === null ? null : <Pic pic={pic} w={px(130)} h={px(130)} alt={x.it.name} className="wk-bigsign" />;
+      }
+      case "u": return null;
+    }
+  })();
+  if (drawn === null) return null;
+  const sign = x !== of && of.kind === "t" ? of.it.sign : undefined;
+  return (
+    <div className="wk-shows">
+      {drawn}
+      {sign !== undefined && <Gl name={sign} size={form !== "desk" ? 26 : 42} />}
+    </div>
+  );
+}
+
+/**
+ * The way from an answer to the thing: to where it stands on the page the player was on, lit, or to its page; and where it
+ * stands on the page, its page beside that.
+ */
+function Leads(props: { readonly to: AnyEntry; readonly page: string; readonly lit: LitPage }) {
+  const { w } = useFrame();
+  const { to, page, lit } = props;
+  const tos = [to.to, shownBy(w, to)?.to].filter((t) => t !== undefined), now = lit.stands();
+  const here = lit.things.some((t, i) => now[i] != null && tos.includes(t.to as (typeof tos)[number]));
+  return (
+    <div className="wk-leads">
+      <button type="button" className="wk-btn" data-wk-see={tos.join(" ")} data-wk-else={page}>
+        See it
+      </button>
+      {here && (
+        <To to={page} className="wk-go">
+          All about it
+        </To>
+      )}
+    </div>
+  );
+}
+
+function Preview(props: { readonly to: string; readonly lit: LitPage }) {
+  const { w, reached } = useFrame();
+  const shut = useShut();
+  const x = w.at.get(props.to), hint = w.hints.get(props.to);
+  if (hint !== undefined) return <Hinted hint={hint} />;
   if (x === undefined || untold(x, reached)) return null;
   if (shut(x) !== null) return <Short to={props.to} thing={null} lit={props.lit} go={false} />;
+  return (
+    <>
+      <Told x={x} lit={props.lit} />
+      <Leads to={x} page={x.to} lit={props.lit} />
+    </>
+  );
+}
+
+/** A hint as the answer to what was typed, with the first thing it is about, and the way to where it stands among the others. */
+function Hinted(props: { readonly hint: HintAt }) {
+  const { w } = useFrame();
+  const { hint } = props, shut = useShut();
+  const about = hint.about.map((to) => w.at.get(to)).find((x) => x !== undefined && shut(x) === null);
+  return (
+    <>
+      <h2>{hint.head}</h2>
+      {hint.text.map((t, i) => (
+        <p key={i} className="wk-answer">
+          <Txt text={t} />
+        </p>
+      ))}
+      {about !== undefined && <Shows of={about} />}
+      <div className="wk-leads">
+        <To to={hint.to} className="wk-btn">
+          All the hints
+        </To>
+      </div>
+    </>
+  );
+}
+
+/** An entry as the answer to what was typed. */
+function Told(props: { readonly x: AnyEntry; readonly lit: LitPage }) {
+  const { w, draw, form } = useFrame();
+  const { x } = props;
   switch (x.kind) {
     case "c": {
-      const width = CARD_W[form].pair, high = Math.round(width / draw.shape), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
+      const width = form !== "desk" ? CARD_W.phone.pair : CARD_W.desk.pair, high = Math.round(width / draw.shape), tiers = Math.max(draw.tiers(x.it.id), x.it.tiers.length);
       return (
         <div className="wk-two">
           {[0, 1].filter((t) => t < tiers).map((t) => (
@@ -157,44 +292,37 @@ function Preview(props: { readonly to: string; readonly lit: LitPage }) {
     case "e":
       return (
         <>
-          <div className="wk-stand">
-            <Pic pic={x.to} w={280} h={210} alt={x.it.name} />
-          </div>
+          <Shows of={x} />
           <Short to={x.to} thing={null} lit={props.lit} go={false} />
-        </>
-      );
-    case "r":
-      return (
-        <>
-          <div className="wk-stand">
-            <Pic pic={x.to} w={150} h={150} alt={x.it.name} />
-          </div>
-          <h2>{x.it.name}</h2>
-          <p>
-            <Txt text={x.it.text} />
-          </p>
         </>
       );
     case "v":
       return (
         <>
-          {x.it.pic !== undefined && <Wide pic={x.it.pic} alt={x.it.name} />}
           <h2>{x.it.name}</h2>
+          <Shows of={x} />
           <WaysOf of={x.it} />
         </>
       );
-    default: {
-      const sign = picOf(w, x.to);
+    case "r":
       return (
         <>
-          <div className="wk-wtop">
-            {sign?.startsWith("glyph:") === true && <Gl name={sign.slice(6)} size={48} />}
-            <h2>{cap(x.it.name)}</h2>
-          </div>
-          <p>
+          <h2>{x.it.name}</h2>
+          <p className="wk-answer">
+            <Txt text={x.it.text} />
+          </p>
+          <Shows of={x} />
+        </>
+      );
+    default:
+      return (
+        <>
+          <h2>{cap(x.it.name)}</h2>
+          <p className="wk-answer">
             <Plain text={lineOf(x)} />
           </p>
-          {(w.asksOn.get(x.to) ?? []).slice(0, 3).map((a) => (
+          <Shows of={x} />
+          {(w.asksOn.get(x.to) ?? []).slice(0, 2).map((a) => (
             <div key={a.id} className="wk-sq">
               <b>{a.q}</b>
               <p>
@@ -204,6 +332,5 @@ function Preview(props: { readonly to: string; readonly lit: LitPage }) {
           ))}
         </>
       );
-    }
   }
 }

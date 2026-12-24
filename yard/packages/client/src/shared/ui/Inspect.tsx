@@ -30,7 +30,7 @@ export function Inspect(props: { readonly title: string; readonly children: Reac
     if (phone && box.current !== null) box.current.scrollTop = 0;
   }, [phone, props.title]);
   const wiki = (
-    <button type="button" data-inspect-wiki={props.page} onClick={() => openWiki(props.page)} style={phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, marginLeft: "auto" } : { marginTop: 8, minHeight: 28, padding: "0 8px", fontSize: "var(--fs-md)" }}>
+    <button type="button" data-inspect-wiki={props.page} onClick={() => openWiki(props.page)} style={phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, marginLeft: "auto", flexShrink: 0 } : { marginTop: 8, minHeight: 28, padding: "0 8px", fontSize: "var(--fs-md)" }}>
       WIKI
     </button>
   );
@@ -39,7 +39,7 @@ export function Inspect(props: { readonly title: string; readonly children: Reac
       {/* On a phone the head stays at the panel's top while the rest scrolls under it, so its close mark and WIKI are
           always a tap away (the panel's padding is 12). */}
       <div className="row" style={{ justifyContent: "space-between", ...(phone ? { flexWrap: "nowrap", gap: 8, position: "sticky", top: -12, margin: "-12px -12px 0", padding: "12px 12px 4px", background: "var(--paper)", zIndex: 1 } : {}) }}>
-        <h3 style={phone ? { minWidth: 0 } : undefined}>{props.title}</h3>
+        <h3 style={phone ? { minWidth: "min-content" } : undefined}>{props.title}</h3>
         {phone && wiki}
         <button type="button" onClick={() => store.inspect(null)} aria-label="Close">
           ✕

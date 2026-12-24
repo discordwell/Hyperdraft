@@ -8,8 +8,9 @@ import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
 import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, toldOf, withEarlyTitle, withFaces, withStart } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
+import { stillSize } from "../node/pictures.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
-import { askedNow, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, rounded, rowsOf, standEarly, startScript } from "../src/app/early.ts";
+import { FILES_MS, askedNow, comingPictures, earlyMarkup, earlyUpright, keptNow, leftStills, markupAt, rounded, rowsOf, standEarly, startScript } from "../src/app/early.ts";
 import { Store } from "../src/app/store.ts";
 import * as drawing from "../src/app/early-draw.tsx";
 import { startsHere } from "../src/app/starts.ts";
@@ -50,11 +51,11 @@ describe("the title before the script", () => {
     const { client, other, sheets } = await clientForEarly(m);
     // Regression (2026-12-24): a title carried every picture its client fetches behind it, and stood after ten seconds in place of two.
     expect(client.art?.part?.now().it ?? null).toBeNull();
-    const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
+    const seen = [[1728, 934], [1512, 860], [1366, 700], [1280, 720], [1024, 768], [1920, 970], [2560, 1080], [844, 390], [750, 340], [667, 331], [800, 360]] as const;
     // Each picture of it has a small copy, whose address is no place for the sizes between two boxes to be read.
     const starts = startsHere({ game: client });
     const shown = other.shownOn([other.titleOf(client, NEW, false, true), ...(starts ? [] : [other.newRunOf(client, FIRST_RUN)])], seen.flatMap(([w, h]) => {
-      const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.fillsWindow === true);
+      const fit = boxOf({ w, h }, client.forms ?? [], undefined, client.titleFills ?? client.fillsWindow === true);
       return fit.ok ? [fit.box] : [];
     }));
     const pictures = [...shown.pictures.keys()];
@@ -70,6 +71,8 @@ describe("the title before the script", () => {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
       if (!fit.ok) continue;
       for (const kept of kepts) {
+        // A title that begins a run itself has no page behind it.
+        if (titles.starts && !("runs" in kept)) continue;
         const html = earlyMarkup(titles, kept, fit.box)!;
         for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`) || html.includes(`url("${still}")`)) stood.add(name);
         const early = bare(html).replace(/^<div[^>]*>|<\/div>$/g, "");
@@ -275,61 +278,172 @@ describe("the small copies of its pictures", () => {
   });
 });
 
+describe("its pictures themselves", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const COPY = "data:image/webp;base64,AA==";
+  const HALL = "https://a.example/assets/hall-1.jpg";
+  /** A place on the page a picture lies in, drawn with its copy, and how its move over it ends. */
+  function place(copy = COPY) {
+    const moves: { onfinish: () => void; cancel: () => void }[] = [];
+    return { src: "", decoding: "", style: { backgroundImage: `url("${copy}")`, backgroundPosition: "50% 0%", objectPosition: "-200vw 0" }, moves, animate: () => (moves.push({ onfinish: () => {}, cancel: () => {} }), moves.at(-1)!) };
+  }
+  const page = (...places: ReturnType<typeof place>[]) => ({ querySelectorAll: () => places }) as unknown as ParentNode;
+  /** The pictures asked for, in order, and what brings one or loses it. */
+  function line() {
+    const asked: { readonly src: string; readonly comes: () => Promise<void>; readonly fails: () => Promise<void> }[] = [];
+    vi.stubGlobal("Image", class {
+      src = "";
+      decode = () =>
+        new Promise<void>((ok, no) => {
+          const settle = (how: () => void) => () => (how(), new Promise<void>((on) => setTimeout(on, 0)));
+          asked.push({ src: this.src, comes: settle(ok), fails: settle(() => no(new Error("lost"))) });
+        });
+    });
+    return asked;
+  }
+
+  // Regression (2026-12-24): the script asked for them, and a title stood in its blurred copies until it had come and run.
+  it("are asked for as the title stands, once each, and come over their copies in the same place", async () => {
+    const asked = line();
+    const pictures = comingPictures({ [HALL]: COPY });
+    const [one, over, drawing] = [place(), place(), place("data:image/svg+xml,x")];
+    pictures.show(page(one, over, drawing));
+    expect(asked.map((a) => a.src)).toEqual([HALL]);
+    expect(pictures.left()).toEqual({ here: [], coming: [expect.objectContaining({ src: HALL })] });
+    await asked[0]!.comes();
+    expect(pictures.left()).toEqual({ here: [HALL], coming: [] });
+    // Its copy stands until the picture is wholly over it.
+    expect(one).toMatchObject({ src: "", moves: [expect.anything()] });
+    for (const p of [one, over]) p.moves[0]!.onfinish();
+    for (const p of [one, over]) expect(p).toMatchObject({ src: HALL, style: { backgroundImage: "none", objectPosition: "50% 0%" } });
+    expect(drawing).toMatchObject({ src: "", moves: [] });
+  });
+
+  it("stand at once on a page drawn anew once they are here, and a lost one leaves its copy", async () => {
+    const asked = line();
+    const pictures = comingPictures({ [HALL]: COPY });
+    pictures.show(page(place()));
+    await asked[0]!.fails();
+    const lost = place();
+    pictures.show(page(lost));
+    expect(lost).toMatchObject({ src: "", moves: [] });
+    expect(pictures.left().here).toEqual([]);
+    const other = comingPictures({ [HALL]: COPY });
+    other.show(page(place()));
+    await asked[1]!.comes();
+    const again = place();
+    other.show(page(again));
+    expect(again).toMatchObject({ src: HALL, moves: [] });
+    expect(asked).toHaveLength(2);
+  });
+
+  it("have copies of their own shape", () => {
+    expect(stillSize({ w: 2160, h: 900 }, 1800)).toEqual({ w: 480, h: 200 });
+    // One drawn smaller than a copy may be is copied at the size it is drawn at.
+    expect(stillSize({ w: 1000, h: 1000 }, 200)).toEqual({ w: 200, h: 200 });
+    for (const [w, h] of [[1536, 1024], [821, 1203], [1999, 777]] as const) {
+      const still = stillSize({ w, h }, 1800);
+      // Less than a pixel over the widest title.
+      expect(Math.abs((still.w * h) / (still.h * w) - 1) * 1800).toBeLessThan(1);
+      expect(still.w * still.h).toBeLessThanOrEqual(100_000);
+    }
+  });
+});
+
 describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
-  /** A page with a title or without, seen or not; what it has started so far, and its first picture. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean }) {
+  /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, and a press. */
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean }) {
     vi.useFakeTimers();
     const started: string[] = [];
     let painted = (_name: string) => {};
     const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
-    let read = () => {};
+    // A template's own nodes go where it is put, and none are left for a second time.
+    let left = ["files"];
+    const files = { src: "", querySelector: () => link };
+    const on = new Map<string, () => void>();
     let come = !(o.reading ?? false);
-    vi.stubGlobal("addEventListener", (_name: string, then: () => void) => (read = () => ((come = true), vi.stubGlobal("document", { ...document, readyState: "interactive" }), then())));
-    vi.stubGlobal("document", { hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? link : null), createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
+    let here = () => {};
+    if (o.pictures === true) vi.stubGlobal("yardEarly", { pictures: { settled: () => new Promise<void>((ok) => (here = ok)) } });
+    vi.stubGlobal("addEventListener", (name: string, then: () => void) => on.set(name, then));
+    vi.stubGlobal("document", { hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? { content: files } : null), createElement: () => ({}), head: { append: (s: { src: string }) => (s === files ? (started.push(...left), (left = [])) : started.push(s.src)) } });
     vi.stubGlobal("PerformanceObserver", class {
-      constructor(on: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
-        painted = (name) => on({ getEntriesByName: (n) => (n === name ? [n] : []) });
+      constructor(then: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
+        painted = (name) => then({ getEntriesByName: (n) => (n === name ? [n] : []) });
       }
       observe() {}
     });
     startScript({ hasAttribute: () => o.title } as unknown as HTMLElement);
-    return { started, painted: (name: string) => painted(name), read: () => read() };
+    const then = <A extends unknown[]>(does: (...a: A) => void) => async (...a: A) => (does(...a), await vi.advanceTimersByTimeAsync(0));
+    return {
+      started,
+      painted: then((name: string) => painted(name)),
+      read: then(() => ((come = true), vi.stubGlobal("document", { ...document, readyState: "interactive" }), on.get("DOMContentLoaded")!())),
+      here: then(() => here()),
+      press: then((kind: string) => on.get(kind)!()),
+    };
   }
 
-  it("waits for the page's last line, where its link stands", () => {
+  it("waits for the page's last line, where its files stand", async () => {
     const { started, painted, read } = page({ title: true, reading: true });
     expect(started).toEqual([]);
-    read();
-    painted("first-contentful-paint");
-    expect(started).toEqual(["a.js"]);
+    await read();
+    expect(started).toEqual(["files"]);
+    await painted("first-contentful-paint");
+    expect(started).toEqual(["files", "a.js"]);
   });
 
-  it("starts once the title is seen, and once only", () => {
+  it("starts once the title is seen, and once only", async () => {
     const { started, painted } = page({ title: true });
-    painted("first-paint");
-    expect(started).toEqual([]);
-    painted("first-contentful-paint");
-    vi.advanceTimersByTime(1000);
-    expect(started).toEqual(["a.js"]);
+    await painted("first-paint");
+    expect(started).toEqual(["files"]);
+    await painted("first-contentful-paint");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(started).toEqual(["files", "a.js"]);
   });
 
-  it("starts after half a second where no picture is named", () => {
+  it("starts after half a second where no picture is named", async () => {
     const { started } = page({ title: true });
-    vi.advanceTimersByTime(499);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(started).toEqual(["files"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(started).toEqual(["files", "a.js"]);
+  });
+
+  // Regression (2026-12-24): asked for together, the picture came last, and the title stood blurred for as long as the files took.
+  it("leaves the line to the title's own pictures", async () => {
+    const { started, painted, here } = page({ title: true, pictures: true });
+    await painted("first-contentful-paint");
+    await vi.advanceTimersByTimeAsync(FILES_MS - 1);
     expect(started).toEqual([]);
-    vi.advanceTimersByTime(1);
-    expect(started).toEqual(["a.js"]);
+    await here();
+    expect(started).toEqual(["files", "a.js"]);
+  });
+
+  it.each(["pointerdown", "keydown"])("waits for no picture once he presses something (%s)", async (kind) => {
+    const { started, painted, press } = page({ title: true, pictures: true });
+    await painted("first-contentful-paint");
+    expect(started).toEqual([]);
+    await press(kind);
+    expect(started).toEqual(["files", "a.js"]);
+  });
+
+  it("waits four seconds at most for a picture that does not come", async () => {
+    const { started, painted } = page({ title: true, pictures: true });
+    await painted("first-contentful-paint");
+    await vi.advanceTimersByTimeAsync(FILES_MS);
+    expect(started).toEqual(["files", "a.js"]);
   });
 
   it.each([["no title stands", { title: false }], ["nobody looks", { title: true, hidden: true }], ["the browser does not know the link", { title: true, knows: false }]])("starts at once where %s", (_, o) => {
-    expect(page(o).started).toEqual(["a.js"]);
+    expect(page({ ...o, pictures: true }).started).toEqual(["files", "a.js"]);
   });
 });
 
 describe("the page it is written into", () => {
-  const t: EarlyTitle = { css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
+  const t: EarlyTitle = { shows: [], css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
 
   it("has its look in the head, the page's own faces with it, and its script after the app's element", () => {
@@ -338,7 +452,7 @@ describe("the page it is written into", () => {
     expect(head).toContain('<style id="yard-skin">:root{--a:1}</style>');
     // Regression (2026-12-24): six fonts were asked for in the head, and shared the line with the title itself.
     expect(head).not.toContain("<link");
-    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="preload" as="font" type="font\/woff2" crossorigin href="\.\/assets\/a-1\.woff2">\s*<\/body><\/html>$/);
+    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="preload" as="font" type="font\/woff2" crossorigin href="\.\/assets\/a-1\.woff2"><template data-early-script><\/template>\s*<\/body><\/html>$/);
     expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}');
     expect(head).toContain('src:local("Near");font-display:swap;ascent-override:90%');
     expect(head).not.toContain("Lost");
@@ -366,14 +480,14 @@ describe("the page it is written into", () => {
     const lettered = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, (file) => (file === "/@fs/x/a.woff2" ? "./assets/a-1.woff2" : null));
     expect([...lettered.matchAll(/<link rel="([a-z]+)"/g)].map((m) => m[1])).toEqual(["preload", "modulepreload"]);
     // After the title: nothing is asked for that would take the line from it.
-    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js">\s*<\/body><\/html>$/);
+    expect(page).toMatch(/<script>stand\(\)<\/script><template data-early-script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><link rel="modulepreload" crossorigin href="\.\/assets\/engine-1\.js"><\/template>\s*<\/body><\/html>$/);
     expect(page.slice(0, page.indexOf("</head>"))).not.toContain("assets/");
     expect(page).not.toContain('<script type="module"');
   });
 
   it("starts the script of a page without a title too, and watches it", async () => {
     const page = withStart(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), await scriptOf(null));
-    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js">\s*<\/body>/);
+    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script><template data-early-script><link rel="modulepreload" crossorigin data-early-script href="\.\/assets\/index-1\.js"><\/template>\s*<\/body>/);
   });
 
   it("is refused where it has no place", () => {

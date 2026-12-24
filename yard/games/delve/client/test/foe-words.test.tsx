@@ -20,9 +20,9 @@ function shown(key: string, move: string, hard: boolean): { readonly o: DelveObs
   const o = engine.observe({ inner: foeFight([{ key, move } as FoePut], [null], { hard, lit: true }).s, row: [] });
   return { o, e: encounterOf(o.inner)!.enemies[0]! };
 }
-const said = ({ o, e }: ReturnType<typeof shown>, justIn = false, dark = false): string => {
+const said = ({ o, e }: ReturnType<typeof shown>, justIn = false, dark = false, /** A light laid on her blocks reaches it. */ lights = false): string => {
   const f = courseOf(o)!.foes[0]!;
-  return foeSaid(e.name, bothSides(e.intent, courseOf(o)), dark, justIn, e.moves, { rule: f.brief ?? f.says ?? "", has: f.has ?? "" }, e.enemy).line;
+  return foeSaid(e.name, bothSides(e.intent, courseOf(o)), dark, justIn, e.moves, { rule: f.brief ?? f.says ?? "", has: f.has ?? "", lights }, e.enemy).line;
 };
 /** The row while he is on `move`: the helper puts him on it, and his order still stands at its first. */
 const row = ({ o, e }: ReturnType<typeof shown>, move: string): MovesRow => movesRow(o.inner, e.enemy, on(e.moves!, move), { intent: bothSides(e.intent, courseOf(o)), course: courseOf(o), uid: e.uid as unknown as number, held: false })!;
@@ -41,12 +41,18 @@ describe("a foe's explanation", () => {
     for (const hard of [false, true])
       for (const a of actions) {
         const at = shown(key, a.name, hard);
-        for (const [justIn, dark] of [[false, false], [true, false], [false, true], [true, true]] as const) {
-          const line = said(at, justIn, dark);
+        for (const [justIn, dark, lights] of [[false, false, false], [true, false, false], [false, true, false], [true, true, false], [false, true, true]] as const) {
+          const line = said(at, justIn, dark, lights);
           expect(words(line), line).toBeLessThanOrEqual(45);
           expect(line, line).not.toMatch(/ of \d+ health|Each point of|moves go in order|undefined/);
         }
       }
+  });
+
+  // Regression (a test player, 2026-12-24): pointing at the Mason said his push and his Break and not his steps, and a Risen Stone's said nothing of the cards it gives back.
+  it("says the Mason's steps, and that the cards stuck in a Risen Stone come back", () => {
+    for (const [hard, n] of [[false, 7], [true, 8]] as const) expect(said(shown("maren", "Spear", hard))).toContain(`Cards on his steps break them, or he treads each for ${n}.`);
+    expect(said(shown("stone", "Settle", false))).toContain("three stuck cards split it, and it gives every card back.");
   });
 
   it("reads off his content the moves the page does not show, two of one name each its own", () => {

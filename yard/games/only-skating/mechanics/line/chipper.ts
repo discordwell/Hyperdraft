@@ -3,14 +3,16 @@
 // nothing by itself: what goes in, and when, is hers to say, and it pays there and then.
 //
 // Feeding is one act of the turn (core `Acts`), weighed with the plays by whoever thinks a turn through and undone like a
-// card. What may go in is what a shop would take out of her deck (core `removable`): never her last card that scores, and
-// never the Pebble.
+// card. What may go in is a card she took on her way, so each meal costs her one she wanted: to be rid of what she started
+// with is what a shop is paid for. And of those, what a shop would take (core `removable`): never her last card that scores,
+// and never the Pebble.
 
 import type { Acts, CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { createCard, defOf, emitMech, gainPlace, loseForRun, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import type { ChipperView, LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { holds } from "./bar.ts";
+import { cardName } from "./card-name.ts";
 import { ANSWER_FIRST, crowdAsks } from "./crowd.ts";
 import { partDid } from "./parts.ts";
 import { lineTuning } from "./tuning.ts";
@@ -26,6 +28,7 @@ function refuses(es: EncSim, s: LineState, uid: CardUid): string | null {
   if (!es.enc.piles.hand.some((h) => h.uid === uid)) return "That card isn't in your hand.";
   const card = es.run.deck[uid]!;
   if (card.lifetime !== "run") return "It only eats cards that are yours to keep.";
+  if (defOf(es.game, es.run, uid).rarity === "starter") return "It doesn't eat the cards you started with.";
   if (removable(es.game, es.run).some((c) => c.uid === uid)) return null;
   return defOf(es.game, es.run, uid).type === "junk" ? "It spits it back out." : "It won't eat the last card you can score with.";
 }
@@ -41,7 +44,7 @@ export const chipperActs: Acts<LineState> = {
   },
   name: (es, _s, payload) => {
     const uid = feedOf(payload);
-    return `Feed ${uid === null || es.run.deck[uid] === undefined ? "a card" : defOf(es.game, es.run, uid).name} to the Wood Chipper`;
+    return `Feed ${uid === null ? "a card" : cardName(es, uid)} to the Wood Chipper`;
   },
   read: (typed, at) => {
     const named = /^feed (?:it )?(.+?)(?: to the wood chipper)?$/i.exec(typed.trim())?.[1];
@@ -52,7 +55,7 @@ export const chipperActs: Acts<LineState> = {
   apply: (es, s, payload) => {
     const uid = feedOf(payload)!;
     const { card, tier } = es.run.deck[uid]!;
-    const name = defOf(es.game, es.run, uid).name;
+    const name = cardName(es, uid);
     const n = lineTuning(es.game).parts.chips;
     s.fed = true;
     s.lost = [...(s.lost ?? []), { card, upgraded: tier > 0 }];

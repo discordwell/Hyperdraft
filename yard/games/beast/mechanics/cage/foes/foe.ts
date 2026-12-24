@@ -77,6 +77,8 @@ export type Foe = {
   readonly onlySlips?: true;
   /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
   readonly today?: (move: string) => string | null;
+  /** What its hover says in place of `says` as it stands now, by the move it shows (null: it has lost it); null for `says`. */
+  readonly stands?: (me: FoeSelf["me"], move: string | null) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
   readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
@@ -93,6 +95,10 @@ export type Foe = {
   readonly pushes?: (x: FoeFold) => number;
   /** Whom it makes push half as hard while it is in the cage, by uid, given each push in there as it stands without that half, in the order they ran in. A push is halved once at most, whatever halves it. */
   readonly halves?: (x: FoeSelf & { readonly caged: readonly { readonly uid: number; readonly push: number }[] }) => number | null;
+  /** It is in the cage for good, from the moment it comes in (`enters` puts it there): its push is asked of the bars at every door, and no door shuts it in, no burst lets it out and no Fright, noise or calm reaches it (2026-12-24). */
+  readonly stays?: true;
+  /** The bars were short, and it is one that `stays`: what it does to him as they give, `push` what it pushes with. */
+  readonly breaksIn?: (x: FoeCtx, push: number) => void;
   /** Whether it leans on the bars from outside while something is in the cage: its push is then in the cage's. Asked while it is loose. */
   readonly outside?: (x: FoeSelf) => boolean;
 
@@ -111,6 +117,8 @@ export type Foe = {
    * does to the cage, and Fright that is no card's own, is not missed.
    */
   readonly misses?: (x: FoeSelf) => boolean;
+  /** Whether it has seen a card before, by the card's kind: what such a card itself gives it counts half, rounded up, and the hand says both (index.ts `takenBy`, now.ts, words.ts `CageView.seen`). */
+  readonly knows?: (x: FoeSelf, kind: string) => boolean;
   /** How many more of this turn's cards reach it, where its rule counts them: with none left it is `misses`. */
   readonly finds?: (x: FoeSelf) => number;
   /** How much more Fright on it this turn makes its rule change its move; null where none does now. */
@@ -165,6 +173,8 @@ export type Foe = {
    * where `says` is of more than this.
    */
   readonly puts?: { readonly move: string; readonly says?: string; readonly when: (x: FoeCtx) => boolean };
+  /** The move it shows each turn, by name, where its own rule and no order picks it. */
+  readonly picks?: (x: FoeCtx) => string;
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => SizedAttack;
   /** Before its move; true when this is in its move's place. */

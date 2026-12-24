@@ -5,6 +5,7 @@ import type { GlyphSet, Route } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.ts";
 import { engine } from "./engine.ts";
+import { device } from "./last.ts";
 import { Menu } from "./menu.tsx";
 import { Game } from "./play.tsx";
 import { skins } from "./theme.ts";
@@ -33,8 +34,10 @@ export default defineGame<Shape>({
   stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => "<svg xmlns='http://www.w3.org/2000/svg'/>" }), pool: null },
   slice: {
     init: () => null,
-    model: (i) => ({ run: i.obs, shell: i.shell }),
-    update: (local) => local,
+    model: (i) => ({ run: i.obs, shell: i.shell, last: i.local }),
+    update: (_, last) => last,
+    onSettle: ({ hard }) => hard,
+    device,
   },
   cues: { panels: () => [], beats: () => [] },
   gestures: () => ({ kind: "click", at: "[data-region=play]" }),

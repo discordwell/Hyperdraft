@@ -32,7 +32,7 @@ export type Came = {
 const LEAVES: ReadonlySet<Action["t"]> = new Set<Action["t"]>(["skipCard", "leaveRelic", "leaveFence", "finishStudy"]);
 const isLeave = ({ action }: LegalAction): boolean => LEAVES.has(action.t) || (action.t === "mech" && action.payload === WALK_ON);
 
-/** Parts whose own words have a fight change the deck for good: she took the part knowing it. */
+/** Parts whose own words have a fight change the deck for good: she took the part knowing it. What a place takes is asked of the turn's other ends (`endsWithout`). */
 const EATS: readonly PartKey[] = ["wood_chipper", "can_of_worms", "stamp_of_approval"];
 
 const pageOf = (s: GameState): string => {
@@ -64,6 +64,16 @@ function changes(a: RunState, b: RunState): Pick<Came, "what" | "which">[] {
   if (b.gold < a.gold) out.push({ what: "coin", which: a.relics.includes(part("sponsors_sticker")) ? "her sticker's" : "less" });
   return out;
 }
+
+/** The other ends of her turn that it would not have come of: a place may ask for a card at one of them (More Attendants, for the last trick of a landing that clears the room), and she picks which she takes. */
+const endsWithout = (game: Game, s: GameState, legal: readonly LegalAction[], c: Pick<Came, "what" | "which">): string[] =>
+  legal
+    .filter(({ action }) => action.t === "endTurn")
+    .filter(({ action }) => {
+      const r = step(game, s, action);
+      return r.ok && !changes(s.run, r.state.run).some((x) => x.what === c.what && x.which === c.which);
+    })
+    .map((l) => l.key as string);
 
 /** Health no fight can take, for as long as one lasts. */
 const UNHURT = 99_999;
@@ -106,7 +116,7 @@ export function walk(n: number, difficulty: "regular" | "hard" = "hard", game: G
     const fight = s.screen.screen === "encounter";
     const eats = EATS.filter((k) => s.run.relics.includes(part(k)));
     const leaves = fight ? eats : legal.filter(isLeave).map((l) => l.key as string);
-    for (const c of changes(s.run, r.state.run)) came.push({ ...c, by: action.t, on: pageOf(s), act: Number(s.run.act), leaves });
+    for (const c of changes(s.run, r.state.run)) came.push({ ...c, by: action.t, on: pageOf(s), act: Number(s.run.act), leaves: fight && action.t === "endTurn" ? [...leaves, ...endsWithout(game, s, legal, c)] : leaves });
     s = r.state;
     if (s.screen.screen !== "encounter" && s.run.hp > s.run.maxHp) s = { ...s, run: { ...s.run, hp: s.run.maxHp } };
   }

@@ -751,11 +751,15 @@ export const rowScenes = (game: Game, run: RunState): RowScene[] =>
 
 /**
  * The scenes of the row a day comes to (its row is the day less one), whatever stop is then taken: each one's pictures
- * as the flags choose them once the act's calendar has set the day's (`flags`), for the day's event.
+ * as the flags choose them once the act's calendar has set the day's (`flags`), for the day's event. One with no picture
+ * for this run (another boss's, condition "boss") does not play.
  */
 export function dayScenes(game: Game, run: RunState, flags: readonly FlagId[]): MapSceneShown[] {
   const held: RunState = { ...run, flags: [...run.flags, ...flags.filter((f) => !run.flags.includes(f))] };
-  return rowScenes(game, held).map((x) => ({ scene: x.id, panels: panelsOf(game, held, x.panels) }));
+  return rowScenes(game, held).flatMap((x) => {
+    const panels = panelsOf(game, held, x.panels);
+    return panels.length === 0 ? [] : [{ scene: x.id, panels }];
+  });
 }
 
 /** The scene of the run's first choice plays as the choice opens (content `FirstChoice.scene`), until the player's next action. */
@@ -1032,6 +1036,8 @@ export type MapStopView = {
   readonly been?: "taken" | "passed";
   /** The case behind it, by name, where its kind names it (`StopKindDef.named`), a module sees it (`Mechanic.sees`) or it is behind the player; what a module says stands at an event stop (`HubActs.stands`). */
   readonly name?: string;
+  /** The last fight's case, where the game tells who waits (content `MapRules.last` told): two ways one boss fights have his one name. */
+  readonly case?: CaseId;
   /** What a fight there pays, as data (rules 100, 118): the last fight's by the boss its flags choose now. */
   readonly pays?: LeadPay;
   /** The marks of the case standing there (content `CaseDef.marks`), shown before the stop is chosen; absent where it has none. */
@@ -1075,6 +1081,8 @@ export type MapView = {
    * screen the step left, until the player's next action; absent when none shows.
    */
   readonly scenes?: readonly { readonly id: string; readonly panels: readonly EndingPanel[] }[];
+  /** Who this run was dealt at the end of the acts still to come that the game tells ahead (content `MapRules.last` told), nearest first. */
+  readonly bosses?: readonly { readonly act: ActNo; readonly case: CaseId; readonly name: string }[];
   /** What the run owes or is owed up the line, each in a sentence of its module's (mechanic.ts `HubActs.owes`); absent when nothing. */
   readonly owes?: readonly string[];
 };
@@ -1214,6 +1222,12 @@ function pathsOf(map: MapState, next: readonly StopId[]): (readonly [StopId, Sto
   return [...made, ...[...walked, ...open].filter(([a, b]) => !known.has(`${a}>${b}`))];
 }
 
+/** Who this run was dealt at the end of an act, by the form his flags choose now. */
+const lastOf = (game: Game, run: RunState, act: ActNo): { readonly case: CaseId; readonly name: string } => {
+  const kase = bossCase(game, { ...run, act });
+  return { case: kase, name: caseDef(game.content, kase).name };
+};
+
 /** What a module says stands at a stop (`HubActs.stands`): at an event in place of the kind's own words, at a fight after `says`, what it pays. */
 function stoodAt(game: Game, run: RunState, does: StopDoes | undefined, s: MapStop, says: string): Partial<Pick<MapStopView, "name" | "says">> {
   if (does?.does !== "event" && does?.does !== "fight" && s.kind !== LAST_STOP) return {};
@@ -1252,16 +1266,18 @@ export function mapView(game: Game, run: RunState): MapView | null {
     const kase = caseAt(map, s);
     // A fight dealt onto a stop still ahead (a module's tip: beast A4 r1, synthesis 12) is named as a stop behind is.
     const told = been === undefined && map.dealt?.[s.id] !== undefined;
-    const named = kase !== null && (d?.named === true || been !== undefined || told || seen) ? { name: caseDef(game.content, kase).name } : {};
+    const named = s.kind === LAST_STOP && rules.last.told !== undefined ? lastOf(game, run, map.act) : kase !== null && (d?.named === true || been !== undefined || told || seen) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
     const said = saysOf(game, run, s, rules);
     return { id: s.id, kind, row: s.row, col: s.col, ...(s.detour === true ? { detour: true as const } : {}), ...(s.holds === undefined ? {} : { holds: s.holds }), ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
   });
   const scenes = (map.scenes ?? []).flatMap((id) => {
     const panels = rules.stopScenes?.[id] ?? (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act)?.panels;
-    return panels === undefined ? [] : [{ id, panels: panelsOf(game, run, panels) }];
+    const shows = panels === undefined ? [] : panelsOf(game, run, panels);
+    return shows.length === 0 ? [] : [{ id, panels: shows }];
   });
   const owes = modules.flatMap((m) => m.hub?.owes?.(game, run, run.mech?.[m.id] ?? null) ?? []);
+  const bosses = (rules.last.told?.ahead ?? []).filter((act) => act > map.act).map((act) => ({ act, ...lastOf(game, run, act) }));
   return {
     stops,
     paths: pathsOf(map, next),
@@ -1272,5 +1288,6 @@ export function mapView(game: Game, run: RunState): MapView | null {
     hidden,
     ...(scenes.length === 0 ? {} : { scenes }),
     ...(owes.length === 0 ? {} : { owes }),
+    ...(bosses.length === 0 ? {} : { bosses }),
   };
 }

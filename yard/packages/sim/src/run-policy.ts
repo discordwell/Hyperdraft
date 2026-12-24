@@ -212,6 +212,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   const p = strategic ? deckPolicy(game, obs, { weights: PRIOR_WEIGHTS, rates: PRIOR_RATES }) : policy;
   const w = strategic ? { ...p.weights, ...policy.deckOverrides } : p.weights;
   if (obs.screen.view === "study") {
+    const { costs } = obs.screen;
     // Every upgrade adds numbers, so the best difference is taken; finishing scores below any upgrade. Each is priced in
     // the deck the run holds (policy.ts deckRates).
     const shares = deckShares(obs);
@@ -221,7 +222,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
       // Work a prize or a case paid: the card it does most for, and none where it would do harm.
       if (a.t === "removeCard" || a.t === "copyCard") {
         const on = obs.run.deck.find((c) => c.uid === a.card);
-        const x = on === undefined ? null : workFeatures(game, obs, a.t === "removeCard" ? "remove" : "copy", on, rates, shares);
+        const x = on === undefined ? null : workFeatures(game, obs, a.t === "removeCard" ? "remove" : "copy", on, rates, shares, costs);
         return { legal, score: x === null ? -1 : dot(w, x) };
       }
       // A full kit leaves the piece whose symbol the deck shows least.
