@@ -119,6 +119,21 @@ describe("what a card has grown", () => {
   });
 });
 
+describe("how the hunter of the hunt won last went", () => {
+  // Regression (2026-12-24): a Tiger Shark fed full swam away alive and lay dead in the sand of the page after it.
+  it("is remembered where it went away alive, till the next hunt is won", () => {
+    for (const [hunt, given] of [["a1-tiger", { food: 20 }], ["a3-goosebeak", {}]] as const) {
+      const w = new Water({ hunt, ...given, floor: ["sperm-whale^40"] });
+      (w.state.run as { hp: number }).hp = 999;
+      for (let i = 0; i < 9 && w.state.screen.screen === "encounter"; i++) w.end();
+      expect([hunt, w.state.screen.screen, fallRunOf(w.state.run).away]).toEqual([hunt, "reward", true]);
+    }
+    const es = fight("a1-shark");
+    es.enc.outcome = "victory";
+    expect(fallRunClose(es, standing(es), { ...fallRunOf(es.run), away: true }).away).toBeUndefined();
+  });
+});
+
 describe("her mana stones", () => {
   it("are none, one and two, by act", () => {
     expect([1, 2, 3].map((act) => stonesIn(game, act))).toEqual([0, 1, 2]);
