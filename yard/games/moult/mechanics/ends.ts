@@ -14,8 +14,8 @@ import { MOULT } from "./kinds.ts";
 import type { MoultView } from "./moult.ts";
 
 export type Range = { readonly least: number; readonly most: number };
-/** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. `might`: how much of her Might is gone by then, at the least and at the most, where the foes' turn takes any. `shell`: what she wears as the next turn is hers, with all that takes or gives it till then; none where she does not live to wear it, or the fight is over. */
-export type EndCost = Range & { readonly dies: "yes" | "maybe" | null; readonly might?: Range; readonly shell?: Range; /** Of it, what the Upholsterer takes for the Shell she named (mechanics/beasts/hasp.ts `measures`). */ readonly misfit?: number };
+/** Below 0 she ends up with more than she has. `dies`: it kills her, or it may. `might`: how much of her Might is gone by then, at the least and at the most, where the foes' turn takes any. `shell`: what she wears as the next turn is hers, with all that takes or gives it till then; none where she does not live to wear it, or the fight is over. `limbs`: how many limbs fewer she may wake with, where any goes. */
+export type EndCost = Range & { readonly dies: "yes" | "maybe" | null; readonly might?: Range; readonly shell?: Range; /** Of it, what the Upholsterer takes for the Shell she named (mechanics/beasts/hasp.ts `measures`). */ readonly misfit?: number; readonly limbs?: number };
 type Events = readonly LogEntry[];
 type Game = EncSim["game"];
 type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { readonly screen: "encounter" }> };
@@ -24,10 +24,11 @@ type Fighting = GameState & { readonly screen: Extract<GameState["screen"], { re
 export function oneOf(all: readonly EndCost[]): EndCost | null {
   if (all.length === 0) return null;
   const same = all.every((c) => c.dies === "yes"), might = all.map((c) => c.might ?? { least: 0, most: 0 }), most = Math.max(...might.map((m) => m.most)), shell = all.flatMap((c) => c.shell ?? []);
-  return { ...(shell.length > 0 ? { shell: { least: Math.min(...shell.map((x) => x.least)), most: Math.max(...shell.map((x) => x.most)) } } : {}), ...((misfit) => (misfit > 0 ? { misfit } : {}))(Math.max(...all.map((c) => c.misfit ?? 0))), ...(most > 0 ? { might: { least: Math.min(...might.map((m) => m.least)), most } } : {}), least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
+  return { ...(shell.length > 0 ? { shell: { least: Math.min(...shell.map((x) => x.least)), most: Math.max(...shell.map((x) => x.most)) } } : {}), ...((misfit) => (misfit > 0 ? { misfit } : {}))(Math.max(...all.map((c) => c.misfit ?? 0))), ...((limbs) => (limbs > 0 ? { limbs } : {}))(Math.max(...all.map((c) => c.limbs ?? 0))), ...(most > 0 ? { might: { least: Math.min(...might.map((m) => m.least)), most } } : {}), least: Math.min(...all.map((c) => c.least)), most: Math.max(...all.map((c) => c.most)), dies: same ? "yes" : all.some((c) => c.dies !== null) ? "maybe" : null };
 }
 
 const fighting = (state: GameState): state is Fighting => state.screen.screen === "encounter";
+const lostIn = (state: Fighting): number => (state.screen.enc.mech![MOULT] as unknown as { readonly lost: number }).lost;
 const simOf = (game: Game, state: GameState): EncSim => encSim({ game, state, log: createLog(false) });
 
 /** The fight as it may be where a claw is coming that she has not found out (mechanics/beasts/hasp.ts `found`): of a pair one is empty, and she is not told which. */
@@ -94,7 +95,8 @@ function endsIn(game: Game, state: GameState): readonly End[] {
     });
     const [least, most] = bites.map((n) => f.lost + n) as [number, number], dies = f.falls || (bites[0] > 0 && least >= s.run.hp) ? "yes" : bites[1] > 0 && most >= s.run.hp ? "maybe" : null;
     const wakes = dies === "yes" || then === null ? [] : wakings(game, then), wears = wakes.map((w) => w.screen.enc.player.block);
-    return { wakes, cost: { ...(misfit > 0 ? { misfit } : {}), ...(might > 0 ? { might: { least: might, most: might } } : {}), ...(wears.length > 0 ? { shell: { least: Math.min(...wears), most: Math.max(...wears) } } : {}), least, most, dies } };
+    const limbs = Math.max(0, ...wakes.map((w) => lostIn(w) - lostIn(s)));
+    return { wakes, cost: { ...(misfit > 0 ? { misfit } : {}), ...(limbs > 0 ? { limbs } : {}), ...(might > 0 ? { might: { least: might, most: might } } : {}), ...(wears.length > 0 ? { shell: { least: Math.min(...wears), most: Math.max(...wears) } } : {}), least, most, dies } };
   });
 }
 

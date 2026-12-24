@@ -17,6 +17,7 @@ import type { Shape } from "../engine.tsx";
 import { MOULT_ON } from "../pages/tabkeys.ts";
 import { paintOf } from "../signs/signs.ts";
 import { useCounted, usePace } from "../pages/goes.tsx";
+import { INK } from "../inks.ts";
 import { castNow, climbs } from "./castnow.ts";
 import { MOULT_KEY } from "./keys.ts";
 import { BAR_CSS, PARTS, ShellBar, useFistsFly, useHardened, useRolled } from "./ShellBar.tsx";
@@ -106,16 +107,18 @@ export function MoultControl(props: { readonly view: MoultView; /** The fists on
 /** Her four limbs: those she has painted, those she has lost pale. */
 /** What the limbs have of the width of her Shell, beside their word. */
 const LIMBS_W = 144;
-function Limbs(props: { readonly v: MoultView }) {
+/** Over a limb that goes as the turn ends. */
+const STRUCK = `<path d="M3 21L21 3" fill="none" stroke="${INK.vellum}" stroke-width="4.8" stroke-linecap="round"/><path d="M3 21L21 3" fill="none" stroke="${INK.hornDark}" stroke-width="2.6" stroke-linecap="round"/>`;
+function Limbs(props: { readonly v: MoultView; /** How many of them go if the turn ends as things stand: struck through, as her Shell has what is left of it beside it. */ readonly go: number }) {
   // Five stand as large as they are; with more they get smaller, and stay in their row.
-  const { limbs, lost, fewer } = props.v, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
-  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` }, { page: "t:limb" });
+  const { limbs, lost, fewer } = props.v, { go } = props, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
+  const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${go > 0 ? `If you end the turn now you lose ${go === 1 ? "one" : go}. ` : ""}${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` }, { page: "t:limb" });
   return (
-    <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+    <span {...tip} data-limbs={limbs} data-go={go > 0 ? go : undefined} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}${go > 0 ? `, ${limbs - go} as you wake` : ""}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
       {/* As Shell has its word (the lead: "Limbs", in the same line at the same size, 2026-12-23). */}
       <span style={{ marginRight: "auto", fontSize: "var(--fs-lg)", lineHeight: 1 }}>Limbs</span>
       {Array.from({ length: limbs + lost }, (_, i) => (
-        <svg key={i} width={wide} height={wide} viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") }} />
+        <svg key={i} width={wide} height={wide} viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") + (i < limbs && i >= limbs - go ? STRUCK : "") }} />
       ))}
     </span>
   );
@@ -180,7 +183,7 @@ export function ShellGauge(props: { readonly view: MoultView; readonly shell: nu
 }
 
 /** All of it, in one block that stands behind her. */
-export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" | "cord" | "hardened"> & { /** Her turn begins, and it hardens now. */ readonly hardens: boolean; /** A step is told. */ readonly told: boolean; readonly shell: number; readonly field: string; /** Her as she would be: after the moult, while that is pointed at; as she wakes, while End turn is (`woken`). */ readonly peek: MoultView | null; readonly woken: boolean; readonly wakes: Range | null; readonly named: { readonly n: number; readonly off: number } | null; readonly adds: number | null; readonly wide: number; readonly style: CSSProperties }) {
+export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" | "cord" | "hardened"> & { /** Her turn begins, and it hardens now. */ readonly hardens: boolean; /** A step is told. */ readonly told: boolean; readonly shell: number; readonly field: string; /** Her as she would be: after the moult, while that is pointed at; as she wakes, while End turn is (`woken`). */ readonly peek: MoultView | null; readonly woken: boolean; readonly wakes: Range | null; /** The limbs that go if the turn ends as things stand. */ readonly limbsGo: number; readonly named: { readonly n: number; readonly off: number } | null; readonly adds: number | null; readonly wide: number; readonly style: CSSProperties }) {
   const { view: v, shell, peek } = props;
   // As she climbs out it runs down with her, and is not gone before her.
   const left = useSyncExternalStore(climbs.subscribe, climbs.get, climbs.get), pace = usePace(), on = useRolled(shell, left === null ? null : Math.max(shell, left), props.told, pace), now = cutOf({ ...v, shell: on });
@@ -190,7 +193,7 @@ export function Shelled(props: Omit<Parameters<typeof MoultControl>[0], "pays" |
     <div ref={bar} data-region="moult" className="plate" style={{ ...props.style, display: "flex", flexDirection: "column", gap: props.phone ? 4 : 6, padding: pad }}>
       <style>{`${PAYS_CSS} ${BAR_CSS}`}</style>
       <ShellGauge view={v} shell={shell} shown={peek?.shell ?? on} cut={now} then={props.adds === null ? null : cutOf({ ...v, shell: props.adds })} was={was} field={props.field} peek={peek} woken={props.woken} wakes={props.wakes} named={props.named} phone={props.phone} wide={props.wide - 2 * pad - 2} />
-      <Limbs v={props.woken && peek !== null ? peek : v} />
+      <Limbs v={props.woken && peek !== null ? peek : v} go={props.woken || peek !== null ? 0 : props.limbsGo} />
       {/* As she wakes the bar has other fists, and the button's number is as many. */}
       <MoultControl view={v} pays={fistsOn(props.woken && peek !== null ? cutOf(peek) : now)} cord={(props.woken && peek !== null ? peek : v).moult.cord ?? 0} climb={props.climb} legal={props.legal} onPeek={props.onPeek} phone={props.phone} hardened={was !== null} />
     </div>

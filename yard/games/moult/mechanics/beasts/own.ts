@@ -242,7 +242,7 @@ export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.m
 /** That quarter as a mark: what no hit takes it below. */
 export const notBelow = (a: At, says: string): FoeTrait => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says });
 /** She has a limb to spare. */
-export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs - 1;
+export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs + a.s.grown - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** The move it shows; null for one that will make none. */
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
