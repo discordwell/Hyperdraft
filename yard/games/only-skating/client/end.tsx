@@ -30,6 +30,7 @@ import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
+import { useLargest } from "./largest.ts";
 import { DARKENS, lightOf, paintDark } from "./last.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import { pictureStands } from "./over.tsx";
@@ -142,10 +143,11 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now:
 // ---- its words ---------------------------------------------------------------------------------------------------------------
 
 function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox; readonly children: ReactNode }) {
-  const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals";
+  const { w, h } = props.box.size, phone = props.box.form === "phone", { from, to } = WORDS[props.as], deals = props.as === "deals", box = useRef<HTMLDivElement>(null);
+  useLargest(box);
   const top = deals ? (phone ? 4 : 40) : underCorner(w, phone), foot = kerbH(props.box) + (phone ? 6 : 22);
   return (
-    <div className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
+    <div ref={box} className="col" style={{ position: "absolute", left: Math.round(w * from), width: Math.round(w * (to - from)), top, bottom: foot, height: h - top - foot, boxSizing: "border-box", justifyContent: props.as === "beside" ? "flex-start" : "center", alignItems: deals ? "stretch" : "flex-start", gap: phone ? (deals ? 6 : 12) : deals ? 14 : 20, fontSize: asText(phone ? 17 : 28), lineHeight: 1.25, textShadow: "0 1px 8px rgb(4 5 12 / .9)" }}>
       {props.children}
     </div>
   );
