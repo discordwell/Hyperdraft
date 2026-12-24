@@ -46,7 +46,7 @@ export const lessons = [
     state: board([['chaser', 8, 11, 0]], { hand: ['torpedo'] }), good: (s) => !s.foes.length, moves: /^card/,
   },
   { // the turn after next
-    over: 'Swing', asks: 'The Gunship is held. Order the swing that brings her over it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
+    over: 'Swing', asks: 'The Gunship is held and cannot move. Order the swing that brings her over it, and she crushes it.', then: ['She swings one turn late: now she still goes straight on. Press End turn.', 'Now she swings. Press End turn.'], answer: 'Order a swing one turn before you need it.', wrong: 'She went past it.',
     state: board([['gunboat', 10, 2, 3, { held: 3, count: 1 }]]), good: (s) => !s.foes.length, moves: /^wheel/,
   },
   { // what cannot get out of it
@@ -54,7 +54,7 @@ export const lessons = [
     state: board([['gunboat', 10, 6, 0, { count: 1, to: [12, 6, 0] }], ['chaser', 6, 9, 0, { count: 1 }]], { hand: ['grapple'] }) /* it goes on before her while the Grapple closes (letter 40 of the lead, 23 December), and next turn it would step aside */, good: (s) => !s.foes.some((f) => f.kind === 'gunboat'), moves: /^card/,
   },
   { // armor
-    over: 'The other great ship', asks: 'The bars on him are armor: it takes 2 off what reaches a side in one turn, and 4 at the bow. His stern has none. Drag the Bombers onto his stern, the end with the engines.', then: ['Press End turn.'], answer: 'All 4 went into his hull. In every turn in which his bow stops something, one plate of it is gone.', wrong: 'The armor of that side took 2 of the 4.',
+    over: 'The other great ship', asks: 'The bars are armor: 2 on his sides, 4 on his bow. Drag the Bombers onto his engines, where he has none.', then: ['Press End turn.'], answer: 'All 4 went into his hull. In every turn in which his bow stops something, one bar of it is gone.', wrong: 'The armor of that side took 2 of the 4.',
     state: meeting({ at: [7, -5, 0] }, { ships: [['bombers', 8, 3]] }), good: (s, was) => was.him.lights - s.him.lights === 4, moves: (key, s) => /^send:s\d+:him/.test(key) || legal(s).some((k) => k.key === key && k.to?.with === 'him'), // the spaces beside him as well, those behind his engines too
   },
 ]
