@@ -127,9 +127,12 @@ describe("the payload's text", () => {
 /**
  * Promise 1's example as a function of the lay's price: every card of the pack and the Cinder, at each tier, in a hand
  * on a four-flatcar train whose flatcar 2 holds a car. Each is taken on each free flatcar for its price, which is what
- * playing it costs and never under 1 (a Cinder, which cannot be played, 1); it is refused on the held flatcar, past the
+ * playing it costs and never under 1 (a Cinder, which cannot be played, 1; a card whose own words name a price, that); it is refused on the held flatcar, past the
  * train, and with one energy less than its price. Empty when the promise holds.
  */
+/** The price a card's own words give its coupling ("Couple for 0", the better Milk It); null: what the rule says. */
+const ownPrice = (key: (typeof CARD_KEYS)[number], tier: number): number | null => KINDS[key].lays?.[tier] ?? null;
+
 function promise1Faults(price: typeof layCost): string[] {
   const faults: string[] = [];
   for (const key of [...CARD_KEYS, "cinder"] as const)
@@ -142,7 +145,7 @@ function promise1Faults(price: typeof layCost): string[] {
       const ctx = fakeCtx(f, { flatcars: 4 });
       onFlatcar(ctx, f, 2, 2);
       const play = ctx.port.cost(1);
-      const want = key === "cinder" ? 1 : Math.max(play, 1);
+      const want = key === "cinder" ? 1 : (ownPrice(key, tier) ?? Math.max(play, 1));
       const got = price(ctx, 1, 0);
       const at = `${key} at tier ${tier}`;
       if (got !== want) faults.push(`${at} costs ${got} to lay; playing it costs ${play}`);
@@ -153,12 +156,12 @@ function promise1Faults(price: typeof layCost): string[] {
       if (whistleProblem(ctx, "1@2", named(f)) === null) faults.push(`${at} is taken on carriage 2, which a carriage holds`);
       if (whistleProblem(ctx, "1@5", named(f)) === null) faults.push(`${at} is taken on flatcar 5 of a four-flatcar train`);
       f.energy = want - 1;
-      if (whistleProblem(ctx, "1@1", named(f)) === null) faults.push(`${at} is taken with ${want - 1} energy for a price of ${want}`);
+      if (want > 0 && whistleProblem(ctx, "1@1", named(f)) === null) faults.push(`${at} is taken with ${want - 1} energy for a price of ${want}`);
     }
   return faults;
 }
 
-describe("promise 1: a card can be laid on any empty carriage for what playing it costs, never under 1", () => {
+describe("promise 1: a card can be laid on any empty carriage for what playing it costs, never under 1 unless its own words say so", () => {
   it("promise 1: every card of the pack and the Cinder, at both tiers, on each empty carriage", () => {
     expect(promise1Faults(layCost)).toEqual([]);
   });
@@ -171,7 +174,7 @@ describe("promise 1: a card can be laid on any empty carriage for what playing i
         const f = fakeFight();
         addCard(f, 1, k, tier);
         f.hand = [1];
-        expect(layCost(fakeCtx(f), 1, 0), `${k} at tier ${tier}`).toBe(Math.max(1, KINDS[k].cost[tier]!));
+        expect(layCost(fakeCtx(f), 1, 0), `${k} at tier ${tier}`).toBe(ownPrice(k, tier) ?? Math.max(1, KINDS[k].cost[tier]!));
       }
   });
 

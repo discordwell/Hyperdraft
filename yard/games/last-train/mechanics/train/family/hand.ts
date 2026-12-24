@@ -215,8 +215,14 @@ const LATER = { draw: "later", energy: "laterEnergy", block: "laterBlock" } as c
 
 function promises(ctx: TrainCtx, a: ActOf<"next">, d: Doing): void {
   const { next, turn } = ctx.s;
-  if (a.what === "noPass" || a.what === "noHand") {
-    next[a.what] = true;
+  if (a.what === "noPass") {
+    next.noPass = true;
+    return;
+  }
+  if (a.what === "noHand") {
+    // A carriage that does a card's Play line says so by `about` (acts.ts `doesPlayLine`).
+    const dealt = d.at.face === "played" && d.about?.card !== d.at.card;
+    if (dealt || next.noHand === undefined) next.noHand = dealt ? "card" : "carriage";
     return;
   }
   if (a.what === "passes") {
@@ -421,7 +427,8 @@ export const HAND: Family<
       says: (a) => alone(`draw ${Math.abs(a.n)} ${a.n > 0 ? "more" : "fewer"} ${Math.abs(a.n) === 1 ? "card" : "cards"} each turn${a.from === undefined ? "" : ` from turn ${a.from} on`}`),
       worth: (a) => (a.n * PRICE.draw * (TURNS + 1 - (a.from ?? 1))) / TURNS,
     },
-    noHand: { stack: "any", says: () => alone("you draw no hand"), worth: () => -HAND_WORTH },
+    // A turn without a hand has its energy over for the Highball that brings the next: every other hand is missed.
+    noHand: { stack: "any", says: () => alone("you draw a hand only after a Highball"), worth: () => -HAND_WORTH / 2 },
     keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
     handBack: {
       stack: "add",
