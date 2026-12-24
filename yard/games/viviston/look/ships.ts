@@ -141,6 +141,11 @@ const SEVERAL: Readonly<Record<string, readonly Ship[]>> = { ...Object.fromEntri
 
 /** The ship of a kind that is met as the `n`th of its fight; null: this kind is not painted in this look. */
 export const shipOf = (kind: string, n: number): Ship | null => OWN[kind] ?? SEVERAL[kind]?.[n % SEVERAL[kind]!.length] ?? null;
+/** From the middle of a ship that hauls to where its chain goes into its press, as it hangs, in sizes of the ship. Every place of that chain comes from `hauls`, in the picture's own dots: with another picture only those change. */
+export const mouthOf = (kind: string): { readonly x: number; readonly y: number } | null => {
+  const s = OWN[kind], [x, y] = s?.hauls?.[0] ?? [0, 0]; if (s?.hauls === undefined) return null;
+  const k = s.long.far / s.w, a = (x - s.mid[0]) * k, b = (y - s.mid[1]) * k, c = Math.cos(s.turn ?? 0), z = Math.sin(s.turn ?? 0); return { x: a * c - b * z, y: a * z + b * c };
+};
 export const isGreat = (kind: string): boolean => OWN[kind]?.great !== undefined;
 export const isPainted = (kind: string): boolean => kind in OWN || kind in SEVERAL;
 /** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */

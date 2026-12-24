@@ -599,7 +599,7 @@ export class Stage {
   /** What is said of it stands together at its bow: its number, under that its name, and under that whether it can be caught; and it hangs lower than the others (asked for so, 2026-12-23). */
   private great(f: Foe): boolean { return !this.phone && this.hulls?.great?.(f.kind) === true; }
   /** The chain of the Capstan: where its ship and its middle are, and how long a length of it is. */
-  private links({ chain, ship }: NonNullable<ReturnType<typeof pairOf>>): ReturnType<typeof linked> { return linked(this.bite(chain), { x: this.w * 0.83, y: this.bar + 108 * this.z }, this.bulk(ship), chain.hull, chain.max, this.painted(ship.kind)); }
+  private links({ chain, ship }: NonNullable<ReturnType<typeof pairOf>>): ReturnType<typeof linked> { return linked(this.bite(chain), { x: this.w * 0.83, y: this.bar + 108 * this.z }, this.bulk(ship), chain.hull, chain.max, this.hulls?.mouth?.(ship.kind) ?? null); }
   /** Where that has its hook in her: on her back, over its bay. */
   private bite(chain: Foe): Spot { const rib = bayOf(chain); return { x: this.frontOf(rib).x, y: this.rib(rib).y - 130 * this.z }; }
   /** Half as wide as a ship is drawn. There is air above her: they are as large as they can be side by side. A ship on a cable grows as it is brought in. */

@@ -10,8 +10,8 @@ export const pairOf = (v: Fight): { readonly chain: Foe; readonly ship: Foe } | 
 };
 /** The bay it has its hook in. */
 export const bayOf = (chain: Foe): number => Number(chain.memo?.["rib"] ?? 2);
-/** From the middle of the ship to the mouth of its press, in sizes of the ship, as it is painted and as it is drawn plainly. */
-const MOUTH = { painted: { x: -2.86, y: 0.88 }, plain: { x: -1, y: 0.75 } } as const;
+/** From the middle of the ship to the mouth of its press, in sizes of the ship, as it is drawn plainly; as it is painted, that is told. */
+const PLAIN: Spot = { x: -1, y: 0.75 };
 /** Our hands take it in the middle of what is out, and never nearer to her than this, in lengths. */
 const NEAR = 0.85;
 
@@ -21,7 +21,7 @@ export function apart(i: number, n: number, hook: Spot, middle: Spot, palm: numb
 }
 
 /** Where the ship and the middle of the chain are. `far`: where the ship hangs with all of it out; `r`: how large it is; `left`: so many lengths are out. `one`: how long a length is. */
-export function linked(hook: Spot, far: Spot, r: number, left: number, of: number, painted: boolean): { readonly ship: Spot; readonly chain: Spot; readonly one: number } {
-  const mouth = MOUTH[painted ? "painted" : "plain"], x = (far.x + mouth.x * r - hook.x) / of, y = (far.y + mouth.y * r - hook.y) / of, at = (n: number): Spot => ({ x: hook.x + x * n, y: hook.y + y * n }), end = at(left);
+export function linked(hook: Spot, far: Spot, r: number, left: number, of: number, painted: Spot | null): { readonly ship: Spot; readonly chain: Spot; readonly one: number } {
+  const mouth = painted ?? PLAIN, x = (far.x + mouth.x * r - hook.x) / of, y = (far.y + mouth.y * r - hook.y) / of, at = (n: number): Spot => ({ x: hook.x + x * n, y: hook.y + y * n }), end = at(left);
   return { ship: { x: end.x - mouth.x * r, y: end.y - mouth.y * r }, chain: at(Math.max(NEAR, left / 2)), one: Math.hypot(x, y) };
 }
