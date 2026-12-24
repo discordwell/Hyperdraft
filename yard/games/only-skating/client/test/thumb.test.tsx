@@ -61,6 +61,16 @@ it("the lesson's words on a phone take no press while a card is up, and SKIP doe
   expect(says(`[data-region="lesson"][data-good] [data-is="skip"]`)).toContain("display: none");
 });
 
+// Regression (played by thumb, 2026-12-24): NEXT and SKIP shared a corner, and the tap after NEXT was SKIP: the whole lesson gone.
+it("the lesson's SKIP has a corner of the page to itself in every step, where NEXT never stands", () => {
+  const rules = SHEET.split("\n").filter((x) => x.startsWith(`[data-region="lesson"]`)), says = (selector: string) => rules.find((x) => x.startsWith(`${selector} {`)) ?? "";
+  expect(says(`[data-region="lesson"] [data-is="skip"]`)).toMatch(/position: fixed; top: \d+px; right: \d+px;/);
+  expect(says(`[data-region="lesson"][data-form="phone"] [data-is="skip"]`)).toMatch(/top: \d+px; right: \d+px;/);
+  // The corner is the page's, and not the box's, only while the box is moved by no transform.
+  for (const box of [`[data-form="desk"]`, `[data-form="phone"]:not([data-low][data-waits])`, `[data-form="phone"][data-low][data-waits]`]) expect(says(`[data-region="lesson"]${box}`), box).toContain("transform: none");
+  expect(rules.filter((x) => x.includes(`[data-is="on"]`) && x.includes("position:"))).toEqual([]);
+});
+
 // Regression (2026-12-24): what is chosen at a stop can be taken back, and so a finger held on one to ask took it as it lifted.
 it.each(["reward", "study", "fence", "board"])("a slow press at a stop (%s) asks and takes nothing, though UNDO could take it back", async (screen) => {
   const { store } = await page(saved((s) => s.screen.screen === screen), (() => null) as unknown as ComponentType<ViewProps<Shape>>);
@@ -90,6 +100,17 @@ it("a press on LAND lands through any explanation that is open; one on what spen
   expect(lands.length).toBeGreaterThan(0);
   for (const x of lands) expect(x["data-tip-through"], x["data-land"]).toBe("");
   for (const x of controls.filter((x) => x["data-action-key"] === "end")) expect(x["data-tip-through"]).toBeUndefined();
+});
+
+// Regression (played by thumb, 2026-12-24): with an explanation open, a tap on a card only closed it, and the next tap, on
+// the stage, did nothing either.
+it.each([["phone", PhoneFight], ["desk", DeskFight]])("a press on a card of the hand lifts it through any explanation that is open (%s); one on RIDE ON does not go through", async (_, Page) => {
+  const { on } = await page(position({ line: ["ollie_flip"], hand: ["boneless", "feeble", "ollie_180"], energy: 3 }), Page as ComponentType<ViewProps<Shape>>);
+  const cards = on.of("button").filter((x) => x["data-fan"] === "hand");
+  expect(cards.length).toBe(3);
+  for (const x of cards) expect(x["data-tip-through"]).toBe("");
+  const ride = on.of("button").find((x) => x["data-action-key"] === "endTurn:ride")!;
+  expect(ride["data-tip-through"]).toBeUndefined();
 });
 
 // Regression (2026-12-24, played by mouse): her gifts and parts at the kerb's end said the name of the foe beside them, and on a

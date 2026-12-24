@@ -476,6 +476,19 @@ export const PROOFS: Proofs = {
       expect((["kickflip", "fifty_fifty", "three_sixty"] as const).map(moves)).toEqual([1, 1, 1]);
     },
   },
+  "clock-land-or-ride": {
+    says: "fact",
+    shows: "at eight o'clock a landing and a ride cost her the same health, the hour on Hard and half of it on Regular; the landing's multiplier has 8 more for it, the hand is at one after it, and still at eight after the ride",
+    run: () => {
+      for (const [hard, costs] of [[true, 8], [false, 4]] as const) {
+        const up = plays(edit(game, room("a1-clock", { hard, block: 50 }), (es) => void (es.enc.turn = 2)), ["kickflip"]), { spot } = lineIn(game, up);
+        const s = marked(up, { spot: { ...spot, trick: { ...spot.trick!, n: 8 } } });
+        const [landed, rode] = [lands(s), rides(s)];
+        expect([landed, rode].map((x) => [hp(s) - hp(x), trickOf(x).n])).toEqual([[costs, 1], [costs, 8]]);
+        expect(viewOf(s).lands[0]!.landing.parts.find((p) => p.what === "hour")?.adds).toBe(8);
+      }
+    },
+  },
   "pot-too-small": {
     says: "fact",
     shows: "a line of the pot's heat may land on it and one a point smaller may not; landing on a man instead leaves its heat whole, and hotter by the answer's number next turn, on Regular and on Hard",

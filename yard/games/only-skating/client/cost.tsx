@@ -213,6 +213,7 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
         // The sign of a hit is a splash itself: with its number beside it, it would be two.
         <Glyph name={sign} style={god === undefined ? look : { ...look, color: COSTS.gods }} />
       )}
+      {props.part.stays}
       {props.all !== true && !bare(p) && (
         <Splash w={h * (says.length > 2 ? 1.5 : 38 / 34)} h={h} f={h * (25 / 34)} star={props.star ?? 1} would={p.would}>
           {says}
@@ -225,7 +226,8 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
 export const energyWide = (h: number, figures: number, bolt = false): number => h * ((bolt ? 1 : 2) * (0.82 + 0.09) + 0.3 * figures);
 /** How wide it is drawn, in the same px. */
 export const partWide = (p: SeenPart, h: number, all = false): number => {
-  if (all || bare(p)) return h * 0.82;
+  const stays = p.stays === undefined ? 0 : h * (0.09 + 0.3 * p.stays.length);
+  if (all || bare(p)) return h * 0.82 + stays;
   const n = figureOf(p.n).length;
   switch (p.part.why) {
     case "block":
@@ -233,7 +235,7 @@ export const partWide = (p: SeenPart, h: number, all = false): number => {
     case "mends": return h * (0.4 + 0.3 * (n + 1));
     case "energy": return energyWide(h, n);
     case "grip": return h * (0.92 + 0.3 * (n + 1));
-    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34));
+    default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34)) + stays;
   }
 };
 

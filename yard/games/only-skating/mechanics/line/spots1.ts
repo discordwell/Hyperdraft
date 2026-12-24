@@ -11,7 +11,7 @@ import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, costs, figure, gateOf, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, bad, costs, figure, gateOf, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
@@ -75,6 +75,12 @@ const under = (es: EncSim, n: number): number | null => theirs(es).find((uid) =>
 
 /** The last trick she has played this turn that is hers to keep. */
 const hers = (es: EncSim, uid: number): boolean => es.run.deck[uid as CardUid]?.lifetime === "run";
+
+/** How many tricks her line has, the kind it starts with, and whether it ends with the same: of a first trick of two kinds the one the last has too. */
+const onAndOff = (s: LineState | undefined): { readonly n: number; readonly on: Kind | undefined; readonly same: boolean } => {
+  const tricks = s === undefined ? [] : tricksOf(s), first = KINDS.filter((k) => (tricks[0]?.put[k] ?? 0) > 0), both = first.find((k) => tricks.at(-1)!.put[k] > 0);
+  return { n: tricks.length, on: both ?? first[0], same: both !== undefined };
+};
 
 export const SPOTS1: Readonly<Record<string, SpotRow>> = {
   "a1-first-boots": {
@@ -194,13 +200,22 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     more: "Do it once, while both of them stand. Plain cards don't count.",
     name: "Same on, same off",
     thing: "wheels",
-    sign: (_, at) => figure(`${at === null ? 0 : Math.min(tricksOf(at.s).length, 3)}/3`),
+    // With the kind it has to end with, and not full while it ends with another. Regression (played by thumb, 2026-12-24): it
+    // said 3/3 beside 25 coin for a line that began with a spin and ended with a hand trick, and the landing paid nothing.
+    sign: (_, at) => {
+      const { n, on, same } = onAndOff(at?.s);
+      return figure(`${n >= 3 && !same ? 2 : Math.min(n, 3)}/3`, [], { ...(on === undefined ? {} : { kind: on }), bad: n >= 3 && !same });
+    },
     pays: [{ pays: "coin", n: 25 }],
     does: ({ s }, end) => {
-      const tricks = tricksOf(s);
-      if (end.t === "ride" || tricks.length < 3) return null;
-      const k = KINDS.find((x) => tricks[0]!.put[x] > 0 && tricks.at(-1)!.put[x] > 0);
-      return k === undefined ? null : { n: tricks.length, says: `On with a ${KIND_WORD[k].one}, off with a ${KIND_WORD[k].one}.` };
+      const { n, on, same } = onAndOff(s);
+      return end.t === "ride" || n < 3 || !same ? null : { n, says: `On with a ${KIND_WORD[on!].one}, off with a ${KIND_WORD[on!].one}.` };
+    },
+    note: ({ s }) => {
+      const { n, on, same } = onAndOff(s);
+      if (on === undefined || (n >= 3 && same)) return null;
+      const says = `it starts with a ${KIND_WORD[on].one}, so it has to end with one`;
+      return n < 3 ? says : bad(says);
     },
   },
   "a1-rite": {
