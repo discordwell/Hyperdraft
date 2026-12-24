@@ -127,7 +127,7 @@ describe("his sign on a run's maps", () => {
     const rows = Math.max(...map.stops.map((s) => s.row ?? 0)) + 1;
     const perRow = Array.from({ length: rows }, (_, r) => map.stops.filter((s) => (s.row ?? 0) === r).length);
     for (const size of [{ w: 844, h: 390 }, { w: 667, h: 331 }]) {
-      const { plan } = phoneRunLayout(size, { bar: barNeedsOf(obs), rows, perRow, rested: false, plain: 0 }), g = phonePlanGeometry(rows, plan);
+      const { plan } = phoneRunLayout(size, { bar: barNeedsOf(obs), rows, perRow, rested: false }), g = phonePlanGeometry(rows, plan);
       const at = placeOnPlan(plan, lastRooms(map).map((s) => g.drawnAt(s.row ?? 0, 3)))!;
       expect(inside(at, plan)).toBe(true);
       expect(at.h, `at ${size.w}`).toBeGreaterThan(60);

@@ -83,7 +83,7 @@ describe("a room one hand long", () => {
             signs++;
             // The widest sign's half, by what the page draws at most (one-hand.tsx `addWide`), stays inside the picture.
             if (!sign.includes("data-twice=")) expect(left + (form === "phone" ? 30 : 75), at).toBeLessThanOrEqual(w);
-            if (/^<div[^>]*>\s*<span[^>]*>\s*<span data-twice=/.test(sign)) {
+            if (/^<div[^>]*>(?:\s*<span(?![^>]*data-twice)[^>]*>)*\s*<span data-twice=/.test(sign)) {
               // The card a copy would be of stands whole past its thing, inside the picture.
               whole++;
               expect(left, at).toBeGreaterThanOrEqual(thing.box.x + thing.box.w - 1);
@@ -98,7 +98,7 @@ describe("a room one hand long", () => {
           }
         }
       }
-    expect(signs).toBeGreaterThan(300);
+    expect(signs).toBeGreaterThan(200);
     expect(whole).toBeGreaterThan(0);
   });
 

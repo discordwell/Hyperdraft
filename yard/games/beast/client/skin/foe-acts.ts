@@ -268,8 +268,8 @@ export const STANCES = {
   rough: satDown,
   coarse: satDown,
 
-  // SCP-1471 right behind him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
-  lays: (): FoePose => ({}),
+  // SCP-1471 right behind him, and on a phone a step beside him: nothing of it moves but its two hands, onto his shoulders (scp_1471.ts's).
+  lays: ofItsBody, lays_by: ofItsBody,
 
   // SCP-3199 still in its egg (scp_3199.ts's), its next turn's hatching ahead of it.
   egg: ofItsBody,

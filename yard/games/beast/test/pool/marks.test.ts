@@ -16,7 +16,6 @@ import { ANSWERS, STATUSES, answersTo, statusTable } from "../../content/statuse
 import type { Kind, KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { creepOf } from "../../mechanics/cage/ops/dread.ts";
-import { at } from "../../mechanics/cage/ops/index.ts";
 import { jitteryOn, marks, marksOf } from "../../mechanics/cage/ops/marks.ts";
 import { applyCardEv, kitOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
@@ -202,37 +201,6 @@ describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () 
 });
 
 describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
-  it("Found You! finds every hider, not only the one it is aimed at", () => {
-    const r = room([{ nerve: 30, push: 3, hides: true }, { nerve: 30, push: 3, hides: true }, { nerve: 30, push: 3 }]);
-    playOn(r, "found_you", 1);
-    expect([...r.s.found].sort()).toEqual([1, 2]);
-    expect(events(r, "found")).toBe(2);
-  });
-
-  it("Steel Bars' weld: no move takes bars down until his next turn", () => {
-    const r = room([{ nerve: 30, push: 3 }]);
-    expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
-    playOn(r, "steel_bars", null);
-    expect(r.s.bars).toBe(6);
-    expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(0);
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    expect(at.cut({ s: r.s, ctx: r.ctx }, 2)).toBe(2);
-  });
-
-  it("on the engine, a guard's Cut the Bars takes nothing after Steel Bars", () => {
-    let s = fightOf("guard", ["steel_bars", "take_cover", "take_cover", "take_cover", "take_cover", "take_cover", "take_cover"]);
-    const [bars] = deckOf(s, "steel_bars") as [CardUid];
-    // The guard's second move is Cut the Bars: its first turn is spent, so the next turn's move cuts.
-    s = endTurn(s, "press").state;
-    s = edit(s, (es) => toHand(es, bars));
-    s = play(s, bars).state;
-    const up = cageIn(s).bars;
-    expect(up).toBe(6);
-    s = endTurn(s, "press").state;
-    // None of the first six is cut, and six more go up as the turn starts.
-    expect(cageIn(s).bars).toBe(up + 6);
-  });
-
   it("Quiet on Set!: the next card lands quiet and the card after it is loud again; the hush ends with the turn", () => {
     const r = room([{ nerve: 60, push: 3 }]);
     playOn(r, "quiet_set", null, { uid: 1 });
@@ -382,17 +350,17 @@ describe("words, worth and growth", () => {
     expect(textAt("got_you", 0)).toContain("+4 for each card already aimed at it this turn");
     expect(textAt("tally_marks", 0)).toBe("Put up 6 bars, +1 for every 5 things shut in this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("This fight, draw 1 more card each turn. Used up. Quiet.");
-    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, +6 as your next turn starts. Nothing cuts your bars until then. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card, +1 per 8 push calmed. Quiet.");
-    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, +4 for each turn before this one. Find every hiding thing. Loud 2.");
+    expect(textAt("steel_bars", 0)).toBe("Put up 6 bars, +6 as your next turn starts. Quiet.");
+    expect(textAt("quiet_set", 1)).toBe("Calm the cage. This turn's next 2 cards are quiet. Draw a card. Quiet.");
+    expect(textAt("found_you", 0)).toBe("Frighten a thing 6, +4 for each turn before this one. Loud 2.");
     expect(textAt("lose_count", 0)).toBe("A thing's hits lose what bursts and counting added. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck. Used up. Quiet.");
     expect(textAt("musical_chairs", 0)).toBe("Loose things take 3 more Fright when aimed at. Draw a card. Quiet.");
   });
 
   it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {
-    // Regression: Steel Bars' weld said "no move takes them down", which the gate's reader reads as words of what leaves
-    // (its "move"), so Steel Bars opened as Put Up Bars, Double Up and Lean In Hard do and differed on what leaves.
+    // Regression: Steel Bars said "no move takes them down", which the gate's reader reads as words of what leaves (its
+    // "move"), so it opened as Put Up Bars, Double Up and Lean In Hard do and differed on what leaves.
     const keys = Object.keys(KINDS) as KindKey[];
     for (const t of [0, 1] as const) {
       const texts = keys.map((k) => textAt(k, t));

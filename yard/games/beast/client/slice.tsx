@@ -36,7 +36,7 @@ const AFTER: { readonly [K in NonNullable<CageTold["gate"]>]?: NonNullable<CageT
 const COUNTS_BY: Readonly<Partial<Record<string, readonly ["bars" | "hype", 1 | -1]>>> = {
   barsUp: ["bars", 1], barsDown: ["bars", -1], cut: ["bars", -1], breaks: ["bars", -1], taken: ["bars", -1],
   "trophies:toolbox": ["bars", 1], "trophies:whistle": ["bars", 1], "trophies:night_vision": ["bars", 1], "trophies:folding_chairs": ["bars", 1],
-  "crowd:helped": ["bars", 1], "dread:held": ["bars", 1], "giveaway:tape": ["bars", 1],
+  "crowd:helped": ["bars", 1], "giveaway:tape": ["bars", 1],
   "trophies:studio_audience": ["hype", 1], "trophies:foam_finger": ["hype", 1], "trophies:catch_release": ["hype", 1], "trophies:laugh_track": ["hype", 1],
   hypeUp: ["hype", 1], tinHype: ["hype", 1], ringHype: ["hype", 1], pleaserHype: ["hype", 1], wildHype: ["hype", 1], hypeSpent: ["hype", -1],
 };

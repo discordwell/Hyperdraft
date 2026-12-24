@@ -334,8 +334,10 @@ describe("how a thing stands while its rule holds it so", () => {
   });
 
   it("starts where the figure stood, and is the figure's own in every other way", () => {
+    // SCP-1471 never moves: its two hands alone do (skin/scp_1471.ts).
+    const HANDS_ALONE: readonly Stance[] = ["lays", "lays_by"];
     // One built behind a shut door is down from the first (foe-bodies.test.tsx).
-    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so))) {
+    for (const name of (Object.keys(STANCES) as Stance[]).filter((so) => !isShut(so) && !isKey(so) && !HANDS_ALONE.includes(so))) {
       const [plain, held] = ["enemy/beast_a2_patient", stanced("enemy/beast_a2_patient", name)].map((key) => makeCast(key));
       expect(held!.root.position.toArray(), name).toEqual(plain!.root.position.toArray());
       held!.animate(8, 0, 0);

@@ -52,7 +52,7 @@ describe("the picture's corners on the desk", () => {
     for (const { size } of SIZES)
       for (const unsaved of [false, true]) {
         const head = headOf(size.w, fullest(size.w, unsaved));
-        const keys = corners(size).battery.x - 10 - ROW.face - 4 * (ROW.key + ROW.keyGap);
+        const keys = corners(size).battery.x - 10 - 4 * (ROW.key + ROW.keyGap);
         expect(head.first, `the first row at ${size.w}`).toBeLessThanOrEqual(keys);
         expect(head.to + ROW.gap + COUNTS, `the second row at ${size.w}, unsaved ${unsaved}`).toBeLessThanOrEqual(size.w - ROW.edge);
       }

@@ -66,7 +66,7 @@ import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import { fallenColumn, fallenFigures, fallenLaid } from "./fallen.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, closesUp, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
-import { phoneFightLayout } from "./phone/fight.tsx";
+import { INTENT_H as PHONE_INTENT_H, GAP as PHONE_GAP, heldFace, phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
 import { UNDER_RAIL } from "./hang.ts";
@@ -1008,16 +1008,18 @@ export function platesRule(m: Pick<Model, "told">): string | null {
  * figure and the signs over its head. Its plate stays at its home, as every plate does.
  */
 function comesNearer(m: Model, l: FightLayout): FightLayout {
-  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!, top = onPhone(l) ? l.counts.y + 28 : l.stage.y + HEAD + INTENT_H + 12;
+  const cage = turnShown(m)?.cage ?? cageOf(pageObs(m)), hero = l.stands.get(HERO)!;
+  // On a phone his counts stand close over his head, so it looks over his shoulder under them, and its sign keeps clear of the card he holds.
+  const room = onPhone(l) ? { top: l.counts.y + l.counts.h + 1, clear: hero.feet.x + 0.14 * hero.height, left: heldFace(l).x + heldFace(l).w + PHONE_GAP, sign: { w: 92, h: PHONE_INTENT_H } } : { top: l.stage.y + HEAD, clear: 0, left: 0, sign: { w: 112, h: INTENT_H } };
   let to = l;
   for (const t of l.things) {
     const steps = t.stand === "loose" ? stepsOf(lineOf(cage, t.uid)) : null;
     if (steps === null) continue;
-    const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, top);
+    const home = to.stands.get(t.figure)!, s = stoodAt(steps, home, hero, room);
     to = { ...to, stands: new Map(to.stands).set(t.figure, s), things: to.things.map((x) => (x === t ? { ...x, box: { ...x.box, x: Math.round(s.feet.x - s.height * BOX_HALF), y: Math.round(s.feet.y - s.height), w: Math.round(2 * s.height * BOX_HALF), h: Math.round(s.height) } } : x)) };
     if (!onPhone(to)) continue;
     const at = to.phone.intents.get(t.uid)!;
-    to = { ...to, phone: { ...to.phone, intents: new Map(to.phone.intents).set(t.uid, { ...at, x: Math.round(s.feet.x - at.w / 2), y: Math.round(s.intent.y - at.h) }) } } as FightLayout;
+    to = { ...to, phone: { ...to.phone, intents: new Map(to.phone.intents).set(t.uid, { ...at, x: Math.round(s.intent.x - at.w / 2), y: Math.round(s.intent.y - at.h) }) } } as FightLayout;
   }
   return to;
 }
@@ -1194,7 +1196,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       if (move === undefined || move.intentHidden === true || move.intent === null || move.intent.hesitate || room?.going?.includes(uid) === true) return null;
       if (!move.intent.parts.some((p) => p.part === "hit" && p.perHit * p.hits > 0)) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
-      return readyFor(keyOf(enemy), move.intent.name);
+      const ready = readyFor(keyOf(enemy), move.intent.name);
+      // It stands beside him on a phone (`comesNearer`), so its hands lie further to its left.
+      return ready === "lays" && onPhone(l) ? "lays_by" : ready;
     };
     // SCP-173 has come a step nearer to him for each move it made, as far as the room lets it (mechanics/cage/foes/scp_173.ts).
     const nearer = (uid: number, height: number): number => (uid === stood(m, GREY_MAN) ? hisStep(m) : Math.min(3, now(uid)?.foe?.steps ?? 0) * STEP) * height;
@@ -1530,7 +1534,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // A loose thing and one that gives Hype have no glyph to count by: their number shows where it is known, in a fight.
   hypeByLoose: { glyph: "hype", per: "loose" },
   hypeByCamera: { glyph: "hype", bare: true },
-  hypeByPush: { glyph: "hype", per: "push", as: "every" },
   doubleHype: { glyph: "hype", bare: true },
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
@@ -1573,11 +1576,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hushNext: { glyph: "quiet", bare: true },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
-  blockByHype: { glyph: "block", per: "hype" },
   mosh: { glyph: "scare", per: "push", as: "share" },
   aimByNoise: { glyph: "scare", per: "noise" },
   calmAfter: { glyph: "calm", bare: true },
-  barsOnOwnRun: { glyph: "bars", per: "push", as: "share" },
   blockByHeads: { glyph: "block", per: "cage" },
   hypeByHeads: { glyph: "hype", per: "cage" },
   barsByHeads: { glyph: "bars", per: "cage" },
@@ -1592,8 +1593,7 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   cheapHold: { glyph: "hold" },
   holdNow: { glyph: "hold", bare: true },
   blockToBars: { glyph: "bars", per: "block", as: "share" },
-  brawl: { glyph: "block", per: "push" },
-  brawlOn: { glyph: "block", per: "push" },
+  brawl: { glyph: "push", bare: true },
   drawByCells: { glyph: "draw", per: "cell" },
   barsByOut: { glyph: "bars", per: "push" },
   barsByDrew: { glyph: "bars", per: "draw" },
@@ -1615,7 +1615,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   barsByDrawn: { glyph: "bars", per: "draw" },
   barsNext: { glyph: "bars" },
   barsAfter: { glyph: "bars" },
-  growBlock: { glyph: "block", per: "block", as: "share" },
   blockByPlays: { glyph: "block", per: "played" },
   barsByPlays: { glyph: "bars", per: "played" },
   quietTwice: { glyph: "played", per: "quiet", n: 2 },
@@ -1635,8 +1634,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   contagion: { glyph: "power", bare: true },
   creepGrows: { glyph: "power", bare: true },
   creepGrowsNow: { glyph: "power", bare: true },
-  // Not the power's mark again: beside its growth's, a narrow face would show two alike.
-  creepLeft: { glyph: "creeped", bare: true },
   doubleTick: { glyph: "power", bare: true },
   barsOnRun: { glyph: "power", bare: true },
   barsUp: { glyph: "power", bare: true },
@@ -1645,7 +1642,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   soothe: { glyph: "calm", bare: true },
   sootheRoom: { glyph: "calm", bare: true, and: { glyph: "push", n: 50, as: "share" } },
   barsByClean: { glyph: "bars", per: "cage" },
-  barsByRun: { glyph: "bars", per: "runs" },
   blockByCalm: { glyph: "block", per: "push" },
   edge: { glyph: "oneShort", bare: true },
   hauntTwo: { glyph: "power", bare: true },
@@ -1658,7 +1654,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },
-  creepByGuests: { glyph: "creeped", per: "guest" },
   doubleCreep: { glyph: "creeped", bare: true },
   doubleCreepLoose: { glyph: "creeped", bare: true },
   copyCreep: { glyph: "creeped", per: "creeped", as: "share" },
@@ -1769,7 +1764,7 @@ export function chipNumber(x: CardNumber): string {
 /** A dare card's bet on heads: the count its dare operation bets on, or null for a card that takes no dare or bets on what the door is and not on what it holds. */
 export function betOf(o: Pick<Observation, "run"> | null, c: OfCard): number | null {
   const face = faceDef(o, c);
-  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE && (op.ev === "bet" || op.ev === "betAhead")) as { readonly n?: unknown } | undefined;
+  const bet = face?.effect.find((op) => op.op === "mech" && op.id === DARE && op.ev === "bet") as { readonly n?: unknown } | undefined;
   return bet !== undefined && typeof bet.n === "number" ? bet.n : null;
 }
 
@@ -1785,8 +1780,7 @@ export function pickOf(o: Pick<Observation, "run"> | null, c: OfCard): CardPick 
   const ops = cageOps(face.effect);
   if (ops.some((x) => x.ev === "soothe" || x.ev === "sootheRoom")) return "soothe";
   const run = ops.find((x) => x.ev === "runNow");
-  const fight = ops.find((x) => x.ev === "brawl" || x.ev === "brawlOn");
-  if (fight !== undefined) return fight.ev as CardPick;
+  if (ops.some((x) => x.ev === "brawl")) return "brawl";
   return ops.some((x) => x.ev === "lockOne") ? "lockOne" : run === undefined ? null : run.n > 1 ? "runTwo" : "runNow";
 }
 

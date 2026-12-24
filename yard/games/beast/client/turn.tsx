@@ -212,13 +212,13 @@ const flat = (events: readonly (GameEvent | EventBlock)[]): GameEvent[] => event
 
 /**
  * The blow a thing brings down on him as a card is done (`PlayPreview.strikes`), whole as its sign says it and what of it
- * his health then loses, or null. Exact, as asked (2026-12-24): it is the play's own, so Block the card gives counts.
+ * gets past his Block, or null. Exact, as asked (2026-12-24): it is the play's own, so Block the card gives counts.
  */
 function strikeIn(events: readonly (GameEvent | EventBlock)[]): NonNullable<PlayPreview["strikes"]> | null {
   const all = flat(events), at = all.findIndex((e) => signIn(e)?.kind === "strikes");
   if (at < 0) return null;
   const { foe, n } = signIn(all[at]!)!;
-  return { by: foe, n: n ?? 0, left: all.slice(at).reduce((sum, e) => sum + (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 ? -e.delta : 0), 0) };
+  return { by: foe, n: n ?? 0, left: all.slice(at).reduce((sum, e) => sum + (e.e === "hit" && e.target.unit === "player" ? e.amount - e.absorbed - (e.taken ?? 0) : 0), 0) };
 }
 
 /** A play that waits on a choice, with the first there is made for it: what a thing does once the card is done comes after that. */

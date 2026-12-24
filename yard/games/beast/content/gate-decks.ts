@@ -101,7 +101,7 @@ const AT_1471: readonly GateDeck[] = [
     cards: [...STARTER, "duck", "duck", "hello", "bury_tape", "double_feature+", "flicker", "flicker+", "going_live", "knitted+", "night_terrors", "overnight", "peekaboo+", "premiere", "prize", "steel_bars", "thumbnail", "under_covers"],
     trophies: ["creepy_doll", "donation_box", "reading_glasses", "toolbox", "found_footage", "ring_light", "indoor", "teleprompter", "blackout"],
     fought: ["room_096", "a2_surgery"],
-    left: 0,
+    left: 32,
     shows: ["night_terrors", "double_feature+", "flicker+"],
   },
   {
@@ -111,7 +111,7 @@ const AT_1471: readonly GateDeck[] = [
     cards: [...STARTER, "duck", "duck", "hello", "bet_cant+", "boo", "cold_spot", "conga_line+", "double_dare", "flicker", "free_samples+", "ghost_story", "help_me_out", "help_me_out+", "help_me_out+", "lights_low", "musical_chairs", "pile_in+", "pile_in+", "pile_in+", "reaction_shot"],
     trophies: ["snack_bag", "biscuit", "clipboard", "commentary", "gaffer", "night_vision", "name_tags"],
     fought: ["a2_surgery"],
-    left: 0,
+    left: 41,
     shows: ["conga_line+", "pile_in+", "musical_chairs"],
   },
   {
@@ -120,7 +120,7 @@ const AT_1471: readonly GateDeck[] = [
     cards: [...STARTER, "duck", "duck", "hello", "big_reveal", "cool_down", "crowd_barrier", "crowd_wild", "dont_flinch", "found_you", "ghost_story+", "help_me_out", "last_to_leave+", "lights_low", "lights_low", "premiere", "prize", "tally_marks"],
     trophies: ["gift_bag", "clipboard", "donation_box", "must_go", "seekers_lamp", "gaffer"],
     fought: ["room_173", "room_1048", "a2_surgery"],
-    left: 0,
+    left: 37,
     shows: ["big_reveal", "premiere", "crowd_wild"],
   },
 ];
