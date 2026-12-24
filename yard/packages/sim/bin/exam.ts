@@ -137,6 +137,10 @@ async function readRuns(runs: string, out: string, games: readonly string[], wor
       console.error(`run ${k.run.slice(0, 10)} is left out: ${k.read.why}`);
       continue;
     }
+    if ("own" in k.read) {
+      console.error(`run ${k.run.slice(0, 10)} is left out: no test player can begin where a run of ${k.read.own.title} did`);
+      continue;
+    }
     const { facts: f, commit: on } = k.read;
     if (games.length > 0 && !games.includes(f.game)) continue;
     const { commit, content, tuning, opens } = await buildOf(f.game, on);

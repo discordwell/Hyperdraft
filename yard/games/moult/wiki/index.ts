@@ -34,7 +34,7 @@ const differ: PackWikiData["differ"] = {
     { title: "Your Shell stays on", text: `Shell stops damage, and what is left of it is still there next turn. A shell holds ${TUNING.holds} at first. What goes over is lost.`, rules: ["moult.shell"] },
     { title: "You hit harder by throwing it away", text: `Once a turn, for ${TUNING.cost} energy, you can moult. All your Shell goes, and you gain 1 Might for every ${TUNING.per} of it. Your shell holds ${TUNING.grows} more from then on.`, rules: ["moult.moult"] },
     { title: "Foes smell a moult", text: "A foe that was not going to attack goes for you instead.", rules: ["moult.smell"] },
-    { title: "Limbs come off", text: "You draw a card fewer each turn for each one lost. A moult grows them all back.", rules: ["moult.limb"] },
+    { title: "Limbs come off", text: "You draw a card fewer each turn for each one lost. The first moult of a turn grows them all back.", rules: ["moult.limb"] },
     { title: "The old shell is still there", text: "Cards can stand it up in front of you, push it over on them, or have you eat it.", rules: ["moult.cast"] },
   ],
 };

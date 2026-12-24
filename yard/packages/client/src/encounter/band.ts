@@ -6,7 +6,7 @@
 // case's beats left to right (rule 183): a beat of several steps is one tray,
 // open together; a step is a tile of symbols and pips, named only while its
 // beat is open; a Defeat is the burst with its enemy's face; a filled step is
-// stamped; the fist shows only once the last wave is in (ruling 5). Every
+// stamped; the fist is lit only once the last wave is in (ruling 5) and barred until then. Every
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
@@ -81,8 +81,11 @@ export type Band = {
    */
   readonly meter: { readonly face: EnemyId | null; readonly filled: number; readonly size: number; readonly next: number; readonly end: SymbolName | null; readonly tip: TipWords } | null;
   /** Rule 181, ruling 5: null until the last wave is in. */
-  /** `sets`: passing the case by fighting puts these in the casebook (IfClearedView.text), drawn as the clue under the fist. */
-  readonly fist: { readonly standing: number; readonly sets: readonly string[]; readonly tip: TipWords } | null;
+  /**
+   * The way through by fighting. `sets`: passing the case by it puts these in the casebook (IfClearedView.text), drawn as the
+   * clue under the fist. `waits`: somebody is still to come, so it is not open yet and stands barred.
+   */
+  readonly fist: { readonly waits: boolean; readonly standing: number; readonly sets: readonly string[]; readonly tip: TipWords } | null;
   readonly tip: TipWords;
 };
 
@@ -101,6 +104,8 @@ export type BandInputs = {
   readonly meanings: Readonly<Record<string, string>>;
   /** The case's name as the run says it (the lead followed into it: Session.caseTitle), or null for the case's own. */
   readonly title?: string | null;
+  /** An ordinary case, which closes once everybody in it is beaten (rule 181). */
+  readonly fights?: boolean;
 };
 
 /** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
@@ -333,7 +338,10 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const sets = clearedFlags(enc.ifCleared);
   // The words build's cold look (2026-12-09): "Beat this one and the case closes. In the casebook: The Ragman was warned."
   // read as a penalty for winning, so the line says the flag comes of closing it this way, by fighting.
-  const fist = f === null ? null : { standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
+  // While somebody is still to come it stands there barred. Regression (a player's first half hour, 2026-12-23): with no
+  // fist beside the steps a case was read as one that cannot be won by fighting.
+  const waits = f === null && inp.fights === true && enc.ifCleared?.then === "next";
+  const fist = waits ? { waits, standing: 0, sets: [], tip: { page: "t:passed", title: "Not by fighting yet", line: "Somebody is still to come. Once they're all in, you can close the case by beating everybody." } } : f === null ? null : { waits, standing: f.standing, sets, tip: { page: "t:passed", title: `${f.standing} left to beat`, line: `Beat ${f.standing === 1 ? "this one" : `these ${f.standing}`} and the case closes. ${sets.length === 0 ? "Nothing extra for it." : `Closing it by fighting: ${sets.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(" ")}`}` } };
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
@@ -366,7 +374,7 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
     const all = later && p.upTo !== undefined && p.upTo >= EVERYTHING;
     const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
     const n = d === 0 ? null : d;
-    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} him.`;
+    const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
     const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
     out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
   }

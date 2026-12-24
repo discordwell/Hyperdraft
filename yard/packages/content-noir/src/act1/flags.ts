@@ -38,7 +38,7 @@ export const act1Flags: readonly FlagDef[] = [
   { id: SAL_PAGE, name: "Big Sal's ledger page", meaning: "You tore Ida's page out of Big Sal's ledger." },
   // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): the brawl at Sorkin's warns him too.
   { id: WORD_OUT, meaning: "Word is out that you're looking for Dot. Some cases have one more in them now." },
-  { id: RAGMAN_PAYING, meaning: "The Ragman's men have Dot. One of them is in some of your cases." },
+  { id: RAGMAN_PAYING, meaning: "The Ragman's men have Dot. Some cases have one more of his men now." },
   // tune-fights (2026-12-06): the Ragman's own swaps read it now, so it is said as a condition ("if the Ragman was
   // warned"); how he was warned is Sorkin's case's to say (its rival's result, and its close when passed by fighting).
   { id: RAGMAN_WARNED, meaning: "The Ragman was warned." },

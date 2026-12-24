@@ -12,7 +12,7 @@ import { openPages, subscribePages as subscribeReached, termPages } from "../../
 import type { AskFile, AskPage } from "../../../../wiki/src/registry.ts";
 import { foeMoves, wikiVoice } from "../../../../wiki/src/said.ts";
 import { setTipPages } from "../ui/Tip.tsx";
-import { GAME_TERMS, onTerms, termNamed, termPage, termsIn } from "./terms.ts";
+import { GAME_TERMS, newTerms, onTerms, termNamed, termPage, termsIn } from "./terms.ts";
 
 type Def<K extends "cards" | "relics" | "enemies"> = (typeof noir.content)[K][keyof (typeof noir.content)[K]];
 const defOf = <K extends "cards" | "relics" | "enemies">(kind: K, id: string): Def<K> | undefined => (noir.content[kind] as Readonly<Record<string, Def<K>>>)[id];
@@ -89,6 +89,15 @@ export function cardsLeft(id: string): readonly string[] {
   const def = defOf("cards", id);
   if (def === undefined || def.type === "junk") return [];
   return [...new Set([def.base, def.upgraded].flatMap((side) => opsIn(side.effect)).flatMap((op) => (op.op === "addJunk" || (op.op === "addCard" && !op.temporary) ? [op.card] : [])))];
+}
+
+/**
+ * Of an offered card's words those that are new to him, a term's id each; null where nothing on it is, nor any card it
+ * leaves in his deck.
+ */
+export function newOn(offered: CardFaceView, deck: readonly CardFaceView[]): readonly string[] | null {
+  const terms = newTerms(offered, deck);
+  return terms.length === 0 && cardsLeft(offered.card).every((c) => deck.some((d) => d.card === c)) ? null : terms;
 }
 
 /** A card's face as its pack prints it, out of any case, or null for an id no card has. */

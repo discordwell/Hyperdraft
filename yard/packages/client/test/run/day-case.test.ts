@@ -182,8 +182,8 @@ describe("the Study and the shop looked at", () => {
         const markup = render(store);
         const look = markup.slice(markup.indexOf('data-region="dayoff-look"'));
         expect(tagsWith(look, { "data-control": "look-back" }), off).toHaveLength(1);
-        // Study's cards are the deck's not yet upgraded; the shop sells cards.
-        if (off === "study") expect(look.match(/data-card-uid="/g) ?? []).toHaveLength(obs!.run.deck.filter((c) => c.upgrade !== null).length);
+        // Study's cards are the deck's not yet upgraded, equal ones once; the shop sells cards.
+        if (off === "study") expect(look.match(/data-card-uid="/g) ?? []).toHaveLength(new Set(obs!.run.deck.filter((c) => c.upgrade !== null).map((c) => c.name)).size);
         else expect((look.match(/data-offer="/g) ?? []).length).toBeGreaterThan(0);
         store.askDayOff(null);
         expect(render(store), off).not.toContain('data-region="dayoff-look"');
