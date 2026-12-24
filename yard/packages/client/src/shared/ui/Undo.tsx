@@ -4,6 +4,7 @@
 
 import type { PointerEvent } from "react";
 import { useEffect, useRef } from "react";
+import { holdPress } from "../../../../shell/src/ui/hold.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import type { Snapshot } from "../app/store.ts";
 import { behindPictures } from "../app/store.ts";
@@ -42,15 +43,11 @@ const SLOP_PX = 10;
 
 /** A press held: `open` is called once, and the click it ends in is not UNDO's. */
 function useHold(on: boolean, open: () => void) {
-  const press = useRef<{ readonly x: number; readonly y: number; readonly timer: ReturnType<typeof setTimeout> } | null>(null);
+  const off = useRef<(() => void) | null>(null);
   const opened = useRef(false);
-  const drop = (): void => {
-    if (press.current !== null) clearTimeout(press.current.timer);
-    press.current = null;
-  };
-  useEffect(() => drop, []);
+  useEffect(() => () => off.current?.(), []);
   const opens = (): void => {
-    drop();
+    off.current?.();
     opened.current = true;
     tips.clear();
     open();
@@ -59,14 +56,10 @@ function useHold(on: boolean, open: () => void) {
     opens,
     opened: () => opened.current,
     down: (e: PointerEvent) => {
-      drop();
+      off.current?.();
       opened.current = false;
-      if (on && e.button === 0) press.current = { x: e.clientX, y: e.clientY, timer: setTimeout(opens, HOLD_MS) };
+      if (on && e.button === 0) off.current = holdPress(window, e.nativeEvent, SLOP_PX, HOLD_MS, opens);
     },
-    move: (e: PointerEvent) => {
-      if (press.current !== null && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > SLOP_PX) drop();
-    },
-    drop,
   };
 }
 
@@ -90,10 +83,6 @@ function Press(props: { readonly at: Rect; readonly reduced?: boolean; readonly 
         if (!wayThere || e.pointerType === "mouse") tip.onPointerDown(e);
         hold.down(e);
       }}
-      onPointerMove={(e) => (tip.onPointerMove(e), hold.move(e))}
-      onPointerUp={(e) => (tip.onPointerUp(e), hold.drop())}
-      onPointerCancel={(e) => (tip.onPointerCancel(e), hold.drop())}
-      onPointerLeave={(e) => (tip.onPointerLeave(e), hold.drop())}
       onContextMenu={(e) => {
         if (!wayThere) return tip.onContextMenu(e);
         e.preventDefault();

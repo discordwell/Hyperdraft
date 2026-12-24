@@ -218,6 +218,9 @@ function stepNameOf(game: Game, key: string): string {
   return key;
 }
 
+/** The turn a wave with a turn of its own on Hard comes on there (core `WaveDef.hardTurn`): a turn earlier, as every wave's. */
+const turnOnHard = (game: Game, turn: number): number => turn - game.content.economy.hard.waveEarlier;
+
 /**
  * Rules 176-182 as the case's own sentences: when each later wave comes in on
  * its own, who it brings, and what clearing the room does once it is the last; then those only Hard has.
@@ -237,7 +240,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // Content `WaveDef.ifQuiet`.
     const quiet = w.ifQuiet === true ? "; on Hard with your next turn, once nobody is left standing who would ever hit you" : "";
     // Content `WaveDef.hardFromTheStart`.
-    const there = w.hardFromTheStart === true ? "; on Hard they are in the room from the start" : "";
+    const there = w.hardFromTheStart === true ? "; on Hard they are in the room from the start" : w.hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, w.hardTurn)}`;
     const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}${quiet}${there}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
@@ -297,8 +300,8 @@ export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): reado
     }
     return [...by.values()];
   };
-  const when = ({ turn, hardFromTheStart }: CaseDef["waves"][number], onHard = false): string => {
-    const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : ""}`;
+  const when = ({ turn, hardFromTheStart, hardTurn }: CaseDef["waves"][number], onHard = false): string => {
+    const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, hardTurn)}`}`;
     return onHard ? `On Hard, ${at}` : capitalize(at);
   };
   const slots = caseSlots(c);

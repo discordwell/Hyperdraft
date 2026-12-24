@@ -46,7 +46,7 @@ import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "tellers" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
-export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "settings" | "credits";
 
 export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; /** The step each card was put on, where more than one is open. */ readonly sent: SentTo };
 
@@ -91,7 +91,8 @@ export type ActCard = { readonly act: number };
 export type Hub =
   | { readonly at: "close" }
   | { readonly at: "walk" }
-  | { readonly at: "office" }
+  /** The office; `calendar`: with its calendar held large. */
+  | { readonly at: "office"; readonly calendar?: true }
   /** The map; with `lead`, that lead's card turned up over it (an arrival pressed in the office). */
   | { readonly at: "map"; readonly lead?: string }
   | { readonly at: "district"; readonly district: CityDistrict }
@@ -169,6 +170,8 @@ export type Snapshot = {
   /** The newest narration lines, for the polite live region. */
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
+  /** The run began at a start the address names (`openStart`): every way to begin another from its end leads there again (`askFor`), so its end offers only that. */
+  readonly fromStart: boolean;
   /** The key a lesson marks as the next to press (session.ts `Guide`), or null. */
   readonly suggested: string | null;
   readonly undoDepth: number;
@@ -535,6 +538,7 @@ export class Store {
       noes: this.noes,
       announce: this.announce,
       mode: this.session?.mode ?? null,
+      fromStart: this.started !== null,
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       undoTakes: this.session?.undoTakes() ?? null,

@@ -26,7 +26,7 @@ import { TypedLines, typedLength, useTyping } from "./hub/Close.tsx";
 import { useHold } from "./hub/parts.tsx";
 import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
 import { Leaf, leafAt, useFallen } from "./end/Leaf.tsx";
-import { Begins, Row, ToTitle } from "./end/WayOn.tsx";
+import { Again, Begins, ToTitle } from "./end/WayOn.tsx";
 import type { Room9Thing } from "./room9-scenes.ts";
 import { room9Scene, sitsIn } from "./room9-scenes.ts";
 import "./style.ts";
@@ -117,7 +117,7 @@ export function Room9() {
   const pen = scene?.thing === "statement";
   const run = snap.obs?.run;
   // After a loss as after a win, somebody else may tell the next.
-  const others = run === undefined ? null : othersFor(store.pageGame, snap, run);
+  const others = run === undefined || snap.fromStart ? null : othersFor(store.pageGame, snap, run);
   const size = useEndSize();
   const { w, h } = size;
   const fallen = useFallen(size);
@@ -180,15 +180,9 @@ export function Room9() {
       <nav className="end-way">
         <div className="end-rows">
           {/* The owner, 2026-12-08 (BRIEF 5.17): the refrain begins again from the top, as Strand's statement does (story v3 7.5). */}
-          <Row control="again" on="again" first press={() => store.again()}>
-            AGAIN, FROM THE TOP
-            <span className="serif end-on" data-region="again-on">
-              on {run?.difficulty === "hard" ? "Hard" : "Regular"}
-              {teller === null ? "" : `, the way ${teller.name} tells it`}
-            </span>
-          </Row>
+          <Again on={`on ${run?.difficulty === "hard" ? "Hard" : "Regular"}${teller === null ? "" : `, the way ${teller.name} tells it`}`} />
           <div className="end-less">
-            <Begins difficulty={other} />
+            {!snap.fromStart && <Begins difficulty={other} />}
             <ToTitle />
           </div>
         </div>

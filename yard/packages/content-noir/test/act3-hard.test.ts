@@ -155,9 +155,16 @@ describe("The Midnight Reading's second man (core `WaveDef.hardFromTheStart`)", 
   const CALLER = "lamplighter_for_the_name";
   it("is in the room as you walk in on Hard, swings from turn 2, and nobody comes in after him; on Regular he comes in as before", () => {
     const [hard, regular] = (["hard", "regular"] as const).map((d) => open("the_midnight_reading", d));
-    expect([hard!, regular!].map((s) => [enc(s).enemies.map((e) => e.enemy), enc(s).waves.length])).toEqual([[["usher", "guy_merrill", CALLER], 0], [["usher", "guy_merrill"], 1]]);
+    expect([hard!, regular!].map((s) => [enc(s).enemies.map((e) => e.enemy), enc(s).waves.length])).toEqual([[["usher_at_the_station", "guy_merrill", CALLER], 0], [["usher_at_the_station", "guy_merrill"], 1]]);
     const next = end(game, hard!);
     expect([next.run.hp, of(next, CALLER).intent?.action]).toEqual([500, "comes_for_the_name"]);
+  });
+
+  it("stands beside an Usher who takes a second full hand, on Hard alone: half as much again as an Usher elsewhere", () => {
+    const usher = (kase: string, d: "hard" | "regular") => enc(open(kase, d)).enemies.find((e) => e.enemy.startsWith("usher"))!.maxHp;
+    const [hard, regular] = (["hard", "regular"] as const).map((d) => usher("the_midnight_reading", d) / usher("the_civic_improvement_ball", d));
+    expect(hard).toBeCloseTo(1.5, 1);
+    expect(regular).toBeCloseTo(1, 1);
   });
 
   it("is stopped by the lips the first step asks for: the card on the air is a symbol on the step or a turn without him", () => {

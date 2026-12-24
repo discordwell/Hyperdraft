@@ -38,6 +38,19 @@ export function Begins(props: { readonly difficulty: Difficulty; readonly first?
   );
 }
 
+/** The run just played, once more: `on` says as what. */
+export function Again(props: { readonly on: ReactNode }) {
+  const store = useStore();
+  return (
+    <Row control="again" on="again" first press={() => store.again()}>
+      AGAIN, FROM THE TOP
+      <span className="serif end-on" data-region="again-on">
+        {props.on}
+      </span>
+    </Row>
+  );
+}
+
 export const ToTitle = () => {
   const store = useStore();
   return (
