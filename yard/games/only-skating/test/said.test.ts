@@ -257,6 +257,16 @@ it("who steps in is said to take his coin out of what this landing leaves in her
   expect(state.run.hp).toBe(s.run.hp);
 });
 
+it("coin the landing itself pays is said out of the purse it finds, before the golden hand's", () => {
+  // The room takes 25 for each of the two that fall: she has it for one.
+  const s = edit(game, tricksFor(unhurt(spotFight("a3-private", { gold: 25 })), Array.from({ length: 5 }, () => [90, "hands"] as const)), (es) => es.enc.enemies.forEach((e) => void (e.hp = 1)));
+  const l = viewOf(s).lands[0]!, { state, events } = endTurn(game, s, `land:${l.foe}`), paid = mechEvents(events).filter((e) => e.ev === FOE_EV.paid).reduce((n, e) => n + e.n, 0);
+  expect(l.words).toMatch(/A (high five|fist bump) and 20 coin\./);
+  expect(paid).toBe(25);
+  expect(l.words).toContain(`ake ${paid} coin as they step in.`);
+  expect(state.run.gold).toBe(20);
+});
+
 it("a trick is said to go on the wall only if it is still there to be hung", () => {
   const at = edit(game, tricksFor(unhurt(spotFight("a3-hook")), [[40, "spin"]]), (es) => {
     es.enc.enemies = es.enc.enemies.slice(0, 1);
@@ -346,6 +356,16 @@ it("Grip a trick of hers spends in their turn is not said to be taken off her", 
   expect(mechEvents(endTurn(game, s, "ride").events).some((e) => e.ev === LINE_EV.landed)).toBe(true);
   expect(viewOf(s).ride.words).toContain("Your tricks spend 1 Grip.");
   expect(viewOf(s).ride.words).not.toContain("Their turn takes");
+});
+
+it("a ride that does the place's one thing, and lands in their turn for the next, says both", () => {
+  const has = plantHand(game, unhurt(spotFight("a2-bowl", {}, ["kick_out", ...Array.from({ length: 9 }, () => "ollie")])), ["kick_out"]);
+  const s = edit(game, play(game, has, inHand(game, has, "kick_out")[0]!).state, (es) => {
+    for (const e of es.enc.enemies) e.justIn = false;
+  });
+  const told = flat(endTurn(game, s, "ride").events).flatMap((e) => (e.e === "mech" && (e.ev === LINE_EV.spotMoved || e.ev === LINE_EV.spotDone) ? [e.told] : []));
+  expect(told).toHaveLength(2);
+  for (const x of told) expect(viewOf(s).ride.words).toContain(x);
 });
 
 it("the marks on his floor are what is on it as he falls: whoever falls after him has rubbed his out", () => {
