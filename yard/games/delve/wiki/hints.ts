@@ -155,7 +155,7 @@ export const hints: Hints = {
     delve_hungry: "Leave a light for it to eat, and keep one for the next to come in. With none its blow is twice as hard, and all it ate is lit again when it falls.",
     delve_hound: "It bites as your Work reaches its block. Lay Guard left of that block, or fell it with the cards left of it.",
     delve_toll: "He takes the best card left in your hand, so lay your good cards and leave a weak one. Fell him and they all come back.",
-    delve_thief: "Put your strength into one large card each turn: that shakes a light out of his sack. The fewer lights he holds, the less often his Snatch hits.",
+    delve_thief: "Put your strength into one large card each turn: that shakes a light out of his sack. The fewer lights he holds, the less often his Snatch hits. On Hard leave a small light lit too: with none he takes your thickest wall.",
     delve_bearer: "Under his shield a card can only dig. Dig there, and lay your hits on the other half.",
     delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",

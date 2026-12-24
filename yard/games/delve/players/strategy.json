@@ -2684,8 +2684,8 @@
    "name": "The Lamp-thief",
    "tier": "elite",
    "act": 3,
-   "beats": "Its turns are almost all health taken: bring guard that is not a wall (Snatch passes walls) and enough damage to beat 30 block on Slip Away turns.",
-   "foes": "Lamp-thief (420 HP): Snatch 9 x3 that passes walls, Cosh 22 that batters walls, Slip Away (8, 30 block, Rise 3)",
+   "beats": "His sack is his Snatch: it strikes past walls once for each light in it, three times at most, every other turn on Hard. Shake lights out with one large card a Work (40 health of his on Hard, each time 40 more), and have Guard for the Snatch. Leave him a small light each turn: on Hard, from turn two, with none lit he takes your thickest wall instead. When he falls every light and wall he took is yours again.",
+   "foes": "On Hard: Lamp-thief: Slip In 14 on turn one, then Snatch 12 for each light in his sack (three times at most, past walls), Cosh 36 that batters walls, Slip Away (14, 30 Guard); from turn two a Stone Hound and a Lamp-eater, who strikes from turn three",
    "itsTurns": "health taken 644, Block spent 30",
    "reference": {
     "met": 116,

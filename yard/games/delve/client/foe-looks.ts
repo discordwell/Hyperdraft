@@ -61,8 +61,8 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;
     case "hungry": return said(told.will, "eats") > 0 && said(told.done, "eats") === 0 ? "reach" : null;
-    // Those he came with are no card of hers, so the sack is counted by its number: fuller once the light he takes is in it.
-    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done, "takes") - (told.carries === f.uid ? 1 : 0)))}`;
+    // Those he came with are no card of hers, so the sack is counted by its number: fuller once the light he takes is in it, and no fuller for a wall.
+    case "thief": return `sack-${Math.max(0, Math.min(SACK, (f.n ?? 0) - said(told.done, "shakes") + said(told.done.filter((s) => "light" in s.on), "takes") - (told.carries === f.uid ? 1 : 0)))}`;
     // His shield is off his arm while it stands behind her blocks (foe-things.tsx `shieldAt`), and until it is back on it.
     case "bearer": {
       const did = told.done.findLast((s) => s.foe === f.uid && (s.kind === "turns" || s.kind === "lowers"));

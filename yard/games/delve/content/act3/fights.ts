@@ -143,7 +143,8 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // 2026-12-23, as asked: on Hard "a Lamp-eater comes in on turn 3 and strikes from turn 4. It comes for the lights in his
   // box, and that is seen, not said: it stands in the dark on his side and looks at the box." No line says why it comes.
   // The strongest decks had him down with nothing lost after their second Work. 2026-12-24, as asked: a turn sooner, so it
-  // creeps in beside the Hound on turn two and strikes from turn three.
+  // creeps in beside the Hound on turn two and strikes from turn three. From turn two he also takes her thickest wall where
+  // no light of hers is lit (2026-12-24, mechanics/course/foes/thief.ts `takeWall`).
   { n: 306, slot: "pool", kind: "elite", name: "The Lamp-thief", scene: "a3.thief", foes: ["thief"], turnOne: { 0: { opensWith: [actionId("thief_4")] } }, hard: ["hound", "hungry"], hardOpens: { 1: { opensWith: [actionId("hungry_4")] } }, gives: "colour" },
   // The Shield-bearer in front of his elder Mender, who gets him up whole if he falls alone (2026-12-22, the foes' design).
   { n: 19, slot: "pool", kind: "elite", name: "The Shield-bearer", scene: "a3.bearer", foes: ["bearer", "tender2"], gives: "warmth" },
