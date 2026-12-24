@@ -5,10 +5,11 @@
 import type { CSSProperties } from "react";
 import type { CardFaceView } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { PicturePlus } from "./card-plus.tsx";
 import type { Kind } from "./shape.tsx";
 import { KINDS } from "./shape.tsx";
 import { pinnedOf } from "./signs.tsx";
-import { askew, cutKinds, cutLine, cutPath } from "./stickers.ts";
+import { askew, cutCorner, cutKinds, cutLine, cutPath } from "./stickers.ts";
 import { faceOf } from "./table.tsx";
 
 export type Owned = CardFaceView & { readonly uid: number };
@@ -66,13 +67,14 @@ export function HerBoard(props: { readonly deck: readonly Owned[]; readonly wide
 
 /** A small sticker: the card's picture in its cut, with its rarity's edge. */
 function Stuck(props: { readonly card: Owned; readonly kinds: readonly Kind[]; readonly w: number; readonly h: number; readonly style: CSSProperties }) {
-  const { w, h } = props, face = faceOf(props.card), cut = cutPath(props.kinds), edge = Math.max(1, w * 0.018);
+  const { w, h, kinds } = props, face = faceOf(props.card), cut = cutPath(kinds), edge = Math.max(1, w * 0.018);
   const layer = (inset: string, background: string): CSSProperties => ({ position: "absolute", inset, background, clipPath: cut });
   return (
     <span data-stuck={props.card.card} style={{ ...props.style, containerType: "inline-size" }}>
       <span style={{ ...layer("0", "var(--game-ink)"), translate: `0 ${edge * 1.4}px`, opacity: 0.55 }} />
       <span style={layer("0", face.rarity === "uncommon" || face.rarity === "rare" ? `var(--rarity-${face.rarity})` : "var(--game-bone)")} />
       <span style={layer(`${edge}px`, "var(--game-ink)")}>{face.art !== null && <Art artKey={face.art} w={Math.round(w)} h={Math.round(h)} fit="cover" style={{ width: "100%", height: "100%", objectPosition: "50% 40%" }} />}</span>
+      {face.upgraded && <PicturePlus h={h} style={{ top: kinds.length === 0 ? 0 : cutCorner(kinds) * w }} />}
     </span>
   );
 }

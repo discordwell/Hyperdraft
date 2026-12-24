@@ -21,6 +21,7 @@ import { POOL } from "./cards.ts";
 import { crowdPart } from "./crowd.ts";
 import { cardFxOf, cardLineOf } from "./data.ts";
 import { doAgain } from "./cardop.ts";
+import { cardName } from "./card-name.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
 import { spinsLost } from "./habits.ts";
 import { isVelvet } from "./landing.ts";
@@ -849,7 +850,7 @@ function without(s: LineState, mine: LineCard | null): At["was"] {
 /** A clause did something, by the card or the part that says it. */
 function heard(es: EncSim, by: By, c: Clause, style: boolean, n: number): void {
   if (isPart(by)) return partDid(es, by, n);
-  emitMech(es, LINE, LINE_EV.fired, n, () => `${defOf(es.game, es.run, by).name}: ${clauseWords(c, style)}`, { card: by });
+  emitMech(es, LINE, LINE_EV.fired, n, () => `${cardName(es, by)}: ${clauseWords(c, style)}`, { card: by });
 }
 
 /** Whether a thing may still be done: anything while the fight goes on, and coin from the landing that won it. */
@@ -929,8 +930,9 @@ function givers(es: EncSim, gave: readonly (readonly [by: By, n: number])[]): re
   for (const [by, n] of gave) {
     const key = isPart(by) ? by : es.run.deck[by]?.card;
     if (n === 0 || key === undefined) continue;
-    const name = isPart(by) ? (es.game.content.relics[part(by)]?.name ?? by) : defOf(es.game, es.run, by).name;
-    out.set(name, { key, name, adds: (out.get(name)?.adds ?? 0) + n });
+    const name = isPart(by) ? (es.game.content.relics[part(by)]?.name ?? by) : cardName(es, by);
+    const fixed = !isPart(by) && (es.run.deck[by]?.tier ?? 0) > 0 ? { fixed: true as const } : {};
+    out.set(name, { key, name, ...fixed, adds: (out.get(name)?.adds ?? 0) + n });
   }
   return [...out.values()].sort((a, b) => b.adds - a.adds);
 }
