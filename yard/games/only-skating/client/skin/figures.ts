@@ -5,12 +5,13 @@
 // then on, between two movements of his, he does (the shell's scene.tsx `Cast.stale`).
 
 import { DRAWN_SHARE, FEET_DROP } from '../shape.tsx';
-import { BODIES, STRIKES, aboardOf, standsIn, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
+import { BODIES, STRIKES, aboardOf, standsIn, treadOf, whoseBody, type Body, type BodyId, type Wears } from '../bodies.ts';
 import { heardNow } from '../touches.ts';
 import { aboard } from './aboard.ts';
 import { marksCloth } from './cloth-of.ts';
 import { GONG, LEAVES, STRIKES_AT } from './below/names.ts';
-import { PAID_GOES, wayOf } from './goes.ts';
+import { dustUnder } from './dust.ts';
+import { HOME, LAST, PAID_GOES, wayOf } from './goes.ts';
 import { POOL } from '../../mechanics/line/cards.ts';
 import { TURNS_OVER, trickFor } from './plays.ts';
 import type { Object3D } from 'three';
@@ -26,9 +27,6 @@ const small = () => typeof matchMedia === 'function' && matchMedia('(pointer: co
 
 /** Every file stands with its front to the one who looks; on the stage they stand turned this far to the left, degrees. */
 const TURN = -33;
-
-/** His steps on the way home are quieter than on his way to her, dB. */
-const HOME = -5;
 
 /** One who is paid (beats.tsx) walks off to the side he came in from on his own legs, his face still to the one who plays; once off he stays off. A move of his body's own is his (the Crawler's up out of the ground). */
 function leaving(cast: Cast): Cast {
@@ -88,11 +86,29 @@ const standing = (id: BodyId, { figure, kit }: Filed): Made => (as, key, drawn) 
   if (body.posed) return kit.follow(drawn(), figure, follows(body, as));
   // On the same ground as a figure drawn in code (theatre.tsx `fightCast`).
   const at = { height: as.tall/DRAWN_SHARE, ground: GROUND, tint: body.tint };
-  const way = wayOf(key), sound = as.foot ?? body.foot;
+  const way = wayOf(key), tread = treadOf(key);
+  let fell = false;
   // The time of his way to her is what it is for the one drawn in code (goes.ts).
-  const his = kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, rim: body.rim, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: sound === null ? undefined : home => heardNow([{ sound, gain: home ? HOME : 0 }]) });
-  return { ...leaving(body.strikes?.[GONG] === undefined ? his : calls(his)), trails: false };
+  const his = kit.stand(figure, { ...at, coat: as.coat, dust: as.dust, turn: TURN, falls: body.falls, goes: as.goes ?? body.goes, breaks: body.breaks, without: as.without, swells: as.swells, looks: body.looks, hurt: body.hurt, away: body.away, rim: body.rim, copies: body.copies && copyOf, idles: body.idles, strikes: { ...STRIKES, ...body.strikes, ...as.strikes }, paces: way ? way.reach*at.height : undefined, foot: tread === null ? undefined : (home, last) => { fell = true; heardNow([{ sound: tread.sound, gain: (home ? HOME : 0)+(last ? LAST : 0) }]); } });
+  const heavy = his.gait !== undefined && his.gait.jolt > 0 ? onDust(his, () => fell && !(fell = false)) : his;
+  return { ...leaving(body.strikes?.[GONG] === undefined ? heavy : calls(heavy)), trails: false };
 };
+
+/** Under each foot of a heavy one the dust comes up: `fell` says whether one has come down since it was last asked. */
+function onDust(cast: Cast, fell: () => boolean): Cast {
+  const dust = dustUnder(cast.root);
+  let gone = 0;
+  return {
+    ...cast,
+    animate(time, attack, hit, act, told) {
+      const went = cast.animate(time, attack, hit, act, told), { steps } = told ?? {};
+      if (steps) gone = steps.way*(steps.gone ?? 0);
+      if (fell()) dust.comes(time, gone);
+      dust.draw(time, gone);
+      return went;
+    },
+  };
+}
 
 /** The body with what of it is dyed marked on it. */
 function clothed(id: BodyId, figure: Figure): Figure {
