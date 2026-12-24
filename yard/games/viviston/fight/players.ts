@@ -431,13 +431,21 @@ function openings(k: Known, from: Turn): readonly Turn[] {
   return out;
 }
 
+/** The same turn with its hits after all else, if that is better: a Ram Head goes by the hands that hold by then, and it often hit before the last of them did, for each act was chosen by what it brings by itself (asked for so, 2026-12-24). */
+const hitsLast = (k: Known, from: State, t: Turn): Turn => {
+  const hits = t.keys.filter((key) => key.startsWith("strike:"));
+  if (hits.length === 0 || t.shows) return t;
+  const then = replay(k, from, [...t.keys.filter((key) => !hits.includes(key)), ...hits]);
+  return then.v > t.v ? then : t;
+};
+
 /** How far a player looks: ways to begin beside the best one, random beginnings, turns to try without one of their acts, how many of all these to play on, on how many deals, and for how many turns. */
 type Look = { readonly first: number; readonly random: number; readonly trim: number; readonly few: number; readonly deals: number; readonly deep: number };
 const ahead = (o: Look): Player => (k, s, d) => {
   const seen = deal(k, s, d);
   const at = begin(k, seen);
   const turns = new Map<string, Turn>();
-  const add = (t: Turn): void => { const id = [...t.keys].sort().join(" "); if (!turns.has(id)) turns.set(id, t); };
+  const add = (t: Turn): void => { const id = [...t.keys].sort().join(" "); if (!turns.has(id)) turns.set(id, hitsLast(k, seen, t)); };
   const best = (n: number): Turn[] => [...turns.values()].sort((a, b) => b.v - a.v).slice(0, n);
   add(at);
   add(greedy(k, at));

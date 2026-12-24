@@ -201,13 +201,11 @@ describe("taken commons", () => {
     expect(hulls(t)).toEqual([93]);
     expect(allowed(t, "strike:a0:f1")).toBe(false);
   });
-  // It was harder where no hand held the ship it hits (asked for so, 2026-12-24).
-  it("Ram Head: harder by as much for each other ship that is caught, not for one that is only held, nor for the one it hits", () => {
-    const more = Number(TAKEN.bootScraper.n["more"]), s = board({ hand: ["bootScraper:7", "palm:3", "palm:3", "palm:3"], foes: [{}, { pull: 2 }, { pull: 3 }, { pull: 9 }] });
-    expect(hulls(press(s, "grab:a1:f4", "strike:a0:f1"))).toEqual([93, 100, 100, 100]);
-    expect(hulls(press(s, "grab:a1:f2", "strike:a0:f1"))).toEqual([93 - more, 100, 100, 100]);
-    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f1"))).toEqual([93 - 2 * more, 100, 100, 100]);
-    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f2"))).toEqual([100, 93 - more, 100, 100]);
+  // It went by the other ships that were caught, and against one ship alone there were none (asked for so, 2026-12-24).
+  it("Ram Head: harder by the grip of every hand that holds, whatever it holds, and by none that is empty", () => {
+    const s = board({ hand: ["bootScraper:7", "palm:3", "palm:4", "palm:5"], crates: 1, wounds: { 2: 9 }, foes: [{}, {}] });
+    const hits = (...before: string[]): number => 100 - (hulls(press(s, ...before, "strike:a0:f1"))[0] ?? 0);
+    expect([hits(), hits("grab:a1:f1"), hits("grab:a1:f2"), hits("grab:a1:f2", "grab:a2:c0"), hits("grab:a1:f2", "grab:a2:c0", "grab:a3:w2")]).toEqual([7, 10, 10, 14, 19]);
   });
   it("Boot Scraper, grown its own way: the wreck is in a cubicle, whoever held the foe, or drifts with none free", () => {
     const at = (o: object) => press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}], ...o }), "grab:a1:f1", "strike:a0:f1"), s = at({});
@@ -218,6 +216,8 @@ describe("taken commons", () => {
   it("Boot Scraper, Both Boots: what is over goes on, each foe once", () => {
     expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96]);
     expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{}, { hull: 2 }] }), "strike:a0:f2"))).toEqual([95]);
+    // The hands on the first have let go by then, and what they added goes on all the same.
+    expect(hulls(press(board({ hand: ["bootScraper+metal:7", "palm:3"], foes: [{ hull: 2 }, {}] }), "grab:a1:f1", "strike:a0:f1"))).toEqual([100 - 7 - 3 + 2]);
   });
 
   it("Letterbox: takes a shot out of the foe's plan and has it as a shell; not from a caught foe", () => {

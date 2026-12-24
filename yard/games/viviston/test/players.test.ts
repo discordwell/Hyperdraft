@@ -126,3 +126,12 @@ it("lets hands go first where another then grips harder for it", () => {
   expect([s.arms[0]?.on, s.turn]).toEqual(["f1", 2]);
   expect(s.now.let).toBeGreaterThan(1);
 });
+
+// 2026-12-24: it hit before the last of its hands had taken hold, and a Ram Head hits for the grip of all that hold by then.
+it("hits with a Ram Head only when its other hands have taken hold", () => {
+  let s = board({ hand: ["bootScraper", "palm:3", "palm:3", "palm:3", "seam"], deck: ["palm", "palm", "palm", "palm"], crates: 2, foes: [{ hull: 40, pull: 6, acts: [{ t: "shot", rib: 0, n: 20 }] }], turn: 2 });
+  const next = player(K, PLAYERS.TWO, 1), did: string[] = [];
+  for (let key = next(s); key !== "end"; key = next(s)) { did.push(key); s = step(K, s, key).state; }
+  expect(did.filter((key) => key.startsWith("grab:")).length).toBeGreaterThan(2);
+  expect(did.at(-1)).toBe("strike:a0:f1");
+});
