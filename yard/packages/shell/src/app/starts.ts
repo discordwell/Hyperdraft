@@ -58,7 +58,7 @@ export function pressOn(asking: Asking | null, on: Difficulty, at: number, gives
 /** The question (2026-12-24, the owner, word for word: "You have a run in act 2 on Hard. Press again to give it up"), and the row of wins that ends with the run. */
 export function givesUpQuestion(g: GivenUp): string {
   const has = `You have a run ${g.where === null ? "" : `${g.where} `}on ${DIFFICULTY_NAME[g.difficulty]}. Press again to give it up`;
-  return g.ends >= 2 ? `${has}, and your ${g.ends} in a row with it` : has;
+  return g.ends >= 2 ? `${has}, and your ${g.ends} in a row` : has;
 }
 
 /** Whether the game's title starts its runs itself. One that has a new-run page of its own still leads there (game.ts `Views.newRun`). */

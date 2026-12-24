@@ -45,7 +45,8 @@ test("the Tutorial opens from the title with its first words, and Leave and Esca
   for (const way of ["Leave", "Escape"] as const) {
     await tutorial(page);
     expect(await pageKind(page)).toBe("fight");
-    await expect(page.locator("[data-region=guide]")).toHaveCount(1);
+    // A game that says its steps on its own page has none for the shell to say.
+    await expect(page.locator("[data-region=guide]")).toHaveCount((await page.locator(GUIDED).getAttribute("data-guided")) === "0" ? 0 : 1);
     if (way === "Leave") await page.click(LEAVE);
     else await page.keyboard.press("Escape");
     await expect.poll(() => pageKind(page), { message: way }).toBe("title");

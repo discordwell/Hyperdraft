@@ -296,7 +296,9 @@ describe("the page it is written into", () => {
     const page = withEarlyTitle(html, t, (file) => (file === "/@fs/x/a.woff2" ? "./assets/a-1.woff2" : null));
     const head = page.slice(0, page.indexOf("</head>"));
     expect(head).toContain('<style id="yard-skin">:root{--a:1}</style>');
-    expect(head).toContain('<link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/a-1.woff2">');
+    // Regression (2026-12-24): six fonts were asked for in the head, and shared the line with the title itself.
+    expect(head).not.toContain("<link");
+    expect(page).toMatch(/<script>stand\(\)<\/script><link rel="preload" as="font" type="font\/woff2" crossorigin href="\.\/assets\/a-1\.woff2">\s*<\/body><\/html>$/);
     expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}');
     expect(head).toContain('src:local("Near");font-display:swap;ascent-override:90%');
     expect(head).not.toContain("Lost");
