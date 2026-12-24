@@ -3,7 +3,7 @@
 // and the picture under the page's signs.
 
 import type { CSSProperties } from "react";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -17,11 +17,14 @@ import { artOf, stopOf } from "./lastdig.tsx";
 import type { Picture } from "./painted.tsx";
 import { Cells, Painted, cellOf, isWhole, paintAhead } from "./painted.tsx";
 import { HALL_MORE } from "./phone/pages.tsx";
+import { useReplayed } from "./replayed.ts";
 import { GROUND, INK, RUN } from "./skin.tsx";
+import { Actor } from "./skin/actor.ts";
 import { PLACE } from "./skin/cut.ts";
 import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
 import { hillMap, lampIn, wayInto } from "./skin/hillmap.ts";
 import { PAST, doorway } from "./skin/door.ts";
+import { standWren } from "./skin/stage.ts";
 
 type Point = { readonly x: number; readonly y: number };
 /** The ways open from where she stands, by their stops. */
@@ -160,27 +163,66 @@ export function hillOf(map: MapFacts, open: Open, act: number, dug: readonly Dug
 /** The picture's rows of cells, about. */
 const CELLS = { desk: 440, phone: 320 } as const;
 
-/** Her way to a stop: how long it takes, in ms, and in how many steps. */
-export type Walk = { readonly to: string; readonly ms: number; readonly steps: number };
+/** Her way to a stop: how long after the press she sets out, how long it takes, both in ms at Normal, and in how many steps that are heard. */
+export type Walk = { readonly to: string; readonly after: number; readonly ms: number; readonly steps: number };
 
 /** How far her lamp's light falls on the walls as it goes, in cells: about a tunnel's width on either side. */
 const SHINES = 34;
-/** Her lamp in the room she has reached; as she goes on it runs down the tunnel to where that breaks into the next, and lights it as it goes (as asked, 2026-12-23). */
+/** Her lamp in the room she has reached. As she goes on, her small one takes it down the tunnel to where that breaks into the next, and lights it as she goes (2026-12-23 and 24, as asked: "the small one with her lamp walks the tunnel into the tile"). */
 function HerLamp(props: { readonly hill: Hill; readonly cell: number; readonly walk: (Omit<Walk, "to"> & { readonly to: number }) | null }) {
   const { hill, cell, walk } = props, room = hill.rooms[hill.at ?? walk?.to ?? -1];
   const lamp = useMemo(() => (room === undefined ? null : lampIn(room)), [room?.x, room?.y, room?.w, room?.h]);
   if (lamp === null) return null;
-  const at = (p: Point): CSSProperties => ({ position: "absolute", left: p.x * cell, bottom: p.y * cell });
-  if (walk === null) return <span data-lamp-here="" style={at(lamp)}><Cells of={lamp.pic} cell={cell} /></span>;
-  // It goes at one pace round every corner of the way.
-  const way = wayInto(hill, walk.to), start = way[0]!, gone = [0], shines = 2 * SHINES * cell;
-  way.slice(1).forEach((p, i) => gone.push(gone[i]! + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y)));
-  const frames = way.map((p, i) => `${((100 * gone[i]!) / gone.at(-1)!).toFixed(1)}% { transform: translate(${((p.x - start.x) * cell).toFixed(1)}px, ${((start.y - p.y) * cell).toFixed(1)}px); }`);
+  if (walk === null) return <span data-lamp-here="" style={{ position: "absolute", left: lamp.x * cell, bottom: lamp.y * cell }}><Cells of={lamp.pic} cell={cell} /></span>;
+  return <SmallOne hill={hill} cell={cell} walk={walk} lamp={lamp} />;
+}
+
+/** The small one of her: how large beside her own size, and the box she is drawn in, in cells: so wide, so high, her feet so far over its foot. */
+const SMALL = { k: 0.5, w: 44, h: 30, foot: 5 } as const;
+/** She goes in under the stop's sign over the last of her way. */
+const GOES_IN = 0.12;
+function SmallOne(props: { readonly hill: Hill; readonly cell: number; readonly walk: Omit<Walk, "to"> & { readonly to: number }; readonly lamp: ReturnType<typeof lampIn> }) {
+  const { hill, cell, walk, lamp } = props, px = usePixels(), shines = 2 * SHINES * cell;
+  const she = useRef<HTMLSpanElement>(null), body = useRef<HTMLCanvasElement>(null), carried = useRef<HTMLSpanElement>(null);
+  // At one pace round every corner of the way, and on under the sign of the stop.
+  const { way, gone, actor } = useMemo(() => {
+    const { x, y } = hill.rooms[walk.to]!, into = wayInto(hill, walk.to), end = into.at(-1)!, way = [...into, { x, y: Math.min(end.y, y) }], gone = [0];
+    way.slice(1).forEach((p, i) => gone.push(gone[i]! + Math.hypot(p.x - way[i]!.x, p.y - way[i]!.y)));
+    // Two of her small steps to one that is heard.
+    const far = Math.sign(way.at(-1)!.x - way[0]!.x || 1) * walk.steps * 2 * 24;
+    const actor = new Actor({ home: far, tall: 33, cell: 1, spots: [], foe: () => null, foes: () => [] });
+    actor.comes(0, 0, walk.ms);
+    return { way, gone, actor };
+  }, [walk.to]);
+  const shows = (t: number) => {
+    const u = Math.min(1, Math.max(0, t / walk.ms)), long = gone.at(-1)! * u, i = Math.max(1, gone.findIndex((g) => g >= long)), a = way[i - 1]!, b = way[i]!, v = (long - gone[i - 1]!) / Math.max(0.01, gone[i]! - gone[i - 1]!);
+    const el = body.current, k = t < 0 ? 0 : 1;
+    if (el === null || she.current === null || carried.current === null) return;
+    she.current.style.transform = `translate(${(a.x + (b.x - a.x) * v) * cell}px, ${-(a.y + (b.y - a.y) * v) * cell}px)`;
+    // Before the first of an act's stops she is in none of its rooms yet.
+    she.current.style.opacity = String(k === 0 ? (hill.at === null ? 0 : 1) : Math.min(1, (1 - u) / GOES_IN));
+    she.current.style.setProperty("--lit", String(Math.min(1, Math.max(0, t / 90))));
+    carried.current.style.transform = k === 0 ? "none" : `translate(${Math.sign(actor.ground.home) * 9 * cell}px, ${-4 * cell - 1.5 * cell * Math.abs(Math.sin((t / walk.ms) * walk.steps * 2 * Math.PI))}px)`;
+    const ctx = el.getContext("2d")!, dots = Math.max(1, Math.round(cell * px));
+    if (el.width !== SMALL.w * dots) [el.width, el.height] = [SMALL.w * dots, SMALL.h * dots];
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, el.width, el.height);
+    if (k === 0) return;
+    ctx.setTransform(dots, 0, 0, dots, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    standWren((image, x, y, w, h, alpha = 1) => {
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(image, x, y, w, h);
+    }, actor.body(t), { lead: null, off: null }, SMALL.w / 2, SMALL.h - SMALL.foot, { unit: 1, k: SMALL.k });
+  };
+  // Until the large one is out of the picture her lamp stands in her room as it did.
+  useReplayed((t) => shows(t - walk.after));
+  const over = { position: "absolute", left: 0, bottom: 0 } as const;
   return (
-    <span data-lamp-here="goes" style={{ ...at({ x: start.x - lamp.pic.w / 2, y: start.y }), animation: `delve-hill-way ${walk.ms}ms linear both` }}>
-      <style>{`@keyframes delve-hill-way { ${frames.join(" ")} } @keyframes delve-hill-step { 0%, 100% { transform: none; } 45% { transform: translateY(${-2 * cell}px); } }`}</style>
-      <span aria-hidden="true" style={{ position: "absolute", left: `calc(50% - ${shines / 2}px)`, top: `calc(40% - ${shines / 2}px)`, width: shines, height: shines, background: `radial-gradient(circle, ${INK.lamp}cc, ${INK.lamp}55 38%, transparent 68%)`, mixBlendMode: "overlay" }} />
-      <span style={{ position: "relative", display: "block", animation: `delve-hill-step ${walk.ms / walk.steps}ms ease-in-out ${walk.steps}` }}>
+    <span ref={she} data-lamp-here="goes" style={{ ...over, transform: `translate(${way[0]!.x * cell}px, ${-way[0]!.y * cell}px)` }}>
+      <span aria-hidden="true" style={{ ...over, left: -shines / 2, bottom: -shines * 0.4, width: shines, height: shines, background: `radial-gradient(circle, ${INK.lamp}cc, ${INK.lamp}55 38%, transparent 68%)`, mixBlendMode: "overlay", opacity: "var(--lit, 0)" }} />
+      <canvas ref={body} data-small-wren="" style={{ ...over, left: (-SMALL.w / 2) * cell, bottom: -SMALL.foot * cell, width: SMALL.w * cell, height: SMALL.h * cell, imageRendering: "pixelated" }} />
+      <span ref={carried} style={{ ...over, left: (-lamp.pic.w / 2) * cell }}>
         <Cells of={lamp.pic} cell={cell} />
       </span>
     </span>

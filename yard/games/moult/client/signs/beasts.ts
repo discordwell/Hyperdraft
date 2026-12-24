@@ -245,7 +245,7 @@ const STATES: Readonly<Record<string, string>> = {
   leg: sign(m("red", 40, 34, 62, 34, 70, 50, 62, 64, 62, 80, 50, 93, 36, 82, 38, 66, 28, 50), o("red", 24, 30, 7), o("red", 36, 17, 7), o("red", 51, 11, 8), o("red", 68, 12, 9), o("red", 84, 24, 10)),
   // What it says, on a scroll; and the scroll still rolled.
   order: sign(scroll("bone"), l(24, 42, 42, 44, 70, 32), l(24, 56, 42, 57, 68, 46)),
-  orderNext: sign(at(48, 48, 1, -24, k("bone", -40, -15, 40, -15, 40, 15, -40, 15) + o("umber", 40, 0, 8, 16) + o("bone", -40, 0, 8, 16) + k("ochre", -10, -17, 4, -17, 4, 17, -10, 17))),
+  orderStill: sign(at(48, 48, 1, -24, k("bone", -40, -15, 40, -15, 40, 15, -40, 15) + o("umber", 40, 0, 8, 16) + o("bone", -40, 0, 8, 16) + k("ochre", -10, -17, 4, -17, 4, 17, -10, 17))),
   knees: sign(w("umber", 16, 40, 62, 68, 64, 72, 90), w("umber", 16, 40, 62, 36, 84, 10, 87), w("green", 26, 40, 34, 40, 64), w("bone", 11, 46, 42, 68, 38, 78, 26), head(40, 16, 13)),
   toCast: sign(at(19, 2, 0.8, 0, both(husk())), at(27, 72, 0.7, 0, nudge("umber"))),
   toNext: sign(at(-8, -3, 1.06, 0, egg(68)), at(27, 72, 0.7, 0, nudge("umber"))),

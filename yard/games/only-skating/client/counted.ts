@@ -7,8 +7,9 @@ import type { Block, Committed } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import type { RunSaid } from "../../../packages/shell/src/session/past.ts";
 import { game } from "../content/index.ts";
+import type { Landing } from "../mechanics/types.ts";
 import { LINE, LINE_EV } from "../mechanics/types.ts";
-import { cardLanding } from "./playback.ts";
+import { cardLanding, madeOf } from "./playback.ts";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { whole } from "./sum.tsx";
@@ -29,10 +30,10 @@ const flat = (xs: readonly (GameEvent | Block<GameEvent>)[]): GameEvent[] => xs.
 export function bestOf(step: Step, was: Best | null): Best | null {
   const b = step.before.screen;
   if (b.view !== "encounter") return was;
-  const told = (l: { readonly deals: number; readonly fells: readonly number[] }, foe: number): Best => {
+  const told = (l: Pick<Landing, "deals" | "comes" | "fells">, foe: number): Best => {
     const felled = b.enemies.filter((e) => l.fells.includes(e.uid as number)).sort((x, y) => y.maxHp - x.maxHp)[0];
     const on = felled ?? b.enemies.find((e) => (e.uid as number) === foe);
-    return { deals: l.deals, on: on?.name ?? "", of: on?.maxHp ?? 0 };
+    return { deals: madeOf(l), on: on?.name ?? "", of: on?.maxHp ?? 0 };
   };
   const m = /^endTurn:land:(\d+)$/.exec(step.key as string);
   const ended = m === null ? undefined : mechOf(step.before)?.line.lands.find((l) => l.foe === Number(m[1]));

@@ -26,21 +26,22 @@ import { FALLS_MS } from "./hour-at.ts";
 import { HourFlies, dialOf } from "./hour.tsx";
 import { FALL, HAULS_MS, SAND_CART, SWINGS_ON } from "./hung-at.ts";
 import { liesNow } from "./plank.ts";
-import { TIPPED, tipsFor } from "./tips.ts";
+import { TIPPED, TIPS, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
-import { ThingMark, grownBy } from "./land.tsx";
-import { figure } from "./sum.tsx";
+import { Scrape, ThingMark, grownBy } from "./land.tsx";
 import { CHALK_PX, chalkedAt } from "./chalked.ts";
 import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
+import { UNSURE } from "./num.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
+import { COSTS } from "./skin/palette.ts";
 import { type Chalk, type Where, asked, chalk, play, run, strike } from "./spot-play.ts";
 import { signOf, spotOfFight } from "./spots.ts";
 import type { Takes } from "./takes.tsx";
 import { TakesRing } from "./takes.tsx";
-import { clamp01, useSince } from "./sum.tsx";
+import { INK_EDGE, clamp01, figure, slam, useSince } from "./sum.tsx";
 import type { EndNumbers, Numbers } from "./would.ts";
 
 // ---- what it pays, as pictures -----------------------------------------------------------------------------------------------
@@ -257,6 +258,29 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
   return null;
 }
 
+/** What was in the pots, ms at Normal: how long it stands after the last of them, how much of that it takes to go, and how fast the ones before it make room for the next. */
+const POUR = { stays: 640, goes: 200, moves: 120 } as const;
+/**
+ * What each pot a landing tips has in it, as that goes over: a number after the other where the place's thing is, each
+ * under the ones before it, so that at the last they all stand there. What they do to them stands on them.
+ */
+export function Pours(props: { readonly landed: Landed | null; readonly paid: Paid | null; readonly at: Point; readonly unit?: number }) {
+  const { landed, paid, at, unit: u = 1 } = props;
+  const still = levelOf(useSnap().shell.settings.motion) === "off", t = useSince(paid), pours = landed?.own?.pours;
+  if (still || t === null || paid === null || paid.to !== null || pours === undefined || landed!.replay !== paid.replay || landed!.at > paid.at) return null;
+  const since = (i: number): number => t - TIPS.down - TIPS.apart * i, px = 64 * u, left = POUR.stays - since(pours.length - 1);
+  if (left <= 0) return null;
+  return (
+    <div aria-hidden="true" className="display" style={{ position: "absolute", left: at.x, top: at.y, fontSize: px, lineHeight: 1, color: "var(--paper)", textShadow: INK_EDGE, opacity: clamp01(left / POUR.goes), pointerEvents: "none", zIndex: "var(--z-live)" }}>
+      {pours.map((n, i) => since(i) >= 0 && (
+        <span key={i} data-pour={n} style={{ position: "absolute", left: 0, top: -px * pours.reduce((up, _, j) => (j > i ? up + clamp01(since(j) / POUR.moves) : up), 0), transform: `translate(-50%, -50%) scale(${slam(since(i), 1.4)})` }}>
+          {figure(n)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 /** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
 const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS + SWINGS_ON };
 
@@ -306,7 +330,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: P
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
+export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly block: number; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken: boolean; /** Her line is held, and can go on the thing (takes.tsx). */ readonly takes?: Takes | null; /** What landing on it comes to. */ readonly price: Priced | undefined; /** What it costs her that stands nowhere else on the page (costs.ts `Costs.strips`). */ readonly parts: readonly SeenPart[]; /** Told when that landing is pointed at. */ readonly onAsk: (on: boolean) => void; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined; /** What the line would come to. */ readonly total: Numbers["line"]["total"] } | undefined }) {
   const trick = props.line.spot.trick, text = useTextFactor();
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
@@ -327,13 +351,24 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
     );
   }
   if (!drawn) return null;
+  // As much of it as the line still lacks, or with the card looked at would.
+  const { wants, comes } = props.line, made = comes?.deals ?? 0, then = props.then?.total ?? made, will = then === UNSURE ? null : (then as number), lacks = wants === null || !props.live || will === null || made >= wants || Math.max(made, will) === 0 ? null : Math.max(0, wants - will);
+  const bar = LACKS[props.phone === true ? "phone" : "desk"];
   return (
     <>
+      {lacks !== null && (
+        <span data-lacks={lacks} aria-hidden="true" style={{ display: "flex", position: "absolute", left: to.x - bar.wide / 2, top: to.y + bar.under, width: bar.wide, height: bar.high, background: COSTS.theirs, outline: `2px solid ${COSTS.ink}`, pointerEvents: "none" }}>
+          <Scrape of={{ hp: wants!, max: wants!, leaves: lacks, falls: lacks === 0, nth: 0, signs: lacks === 0 ? ["land"] : [], up: null, would: will !== made }} wide={bar.wide} high={bar.high} f={bar.high * 0.86} />
+        </span>
+      )}
       {own && props.phone !== true && <RingSays trick={trick} at={to} r={Math.round((props.l.stage.h * RING_R) / 1000)} />}
       <ChalkedNumbers trick={trick} paid={props.paid} l={props.l} lit={props.live && wakes(props.turn, trick, props.then?.spot)} phone={props.phone === true} />
     </>
   );
 }
+
+/** The bar on a thing that takes a landing of so much, as a foe's under him: how wide and high it is, and how far under the ring's middle, px. */
+const LACKS = { desk: { wide: 116, high: 22, under: 10 }, phone: { wide: 66, high: 14, under: 6 } } as const;
 
 /** How far the chalked ring reaches from its middle, in thousandths of the stage's height (skin/chalk.ts `RADIUS`). */
 const RING_R = 60;

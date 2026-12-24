@@ -95,6 +95,8 @@ export type LineChip = {
   readonly had?: number;
   /** It adds the next closing-in hit to the multiplier: that hit, and how many times over. */
   readonly closes?: { readonly n: number; readonly by: number };
+  /** What it waits for before it does what it says of a landing or a ride, and how much of that there is. */
+  readonly asks?: { readonly of: "tricks" | "third" | "grip"; readonly has: number; readonly asks: number };
   /** What the line as it stands costs her of it for good, were it landed. */
   readonly loses?: { readonly mark: SpotMark; readonly says: string };
 };
@@ -126,10 +128,18 @@ export function chipWords(t: LineChip): TipWords {
     `${put === "" ? (t.plain ? "A plain card" : "A trick") : capitalize(put)}: ${addsWords(t)}. ${splitOf(t).after > 0 ? "The multiplier doesn't touch the damage." : "It is multiplied when you land."}`,
     ...(lost === 0 ? [] : [`${capitalize(kindsSaid(off, "the"))} came off the bar as you rode on: ${lost === 1 ? "it counts" : "they count"} for the multiplier no more.`]),
     ...(t.says === undefined ? [] : [t.says]),
+    ...(t.asks === undefined ? [] : [asksWords(t.asks)]),
     ...(t.framed === undefined ? [] : [`${t.framed} has it in a frame: it counts only if you land there.`]),
     ...(t.loses === undefined ? [] : [t.loses.says]),
   ];
   return { title: t.name, line: line.join(" ") };
+}
+
+/** How far it is from what it waits for. */
+function asksWords({ of, has, asks }: NonNullable<LineChip["asks"]>): string {
+  if (of === "grip") return `It takes ${asks} Grip, and you have ${has === 0 ? "none" : has}.`;
+  if (of === "third") return asks - has === 1 ? "The next trick is the one." : `${capitalize(numberWord(asks - has))} more tricks to go.`;
+  return has >= asks ? "It is, as the line stands: land it." : `It takes ${numberWord(asks)} tricks, and there ${has === 1 ? "is" : "are"} ${numberWord(has)}.`;
 }
 
 /** A card of the line as it was drawn first, in px of its own: every other size of it is that one, larger. */
@@ -162,7 +172,7 @@ const addsOn = (t: LineChip): readonly { readonly text: string; readonly ink: st
  * over the other where they don't fit side by side; the signs of what it put on the bar stand before the number, a little
  * smaller if that brings them in, or on the picture where the foot is full. `band`: how high that is, and the picture has
  * the rest. `text`: at so many times the normal TEXT all of it is larger, on a card as large as it was.
- * `plus`: the + of a fixed card where its signs lie on the picture: after them, or over them on one too narrow for that.
+ * `plus`: the + of a fixed card where its signs lie on the picture: after them, or over them on one too narrow for that; what the card waits for is counted in the other corner.
  * Regressions: of six cards up the last showed its grind and not its +11 (the owner's Mac, 2026-12-23); the +4 of a hand
  * trick and a flip touched the card's edge, and a fixed one's signs lay on its + (2026-12-24).
  */
@@ -181,11 +191,13 @@ export function stuckLay(t: LineChip, w: number, text = 1) {
   const fixed = t.fixed === true, after = fixed && t.loses === undefined && wide(8) + PLUS.after <= inside(w);
   sign = Math.min(Math.round(13 * text), h - foot - 1 - (fixed && !after ? PLUS.least : 0));
   while (sign > 8 && wide(sign) > (after ? inside(w) - PLUS.after : room)) sign--;
-  const plus = after ? { size: PLUS.after, left: inside(w) - PLUS.after } : { size: Math.max(PLUS.least, Math.min(PLUS.after, h - foot - 1 - sign)), left: 0 };
+  const size = after ? PLUS.after : Math.max(PLUS.least, Math.min(PLUS.after, h - foot - 1 - sign)), plus = { size, left: after || counted(t) !== undefined ? inside(w) - size : 0 };
   return { adds, apart, px: foot, signs, sign, beside: false, band: apart ? h : foot + 1, ...(fixed ? { plus } : {}) };
 }
 /** How large that + is after the signs, and at the least over them. */
 const PLUS = { after: 11, least: 8 } as const;
+/** What is counted on it of what it waits for (`Asks`), where nothing else stands in that corner. */
+const counted = (t: LineChip): LineChip["asks"] => (t.loses === undefined && t.had === undefined ? t.asks : undefined);
 
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is. */
 const wornLook = (share: number): CSSProperties => ({ opacity: 0.35 + 0.5 * share, backgroundImage: "repeating-linear-gradient(115deg, transparent 0 5px, var(--ink) 5px 6px)" });
@@ -222,14 +234,27 @@ function Seen(props: { readonly art: string; readonly w: number; readonly h: num
   );
 }
 
-/** A card in the line: its picture, and on the `room` px of it that are seen what it gives (`stuckLay`). */
-export function Stuck(props: { readonly card: LineChip; readonly room?: number }) {
+/** How much there is of what a card waits for, in the `room` px of it that are seen: in the multiplier's gold once there is enough, and struck through while she points at a landing that leaves it out (`stays`). */
+function Asks(props: NonNullable<LineChip["asks"]> & { readonly room: number; readonly stays: boolean }) {
+  const there = props.has >= props.asks, says = `${Math.min(props.has, props.asks)}/${props.asks}`, wide = (px: number): number => 6 + (px - 2) + wideOf(says) * px;
+  let px = 14;
+  while (px > 11 && wide(px) > props.room) px--;
+  return (
+    <span data-asks={says} {...(there ? { "data-there": "" } : {})} {...(props.stays ? { "data-stays": "" } : {})} style={{ position: "absolute", top: 0, left: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "0 3px 1px 2px", borderBottomRightRadius: 3, background: "var(--ink)", color: there ? "var(--game-spin)" : "var(--game-bone)", fontSize: px, whiteSpace: "nowrap", ...(props.stays ? { textDecoration: "line-through", textDecorationThickness: 2 } : {}) }}>
+      {wide(px) <= props.room && <Glyph name={props.of === "grip" ? "grip" : "trick"} size={px - 2} />}
+      {says}
+    </span>
+  );
+}
+
+/** A card in the line: its picture, and on the `room` px of it that are seen what it gives (`stuckLay`). `stays`: she points at a landing. */
+export function Stuck(props: { readonly card: LineChip; readonly room?: number; readonly stays?: boolean }) {
   const { card: t, room = CARD.w } = props, { adds, apart, px, signs, sign, beside, band, plus } = stuckLay(t, room, useTextFactor());
-  const put = signsOf(signs, sign, t.off ?? {}), seen = inside(room), high = CARD.h - 4;
+  const put = signsOf(signs, sign, t.off ?? {}), seen = inside(room), high = CARD.h - 4, waits = counted(t);
   return (
     <span className="display" style={faceOf(t)}>
       {t.art != null && <Seen art={t.art} w={seen} h={band === high ? high : high - band} />}
-      {t.fixed === true && <PicturePlus h={CARD.h} {...(plus !== undefined ? { style: { right: "auto", left: plus.left, width: plus.size, height: plus.size } } : t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", left: 0 } })} />}
+      {t.fixed === true && <PicturePlus h={CARD.h} {...(plus !== undefined ? { style: { right: "auto", left: plus.left, width: plus.size, height: plus.size } } : t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", ...(waits === undefined ? { left: 0 } : { left: seen - PLUS.after, width: PLUS.after, height: PLUS.after }) } })} />}
       {!beside && put.length > 0 && <span style={{ ...ROW, justifyContent: "flex-start", width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
       <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, background: "color-mix(in srgb, var(--ink) 78%, transparent)" }} />
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...ROW, width: seen, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", fontSize: px }}>
@@ -237,6 +262,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number }
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
       {t.had !== undefined && t.loses === undefined && <span data-had={t.had} style={{ position: "absolute", top: 1, left: 1, padding: "0 3px", borderRadius: 2, background: "var(--ink)", color: "var(--game-bone)", fontSize: 15, textDecoration: "line-through", textDecorationColor: "var(--hot)", textDecorationThickness: 2 }}>+{figure(t.had)}</span>}
+      {waits !== undefined && <Asks {...waits} room={seen - (t.fixed === true ? PLUS.after : 0)} stays={props.stays === true && waits.has < waits.asks} />}
       {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: asText(13) }}>
@@ -536,9 +562,9 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
               <span style={drawn}><Loose put={loose} room={n === 0 ? CARD.w : lay.loose.room} /></span>
             </Told>
           )}
-          {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(lay.at(0)), zIndex: 1 }} drawn={drawn} room={lay.seen} />}
+          {piles === 1 && <CardOn card={pileOf(pile)} words={pileWords(pile)} phone={phone} up={pile.some((c) => c.uid === props.same)} style={{ ...place(lay.at(0)), zIndex: 1 }} drawn={drawn} room={lay.seen} stays={props.on != null} />}
           {rest.map((c, i) => (
-            <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c.comes === true && props.takes?.over === true ? { ...c, lies: true } : c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(lay.at(piles + i)), zIndex: i + 2 }} drawn={drawn} room={piles + i === last ? CARD.w : lay.seen} />
+            <CardOn key={`${c.uid}:${cards.slice(0, pile.length + i).filter((x) => x.uid === c.uid).length}`} card={c.comes === true && props.takes?.over === true ? { ...c, lies: true } : c} words={chipWords(c)} phone={phone} up={c.uid === props.same && c.comes !== true} style={{ ...place(lay.at(piles + i)), zIndex: i + 2 }} drawn={drawn} room={piles + i === last ? CARD.w : lay.seen} stays={props.on != null} />
           ))}
           {/* Where it goes home to, let go where nothing takes it. */}
           <span aria-hidden="true" data-card-uid={LINE_UID} data-card-zone={ZONE.line} style={{ position: "absolute", left: 0, bottom: u(below), width: air.w, height: air.h, pointerEvents: "none" }} />
@@ -621,11 +647,11 @@ const lineGoesHome = (): DragBack | null => { const b = drags.getBack(); return 
 /** One card on it, with its words. */
 /** Round one that the card she looks at does something with: the multiplier's gold. */
 const LIT: CSSProperties = { boxShadow: "0 0 0 2px var(--game-spin), 0 0 9px 2px var(--game-spin)" };
-function CardOn(props: { readonly card: LineChip; readonly words: TipWords; readonly phone: boolean; readonly up: boolean; readonly room: number; readonly style: CSSProperties; readonly drawn: CSSProperties }) {
+function CardOn(props: { readonly card: LineChip; readonly words: TipWords; readonly phone: boolean; readonly up: boolean; readonly room: number; readonly stays: boolean; readonly style: CSSProperties; readonly drawn: CSSProperties }) {
   const { card: t, up } = props;
   return (
     <Told off={props.phone} words={props.words} attrs={{ role: "img", "aria-label": `${t.name}: ${addsWords(t)}`, "data-stuck": t.uid, ...(t.stale === undefined ? {} : { "data-worn": String(t.stale) }), ...(up ? { "data-same": "" } : {}), ...(t.comes === true ? { "data-comes": "" } : {}), ...(t.lit === true ? { "data-lit": "" } : {}) }} style={props.style}>
-      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || t.lit === true ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} /></span>
+      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || t.lit === true ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} stays={props.stays} /></span>
     </Told>
   );
 }

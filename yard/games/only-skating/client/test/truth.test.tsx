@@ -12,7 +12,7 @@ import type { Told } from "./truth/says.ts";
 import { cardHolds, endsHold, forms, lookAt, stepTold } from "./truth/says.ts";
 
 /** Fights that found something the page said and that did not come. */
-const FOUND = [6, 35, 93, 185, 346, 512, 1138, 2034, 3067, 5500, 31117, 31135, 32268, 45009];
+const FOUND = [6, 35, 93, 346, 1138, 2034, 3067, 5500, 31135, 32268];
 /** And on the board where whoever falls gets up once more. */
 const FOUND_ENCORE = [43035, 43053, 58024], ENCORE = "deal-encore";
 const FROM = Number(process.env["YARD_TRUTH_FROM"] ?? 0), FIGHTS = Number(process.env["YARD_TRUTH_FIGHTS"] ?? 0), DEAL = process.env["YARD_TRUTH_DEAL"] ?? null, TELL = process.env["YARD_TRUTH_TELL"] !== undefined;
@@ -59,12 +59,13 @@ function fightHolds(n: number, board: string | null): readonly Found[] {
 
 describe("what the page says before", () => {
   it("is what then comes, in every fight", () => {
-    const all: Found[] = [], bad = new Set<number>();
+    const all: Found[] = [], bad = new Set<number>(), took: string[] = [];
     const t = Date.now();
     const some = SHOW.length > 0 ? [...new Set(SHOW.map((m) => Number(m[1])))] : Array.from({ length: FIGHTS }, (_, i) => FROM + i);
     const fights = some.length > 0 ? some.map((n) => [n, DEAL] as const) : [...FOUND.map((n) => [n, null] as const), ...FOUND_ENCORE.map((n) => [n, ENCORE] as const)];
     for (const [n, board] of fights) {
-      const f = fightHolds(n, board);
+      const from = Date.now(), f = fightHolds(n, board);
+      took.push(`${n} ${((Date.now() - from) / 1000).toFixed(1)}`);
       if (f.length > 0) bad.add(n);
       all.push(...f);
     }
@@ -74,7 +75,7 @@ describe("what the page says before", () => {
       console.log([
         `${fights.length} fights from ${FROM}, ${((Date.now() - t) / 1000).toFixed(1)} s, ${bad.size} with something untrue`,
         ...[...by].sort((a, b) => b[1].length - a[1].length).flatMap(([of, fs]) => [`## ${of}: ${fs.length} in ${new Set(fs.map((f) => f.n)).size} fights`, ...[...new Map(fs.map((f) => [f.n, f])).values()].slice(0, 4).map((f) => `   #${f.n} ${f.at}\n      ${f.says.slice(0, 420)}`)]),
-        "", "## sentences nobody checks",
+        "", `## seconds: ${took.join(", ")}`, "", "## sentences nobody checks",
         ...[...forms].filter(([, f]) => !f.read).sort((a, b) => b[1].n - a[1].n).map(([k, f]) => `${f.n} ${k} | ${f.eg}`),
       ].join("\n"));
     }

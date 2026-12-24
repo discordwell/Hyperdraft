@@ -141,6 +141,7 @@ describe("the stickers on the line", () => {
           both++;
           expect(px("left") >= wide || px("height") + lay.sign <= CARD.h - 4 - lay.px - 1, at).toBe(true);
           expect(px("left") + px("width"), at).toBeLessThanOrEqual(room);
+          if (html.includes("data-asks=")) expect(px("left"), `${at}: what it waits for is counted in the left corner`).toBeGreaterThan(0);
         }
     expect(both).toBeGreaterThan(50);
   });
