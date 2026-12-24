@@ -1,8 +1,9 @@
 // A container that turns freely: its long side is the painted one, its doors are made out of that, and each side that is seen is lit by how it stands to the light, which comes from the upper left (asked for so, 2026-12-23).
+import type { Painting } from './softly.ts';
 type P3 = readonly [x: number, y: number, z: number];
 /** How it is turned: about the line from above to below, then about the line across, then on the glass, in radians. */
 export type Turned = { readonly yaw: number; readonly pitch: number; readonly roll: number };
-export type Crate = { readonly side: HTMLImageElement; readonly doors: HTMLCanvasElement };
+export type Crate = { readonly side: Painting; readonly doors: HTMLCanvasElement };
 
 /** The painted side is so large, in dots, and from its front to its back it is so deep. */
 const SIDE = { w: 378, h: 165 }, DEEP = 0.95 * SIDE.h;
@@ -11,7 +12,7 @@ const LIGHT: P3 = [-0.48, -0.70, 0.53];
 const LEAST = 0.30, MORE = 0.86;
 
 /** Its end: the two posts of the painted side, and between them two leaves with their rods. */
-export function crateOf(side: HTMLImageElement): Crate {
+export function crateOf(side: Painting): Crate {
   const w = Math.round(DEEP), { h } = SIDE, POST = 30, FLAT = 40, doors = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = doors.getContext('2d')!;
   g.drawImage(side, FLAT, 0, 5, h, POST - 1, 0, w - 2 * POST + 2, h); g.drawImage(side, 0, 0, POST, h, 0, 0, POST, h); g.drawImage(side, SIDE.w - POST, 0, POST, h, w - POST, 0, POST, h);
   const line = (x: number, wide: number, ink: string): void => { g.fillStyle = ink; g.fillRect(x, 20, wide, h - 40); };

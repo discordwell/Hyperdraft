@@ -1,6 +1,6 @@
 // Corrigan and its moons, out of their paintings: the planet with its storm, the sun on it from the upper left and its other side in its own night; its ring, painted as it is seen from straight above and laid flat here, half of it behind the planet and half before it, with the shadow of the planet on it (asked for so, 2026-12-23). The chart and the crossing after it draw it from here.
-import { picture, url } from './art.ts';
-import { isHere } from './fetched.ts';
+import { type Painting, picture, url } from './art.ts';
+import { seen, sharpened, whenSharp } from './softly.ts';
 
 type G = CanvasRenderingContext2D;
 type P = readonly [x: number, y: number];
@@ -14,19 +14,20 @@ export function there({ x: X, y: Y, r: R, roll, tilt, far, bow }: Body, r: numbe
   return [X + px * c - py * s, Y + px * s + py * c, k];
 }
 /** The paintings of them. */
-export type Painted = { readonly globe: HTMLImageElement; readonly ring: HTMLImageElement; readonly moons: readonly HTMLImageElement[] };
-let have: Painted | null = null;
+export type Painted = { readonly globe: Painting; readonly ring: Painting; readonly moons: readonly Painting[] };
 export const SKY: readonly string[] = ['corrigan', 'corrigan-rings', 'moon-crater', 'moon-ice', 'moon-lump', 'moon-mine'];
-const of = ([globe, ring, ...moons]: readonly HTMLImageElement[]): Painted => (have = { globe: globe!, ring: ring!, moons });
+const of = ([globe, ring, ...moons]: readonly Painting[]): Painted => ({ globe: globe!, ring: ring!, moons });
 /** Those that are here already. */
-export const painted = (): Painted | null => { if (have !== null) return have; const all = SKY.flatMap((name) => isHere(url(name)) ?? []); return all.length < SKY.length ? null : of(all); };
+export const painted = (): Painted | null => { const all = SKY.flatMap((name) => seen(url(name)) ?? []); return all.length < SKY.length ? null : of(all); };
 export const paintings = async (): Promise<Painted> => of(await Promise.all(SKY.map(picture)));
+/** Settles when they are to be painted once more, for they stood softly; null: never. */
+export const sharper = ({ globe, ring, moons }: Painted): Promise<unknown> | null => sharpened([globe, ring, ...moons]);
 
 /** In the paintings: how many radii of the planet its picture is wide, and those of a moon; where the ring begins, in shares of its outer edge. */
 const WIDE = { globe: 2.008, moon: 2.5 } as const, HOLE = 0.461;
 const sheet = (w: number, h: number): G => Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) }).getContext('2d', { willReadFrequently: true }) as G;
 
-function globe(g: G, { x, y, r, roll, behind }: Body, im: HTMLImageElement): void {
+function globe(g: G, { x, y, r, roll, behind }: Body, im: Painting): void {
   if (behind) return eclipse(g, x, y, r);
   // Its bands lie as its ring does.
   const w = WIDE.globe * r; g.save(); g.translate(x, y); g.rotate(roll); g.imageSmoothingQuality = 'high'; g.drawImage(im, -w / 2, -w / 2, w, w); g.restore();
@@ -45,7 +46,7 @@ function eclipse(g: G, x: number, y: number, r: number): void {
 
 /** The ring from straight above, as wide as it is painted, and as broad as it is here: `hole` is where it begins, in shares of its outer edge. */
 const broad = new Map<string, HTMLCanvasElement>();
-function above(im: HTMLImageElement, hole: number): HTMLCanvasElement {
+function above(im: Painting, hole: number): HTMLCanvasElement {
   const key = hole.toFixed(3), had = broad.get(key); if (had !== undefined) return had; const S = im.width, C = S / 2, from = sheet(S, S), to = sheet(S, S); from.drawImage(im, 0, 0); const a = from.getImageData(0, 0, S, S).data, out = to.createImageData(S, S), b = out.data, more = (1 - HOLE) / (1 - hole);
   // Turned half round, so that its braid lies before the planet and in the light. Each dot is mixed from the four it falls between: taken from the nearest, rows and columns stood out as a net.
   for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) {
@@ -53,10 +54,10 @@ function above(im: HTMLImageElement, hole: number): HTMLCanvasElement {
     const k = (HOLE + (t - hole) * more) / t, p = C - x * k - 0.5, q = C - y * k - 0.5, i = Math.min(S - 2, Math.max(0, Math.floor(p))), j = Math.min(S - 2, Math.max(0, Math.floor(q))), e = p - i, f = q - j, at = 4 * (j * S + i), to4 = 4 * (v * S + u), much = [(1 - e) * (1 - f), e * (1 - f), (1 - e) * f, e * f], from4 = [at, at + 4, at + 4 * S, at + 4 * S + 4];
     let all = 0; const mixed = [0, 0, 0]; for (let n = 0; n < 4; n++) { const w = much[n]! * a[from4[n]! + 3]!; all += w; for (let c = 0; c < 3; c++) mixed[c]! += w * a[from4[n]! + c]!; } if (all <= 0) continue; for (let c = 0; c < 3; c++) b[to4 + c] = mixed[c]! / all; b[to4 + 3] = all;
   }
-  to.putImageData(out, 0, 0); broad.set(key, to.canvas); return to.canvas;
+  to.putImageData(out, 0, 0); broad.set(key, to.canvas); whenSharp(im, () => broad.delete(key)); return to.canvas;
 }
 /** Half of the ring, that behind the planet or that before it, on a sheet of its own. */
-function ring(of: G, body: Body, before: boolean, im: HTMLImageElement): void {
+function ring(of: G, body: Body, before: boolean, im: Painting): void {
   const { x: X, y: Y, r: R, roll, tilt, far, bow, ring: [i0, i1] } = body, { width: w, height: h } = of.canvas, set = of.getTransform(), dots = Math.hypot(set.a, set.b), outer = i1 * R, g = sheet(w, h); g.setTransform(set); g.imageSmoothingQuality = 'high';
   /** How far down on the page, from the middle, what lies so far towards us is. */ const down = (z: number): number => (z * tilt * (1 + bow * Math.max(0, z / R))) / (1 - z / far);
   // It is squeezed by halves first, for each line of the page is many of its own.
@@ -75,4 +76,4 @@ function ring(of: G, body: Body, before: boolean, im: HTMLImageElement): void {
 export function corrigan(g: G, body: Body, by: Painted): void { ring(g, body, false, by.ring); globe(g, body, by.globe); ring(g, body, true, by.ring); }
 
 /** A moon, its light side to the upper left. */
-export function moon(g: G, x: number, y: number, r: number, im: HTMLImageElement): void { const w = WIDE.moon * r; g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(im, x - w / 2, y - w / 2, w, w); g.restore(); }
+export function moon(g: G, x: number, y: number, r: number, im: Painting): void { const w = WIDE.moon * r; g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(im, x - w / 2, y - w / 2, w, w); g.restore(); }

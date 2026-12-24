@@ -2,8 +2,8 @@
 // steps beside it, where it has some; by the keys, or by a finger that rests on the card, all of its words at once with them. One pair of ears for the whole page, for the cards are drawn
 // in many places and some of them without React. What opens is only looked at: no press ever lands on it.
 
-import type { Moment } from "./explain.ts";
-import { meaning } from "./explain.ts";
+import type { Moment } from "./moment.ts";
+import { meaning } from "./said.tsx";
 import { lastBy, uses } from "./by.ts";
 import { CSS } from "./css.ts";
 import { steps } from "./play.ts";
