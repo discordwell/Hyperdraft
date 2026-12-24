@@ -94,6 +94,11 @@ export async function mounted(node: ReactNode) {
   };
   Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
+  // A test that hears the page's keys itself has put its own there.
+  if (!("addEventListener" in globalThis)) {
+    vi.stubGlobal("addEventListener", win.addEventListener);
+    vi.stubGlobal("removeEventListener", win.removeEventListener);
+  }
   vi.stubGlobal("document", doc);
   vi.stubGlobal("Element", Knot);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
@@ -103,10 +108,10 @@ export async function mounted(node: ReactNode) {
   leave = () => act(async () => root.unmount());
   await act(async () => root.render(node));
   let under: Knot | null = null;
-  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, down = false) => act(async () => {
+  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: object = {}, down = false) => act(async () => {
     if (target === null) return;
     let stopped = false;
-    const e = { type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() { stopped = true; } };
+    const e = { type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() { stopped = true; }, ...how };
     if (down) body.first.get(type)?.(e);
     if (!stopped) body.hears.get(type)?.(e);
   });
@@ -118,8 +123,10 @@ export async function mounted(node: ReactNode) {
       await fire("pointerout", from, under);
       if (from === null) await fire("pointerover", under, null);
     },
-    /** It clicks where it is. */
-    click: () => fire("click", under, null, true),
+    /** It clicks where it is, `how`: what the browser says of it. */
+    click: (how: object = {}) => fire("click", under, null, how, true),
+    /** The style each element with this attribute has now. */
+    styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
     /** A click on the first element that carries `attr`, as React hands it to what listens there. */
