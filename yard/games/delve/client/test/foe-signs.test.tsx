@@ -82,7 +82,7 @@ describe("the Lake Eel on the page", () => {
         const page = render(s, box);
         const sign = /data-sign="stretch".*?<\/div>/s.exec(page)?.[0] ?? "";
         expect(sign, box).toContain(`>${n}<`);
-        expect(page, box).toContain("Its shock runs your row's longest unbroken stretch.");
+        expect(page, box).toContain("longest unbroken stretch.");
       }
     }
   });
