@@ -1,6 +1,10 @@
 // What a game's client hands the wiki's frame to draw with. The frame knows no game and none of the shell's pages: it
 // stands in every game's client, the ones that are not on the shell too, and each gives it its cards, its pictures and its
-// signs (frame/Frame.tsx has the shell's).
+// signs (frame/Frame.tsx has the shell's). What it hangs on, its types included, is React, the wiki's own files and a
+// few small ones beside it (test/frame-alone.test.ts).
+//
+// Root.tsx is what such a client draws. The root has no ground: on the shell the page itself stands under it, stepped back.
+// A client that has nothing under it says `ground`. One whose game has no runs hands it entries.ts `ALL_SEEN`.
 
 import type { ComponentType, ReactNode } from "react";
 import type { Pic } from "../../../../wiki/src/entries.ts";

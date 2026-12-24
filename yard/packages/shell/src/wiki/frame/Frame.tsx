@@ -19,7 +19,7 @@ import { Glyph } from "../../ui/Glyph.tsx";
 import { against } from "../../ui/Tip.tsx";
 import { Card } from "../../ui/card/Card.tsx";
 import { chassisOf } from "../../ui/sort.ts";
-import { hostedPage } from "../ask.ts";
+import { hostedPage } from "../ask-site.ts";
 import { litNow } from "../Framed.tsx";
 import { isLooking } from "../glance.ts";
 import { standsAt } from "../lit.ts";

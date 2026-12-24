@@ -12,7 +12,7 @@ import type { ComponentType, MouseEvent, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Reached, SectionId } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
-import type { WhyBody } from "../ask.ts";
+import type { WhyBody } from "../ask-site.ts";
 import { QUESTION } from "../places.ts";
 import { ROOM, holeOf } from "../room.ts";
 import { Sign as FrameSign } from "../signs.tsx";
@@ -68,6 +68,8 @@ export type WikiRootProps = {
   readonly types: boolean;
   /** Nothing of the game's stands over it that shuts it: it has a way out of its own. */
   readonly shuts: boolean;
+  /** Nothing of the client's stands under it: it paints its own ground. */
+  readonly ground?: true;
   readonly lost?: Frame["lost"];
   /** The page a run is planned on, in a game that has one. */
   readonly Plan?: ComponentType | undefined;
@@ -297,7 +299,7 @@ export function WikiRoot(props: WikiRootProps) {
       <style>{FRAME_CSS + (props.css ?? "")}</style>
       <div
         ref={root}
-        className={cls("wk wk-root", tray && "wk-tray-on")}
+        className={cls("wk wk-root", props.ground === true && "wk-grounded", tray && "wk-tray-on")}
         data-region="wiki"
         data-form={form}
         data-at-once=""

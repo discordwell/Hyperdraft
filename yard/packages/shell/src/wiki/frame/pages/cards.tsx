@@ -7,7 +7,7 @@
 import type { ReactNode } from "react";
 import type { CardEntry } from "../../../../../wiki/src/entries.ts";
 import { find } from "../../../../../wiki/src/find.ts";
-import { CARD_W, CardBox, Chance, Copy, Exact, Friends, Head, Rar, SmallAsks, To, WordList, cls, rarityName } from "../bits.tsx";
+import { CARD_W, CardBox, Chance, Copy, Exact, Friends, Head, Plain, Rar, SmallAsks, To, WordList, cls, rarityName } from "../bits.tsx";
 import type { Wiki } from "../made.ts";
 import { cap, headOf, once, rarer, sideOf, untold } from "../made.ts";
 import type { Filter, Reading, Sort } from "../state.ts";
@@ -25,7 +25,9 @@ export function filterOf(query: URLSearchParams): Partial<Reading> | null {
   return { filter: { ...NO_FILTER, ...Object.fromEntries(got.map((k) => [k, query.get(k)!])) }, ...(query.has("both") ? { side: "both" as const } : {}) };
 }
 
-const costOf = (c: CardEntry, up: boolean): string => (up ? c.tiers[1]?.cost : undefined) ?? c.tiers[0].cost ?? "";
+const saidCost = (t: CardEntry["tiers"][number] | undefined): string | undefined => (t?.worth === undefined ? t?.cost : String(t.worth));
+/** What a card costs, as the list is cut down and sorted by it: the number where its cost is written in signs or words. */
+export const costOf = (c: CardEntry, up: boolean): string => (up ? saidCost(c.tiers[1]) : undefined) ?? saidCost(c.tiers[0]) ?? "";
 /** Costs as they are counted, what is no number after them. */
 const cheaper = (a: string, b: string): number => (Number.isNaN(Number(a || "x")) ? 99 : Number(a)) - (Number.isNaN(Number(b || "x")) ? 99 : Number(b)) || a.localeCompare(b);
 
@@ -65,7 +67,7 @@ export function CardsPage() {
   const by: Sort = sort ?? (w.e.groups.length > 0 ? "group" : "rarity");
   const xs = passing(w, filter, up);
   const groups = w.e.groups.filter((g) => all.some((c) => c.group === g.id));
-  const costs = once(all.map((c) => c.tiers[0].cost ?? "")).filter((c) => c !== "").sort(cheaper);
+  const costs = once(all.map((c) => costOf(c, up))).filter((c) => c !== "").sort(cheaper);
   const rarities = once(all.map((c) => c.rarity ?? "")).filter((r) => r !== "" && all.filter((c) => c.rarity === r).length > 4).sort((a, b) => rarer(a) - rarer(b));
   const does = once(all.flatMap((c) => c.does ?? []));
   const kinds = does.length > 0 ? [] : once(all.map((c) => c.kind)).filter((k) => k !== "");
@@ -117,7 +119,7 @@ export function CardsPage() {
               <i>Costs</i>
               {costs.map((c) => (
                 <Chip key={c} on="cost" is={c}>
-                  {c}
+                  <Plain text={c} />
                 </Chip>
               ))}
             </span>

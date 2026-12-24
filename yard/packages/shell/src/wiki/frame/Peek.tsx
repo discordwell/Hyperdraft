@@ -8,7 +8,7 @@ import { Fragment, useLayoutEffect, useRef } from "react";
 import type { AnyEntry, FoeEntry, FightRow, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare } from "../../../../wiki/src/entries.ts";
 import type { Size } from "../../layout/screens.ts";
-import type { LitThing } from "../lit.ts";
+import type { LitThing } from "../lit-thing.ts";
 import { CARD_W, Door, Face, Gl, Pic, Plain, To, TurnSigns, Txt, useShut } from "./bits.tsx";
 import type { Wiki } from "./made.ts";
 import { cap, courseOf, entry, everywhere, openings, picOf, wordsOfCard } from "./made.ts";

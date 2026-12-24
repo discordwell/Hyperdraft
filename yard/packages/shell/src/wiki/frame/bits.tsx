@@ -50,11 +50,11 @@ export function Txt(props: { readonly text: Marked; readonly still?: boolean }):
 
 // ---- pictures --------------------------------------------------------------------------------------------------------
 
-/** A sign of the game's in a place of its own. */
+/** A sign of the game's in a place of its own; one wider than it is high takes the room it needs. */
 export function Gl(props: { readonly name: string | undefined; readonly size: number }) {
   const { draw } = useFrame();
   return (
-    <span className="wk-gl" aria-hidden="true" style={{ width: props.size, height: props.size }}>
+    <span className="wk-gl" aria-hidden="true" style={{ minWidth: props.size, height: props.size }}>
       {props.name !== undefined && <draw.Sign name={props.name} size={props.size} />}
     </span>
   );
@@ -167,7 +167,9 @@ function PlainCard(props: { readonly id: string; readonly tier: number; readonly
     <div className="wk-plain">
       <b>
         <span>{tier.name ?? c.name}</span>
-        <span>{tier.cost ?? ""}</span>
+        <span>
+          <Plain text={tier.cost ?? ""} />
+        </span>
       </b>
       {c.art !== undefined && (
         <span className="wk-plain-art">

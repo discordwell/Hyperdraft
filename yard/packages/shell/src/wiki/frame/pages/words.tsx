@@ -4,10 +4,12 @@
 import type { WordEntry } from "../../../../../wiki/src/entries.ts";
 import { bare } from "../../../../../wiki/src/entries.ts";
 import { Cards, Copy, Exact, Gl, Head, Plain, SmallAsks, Things, To, cls } from "../bits.tsx";
-import { cap, entry, headOf, untold } from "../made.ts";
+import { cap, entry, headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
 
 const plainly = (x: WordEntry): string => x.plain ?? bare(x.short);
+/** Where a game's signs stand, where it says nothing else of one (entries.ts `SignEntry.under`). */
+const OVER_A_FOE = "Over a foe";
 
 export function WordsPage() {
   const { w, form, reached } = useFrame();
@@ -34,19 +36,19 @@ export function WordsPage() {
           ))}
         </div>
       )}
-      {signs.length > 0 && (
-        <>
-          <h2>Over a foe</h2>
+      {once(signs.map((s) => s.under ?? OVER_A_FOE)).map((head) => (
+        <section key={head}>
+          <h2>{head}</h2>
           <div className="wk-signs2">
-            {signs.map((s) => (
+            {signs.filter((s) => (s.under ?? OVER_A_FOE) === head).map((s) => (
               <div key={s.sign} className="wk-sign" data-say={s.line} tabIndex={0}>
                 <Gl name={s.sign} size={small} />
                 <b>{s.to === undefined ? s.name : <To to={s.to}>{s.name}</To>}</b>
               </div>
             ))}
           </div>
-        </>
-      )}
+        </section>
+      ))}
       <h2>{first.length > 0 || signs.length > 0 ? "All of them" : ""}</h2>
       <div className="wk-allw">
         {groups.map((g) => (

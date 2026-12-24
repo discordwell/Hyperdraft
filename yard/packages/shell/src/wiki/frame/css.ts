@@ -23,6 +23,7 @@ export const FRAME_CSS = `
   --w-common: var(--rarity-common); --w-uncommon: var(--rarity-uncommon); --w-rare: var(--rarity-rare); --w-boss: var(--rarity-special); --w-special: var(--rarity-special); --w-starter: var(--rarity-starter);
 }
 .wk-root { position: absolute; inset: 0; pointer-events: none; container-type: inline-size; text-align: left; color: var(--w-ink); font: var(--w-body-weight) 17px/1.35 var(--w-body); -webkit-font-smoothing: antialiased; }
+.wk-root.wk-grounded { background: var(--w-leaf); }
 .wk-root > * { pointer-events: auto; }
 .wk-root [hidden] { display: none; }
 :where(.wk-root) button { font: inherit; color: inherit; letter-spacing: normal; text-transform: none; text-align: inherit; background: none; border: 0; border-radius: 0; padding: 0; min-width: 0; min-height: 0; box-shadow: none; cursor: pointer; -webkit-user-select: none; user-select: none; }

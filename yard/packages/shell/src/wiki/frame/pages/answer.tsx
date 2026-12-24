@@ -4,8 +4,8 @@
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { find } from "../../../../../wiki/src/find.ts";
-import type { ModelAnswer, WhyBody } from "../../ask.ts";
-import { askModel, cutQuestion, hostedPage } from "../../ask.ts";
+import type { ModelAnswer, WhyBody } from "../../ask-site.ts";
+import { askModel, cutQuestion, hostedPage } from "../../ask-site.ts";
 import { Head, Plain, Row, To } from "../bits.tsx";
 import { shutBy, untold } from "../made.ts";
 import { Answered, askedAt } from "../Found.tsx";

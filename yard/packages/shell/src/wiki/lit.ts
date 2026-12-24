@@ -10,30 +10,13 @@
 // something else is found by asking what is hit there. Where it stands is asked again as long as it is drawn
 // (`standsAt`), for a card held up sinks back once the pointer is gone from it, and a window changes its size.
 
-import type { CardFace, Rect } from "../game.ts";
+import type { CardFace } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { cardFaceOf } from "../ui/card/faces.ts";
 import { pageOfOpen } from "../ui/Tip.tsx";
+import type { LitThing, Stands } from "./lit-thing.ts";
 
-export type LitKind = "card" | "foe" | "thing" | "sign";
-export type LitThing = {
-  /** Its page. */
-  readonly to: string;
-  readonly kind: LitKind;
-  /** What is drawn of it, part beside part (a figure and the plate at its feet). Of each the first that is still drawn counts: a card held up, and then the same card in its row. */
-  readonly parts: readonly (readonly Element[])[];
-  /** What pointing at it says as it stands there now: the title, and what is under it. */
-  readonly title: string;
-  readonly says: string;
-  /** The words it wears itself, by which it may need no name. */
-  readonly wears: string;
-  /** The card as it is there now. */
-  readonly face?: CardFace;
-  /** Where that card lies (page.ts `data-card-zone`): "hand", "reward", … */
-  readonly zone?: string;
-  /** Whose it is in the fight, by the plate at its feet (page.ts `data-plate-of`): "e2". */
-  readonly who?: string;
-};
+export type { LitKind, LitThing, Stands } from "./lit-thing.ts";
 
 const ANCHOR = "[data-tip], [data-card-uid], [data-thing], [data-term]";
 /** What is no thing of the page: what stands over all of it, what is on its way, and what an explanation says. */
@@ -61,6 +44,8 @@ export function together(a: Edges, b: Edges, near: number): boolean {
 const mid = (r: Pick<DOMRect, "left" | "width">): number => r.left + r.width / 2;
 const area = (r: Pick<DOMRect, "width" | "height">): number => r.width * r.height;
 
+/** A card is at the least so high for its width of 1, though the page's foot may cut a hand's cards; what lies flatter is a card as it lies once played. */
+const FACE = 0.75;
 /** The least a foe's figure measures, in the page's px; under it, it is its sign or its name. */
 const FIGURE = { w: 90, h: 70 } as const;
 /** Up to this height a thing is a sign: it stands crisp and says no name, for it is small and its neighbours are near. */
@@ -123,7 +108,7 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
     const who = plate?.getAttribute(ATTR.plateOf) ?? (main.to.startsWith("e:") ? under(main.r) : null);
     return {
       to: main.to,
-      kind: card !== null && main.r.height > 1.1 * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE.w && h >= FIGURE.h ? "foe" : h < SIGN_H ? "sign" : "thing",
+      kind: card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE.w && h >= FIGURE.h ? "foe" : h < SIGN_H ? "sign" : "thing",
       // A card in its button: the button's box and the card's are one part.
       parts: card !== null ? [main.drawn] : parts.map((p) => p.drawn),
       title: says.title,
@@ -136,8 +121,6 @@ export function readLit(root: HTMLElement): readonly LitThing[] {
   });
 }
 
-/** Where a thing stands, and `seam`: where the plate under a figure begins, which is a place for its name. */
-export type Stands = Rect & { readonly seam?: number };
 /** A plate is so wide of the whole at the least, and begins so far down at the soonest. */
 const PLATE = { wide: 0.35, down: 0.4 } as const;
 

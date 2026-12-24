@@ -6,7 +6,7 @@ import type { ComponentType } from "react";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Form, Size } from "../../layout/screens.ts";
-import type { LitThing, Stands } from "../lit.ts";
+import type { LitThing, Stands } from "../lit-thing.ts";
 import type { Draw } from "./draw.ts";
 import type { Place, Wiki } from "./made.ts";
 

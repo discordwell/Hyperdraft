@@ -6,7 +6,7 @@
 // down, and everything that has an entry stays lit with its name; one points at a thing and its answer stands beside it".
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { LitThing, Stands } from "../lit.ts";
+import type { LitThing, Stands } from "../lit-thing.ts";
 import { cls, useShut } from "./bits.tsx";
 import { cap } from "./made.ts";
 import type { LitPage } from "./state.ts";
