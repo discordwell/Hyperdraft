@@ -25,6 +25,7 @@ const TRAIT_LOOKS: Readonly<Partial<Record<FoeTrait, string>>> = {
   throws: "a building with a chimney",
   bursts: "lightning in an open ring",
   beside: "two boxes, one filled",
+  quick: "a horseshoe, a ball on a post",
 };
 
 /** The first foe that has it, as the acts bring them. */
