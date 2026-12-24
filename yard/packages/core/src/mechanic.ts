@@ -13,7 +13,7 @@ import { dealRule } from "./content.ts";
 import type { Amount, EconomyField, Effect } from "./ops.ts";
 import type { UnitRef } from "./events.ts";
 import type { StatusId } from "./statuses.ts";
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId } from "./ids.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, RelicId, StepKey } from "./ids.ts";
 import type { CardNow, EncSim, EventLog, Game, Sim } from "./rules.ts";
 import type { DelayedEffect, EffectCtx, EffectSource, EncounterState, EnemyState, GameState, MapStop, ModuleWord, RewardChoice, RunState, StopId } from "./state.ts";
 import type { CardSymbol } from "./symbols.ts";
@@ -849,12 +849,19 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * Choices of cards from the hand that its cards' words ask for (choose.ts `beginModuleChoice`; beast, 2026-12-22):
    * core's one pause for up to n cards of the hand, on every screen, for every player and for undo, where the module
    * says what becomes of each card. `take` moves a chosen card out of the hand; `words` say the choice ("discard",
-   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop.
+   * "discard no more"); `pick` is the test players' answer: the next card to choose, or null to stop. Where a card goes on
+   * the case, `steps` are those it may be put on by hand, and `take` is told which; not told, the module says.
    */
   readonly handChoice?: {
-    readonly take: (es: EncSim, s: S, ev: string, card: CardUid) => void;
+    readonly take: (es: EncSim, s: S, ev: string, card: CardUid, on?: StepKey) => void;
+    readonly steps?: (es: EncSim, s: S, ev: string, card: CardUid) => readonly StepKey[];
+    /** One symbol comes off a step, where the word asks for those and not for cards (choose.ts `beginStepChoice`); `pickStep` is the test players' next. */
+    readonly takeOff?: (es: EncSim, s: S, ev: string, step: StepKey) => void;
     readonly words: (ev: string) => HandChoiceWords;
     readonly pick: (es: EncSim, s: S, ev: string) => CardUid | null;
+    readonly pickStep?: (es: EncSim, s: S, ev: string) => StepKey | null;
+    /** What the card is worth with none of them, then what each one taken so far has added, for the page to say. */
+    readonly sum?: (es: EncSim, s: S, ev: string) => readonly number[];
   };
   /**
    * Whether an enemy whose health runs out is defeated (ask T3-zero-say; the defining module's only): absent, it is, as
@@ -2279,9 +2286,24 @@ function handChoiceOf(game: Game, id: MechanicId): { readonly m: Mechanic; reado
 }
 
 /** A card chosen from the hand for a module's word: the module moves it out of the hand (choose.ts `chooseCard`). */
-export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid): void {
+export function mechTakeChosen(es: EncSim, by: ModuleWord, card: CardUid, on?: StepKey): void {
   const { m, choice } = handChoiceOf(es.game, by.id);
-  ask(es, m, "handChoice", choice.take, by.ev, card);
+  ask(es, m, "handChoice", choice.take, by.ev, card, on);
+}
+
+/** One symbol off a step for a module's word (choose.ts `chooseStep`). */
+export function mechTakeOff(es: EncSim, by: ModuleWord, step: StepKey): void {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  if (choice.takeOff === undefined) throw new Error(`${by.id}: ${by.ev} takes no symbols off the case`);
+  ask(es, m, "handChoice", choice.takeOff, by.ev, step);
+}
+
+/** The steps a card the open choice may take can be put on by hand; none where the choice puts nothing on the case. */
+export function mechChoiceSteps(es: EncSim, card: CardUid): readonly StepKey[] {
+  const open = es.enc.pending?.choice;
+  if (open?.choice !== "exhaustFromHand" || open.by === undefined) return [];
+  const { m, choice } = handChoiceOf(es.game, open.by.id);
+  return choice.steps === undefined ? [] : ask(es, m, "handChoice", choice.steps, open.by.ev, card);
 }
 
 /** How the module says its choice (`HandChoiceWords`). */
@@ -2291,6 +2313,18 @@ export const mechChoiceWords = (game: Game, by: ModuleWord): HandChoiceWords => 
 export function mechChoicePick(es: EncSim, by: ModuleWord): CardUid | null {
   const { m, choice } = handChoiceOf(es.game, by.id);
   return ask(es, m, "handChoice", choice.pick, by.ev);
+}
+
+/** The test players' next step to take a symbol off, or null to stop. */
+export function mechStepPick(es: EncSim, by: ModuleWord): StepKey | null {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return choice.pickStep === undefined ? null : ask(es, m, "handChoice", choice.pickStep, by.ev);
+}
+
+/** What the card that asks is worth with no symbol, then what each one taken has added; empty where its module says nothing of it. */
+export function mechStepSum(es: EncSim, by: ModuleWord): readonly number[] {
+  const { m, choice } = handChoiceOf(es.game, by.id);
+  return choice.sum === undefined ? [] : ask(es, m, "handChoice", choice.sum, by.ev);
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */

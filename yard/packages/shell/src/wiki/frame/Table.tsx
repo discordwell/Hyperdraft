@@ -119,10 +119,11 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
       el.style.top = `${p.y - of.y}px`;
     });
   });
+  // What is small is lit as by a lamp; what is as high as the page has corners of its own, with something in them.
   const holes = order.map((i) => {
-    const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign";
-    const m = crisp ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
-    return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp ? 8 : Math.min(width, height) / 2.6} /> };
+    const b = at[i]!, { kind } = lit.things[i]!, crisp = kind === "card" || kind === "sign", whole = kind === "thing" && b.h > 0.7 * box.h;
+    const m = crisp || whole ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
+    return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp || whole ? 8 : Math.min(width, height) / 2.6} /> };
   });
   const soft = holes.filter((h) => !h.crisp).map((h) => h.hole);
   return (

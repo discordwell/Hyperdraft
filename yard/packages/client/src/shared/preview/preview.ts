@@ -7,15 +7,12 @@
 // Ending the turn is core's own plan (session.ts `plan`, core's endTurnPlan),
 // not a preview cut here.
 
-import type { Action, CardUid, DrinkingView, EncounterView, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation } from "@yard/core";
+import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepResult } from "@yard/core";
 import { clearedBy, observe, publicSample, seed, step } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
 
 export type Reveal = "draw" | "scry" | "shuffle" | "intent" | "arrival";
-
-/** Energy, Block, Drunk and the spend limit as a play leaves them, and the next turn's Drunk (rule 172). */
-export type Left = Pick<EncounterView, "energy" | "block" | "drunk" | "spendLimit"> & { readonly next: DrinkingView["next"] };
 
 export type Preview = {
   /** The sampled step's events before the first reveal, new moves left out, blocks kept as far as they got. */
@@ -24,8 +21,8 @@ export type Preview = {
   readonly cut: Exclude<Reveal, "intent"> | null;
   /** The blocks around the cut event, outermost first, or null when nothing was cut. */
   readonly cutWithin: readonly EventBlock["block"][] | null;
-  /** What is left for the turn when nothing was cut and the fight goes on. */
-  readonly left: Left | null;
+  /** observe() of the sampled result when nothing was cut. A move somebody only took up with it may not be the one he takes up: say nothing of it. */
+  readonly obs: Observation | null;
   /**
    * What the whole step did to the case, past any cut (core's clearedBy): the case closing, or who came in. The aim
    * preview's tag reads it on a play that fells the last one standing (ui-v2 D13), so the tag is that play as it lands,
@@ -87,20 +84,26 @@ export function betteredIn(events: readonly LogEntry[]): CardUid | null {
   return null;
 }
 
-function leftIn({ screen }: Observation): Left | null {
-  if (screen.view !== "encounter") return null;
-  const { energy, block, drunk, spendLimit, drinking } = screen;
-  return { energy, block, drunk, spendLimit, next: drinking.next };
+/**
+ * A blow that waits while symbols come off the case (The Murder Weapon) as it is thrown with what is in the fist now: before
+ * it is played it shows what it does with none.
+ */
+export function andThrown(game: Game, r: StepResult): StepResult {
+  if (!r.ok || r.state.screen.screen !== "encounter") return r;
+  const choice = r.state.screen.enc.pending?.choice;
+  if (choice?.choice !== "exhaustFromHand" || choice.steps === undefined) return r;
+  const thrown = step(game, r.state, { t: "doneChoosing" });
+  return thrown.ok ? { ...thrown, events: [...r.events, ...thrown.events] } : r;
 }
 
 /** Runs `action` on a public sample of `state` and keeps what the player may know of the result. Null when the action is not legal. */
 export function previewAction(game: Game, state: GameState, action: Action): Preview | null {
   const sample = publicSample(game, state, PREVIEW_SEED);
-  const r = step(game, sample, action);
+  const r = andThrown(game, step(game, sample, action));
   if (!r.ok) return null;
   const out: CutState = { cut: null, within: null };
   const events = cut(r.events, out, []) as EventBlock[];
-  return { events, cut: out.cut, cutWithin: out.within, left: out.cut === null ? leftIn(observe(game, r.state)) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), betters: betteredIn(r.events) };
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), betters: betteredIn(r.events) };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {

@@ -2,9 +2,8 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { CardUid, EndTurnPlan, IfClearedView, Statuses } from "@yard/core";
+import type { CardUid, DrinkingView, EndTurnPlan, IfClearedView, Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
-import type { Left } from "../shared/preview/preview.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim } from "./answer.ts";
 import type { Held } from "./places.ts";
@@ -126,8 +125,8 @@ export function sentOff(session: Session | null, options: readonly PlayOption[])
  * also draws still warns when its Drink comes before the draw; `then` names
  * what the preview stopped at.
  */
-/** `next`: the next turn's Drunk, or "unknown" when the preview stopped at a reveal. */
-export type PlayAfter = Omit<Left, "next"> & { readonly then: string | null; readonly next: Left["next"] | "unknown" };
+/** `next`: the sampled result's next turn's Drunk (rule 172), or "unknown" when the preview stopped at a reveal. */
+export type PlayAfter = { readonly energy: number; readonly block: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly next: DrinkingView["next"] | "unknown" };
 
 export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
   if (session === null || key === null) return null;
@@ -135,7 +134,10 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
   if (obs.screen.view !== "encounter") return null;
   const p = session.previewPlay(key);
   if (p === null) return null;
-  if (p.left !== null) return { ...p.left, then: null };
+  if (p.obs !== null && p.obs.screen.view === "encounter") {
+    const e = p.obs.screen;
+    return { energy: e.energy, block: e.block, drunk: e.drunk, spendLimit: e.spendLimit, then: null, next: e.drinking.next };
+  }
   let { energy, block, drunk, spendLimit } = obs.screen;
   for (const { e } of eventsOf(p.events)) {
     if (e.e === "energy") energy = e.after;

@@ -173,6 +173,14 @@ describe("the next turns of a foe", () => {
     const hard = fewTurns(w, foe, true, null, null);
     expect([hard.now, numbers(hard)]).toEqual([false, [10, 12, 14, 16]]);
   });
+  // Harrow's Goon: its page told one turn, and what he does from the second on was left out.
+  it("end with the moves it makes one of, as the luck falls, once no turn is sure any more", () => {
+    const some = [{ name: "Punch", signs: [sign("hit", 9)] }, { name: "Grab", signs: [sign("hit", 4)] }];
+    const luck = madeOf({ ...w.e, fights: [{ ...w.e.fights[0]!, rows: [{ foe: "a", regular: { turns: [{ signs: [sign("wait", 0)] }], then: { line: "", moves: some } } }] }] } as unknown as Entries);
+    expect(fewTurns(luck, foe, false, null, null).any).toEqual(some);
+    expect(fewTurns(luck, foe, false, { id: "one", turn: 3 }, [sign("hit", 9)])).toMatchObject({ now: true, any: some });
+    expect(fewTurns(w, foe, false, { id: "one", turn: 2 }, [sign("guard", 4)]).any).toEqual([]);
+  });
 });
 
 describe("what the frame takes from a game", () => {

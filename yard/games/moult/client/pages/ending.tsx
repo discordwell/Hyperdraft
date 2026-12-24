@@ -53,7 +53,7 @@ export function Ending(props: Props & { readonly under: boolean }) {
       <Picture picture={alone ? "page/lost" : undefined} figures={figures} field={alone ? "gold" : fieldOf(ground)} ground={ground} at={{ x, y: edge, w: box.size.w - x - edge, h: high }} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * u} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
       <div className="m-end-side" data-asked={asked || undefined}>
         <section className="m-end-how">
-          <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Rules</button>
+          <button type="button" data-control="rules" className="m-way m-end-rules" onClick={() => openWiki()}>Wiki</button>
           {phone && <span className="m-end-undo"><Undo /></span>}
           {!won && last !== null && <p className="m-end-by">{alone ? "Died fighting" : "Killed by"}</p>}
           <Name of={name} wide={wide} most={phone ? 34 : 92 * u} least={phone ? 24 : 46 * u} />

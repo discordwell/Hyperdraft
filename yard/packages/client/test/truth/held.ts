@@ -6,7 +6,7 @@ import type { Action, EndTurnPlan, Game, GameState, LegalAction } from "@yard/co
 import { clearedBy, endTurnPlan, observe, step } from "@yard/core";
 import { clearTags, clearsAll, hpCuts, playAfter, sentOff, statusGhosts } from "../../src/encounter/targeting.ts";
 import type { PlayOption } from "../../src/encounter/model.ts";
-import { eventsOf, revealOf } from "../../src/shared/preview/preview.ts";
+import { andThrown, eventsOf, revealOf } from "../../src/shared/preview/preview.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { Session } from "../../src/shared/session/session.ts";
 
@@ -30,7 +30,7 @@ export function checkHeld(session: Session, game: Game, state: GameState, play: 
   const say = (what: string) => bad.push(`${card?.name ?? play.key}${card?.upgraded === true ? "+" : ""} "${card?.text ?? ""}" on ${o.target ?? "-"}: ${what}`);
   const p = session.previewPlay(play.key);
   if (p === null) return { bad: ["a legal play has no preview"], whole: false };
-  const real = step(game, state, play.action);
+  const real = andThrown(game, step(game, state, play.action));
   if (!real.ok) return { bad: ["rejected"], whole: false };
   const all = [...eventsOf(real.events)].filter((x) => !x.within.includes("encounterStart") && !x.within.includes("day")).map((x) => x.e);
   // What the page shows stands before anything the play turns up; the rest it leaves to the card's words ("then draws").
