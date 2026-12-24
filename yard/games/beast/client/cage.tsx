@@ -1166,27 +1166,28 @@ export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || ma
  * What an end takes of his health, in words under both ends: "−4 HEALTH". As asked, 2026-12-23: a cross stood before the
  * minus and read as "plus minus four". Part of it hidden, the number has "+?" after it, or is "?" alone.
  */
-export const EndCostWords = ({ o, then = false }: { readonly o: EndOffer; readonly then?: boolean }) => (
+export const EndCostWords = ({ o, then = false, word }: { readonly o: EndOffer; readonly then?: boolean; /** The size of the word after a larger number. */ readonly word?: string | number | undefined }) => (
   <>
     <span aria-hidden="true">−</span>
     {o.costs > 0 && <span data-value-of={then ? undefined : VALUE.costs(o.payload)}>{o.costs}</span>}
     {mayBeMore(o) && <span aria-hidden="true">{o.costs > 0 ? "+?" : "?"}</span>}
-    <span aria-hidden="true">&nbsp;HEALTH</span>
+    <span aria-hidden="true" style={word === undefined ? undefined : { fontSize: word }}>&nbsp;HEALTH</span>
   </>
 );
 
 /** What is drawn only for a card in the air, dashed in his chalk as a meter's preview is (`Ghost`). */
 export const IN_THE_AIR: CSSProperties = { outline: `1.5px dashed ${HIS}`, outlineOffset: 2 };
 
-/** A price that takes half or more, on a desk: its size, beside the 15 of any other. */
-const HALF_PX = 28;
+/** A price on a desk, and the number of one that takes half or more: as large as its key's own column holds. */
+const PRICE_PX = 15;
+const halfPx = (o: EndOffer): number => (mayBeMore(o) ? 22 : 28);
 
 function EndCosts(props: { readonly o: EndOffer; readonly said: TipWords; readonly hp: number; readonly then?: boolean }) {
   const tip = useTip(props.said);
   const read = useRead(), half = takesHalf(props.o, props.hp);
   return (
-    <span {...tip} data-costs={props.o.payload} data-takes-half={half ? "" : undefined} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: "center", flex: "none", padding: half ? "4px 10px" : "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(half ? HALF_PX : 15), lineHeight: 1, whiteSpace: "nowrap" }}>
-      <EndCostWords o={props.o} then={props.then === true} />
+    <span {...tip} data-costs={props.o.payload} data-takes-half={half ? "" : undefined} data-preview={props.then === true ? "" : undefined} role="img" aria-label={`${props.said.title}. ${props.said.line}`} className="display" style={{ ...WARN, ...(props.then === true ? IN_THE_AIR : {}), display: "inline-flex", alignItems: half ? "baseline" : "center", flex: "none", padding: half ? "1px 5px" : "2px 8px", minHeight: 21, boxSizing: "border-box", fontSize: read(half ? halfPx(props.o) : PRICE_PX), lineHeight: 1, whiteSpace: "nowrap" }}>
+      <EndCostWords o={props.o} then={props.then === true} word={half ? read(PRICE_PX) : undefined} />
     </span>
   );
 }

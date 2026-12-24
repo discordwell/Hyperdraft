@@ -76,7 +76,7 @@ function HpThen(props: { readonly hp: number; readonly after: NonNullable<PlateM
   const { hp, after, u } = props;
   return (
     <span className="display" style={{ fontSize: healthPx(u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", padding: `${u}px ${4 * u}px` }}>
-      <span data-value-of={valueField.hp(HERO)}>{hp}</span> → <span data-after-of={HERO} data-after={after.hp ?? "?"} style={{ color: "var(--hot)" }}>{`${after.mark ?? ""}${after.hp ?? "?"}`}</span>
+      <span data-value-of={valueField.hp(HERO)}>{hp}</span><span style={{ margin: "0 -.2em" }}> → </span><span data-after-of={HERO} data-after={after.hp ?? "?"} style={{ color: "var(--hot)" }}>{`${after.mark ?? ""}${after.hp ?? "?"}`}</span>
     </span>
   );
 }
