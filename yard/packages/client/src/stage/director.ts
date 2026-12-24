@@ -1266,15 +1266,21 @@ export class Director {
       a.throws = target === null ? "sweep" : "blow";
       this.blowOn = null;
       // His blow lands when the timeline lays it (the play's first hit); without one, after the approach and a wind-up.
-      const blow = this.blowAt !== null && this.blowAt > t + 120 ? this.blowAt : t + beat.approach + 110;
+      const hits = this.blowAt;
+      const blow = hits !== null && hits > t + 120 ? hits : t + beat.approach + 110;
       this.blowAt = null;
       const thing = himself ? (this.env.strikesWith?.(card) ?? null) : null;
-      a.holds = thing === null ? null : { thing, from: t, until: Number.POSITIVE_INFINITY, breaks: false };
-      if (thing !== null && USES[thing].aims === true) {
+      const aims = thing !== null && USES[thing].aims === true;
+      // With motion off he has it where its blow is shown, and not in a hand that hangs by his side until then.
+      a.holds = thing === null ? null : { thing, from: this.reduced && !aims ? (hits ?? Number.POSITIVE_INFINITY) : t, until: Number.POSITIVE_INFINITY, breaks: false };
+      if (aims) {
         // A gun, or a cue at who has it coming: he brings it out from where he stands, and it comes level and is held still.
         a.throws = "shot";
         a.approach = 0;
-        if (this.reduced) return;
+        if (this.reduced) {
+          a.pose.cut(t, "boot");
+          return;
+        }
         const level = Math.max(t, blow - SHOT.still - SHOT.level);
         a.pose.cut(t, "idle").cut(level, "boot");
         a.arm = { from: t, blow: level, pose: "boot" };
@@ -1287,7 +1293,7 @@ export class Director {
         a.throws = "throw";
         a.approach = 0;
         const goes = Math.max(t + 60, blow - LOB);
-        a.holds = { thing, from: t, until: goes, breaks: true };
+        a.holds = this.reduced ? null : { thing, from: t, until: goes, breaks: true };
         if (this.reduced) return;
         a.pose.cut(t, "idle").cut(goes, "boot");
         a.arm = { from: t, blow: goes, pose: "boot" };

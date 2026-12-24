@@ -420,8 +420,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .open-file:has([data-goes]) .file-string { animation: string-tight calc(230ms * var(--pace)) var(--ease-in) forwards; }
 @keyframes file-shuts { to { scale: 0 1; } }
 @keyframes string-tight { 30% { scale: 1 0.25; } to { scale: 0 0.25; } }
-.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; gap: 24px 18px; padding: 16px 16px 16px 8px; }
-.fence-shelves { gap: 18px; justify-content: center; }
+.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; grid-template-rows: minmax(0, 1fr); gap: 24px 18px; padding: 16px 16px 16px 8px; }
+.fence-shelves { justify-content: center; min-height: 0; }
+.fence-list { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden auto; margin: -14px; padding: 14px; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
@@ -454,7 +455,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
   .reward-grid .receipt-head { width: 64px; height: 64px; }
-  .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
+  .fence-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
   .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px 1fr auto 200px; align-items: center; column-gap: 14px; }
   .fence-rosa .rosa-bust { width: 64px !important; }
   .fence-rosa .rosa-gold { margin-top: 0 !important; }
@@ -499,6 +500,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-rosa { order: 0; display: flex !important; flex-direction: column; gap: 8px !important; min-height: 0; overflow-y: auto; }
 [data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
 [data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
+[data-form="phone"] .fence-list { display: contents; }
 [data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
 /* UNDO lies over the foot of a phone's lists: their last row can be drawn up clear of it. */
 [data-form="phone"]:has(.undo-press) :is(.study-grid, .remove-grid, .fence-shelves) { padding-bottom: 60px; }

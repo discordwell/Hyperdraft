@@ -106,10 +106,12 @@ const T = new THREE.Matrix4();
 
 /** How far behind his fist a thing lies that is still behind his coat or his back, in his painting's pixels. */
 const BEHIND = 190;
+/** How far round he has it there, in radians: its far end points away from us. */
+const ROUND = 1.45;
 
 /**
  * Where a thing stands that points `turn` up from his forearm, its grip in his fist: `joints` as he is posed (body.ts
- * `pose`). One that is not all `out` yet slides along itself from behind him.
+ * `pose`). One that is not all `out` yet comes round from behind him, its far end last.
  */
 export function inHand(body: Body, joints: readonly THREE.Matrix4[], h: Holds, turn: number, to: THREE.Matrix4): THREE.Matrix4 {
   const at = fistOf(body);
@@ -118,7 +120,7 @@ export function inHand(body: Body, joints: readonly THREE.Matrix4[], h: Holds, t
     .copy(joints[JOINTS.indexOf("handA")]!)
     .multiply(T.makeTranslation(at.x, at.y, at.z - BEHIND * Math.min(1, 3 * hid)))
     .multiply(T.makeRotationZ((body.points.loA ?? 0) + turn))
-    .multiply(T.makeTranslation(-0.6 * hid * USES[h.thing].reach, 0, 0));
+    .multiply(T.makeRotationY(ROUND * hid));
 }
 
 const made = new Map<ThingId, Body>();
