@@ -4,7 +4,7 @@
 // spot; on the desk the pins stand where `separate` puts them, as before.
 
 import { describe, expect, it } from "vitest";
-import { PIN_BOX, arrivalPresses, pinSpots, separate } from "../../src/run/hub/places.ts";
+import { PIN_BOX, arrivalPresses, coveredNames, pinSpots, separate } from "../../src/run/hub/places.ts";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
@@ -90,6 +90,17 @@ describe("the map's pins on a phone", () => {
     const over = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
     expect([[0, 1], [0, 2], [1, 2]].filter(([i, j]) => over(box(i!), box(j!)))).toEqual([]);
     expect([0, 1, 2].filter((i) => fixed.some((f) => over(box(i), f)))).toEqual([]);
+  });
+});
+
+describe("the districts' names on the map", () => {
+  it("leaves out one that a pin or its tag lies on, and no other", () => {
+    const name = (x: number, y: number) => ({ x: x - 60, y: y - 16, w: 120, h: 32 });
+    const pins = [{ x: 440, y: 113 }, { x: 575, y: 164 }];
+    const tags = [{ w: 120, h: 45, loose: false }, { w: 134, h: 45, loose: false }];
+    // On a pin's tag; beside a tag; under its foot; at the ring.
+    expect(coveredNames([name(500, 183), name(278, 70), name(440, 225), name(575, 140)], pins, tags)).toEqual([true, false, false, true]);
+    expect(coveredNames([name(500, 183)], [], [])).toEqual([false]);
   });
 });
 

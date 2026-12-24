@@ -26,11 +26,13 @@ import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { DeckSlip, HisThings, Kept, LeafSays, Owed, TellerPhoto, useHis } from "../../shared/ui/His.tsx";
 import { behindPictures } from "../../shared/app/store.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { undoPlace } from "../../shared/ui/Undo.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
 import { Calendar, OFF_DUTY_PAGE } from "../Calendar.tsx";
@@ -150,6 +152,24 @@ function Prop(props: { readonly id: OfficeProp | "blotter"; readonly pic: Rect; 
       <Art assetKey={`office/prop/${props.id}`} act={props.act} fit="contain" />
     </span>
   );
+}
+
+/** What stands on the door and brings no lead: what it is, for whoever holds it to ask. */
+const ON_THE_DOOR: Partial<Readonly<Record<OfficeProp, { readonly title: string; readonly line: string }>>> = {
+  chalk_cage: { title: "A birdcage in chalk", line: "The Ragman's men have the girl you're looking for." },
+  landing_lamp: { title: "A lamp on the landing", line: "One of the League's. Nobody saw who brought it." },
+};
+
+/**
+ * One of them, inside whatever press the door is today, which a tap on it still is. Regression (a stranger, 2026-12-24):
+ * the cage was held and tapped, and both times answered for the man at the door.
+ */
+function OnTheDoor(props: { readonly id: OfficeProp; readonly at: Rect; readonly door: Rect }) {
+  const { title, line } = ON_THE_DOOR[props.id]!;
+  const tip = useTip({ page: null, title, line, only: null }, { focusable: false });
+  const { at } = props;
+  const [w, h] = [Math.max(at.w, 44), Math.max(at.h, 44)];
+  return <span {...tip} data-on-door={props.id} role="img" aria-label={title} style={{ position: "absolute", left: at.x + (at.w - w) / 2 - props.door.x, top: at.y + (at.h - h) / 2 - props.door.y, width: w, height: h }} />;
 }
 
 /** The office picture's box in the design box: the whole painting, or on a wide window from wall to wall, the chair's back cut (`placeRect`). */
@@ -385,13 +405,16 @@ function WallMap(props: { readonly pins: readonly { readonly spot: readonly [num
  */
 export const sceneLabel = (c: Pick<Cutscene, "id" | "act">): string => `Watch again: the ${c.id.endsWith("closing") ? "end" : "start"} of act ${c.act}`;
 
-/** The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. */
-function Scenes(props: { readonly left: number; readonly bottom: number }) {
+/**
+ * The cutscenes the run has seen (rule 186), each played again on a press: the case file's Scenes list. They end before
+ * UNDO (`to`): on a phone with no room for them all they are drawn narrower, and then scroll.
+ */
+function Scenes(props: { readonly left: number; readonly to: number; readonly bottom: number }) {
   const store = useStore();
   const seen = store.currentSession()?.scenes() ?? [];
   if (seen.length === 0) return null;
   return (
-    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
+    <div data-region="scenes" className="row" style={{ position: "absolute", left: props.left, maxWidth: props.to - props.left, bottom: props.bottom, gap: 10, alignItems: "center" }}>
       <Fact sym="again" tone="paper" size={20} tip={{ page: "t:act", title: "Scenes", line: "Watch the scenes between the acts again." }} />
       {seen.map((c) => (
         <button key={c.id} type="button" className="scene-thumb" data-scene={c.id} aria-label={sceneLabel(c)} onClick={() => store.replayCutscene(c.id)}>
@@ -464,7 +487,7 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
           <span data-file-way-on={way.to}>{wayLabel(way)}</span>
         </WayPress>
       )}
-      <Scenes left={his.column + 176} bottom={20} />
+      <Scenes left={his.column + 176} to={undoPlace(props.frame).x - 12} bottom={20} />
     </div>
   );
 }
@@ -599,6 +622,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   // Who has something to sell stands at the glass himself, before whoever brought a lead (it is on the map and in the file).
   const glass = board.door !== undefined && today.says === null ? null : today.glass;
   const visited = glass !== null || board.door !== undefined;
+  // On the act's last day the door goes to one man, and nothing else on it says to whom.
+  const boss = visited || obs.run.day !== DAYS_PER_ACT || way === null ? null : (board.ahead?.people.boss.who?.enemy ?? null);
   // He is his offer, and the door he stands at with him: the way out is then the map on the wall. Regression (a player's
   // first half hour, 2026-12-23): a press on the man behind the glass opened the map, and only the paper what he has.
   const his = door !== undefined && way === null;
@@ -614,6 +639,11 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
     return [{ r, lead: a.lead, title: lead.title }];
   });
   const arrivalsAt = arrivalPresses(arrivals.map((h) => h.r), pic, isPhone(props.frame));
+  const doorAt = thingRect(pic, "door");
+  const onTheDoor = today.props.flatMap((id) => {
+    const at = ON_THE_DOOR[id] === undefined ? null : propRect(layout, pic, id);
+    return at === null ? [] : [<OnTheDoor key={id} id={id} at={at} door={doorAt} />];
+  });
   const presses = (off: "rest" | "study") => obs.legal.some((l) => l.action.t === "offDuty" && l.action.what === off);
   const things: readonly CityThing[] = ["wall_map", "door", "calendar", "deck", "notebook", ...(board.leads.length > 0 ? (["case_file"] as const) : []), ...(city.rest === "cot" && presses("rest") ? (["cot"] as const) : []), ...(city.study === "desk" && presses("study") ? (["lamp_books"] as const) : [])];
   const turned = card === null ? null : (board.leads.find((l) => l.lead === card.lead) ?? null);
@@ -639,6 +669,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         <span style={{ position: "absolute", inset: 0, filter: OFFICE_GRADE[act], pointerEvents: "none" }}>
           <ShakingPhone ring={telephone ? rings : 0} act={act} />
           <DoorGlass rect={inPic(pic, layout.doorGlass)} glass={glass} visitor={board.door?.by ?? null} lamp={lamp ? propRect(layout, pic, "landing_lamp") : null} act={act} comes={newDay === null ? null : newDay.from + NEW_DAY.face} />
+          {boss !== null && <BossAtDoor enemy={boss} pane={inPic(pic, layout.doorGlass)} act={act} />}
           {act !== 3 && <Prop id="blotter" pic={pic} act={act} layout={layout} />}
           {today.props
             .filter((p) => p !== "landing_lamp")
@@ -670,11 +701,12 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
             <span className="hot-label" style={{ opacity: 1 }}>
               {wayLabel(way)}
             </span>
+            {onTheDoor}
           </WayPress>
         ) : (
-          !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" says="To the map, and today's leads on it." out onClick={() => store.goHub({ at: "map" })} />
+          !his && <Hot thing="door" pic={pic} label="GO OUT" aria="Go out" says="To the map, and today's leads on it." out onClick={() => store.goHub({ at: "map" })}>{onTheDoor}</Hot>
         )}
-        {door !== undefined && (his || glass === null) && <DoorFace door={door} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
+        {door !== undefined && (his || glass === null) && <DoorFace door={door} at={his ? thingRect(pic, "door") : faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))}>{his && onTheDoor}</DoorFace>}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
         {/* Under it hang the cards of those who owe him one, where its label would stand. */}
         <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} says="What each day of the act has brought, and what is still to come." onClick={() => setCalendar(!calendar)}>
@@ -775,6 +807,17 @@ function DoorGlass(props: { readonly rect: Rect; readonly glass: string | null; 
         </span>
       )}
       <DoorLetters />
+    </span>
+  );
+}
+
+/** His face on the glass as it stood over the act's days (CityMap.tsx `AheadFace`): the door goes to him today. A first player's evening, 2026-12-24: the second act's last door showed nobody. */
+function BossAtDoor(props: { readonly enemy: string; readonly pane: Rect; readonly act: number }) {
+  const { x, y, w, h } = props.pane;
+  const size = 0.56 * w;
+  return (
+    <span className="hub-pic" data-door-boss={props.enemy} style={{ ...pos({ x: x + (w - size) / 2, y: y + 0.66 * h - size / 2, w: size, h: size }), pointerEvents: "none" }}>
+      <EnemyFace enemy={props.enemy} act={props.act} size={size} ring="var(--mark)" />
     </span>
   );
 }

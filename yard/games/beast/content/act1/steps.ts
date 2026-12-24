@@ -41,22 +41,22 @@ export type ActOneStep = {
 };
 
 export const ACT_ONE_STEPS: readonly ActOneStep[] = [
-  { piece: "tenant", name: "Stay for tea", does: "Shut the moth in without it once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
-  { piece: "guards", name: "Keep the nets", does: "Shut both guards in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
-  { piece: "moths", name: "Leave a light on for them", does: "Shut all three moths in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
-  { piece: "drain", name: "Shake hands on it", does: "Shut the hands and the moth in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
-  { piece: "coat_rack", name: "Cage it with its moths", does: "Shut the chair and its moths in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
-  { piece: "laundry", name: "Go through the pockets", does: "Shut every moth in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
-  { piece: "chairs", name: "Ride one to its cell", does: "Shut a chair in before the guard.", judge: { judge: "first", thing: "chair" }, pays: { kind: "gold" } },
+  { piece: "tenant", name: "Stay for tea", does: "Shut him in without his once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
+  { piece: "guards", name: "Keep the nets", does: "Shut both in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
+  { piece: "moths", name: "Count them twice", does: "Shut all three in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "gold" } },
+  { piece: "drain", name: "Keep the shields", does: "Shut all three in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
+  { piece: "coat_rack", name: "One hook each", does: "Shut all three in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
+  { piece: "laundry", name: "Go through the pockets", does: "Shut all three in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
+  { piece: "chairs", name: "Doctors first", does: "Shut a Researcher in before Site Security.", judge: { judge: "first", thing: "chair" }, pays: { kind: "gold" } },
   { piece: "barricade", name: "Leave them an enormous tip", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "tip" } },
-  { piece: "prizes", name: "Take the lot", does: "Shut both heaps of shoes in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
+  { piece: "prizes", name: "Take the lot", does: "Shut both in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "showers", name: "Wash the night off", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
   { piece: "fire_door", name: "Read the notice on the door", does: "Shut both in without either getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
   { piece: "padded", name: "Fetch it a blanket", does: "Shut it in without it once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
-  { piece: "crates", name: "Count to ten before you start looking", does: "Shut the shoes in last.", judge: { judge: "last", thing: "shoes" }, pays: { kind: "card" } },
+  { piece: "crates", name: "Count to ten before you start looking", does: "Shut SCP-966 in last.", judge: { judge: "last", thing: "shoes" }, pays: { kind: "card" } },
   { piece: "mirror", name: "Have a proper look first", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "tip" } },
-  { piece: "wish", name: "Ask for a second wish", does: "Shut it in, hands and all, behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
-  { piece: "gym", name: "Count them with him", does: "Shut the shoes in before the guard.", judge: { judge: "first", thing: "shoes" }, pays: { kind: "card" } },
+  { piece: "wish", name: "Ask for a second wish", does: "Shut him in, shield and all, behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
+  { piece: "gym", name: "Count them with him", does: "Shut an SCP-966 in before Site Security.", judge: { judge: "first", thing: "shoes" }, pays: { kind: "card" } },
   { piece: "years", name: "Sit in with it for a minute", does: "Shut everything in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
 ];
 

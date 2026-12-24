@@ -25,6 +25,7 @@ import type { Said } from "./said.ts";
 import { SILENCE, talk, turnsIn, waits } from "./said.ts";
 import { useHook } from "./hook.ts";
 import { CAST, ON_HIS_BACK_IN } from "../assets/cast.ts";
+import { SIGNS } from "../run/hub/note-place.ts";
 import { sizesDown, useTextPx } from "../shared/theme/text.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import type { StageReach } from "../stage/reach.ts";
@@ -308,7 +309,7 @@ function measured(): Drawn {
   // list of what the case pays with, and the next card where it lies face up (FaceUp.tsx), and the
   // name of somebody he meets for the first time.
   const walls = drawnAt("[data-band], [data-band] .enc-tab, [data-region=guide] > *, [data-region=in-play] > *, [data-region=says], [data-region=rule-sign], [data-region=pays], [data-face-up] > *, [data-name-under]");
-  return { walls, blocks: drawnAt(ROWS, true) };
+  return { walls, blocks: drawnAt(SIGNS, true) };
 }
 
 /** Where the page draws everything the selector finds, in design pixels; `whole`: each with whatever stands out of it. */
@@ -341,9 +342,6 @@ export function headDrawn(m: EncounterModel, face: ReturnType<StageReach["face"]
   // On the way in the stage may still hold him where the last fight had him.
   return Math.abs(head.x - feet.x) < 0.4 * height && head.top > feet.y - 1.15 * height && head.top < feet.y - 0.4 * height ? head : undefined;
 }
-
-/** Every chip row the stage draws: an enemy's, an arrival's, the tell's and the room's. */
-export const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
 /**
  * A line the profile changes (rule 150, run-whole R2): after a death in Act 2, Strand's warning at the Bell names the Cut.
@@ -483,5 +481,5 @@ function SpeakerFace(props: { readonly m: EncounterModel; readonly line: Line; r
   const person = w.cast === undefined ? null : (CAST[w.cast] ?? null);
   if (person !== null) return <PersonFace person={person} act={m.act} size={size} ring="var(--on-paper)" />;
   const on = m.pv.enemies.find((e) => saysIt(m, line, e.uid));
-  return <EnemyFace enemy={(on === undefined ? null : m.drawnAs(on.uid)) ?? w.enemy} act={m.act} size={size} ring="var(--on-paper)" />;
+  return <EnemyFace enemy={(on === undefined ? m.extras.find((e) => extraSays(line, e))?.figure : m.drawnAs(on.uid)) ?? w.enemy} act={m.act} size={size} ring="var(--on-paper)" />;
 }

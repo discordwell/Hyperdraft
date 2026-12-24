@@ -8,7 +8,8 @@ import type { Page } from "@playwright/test";
 
 /**
  * Every pair of things on the page of which one lies on the other though neither is part of the other: `UNDO on FOLLOW`.
- * What a drawer or a card held up covers whole is not on the page then and is not asked.
+ * What a drawer or a card held up covers whole is not on the page then and is not asked. What a list lets be drawn up clear
+ * of a thing at the foot of the screen (UNDO, over the lists of cards on a phone) is not under it for good.
  */
 export async function liesOver(page: Page): Promise<string[]> {
   return page.evaluate(() => {
@@ -28,6 +29,14 @@ export async function liesOver(page: Page): Promise<string[]> {
         if (s.overflowX !== "visible" || s.overflowY !== "visible") b = meet(b, boxOf(p.getBoundingClientRect()));
       }
       return b;
+    };
+    /** How far what is in a list can still be drawn up in it, past `top`, which is not in that list. */
+    const drawsUp = (el: Element, top: Element): number => {
+      for (let p = el.parentElement; p !== null; p = p.parentElement) {
+        if (p.contains(top)) return 0;
+        if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p.scrollHeight - p.clientHeight - p.scrollTop;
+      }
+      return 0;
     };
     const faint = (el: Element): boolean => {
       let o = 1;
@@ -61,6 +70,8 @@ export async function liesOver(page: Page): Promise<string[]> {
       for (const r of range.getClientRects()) add(el, new DOMRect(r.x, r.y + r.height * 0.2, r.width, r.height * 0.6), `"${text.slice(0, 40)}"`, false);
     }
     for (const el of root.querySelectorAll("svg, img")) {
+      // The things that lie about in a room are painted on its picture.
+      if (el.matches(".hub-pic img")) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 90 && r.height < 90) add(el, r, `the sign ${el.getAttribute("data-sym") || el.getAttribute("alt") || el.closest("[data-tip]")?.getAttribute("data-tip") || el.closest("[class]")?.getAttribute("class") || el.tagName}`, false);
     }
@@ -74,6 +85,9 @@ export async function liesOver(page: Page): Promise<string[]> {
         // Words over the face they are written on take no press from it.
         if (low.presses && !top.takes) continue;
         if (top === low || !some(both, 3) || top.el.contains(low.el) || low.el.contains(top.el) || owner(top.el) === owner(low.el)) continue;
+        // Words and pictures printed on a picture are of one piece with it.
+        if (low.el instanceof HTMLImageElement && low.el.parentElement?.contains(top.el) === true) continue;
+        if (drawsUp(low.el, top.el) >= low.el.getBoundingClientRect().bottom - top.box.y) continue;
         const stack = document.elementsFromPoint((both.x + both.r) / 2, (both.y + both.b) / 2);
         const [i, j] = [stack.indexOf(top.el), stack.indexOf(low.el)];
         if (i === -1 || j <= i) continue;

@@ -11,6 +11,7 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -34,9 +35,18 @@ function page(save: unknown, form: "desk" | "phone", size: { readonly w: number;
 /** Each sign on a page with the text that follows it, up to the next sign. */
 const signs = (markup: string): readonly { readonly glyph: string; readonly then: string }[] =>
   [...markup.matchAll(/<svg[^>]*data-glyph="([\w-]+)"[^>]*>.*?<\/svg>([^]*?)(?=<svg|$)/gs)].map((x) => ({ glyph: x[1]!, then: x[2]!.replace(/<[^>]*>/g, " ").trim() }));
-/** The sign right before a foe's health, for each place that says one who is not standing there yet: asleep, on his way, waiting with the boss or in the next fight. */
+/**
+ * The sign right before a foe's health, for each place that shows it of one who is not standing there yet: asleep, on his way,
+ * waiting with the boss or in the next fight. One asleep, or on his way, may have it in his words alone (2026-12-24): then
+ * there is none.
+ */
 const beforeHealth = (markup: string): readonly (string | undefined)[] =>
-  [...markup.matchAll(/data-(?:waiting="|den="[^"]|wait-hp=")/g)].map((m) => /data-glyph="([\w-]+)"/.exec(markup.slice(m.index))?.[1]);
+  [...markup.matchAll(/data-(waiting|den|wait-hp)="([^"]+)"/g)].flatMap((m) => {
+    const from = markup.slice(m.index), signs = (s: string) => [...s.matchAll(/data-glyph="([\w-]+)"/g)].map((x) => x[1]);
+    if (m[1] !== "waiting") return signs(from.slice(0, 20_000)).slice(0, 1).filter((s) => s !== "asleep");
+    const number = from.indexOf(`data-value-of="${valueField.hp(m[2]!)}"`);
+    return number < 0 ? [] : signs(from.slice(0, number)).slice(-1);
+  });
 
 describe("the horn and the heart", () => {
   it.each(FORMS)("on a %s, no health of a foe is drawn with the horn on any page, and a horn's number is how many come", (form, size) => {
@@ -61,7 +71,7 @@ describe("the horn and the heart", () => {
       seen.healths += at.length;
     }
     expect(seen.horns).toBeGreaterThan(0);
-    expect(seen.healths).toBeGreaterThan(20);
+    expect(seen.healths).toBeGreaterThan(3);
   });
 
   it("is one drawing, and counts a foe's calls into one number", () => {

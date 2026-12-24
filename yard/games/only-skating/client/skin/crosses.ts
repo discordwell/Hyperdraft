@@ -1,6 +1,6 @@
 // What goes over to her from whoever strikes her from where he stands (blows.ts `sentBy`), in the time his blow has: it
 // leaves the thing he strikes with, is on her as the blow lands, and is gone a moment after. Each is a thing of his trade:
-// the floor he has her leave, a frame, a net, a stroke of a pen, a sheet to sign, a cord that draws back.
+// the floor he has her leave, a frame, a net, a stroke of a pen, a sheet to sign, a cord that draws back, a trumpet's blast.
 
 import * as T from 'three';
 import type { Shot } from '../../../../packages/shell/src/cinema/scene.tsx';
@@ -137,10 +137,38 @@ function paper(): Look {
   } };
 }
 
+/** What comes out of a trumpet: rings of air one behind another, each wider than the last, as far as she is and over her. */
+function blare(): Look {
+  const uniforms = { reach: { value: 0 }, run: { value: 1 }, wide: { value: 1 }, gone: { value: 0 }, dye: { value: new T.Color(P.wax) }, edge: { value: new T.Color(P.gum) } };
+  const root = new T.Mesh(new T.PlaneGeometry(1, 1), painted(uniforms, `
+varying vec2 at; uniform float reach,run,wide,gone; uniform vec3 dye,edge;
+void main(){
+  vec2 p=vec2(at.x*run,(at.y-.5)*wide); float r=length(p), part=r/run, half_=.06+.46*wide*part;
+  float side=abs(p.y)/half_, lags=part+.09*side*side; // each bulges towards her
+  if(p.x<.02||side>1.||lags>reach||lags<gone*.8) discard;
+  float ring=abs(fract(lags*8.-reach*3.)-.5)*2., thin=mix(.3,.42,part)*(1.-side*side), line=smoothstep(1.-thin,1.-thin*.45,ring);
+  float haze=.13*(1.-side*side)*smoothstep(0.,.5,1.-abs(reach-lags)*1.6);
+  float a=(line*.72+haze)*smoothstep(0.,.07,part)*(1.-gone);
+  if(a<.02) discard;
+  gl_FragColor=vec4(mix(edge,dye,line),a);
+}`));
+  return { root, show({ u, after, from, to, tall }) {
+    const dx = to[0]-from[0], dy = to[1]-from[1], long = Math.hypot(dx, dy)*1.06, wide = tall*1.15;
+    root.position.set(from[0]+dx*.53, from[1]+dy*.53, 0);
+    root.rotation.z = Math.atan2(dy, dx);
+    root.scale.set(long, wide, 1);
+    uniforms.run.value = long; uniforms.wide.value = wide;
+    // Only once his trumpet is round, and then at once.
+    uniforms.reach.value = soft(clamp((u-.4)/.6))+after*.3;
+    uniforms.gone.value = soft(after);
+  } };
+}
+
 const LOOKS: Readonly<Record<Sent, () => Look>> = {
   stones, frame, net, paper,
   ink: () => line(SIGN_RED, P.fissure, .3, false),
   cord: () => line(P.velvet, P.silver, .2, true),
+  blare,
 };
 
 /** Before every figure of the row, where the shots are drawn (shots.ts). */

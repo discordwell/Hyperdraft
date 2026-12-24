@@ -18,7 +18,7 @@ const choice = (s: GameState) => { const v = observe(gameOf(s), s).screen; if (v
 
 describe("the witnesses", () => {
   it("each file is one of them, by its own name, and a run under one names it", () => {
-    const files = readdirSync(join(import.meta.dirname, "../src/witnesses")).map((f) => f.replace(".ts", "")).filter((f) => f !== "index" && f !== "witness");
+    const files = readdirSync(join(import.meta.dirname, "../src/witnesses")).map((f) => f.replace(".ts", "")).filter((f) => !["index", "names", "witness"].includes(f));
     expect(Object.keys(WITNESSES).sort()).toEqual(files.sort());
     for (const { id, tuning, face } of dealsOf(shipped)) {
       const s = opened(id);
@@ -347,7 +347,7 @@ describe("Old Tuesday", () => {
       if (v.view !== "encounter") throw new Error(v.view);
       for (const c of v.hand) {
         const did = hp(s) - hp(play(game, s, c.uid as number, 1));
-        expect([c.miss, c.twice, did]).toEqual(c.miss === "misses" ? ["misses", undefined, 0] : [null, true, 6]);
+        expect([c.miss, c.twice, did]).toEqual(c.miss === "misses" ? ["misses", undefined, 0] : [null, "deal", 6]);
         if (did === 0) misses += 1;
         else hits += 1;
       }

@@ -14,7 +14,7 @@
 // shown number with Exposed's half added (one rounding).
 
 import type { CardUid, EnemyUid, EventBlock, Game, GameEvent, GameState, HandCardView, IntentView, LegalAction, LogEntry, Observation, Op, PartView, StatusId, Statuses } from "@yard/core";
-import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnPlan, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
+import { answersToTry, chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnPlan, endTurnThroughEnemyTurn, legalActions, noStatuses, observe, opsIn, passivesText, placeScried, playCard, scryMenu, step } from "@yard/core";
 import { fillStep } from "../../../mechanics/src/case/steps.ts";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
@@ -215,7 +215,7 @@ function playTagged(on: Instrumented, state: GameState, uid: CardUid, target: En
       const options = scryMenu(es.enc);
       placeScried(es, options[r.below(options.length)]!);
     } else {
-      const options = handChoiceOptions(es.enc);
+      const options = answersToTry(es);
       const a = options[r.below(options.length)]!;
       if (a.t === "chooseCard") chooseCard(es, a.card);
       else doneChoosing(es);
@@ -240,7 +240,7 @@ export function checkPlay(on: Instrumented, seen: Observation, card: HandCardVie
   if (play.action.t !== "play") return [];
   const { game } = on;
   // Of a card that does it all twice (Old Tuesday's telling, `HandCardView.twice`) the words say the one time, so one is played.
-  if (card.twice === true) {
+  if (card.twice !== undefined) {
     const { twice: _twice, ...single } = card;
     return checkPlay(onceOf(on), seen, single, play, state, r);
   }
@@ -609,7 +609,9 @@ export function checkEnd({ game }: Instrumented, state: GameState, end: LegalAct
   const goesOn = ended === undefined;
   if (plan.falls !== (ended?.e === "encounterEnded" && ended.result === "loss")) say(`${plan.falls ? "says you fall" : "says you stand"}, and the case ${ended === undefined ? "goes on" : `ends in a ${ended.e === "encounterEnded" ? ended.result : ""}`}`);
   if (plan.falls) return { checked: true, bad };
-  if ((plan.closes || plan.closesThen === true) && goesOn) say("says the case closes, and it goes on");
+  // What a Habit does as the turn starts comes after the draw, and is told where no draw changes it.
+  const opened = events.some((e) => e.e === "encounterEnded" && e.result === "victory");
+  if (goesOn && (plan.closes || (plan.closesThen === true && !opened))) say("says the case closes, and it goes on");
   // One who is taken in is out of the case, and nothing of it is closed.
   if (!plan.closes && plan.closesThen !== true && ended?.e === "encounterEnded" && ended.way !== "unpaid") say("says nothing of it, and the case closes");
   // What a won case mends is the close's, and the receipt says it.

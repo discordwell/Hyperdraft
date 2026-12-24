@@ -14,7 +14,6 @@ import { createLog, encSim, legalAction, makeMap, newRun, observe, payloadsOf, s
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { ACT3_CASES, ACT3_ENEMIES, ACT3_FIGHTS, ACT3_PARTS, HALL_SENDS, KING, KINGS, PIECE_MARKS, act3FightId, act3FoeId } from "../content/act3/index.ts";
-import { HOUSE_MOVES } from "../content/act3/foes.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, PIECES } from "../content/kit.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
@@ -200,14 +199,14 @@ describe("act three's foes and fights", () => {
   it("every boss and elite move asks something of the player: a hit, or someone called in (B5.24-boss-acts)", () => {
     for (const e of ACT3_ENEMIES.filter((x) => x.role === "boss" || x.role === "elite"))
       // The King's opening Call the Rows has no blow (2026-12-22, as asked): his own rule asks on it, a card and its block, and a Hall Miner come.
-      // His house strikes nobody either as it comes nearer, and gets up only after a turn in which a wall of hers held its foot.
-      for (const a of e.pattern.actions.filter((x) => !(KINGS.includes(e.id) && (x.id === e.pattern.opener[0] || x.name === HOUSE_MOVES.rises)))) expect(hits(a.effect) || calls(a.effect) > 0, `${e.name}: ${a.name}`).toBe(true);
+      // His house strikes nobody either as it comes nearer.
+      for (const a of e.pattern.actions.filter((x) => !(KINGS.includes(e.id) && x.id === e.pattern.opener[0]))) expect(hits(a.effect) || calls(a.effect) > 0, `${e.name}: ${a.name}`).toBe(true);
   });
 
   // As asked on 2026-12-22, for these two and for Shell and Eel only: a strong row felled the first and met the second alone.
-  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and Miner, Hound and Mender by turn three", () => {
+  it("a fight of more than one wave brings its second when the room is cleared, but for Stone Hounds by turn two and Miner, Hound and Mender by turn three, on Hard by turn two", () => {
     const by: Readonly<Record<string, number>> = { "Stone Hounds": 2, "Miner, Hound and Mender": 3 };
-    for (const c of ACT3_CASES) for (const w of c.waves) expect(w.turn, c.name).toBe(by[c.name] ?? null);
+    for (const c of ACT3_CASES) for (const w of c.waves) expect([w.turn, w.hardTurn], c.name).toEqual([by[c.name] ?? null, c.name === "Miner, Hound and Mender" ? 2 : undefined]);
   });
 
   it("the act has three cold opens, two middle fights of which a run meets one, a late fight no higher than the row before the bunk, four plain fights and two elites", () => {

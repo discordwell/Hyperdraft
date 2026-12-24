@@ -1,8 +1,9 @@
 // The player who fidgets: what a person does between two moves of a run played on the page (acts.spec.ts with YARD_FIDGET),
 // for the page's dead ends were all met on pages somebody came to by another way than the straight one. Before about every
 // third move he does one thing, chosen by chance from what the page offers there: opens what lies in the corner and shuts
-// it some other way, points at a sign and goes, lifts a card and puts it back, takes a move back and makes it again, loads
-// the page anew, turns the phone, presses twice, presses on while the last thing still moves.
+// it some other way, points at a sign and goes, lifts a card and puts it back, puts a step first and thinks better of it,
+// takes a move back and makes it again, loads the page anew, turns the phone, makes the words larger, presses twice,
+// presses on while the last thing still moves.
 //
 // What he does before the run's action n hangs on the seed and on n alone, so it comes again with the same YARD_FIDGET, and
 // from YARD_FROM on too. YARD_FIDGET_ONLY=undo,reload keeps him to some of them, before every move.
@@ -14,8 +15,9 @@ import type { Page } from "@playwright/test";
 import type { Action, Observation } from "@yard/core";
 import { rand } from "@yard/sim";
 import type { Point } from "../gfx/input/finger.ts";
+import { firstIn } from "../src/shared/session/first.ts";
 import { openGround } from "./drag-play.ts";
-import { fingerOf, goBack, waitIdle } from "./drive.ts";
+import { fingerOf, goBack, putFirst, takenAt, waitIdle } from "./drive.ts";
 import { hooks, screenKind } from "./helpers.ts";
 import type { ByKeys } from "./legs.ts";
 import { followOn, soundOn } from "./play.ts";
@@ -266,6 +268,24 @@ async function reads(page: Page): Promise<void> {
 
 const SIGNS = "[data-intent-of] [data-chip-sym], [data-ahead] [data-chip-sym], [data-answer-of], [data-enemy-uid], [data-select], [data-step-key], [data-relic-id], [data-pile], [data-energy], [data-heart-tag], [data-slot], [data-region=corner] [data-control], [data-coin-of], [data-lead-id], [data-offer], .fact, [data-pick-up], [data-day], [data-region=end-turn] button, [data-control=undo]";
 
+/** Into what the words held open lead to: a word or two of theirs, one inside another, and the wiki's page of them. */
+async function goesIn(page: Page, r: Rand): Promise<string[]> {
+  const said: string[] = [];
+  const inside = "[data-pinned=true] [data-in-word]";
+  for (let k = r.below(3); k > 0; k--) {
+    const n = await count(page, inside);
+    if (n === 0 || !(await pressAt(page, inside, r.below(n)))) break;
+    await page.waitForTimeout(150);
+    said.push("a word in them");
+  }
+  if (r.chance(0.5) && (await pressAt(page, "[data-pinned=true] [data-tip-wiki]"))) {
+    await settles(page);
+    if ((await lies(page)) !== "wiki") throw new FidgetFault("the words' own way to the wiki opens none");
+    said.push("their page");
+  }
+  return said;
+}
+
 const points: Fidget = async ({ page, r }) => {
   const n = await count(page, SIGNS);
   if (n === 0) return null;
@@ -274,7 +294,7 @@ const points: Fidget = async ({ page, r }) => {
   for (let k = 1 + r.below(3); k > 0; k--) {
     const i = r.below(n);
     const p = await pointOn(page, SIGNS, i);
-    if (p === null) continue;
+    if (p === null || (await lies(page)) !== null) continue;
     said.push(await page.evaluate(([css, i, p]) => {
       const e = document.elementFromPoint(p.x, p.y)?.closest(css) ?? document.querySelectorAll(css)[i];
       const a = e === undefined || e === null ? undefined : [...e.attributes].find((x) => x.name.startsWith("data-") && x.name !== "data-chip");
@@ -285,12 +305,16 @@ const points: Fidget = async ({ page, r }) => {
       await page.waitForTimeout(550);
       await finger.up();
       await page.waitForTimeout(120);
-      if (r.chance(0.5)) await reads(page);
+      if (r.chance(0.3)) said.push(...(await goesIn(page, r)));
+      if (r.chance(0.5) && (await lies(page)) === null) await reads(page);
     } else {
       await page.mouse.move(p.x, p.y, { steps: 3 });
       await page.waitForTimeout(pick(r, [40, 250, 700]));
       // A right click holds the words; on a card taken up it opens nothing else.
-      if (r.chance(0.25)) await page.mouse.click(p.x, p.y, { button: "right" });
+      if (!r.chance(0.35)) continue;
+      await page.mouse.click(p.x, p.y, { button: "right" });
+      await page.waitForTimeout(150);
+      if (r.chance(0.5)) said.push(...(await goesIn(page, r)));
     }
   }
   if (said.length === 0) return null;
@@ -301,6 +325,34 @@ const points: Fidget = async ({ page, r }) => {
   }
   await reads(page);
   return `${finger === undefined ? "pointed at" : "held"} ${said.join(", ")}`;
+};
+
+/** A step marked to go first, and the mark taken off again or set back where it was. */
+const marksStep: Fidget = async ({ page, copy, r }) => {
+  const { screen } = copy.obs();
+  if (screen.view !== "encounter" || screen.pending !== null) return null;
+  const steps = copy.obs().legal.flatMap((l) => firstIn(l.key) || []).filter((k) => k !== screen.first);
+  if (steps.length === 0) return null;
+  const step = pick(r, steps);
+  await putFirst(page, step);
+  await settles(page);
+  const now = (await observed(page)).screen;
+  if (now.view !== "encounter" || now.first !== step) throw new FidgetFault(`a press on ${step} does not put it first`);
+  await marks(page, copy);
+  return `put ${step} first and ${screen.first === undefined ? "no more" : `${screen.first} again`}`;
+};
+
+/** The words another size in Settings, for as long as he does not think better of it. */
+const words: Fidget = async ({ page, r }) => {
+  if (!(await pressAt(page, LAYERS.settings.sign))) return null;
+  await settles(page);
+  const size = page.locator("[data-drawer=open] [role=radiogroup][aria-label=text] [role=radio][aria-checked=false]").nth(r.below(2));
+  await size.scrollIntoViewIfNeeded();
+  const said = (await size.textContent()) ?? "";
+  if (fingerOf(page) === undefined) await size.click();
+  else await size.tap();
+  await settles(page);
+  return `made the words ${said}, settings shut by ${await shuts(page, r, "settings")}`;
 };
 
 /** The cards of the hand he can take up now, and whether each needs somebody to be played on. */
@@ -318,7 +370,7 @@ const lifts: Fidget = async ({ page, copy, r }) => {
   const c = pick(r, cards);
   const finger = fingerOf(page);
   await away(page);
-  const from = await pointOn(page, finger === undefined ? `[data-select="${c.uid}"]` : `[data-hand-uid="${c.uid}"]`);
+  const from = await pointOn(page, takenAt(page, c.uid));
   if (from === null) return null;
   const ground = await openGround(page);
   const foes = await count(page, "[data-enemy-uid]");
@@ -352,6 +404,9 @@ const lifts: Fidget = async ({ page, copy, r }) => {
     else await finger.up();
   }
   await settles(page);
+  // It flies home for a moment (encounter/drag.ts BACK_MS), a longer one on a slow page, and is not to be taken until it lies there.
+  await away(page);
+  for (let i = 0; i < 40 && (await pointOn(page, takenAt(page, c.uid))) === null; i++) await page.waitForTimeout(50);
   await putDown(page, r, cards);
   return `lifted card ${c.uid} ${over === null ? "over the open ground" : "over a foe"} and ${esc ? "Esc" : lets === "back" ? "put it back" : "let it go on nothing"}`;
 };
@@ -368,7 +423,7 @@ const raises: Fidget = async ({ page, copy, r }) => {
       const n = cards.indexOf(c) + 1;
       if (n > 9) continue;
       await page.keyboard.press(String(n));
-    } else if (!(await pressAt(page, finger === undefined ? `[data-select="${c.uid}"]` : `[data-hand-uid="${c.uid}"]`))) continue;
+    } else if (!(await pressAt(page, takenAt(page, c.uid)))) continue;
     said.push(String(c.uid));
     await page.waitForTimeout(pick(r, [0, 90, 300]));
   }
@@ -430,11 +485,18 @@ const picksUp: Fidget = async ({ page, r }) => {
 // ---------------------------------------------------------------------------
 // Back and forth in the run
 
+/** The step he had marked to go first by then, marked again: a way back leaves the mark as it is. */
+async function marks(page: Page, copy: ByKeys): Promise<void> {
+  const { screen } = copy.obs();
+  if (screen.view === "encounter") await putFirst(page, screen.first ?? null);
+}
+
 /** Takes the copy to the last moment before now that is the page's: how many moves it went back, or a fault. */
 async function follows(page: Page, copy: ByKeys, said: string): Promise<number> {
   const o = await observed(page);
   const was = copy.at;
   if (!copy.backTo(o)) throw new FidgetFault(`${said}: the page stands where the run never stood before`);
+  await marks(page, copy);
   return was - copy.at;
 }
 
@@ -495,6 +557,7 @@ const wayBack: Fidget = async ({ page, copy, r }) => {
     else await newest.click();
     await settles(page);
     copy.standAt(at, here);
+    await marks(page, copy);
     if (!same(await observed(page), copy.obs())) throw new FidgetFault("the way back's newest line does not lead to where he was");
     said += ", and on again to the newest";
   }
@@ -575,12 +638,14 @@ const BEFORE: readonly (readonly [string, number, Fidget])[] = [
   ["who", 1, who],
   ["lifts", 3, lifts],
   ["raises", 3, raises],
+  ["marks", 2, marksStep],
   ["picks", 1, picksUp],
   ["undo", 3, undoes],
   ["way", 1, wayBack],
   ["reload", 1, reloads],
   ["title", 1, toTitle],
   ["window", 2, resizes],
+  ["words", 1, words],
 ];
 /** What he does with the move itself. */
 const WITH = [["twice", 2], ["hasty", 3]] as const;
@@ -687,7 +752,7 @@ export async function pressSoon(page: Page, key: string, action: Action): Promis
   const finger = fingerOf(page);
   await watchHand(page);
   const to = action.target === null ? await openGround(page).catch(() => null) : await pointOn(page, `[data-enemy-uid="${action.target}"]`);
-  const from = await pointOn(page, finger === undefined ? `[data-select="${action.card}"]` : `[data-hand-uid="${action.card}"]`);
+  const from = await pointOn(page, takenAt(page, action.card));
   if (from === null || to === null) return "nothing";
   const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   if (finger === undefined) {

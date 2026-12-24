@@ -17,6 +17,7 @@ export const swapAction: OpModule<"swapAction"> = {
     refreshSwappedIntents(es);
   },
   text(op, tc) {
+    if (op.says !== undefined) return op.says;
     const pattern = patternFor(tc, op.actor);
     const scene = op.actor.actor === "scene" && tc.combat !== null ? caseDef(tc.game.content, tc.combat.es.enc.caseId).scene : null;
     const owner = scene !== null ? midSentence(scene.name) : op.actor.actor === "scene" ? "the Scene" : midSentence(enemyDef(tc.game.content, op.actor.enemy).name);

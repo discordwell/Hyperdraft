@@ -27,20 +27,20 @@ const deck = (keys: readonly PoolKey[]): string[] => keys.map((k) => cardId(`${P
 export const SHOW_DECK: readonly PoolKey[] = ["turn_it_up", "hype_man", "wait_for_it", "double_dare", "unboxing", "crowd_barrier", "big_reveal", "cool_down", "thumbnail", "like_sub", "megaphone"];
 
 /**
- * The Volume (8.1): the big loud cards and Louder!, then the readers of the turn's Loud and Make Some Noise!; Shake It Off for
- * the full cage's panic (F8). Going Live, the Show's card that reads the turn's Loud as Hype, is read here too: no other
+ * The Volume (8.1): the big loud cards and Louder!, then the readers of the turn's Loud and Make Some Noise!; Stampede for
+ * what a full cage pushes. Going Live, the Show's card that reads the turn's Loud as Hype, is read here too: no other
  * deck the census holds makes much of it, so it went unread (A3 r1 integrator, census 4.1).
  */
-export const VOLUME_DECK: readonly PoolKey[] = ["encore", "jump_scare", "lights_out", "louder", "air_horn", "wall_of_sound", "make_noise", "mosh_pit", "going_live"];
+export const VOLUME_DECK: readonly PoolKey[] = ["encore", "jump_scare", "lights_out", "louder", "air_horn", "wall_of_sound", "make_noise", "stampede", "going_live"];
 
 /** The Dread (8.1): Creeped Out's makers once and spread, every turn, its multiplier and its cash-ins (F8). */
 export const DREAD_DECK: readonly PoolKey[] = ["under_bed", "cold_spot", "overnight", "night_terrors", "boo", "flicker"];
 
 /** The Crowd (8.1): the chain, the spread to half the nerve, Special Guest, and the heads readers (F8; LN256). */
-export const CROWD_DECK: readonly PoolKey[] = ["pile_in", "bump", "plus_one", "last_one", "squeeze_in", "head_count", "lean_in_hard"];
+export const CROWD_DECK: readonly PoolKey[] = ["pile_in", "bump", "plus_one", "last_one", "squeeze_in", "head_count", "tug_of_war"];
 
 /** The Build (8.1): the keepers, the bars, and the bars' readers (F8; LN256). */
-export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "steel_bars", "double_up", "rattle", "measure", "check_locks"];
+export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "foot_in_the_door", "double_up", "rattle", "measure", "check_locks"];
 
 /** The Giveaway (8.1): the give-aways, the used-up cards, and the reader of the count (F8). */
 export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "gift_card", "prize", "bargain_bin", "bars_house", "free_samples", "last_to_leave"];

@@ -13,6 +13,8 @@ export const HUB_CSS = `
 .hot { position: absolute; background: transparent; border: 2px solid transparent; border-radius: 6px; padding: 0; cursor: pointer; color: inherit; }
 .hot:hover, .hot:focus-visible { border-color: var(--spot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 35%, transparent), inset 0 0 24px color-mix(in srgb, var(--spot) 25%, transparent); outline: none; }
 .hot[disabled], .hot[data-closed="true"] { cursor: default; }
+/* A painted thing keeps its paint as it is pressed, though the page takes no second press while it goes on. */
+:is(.hot, .day-place):disabled { background: none; border-style: solid; color: inherit; }
 /* Each thing's name shows on a small plaque under it only under the pointer or the keyboard's focus (first-run.new.md 18:
    "nothing carries a plaque"; it stood at rest since the hub look's defect 1); hover lights its outline. The plaque is
    part of its button, so pressing it presses the thing (tidy, 2026-12-06: the plaques hung below their boxes and let
@@ -330,6 +332,8 @@ export const HUB_CSS = `
 .prologue[data-phase="black"], .panel-sheet { padding: 12px 16px; }
 .panel-sheet { position: absolute; inset: 0; box-sizing: border-box; }
 .panel-sheet[data-comes] { animation: sheet-comes calc(240ms * var(--pace)) var(--ease-out) backwards; }
+/* The owner, 2026-12-08 (BRIEF 5.17): black opens every run. The first picture comes in over it. */
+.prologue .panel-sheet[data-first][data-comes] { animation-delay: calc(500ms * var(--pace)); }
 @keyframes sheet-comes { from { translate: 100% 0; } }
 /* A picture as large as the window leaves room for over its lines, the opening's and those between acts alike. */
 .pic-room { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; container-type: size; }
@@ -352,6 +356,9 @@ export const HUB_CSS = `
 [data-form="phone"] .cutscene .cutscene-lines { flex-wrap: nowrap; gap: 20px; padding: 0 36px; }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
+/* How hard the run is and who tells it, over his line. */
+.prologue .hook-run { margin: 0 0 10px; color: var(--spot); font-size: var(--fs-xl); line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
+[data-form="desk"] .prologue .hook-run { margin: 0 0 26px 120px; font-size: ${asText(44)}; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-line { font-size: ${asText(30)}; line-height: 1.35; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-face { width: 96px; height: 96px; }
 [data-form="desk"] .prologue[data-phase="black"] .panel-said { gap: 24px; }
@@ -362,6 +369,9 @@ export const HUB_CSS = `
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
 .cutscene[data-over] { pointer-events: none; }
 .cutscene .act-card { animation: none; }
+/* The corner's tabs hang beside its picture on a phone and over it on a desk. Regression (a stranger on a phone, 2026-12-24): they lay on the picture's corner. */
+.cutscene .pic-room { box-sizing: border-box; padding-top: calc(var(--his-head) - 4px); }
+[data-form="phone"] .cutscene .pic-room { padding: 0 calc(var(--his-signs) - 8px) 0 0; }
 /* The next act is a larger thing than the next page: it is seen to come, and its number after it. */
 .cutscene[data-region="act-beat"] .laid[data-laid="comes"] { animation-duration: calc(480ms * var(--pace)); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
 .cutscene .act-word { animation-delay: calc(420ms * var(--pace)); }
@@ -378,7 +388,8 @@ export const HUB_CSS = `
 /* The case file's Scenes: each seen cutscene's first picture, small, pressed to play it again. */
 .scene-thumb { position: relative; width: 96px; height: 54px; padding: 0; border: var(--stroke) solid var(--paper); overflow: hidden; background: var(--ink); }
 .scene-thumb:hover, .scene-thumb:focus-visible { border-color: var(--spot); }
-[data-form="phone"] .scene-thumb { width: 78px; height: 44px; }
+[data-form="phone"] .scene-thumb { flex: 0 1 78px; min-width: 56px; height: 44px; }
+[data-form="phone"] [data-region="scenes"] { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
@@ -433,7 +444,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller .caller-way.given:disabled [data-side="pays"] { color: var(--mark); text-decoration: none; }
 /* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
 .caller-face img { object-position: 50% 100% !important; }
-.door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
+/* Over the places on the room's picture beside it: on a phone Study's ran into it. */
+.door-tag { --cut: var(--paper); position: absolute; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
 .door-tag:hover, .door-tag:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .door-thing { position: relative; display: block; height: 100%; aspect-ratio: 1.05; flex: none; }
 .door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }

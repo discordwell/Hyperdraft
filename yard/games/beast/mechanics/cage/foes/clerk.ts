@@ -1,4 +1,4 @@
-// The Clerk (2026-12-22): he cuts for every card left on the desk as the turn ends, so the card that is better kept, the
+// Law's Left Hand (2026-12-22, a marksman since 2026-12-24): he shoots for every card left in the hand as the turn ends, so the card that is better kept, the
 // loud one with the cage full or the scare with nobody left to scare, has a price. He had cut for a card out of
 // alphabetical order, and the page laid the hand from A to Z, so nobody had anything to decide.
 
@@ -13,13 +13,13 @@ const CUT = { regular: 1, hard: 2 } as const;
 const cut = (hard: boolean): number => (hard ? CUT.hard : CUT.regular);
 
 export const clerk: Foe = {
-  says: (hard) => `While he's loose as your turn ends, he cuts you for ${cut(hard)} for each card left in your hand.`,
+  says: (hard) => `While he's loose as your turn ends, he shoots you for ${cut(hard)} for each card left in your hand.`,
   more: [
-    "In the cage he cuts for nothing, whether the door shuts or the cage bursts.",
-    "He cuts last, just before the door is judged, so a noise a Typewriter types can still run him in first.",
-    "Each Clerk cuts for every card. Block stops it.",
+    "In the cage he shoots at nothing, whether the door shuts or the cage bursts.",
+    "He shoots last, just before the door is judged, so a noise a Sound Man plays back can still run him in first.",
+    "Each of them shoots for every card. Block stops it.",
     "A card nobody can play, like Buffering, doesn't count. One with nothing left to aim at does.",
-    "It's always that much: getting out doesn't make a cut harder, and Starstruck doesn't make it softer.",
+    "It's always that much: getting out doesn't make a shot harder, and Starstruck doesn't make it softer.",
   ],
   // Regression (a fresh player, 2026-12-22): he cut from inside the cage, so on the turn the door shut on the last of them
   // END TURN showed a won fight and he lost 4 health.

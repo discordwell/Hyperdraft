@@ -221,6 +221,19 @@ const SHOWS: Readonly<Record<string, Address>> = {
 /** The ground of each act's fights. */
 const GROUND: readonly string[] = ["bg/meadow/night", "bg/caves/stair", "bg/oldcountry/hall"];
 
+/** What each sign looks like to somebody who does not know what it is called, by its name in client/glyphs.tsx: the search finds by it. */
+const SIGN_LOOKS: NonNullable<OwnEntries["signLooks"]> = {
+  rise: "two green arrows up", ravenous: "a white fang", cracks: "a block with a crack", exposed: "an open eye", shaken: "two zigzag lines",
+  work: "a yellow arrow over blocks", width: "a block under a bracket", tier: "three bars going up", fires: "a box with rays",
+  stands: "a mossy stone post", exhausted: "a card torn in two", spike: "a red pointed rock", edge: "a blue knife", wall: "a heap of grey bricks",
+  fold: "a green arrow over bricks", cairn: "a little pile of stones", lamp: "a glowing orange cube", dark: "a white square on a post",
+  night: "a crescent moon", front: "a red flag", guard: "a blue shield", batter: "two arrows breaking bricks", reach: "an arrow jumping a block",
+  behind: "an arrow through a doorway", snap: "two teeth over an arrow", frozen: "a snowflake", seam: "a rock with blue veins",
+  digs: "a pickaxe on a rock", ore: "a blue gem, a pentagon", forge: "a hammer over a fire", noise: "sound waves, like wifi",
+  ring: "a white circle", arrive: "a yellow horn", relic: "a red bag with dots", gold: "a coin with a hole",
+  hit: "an orange arrowhead", waits: "an arrow to a pause", stretch: "three blocks over a line",
+};
+
 /** Each section by the thing it is about, so nobody has to read to know which it is (client/skin/wiki-things.ts; as asked, 2026-12-24). */
 const SECTIONS = {
   how: { pic: "section/how" },
@@ -249,6 +262,7 @@ export const entries: OwnEntries = {
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
+  signLooks: SIGN_LOOKS,
   groups: GROUPS,
   groupOf,
   does,

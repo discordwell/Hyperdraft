@@ -2,9 +2,10 @@
 // keys with the state each act began in, so that acts.spec.ts can open the page at any act of it and press the same keys,
 // and so that a run is chosen by how it goes: its difficulty, who tells it, where its last act ends and whether it is won.
 
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Action, ActionKey, Difficulty, Game, GameState, Observation } from "@yard/core";
-import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
+import { gameForRun, legalAction, newRun, observe, seed, step, withFirst } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Copy } from "./play.ts";
 import type { Plan } from "./policy.ts";
@@ -98,18 +99,21 @@ export function parseRun(name: string): RunName {
 const KEPT = new URL("../test-results/acts/", import.meta.url).pathname;
 const fileOf = (r: RunName): string => `${KEPT}${nameOf(r).replaceAll(":", "-")}.json`;
 
-/** The run, from its file where it was played on this content before, or played now and kept. */
+/** Which player a kept run was played by: another one takes other keys on the same content. */
+const PLAYER = createHash("sha256").update(readFileSync(new URL("./policy.ts", import.meta.url))).digest("hex").slice(0, 12);
+
+/** The run, from its file where this player played it on this content before, or played now and kept. */
 export function runOf(name: RunName): Played {
   const now = newRun(noir, { seed: seed(1), difficulty: "regular" }).contentHash;
   try {
-    const kept = JSON.parse(readFileSync(fileOf(name), "utf8")) as Played & { readonly content: string };
-    if (kept.content === now) return kept;
+    const kept = JSON.parse(readFileSync(fileOf(name), "utf8")) as Played & { readonly content: string; readonly player?: string };
+    if (kept.content === now && kept.player === PLAYER) return kept;
   } catch {
     // Not played yet.
   }
   const run = playInNode(name);
   mkdirSync(KEPT, { recursive: true });
-  writeFileSync(fileOf(name), JSON.stringify({ content: now, ...run }));
+  writeFileSync(fileOf(name), JSON.stringify({ content: now, player: PLAYER, ...run }));
   return run;
 }
 
@@ -163,12 +167,16 @@ export class ByKeys implements Copy {
     this.at = at;
     this.state = state;
   }
-  /** Goes back to the last moment before this one that looks like `o`: an UNDO on the page. False where none does. */
+  /**
+   * Goes back to the last moment before this one that looks like `o`: an UNDO on the page. False where none does. Which
+   * step is marked to go first is no matter: UNDO leaves that mark as it is.
+   */
   backTo(o: Observation): boolean {
     const seen = JSON.stringify(o);
+    const first = o.screen.view === "encounter" ? (o.screen.first ?? null) : null;
     for (let i = this.at - 1; i >= 0; i--) {
       const was = this.past[i];
-      if (was === undefined || JSON.stringify(observe(this.game, was)) !== seen) continue;
+      if (was === undefined || JSON.stringify(observe(this.game, withFirst(was, first))) !== seen) continue;
       this.standAt(i, was);
       return true;
     }

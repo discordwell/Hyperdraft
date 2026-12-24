@@ -22,7 +22,7 @@ import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts
 import { partsOf } from "../mechanics/fall/parts.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
-import { fallCanPlay } from "../mechanics/fall/play.ts";
+import { AGAIN, SO_FAR, fallCanPlay } from "../mechanics/fall/play.ts";
 import { deedDone, fightDeeds } from "../mechanics/fall/run.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { goingFirst } from "../mechanics/fall/hand.ts";
@@ -68,6 +68,18 @@ export function orderOf(d: FallPayload, follower: number): OrderChoice {
 
 export const sameOrder = (a: OrderChoice, b: OrderChoice): boolean => a.kind === b.kind && (a.guards ?? null) === (b.guards ?? null) && (a.at ?? null) === (b.at ?? null);
 
+/**
+ * What a step told a follower, by the order it had before: of one that strikes or eats and still guards, the half that is
+ * new, and to wait where a half was only taken from it. Regression (the lead, 2026-12-24): Bosun struck, then guarded
+ * besides, and UNDO wore the fin, though its press took the guard back.
+ */
+export function toldNow(was: OrderChoice, now: OrderChoice): OrderChoice {
+  const { guards, ...does } = now;
+  const guardsNew = guards !== undefined && guards !== was.guards;
+  const doesNew = (now.kind === "s" || now.kind === "e") && (now.kind !== was.kind || now.at !== was.at);
+  return guardsNew ? (doesNew ? now : { kind: "g", guards }) : doesNew ? does : { kind: "w" };
+}
+
 /** The draft with one follower's order set: put before a strike, it stands behind the guards already there. */
 export function withOrder(d: FallPayload, follower: number, o: OrderChoice): FallPayload {
   return { ...d, orders: inPlace([...d.orders.filter((x) => x.follower !== follower), { follower, ...o }]) };
@@ -88,13 +100,13 @@ export const ordered = (inner: GameState, d: FallPayload, follower: number, o: O
 
 /**
  * The order a follower takes put at a place: the attack zone, the seabed, a strike's lane, and the rest. One that can
- * strike or eat and still guard (a Grouper, once she plays a trick) keeps the one it had when it is given the other; put
- * behind Maren or down in the hand it does that alone.
+ * strike or eat and still guard (Bosun, practised) keeps the one it had when it is given the other. Of the two, home
+ * behind Maren takes back the first: its shield stays where it stands, and it is there itself.
  */
 export function putAt(t: Pick<TurnView, "draft" | "choices">, follower: number, place: OrderChoice): OrderChoice {
   const now = orderOf(t.draft, follower);
   const acts = (o: OrderChoice): boolean => o.kind === "s" || o.kind === "e";
-  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { ...now, guards: place.guards! } : acts(place) && place.guards === undefined && now.guards !== undefined ? { ...place, guards: now.guards } : null;
+  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { ...now, guards: place.guards! } : place.kind === "w" && acts(now) && now.guards !== undefined ? { kind: "g", guards: now.guards } : acts(place) && place.guards === undefined && now.guards !== undefined ? { ...place, guards: now.guards } : null;
   return both !== null && (t.choices[follower] ?? []).some((w) => w.key !== null && sameOrder(w.order, both)) ? both : place;
 }
 
@@ -282,10 +294,12 @@ export function ahead(t: TurnView, held: Held): Ahead | null {
   if (memo === undefined) asked.set(t, (memo = new Map()));
   const key = held.t === "fish" ? KEY.order(held.follower, held.order) : held.key;
   const light = readKey(key);
-  const was = memo.get(key);
+  const soFar = held.t === "key" && held.soFar === true;
+  const id = soFar ? `so far ${key}` : key;
+  const was = memo.get(id);
   if (was !== undefined) return was;
-  const made = held.t === "fish" ? orderAhead(inner, ordered(inner, t.draft, held.follower, held.order)) : light?.t === "light" ? orderAhead(inner, { ...t.draft, light: light.on }) : keyAhead(inner, t.draft, held.key);
-  memo.set(key, made);
+  const made = held.t === "fish" ? orderAhead(inner, ordered(inner, t.draft, held.follower, held.order)) : light?.t === "light" ? orderAhead(inner, { ...t.draft, light: light.on }) : keyAhead(soFar ? tellingInk(inner, 1) : inner, t.draft, held.key);
+  memo.set(id, made);
   return made;
 }
 
@@ -319,6 +333,68 @@ export function offerOf(t: TurnView, keys: ReadonlyMap<number, ActionKey>): Offe
   return made;
 }
 
+const repeats = new WeakMap<TurnView, Map<string, boolean>>();
+/**
+ * Whether a trick does anything more where it happens again: this play of it made on two copies of the fight, once and
+ * twice. No Vacancy closes a place once; the second time finds it shut.
+ */
+export function doesAgain(t: TurnView, key: ActionKey): boolean {
+  const inner = behind.get(t);
+  if (inner === undefined) return true;
+  const had = repeats.get(t) ?? new Map<string, boolean>();
+  repeats.set(t, had);
+  const was = had.get(key);
+  if (was !== undefined) return was;
+  const g = played(inner);
+  const comes = (more: number): string | null => {
+    const at = cloneState(inner);
+    fallOf(quiet(at))!.flags[AGAIN] = more;
+    const action = legalAction(g, at, key)?.action;
+    return action === undefined ? null : JSON.stringify(runAhead(g, at, action)?.after ?? null);
+  };
+  const made = comes(1) !== comes(0);
+  had.set(key, made);
+  return made;
+}
+
+/** A copy of the fight on which an ink may be asked for before it has all it takes (mechanics/fall/play.ts `SO_FAR`). */
+function tellingInk(inner: GameState, as: 1 | 2): GameState {
+  const at = cloneState(inner);
+  fallOf(quiet(at))!.flags[SO_FAR] = as;
+  return at;
+}
+
+/**
+ * Whether the last card of an ink would do nothing now: the same ink made on two copies, with what that card does and
+ * without. The one thing told of the hunter itself is what its strikes come to: a light on one that does not strike is on
+ * it, and nothing comes of it. Never said while a foe's move is dark, for that would say what it is.
+ */
+export function idleInk(t: TurnView, soFar: ActionKey): boolean {
+  const inner = behind.get(t);
+  if (inner === undefined || unreadBy(inner).length > 0) return false;
+  const id = `idle ${soFar}`;
+  const had = repeats.get(t) ?? new Map<string, boolean>();
+  repeats.set(t, had);
+  const was = had.get(id);
+  if (was !== undefined) return was;
+  const g = played(inner);
+  const comes = (as: 1 | 2): string | null => {
+    const at = tellingInk(inner, as);
+    const action = legalAction(g, at, soFar)?.action;
+    const after = action === undefined ? undefined : runAhead(g, at, action)?.after;
+    if (after === undefined) return null;
+    const es = quiet(after);
+    const s = fallOf(es)!;
+    const his = theHunter(es);
+    const strikes = strikesOn(es, s, [], []).map((x) => [x.ref, x.amount]);
+    return JSON.stringify([standing(after, his), strikes, s.followers.length, endsAs(inner, t.draft, after)]);
+  };
+  const [does, not] = [comes(1), comes(2)];
+  const made = does !== null && does === not;
+  had.set(id, made);
+  return made;
+}
+
 function orderAhead(inner: GameState, draft: FallPayload): Ahead | null {
   const outcome = outcomeOf(inner, draft);
   return outcome === null ? null : { draft, blocks: blocksOf(inner, draft), outcome, now: null, doubt: false, verdict: verdictOf(outcome, theHunter(quiet(inner))) };
@@ -342,11 +418,11 @@ function keyAhead(inner: GameState, draft: FallPayload, key: ActionKey): Ahead |
   return next === null ? { draft, blocks: [], outcome: null, now, doubt, verdict } : { draft: next, blocks: blocksOf(a.after, next), outcome, now, doubt, verdict };
 }
 
-/** The fight's numbers as a key leaves them, to compare two of them. */
-function standing(inner: GameState): string {
+/** The fight's numbers as a key leaves them, to compare two of them; `but`: a foe whose marks are left out. */
+function standing(inner: GameState, but: number | null = null): string {
   const es = quiet(inner);
   const s = fallOf(es)!;
-  return JSON.stringify([es.enc.outcome, es.run.hp, s.fall, s.mana, es.enc.enemies.map((e) => [e.uid, e.hp, s.foes[String(e.uid)]]), s.followers.map((f) => [f.id, powerOf(es, s, f), toughnessOf(es, s, f) - f.damage, f.stung, f.tapped])]);
+  return JSON.stringify([es.enc.outcome, es.run.hp, s.fall, s.mana, es.enc.enemies.map((e) => [e.uid, e.hp, (e.uid as number) === but ? null : s.foes[String(e.uid)]]), s.followers.map((f) => [f.id, powerOf(es, s, f), toughnessOf(es, s, f) - f.damage, f.stung, f.tapped])]);
 }
 /** What END TURN then makes of Maren, the foes and the food, to compare, `draft` set on the fight a key has left. */
 function endsAs(was: GameState, draft: FallPayload, inner: GameState): string {

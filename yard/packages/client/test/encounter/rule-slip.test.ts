@@ -7,12 +7,14 @@ import { chipBox, faceBox } from "../../src/encounter/LineBubble.tsx";
 import { besideBand, keptFrom } from "../../src/encounter/Found.tsx";
 import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { slipAt, UnderFile } from "../../src/encounter/Says.tsx";
+import { onHimNow, slipAt, UnderFile } from "../../src/encounter/Says.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
-import { bareOf, habitsAt, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
+import { bareOf, habitsAt, payRect, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
 import { StoreContext, useSnap } from "../../src/shared/app/context.tsx";
-import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { firstTurnSession, firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
 import { sizesDown, textPx } from "../../src/shared/theme/text.ts";
@@ -91,6 +93,24 @@ it.each([[844, 390], [932, 430], [667, 375]])("nor does any sign of the room, or
     if (ways.some((s) => overlaps(faceBox(feet.x, feet.y - height, height), s))) on.push(id);
   }
   expect(on).toEqual([]);
+});
+
+// Regression (a first player on a phone, 2026-12-24): at a rush job the plate of the rat who comes in lay on the clock's 1/3,
+// in the turn the three are planned by it.
+it.each([[844, 390], [932, 430], [667, 375]])("nor on what a rush job pays and the turn it pays by, nor there on anybody's move (%i by %i)", (w, h) => {
+  const on: string[] = [];
+  let rows = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, { job: "rush_job" }));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), phoneFrame(w, h), noir.content)!;
+    const ways = waysAt(m, noir.content, { plan: store.currentSession()!.plan([], false)!, staged: false }, [{ x: m.layout.band.x, y: 0, w: 261, h: 72 }]);
+    rows += ways.length;
+    if (ways.some((s) => [payRect(m)!, ...rowsAt(m)].some((r) => overlaps(s, r)))) on.push(id);
+  }
+  expect(on).toEqual([]);
+  expect(rows).toBeGreaterThan(20);
 });
 
 // Regression (a reader, 2026-12-24): at the Lamplighters' Round the lamp's Exposed 2 lay on the name of a Habit in play.
@@ -252,10 +272,31 @@ it("five who come in stand side by side on a phone where the men who stand there
   expect(bareOf(m, { ...plan, staged: false })).not.toContain(true);
 });
 
+// Regression (a first player on a phone, 2026-12-24): that line lay over the detective's head and chest until the first press.
+it.each([[844, 390], [932, 430]])("nor on a phone on the detective's head, with the file down to his last step (%i by %i)", (w, h) => {
+  for (const id of ["three_minutes_with_victor", "captain_royce"]) {
+    const state = structuredClone(firstTurnState(noir, id, {}));
+    if (state.screen.screen !== "encounter") throw new Error("no fight");
+    state.screen.enc.turn = 4;
+    for (const b of state.screen.enc.progress.beats) for (const s of b.steps) if (s.def.goals.every((g) => g.goal === "symbols")) s.filled = true;
+    const { store, clock } = testStore();
+    store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), phoneFrame(w, h), noir.content)!;
+    const { band, augie, u, chips } = m.layout;
+    for (const file of [250, 350, 450]) {
+      const [n, top] = [onHimNow(6).length, 1.6 * PAYS.bare * u];
+      const at = slipAt(m, [], n, [SLIP.phone], { w: file, h: 72 }, top);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(n, at.w, SLIP.phone, top) };
+      expect([faceBox(augie.feet.x, augie.feet.y - augie.height, augie.height), ...chips.map((c) => chipBox(c, u))].filter((r) => overlaps(slip, r)), id).toEqual([]);
+    }
+  }
+});
+
 // Regression (seen on the page, 2026-12-24): the slip that says any symbol goes on Captain Royce now came out under the
 // names of the Habits in play, and one read "goes on him too, is health".
 it.each([[1728, 934], [1440, 900]])("the line said as a man's own step opens lies on no Habit in play (%i by %i)", (w, h) => {
-  const line = "Now any symbol goes on him too, each worth 6 of his health.";
+  const line = onHimNow(6);
   for (const id of ["captain_royce", "the_ledger_cage", "sorkins_vault", "the_roofs", "the_school_on_cable_street", "three_minutes_with_victor", "soldier_dace"]) {
     const { store, clock } = testStore();
     store.load(firstTurnSession(noir, id, {}));
@@ -285,6 +326,8 @@ it("the press that takes the opening's black page away leaves the odd rule out; 
   clock.advance(1000);
   store.advancePrologue(true);
   expect(store.getSnapshot().prologue?.phase).toBe("black");
+  // Somebody who has played before: his first fight shows him nothing.
+  store.markTaught("step");
   const File = () => {
     useSnap();
     return createElement(UnderFile, { m: encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!, tabs: false, fit: 1, reduced: true });

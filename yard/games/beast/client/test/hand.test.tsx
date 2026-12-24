@@ -199,7 +199,7 @@ describe("a card's Loud mark", () => {
     let left = 0;
     for (const id of Object.keys(game.content.cards))
       for (const face of [cardFace(id) as BeastFace, ...(upgradesOf(id, false) as BeastFace[])]) {
-        const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}.` : "Quiet.";
+        const { text } = readsAt(face, hand.w, hand.h)!, mark = face.loud !== null ? `Loud ${face.loud}${face.saves === true ? " so far" : ""}.` : "Quiet.";
         if (text !== face.text) left += 1;
         // Scream in the Dark says nothing else, and Free Samples counts its Loud: both keep their words.
         if (text !== face.text) expect(`${text} ${mark}`, face.title).toBe(face.text);

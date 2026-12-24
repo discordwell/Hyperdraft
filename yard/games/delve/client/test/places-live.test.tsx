@@ -19,7 +19,7 @@ const seconds = (n: number) => Math.round((n * 1000) / STEP);
 
 /** Three rows of rooms down the page: two she has dug, the two she can take next, one after them. */
 function hill(act: number): Hill {
-  const room = (x: number, y: number, state: RoomState) => ({ x, y, w: 84, h: 42, stop: "fight" as const, state, felled: [] });
+  const room = (x: number, y: number, state: RoomState) => ({ x, y, w: 84, h: 42, stop: "fight" as const, state, felled: [], stood: [] });
   const bare: readonly About[] = [{ x: 60, y: 150, w: 120, h: 300 }, { x: 640, y: 150, w: 120, h: 300 }];
   return {
     w: 720, h: 330, act, top: 300, goes: "down", bare, clear: 40, at: 1,
