@@ -54,7 +54,7 @@ const hidden = (c: C, f: SeenFoe): boolean => {
 /** What hides behind another? */
 export const tagalong = foe({
   act: 1, blunt: true, hull: 20, pull: 5, wreck: 4, parts: CARRIES.tagalong, n: { hit: 5, every: 2, blows: 3 },
-  text: "Lets {blows:word} missiles go every other turn. Out of reach until the other ship with the most hull is caught. While a hand holds it, it stays in reach.",
+  text: "Lets {blows:word} missiles go every other turn. Out of reach until the other ship with the most hull is caught, and again if that one comes loose, unless a hand is holding the Lurker.",
   plan: (f, turn, roll, n) => ((turn + f.slot) % n.every === 1 ? strewn(roll, n.blows, n.hit, "lob") : [{ t: "load", n: n.hit, in: 1 }]),
   on: {
     canGrab: (c, f, _n, g) => (g.id === f.id && hidden(c, f) ? false : undefined),
