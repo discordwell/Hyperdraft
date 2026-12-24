@@ -10,7 +10,8 @@ import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn, namesNow } from "./names.ts";
-import { poolPort } from "./ops/index.ts";
+import { works } from "./ops/counts.ts";
+import { isPoolOp, poolPort, rideHit } from "./ops/index.ts";
 import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
 import { actText, edgeNames, fireText, noiseWords, tellAbout, tiered } from "./words.ts";
@@ -222,7 +223,11 @@ export function coursePort(es: EncSim): WorkPort {
 /** The source of a hit that no card makes: a blow that Wren's Guard alone sends back (deals.ts `sendBack`). */
 export const OF_THE_COURSE = 0;
 
-/** A hit made outside the Work, a Bounce Back's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is for answers it as it answers the Work's (2026-12-22, course/foes). */
+/**
+ * A hit made outside the Work, a Bounce Back's in the foes' turn or Get Behind the Wall's as Wren's turn starts: the foe it is
+ * for answers it as it answers the Work's (2026-12-22, course/foes), and so does what stands to its left. Regression
+ * (2026-12-24): "each hit to its right gives a foe with Cracks 10 more", and Brittle Ground gave none for a Bounce Back's.
+ */
 export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit): void {
   const amount = getsIn(es, c, foe, hit);
   const port = coursePort(es);
@@ -232,6 +237,8 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
     const most = port.foesAsk!.most(foe, one);
     const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
     if (dealt !== null) port.foesAsk!.landed(foe, one, dealt);
+    for (const thing of c.built.filter(works))
+      for (const op of cardData(es.game, thing.card)?.ops ?? []) if (isPoolOp(op)) rideHit(op, { thing, port, r: { t: courseTuning(es.game) } }, { card: hit.card, block: hit.block, edge: hit.edge, foe, amount });
   }
 }
 

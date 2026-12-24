@@ -1062,7 +1062,8 @@ export class Director {
     if (r !== undefined && r.leaveAt !== null && r.kind !== "fighter") {
       // Back before its exit ended: stay.
       r.leaveAt = null;
-      r.alpha.to(t, beat.enter, 1, ease.out);
+      if (r.looks.goes === "at once") r.alpha.set(t, 1);
+      else r.alpha.to(t, beat.enter, 1, ease.out);
     }
     if (r === undefined) {
       r = newRig(f.id, f.faces === "right" ? 1 : -1, "fighter");
@@ -1322,7 +1323,8 @@ export class Director {
     if (r !== undefined && r.leaveAt !== null) {
       // Back before its exit ended: stay.
       r.leaveAt = null;
-      r.alpha.to(t, beat.enter, 1, ease.out);
+      if (r.looks.goes === "at once") r.alpha.set(t, 1);
+      else r.alpha.to(t, beat.enter, 1, ease.out);
     }
     if (r === undefined) {
       r = newRig(f.id, f.faces === "right" ? 1 : -1, f.kind);
@@ -1446,9 +1448,14 @@ export class Director {
     else r.rim.to(t, beat.rimOn, lit, ease.out);
   }
 
-  /** A figure leaves the picture: it slides 30 px toward the nearer edge and fades; in a cut it is simply gone. */
+  /** A figure leaves the picture: it slides 30 px toward the nearer edge and fades; in a cut it is simply gone, and so is one that goes `at once`, which is kept unseen for as long: the scene may have it back. */
   private exit(r: Rig, t: number): void {
     const swap = this.swapAt(t);
+    if (r.looks.goes === "at once" && swap === null) {
+      r.alpha.set(t, 0);
+      r.leaveAt = t + beat.exit;
+      return;
+    }
     if (this.reduced || this.snapped) {
       this.rigs.delete(r.who);
       return;
@@ -3502,7 +3509,7 @@ export class Director {
     if (falls && !boss) {
       r.pose.cut(t0, "defeat");
       this.fallInto(r, t0);
-    } else {
+    } else if (r.looks.goes !== "at once") {
       // A boss holds its defeat pose (or its hit pose) before it crumples.
       r.pose.cut(t0, falls ? "defeat" : "hit");
       if (boss && falls) this.fallInto(r, t0);
@@ -3717,6 +3724,8 @@ export class Director {
       r.pose.place("defeat");
       return;
     }
+    // One that is never seen to move stands there as it stood.
+    if (r.looks.goes === "at once") return;
     // As a fall crumples it: its hit pose, which a stand-in leans as the pose would.
     r.pose.place("hit");
     r.squash.place(0.12);

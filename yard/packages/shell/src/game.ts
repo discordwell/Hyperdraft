@@ -21,6 +21,7 @@ import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { Small } from "./art/small.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
+import type { PicLook } from "./wiki/frame/draw.ts";
 import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
@@ -1328,8 +1329,9 @@ export type StageTable = {
     readonly enters?: EnterLook;
     /**
      * It is never seen on its way: where the scene has it in another place, or at another size, it stands there on that
-     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways (Beast's SCP-1471,
-     * 2026-12-24: "it stands there, and then it stands here"). Absent: it walks, or rolls, there.
+     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways nor leans (Beast's SCP-1471,
+     * 2026-12-24: "it stands there, and then it stands here"). Where the scene has it no more it is gone on that frame,
+     * and back on the frame the scene has it again. Absent: it walks, or rolls, there.
      */
     readonly goes?: "at once";
     /** A blow its Block stops whole leaves it standing: no knock and no lean, and whoever struck it is thrown back. Absent: it braces. */
@@ -1520,9 +1522,10 @@ export type CardFace = {
    * that is not the same. Absent, as everywhere but there: nothing is marked. `inPlace`: each change is written where it
    * is, what it was and what it is now ("Deal 5 ▸ 7 damage"), on a page that shows the card once and not both. `now`: the
    * same card, whose numbers are others at this moment: each such number is drawn in the colour of more or of less (style.ts
-   * `.card-now`), not marked.
+   * `.card-now`), not marked. `of`: that card itself, where the shell read the one against the other, for a sign of the
+   * game's own on its faces (the Beast's noise).
    */
-  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly inPlace?: true; readonly now?: true };
+  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly inPlace?: true; readonly now?: true; readonly of?: CardFace };
   /**
    * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
    * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
@@ -1649,6 +1652,8 @@ export type CardSlots = {
    * card where a side has room, so the two are read together; the card is marked `data-held-card` meanwhile. Absent: the shell's sizes, and the place of any explanation.
    */
   readonly upgrade?: { readonly w: number; readonly h: number };
+  /** On a phone each upgrade of a held card says its pluses alone: they stand under the card's name in large, and in cards that small a long name was in letters no one reads. */
+  readonly upgradePlus?: true;
 };
 
 export type IntentChip = {
@@ -2692,6 +2697,10 @@ export type WikiFrame = {
   readonly Placed?: ComponentType<{ readonly card: string }>;
   /** Pages (`t:caboose`) of what stands large on every page of a fight and says by itself what it is: lit, and given no name. */
   readonly bare?: readonly string[];
+  /** The card as the game's pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. */
+  readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
+  /** A picture as the game draws it itself, by an entry's address or a key of its own. `otherwise`: what the frame has for it. */
+  readonly Pic?: ComponentType<PicLook & { readonly otherwise: ReactNode }>;
 };
 
 /** What a game's own front of the panel is handed (`WikiParts.index`): each page is opened by its id (wiki/store.ts `openWiki`). */

@@ -538,7 +538,7 @@ function useTabWords(px: number, edge: number, anew: readonly unknown[]) {
   return tabs;
 }
 
-/** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), and under it a tab for each section. */
+/** The shelf: over it the page the player was on, small, whose press leads back to it (the page itself stands there, wiki/StepBack.tsx), and under it a tab for each section. A card stands for the cards as the first of a pile; any other picture as it is. */
 function Shelf(props: { readonly on: SectionId | null; readonly home: boolean }) {
   const { w, form, box, close } = useFrame();
   const hole = holeOf(box, form), t = TAB[form];
@@ -552,7 +552,7 @@ function Shelf(props: { readonly on: SectionId | null; readonly home: boolean })
       </button>
       <div className="wk-tabs" ref={tabs}>
         {w.sections.map((s) => {
-          const own = w.e.sections[s]?.pic ?? null, cards = s === "cards" || s === "decks";
+          const own = w.e.sections[s]?.pic ?? null, cards = own?.startsWith("c:") === true && (s === "cards" || s === "decks");
           return (
             <To key={s} to={`/${s}`} className={cls("wk-tab", cards && "wk-tab-cards", s === props.on && "wk-on")}>
               {drawn && (cards ? <Pic pic={own} w={Math.round(pic * 0.72)} h={Math.round(pic * 0.86)} fit="cover" /> : <Pic pic={own} w={Math.round(pic * 1.3)} h={pic} />)}

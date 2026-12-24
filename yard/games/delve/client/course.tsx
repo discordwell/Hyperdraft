@@ -784,7 +784,7 @@ const EMPTY_LINES: Readonly<Partial<Record<Count | CourseOp["op"], string>>> = {
   hand: "No card is left in your hand as it activates, so it hits for nothing.",
   fireHand: "No light is lit, or no card that hits is left in your hand, so nothing activates from it.",
   edgesFromHand: "No tool lies just right of it, or no tool is left in your hand, so nothing activates from it.",
-  lost: "The foes' last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
+  lost: "Last turn took nothing from you or your walls, so it heals nothing and hits for nothing.",
 };
 
 /**
