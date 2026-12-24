@@ -430,6 +430,9 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 - `nextPictures(obs)` lists what the player meets next, nearest first. The shell fetches it behind the page, one at a time.
   Absent: the introduction, the cards he carries or begins with, then the wiki's cards, trophies and foes. In a fight, what
   the fight is drawn with comes before the stories of the stops after it.
+- Music that is files comes after what is seen (`src/audio/player.ts`). The track of the page he is on is asked for once the page
+  has its pictures. One nobody has heard yet is let go as its page is left, or as the page waits for a picture again. What
+  `GameAudio.fetches` and `soon` name comes one at a time, after all of `nextPictures`. A game writes nothing for this.
 - Until a picture is here its frame shows the drawing in code that stands in for it (`ArtTable.standIn`).
 - What only a fight needs (a 3D stage, a library) comes behind the title: `src/app/later.ts`. A stage that stands on the title
   has its canvas behind the title's own pictures.
@@ -446,6 +449,16 @@ A game does nothing for all this. It loses it where its title cannot be drawn in
 open one, `act(key)` plays. Browser tests are `gfx/input/*.spec.ts` for the mouse and `*.touch.spec.ts` for a finger in both
 engines. A script that drags asks `holding(page, to)` (`gfx/holding.ts`) where the pointer has to be for what it holds to lie over the
 point `to`: a card taken by its corner has its middle elsewhere.
+
+`pnpm yard slow --game <id>` opens the game with Chrome's own brake, 130 KB a second and 350 ms there and back, as the site serves
+it. It presses the first way into a run as soon as that is there and says two numbers: the seconds to the title, and from the press to
+the first page that is **whole**, the story a run opens with too. Whole means that no picture in sight is on its way, no frame shows a
+stand-in (`data-art-coming`, or `data-art-waits` for a drawing that still lacks a file) and no page says it is loading. What goes on
+loading under a story that covers it is not half. Then it says what the numbers are made of, the longest time something was seen half,
+and the music: what it weighs, when it came and when it was heard. `--site DIR` takes a finished build, `--at URL` a page served
+somewhere, the live one too; `--warm` adds a second visit, `--after 3000` looks at the title for three seconds first, `--music` watches
+until the music is here, `--out DIR` keeps a picture of each second. The weak place: a picture that code fetches and draws on a canvas
+is known by its request alone, so a game that fetches ahead by code should give that `fetchPriority = "low"`.
 
 `pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
 minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there

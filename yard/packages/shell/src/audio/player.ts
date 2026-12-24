@@ -11,7 +11,8 @@ import type { AudioBed, AudioSound, Delivered, GameAudio, GameEvent, GameShape, 
 import type { AudioProbe, SoundLog, SoundOutcome } from "../page.ts";
 import { RATE, dbToGain } from "./level.ts";
 import type { Asked, Mix } from "./pick.ts";
-import { quiet } from "../art/coming.ts";
+import { ahead } from "../art/ahead.ts";
+import { LOOK_MS, awaited, quiet } from "../art/coming.ts";
 import type { Dip } from "./dips.ts";
 import { DIP, turns } from "./dips.ts";
 import { givingWay, mixOf, wayGiven } from "./pick.ts";
@@ -41,6 +42,10 @@ export type AudioWorld = {
   element(files: readonly string[]): HTMLMediaElement | null;
   /** Resolves when the page waits for none of its pictures: a track's file, megabytes long, is asked for then. Absent: at once. */
   calm?(): Promise<void>;
+  /** Whether the page waits for one of its pictures now. Absent: for none. */
+  busy?(): boolean;
+  /** Resolves when none of the pictures of the pages ahead is still to come: the music of a page further on is asked for then. Absent: at once. */
+  after?(): Promise<void>;
   /** Resolves when the page has a moment to spare for what nobody waits for yet: a take or a loop is drawn beforehand then. Absent: at once. */
   spare?(): Promise<void>;
 };
@@ -109,6 +114,8 @@ export function browserWorld(): AudioWorld {
       return el;
     },
     calm: () => Promise.race([quiet(), new Promise<void>((go) => setTimeout(go, LONGEST_HUSH))]),
+    busy: () => awaited().length > 0,
+    after: () => ahead.done(),
     spare: sparing(window),
   };
 }
@@ -184,7 +191,8 @@ function hurried(a: SoundAsk, at: number, now: number, { over, by }: Pressed): n
  * Chrome reads the first 100 KB of a file on any `load()`, whatever `preload` says.
  */
 function touch(m: Media): void {
-  m.held ??= m.el.src;
+  if (m.held !== null) return;
+  m.held = m.el.src;
   m.el.removeAttribute("src");
   m.el.load?.();
 }
@@ -200,8 +208,31 @@ function ask(m: Media): void {
 /** `HTMLMediaElement.HAVE_ENOUGH_DATA`: at the pace its file comes it will play through. */
 const ENOUGH = 4;
 
+/**
+ * Whether more of an element's file is on its way: `NETWORK_LOADING`, or `NETWORK_NO_SOURCE` with no fault, as it stands for
+ * a moment after it was given one. Of one that plays WebKit says no before all of it is here.
+ */
+const loads = (el: HTMLMediaElement): boolean => el.networkState === 2 || (el.networkState === 3 && el.error === null);
+
+/** Whether a file nobody has heard anything of is on its way. */
+const comes = (m: Media): boolean => m.asked && loads(m.el) && !(m.el.currentTime > 0);
+
+/** Stops the file of an element where it is on its way and nobody has heard anything of it. The browser keeps what is here. */
+function letGo(m: Media): void {
+  if (!comes(m)) return;
+  m.asked = false;
+  touch(m);
+}
+
+/** Comes once `is` holds, looked at every tenth of a second. */
+async function once(is: () => boolean): Promise<void> {
+  while (!is()) await new Promise<void>((on) => void setTimeout(on, LOOK_MS));
+}
+
 export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly audio: GameAudio<G>;
+  /** Whether the game's music is files. What it draws ahead may then be one too, kept whole as a loop: only its `draw` knows. */
+  private readonly files: boolean;
   private readonly world: AudioWorld;
   private readonly mix: Mix;
   private settings: Settings;
@@ -224,9 +255,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private wanted: readonly string[] = [];
   private soon: readonly string[] = [];
   private fetched: readonly string[] = [];
-  /** Whether a file waits for the page's pictures. */
-  private fetching = false;
-  /** Whether a loop is being drawn ahead of its page. */
+  /** Whether something is being fetched or drawn ahead of its page. */
   private ahead = false;
   private readonly beds = new Map<string, BedNow>();
   /** The wanted beds that are over: each stays so until the page asks for it no more (`endBeds`). */
@@ -251,6 +280,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
 
   constructor(audio: GameAudio<G>, world: AudioWorld, settings: Settings) {
     this.audio = audio;
+    this.files = Object.values(audio.beds).some((b) => "files" in b);
     this.world = world;
     this.mix = mixOf(audio.mix);
     this.takes = new Takes(audio.sounds, world, this.mix, (why) => this.noteError(why));
@@ -400,9 +430,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
 
   /**
    * Fades out what the page does not want and starts what it does. A drawn loop takes a moment to draw, and a file one to
-   * come: the last page's ground goes on until this page's is heard, so no page falls silent; its tunes go at once,
-   * whatever is still to come. Regression (a game's lead, 2026-12-23): a file counted as there before it played, and on a
-   * slow line the music was gone while the next was still on its way.
+   * come: the last page's ground goes on until this page's is heard, so no page falls silent, unless it was not heard
+   * itself; its tunes go at once, whatever is still to come. Regression (a game's lead, 2026-12-23): a file counted as
+   * there before it played, and on a slow line the music was gone while the next was still on its way.
    */
   private layBeds(): void {
     if (this.ctx === null) return;
@@ -410,7 +440,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const drawn = new Set(this.wanted.filter((id) => this.beds.has(id) || this.over.has(id) || this.isDrawn(id)));
     // A layer drawn before the loop it lies on waits for it.
     const there = new Set([...drawn].filter((id) => drawn.has(this.under(id) ?? id)));
-    const kept = ground === undefined || (there.has(ground) && !this.isComing(ground)) ? null : this.ground;
+    const heard = this.beds.get(this.ground ?? "")?.playing === true;
+    const kept = ground === undefined || !heard || (there.has(ground) && !this.isComing(ground)) ? null : this.ground;
     for (const id of [...this.beds.keys()]) if (!this.wanted.includes(id) && id !== kept) this.endBed(id, this.mix.crossfadeMs / 1000);
     if (kept === null) this.ground = ground ?? null;
     for (const id of this.wanted) if (there.has(id) && !this.beds.has(id) && !this.over.has(id)) this.startBed(id, this.audio.beds[id]);
@@ -420,39 +451,88 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.getReady();
   }
 
-  private getReady(): void {
-    this.drawAhead();
-    this.fetchAhead();
+  /** Whether a file is only to be fetched ahead: the page names it (`GameAudio.fetches`) and does not play it. */
+  private isAhead(id: string): boolean {
+    return this.fetched.includes(id) && !this.wanted.includes(id);
   }
 
-  /** The next file the page names to be fetched (`GameAudio.fetches`) that is not asked for yet, once its own beds are heard. */
-  private unfetched(): readonly [id: string, files: readonly string[]] | null {
-    if (this.ctx === null || this.hidden || !this.settings.sound || this.wanted.some((id) => this.isComing(id))) return null;
-    for (const id of this.fetched) {
+  /** Whether more of a file this page plays is on its way. */
+  private lacks(): boolean {
+    return this.wanted.some((id) => {
+      const el = this.beds.get(id)?.error === null ? this.media.get(id)?.el : undefined;
+      return el !== undefined && (el.readyState < ENOUGH || loads(el));
+    });
+  }
+
+  /** What the pages ahead will want and is not here, once this page's own are heard: the files the page names first, then the loops (`GameAudio.soon`). */
+  private nextAhead(): string | null {
+    if (this.ctx === null || this.wanted.some((id) => this.isComing(id))) return null;
+    const file = this.hidden || !this.settings.sound ? undefined : this.fetched.find((id) => {
       const bed: AudioBed | undefined = this.audio.beds[id], had = this.media.get(id);
-      if (bed !== undefined && "files" in bed && had !== null && had?.asked !== true) return [id, bed.files];
-    }
-    return null;
+      return bed !== undefined && "files" in bed && this.isAhead(id) && had !== null && had?.asked !== true;
+    });
+    if (file !== undefined) return file;
+    if (!this.wanted.every((id) => this.beds.has(id) || this.over.has(id))) return null;
+    return this.soon.find((id) => {
+      const bed: AudioBed | undefined = this.audio.beds[id];
+      return bed !== undefined && !("files" in bed) && !this.loops.has(id);
+    }) ?? null;
   }
 
   /**
-   * Has it come, by the element it will be played with. Regression (a first visit, filmed 2026-12-23): the first fight's
-   * bed, 4 MB, was asked for as the fight opened, and nothing was heard for 4.5 s.
+   * Has it come or drawn, one after another. In a game whose music is files, only while the page's own is here and nothing
+   * one is to see on the pages ahead is still to come: a track is as long on the line as a dozen pictures. Regression (a
+   * first visit, filmed 2026-12-23): the first fight's bed, 4 MB, was asked for as the fight opened, and nothing was heard
+   * for 4.5 s.
    */
-  private readonly fetchAhead = (): void => {
-    if (this.fetching || this.unfetched() === null) return;
-    const own = this.wanted.map((id) => this.media.get(id)?.el).find((el) => el !== undefined && el.readyState < ENOUGH);
-    if (own !== undefined) return own.addEventListener("canplaythrough", this.fetchAhead, { once: true });
-    this.fetching = true;
-    void (this.world.calm?.() ?? Promise.resolve()).then(() => {
-      this.fetching = false;
-      const next = this.unfetched();
-      if (next === null) return;
-      const m = this.mediaOf(...next);
-      if (m !== null) ask(m);
-      this.fetchAhead();
-    });
-  };
+  private getReady(): void {
+    if (this.ahead || this.nextAhead() === null) return;
+    this.ahead = true;
+    void (async () => {
+      for (let id = this.nextAhead(); id !== null; id = this.nextAhead()) {
+        if (this.files) {
+          await once(() => !this.lacks());
+          await this.world.after?.();
+          if (this.lacks()) continue;
+        }
+        const bed = this.audio.beds[id]!;
+        if (!("files" in bed)) {
+          await this.world.spare?.();
+          if (this.nextAhead() === id) await this.loopOf(id, bed).done;
+          continue;
+        }
+        const m = this.nextAhead() === id ? this.mediaOf(id, bed.files) : null;
+        if (m === null) continue;
+        await this.bring(m, () => this.isAhead(id!), () => ask(m));
+        if (!this.wanted.includes(id) && !this.isAhead(id)) letGo(m);
+      }
+      this.ahead = false;
+    })();
+  }
+
+  /**
+   * Brings a file nobody has heard anything of, for as long as it `wants` to come: once the page waits for no picture, and
+   * whenever it waits for one again the file is let go and asked for anew after it. Touched inside a press, the element may
+   * play outside one (iOS). `begin` asks for it. Regression (the kit, 2026-12-22): the first press opened a page of pictures
+   * and started a track of 2.5 MB beside them, half a minute of the owner's line.
+   */
+  private async bring(m: Media, wants: () => boolean, begin: () => void): Promise<void> {
+    /** Not once the page has waited its longest: the picture may never come. */
+    let patient = true;
+    const yields = () => patient && comes(m) && this.world.busy?.() === true;
+    while (wants()) {
+      if (yields()) letGo(m);
+      if (!m.asked) {
+        touch(m);
+        await this.world.calm?.();
+        patient = this.world.busy?.() !== true;
+        if (!wants()) return;
+      }
+      begin();
+      await once(() => !wants() || !comes(m) || yields());
+      if (!comes(m)) return;
+    }
+  }
 
   /** Whether a bed's file is still on its way: neither heard yet nor refused. The beds are laid again once it is either. */
   private isComing(id: string): boolean {
@@ -521,7 +601,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     go(way.gain.gain, dbToGain(gain));
   }
 
-  /** Fades a bed out over `fade` seconds. The next tune begins once a tune is gone. */
+  /** Fades a bed out over `fade` seconds, and lets the file of one that nobody has heard go. The next tune begins once a tune is gone. */
   private endBed(id: string, fade: number): void {
     const now = this.ctx!.currentTime;
     const old = this.beds.get(id)!;
@@ -532,6 +612,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     old.gain.gain.setValueAtTime(old.gain.gain.value, now);
     old.gain.gain.linearRampToValueAtTime(0, out);
     old.stop(out);
+    const m = this.media.get(id);
+    if (!old.playing && m != null) letGo(m);
   }
 
   /** The page's beds are over, whatever plays gone within `over` ms (game.ts `BedHand`). */
@@ -539,7 +621,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.over = new Set(this.wanted);
     if (this.ctx === null) return;
     for (const id of [...this.beds.keys()]) this.endBed(id, over / 1000);
-    this.drawAhead();
+    this.getReady();
   }
 
   /** They are not over after all. */
@@ -555,28 +637,6 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.tunesFrom = Math.max(this.tunesFrom, until);
     this.aloneUntil = Math.max(this.aloneUntil, until);
     this.layBeds();
-  }
-
-  /** The next loop that will be wanted (`GameAudio.soon`) and is not drawn, once the page's own beds play. */
-  private soonest(): string | undefined {
-    if (this.ctx === null || !this.wanted.every((id) => this.beds.has(id) || this.over.has(id))) return undefined;
-    return this.soon.find((id) => {
-      const bed: AudioBed | undefined = this.audio.beds[id];
-      return bed !== undefined && !("files" in bed) && !this.loops.has(id);
-    });
-  }
-
-  /** Draws it as the page has a moment to spare, then the one after it. */
-  private drawAhead(): void {
-    if (this.ahead || this.soonest() === undefined) return;
-    this.ahead = true;
-    void (async () => {
-      await this.world.spare?.();
-      const id = this.soonest();
-      if (id !== undefined) await this.loopOf(id, this.audio.beds[id] as DrawnBed).done;
-      this.ahead = false;
-      this.drawAhead();
-    })();
   }
 
   /** A drawn bed's loop, drawn once; past `GameAudio.loopsKept`, the one longest unasked for is let go. */
@@ -658,25 +718,14 @@ export class AudioPlayer<G extends GameShape = GameShape> {
             this.layBeds();
           },
           (e: unknown) => {
-            if (this.beds.get(id) !== now || this.hidden || mine !== tries) return;
+            if (this.beds.get(id) !== now || this.hidden || mine !== tries || !m.asked) return;
             fail(String(e));
             this.layBeds();
           },
         );
       };
-      // The page's pictures come before its music (2026-12-22): the first press opened a page of pictures and started a
-      // track of 2.5 MB beside them, half a minute of the owner's line. Touched inside this press, the element may play
-      // outside one (iOS).
-      const calm = m.asked ? undefined : this.world.calm?.();
-      if (calm !== undefined) {
-        touch(m);
-        void calm.then(() => {
-          if (this.beds.get(id) === now && !this.hidden && !m.asked) now.resume?.();
-        });
-        return;
-      }
       // A bed wanted while the page is hidden starts when it shows again (`shown`).
-      if (!this.hidden) now.resume();
+      void this.bring(m, () => this.beds.get(id) === now && !now.playing && now.error === null && !this.hidden, now.resume);
       return;
     }
     const loop = this.loopOf(id, bed);

@@ -2270,13 +2270,14 @@ export type GameAudio<G extends GameShape = GameShape> = {
   heard?(page: PageKind, at: BedAt): HeardAs | null;
   /**
    * The drawn beds the pages ahead will want from here: drawn beforehand, one at a time, once the page's own play, so a
-   * boss's music is there as he is. Absent: each is drawn as it is wanted.
+   * boss's music is there as he is. In a game that has file beds too they come after the pictures of the pages ahead, as
+   * `fetches` do, since a `draw` may fetch a file. Absent: each is drawn as it is wanted.
    */
   soon?(page: PageKind, at: BedAt): readonly string[];
   /**
-   * The file beds whose files the page fetches before they are wanted: once its own beds have come far enough to play
-   * through and its pictures are in, so a fight's music is there as the fight is. Asked before a run too. Absent: each file
-   * comes as its bed is wanted, or on the unlocking press (`loads`).
+   * The file beds whose files the page fetches before they are wanted, one at a time: once its own are heard and wholly
+   * here and none of the pictures of the pages ahead is still to come, so a fight's music is there as the fight is. Asked
+   * before a run too. Absent: each file comes as its bed is wanted, after the page's pictures.
    */
   fetches?(page: PageKind, at: BedAt): readonly string[];
   /**
