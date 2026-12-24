@@ -266,9 +266,9 @@ describe("the mechanic's own sounds", () => {
   });
 
   test("a boss comes in as a boss, by the pack's own and by any the client adds", () => {
-    // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), and
+    // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), or SCP-939, and
     // Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
-    expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_a2_director", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a3_scp_3125"]);
+    expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_scp_939", "beast_a2_director", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a3_scp_3125"]);
     // His second form does not come in: he unlocks the cell he was shut in. And the Beast goes in to SCP-3125, whose own
     // sound is on the beat it unfolds on (client/beats.tsx).
     // The Grey Man is there already as the lamps come on, and is heard as they are (client/beats.tsx `roomComes`).
