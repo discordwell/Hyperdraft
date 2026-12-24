@@ -10,8 +10,8 @@ import { TITLE_TINY } from "./title-still.gen.ts";
 
 const name = skin.title.name;
 const light = skin.color.acts[1].spot;
-/** How far over the page's foot the first choice of a first visit stands, at a desk and on a phone (over two rows more). */
-const FIRST_UP = 168;
+/** How far over the page's foot the lit choice of a first visit stands, the tutorial: over the small row at a desk, on a phone over that and the line on recording. */
+const FIRST_UP = 109;
 const PHONE_UP = TITLE_PHONE.pad + phoneTitleMenu(2) + TITLE_PHONE.gap;
 /** The title's picture as `titlePicture` lays it at a desk, its place across taken from the page's middle: a blur this soft shows no more. */
 const wide = `max(100vw, ${TITLE_SHAPE * 100}vh)`;

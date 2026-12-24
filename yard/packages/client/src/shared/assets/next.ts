@@ -21,7 +21,7 @@ import { MADE } from "../../stage/made.ts";
 export type Here = {
   readonly screen: string;
   readonly profile: ClientProfile;
-  /** The lesson is on, or NEW RUN goes by it first (run/teach/course.ts `lessonsOwed`): the run's first fight comes after it. */
+  /** The tutorial is on, or it is lit on the title of somebody who has never played: its scene may come before a run's first. */
   readonly lesson: boolean;
   readonly prologue: unknown;
   readonly act: ActNo;
@@ -163,7 +163,7 @@ const nights = (act: ActNo): string[] => noirStory.daysOff.filter((d) => d.act =
 /** The panels of a run's opening, with whoever speaks on them, and the first act's card. */
 const opening = (): string[] => [...(noirStory.intro.flatMap((p) => [p.panel, ...[p.by, p.then?.by].filter((b) => b?.startsWith("bust/") === true)]) as string[]), ...actCardKeys(1)];
 
-/** The fights a page can open on: the lesson's, which a new player meets first, and the first act's cold opens, one of which is a run's first. */
+/** The fights a page can open on: the tutorial's, and the first act's cold opens, one of which is a run's first. */
 export const openingCases = (content: Content): readonly string[] => [...new Set([LESSON_CASE, ...content.acts[0].coldOpens, ...(content.acts[0].firstRun === undefined ? [] : [content.acts[0].firstRun])])];
 
 /**
@@ -188,17 +188,19 @@ export function nextFrom(game: Game, here: Here): Next {
   // The run's first scene as the rules will deal it: a new run's cold open is the profile's, whatever its seed.
   const firstFight = () => observe(game, newRun(game, { seed: 0 as Seed, difficulty: "regular", profile: here.profile })).screen;
   const placeOf = (enc: EncounterView): string => enc.stage.place.plate;
-  if (here.screen === "title" || here.screen === "newRun" || here.screen === "over" || here.screen === "room9") {
-    const lesson = here.lesson ? lessonsOf(game)[0]!.start() : null;
-    const screen = lesson === null ? firstFight() : observe(lesson.game, lesson.state).screen;
-    const first = screen.view === "encounter" ? whoStands(screen) : { who: [], light: [] };
-    const place = screen.view === "encounter" ? [placeOf(screen)] : [];
-    const later = screen.view === "encounter" ? sceneKeys(content, screen.case.id).later : [];
+  if (here.screen === "title" || here.screen === "tellers" || here.screen === "over" || here.screen === "room9") {
+    // Somebody who has never played may press either: the tutorial, which is lit, or a run.
+    const tutorial = () => {
+      const at = lessonsOf(game)[0]!.start();
+      return observe(at.game, at.state).screen;
+    };
+    const opens = [...(here.lesson ? [tutorial()] : []), firstFight()].flatMap((s) => (s.view === "encounter" ? [s] : []));
+    const stand = opens.map(whoStands);
     return {
       now: [],
-      near: [...place, ...first.who, "bust/augie", ...inHand([...content.starterDeck, content.hardJunk]), ...first.light],
+      near: [...opens.map(placeOf), ...stand.flatMap((s) => s.who), "bust/augie", ...inHand([...content.starterDeck, content.hardJunk]), ...stand.flatMap((s) => s.light)],
       soon: [],
-      far: [...opening(), ...later, ...home(1)],
+      far: [...opening(), ...opens.flatMap((s) => sceneKeys(content, s.case.id).later), ...home(1)],
     };
   }
   const evening = here.tomorrow === undefined ? [] : [here.tomorrow];

@@ -595,10 +595,8 @@ for (const size of [WIDE, NARROW]) {
       const id = `S20 ${size.width}`;
       const title = await text(page, "[data-region=title]");
       check(id, '"HYPERDRAFT YARD" in capitals over "Harrow, 1931", and no "Her Mark"', title.includes("HYPERDRAFT YARD") && /HARROW, 1931/i.test(title) && !/HER MARK/i.test(title), title.slice(0, 80));
-      const first = await page.locator("[data-region=title] button").first().innerText();
-      // Screen R4 (2026-12-05): "On the title NEW RUN is the first choice and the guided wine cellar the second."
-      const second = await page.locator("[data-region=title] button").nth(1).innerText();
-      check(id, "NEW RUN is the first button and TUTORIAL the second", /NEW RUN/i.test(first) && /TUTORIAL/i.test(second), `${first} | ${second}`);
+      const names = (await page.locator("[data-region=title] button").allInnerTexts()).slice(0, 3).map((n) => n.trim().toUpperCase());
+      check(id, "REGULAR, HARD and TUTORIAL are the first three buttons", names.join(" | ") === "REGULAR | HARD | TUTORIAL", names.join(" | "));
       await shoot(page, "S20-title");
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -608,7 +606,7 @@ for (const size of [WIDE, NARROW]) {
 test("S21 the lesson, S22 inspect-enemy", async ({ page }) =>
   guard("S21 the lesson, S22 inspect-enemy", async () => {
     let errors = await open(page, WIDE, null);
-    await page.locator("[data-control=guided]").click();
+    await page.locator("[data-control=tutorial]").click();
     await waitIdle(page);
     // The first position through the controls it points at: select the pulsing card, AIM, then the pulsing plate.
     await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });

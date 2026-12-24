@@ -137,9 +137,8 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
     screens.add(kind);
     await shot(page, `${label}-${kind}`);
   };
-  // A real NEW RUN from the title, then the seeded run the mirror copies, saved like a real one.
+  // A real run from the title's own button, then the seeded run the mirror copies, saved like a real one.
   await capture("title");
-  await page.locator("[data-control=new-run]").click();
   await page.locator(`[data-control=${difficulty}]`).click();
   // Story v3 7.1 (K9): every run opens on the cold open frozen and black; Esc takes each on to the fight, the case's
   // name over its first frame (W3: no case card).
