@@ -11,10 +11,13 @@ import type { Store } from "../src/app/store.ts";
 import { boxFor } from "../src/layout/screens.ts";
 import type { GameShape, RulesPage } from "../src/game.ts";
 import { Stage } from "../src/stage/Stage.tsx";
+import type { AskPage } from "../../wiki/src/registry.ts";
 import { PANEL, WikiLayer } from "../src/wiki/Layer.tsx";
+import { WORDS_FIRST, WordsIndex } from "../src/wiki/Panel.tsx";
 import { PLAN_PAGE, wiki } from "../src/wiki/store.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
+import { mounted } from "./mounted.ts";
 
 const terms = { game: "tiny", terms: [{ id: "mud", name: "Mud", kind: "status" as const, short: "Slows the next step.", page: [], rules: [], makes: [], reads: [] }] };
 const words = { ...tiny.words, terms, credits: [{ title: "Music", lines: [{ line: "A tune.", page: null }] }] };
@@ -24,10 +27,7 @@ const Rules = (p: RulesPage) => ((last = p), createElement("main", { "data-own":
 const own = { ...tiny, words, views: { ...tiny.views, settings: () => createElement("main", { "data-own": "Settings" }), credits: () => createElement("main", { "data-own": "Credits" }), rules: Rules } };
 
 beforeEach(() => void (last = null));
-afterEach(() => {
-  wiki.close();
-  vi.unstubAllGlobals();
-});
+afterEach(() => wiki.close());
 
 describe("the settings and the credits", () => {
   const page = (game: typeof tiny, drawer: string): string => {
@@ -87,5 +87,14 @@ describe("the rules on a page of the game's own", () => {
     const lettered = read({ ...own, wiki: { ...own.wiki, lettered: (name: string, at: string) => createElement("b", { "aria-hidden": true, "data-at": at }, name.toUpperCase()) } } as typeof tiny);
     expect(lettered).toContain('<span class="sr-only">Mud</span><b aria-hidden="true" data-at="page">MUD</b>');
     expect(read()).not.toContain('class="sr-only">Mud');
+  });
+
+  it("open with the words that can be seen, where their names are the game's to draw, and have every one of them as they stand", async () => {
+    const pages = Array.from({ length: 70 }, (_, i) => ({ id: `t:w${i}`, kind: "term", title: `Word ${i}`, short: "", text: "", links: [] }) as unknown as AskPage);
+    const page = await mounted(createElement(StoreContext.Provider, { value: testStore({ game: own }).store as unknown as Store<GameShape> }, createElement(WordsIndex, { pages, tap: 40, all: false })));
+    const words = () => page.of("button").map((b) => b["data-wiki-link"]);
+    expect(words()).toEqual(pages.slice(0, WORDS_FIRST).map((p) => p.id));
+    await page.after(() => new Promise((stands) => setTimeout(stands, 600)));
+    expect(words()).toEqual(pages.map((p) => p.id));
   });
 });

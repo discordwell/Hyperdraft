@@ -21,19 +21,37 @@ import client from "../index.tsx";
 import { ROWS_CSS } from "../rows-css.ts";
 import { boardAt } from "../rows.tsx";
 import type { Shape } from "../shape.tsx";
+import { nightLine } from "../skin.tsx";
 import { turn } from "../turn.tsx";
 import { PHONES, boxAt, drawnAt } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }];
 const PAGES: readonly (readonly [Form, Size])[] = [...DESKS.map((w) => ["desk", w] as const), ...PHONES.map((w) => ["phone", w] as const)];
 
-/** The settings or the credits as the shell opens them over the title, on a box of `form`. */
+/** The settings or the credits as the shell opens them over the title, on a box of `form`, on a page whose clock goes and which plays at Normal. */
 function board(of: "settings" | "credits", form: Form, size: Size, then?: (store: Store<Shape>) => void): string {
-  const { store, box } = drawnAt("title", size, form, form === "phone" ? "touch" : "mouse", then);
+  const { store, box } = drawnAt("title", size, form, form === "phone" ? "touch" : "mouse");
+  Object.assign(store.clock, { frozen: () => false });
+  store.setSettings({ speed: "normal" });
+  then?.(store);
   return inPage(store, box, createElement(client.views[of]!, { box, model: store.getSnapshot().model, send: sendOf(store) }));
 }
 const inPage = (store: Store<Shape>, box: ReturnType<typeof boxAt>, node: ReactNode): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node)));
+
+/** Every selector of a sheet, cut where `of` says at its top level alone. */
+function cutAt(text: string, of: RegExp): readonly string[] {
+  const out = [""];
+  let depth = 0;
+  for (const c of text) {
+    if ("([".includes(c)) depth++;
+    else if (")]".includes(c)) depth--;
+    if (depth === 0 && of.test(c)) out.push("");
+    else out[out.length - 1] += c;
+  }
+  return out.map((x) => x.trim()).filter((x) => x !== "");
+}
+const selectorsOf = (sheet: string): readonly string[] => [...sheet.replaceAll(/\/\*.*?\*\//gs, "").matchAll(/([^{}]+)\{/g)].map((m) => m[1]!.trim()).filter((s) => !s.startsWith("@")).flatMap((s) => cutAt(s, /,/));
 
 const all = (html: string, name: string): readonly string[] => [...html.matchAll(new RegExp(` ${name}="([^"]*)"`, "g"))].map((x) => x[1]!);
 
@@ -67,9 +85,17 @@ describe("the settings on the board", () => {
   });
 });
 
-it("stands still from the settings to the credits, whose flaps turn, and comes and goes over a page as anything laid over it does", () => {
-  expect(turn("drawer:settings", "drawer:credits")).toBeNull();
-  for (const [from, to] of [["fight", "drawer:settings"], ["drawer:settings", "fight"], ["title", "drawer:credits"], ["fight", "drawer:deck"]] as const) expect(turn(from, to), `${from} ${to}`).toBeUndefined();
+describe("the board", () => {
+  it("is never seen through: it stands from its first frame, whatever page it comes over, and is gone at once", () => {
+    for (const [from, to] of [["drawer:settings", "drawer:credits"], ["fight", "drawer:settings"], ["drawer:settings", "fight"], ["title", "drawer:credits"]] as const) expect(turn(from, to), `${from} ${to}`).toBeNull();
+    // What else is laid over a page comes and goes as in any game.
+    expect(turn("fight", "drawer:deck")).toBeUndefined();
+  });
+
+  it("comes up on its posts, and not where nothing is to move", () => {
+    expect(board("settings", "desk", DESKS[0]!)).toMatch(/class="lt-rows"[^>]*animation:lt-comes/);
+    expect(board("settings", "desk", DESKS[0]!, (store) => store.setSettings({ motion: "reduced" }))).not.toContain("animation:lt-comes");
+  });
 });
 
 it("says every line of the credits, with the page it stands on", () => {
@@ -139,6 +165,14 @@ describe("what is read and pressed on the board", () => {
     });
     expect(small).toEqual([]);
   });
+});
+
+// Regression (2026-12-23): UNDO's word was found through a button's `:has(...)`, so whatever came onto a page had the browser
+// style every `span` on it again: the rules, whose names are some hundreds of them, three times over as they opened.
+it("has the browser style, as something comes onto a page, no more than that can change", () => {
+  const selectors = selectorsOf(nightLine.sheet! + ROWS_CSS);
+  expect(selectors.length).toBeGreaterThan(100);
+  expect(selectors.filter((s) => cutAt(s, /[\s>+~]/).slice(0, -1).some((x) => x.includes(":has(")) && /^[a-z*][a-z0-9]*(?:::?(?:before|after))?$/.test(cutAt(s, /[\s>+~]/).at(-1)!))).toEqual([]);
 });
 
 it("turns, in a row of flaps that comes to say something else, the ones that differ, from what they said, and leaves the others", async () => {
