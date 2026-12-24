@@ -243,6 +243,10 @@ turn 2, when three men and a shot of 17 meet 13 Block. Most of those it ended fe
 | the Town Clock | 6.6 | 1 of 144 | 3.1 |
 | the Giant at the Gate | 7.9 | 9 of 144 | 4.0 |
 
+The players counted it after, their own beginner before 35 decks and the strongest player before 20 of his, four deals each on Hard. The beginner paid 24.0 with 10
+and 4 (25 of 140 ended) and pays 15.6 with 5 and 3 (13 ended); the Clock takes 12.3 of the same decks and ends none, the Giant 12.0 and ends 7. With 3 and 4 it was 18.1 and
+23 ended, with 5 and 4 and 420 health 17.9 and 18: what the plates that are off fire is what ends a beginner. The strongest pays 5.5 (9.2 before), the Clock 7.5 and the Giant 5.0, none ended.
+
 Also tried, as shares of what 10 and 4 take, on the same deals: 5 and 4 take 0.70 of it, 6 and 3 0.63, 5 and 4 with 420 health 0.63, 10 and 3 0.88, 400 health
 alone 0.83, 200 Block alone 0.82; 5 and 3, over all four deals, 0.61. A turn-1 kill is as rare as it was, 4 fights of 144. Somebody who plays every hand as it lies
 pays the Wagon 12.0 now (18.1 before), the Clock 12.1 and the Giant 10.0. The careful player with eleven good decks paid 14.6 before and 9.1 with it, the middle
@@ -252,6 +256,11 @@ Both sides of a man's work still weigh. Counted with one of them taken away, fro
 nothing to the guns 2.9, with plates that take nothing off its health 15.4, and with men who go home empty-handed 6.7 (10.4, 5.1, 20.5 and 10.8 before). So
 a plate gives three times what it costs, it costs as large a part of the fight as it did, and letting a man work is about as good as felling
 him. A player who only ever plays her Block first pays 7.4, one who weighs it 5.5.
+
+No one way of playing it is right for every deck. Held all fight from the beginner's 36 decks, one deal each: riding on behind Block pays 8.3 (4 ended), landing the
+whole first hand on turn 1 pays 6.5 (1), and never letting a man work pays 15.0 (7), where weighing it pays 5.5 (1). Riding is the best or level with it for 19 of the
+decks, landing at once for 17, felling the men for 16. By hand the same hand of a 17-card deck with 28 health won on turn 3 with 22 left when it rode on turn 1, and had 3 left
+and the Wagon standing when it landed; a deck with Broken Record paid 1 by felling every man where it paid 8 by letting them work.
 
 Regular has its own numbers and they stay (2, and 1 for each plate). A beginner's decks there pay the Wagon 0.3, the Clock 2.0 and the Giant 1.4.
 

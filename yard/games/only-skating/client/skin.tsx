@@ -16,6 +16,7 @@
 //   the letters (look.test.tsx holds both).
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import { TEXT_ATTR, TEXT_MORE, type TextSize } from "../../../packages/shell/src/theme/text.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Kind } from "./shape.tsx";
 import rule from "./fonts/barlow-semi-condensed-500.woff2";
@@ -67,6 +68,9 @@ const FACES: readonly ({ readonly family: string; readonly url: string; readonly
   { family: "Barlow Semi Condensed", url: rule, weight: "400" },
 ];
 
+/** How much larger than drawn the page's words are: the shell does not tell a skin's slip. */
+const textNow = (): number => 1 + TEXT_MORE[((typeof document === "undefined" ? null : document.documentElement.getAttribute(TEXT_ATTR)) ?? "normal") as TextSize];
+
 /** camelCase to a custom property's lower-case name: `roseDeep` is `--game-rose-deep`, `paper2` is `--game-paper-2`. */
 const kebab = (s: string): string => s.replace(/[A-Z0-9]/g, (c) => `-${c.toLowerCase()}`);
 
@@ -77,13 +81,14 @@ export const vigil: Skin = {
   // The kinds of trick a card lays on the line, by their signs, and the points it adds.
   card: { pinned: (pinned, h) => <CardSigns pinned={pinned} h={h} /> },
   // The owner's sheet, 2026-12-24: "It never lies on what it explains. No line about right-click."
-  // "All explanations: the paper slip", 268 wide, never over what it explains (sheet.ts, `SLIP`).
+  // "All explanations: the paper slip", 268 wide, never over what it explains (sheet.ts, `SLIP`). In larger words it is as
+  // much wider, or it reaches down over what stands under it: her health, under a stop of the map.
   tips: {
     sayHold: false,
     cardWord: "beside",
     slip: (page, picture) => {
       const k = Math.max(unitOf(page), page.form === "phone" ? 14 / 15 : 14 / 18), paper = picture("thing/paper");
-      return { wide: Math.round(268 * k), ...(page.form === "phone" ? { card: Math.round(390 * k) } : {}), style: { ...unit(k), ["--paper-of" as string]: paper === null ? "none" : `url("${paper}")` } };
+      return { wide: Math.round(268 * k * textNow()), ...(page.form === "phone" ? { card: Math.round(390 * k) } : {}), style: { ...unit(k), ["--paper-of" as string]: paper === null ? "none" : `url("${paper}")` } };
     },
   },
   tokens: {
