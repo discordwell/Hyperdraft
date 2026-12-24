@@ -1174,10 +1174,10 @@ export class Fight implements C {
   }
 
   /** What one hand gives to the squeeze of one thing it holds. */
-  private work(a: Arm, id: string, g: number): number {
+  private work(a: Arm, id: string, g: number, ends = false): number {
     let x = g;
     for (const d of this.defs(a)) {
-      const r = this.call(d, "work", a, null, id, x);
+      const r = this.call(d, "work", a, null, id, x, ends);
       if (typeof r === "number") x = r;
     }
     for (const m of this.crew) if (m.d.on.work !== undefined) for (let i = this.times(m); i > 0; i--) {
@@ -2043,7 +2043,7 @@ export class Fight implements C {
     for (const a of this.s.arms) if (a.on !== null && a.stuck === null && a.out <= 0 && this.when(a) === when) for (const id of heldBy(a)) if (id.charCodeAt(0) !== 97) jobs.push({ a, id, g: this.power(a, id) });
     const sums = new Map<string, { n: number; hands: Given }>();
     const add = (id: string, n: number, hands: Given): void => { const was = sums.get(id); sums.set(id, { n: (was?.n ?? 0) + n, hands: [...(was?.hands ?? []), ...hands] }); };
-    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g); add(id, x, gives(a.id, g, x)); }
+    for (const { a, id, g } of jobs) if (holds(a, id)) { const x = this.work(a, id, g, true); add(id, x, gives(a.id, g, x)); }
     if (when === "end") for (const f of this.s.foes) { const g = this.moored(f.id); if (g > 0) add(f.id, g, [[null, g]]); }
     for (const [id, { n, hands }] of sums) this.press1(id, n, hands);
   }

@@ -107,7 +107,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Once for each blow, before it lands. A ship that breaks by it does not strike that blow.",
   },
   cargoVise: {
-    as: "What stands there or is held there at that moment. What drifts adds nothing, nor does a missile that still flies. At each squeeze, also one in the middle of a turn. It is no grip: it doesn't help to catch. Nothing of it is used up.",
+    as: "What stands there or is held there at that moment. What drifts adds nothing, nor does a missile that still flies. It is once a turn: a squeeze that a Command or a Squeeze Engine adds has only the grip of the hand. It is no grip: it doesn't help to catch. Nothing of it is used up.",
     own: "In front of any bay but the ship's own.",
     metal: "By the pull it has at that moment. A ship that no grip can catch adds nothing.",
   },

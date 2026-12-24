@@ -22,7 +22,7 @@ export const FEEDS: Readonly<Record<string, readonly [string, string, string, st
   stillTicking: ["greenThumb", "heaveHo", "neverLetGo", "fatLip"],
   // Where a caught ship stands.
   breastbone: ["greatArm", "dogLead", "readingLamp", "hug"],
-  cargoVise: ["doorstop", "bagOfBolts", "greenThumb", "oneWithButtons"],
+  cargoVise: ["doorstop", "bagOfBolts", "greenThumb", "dogLead"],
   inTow: ["everybodyPull", "politeCough", "greatArm", "mother"],
   // Many hands, and letting go.
   bootScraper: ["everybodyPull", "coldHands", "inTow", "greatArm"],
