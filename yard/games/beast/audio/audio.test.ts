@@ -195,6 +195,8 @@ describe("the cue table", () => {
     for (const s of ["star.shuts", "spider.gone", "line.door", "thing.flees", "room.left"] as const) played.add(s);
     // SCP-1471 as it comes nearer (client/audio.ts `stepHeard`).
     for (const s of ["follows.room", "follows.step", "follows.behind"] as const) played.add(s);
+    // SCP-939, which hunts by ear and is heard itself (client/beats.tsx).
+    for (const s of ["hunts.listens", "hunts.leaps", "hunts.lands"] as const) played.add(s);
     // His horn is on the contact of his scare, and what a fight pays is heard behind the win (client/beats.tsx).
     for (const s of ["beast.honk", "cash.register", "cash.double", "coins.in"] as const) played.add(s);
     // What he does for having won, and SKIP over his video's last picture (client/last-door.ts, 2026-12-23).
@@ -269,12 +271,13 @@ describe("the mechanic's own sounds", () => {
 
   test("a boss comes in as a boss, by the pack's own and by any the client adds", () => {
     // One boss an act since A4 joined the three acts (ask A4-audio-bosses). A4 r3: Act 1's is the Grey Man (LN701), SCP-939 or SCP-2006,
-    // Act 2's O-5 or SCP-1471, and Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
-    expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_scp_939", "beast_scp_2006", "beast_a2_director", "beast_a2_scp_1471", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a3_scp_3125"]);
+    // Act 2's O-5, SCP-1471 or SCP-3199, and Act 3's gate holds the Doorman in his two forms (LN696) and SCP-3125's part after him (LN697).
+    expect([...PACK_BOSSES]).toEqual([thingId("grey"), "beast_scp_939", "beast_scp_2006", "beast_a2_director", "beast_a2_scp_1471", "beast_a2_scp_3199", "beast_a3_gate_one", "beast_a3_gate_two", "beast_a3_gate_chains", "beast_a3_gate_fire", "beast_a3_scp_3125"]);
     // His second form does not come in: he unlocks the cell he was shut in. And the Beast goes in to SCP-3125, whose own
     // sound is on the beat it unfolds on (client/beats.tsx).
     // The Grey Man is there already as the lamps come on, and is heard as they are (client/beats.tsx `roomComes`).
-    const ownWay: Readonly<Record<string, BeastSound | null>> = { [thingId("grey")]: null, beast_a3_gate_two: "gate.unlocks", beast_a3_gate_chains: "gate.unlocks", beast_a3_gate_fire: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
+    // Of SCP-3199 only eggs come in during a fight, and each is heard as it is laid (`SIGN_SOUND`).
+    const ownWay: Readonly<Record<string, BeastSound | null>> = { [thingId("grey")]: null, beast_a2_scp_3199: null, beast_a3_gate_two: "gate.unlocks", beast_a3_gate_chains: "gate.unlocks", beast_a3_gate_fire: "gate.unlocks", beast_a3_scp_3125: "room.takes" };
     for (const boss of PACK_BOSSES) expect(soundOf(ev({ e: "arrived", enemy: 2, def: boss, hp: 68, cast: null, from: null })), boss).toBe(ownWay[boss] === undefined ? "thing.arrive.boss" : ownWay[boss]);
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }))).toBeNull();
     expect(soundOf(ev({ e: "arrived", enemy: 2, def: "another", hp: 68, cast: null, from: null }), new Set(["another"]))).toBe("thing.arrive.boss");
@@ -294,6 +297,7 @@ describe("the mechanic's own sounds", () => {
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
     "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
+    "SCP-939's fight": ["hunts.listens", "hunts.leaps", "hunts.lands", "card.play", "card.draw", "beast.honk", "fright.land", "fright.panic", "thing.runs", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-3125's room": ["room.left", "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press", "vend.back"],

@@ -180,7 +180,7 @@ ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.f
 [data-refused] { animation: yard-refused 120ms linear; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
-[inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
+[inert]:not([data-away]) button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
 /* Where the run CONTINUE goes back to stands, under its word (app/GoesOn.tsx): half as large as that, where that is large. */
 :where([data-region="goes-on"]) { display: block; font: 600 max(var(--fs-md), 0.5em)/1.25 var(--font-body); letter-spacing: normal; text-transform: none; }
 button[data-selected="true"] { background: var(--paper); color: var(--on-paper); outline: 3px solid var(--focus); }
