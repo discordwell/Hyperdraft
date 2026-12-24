@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { flat } from "../../../../packages/sim/src/index.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
@@ -18,10 +19,13 @@ import { ASH, at } from "../../mechanics/types.ts";
 import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
 import { shownAhead } from "../ahead.tsx";
+import { cues } from "../beats.tsx";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { endsOf, enemyPlate } from "../table.tsx";
 import type { Lever, LtState, Model, Shape } from "../shape.tsx";
+import { FIG } from "../shape.tsx";
+import { COAL, fedFor } from "../thrown.tsx";
 import { elements } from "./elements.ts";
 import { boxAt } from "./page-at.tsx";
 
@@ -78,19 +82,42 @@ describe("Old Bessemer's signs", () => {
         const events = flat(step(s, key).log as never) as readonly GameEvent[];
         const lands = events.flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
         const costs = events.flatMap((e) => (e.e === "mech" && e.ev === "bursts" ? [e.n] : []));
-        const [hit, bursts] = [signs.find(([g]) => g === "attack"), signs.find(([g]) => g === "bursts")];
+        const [hit, bursts] = [signs.find(([g]) => g === "hit"), signs.find(([g]) => g === "bursts")];
         const where = `${pan} in the pan, ${cars} carriages, ${notch}`;
         expect(hit === undefined ? [] : Array.from({ length: hit[2] }, () => hit[1]), where).toEqual(lands);
         expect(bursts === undefined ? [] : [bursts[1]], where).toEqual(costs);
         for (const [g] of [hit, bursts].filter((x) => x !== undefined)) seen.add(g);
       }
     }
-    expect([...seen].sort()).toEqual(["attack", "bursts"]);
+    expect([...seen].sort()).toEqual(["bursts", "hit"]);
   });
 
   it("count the Cinders it bursts at now: 10, and 15 once it has", () => {
     const s = furnace(10, 0);
     expect(badge(s)).toContain("10");
     expect(badge(step(s, endsOf(modelOf(s).legal).endTurn!).state)).toContain("15");
+  });
+});
+
+describe("its burst, played", () => {
+  it("has the pan's Cinders go to it, then its health with its own picture, and its fall after that", () => {
+    const { engine } = client;
+    for (const hp of [560, 100]) {
+      const s = furnace(10, 0);
+      if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = hp;
+      const [before, r] = [engine.observe(s), step(s, endsOf(modelOf(s).legal).endTurn!)];
+      const after = engine.observe(r.state);
+      const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues, obs: after, before, timing: { level: "full", reach: () => 0 } }, "normal");
+      const beats = laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b })));
+      const [it] = [FIG.foe(1)];
+      const fed = beats.find(({ b }) => b.beat === "status" && b.glyph === COAL.fed)!;
+      const hit = beats.find(({ b }) => b.beat === "hit" && b.who === it)!;
+      expect([fed.b, hit.b]).toMatchObject([{ who: it, delta: 10 }, { amount: 100 }]);
+      expect(hit.at - fed.at).toBeGreaterThanOrEqual(fedFor(10));
+      expect(beats.filter(({ at, b }) => at === hit.at && (b.beat === "pose" || b.beat === "scenery")).map(({ b }) => (b.beat === "pose" ? b.pose : (b as { cue: string }).cue))).toEqual(["burst", "bursts"]);
+      const falls = beats.find(({ b }) => b.beat === "defeat");
+      if (hp > 100) expect(falls).toBeUndefined();
+      else expect(falls!.at).toBeGreaterThan(hit.at);
+    }
   });
 });

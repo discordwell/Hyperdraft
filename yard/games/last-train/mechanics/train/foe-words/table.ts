@@ -42,6 +42,6 @@ export const traitsOf = (data: FoeData): FoeTrait[] => (Object.keys(table().trai
 /** The rules of a foe's own, a sentence or two each: its badges' words. */
 export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => table().traits[t].says(data, nameOf));
 
-/** The same as its wiki page has them, each with the rest of its rule. */
+/** The same as its wiki page has them, each with the rest of its rule; where the badge says it in two lines, two of them. */
 export const foeTraitsTell = (data: FoeData, nameOf: (foe: string) => string): string[] =>
-  traitsOf(data).map((t) => [table().traits[t].says(data, nameOf), table().traits[t].more?.(data) ?? []].flat().join(" "));
+  traitsOf(data).flatMap((t) => [table().traits[t].says(data, nameOf), table().traits[t].more?.(data) ?? []].flat().join(" ").split("\n"));

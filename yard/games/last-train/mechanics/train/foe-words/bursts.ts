@@ -64,7 +64,7 @@ export const BURST_WORDS: Readonly<Record<Extract<FoeWord, "ash">, FoeWordRow>> 
 
 export const BURST_TRAITS: Readonly<Record<Extract<FoeTrait, "bursts">, FoeTraitRow>> = {
   bursts: {
-    says: ({ bursts }) => `It has 1 Strength for each Cinder in your ash pan. If there are ${bursts!.at} or more when its turn comes, it bursts instead of attacking: it loses ${bursts!.per} health for each of them, and they are gone.`,
+    says: ({ bursts }) => `It has 1 Strength for each Cinder in your ash pan.\nWith ${bursts!.at} or more there on its turn, it bursts instead of attacking. It loses ${bursts!.per} health for each, and they are gone.`,
     more: ({ bursts }) => `Each time it bursts, it takes ${bursts!.step} more Cinders to burst again.`,
   },
 };
