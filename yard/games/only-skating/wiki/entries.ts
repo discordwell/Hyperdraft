@@ -238,21 +238,21 @@ const godName = (k: Kind): string => gods[k].name;
 function asked(k: Kind): string {
   const by = new Map<string, number[]>();
   for (const { act } of content.acts) by.set(askWords(k, act), [...(by.get(askWords(k, act)) ?? []), act]);
-  return [...by].map(([says, acts]) => `In ${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}: ${says.charAt(0).toLowerCase()}${says.slice(1)}`).join(" ");
+  return [...by].map(([says, acts]) => `In ${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}, ${says.charAt(0).toLowerCase()}${says.slice(1)}`).join(" ");
 }
-const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. What pays him: ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
+const eventKinds: readonly EventKind[] = KINDS.map((k) => ({ id: k, name: `From ${godName(k)}`, line: `${capital(KIND_WORD[k].many)} are his. You pay him with a landing. ${asked(k)}`, stop: "rest", pic: `glyph:god-${k}` }));
 const events: readonly EventEntry[] = blessingsOf(d).map((b) => ({
-  id: b.id, name: b.name, kind: b.god, act: b.from, ...(b.from > 1 ? { waits: { act: b.from } } : {}), pic: `relic/gift_${b.id}`,
+  id: b.id, name: b.name, kind: b.god, ...(b.from > 1 ? { act: b.from, waits: { act: b.from } } : {}), pic: `relic/gift_${b.id}`,
   text: b.says, note: `It is yours for the run. You owe ${godName(b.god)} for it, and his Bailiff comes to every fight until you have paid.`,
 }));
 
 const pays = (tier: "normal" | "elite" | "boss"): string => (({ lo, hi }) => (lo === hi ? `${lo}` : `${lo} to ${hi}`))(goldRange(eco, tier));
 const [under] = MAP.detours!;
 const stops: readonly StopEntry[] = [
-  { id: "fight", name: "Fight", word: "fight", pic: "glyph:fight", line: `It pays ${pays("normal")} coin and one of ${numberWord(eco.offerSize)} cards. The first of a run gives you a board part as well.` },
+  { id: "fight", name: "Fight", word: "fight", pic: "glyph:fight", line: `It pays ${pays("normal")} coin and one of ${numberWord(eco.offerSize)} cards. The first of a run gives you a board part as well.`, text: ["A dark figure on the map is somebody you find out about when you get there."] },
   { id: "hard", name: "Hard fight", word: "hard-fight", pic: "glyph:hard", line: `Drawn bigger on the map. It pays ${pays("elite")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and one of ${numberWord(eco.offerSize)} cards.` },
   { id: "stash", name: "Stash", word: "stash", pic: "glyph:stash", line: "Three of these, and you take one.", text: ["A rare card.", "Throw one card out of your deck.", "Fix two cards.", "A copy of a card you have.", "120 coin."] },
-  { id: "shop", name: "Shop", word: "shop", pic: "glyph:shop", line: `It sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} board parts. One card is at half price.`, text: [`It takes a card out of your deck for ${eco.removal.base} coin. That gets dearer each time.`] },
+  { id: "shop", name: "Shop", word: "shop", pic: "glyph:shop", line: `It sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} board parts. One card is at half price.` },
   { id: "rest", name: "Rest", word: "rest", pic: "glyph:rest", line: `Heal ${eco.restHeal / 100}% of your health, or fix a card. Not both.`, text: ["The dark gods show you two gifts here. Take what you want of them, or walk on."] },
   { id: "undercity", name: "The undercity", pic: "e:many", line: "A side road under Act 1. Nobody makes you go down.", text: ["Two fights and a Stash, then a ladder back up, or one hard fight more. The fights pay double coin.", `Win the hard one for a board part you get nowhere else: ${under!.holds!.map((h) => `[[r:${h.relic}|${content.relics[h.relic]!.name}]]`).join(", ").replace(/, ([^,]*)$/, " or $1")}.`] },
   { id: "boss", name: "Boss", word: "boss", pic: "glyph:boss", line: `The end of the act. It pays ${pays("boss")} coin, one of ${numberWord(eco.eliteRelicOffer)} board parts and a rare card, and you throw a card out of your deck.`, text: ["You heal before the next act."] },
@@ -342,7 +342,7 @@ export const entries: OwnEntries = {
     examples: ["why did my line do nothing", "when should I land", "man with a broom", "how do I stop wiping out", "720", "how do I get more coin"],
   },
   sections: {
-    how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { short: "Parts", pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
+    how: { pic: "thing/kerb_help" }, cards: { pic: "c:three_sixty" }, foes: { pic: "e:knight" }, relics: { name: "Board parts", short: "Parts", pic: "r:gods_wheels" }, events: { name: "Blessings and stops", short: "Blessings", pic: "relic/gift" }, words: { pic: "glyph:spin" },
     hints: { line: "Decks that win often mix two of these.", pic: "person/mentor" }, plan: { pic: "thing/kerb_book" },
   },
   how: HOW,

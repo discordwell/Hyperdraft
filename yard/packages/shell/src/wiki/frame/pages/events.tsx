@@ -71,7 +71,7 @@ function OfKind(props: { readonly kind: EventKind | null; readonly events: reado
   const { w, reached, form } = useFrame();
   const { opened } = useReading();
   const { kind, events } = props;
-  const sign = (kind?.stop === undefined ? undefined : entry(w, "s", kind.stop)?.pic) ?? kind?.pic ?? null;
+  const sign = kind?.pic ?? (kind?.stop === undefined ? undefined : entry(w, "s", kind.stop)?.pic) ?? null;
   const acts = once(events.map((v) => v.act ?? 0)).slice().sort((a, b) => a - b);
   return acts.map((act, i) => {
     const xs = events.filter((v) => (v.act ?? 0) === act);

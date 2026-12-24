@@ -266,6 +266,9 @@ function meansOf(line: string): string | null {
 const BEATS = /^\s*(?:(?:how|what)\s+(?:do|can|should|would)\s+(?:i|you|we)\s+(?:do\s+)?|how\s+to\s+|(?:tips?|help)\s+(?:for|with|against)\s+)?(?:beat|fight|kill|defeat|win\s+against|against|get\s+past|deal\s+with|handle)\s+(?:the\s+|a\s+|an\s+)?(.+?)\s*\??\s*$/i;
 const beatsOf = (line: string): string | null => BEATS.exec(line)?.[1] ?? null;
 
+/** "Who is Wheels", "who's the Huntsman": whoever has that name. Null for any other question that asks who. */
+const whoOf = (line: string): string | null => ((m) => (m === null ? null : plain(m[1]!)))(/^\s*who(?:\s+is|\s+are|['’]s|s)\s+(?:the\s+|an?\s+)?(.+?)\s*\??\s*$/i.exec(line));
+
 /** What an entry gains by its name: the line is its name, is a way it has been asked for, begins it, stands in it; and by having the line in its text as it stands. */
 const NAMED = { name: 2, asked: 1.5, begins: 0.6, has: 0.25, says: 0.18 } as const;
 /** What is found answers so much of the line at the least. A long text answers so much less of a question by having a word of it. Who does something is a foe, and nothing else to so much. */
@@ -276,7 +279,8 @@ export function find(index: Index, line: string): Found | null {
   const words = sought(line);
   if (words.length === 0) return null;
   const asked = ASKS.test(line.trim()) || tokens(line).length >= 4, kind = kindOf(line), who = kind === "who";
-  const low = line.trim().toLowerCase(), whole = plain(line);
+  const low = line.trim().toLowerCase(), whole = plain(line), called = whoOf(line);
+  const is = (name: string): boolean => plain(name) === whole || (called !== null && plain(name).replace(/^the /, "") === called);
   const looks = words.map((w) => typed(index, w)), tells = looks.reduce((n, t) => n + t.tells, 0);
   const hits: Hit[] = [];
   for (const doc of index.docs) {
@@ -284,11 +288,12 @@ export function find(index: Index, line: string): Found | null {
     for (const t of looks) sum += t.tells * Math.max(...doc.fields.map((f) => (asked && f.long ? LONG_IS : 1) * f.is * meets(t, f.words)));
     if (sum === 0) continue;
     const base = Math.max(sum / tells, ...doc.ways.map((w) => IS.asks * answers(index, looks, kind, w)));
-    const { it } = doc.entry, name = it.name.toLowerCase(), isName = plain(name) === whole, isAsked = (it.asks ?? []).some((a) => plain(a) === whole);
+    const { it } = doc.entry, name = it.name.toLowerCase(), isName = is(name), isAsked = (it.asks ?? []).some(is);
     if (base < (asked ? LEAST.asked : LEAST.named)) continue;
     const named = isName ? NAMED.name : isAsked ? NAMED.asked : name.startsWith(low) ? NAMED.begins : name.includes(low) ? NAMED.has : 0;
     const said = low.length > 5 && doc.fields.some((f) => f.text.includes(low)) ? NAMED.says : 0;
-    hits.push({ doc, sum: (base + named + said) * (who && doc.entry.kind !== "e" ? NOT_WHO : 1), base: base * (who && doc.entry.kind !== "e" ? NOT_WHO : 1), exact: isName || isAsked });
+    const fits = who && doc.entry.kind !== "e" && !isName && !isAsked ? NOT_WHO : 1;
+    hits.push({ doc, sum: (base + named + said) * fits, base: base * fits, exact: isName || isAsked });
   }
   hits.sort((a, b) => b.sum - a.sum);
   const asks: AskHit[] = [];

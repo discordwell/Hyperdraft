@@ -23,16 +23,15 @@ import { partyGlyph } from "./shape.tsx";
 import { KIND_INK, PALETTE } from "./skin.tsx";
 import { godMark, icons } from "./skin/flat.ts";
 import { MARKS, THINGS, struck } from "./skin/spot-things.ts";
+import { STOP_SIGNS, UNDERCITY_SIGN, cut, dot } from "./skin/stop-signs.ts";
 
 type G = { readonly svg: string; readonly title: string };
 
 // One make for every sign (the owner, 2026-12-23, "icons of two kinds in one row"): flat shapes cut out with a knife, in
 // one weight, that are still themselves at 24 px. What is inside a shape is cut out of it (`cut`), and what is long and
 // narrow is a strip with square ends, never a line drawn round something.
-const cut = (d: string): string => `<path fill-rule="evenodd" d="${d}" fill="currentColor"/>`;
 const strip = (d: string, w = 3.6): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
 const ring = (cx: number, cy: number, r: number, w = 3.4): string => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
-const dot = (cx: number, cy: number, r: number): string => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor"/>`;
 /** A star of `n` points, `R` to their ends and `r` between them. */
 const burst = (n: number, R: number, r: number, cx = 12, cy = 12): string =>
   `M${Array.from({ length: 2 * n }, (_, i) => { const a = (Math.PI * i) / n - Math.PI / 2, l = i % 2 === 0 ? R : r; return `${(cx + l * Math.cos(a)).toFixed(2)} ${(cy + l * Math.sin(a)).toFixed(2)}`; }).join("L")}Z`;
@@ -71,8 +70,6 @@ const HIT = look("sword"), TRICK = board(13), ARRIVE = cut("M.5 9.8h8.5V4.5l8.5 
 /** A card with nothing on it. */
 const CARD = cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.3V19.7H17V4.3Z");
 /** One of theirs, from the front; and one of the worst of them, his spikes round him. */
-const HEAD = "M12 1C5.8 1 2.6 5 2.6 10.5V15L5.4 17.2V23H18.6V17.2L21.4 15V10.5C21.4 5 18.2 1 12 1ZM5.8 9.8L10.7 12.4V15.6H7.6ZM18.2 9.8L13.3 12.4V15.6H16.4Z";
-const HARD = `<g transform="translate(12 15.2) scale(.74) translate(-12 -12)">${cut(HEAD)}</g>` + cut("M10.2 5.7L12 .3L13.8 5.7ZM4.8 9.6L2.9 2.5L8.3 6.5ZM19.2 9.6L21.1 2.5L15.7 6.5ZM3.2 14.8L.2 9.3L3.7 10.6ZM20.8 14.8L23.8 9.3L20.3 10.6Z");
 /** A link of a chain that hangs across the box from corner to corner. */
 const LINK = (at: number): string => `<rect x="-3.4" y="-5" width="6.8" height="10" rx="3.4" transform="translate(${at} ${at}) rotate(-45)" fill="none" stroke="currentColor" stroke-width="2.7"/>`;
 /** A hit with what differs of it in its corner. */
@@ -96,11 +93,11 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   junk: { svg: cut("M3.5 8L9 2.5l7 1 5 4.5 1 6.5-4.5 6-7 1.5-6.5-3.5L1.5 13ZM7.5 9.5l5.5 1.8-.8 2.2-5.5-1.8ZM15 6.5l2.3-.5.9 5.5-2.3.5ZM9.5 16.5l6-1.2.5 2.2-6 1.2Z"), title: "Junk" },
   act: { svg: cut("M12 7l5 5-5 5-5-5ZM10.2.8h3.6v4.7h-3.6ZM10.2 18.5h3.6v4.7h-3.6ZM.8 10.2h4.7v3.6H.8ZM18.5 10.2h4.7v3.6h-4.7Z"), title: "Acts" },
   upgrade: { svg: cut("M22.3 6.2l-4.6 4.3-3.2-.9-.9-3.2L18 1.7C14.5.6 10.9 2.3 9.6 5.5c-.5 1.3-.5 2.6-.2 3.9L1.8 17v5.2H7l7.6-7.6c1.3.4 2.7.3 3.9-.2 3.2-1.3 4.9-4.7 3.8-8.2Z"), title: "Fix a card" },
-  rest: { svg: cut("M.8 5h3.7v9h18.7v8h-3.7v-3.5h-15V22H.8ZM6 8.5h6V12.5H6ZM14.5 1.5h8v2.7l-4.2 4.3h4.2v2.8h-8.3V8.6l4.3-4.3h-4Z"), title: "Rest" },
+  rest: { svg: STOP_SIGNS.rest, title: "Rest" },
   prize: { svg: cut("M1.5 7h9v4.5h-9ZM13.5 7h9v4.5h-9ZM3 13h7.5v9.5H3ZM13.5 13H21v9.5h-7.5ZM11.5 5.8L4 5.5 6.5 1ZM12.5 5.8l7.5-.3L17.5 1Z"), title: "Prize" },
   last: { svg: cut("M2.5 1.5h4v21h-4ZM8 2.5h15l-4.5 5.5 4.5 5.5H8Z"), title: "Last fight" },
   unknown: { svg: UNKNOWN, title: "Unknown" },
-  elite: { svg: HARD, title: "Hard fight" },
+  elite: { svg: STOP_SIGNS.hard, title: "Hard fight" },
   // ---- the line ----
   line: { svg: strip("M2 19L8.5 9l7 6L22 4") + dot(8.5, 9.5, 3.2) + dot(15.5, 14.5, 3.2), title: "Line" },
   spin: { svg: kind("spin"), title: "Spin" },
@@ -209,11 +206,11 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   hit_coin: { svg: hitWith(look("coin")), title: "Hit, and takes coin" },
   penance: { svg: hitWith(TRICK), title: "Hit for each trick" },
   // ---- the map: each kind of stop, and each spot's shape ----
-  fight: { svg: cut(HEAD), title: "Fight" },
-  hard: { svg: HARD, title: "Hard fight" },
-  stash: { svg: cut("M2 12.5H20V22.5H2ZM6 15.5V19H16V15.5ZM12.6 2.6L23.3 5L22.3 9.2L11.6 6.8ZM2 9H20V11H2Z"), title: "Stash" },
-  shop: { svg: cut("M3.5 1.5H7.2L5.6 8.8V10.2A2.4 2.4 0 0 1 .8 10.2V8.8ZM9.5 1.5H14.5L15.2 8.8V10.4A3.2 2.4 0 0 1 8.8 10.4V8.8ZM16.8 1.5H20.5L23.2 8.8V10.2A2.4 2.4 0 0 1 18.4 10.2V8.8ZM2.5 14.2H21.5V23H2.5ZM5 16.6V18.8H19V16.6Z"), title: "Shop" },
-  boss: { svg: cut("M1.5 6L7 11.2L12 2.5L17 11.2L22.5 6L20.8 17H3.2ZM3.2 18.8H20.8V22.5H3.2Z") + dot(12, 2.6, 2) + dot(2, 5.8, 1.7) + dot(22, 5.8, 1.7), title: "Boss" },
+  fight: { svg: STOP_SIGNS.fight, title: "Fight" },
+  hard: { svg: STOP_SIGNS.hard, title: "Hard fight" },
+  stash: { svg: STOP_SIGNS.stash, title: "Stash" },
+  shop: { svg: STOP_SIGNS.shop, title: "Shop" },
+  boss: { svg: STOP_SIGNS.boss, title: "Boss" },
   stairs: spot("stairs", "Stairs"),
   rail: spot("rail", "Rail"),
   ledges: spot("ledges", "Ledges"),
@@ -267,8 +264,7 @@ const FACE: { readonly [P in PartyId]: string } = {
   turncoats: cut("M4 1.5h16V18l-4.5 5h-7L4 18ZM6.5 8.5v3h11v-3Z") + crack("M12 2.5l-1 6 1.5 4-1 9", 1.2),
   // a long mask whose eyeholes sit too high
   seers: cut("M12 .5C18 5 18.5 15.5 17 23H7C5.5 15.5 6 5 12 .5ZM8.8 4.5v3.5h2.5V4.5ZM12.7 4.5v3.5h2.5V4.5Z"),
-  // a hood with worms where the face would be
-  undercity: cut("M12 .8c6 4 9.5 13 9 22H3C2.5 13.8 6 4.8 12 .8ZM7 11.5l2.5 2 2.5-2 2.5 2 2.5-2v2.8l-2.5 2-2.5-2-2.5 2-2.5-2ZM7 16.7l2.5 2 2.5-2 2.5 2 2.5-2v2.8l-2.5 2-2.5-2-2.5 2-2.5-2Z"),
+  undercity: UNDERCITY_SIGN,
   // curled horns over a long face
   collectors: cut("M7 7.5h10l-1 10.5-4 4.5-4-4.5ZM8.8 10.5v3h2.2v-3ZM13 10.5v3h2.2v-3Z") + strip("M7.5 9C6.5 2.5 1 2 2.5 8.5M16.5 9c1-6.5 6.5-7 5-.5", 3.2),
 };
