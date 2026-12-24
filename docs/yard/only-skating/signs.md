@@ -153,7 +153,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | **not here** 0 |  |
 | Old No | `signs` | 3: signs that stand | a landing that takes one down | **gets up** |  |
-| The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40 |  |
+| The Pay Wagon | `doors` | 3: men who still want their pay | her Block stops one of them | **plate** 40; **harder** +4, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
 
 ### Act 2

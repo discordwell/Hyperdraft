@@ -443,7 +443,8 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const widths = heights.map((h, i) => h * (spans[i]!.left + spans[i]!.right));
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
-  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + INTENT_ROOM);
+  // On a perch he is drawn as much smaller as his row needs: it is enough that it nearly fits.
+  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + ROW.high);
   return { u, stage, bandTop, kerb, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
@@ -1172,7 +1173,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   says_hurt: "letter",
   at_front: "first",
   bids_coin: "gold",
-  bids_card: "upgrade",
+  bids_card: "deck",
   came_spin: "spin",
   came_grind: "grind",
   came_hands: "hands",
