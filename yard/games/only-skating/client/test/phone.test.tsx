@@ -499,6 +499,16 @@ describe("the act's page on a phone", () => {
     }
   });
 
+  // Regression (played by thumb at 844 by 390, 2026-12-24): beside the gods' offer, which takes two fifths of the page, it
+  // stood upright, cut above and below.
+  it.each([[932, 430], [844, 390]])("is whole beside the gods' offer too at %d by %d, and lies on its side as it always does", (w, h) => {
+    for (let n = 1; n <= 12; n++) {
+      const map = { stops: newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, kinds: {}, paths: [] } as unknown as MapFacts, room = { w: w - Math.round(0.4 * w), h: h - 54 };
+      expect(zineSize(map, room), `seed ${n}`).toEqual(room);
+      expect(zineGeometry(map, room.w, room.h, game, true).orient, `seed ${n}`).toBe("across");
+    }
+  });
+
   // Regression (played by thumb, 2026-12-24): Act 2 opened with nobody on its map, so it did not say where she was.
   it.each([[1, 932, 430], [1, 844, 390], [2, 932, 430], [2, 844, 390]])("has her before act %d's first stops at %d by %d, under them and on the page", (act, w, h) => {
     for (let n = 1; n <= 24; n++) {
