@@ -357,7 +357,7 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
 
 /**
  * Who in a fight says a line of a role of the story's cast: the foes that play the role, the first in the room speaking,
- * else the first named here (a line can be said by one who stands off the board, as Sergeant Tolley does at the stair).
+ * else the first named here (a line can be said by one who stands off the board).
  */
 const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
   chaser: ["sergeant", "trooper", "front_trooper", "deep_trooper"],
@@ -392,7 +392,7 @@ const VOICES: Readonly<Record<string, readonly FoeKey[]>> = {
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** The cast's name for a role where it names one person ("Sergeant Tolley", "the floating man"); null for one of many ("a Wright"). */
+/** The cast's name for a role where it names one person ("Colonel Grimshaw", "the floating man"); null for one of many ("a Wright"). */
 function castOf(role: string): string | null {
   const who = story.cast.find((c) => c.id === role);
   if (who === undefined) throw new Error(`content: the story's cast has no ${role}`);

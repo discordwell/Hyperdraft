@@ -124,6 +124,37 @@ describe("a choice at a stop", () => {
   });
 });
 
+describe("a scene the map plays after a choice", () => {
+  it("is told once, though the choice is taken back and another made", () => {
+    const { update, onStep, init } = client.slice;
+    const r = rand(2);
+    let state = begun(2, "regular"), met = 0;
+    for (let n = 0; n < 200 && state.screen.screen !== "over"; n++) {
+      if (state.screen.screen === "encounter") {
+        state = won(state);
+        continue;
+      }
+      const before = engine.observe(state), legal = engine.legal(before);
+      const made = (key: ActionKey) => {
+        const x = engine.step(state, key);
+        if (!x.ok) throw new Error(x.reason);
+        return { key, action: x.action, before, after: engine.observe(x.state), shown: x.log, lines: [], ended: null, state: x.state };
+      };
+      const skip = legal.find((l) => l.action.t === "skipCard"), take = legal.find((l) => l.action.t === "takeCard");
+      const first = skip === undefined ? null : made(skip.key), scenes = first?.after.run.map?.scenes?.length ?? 0;
+      if (first !== null && take !== undefined && scenes > 0 && before.run.act === first.after.run.act) {
+        met++;
+        const came = onStep!(first as never, init());
+        expect(came.scene).toBe(0);
+        expect(update(came, { t: "scene" }, first.after).scene).toBe(1);
+        expect(onStep!(made(take.key) as never, init()).scene).toBe(1);
+      }
+      state = made(legal[r.below(legal.length)]!.key).state;
+    }
+    expect(met).toBeGreaterThan(0);
+  });
+});
+
 describe("a run saved with choices to take back", () => {
   it("is opened with them after a reload, one taken back just before it included", () => {
     const store = memoryStore(), expects = expectOf(client);

@@ -184,7 +184,7 @@ const IN_TITLE = 40;
  */
 export function stopWords(s: Stop, word: string, reads: Reads = NO_READS): { readonly title: string; readonly line: string } {
   const key = trickOf(s);
-  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: spotSays(key, reads.hard)?.says ?? "" };
+  if (s.kind === LAST_STOP && s.name !== undefined && key !== null) return { title: withWay(s.name, s.case), line: spotSays(key, reads.hard)?.ahead ?? "" };
   const says = stopSays(s);
   const { party, spot } = marksOf(s);
   // Who a fight is against: its party by its marks, else the case's own name where the map gives it.
@@ -732,7 +732,7 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
 /** Before his dome, from the run's first step: Lord Alabaster, with the sign of the way he fights this time; pointed at, it is said. */
 function AtTheDome(props: { readonly kase: string; readonly name: string; readonly act: number; readonly hard: boolean; readonly x: number; readonly y: number; readonly tall: number; readonly w: number }) {
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
-  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.says ?? "") }, { focusable: false });
+  const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.ahead ?? "") }, { focusable: false });
   if (who === null) return null;
   const broad = (tall * AT_THE_DOME.broad) / AT_THE_DOME.tall, px = Math.max(14, Math.round(tall * 0.24));
   return (
@@ -740,7 +740,7 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
         <StopFigure who={{ art: cutOut(who) }} most={{ tall, broad }} />
         {/* At his side and no lower than his feet: the head of a tall one at the road's end comes up to them. */}
-        <DoesTag kase={kase} hard={props.hard} px={px} y={-(px + 4) / 2} left={-tall * 0.2} edge={props.w - 2 - props.x} />
+        <DoesTag kase={kase} hard={props.hard} px={px} y={-(px + 4) / 2} left={-tall * 0.2} edge={props.w - 2 - props.x} says />
       </span>
     </div>
   );
@@ -764,12 +764,12 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
   );
 }
 
-/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. `left`: the most of it to the left of its middle, where a wide one would lie on what stands there; `edge`: the room to the right of it, which it never leaves. */
-function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number; readonly left: number; readonly edge: number }) {
+/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. `left`: the most of it to the left of its middle, where a wide one would lie on what stands there; `edge`: the room to the right of it, which it never leaves; `says`: pointed at, all of it says what he whose sign it is does (the words are on what it stands in). */
+function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number; readonly left: number; readonly edge: number; readonly says?: true }) {
   const key = trickOf({ case: props.kase }), sign = key === null ? null : spotSign(key, props.hard);
   if (key === null || sign === null) return null;
   return (
-    <span data-does={key} className="display" style={{ ...tagAt(0, props.y, props.px), transform: `translateX(min(max(-50%, ${-props.left}px), calc(${props.edge}px - 100%)))` }}>
+    <span data-does={key} className="display" style={{ ...tagAt(0, props.y, props.px), transform: `translateX(min(max(-50%, ${-props.left}px), calc(${props.edge}px - 100%)))`, ...(props.says ? { pointerEvents: "auto" } : {}) }}>
       <Glyph name={thingGlyph(sign.thing)} size={props.px} />
       {sign.figure.n}
     </span>
