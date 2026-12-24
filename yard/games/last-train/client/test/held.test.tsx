@@ -48,7 +48,7 @@ const starts = (l: TrainLayout): readonly Point[] => [0.06, 0.25, 0.5, 0.75, 0.9
 function hookAt(from: Point, thing: Rect, small: boolean): readonly Point[] {
   const { head, turn } = bowOf(from, thing, small), k = small ? 0.6 : 1;
   const [c, s] = [Math.cos(turn), Math.sin(turn)];
-  return [[-0.5, 0], [-5, 12], [-5, -12], [-19, 19], [-19, -19], [-31, 17], [-31, -17], [-41, 11], [-41, -11], [-50, 0]].map(([along, off]) => ({ x: head.x + k * (c * along! - s * off!), y: head.y + k * (s * along! + c * off!) }));
+  return [[-0.5, 0], [-6, 5], [-6, -5], [-16, 18], [-16, -18], [-32, 22], [-32, -22], [-38, 16], [-38, -16], [-42, 0]].map(([along, off]) => ({ x: head.x + k * (c * along! - s * off!), y: head.y + k * (s * along! + c * off!) }));
 }
 const lies = (p: Point, r: Rect): boolean => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
 
