@@ -2351,7 +2351,7 @@ export class Stage {
     }
     write(t, n, from + all * step + 0.3 * px, y, px, most === 0 ? WARN : C.bone, "left"); turns(t, 1, from + all * step + after - 0.62 * px, y, px, most === 0 ? WARN : C.bone); t.restore();
     const deck = this.o.rules.tell(v, "d"); this.icons.push({ x: from, y: y - high / 2, w: all * step + after, h: high, id: "d", title: `${most === 0 ? "No" : least === most ? n : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`, says: `One for each free place. A hand that still holds then keeps its place. ${deck === null ? "" : `${deck.title}: ${deck.words}`}` });
-    for (const dx of [-0.42, -0.21, 0, 0.21, 0.42]) this.foot.push({ x: x + dx * (all * step + after), y, r: 0.6 * high }); this.piled = 0.7 * high + 6 * this.z;
+    for (const dx of [-0.42, -0.21, 0, 0.21, 0.42]) this.foot.push({ x: x + dx * (all * step + after), y, r: 0.6 * high }); this.piled = /* the number is as tall in a long row */ Math.max(0.7 * high, 0.55 * px) + 6 * this.z;
   }
   private coming: Next | null = null; /** How much of each place is lit, 0 to 1. */ private readonly lit: number[] = [];
   /** The empty place beside her hands says why nobody hangs there. */

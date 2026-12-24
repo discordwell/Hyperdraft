@@ -28,7 +28,7 @@ import { does } from "../client/fight/foretell.ts";
 import { Givers } from "../client/fight/given.ts";
 import { beats, gathered, lasts } from "../client/fight/play.ts";
 import { door as makeDoor } from "../fight/door.ts";
-import { RULES, step } from "../fight/engine.ts";
+import { Fight as Engine, RULES, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
 import { ROPES } from "../client/fight/chains.ts";
 import { frontOf, postOf, standsAt } from "../look/bays.ts";
@@ -1311,12 +1311,14 @@ test("the row by the end of the turn has as many hands lit as come with it, dark
     ["nobody knows how many", { hand: ["palm:3"], deck: [...deck, "greatArm", "greatArm"], foes: ["picket"], turn: 2 }, ["grab:a0:f1"]],
     ["one that slips makes room", { hand: ["palm:1", "palm:3"], deck, foes: ["picket"], turn: 2 }, ["grab:a0:f1", "grab:a1:f1"]],
     ["one that stows something stays", { hand: full, deck, foes: ["picket"], crates: 4, turn: 2, things: [{ kind: "crate", n: 8, in: "a0" }] }, ["stow"]],
+    // They were counted as if they took one each: the row had seventeen for her eight places, shrank, and on a phone what Ifeoma says lay on its number (found on the page, 2026-12-24).
+    ["hands in tow take none", { hand: ["inTow:9", "palm:9", "palm:9", "palm:9", "palm:9", "greatArm:9"], deck: [...deck, ...deck], foes: [{ kind: "picket", hull: 90, acts: [] }], people: ["ifeoma"], on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1", a4: "f1", a5: "f1" }, turn: 2 }, ["put:f1:4"]],
   ];
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [what, o, acts] of boards) {
     let s = board(o); const stage = up(w, h, phone), seen = stage as unknown as { lit: readonly number[]; pile(deck: boolean): Spot; icons: readonly { readonly id: string; readonly title?: string; readonly says: string }[] }; stage.finger = phone;
     for (const act of [null, ...acts]) {
       if (act !== null) s = step(K, s, act === "stow" ? keys(K, s).find((k) => k.startsWith("stow:")) as string : act).state; await lies(stage, s);
-      const end = step(K, s, "end"), came = (end.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : [])), stay = end.state.arms.filter((a) => !came.includes(a.id)).reduce((n, a) => n + (PARTS[a.card]?.places ?? 1), 0), [least, most] = rules.next(s as unknown as Fight)!.hands, at = `${w}, ${what}: ${act}`;
+      const end = step(K, s, "end"), came = (end.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : [])), stay = end.state.arms.filter((a) => !came.includes(a.id)).reduce((n, a) => n + new Engine(K, end.state).placesOf(a), 0), [least, most] = rules.next(s as unknown as Fight)!.hands, at = `${w}, ${what}: ${act}`;
       expect([came.length >= least, came.length <= most], at).toEqual([true, true]); expect(seen.lit.filter((n) => n === 1).length, at).toBe(least); expect(seen.lit.filter((n) => n === 0).length, at).toBe(stay); expect(seen.lit.length, at).toBe(most + stay);
       const p = seen.pile(true), says = seen.icons.find((q) => q.id === "d"); expect(stage.under(p) ?? (stage as unknown as { signAt(v: Fight, at: Spot): string | null }).signAt(s as unknown as Fight, p), at).toBe("d"); expect(says?.title, at).toBe(`${most === 0 ? "No" : least === most ? most : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`); expect(says?.says, at).toContain("still to come: ");
       expect(written.filter((q) => q.s === (least === most ? `${most}` : `${least}–${most}`) && Math.abs(q.y + q.h / 2 - p.y) < q.h && Math.abs(q.x - p.x) < 0.08 * w).length, at).toBe(1); expect(clashes().filter((q) => Number(/ at (\d+),/.exec(q)?.[1]) > 0.75 * w), at).toEqual([]);
