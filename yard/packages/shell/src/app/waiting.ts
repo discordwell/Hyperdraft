@@ -24,7 +24,7 @@ export function Moving(props: { readonly hot: string }): ReactElement {
 /** `says`: words under the line, for a page the player pressed his way to. */
 export function Waiting(props: { readonly title: string; readonly inks: WaitingInks; readonly at: "fixed" | "absolute"; readonly says?: string }): ReactElement {
   const { inks } = props;
-  const page: CSSProperties = { position: props.at, inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, padding: 24, background: inks.ground, color: inks.paper, font: "700 clamp(28px,5vw,60px)/1.1 system-ui,sans-serif", textAlign: "center" };
+  const page: CSSProperties = { position: props.at, inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 24, padding: 24, background: inks.ground, color: inks.paper, font: "700 clamp(28px,5vw,60px)/1.1 var(--font-display,system-ui,sans-serif)", textAlign: "center" };
   return h(
     "div",
     { "data-loading-page": "", role: "status", "aria-label": `${props.title} is loading`, style: page },
