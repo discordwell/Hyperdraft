@@ -189,6 +189,8 @@ export type LineTurn = {
   readonly sticker: ActionKey | null;
   /** Why she cannot ride now, in a person's words ("The Greedygut has you: land on him."), or null. */
   readonly noRide: string | null;
+  /** Whose blow is another with every ride (mechanics/line/spot-verbs.ts `wholeOnLand`): over him stands the ride's, and a landing's is on LAND, with the place's price. */
+  readonly wholeOnLand?: readonly { readonly uid: number; readonly name: string }[];
 };
 
 /**

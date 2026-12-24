@@ -1148,7 +1148,8 @@ function hitLine(p: Hit, over?: Over, tricks = 0): string {
   const whole = (k: number): string => (p.hits > 1 ? `${k} damage in all` : `${k} damage`);
   const own = p.hits > 1 ? `${p.perHit} damage, ${p.hits === 2 ? "twice" : `${p.hits} times`}` : `${p.perHit} damage`;
   if (n === 0 && !rides) return NO_HIT;
-  const dmg = n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
+  const dmg = over?.ifRides === true && n !== null ? `${whole(n)} if you ride`
+    : n === 0 ? `doesn't hit you if you land, ${whole(rides!)} if you ride`
     : n !== null && rides !== null ? `${whole(n)}, ${rides === 0 ? "none" : rides} if you ride`
     : cue > 0 ? `${whole((p.perHit - cue) * p.hits)}, ${p.perHit * p.hits} if you ride`
     : cues ? `${whole(p.perHit * p.hits)}, ${2 * p.perHit * p.hits} if you ride with a line`
