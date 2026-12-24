@@ -44,10 +44,13 @@ import { GOES, gaveBy, liesFor } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
 import { COAL, COAL_MS, fedFor, poursFor } from "./thrown.tsx";
-import { BOARDS, DRIVES_MS, DROPS_MS, HOOKED_MS, HOUSE_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
+import { BOARDS, DRIVES_MS, DROPS_MS, HATCH_MS, HOOKED_MS, HOUSE_MS, RAMS_MS, SHOT_MS, TOWN_DROPS_MS, sizeOf, sizeTold, weightOf } from "./blow.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import { BOSSES } from "./said.ts";
+import type { Fling } from "./rail/drives.ts";
 import { gaitOf } from "./rail/ride.ts";
+import { runsBeside } from "./layout.tsx";
+import { foeDataOf } from "../mechanics/train/data.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, atStation, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -417,17 +420,29 @@ const isMachine = (foe: EnemyView): boolean => gaitOf(foe.enemy) === "wheels";
 /** Whether an event is a blow landing on the train: one on Daisy or on what stands before her, or a carriage taken off it. */
 const isBlow = (e: LtEvent): boolean => (isHit(e) ? e.target.unit === "player" : isTrain(e) && isTakes(e.ev));
 
+/** What a machine flings in a move, by the move, where that is not what it always throws (rail/drives.ts). */
+const FLINGS: Readonly<Record<string, Fling>> = { devil_table_1: "kitchens", devil_table_2: "stabs", devil_table_3: "gravy" };
+/** How long the first hatch of his kitchens is open before the last of their pans land. */
+const SERVED_MS = 300;
+/** His dinner: a hatch of his kitchens for each of her places beside him, one after another, and all their pans at once. */
+function servedNow(foe: EnemyView, who: FigureId, at: At): readonly Beat[] {
+  if (FLINGS[foe.intent?.action ?? ""] !== "kitchens" || at.level === "off") return [];
+  const n = at.view.beside ?? foeDataOf(game, foe.enemy)?.beside?.n ?? 1;
+  return [{ beat: "scenery", cue: "serves", who, n, ms: HATCH_MS * n + SERVED_MS }, ...Array.from({ length: Math.min(n, 5) }, (_, i) => heard("train.clatter", { after: HATCH_MS * i, rate: 1.15 + 0.06 * i, gain: -6 }))];
+}
+
 /**
  * What a machine strikes with, crossing to the train (rail/drives.ts) so that it lands as this cue ends: `n` the flatcar
  * whose carriage takes the blow told `i`-th, also where her Block takes some of it first, and 0 for the engine.
  */
-function thrown(cue: "drives" | "throws", who: FigureId, events: readonly LtEvent[], i: number, held = false): Beat {
+function thrown(cue: "drives" | "throws", foe: EnemyView, events: readonly LtEvent[], i: number, held = false): Beat {
+  const [who, fling] = [FIG.foe(foe.uid as number), FLINGS[foe.intent?.action ?? ""]];
   const e = events[i];
   const next = events.slice(i + 1);
   const more = next.findIndex(isBlow);
   const soak = next.slice(0, more < 0 ? next.length : more).find((x) => x.e === "soak");
   const n = isHit(e) ? ((soak as Soak | undefined)?.flatcar ?? 0) : e !== undefined && isTrain(e) ? (flatcarOf(e) ?? 0) : 0;
-  return { beat: "scenery", cue: `${cue}:${isHit(e) ? sizeOf(e.amount) : 1}`, who, n, ...(held ? { ms: DRIVES_MS } : {}) };
+  return { beat: "scenery", cue: `${cue}:${isHit(e) ? sizeOf(e.amount) : 1}${fling === undefined ? "" : `:${fling}`}`, who, n, ...(held ? { ms: DRIVES_MS } : {}) };
 }
 
 /** A machine's next blow, on its way as the one before it has been seen. */
@@ -438,7 +453,7 @@ function throwsNext(e: LtEvent, within: readonly Block<LtEvent>[], at: At): read
   const i = after.findIndex(isBlow);
   if (i < 0 || !(isBlow(e) || before.some(isBlow)) || after.slice(0, i).some((x) => eventBeats(x, at, within).some((b) => b.beat !== "sound"))) return [];
   const foe = actorOf(act, within.slice(0, -1), at);
-  return foe !== null && isMachine(foe) ? [thrown("throws", FIG.foe(foe.uid as number), after, i)] : [];
+  return foe !== null && isMachine(foe) ? [thrown("throws", foe, after, i)] : [];
 }
 
 /** A foe's act: the light on it, then its blow at the cars its act takes off (loose, saved, or by its word), else at Daisy. */
@@ -463,7 +478,7 @@ function actBeats(b: Block<LtEvent>, within: readonly Block<LtEvent>[], at: At):
     const struck = does(events).flatMap((x) => (x.beat === "hit" && targets.concat(FIG.hero).includes(x.who) ? [x.who] : []));
     // What it does before its blow is told on the way to it.
     const atOnce = does(events.slice(0, first)).every((x) => x.beat === "sound");
-    return [turn, { beat: "attack", who, at: [...new Set(struck.length > 0 ? struck : targets)], hits: struck.length > 0 ? struck.length : hits, swing: "shot", weight, stays: true, flies: SHOT_MS, own: true }, thrown("drives", who, events, first, atOnce)];
+    return [turn, { beat: "attack", who, at: [...new Set(struck.length > 0 ? struck : targets)], hits: struck.length > 0 ? struck.length : hits, swing: "shot", weight, stays: true, flies: SHOT_MS, own: true }, thrown("drives", foe, events, first, atOnce), ...servedNow(foe, who, at)];
   }
   return [turn, { beat: "attack", who, at: [...new Set(targets)], hits, swing: swingOf(foe), weight }];
 }
@@ -624,6 +639,8 @@ function burstOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtE
   return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, { beat: "pose", who, pose: "burst" }, { beat: "scenery", cue: "bursts", who, ms: falls ? BURST_MS.fells : BURST_MS.seen }, heard("fire.burst", { rate: 0.8, gain: 3, dip: 14 })];
 }
 
+/** How long a foe's train takes to slide a place along hers: a figure on wheels rolls to its new place in the scene (the shell's motion.ts). */
+const SLIDES_MS = 420;
 /** The Copy Works casts (rail/copies.ts): how long for each carriage, and for all of them at most; how long its arm takes to fold in; how soon after one copy has given its share the next gives, and how long the last share is on its way (`GIVES_MS`): the hit lands with all of it. */
 const CASTS_MS = { each: 260, all: 1500, folds: 180, gives: 80, comes: 320 } as const;
 /** How far into its time a copy's iron is poured, and stands. */
@@ -690,6 +707,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
     case "board":
       // His blow lands as he goes; with none, his boots do.
       return beside(e, parent).after.some(ofBlow) ? [{ beat: "hold", ms: 0 }] : [boarding(BOARDS.leaps, at), BOOTS(BOARDS.leaps, at)];
+    // The two trains slide a place against each other.
+    case "beside":
+      return [{ beat: "hold", ms: at.level === "off" ? 0 : SLIDES_MS }, heard("train.chuff", { rate: 0.8, gain: -2 })];
     case "swap":
     case "build":
     case "boiler":
@@ -859,7 +879,7 @@ const ofBoss = (at: At): boolean => at.before?.inner.screen.view === "encounter"
  * is thrown as his horse rears.
  */
 const LIES_MS = 1200;
-const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, company_house: 450, bessemer: 1300, copy_works: 2600, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
+const GOES_BY: Readonly<Record<string, number>> = { hangman: LIES_MS, company_town: LIES_MS, company_house: 450, bessemer: 1300, copy_works: 2600, devil_table: 2700, devil: 250, devil_aboard: 1500 } satisfies Partial<Record<FoeKey, number>>;
 /** What is told after `e` in all of its step. */
 function toldAfter(e: LtEvent, within: readonly Block<LtEvent>[]): readonly LtEvent[] {
   const all = within[0] === undefined ? [] : flat(within[0]);
@@ -964,7 +984,8 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   switch (e.e) {
     // The last boss, beaten: his horse rears, and the train and its next blow wait until he has said what he says.
     case "words":
-      return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }];
+      // His train goes on without the one at the table as he says it.
+      return [{ beat: "pose", who: FIG.foe(e.enemy), pose: "hit" }, { beat: "hold", ms: 1200 + 260 * e.text.split(" ").length }, ...(runsBeside(String(foeAt(e.enemy, at)?.enemy)) ? [{ beat: "scenery", cue: "leaves", who: FIG.foe(e.enemy) } as Beat, heard("train.torn"), heard("train.chuff", { after: 260, rate: 1.1 }), heard("train.chuff", { after: 520, rate: 1.25, gain: -3 }), heard("train.chuff", { after: 720, rate: 1.4, gain: -6 })] : [])];
     case "soak":
       return toldWith(e, within.at(-1)) ? [] : soakBeats(e, within.at(-1), at);
     case "through":

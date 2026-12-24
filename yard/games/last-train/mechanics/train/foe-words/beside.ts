@@ -15,13 +15,13 @@ import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow } from "./rows.ts";
 import { hitsForEach } from "./toll.ts";
 
 /** What `fight.notes` calls the places beside the foe, once they have changed. */
-const NOTE = "beside";
+export const BESIDE = "beside";
 
 /** How many of your places are beside a foe now, from the front, or null where no foe's train runs beside yours. */
 export function besideNow(ctx: TrainCtx): number | null {
   for (const f of ctx.port.foes()) {
     const own = ctx.foe(f.key)?.beside;
-    if (own !== undefined) return Math.max(1, Math.min(ctx.s.flatcars, ctx.s.fight.notes[NOTE] ?? own.n));
+    if (own !== undefined) return Math.max(1, Math.min(ctx.s.flatcars, ctx.s.fight.notes[BESIDE] ?? own.n));
   }
   return null;
 }
@@ -37,7 +37,7 @@ function moves(ctx: TrainCtx, by: 1 | -1): void {
   if (n === null) return;
   const to = Math.max(1, Math.min(ctx.s.flatcars, n + by));
   if (to === n) return;
-  ctx.s.fight.notes[NOTE] = to;
+  ctx.s.fight.notes[BESIDE] = to;
   ctx.port.emit("beside", to);
 }
 
@@ -52,10 +52,10 @@ export function besideAtEnd(ctx: TrainCtx, lever: Lever): void {
 
 /** Does something and leaves the places beside a foe as they are: for turns that are only priced (value.ts), whose lever nobody pulls. */
 export function besideStays(s: TrainState, does: () => void): void {
-  const n = s.fight.notes[NOTE];
+  const n = s.fight.notes[BESIDE];
   does();
-  if (n === undefined) delete s.fight.notes[NOTE];
-  else s.fight.notes[NOTE] = n;
+  if (n === undefined) delete s.fight.notes[BESIDE];
+  else s.fight.notes[BESIDE] = n;
 }
 
 /** Whether a carriage standing on this flatcar can touch the foes. */

@@ -16,7 +16,7 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 /** How long a press takes to have him there, ms. */
 const THERE_MS = 170;
 /** Until this share of his way he is behind the page's edge. */
-const SEEN = { train: 0.5, rides: 0.62 } as const;
+const SEEN = { train: 0.5, rides: 0.62, overtakes: 0.16 } as const;
 /** One who came this evening already is seen from the first. */
 const SHORT_MS = 1500;
 /** Until this share of the time he is still far enough off that his place may move. */
@@ -47,6 +47,11 @@ function left(how: Comer, v: number): number {
       const u = clamp((v - SEEN.rides) / (1 - SEEN.rides));
       return u < 0.58 ? 1 - 1.16 * (1 - (1 - u / 0.58) ** 2.4) : -0.16 * (1 - smooth((u - 0.58) / 0.42));
     }
+    // The whole of his train goes by before him: fast, and then it is braked to her pace.
+    case "overtakes": {
+      const u = clamp((v - SEEN.overtakes) / (1 - SEEN.overtakes));
+      return (1 - u) ** 1.7 - 0.006 * Math.sin(Math.PI * u ** 4);
+    }
     default: {
       const u = clamp((v - SEEN.train) / (1 - SEEN.train));
       return (1 - u) ** 2.3 - 0.022 * Math.sin(Math.PI * u ** 3);
@@ -76,13 +81,13 @@ export class Arrival {
     return this.smoke.layer;
   }
 
-  /** The scene stands `foes`; those with `comes` are on their way, and once none has they are there. */
-  place(how: Comer | null, foes: readonly StageFigure[], view: SceneryView, clock: number, moving: boolean): void {
+  /** The scene stands `foes`; those with `comes` are on their way, and once none has they are there. `before`: how long the train is that runs before them. */
+  place(how: Comer | null, foes: readonly StageFigure[], view: SceneryView, clock: number, moving: boolean, before = 0): void {
     const due = foes.filter((f) => f.comes !== undefined);
     if (how === null || due.length === 0 || !moving) return this.there(clock);
     const first = Math.min(...due.map((f) => f.feet.x - 0.5 * f.height * aspectOf(f.art)));
     const who = new Set(due.map((f) => f.id));
-    const far = view.right + 30 - first;
+    const far = view.right + 30 - first + before;
     // What is his comes to the scene after him, a step of the replay later, and moves his place: it is one coming. He who
     // is there has come, however long the scene goes on saying so.
     if (this.on !== null) {

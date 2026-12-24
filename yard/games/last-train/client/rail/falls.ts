@@ -331,6 +331,18 @@ const COPY_WORKS: Way = {
 };
 
 /**
+ * The Devil at his table: his train has gone on without him (diner.ts), so nothing pulls his carriage any more. It falls
+ * back past every carriage of hers, him standing in it, and grows small on the line behind.
+ */
+const TABLE: Way = {
+  art: "enemy/devil_table",
+  pose: "fall",
+  shape: 1.26,
+  lies: 2700,
+  parts: [{ name: "table", about: [0.5, 0.99], x: [[0, 0], [260, -0.05, "out"], [900, 0.25, "in"], [2700, 2.7, "in"]], y: [[1100, 0], [2700, -0.3, "in"]], size: [[1100, 1], [2700, 0.45, "in"]], turn: [[0, 0], [120, 1.2, "out"], [260, -0.8], [420, 0.4], [560, 0]] }],
+};
+
+/**
  * The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`), and goes from it whole:
  * under him are its saddle, the cloth under that and its belly, in the painting's own colours.
  */
@@ -412,7 +424,7 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall, his coming, or the train's running into it. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [HORSE.art]: HORSE, [LAST.art]: LAST };
+export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [TABLE.art]: TABLE, [HORSE.art]: HORSE, [LAST.art]: LAST };
 export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 export const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
 const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => (how === "falls" ? fallOf(art) : how === "comes" ? COMES[art] : RUNS[art]);

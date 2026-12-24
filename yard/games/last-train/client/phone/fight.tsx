@@ -24,7 +24,7 @@ import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game
 import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CORNER_ROW } from "../../../../packages/shell/src/ui/Corner.tsx";
 import type { LeverPlace } from "../layout.tsx";
-import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, crateRect, goesUnder, isRider, leverPress, leverRows, spread, stature, underEngine, withComing, standsOn } from "../layout.tsx";
+import { CAR, COUPLING, DECK, DROP_UNDER, FLATCARS_MOST, LEVER, RIDER, byTrain, crateRect, hasTrain, isRider, leverPress, leverRows, spread, stature, withComing, standsOn } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
@@ -193,9 +193,9 @@ export function phoneLeverPlace(size: { readonly w: number; readonly h: number }
  */
 export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspect): PhoneTrainLayout {
   // Two as wide as the Hangman and the Hook Car on the lowest phone leave no room for two rows of chips: joined, they have it.
-  // One who goes under her train stands under its engine, so the counts leave that corner to it where they can.
+  // One with a train of its own stands under hers from its engine on, so the counts leave that corner to it where they can.
   const [lone, ...others] = input.foes;
-  const low = lone !== undefined && others.length === 0 && goesUnder(lone.kind) ? LOW_WAYS.toSorted((x, y) => Number(y.gaugeAt === "rail") - Number(x.gaugeAt === "rail")) : LOW_WAYS;
+  const low = lone !== undefined && others.length === 0 && hasTrain(lone.kind) ? LOW_WAYS.toSorted((x, y) => Number(y.gaugeAt === "rail") - Number(x.gaugeAt === "rail")) : LOW_WAYS;
   const lowBox = ([false, true] as const).flatMap((joins) => low.map((x) => ({ ...x, joins })));
   const ways: readonly Way[] = [...(phoneRows(box.size.w, box.size.h).clear ? COLUMNS : []), ...lowBox];
   let best: ReturnType<typeof arrange> | null = null;
@@ -430,6 +430,8 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
   const nAlong = Math.max(1, n);
   const intentW = beside && nAlong === 1 ? INTENT.w + PLATE_GAP : 0;
   const alongPlateW = Math.max(FOE_PLATE.least, Math.min(column ? FOE_PLATE.column : FOE_PLATE.most, (to - (intentW > 0 ? groundFrom : from) - intentW - PLATE_GAP * (nAlong - 1)) / nAlong));
+  /** The middle of one alone with a train of its own. */
+  const own = n === 1 && hasTrain(ground[0]!.kind) ? Math.min(to - groundW[0]! / 2, byTrain(ground[0]!.kind, groundW[0]!, groundFrom, engine.box, carSpots.map((c) => c.spot.box), input.beside ?? 1)) : null;
   const inRow = [heroPlate, ...rowPlate.values(), ...rowChip.values()];
   /** Beside the column: spread evenly from the lever back, the open ground left at the counts' side; a lone one where one alongside stands on every phone. */
   const stood = !column || n === 0 ? null : (() => {
@@ -437,11 +439,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     const past = heroPlate.x + heroPlate.w + PLATE_GAP;
     const gap = (to - past - room.reduce((a, b) => a + b, 0)) / n;
     let x = past + gap;
-    const wish = n === 1 ? [goesUnder(ground[0]!.kind) ? underEngine(engine.box, groundW[0]!, groundFrom) : (ALONG_FROM * W + to) / 2] : room.map((w) => ((x += w + gap), x - gap - w / 2));
+    const wish = n === 1 ? [own ?? (ALONG_FROM * W + to) / 2] : room.map((w) => ((x += w + gap), x - gap - w / 2));
     return standRow({ wish, wide: groundW, meant: meantW, whole: way.column !== undefined && way.whole, taken: inRow, step: FOE_PLATE.least + PLATE_GAP, lo: groundFrom, hi: to });
   })();
   const alongCentres: readonly number[] = stood ?? (() => {
-    if (n === 1 && goesUnder(ground[0]!.kind)) return [underEngine(engine.box, groundW[0]!, groundFrom)];
+    if (own !== null) return [own];
     if (n < 2) return [clearOf(inRow, from + (to - from) / 2, groundW[0] ?? 0, SIDE, to)];
     const first = from + groundW[0]! / 2;
     const last = standTo - groundW.at(-1)! / 2;

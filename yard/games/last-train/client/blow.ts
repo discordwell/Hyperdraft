@@ -50,6 +50,8 @@ export const SHOT_MS = 95;
 
 /** How long a machine takes from its brake to its blow (rail/drives.ts), in ms at Normal: no longer than any other foe's way to the train and his blow. */
 export const DRIVES_MS = 330;
+/** How long after one hatch of the Devil's kitchens the next flies up (rail/diner.ts), in ms at Normal. */
+export const HATCH_MS = 70;
 /** How long any other foe's way to the train and his wind-up take, and how long one who throws a rope stands as he threw it, in ms at Normal. */
 export const WINDS_MS = 240;
 export const ROPES_MS = 250;

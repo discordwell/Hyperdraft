@@ -235,6 +235,8 @@ export type LtView = {
   readonly riding: Riding;
   /** What the Company Town has thrown (`TrainView.thrown`); `foe` null while it is only about to go. */
   readonly thrown: { readonly foe: number | null; readonly up: boolean } | null;
+  /** How many of her places are beside a foe's own train (foe-words/beside.ts), once that has changed; null before, and in any other fight. */
+  readonly beside: number | null;
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -680,6 +682,8 @@ export type LayoutInput = {
   readonly held?: readonly number[];
   /** How high the riders on the caboose stand over its roof, in engine heights: the Drag's count stands over their heads. */
   readonly roof?: number;
+  /** How many of her places are beside a foe whose own train runs beside hers (types.ts `FoeData.beside`); absent where none does. */
+  readonly beside?: number;
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */
