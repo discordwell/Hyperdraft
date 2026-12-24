@@ -32,7 +32,7 @@ The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in
 - a **wish** (`wish` in his temper, `play/grid/players/wishes.mjs`): his bow looks at her, he lies across her way, his flights stay home. It is worth so many tenths of a hull to him and is never an order: where a move costs him more than that he leaves it.
 - **then**: he lies in wait, and from a turn on, or as soon as she is near enough, he has another temper. Ambush: he went along beside her behind his rubble and got away in 13 of 14 matches (23 December); now he waits beside her way and comes out, and got away in none of 14.
 - **nerve**: how far he counts on her going on as she goes. Without it he saw that he could ram her and did not, because she might swing. Headlong has half. That is what makes him worth reading: he commits, and she can answer.
-- a **place** to begin from which the wish shows on the first turn: Mine Belt goes before her, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
+- a **place** to begin from which the wish shows on the first turn: Mine Belt crosses before her bow, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
 
 **No two of act 1 begin alike to somebody who only looks** (the lead, 23 December). Side by side on the page, four of the seven came from the same corner with the bow toward her. Now, from the first turn: Headlong far off to one side, bow on; Long Fuse before her to one side, going her way, two rocks near him; Full Side beside her; Interceptor far off on the other side with a patrol out; Held Fire across her way; Sealed bow to bow; Ambush behind three rocks. Whoever adds one gives him a place none of these has.
 
@@ -67,12 +67,12 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Sealed | Straight at her, bow to bow; then beside her, with the side to her that has the most plates | Straight on: bow against bow costs each 1, and his wears. Keep what is strong for the turn after he has sealed | 4.3, 7.4, 5.4 |
 | Ambush | To one side behind three rocks, bow toward her way; comes out from turn five on | Straight on, and no swing in turn three either: he has to come to her | 3.3, 5.0, 1.9 (he keeps 4.4 of 8); in turn three 3.1, 4.5, 4.3 |
 | The Carrier | Two Shield Ships stand before him while his flights go out | Swing toward him: the Shield Ships cannot keep up with a bow | 8.1, 6.3, 8.3 |
-| Mine Belt | Goes before her and drops mines | Swing toward him, out of his wake | 3.4, 1.3, 3.3 |
+| Mine Belt | A mine lies on each way she can take, with a gap beside it; he crosses before her bow and lays more | Swing, either way, and look first which mine lies there; straight on is the dearest | 4.3, 1.1, 1.8 (23 of each swing, 14 straight) |
 | Close Escort | His ships stay around him | Not toward him: let them come out | 1.1, 2.9, 0.7 |
 | Long Range | Goes beside her, out of her reach | Swing toward him, inside four spaces | 3.6, 1.6, 4.3 |
 | Boarder | Comes in from the side to lie beside her | Straight on, and keep the bays on that side full | 2.6, 4.7, 5.6 |
 | In and Out | Passes wide, flights out one turn and home the next | Not toward him | 2.1, 4.9, 1.3 |
-| Spearhead | Down her own lane behind a Frigate | Swing away, out of the lane, and come at his back | 3.1, 3.1, 1.4 |
+| Spearhead | Down her own lane with two Frigates | Swing away, out of the lane, and come at his back | 3.1, 3.1, 1.4 |
 | The Salvo | On one side of her, two Launchers on the other | Counted before the Launchers stood there | |
 | Twice Over | Keeps all of them with him until they go together | Swing toward him, at the bays | 5.4, 2.4, 7.9 |
 | Dead Stop | Crosses her way slowly, side to her | Swing away and pass behind him | 3.4, 4.3, 1.4 |
@@ -83,7 +83,21 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 **The Other One carries what she left** (the lead, 23 December). `play/grid/shadow/left.mjs`: the run keeps all she was offered and refused (`left`), and he has it, on the map from the first stop of act 3 under "What she left", and more of it with every stop. All her refused parts work. Of the cards the newest fourteen, but not blindly: most of what a good player refuses does nothing alone (Decoy, Guard Flight, Hold Fire, Swing Now), and with the plain newest fourteen he cost her 0.9 of 12. So nine of them take hull by themselves, the newest nine of those, and what lives off other cards comes only when he has three of those; what is missing comes from the deck she began with. Counted against the decks runs had when they met him: 4.6 of 12 and lost to in 2 of 16 for whoever chooses best, 6.0 and 6 of 24 for whoever takes every part.
 
+**His third way: the ship she lost last** (letters 46 and 47 of the lead, 24 December: "he is the one villain of the game"). `otherLost` is a captain of his own beside `other`: the same body, mind and hull, but the deck and the parts of the last run that was lost count as the newest of what was left lying, and what she leaves in this run comes after them. The shape of `left.mjs` stays, so nine cards take hull and no more than two are alike; the twelve cards every ship begins with come last as ever, or a ship lost at the third stop would make him a man of starting cards. He stands in the draw of the last end only when the run was begun with a lost ship: `start(seed, hard, { deck, parts })` in `run/road.mjs`, `ROAD.heirs`. From the 36 doors, 72 matches each, with twenty ships that were lost in acts 1 to 3: 7.4 of 12 where `other` takes 6.9 (0.6 either way, door by door), 21 lost where he beats 12. It is the same whether the ship went down in act 1 (7.8), 2 (7.0) or 3 (7.4). Should he be too heavy, turn `CARRIES` and not his hull.
+
+**He shuts, the way that is most his own** (`shuts`, called Ice Wall; the lead, 24 December: "it is what every map shows him doing"). The rule is `play/grid/shadow/ends/shuts.mjs`: when a turn begins it is settled and seen where up to three plates of two by two spaces come to lie, in the middle of the open room between the two and across the line from one to the other, and when both have gone that turn they lie there, before any bay opens. They are rubble like any other. Nobody is hit by them: where somebody lies, or where a great ship has gone (`wake`), that part of a plate stays away. So the lanes stay open and the field does not fill: ten to thirty spaces of ice lie there at a time. Where the two lie side by side there is no room and none comes.
+
+With the ship and the deck of `other` he cost 8.4 of 12 on forty real decks and beat her in 12 of them: from far off nothing reached him, and near him his Ram did the rest. So two of the four plates of his bow are gone when he meets her (`WORN`), he has 16 hull and a deck of his own for near fights. Without the Ram he was then too kind, and one round was made of what he does (the lead: "let it come from what he does, not from more hull"): his ships waiting behind the ice until turn five, the Ram from the start, the Ram from turn five on, and both. He gets it on turn five, told like his Bulkheads by a sign that stands on him two turns before, and from then on he comes through his own ice (`wish`, facing and meet).
+
+What he costs, against `other` on the same rules and the same forty decks: 6.3 and 6.5 of 12, lost in 6 and 10 of the forty, no match ended by the clock (0.7 either way). Before the last change he had nine turns of 8 hull or more in forty matches, `other` three. In two of the nine his small ships at her bow took 8 and 11 on turn five, and nothing simple on turn four brought that under 8 in the second. So bolting the two parts on takes two of his orders (`later.takes`), and his ships work twice less often in the turn in which he comes; what the next turn can bring (`later.mjs`) reckons with it. Now there are three such turns in forty matches, and one order on the turn before is enough for each: a swing (9 to 6), a card more in a bay (12 to 7), and not to swing across his torpedoes (8 to nothing). Fewer Bombers in his deck made him no kinder (7.0 and 7.9).
+
+On decks of one plan, 36 matches a plan, before that last change: flights 5.4, torpedoes 6.6, guns 7.8, the ram 8.7, strong ships 9.3 (0.7 either way); `other` 5.2, 4.5, 6.6, 5.5, 7.8 with twelve each (1.3 either way). So he is hard for strong ships, which the ice slows, and for her ram, and flights, which go over it, have it easiest. Until he had the Ram he was hardest for torpedoes (7.0 over three of his forms), and that is no longer so.
+
 **He lives through the first blow** (letters 36 and 37 of the lead, 23 December: "What is missing is a last captain one fears"; "what grows, grows from turn five on"). The strongest player met him in 36 runs, always with 12 hull and always with a Magazine, and lost once. He did not die of what he lacked: on 24 other decks one turn, the fourth to the eighth, took 8 to 20 of his 15 hull in 18 matches, nearly all by torpedoes and close to half of it launched in that same turn. So all that came to him on turn five came too late. 108 matches from those 36 doors, hull a match and how often she was lost: as he was 3.2 and 3; faster than she is from turn five, and set on closing, 3.2 and 7; with a Magazine besides 4.1 and 9. On 30 other decks: all his cards bettered from turn five 3.7, a Frigate+ and a Destroyer more 4.3, where he cost 3.6. With Bulkheads from turn five (no turn takes more than 4) and 15 hull 5.8 and 18; with 16, as he is now, 6.4 and 22, 0.7 of it before turn five, 9.3 turns; with 17 6.4 and 24. She has Bulkheads herself in 29 of the 36, so what decides is in how many turns each of them is hit. Being faster does not bring him nearer: he goes past her on turn five or six and comes round, and is near her or coming nearer in 47 of 100 turns, as before; it only makes the match a turn shorter, and his sentence says no more than that he is the faster one. They close on turn five and not before, so there are four turns in which a blow still counts whole; it is told from the first turn (`later` in `captains.mjs`), at his ship from turn three, and a part of that name that she left lying he has only then.
+
+**A Grapple closes, and holds from the next turn** (letter 40 of the lead, 23 December). It held at once, and whoever had none of her ships out had no answer: a hold that takes 3 or more of her had one in 44 of 81. Now the held ship still makes the way of the turn in which it closes, and what she lays then can reach the Grapple before he rams: 46 of 54, and 49 of 50 with the ships she has out (120 matches of act 1 each way, with his real orders in between). Captains lay it less often, 0.5 times a match where it was 0.8. Headlong, Full Side, Sealed and Closing In got back in something else what they lost by it (captains.mjs says what); on the decks of the later runs the five of act 1 who bring one cost 2.5, 1.7, 1.6, 2.0 and 2.4 of 12 now (Headlong, Full Side, Held Fire, Sealed, Ambush; 20 matches each).
+
+**Mine Belt lays them where she goes** (letters 36 and 38 of the lead, 23 December: "a mine belongs across her bow where she will be in two turns, and his next one where she goes if she swings"). He cost 1.1 of 12. Going her way his bays look to his sides, and of 8 mines a match half a one lay where she would be. Across her bow three bays look at her, and his player has a wish for it (`belted` in wishes.mjs): whichever way she goes, a mine lies there within three turns. Then he cost 3.3 to 3.4, and still any swing on turn one solved him: 0.3 of 12, for from eleven spaces off to her side nothing he lays gets before her again. Three things did not mend that: coming for her from turn four, a denser belt, and Minelayers sent ahead of her (they go three spaces a turn and she goes two, so their mines fall beside her). What did: `laid`, mines that lie there before anybody has moved, one on each way she can take, and his Bombers+, which reach her where no mine does. 90 matches on decks of act 2: 2.9 of 12 (0.35 either way), 3 lost, 7.8 turns, 1.7 of it by mines; a mine lies before her in 76 of 100 turns. Begun four spaces nearer he cost 4 to 5 after a swing. Still so: after a swing on turn one about half of the matches are ended by the clock.
 
 **What a captain does with his ships** (letter 24, 23 December). Close Escort went past her against her way, eight spaces off, and kept four ships at home to guard him: 1.8 of 12. A Repair Ship or a Corvette+ more beside him gave nothing (2.1, 2.2). Beside her from the start, with a temper that sends them, he costs 2.7 with two hull less. Before a captain gets more, watch whether what he has comes to her.
 
@@ -104,6 +118,25 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 to 15). What did: a part that brings his own trick to her, and where he begins. Full Side's guns go off within three spaces, five from middle to middle; from ten away he never came there, and two or three loaded guns stayed silent the whole match. At six they go off in turn one at whoever does nothing, so he begins at seven.
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
+
+**The worst single turn** (letter 43 of the lead, 24 December: "who takes 8 or more in a turn that nothing on the turn before could have halved is a fault, whatever he costs on average"). Every captain and end on 20 real decks of his act, hull as she came to him. For each turn of 8 or more her turn before was played again with every swing, the Throttle, and each card of her hand, and he answered anew.
+
+| Worst turn | Who (turns of 8 or more in 20 matches) |
+|---|---|
+| 5 or less | Held Fire, Sealed, Sealed in act 2, Full Side in act 2, Twice Over: none |
+| 6 or 7 | Long Fuse, The Carrier, Close Escort, Boarder, Blind Side, Held Fire in act 2, Ambush in act 2: none |
+| 8 or 9 | Headlong 1, Ambush 1, Full Side 1, Interceptor 2, Long Range 1, In and Out 1, Spearhead 1, Interceptor in act 2 1, Dead Stop 2, One Pass 1, Headlong in act 2 2 |
+| 12 | Mine Belt 3, The Salvo 4, Long Fuse in act 2 1, Closing In 1, The Other One 3 |
+
+All but two of these 26 turns had an answer that left her 3 or more better off: in 15 a swing on the turn before, in 7 one card (a flight or a Guard Flight in the way, a Gun loaded), in 2 to lay nothing. Those stay: that is a captain one learns. The two without one were a ram by One Pass and by Headlong in act 2, and both had just laid **Full Burn+**: his ram goes on through all four spaces and takes 2 hull in each, past any armor, in the very turn he lays the card, and she can no longer swing out of it. On 100 matches each it was 2 and 1. Both have the plain card now. Headlong in act 2: turns of 8 or more 9 and now 2, he costs 2.3 as before. One Pass: 9 and now 5, 3.8 and now 3.3. None without an answer. **Spearhead** had two of them (letter 48, 24 December, 100 matches): 14 turns of 8 or more, 5 without an answer, 3.1 of 12. With one plain card it was 11 and 4, so it is the card itself; with both plain 4 and none, but he cost 1.7. A Destroyer out from the start gives nothing (1.7), two Frigates give 0.3, and with a section of hull more he is at 2.6 again: 100 matches of him as he stands, 3 lost, 3 turns of 8 or more, each with an answer (one of them with few: 31 of 440 things she could have done). So no captain of acts 1 and 2 has the refitted Full Burn, and that stands as a rule in `captains.mjs`; in act 3 it was counted for Blind Side (none without an answer).
+
+**Where the answer is one card** (letter 48, 24 December). Of the turns above whose best answer was a card, seven were asked again for one without: every swing, every ship sent, or nothing at all. Five have it. Two do not: Interceptor once (8 of 10 in turn five; only Fighters laid the turn before help) and The Salvo twice (12 of 12 in turn five and 8 of 9 in turn nine; only Fighters+).
+
+**Cold Start** (an end of act 1; letters 48 and 50, 24 December). His rule is `ends/coldstart.mjs`: he lies across her way with a card in every bay, each bay sleeps, one more is awake every turn, and as long as one sleeps he neither goes nor swings and has six more armor on every side. On the real decks of 40 runs that stood at that door he costs 2.3 of 12, The Carrier 2.6; over 100 matches 2.2, 2 lost, one turn of 8 or more and that with an answer, none left to the clock. Against one deck of each plan, 12 matches (The Carrier in brackets, 10 matches): fighters 5.5 (1.7), escorts 3.1 (7.3), guns 5.7 (10.3), torpedoes 1.0 (10.4), ram 2.9 (8.9). So he is the end that a fighter deck does not want and a ram or a torpedo does. What decided it:
+
+- **Where he lies.** With his long side across her lane a ram is there in turn three. With his bow at her lane, beside it, he cost 4.3 and 5 turns of 8 or more in 40, and most of all the ram.
+- **The armor and not the hull.** With two or three more he was beaten in his sleep by everybody and cost 1.2 to 1.7, almost all of it what her own rams cost, whether he had 18 hull or 28. With six he wakes with most of it, unless she has rammed.
+- **What wakes when.** The bays she does not see wake first, with ships in them that come round to her. The guns on her side wake last, and she can shoot them out of their bays before.
 
 **What each costs her** (23 December, 12:13 UTC: 80 whole Hard runs of the strong player on the rules of now, 56 of 100 won; in brackets the 80 runs an hour before, 54 won, when Long Fuse had two strong torpedoes of each kind, Second Pass went by further off, Full Side had 14 hull and Long Range 10; 12 hull, give or take 0.6; a captain of act 1 is met in act 2 as well).
 
@@ -171,19 +204,19 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Repair Ship | 1 | returns: bombs, fuel and hull without the way home | 1.0 | no hits |
 | Decoy | 0 | denies: a turn of his fire goes into it | 0.9 | no hits |
 | Mine | 0 | denies: a place on his way is dangerous; she lays it up to three spaces out from the bay, and whoever passes over it sets it off | 0.8 | a space on his certain way is in reach 0.7 times a match, and every mine that lay on one went off: 0.13 a match. In 40 matches 0.3 of her hull, both hulls together 0.0, give or take 0.6 and 1.0; before, lying at the bay, it was worse than a blank card |
-| Minelayer | 1 | saves: a mine every turn it is sent on | 0.9 | hardly any, he goes round them: 0.8 for a Mine |
+| Minelayer | 1 | saves: a mine every turn it is sent on. In no pool any more (cards.md, 23 December) | 0.9 | hardly any, he goes round them: 0.8 for a Mine |
 | Torpedo, Slow Torpedo | 1 | denies when it meets a loaded bay | 1.2 | 3.3 (2.2), 4.1 (2.6), 0.3 bays |
 | Spread | 1 | gives: three torpedoes side by side for one order; with a Magazine each brings 4 and turns | two of them against two blanks in a mixed deck, hull margin a match: +1.4, +3.4, +1.7 in acts 1, 2, 3; in the finished torpedo deck with a Magazine, act 3, 6.9 for −1.4 (48 to 56 matches, 23 December) | |
 | Gun | 1, and Fire | saves nothing: it waits, and takes a shot that was meant for her hull | 1.4 | 1.0 (0.8); 1.8 (1.3) in a deck of five guns |
 | Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
-| Close Gun | 1 | saves: it stays loaded, needs no Fire, and keeps three spaces of a side | 1.1 | 1.1 (0.9) with a reach of one; 1.3 hull a match more with three, nothing more with two (the players hand, 23 December) |
+| Close Gun | 1 | saves: it stays loaded, needs no Fire, and hits the first thing within three spaces of its bay, torpedoes and flights too, before that strikes | 1.1 | two of them against two blanks, the same 40 matches, 23 December: hull +1.05, margin +1.5 (+0.6 and +0.75 while it left torpedoes and flights alone) |
 | Hold Fire | 1 | delays: a turn without guns, and the next one reaches him at eight spaces | 0.7 | 1 more for each gun, and he is there |
 | Again | 2 | gives: 4.6 ships work once more | 1.2 | the most acts for an order in the game, and nothing without ships |
 | Run Again | 1 | gives: every torpedo runs twice | 0.2 | nothing without torpedoes |
 | Recall | 0 | returns: flights are fresh in the hand | 0.7 | an order each, when they are laid again |
 | Scramble | 0 | gives two cards | 0.5 | |
 | Full Burn, Swing Now | 1, 2 | give a move, or the turn a swing waits | 1.2, 0.5 | no hits; or a ram: he is hit for 5 |
-| Grapple | 1 | denies one ship two turns, or keeps the other great ship where it lies (23 December) | 0.5 before that | |
+| Grapple | 1 | from the next turn on it denies one ship two turns, or keeps the other great ship where it lies (23 December) | 0.5 before that | |
 | Seal the Bays | 1 | denies: a turn of his small hits does nothing | 0.8 | 0.5 hull |
 
 | Part | Does | Worth a match, in hull |
@@ -192,14 +225,38 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.5 in the ram deck (80 pairs, 0.6 either way); −1.9 with 2 armor less at her bow, as it was until 23 December |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
-| Magazine | 2 more on every torpedo, and each turns once toward the other great ship | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
+| Magazine | 2 more on every torpedo, and each turns once more toward the other great ship (a Torpedo twice, since 24 December) | finished torpedo deck, act 3, hull margin a match: −1.6; two lying ready and 2 more, without the turn, −9.3; all three −1.8 (23 December) |
 | Launch Rail | gives a turn: a ship is there a turn sooner | 0.3 |
-| Repair Crew | returns a bay, and gives the order that sends a ship out again | 0.3 for the bay alone |
+| Repair Crew | returns a bay and what lay in it, and gives the order that sends a ship out again | 0.85 on decks of act 1 and early act 2 (96 pairs, 0.4 either way); 0.5 while what lay there was lost |
 | Mine Rack | gives a Mine in the hand every second turn | 0.0 (120 pairs in four decks, 0.7 either way), and no more with one every turn; left behind her every second turn 0.0 to 0.2 |
 | Side Plates, Deck Guard | deny: small hits, a boarded bay | 0.3, -0.1 |
 | Bulkheads | denies: whatever a turn brings past 4 hull | 0 at 5 hull (88 pairs, 0.5 either way); at 3, 1.5 in a mixed deck and 2.5 with guns (the players hand, 23 December); 4 since |
 | Long Tanks | saves the way there and the way home: two spaces a turn | 0.2 with one space |
-| Bow Thrusters, Throttle | give a move, once a fight for an order and once a turn for none | not counted |
+| Bow Thrusters | give a move once a fight, for no order | 0.5 on decks of act 1 and early act 2 (96 pairs, 0.4 either way), 0.3 for an order |
+| Throttle | gives a space more or less once a turn, for no order | there −0.1 (120 pairs), whether it goes from 0 to 4, from 1 to 4 or from 1 to 5; 1.2 to 1.4 in a gun deck. So it is met from act 2 on, and Held Fire gives his in act 1 |
+
+### Two things together
+
+Nobody wrote down which pairs are meant to be found, so this list is read out of the cards' own words and out of what is held back until act 2 (`from` in `cards.mjs`). Hull saved a match in acts 2 and 3, on decks that runs had there: two of each card, or the part, against four plain Guns in their place (23 December).
+
+| Pair | Saves | Matches |
+|---|---|---|
+| Destroyer+, Slow Torpedo+ or Spread+ with a Magazine | 2.6, 2.2, 1.8 | 13 each, 1.0 either way |
+| Full Burn+ or Grapple+ with the Ram | 1.9, 1.5 | 12 each, 1.0 |
+| Drones+ with Again+ | 1.8 | 39, 0.7 |
+| Corvette+ or Drones+ with a Second Hangar | 1.7, 1.4 | 13 and 38, 0.8 |
+| Lead Flight+ with Drones+, with Spread+ | 1.6, 1.1 | 38 each, 0.9 |
+| Bombers+ with Again+, with a Repair Crew | 1.3, 1.2 | 38 and 13, 0.6 and 1.1 |
+| Fighters+ with the Standing Patrol | 1.3 | 12, 1.0 |
+| Lead Flight+ with Again+ | 0.8 | 38, 0.8 |
+| Spread+, Torpedo+ or Slow Torpedo+ with Run Again+ | 0.7, 0.6, −0.2 | 38 each, 0.7 |
+| Long Gun+ with Hold Fire+ | 0.6 | 38, 0.6 |
+| Bombers+ with Recall+, with a Repair Ship+ | 0.5, 0.1 | 38 each, 0.7 and 0.9 |
+| Mine+ with a Pusher+ | 0.0 | 37, 0.9 |
+| Gun+ with the Gun Deck | −0.2 | 38, 0.6 |
+
+The last six rows are under 1 hull and not yet pairs worth finding. **For four of them it may be the player**: with two of each in the deck the test player laid Again 0.5 times a match, Run Again 0.3, Recall 0.2 and Hold Fire never, for the hand that thinks one turn on for it lays no such card. What a person gets out of them is not counted.
+**No pair plays itself.** All 807 pairs, each in a match of act 2 or 3 on another deck: nobody was held for longer than five turns, and only seven times for four or more; those seven pairs, ten matches more each, held him no longer than two Guns did. 226 pairs with a card that holds or pushes, in the short fights: no foe lay still for more than four turns, and those lie still by themselves. A turn that did two thirds of what the turn before did came at most once or twice in a match (589 matches). `count.mjs pairs decks=` asks it again.
 
 What it says:
 
@@ -247,3 +304,15 @@ Orders given by turn, the strongest player, 36 matches an act, after that:
 | Act 3 | 2.9 | 2.5 | 2.2 | 2.4 | 2.5 | 2.4 | 2.2 | 1.6 | 1.5 | 2.0 | 2.0 | - |
 
 Why one is left over (counted before the order to a ship): **a Torpedo is in the hand and he is not where it would go**, in 100 of 100 such turns in act 1, 98 in act 2, 80 in act 3. Five ships are out in 12, 31 and 59 of 100. Nothing at all can be laid in 0, 1 and 6. A deck of twelve has run dry by then: the ships are out or lost, the guns lie in their bays, and what is left to draw are three Torpedoes.
+
+**So a Torpedo turns once toward the other great ship, and a Gun that lies alone on its side brings 5** (letter 53 of the lead, 24 December: "three or four of five cards are of no use against a great ship"). Both were the upgrades until then; now a Torpedo+ runs four spaces a turn, a Gun+ brings 4 (6 alone), and with a Magazine a Torpedo turns twice. His cards are the same cards and grew as well. The same matches before and after, on Hard:
+
+| | First deck, 42 matches | Decks of act 1, 48 | Decks of act 2, 48 |
+|---|---|---|---|
+| Of 100 turns, those with an order left and a card in the hand it would have paid for | 35, now 25 | 20, now 19 | 21, now 23 |
+| Of 100 turns, those with a Torpedo in the hand that could only miss | 31, now 18 | | |
+| Torpedoes laid a match | 3.1, now 6 | 3.4, now 4.5 | 2.9, now 3.6 |
+| Of 100 laid, those that hit him | 26, now 28 | 18, now 21 | 22, now 23 |
+| Hull she loses | 6.6, now 4.2 | 1.9, now 2.6 | 3.0, now 3.7 |
+
+With the first deck a Gun does him 1.9 where it did 0.6. What still lies there is a Torpedo while loaded guns fill the side he is on. Near is still better than far: sent from within six spaces (middle to middle) 67 to 83 of 100 hit him, from seven to ten 15 to 36, from further off fewer than 20. No captain left his measure (act 1: 216 pairs, +0.1 hull, 0.24 either way; act 2: 252 pairs, −0.1, 0.27; act 3: 90 pairs, +0.3, 0.37), so no hull and no deck was changed. An upgrade is still worth its foundry: all Torpedoes made Torpedo+ save 1.7 hull a match, a Magazine 3.0 (21 pairs each, 0.6 either way).

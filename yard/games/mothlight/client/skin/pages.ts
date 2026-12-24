@@ -63,9 +63,6 @@ ${DESK}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held
 ${fireInks}
 
 /* The coast */
-/* The page goes dark under the rules as they come, and not in one frame (filmed 2026-12-23). */
-[data-wiki-scrim] { animation: under-rules 200ms ease-out; }
-@keyframes under-rules { from { opacity: 0; } }
 .shore { position: absolute; inset: 0; overflow: hidden; isolation: isolate; color: var(--paper); background: rgb(${NIGHT}); font-family: var(--font-body); font-weight: 500; }
 .shore-coast { position: absolute; inset: 0; pointer-events: none; }
 .shore-coast canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -201,8 +198,6 @@ ${cornerStyle}
 .seam-hole { fill: #4a2c10; }
 .seam-steel { stroke: #f4fbff; stroke-width: 2.4; }
 .seam-light { fill: rgba(${LAMP}, 0.75); filter: blur(5px); mix-blend-mode: screen; }
-/* A lantern has come into Pip's hand: its own fire flares there. */
-.hand-flare { position: absolute; width: ${u(300, 130)}; height: ${u(300, 130)}; translate: -50% -50%; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--heart, #fff6dc) 90%, transparent), color-mix(in srgb, var(--fire, rgb(${LAMP})) 55%, transparent) 34%, transparent); }
 
 /* Setting out: Pip on the quay, and how hard */
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
@@ -243,7 +238,10 @@ ${cornerStyle}
 /* The story a run begins with (story.tsx): over the sea, its words on the dark of the water. The page it lies over waits: what is dealt on it is dealt when the story is told. */
 .story { position: absolute; inset: 0; color: var(--paper); font-family: var(--font-body); font-weight: 500; }
 .story-sky { overflow: hidden; }
+/* The sea goes dark, and the first picture comes up out of that: one through the other, Pip stood in it twice (from film, 2026-12-24). */
+.story-sky::before { content: ""; position: absolute; inset: 0; background: rgb(${NIGHT}); animation: page-dark 240ms ease-in both; }
 .story-picture { position: absolute; inset: 0; animation: story-in 620ms ease-out both; }
+.story-picture:first-child { animation-delay: 210ms; }
 .story-picture > * { animation: story-nears 14s ease-out both; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
@@ -324,6 +322,8 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .shore-new-run .shore-foot { animation: none; }
 .shore-new-run .shore-foot > * { animation-delay: calc(300ms * var(--pace, 1)); }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
+/* Come to by Undo, a page stands as it was left (turning.ts): nothing of it comes in again. */
+.shore[data-stands]::before, .shore[data-stands] :is(.shore-quiet, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .ways > *, .setting-how > *, .setting-deals, .paid-row) { animation: none !important; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
 @keyframes page-dark { from { opacity: 0; } }
 @keyframes page-rises { from { opacity: 0; translate: 0 ${u(64)}; } }

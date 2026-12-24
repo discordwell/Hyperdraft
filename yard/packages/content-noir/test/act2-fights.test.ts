@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { actionId, cardUid, caseId, effectiveCase, endTurnPlan, foldEvents, observe, projectView, spendPayload, step } from "@yard/core";
 import { accepted, act, caseShape, edit, enc, end, noir, play, start } from "./verify/helpers.ts";
+import { noir as played } from "../src/index.ts";
 
 const byEndTurn = (s: GameState): string => (view(s).mech!["case"] as { says: { short: string } }).says.short;
 const view = (s: GameState) => {
@@ -969,23 +970,30 @@ describe("Down Number Nine", () => {
   });
 });
 
-// Regression (2026-12-23): on Hard the Rally's last men come a turn sooner than elsewhere, and with the Torpedo of turn 2
-// swinging at once the fight took most of what it takes before anybody had an answer in hand.
+// Regression (2026-12-23): on Hard the Torpedo of turn 2 swung at once, before anybody had an answer in hand; and with the
+// last men in on turn 3, a hall with nobody down yet swung for 90 that turn (two Picket Signs, two Torpedoes, the Dick and
+// the Goon) and ended a run.
 describe("The Last Rally", () => {
-  const deck = Array<string>(20).fill("jab");
-  const turns = (difficulty: "hard" | "regular"): string[][] => {
-    let s = start(noir, { case: "union_hall_the_last_rally", deck, difficulty, hp: 70, flags: ["strike_broken"], coins: [{ wave: 1, later: false }] });
-    const seen = new Set<number>(); const out: string[][] = [];
-    for (let t = 1; t <= 4; t++) {
-      out.push(enc(s).enemies.filter((e) => !seen.has(e.uid as number)).map((e) => `${e.enemy} ${e.intent!.action}`));
-      for (const e of enc(s).enemies) seen.add(e.uid as number);
-      s = end(noir, edit(s, (x) => { x.run.hp = x.run.maxHp = 500; }));
-    }
-    return out;
-  };
+  const begin = (difficulty: "hard" | "regular"): GameState =>
+    start(played, { case: "union_hall_the_last_rally", deck: Array<string>(20).fill("jab"), difficulty, hp: 70, flags: ["strike_broken", "special_police"] });
+  const next = (s: GameState): GameState => end(played, edit(s, (x) => { x.run.hp = x.run.maxHp = 500; }));
+  const shown = (s: GameState): string[] => enc(s).enemies.map((e) => `${e.enemy} ${e.intent!.action}`);
 
-  it("brings its last men a turn sooner on Hard, blow in hand, and there the Torpedo before them puts his drum in first", () => {
-    expect(turns("hard").slice(1, 3)).toEqual([["torpedo reload"], ["torpedo spray", "precinct_dick rabbit_punch"]]);
-    expect(turns("regular").slice(1, 4)).toEqual([["torpedo spray"], [], ["torpedo spray", "precinct_dick rabbit_punch"]]);
+  it("lets the squad in one at a time: the Torpedo who loads and the Dick, a second Torpedo only once the first is down, then the Goon", () => {
+    const two = next(begin("hard"));
+    expect(shown(two).slice(3)).toEqual(["torpedo reload", "precinct_dick rabbit_punch"]);
+    const three = next(two);
+    expect(shown(three).slice(3)).toEqual(["torpedo spray", "precinct_dick book_him"]);
+    expect(shown(next(three)).slice(3)).toEqual(["torpedo reload", "precinct_dick rabbit_punch", expect.stringMatching(/^goon /)]);
+    const down = edit(two, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => e.enemy !== "torpedo"); });
+    expect(shown(next(down)).slice(3)).toEqual(["precinct_dick book_him", "torpedo spray"]);
+    expect(shown(next(begin("regular"))).slice(3)).toEqual(["torpedo spray", "precinct_dick rabbit_punch"]);
+  });
+
+  it("swings for about 60 at most on any of the first four turns, on Hard, with nobody down yet", () => {
+    const blows: number[] = [];
+    for (let s = begin("hard"); blows.length < 4; s = next(s)) blows.push(endTurnPlan(played, s, spendPayload([], false))!.total);
+    expect(blows[0]).toBe(0);
+    expect(Math.max(...blows)).toBeLessThanOrEqual(63);
   });
 });

@@ -1,0 +1,133 @@
+// The owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet". A
+// choice between two cases is taken back on the page: he stands where he stood when he made it, and nothing on that page
+// is told, paid or played again.
+
+import { describe, expect, it } from "vitest";
+import type { ActNo, CaseId, GameState } from "@yard/core";
+import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import type { Snapshot, Store } from "../../src/shared/app/store.ts";
+import { undoThere } from "../../src/shared/ui/Undo.tsx";
+import type { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { testStore } from "../shared/store-runs.ts";
+
+const run = (act: ActNo, day: number) => ({ ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
+
+/** A case won on `day` of `act`, at its reward. */
+function won(act: ActNo, day: number, caseId: string): GameState {
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run: run(act, day), screen: { screen: "board" } };
+  const sim = { game: noir, state, log: createLog(false) };
+  startEncounter(sim, { caseId: caseId as CaseId, soured: false, street: null });
+  if (state.screen.screen !== "encounter") throw new Error(`${caseId} did not start`);
+  state.screen.enc.outcome = "victory";
+  finishEndedEncounters(sim);
+  return state;
+}
+
+/** A page of a run as he sees it. */
+const page = (s: Snapshot) => ({ screen: s.screen, shown: s.shown, obs: s.obs, view: s.view, hub: s.hub, page: s.page, ask: s.ask, told: s.told, room: s.room, receipt: s.receipt, journal: [...s.journal], seam: s.seam, cutscene: s.cutscene, dayCase: s.dayCase, undo: s.undoTakes });
+
+function at(state: GameState): { readonly store: Store; readonly clock: ManualClock; readonly now: () => ReturnType<typeof page>; readonly press: (t: string) => void } {
+  const { store, clock } = testStore();
+  store.load(saveSession(noir, state));
+  const press = (t: string): void => {
+    clock.advance(1000);
+    expect(store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === t)!.key)).toBeNull();
+  };
+  return { store, clock, now: () => page(store.getSnapshot()), press };
+}
+
+describe("UNDO between two cases", () => {
+  it("brings the reward back from the office, and it can be chosen again", () => {
+    const { store, clock, now, press } = at(won(1, 3, "the_gray_homburg"));
+    while (store.getSnapshot().obs!.legal.some((l) => l.action.t === "takeRelic")) press("takeRelic");
+    clock.advance(1000);
+    const before = now();
+    expect(before.screen).toBe("reward");
+    press("takeCard");
+    clock.advance(1000);
+    store.goHub({ at: "office" });
+    store.goHub({ at: "map" });
+    const after = now().obs;
+    expect(now()).toMatchObject({ screen: "board", undo: expect.stringMatching(/ taken$/) });
+    expect(undoThere(store.getSnapshot())).toBe(true);
+    expect(store.undo()).toBe(true);
+    expect(now()).toEqual(before);
+    press("takeCard");
+    expect(now().obs).toEqual(after);
+  });
+
+  it("brings back a day off's look with the first thing done there, by one press", () => {
+    const { store, clock, now } = at({ schema: SCHEMA, contentHash: contentHash(noir.content), run: { ...run(1, 6), actLog: { followed: 3, lastOffDuty: 0 } }, screen: { screen: "board" } });
+    store.askDayOff("fence");
+    const before = now();
+    const look = store.currentSession()!.lookDayOff("fence")!;
+    const buys = look.legal.filter((l) => l.action.t === "buyCard");
+    clock.advance(1000);
+    expect(store.takeDayOff(buys[0]!.key)).toBeNull();
+    clock.advance(1000);
+    const bought = now();
+    expect(bought).toMatchObject({ screen: "fence", undo: expect.stringMatching(/ bought$/) });
+    expect(store.press(buys[1]!.key)).toBeNull();
+    clock.advance(1000);
+    expect(store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "leaveFence")!.key)).toBeNull();
+    clock.advance(1000);
+    expect(now()).toMatchObject({ screen: "board", undo: "shop left" });
+    // One by one, the last first: he is in the shop again, then without the second card, then before the day was taken.
+    store.undo();
+    expect(now().screen).toBe("fence");
+    store.undo();
+    expect(now()).toEqual(bought);
+    store.undo();
+    expect(now()).toEqual(before);
+    expect(store.undo()).toBe(false);
+  });
+
+  it("brings the boss's reward back from the next act, and from the pictures before it", () => {
+    const { store, clock, now } = at(won(1, 12, "the_ledger_cage"));
+    const answer = () => store.getSnapshot().obs!.legal.find((l) => ["takeRelic", "takeCard", "skipCard", "takeThing"].includes(l.action.t))!.key;
+    let before = now();
+    for (let n = 0; n < 9 && store.getSnapshot().obs!.run.act === 1; n++) {
+      clock.advance(1000);
+      before = now();
+      expect(store.press(answer())).toBeNull();
+    }
+    expect(store.getSnapshot().seam).not.toBeNull();
+    store.undo();
+    expect(now()).toEqual(before);
+    store.press(answer());
+    for (let n = 0; n < 40 && store.getSnapshot().seam !== null; n++) {
+      if (store.getSnapshot().cutscene !== null) store.advanceCutscene();
+      else store.advanceSeam();
+    }
+    expect(now()).toMatchObject({ screen: "board", hub: { at: "office" } });
+    store.undo();
+    expect(now()).toEqual(before);
+  });
+
+  it("goes back from the morning of a day with its own case, and not once he has gone out to it", () => {
+    const from = won(2, 11, "glass_plates");
+    const morning = () => {
+      const t = at(from);
+      let before = t.now();
+      for (let n = 0; n < 9 && t.store.getSnapshot().dayCase === null; n++) {
+        t.clock.advance(1000);
+        before = t.now();
+        const { legal } = t.store.getSnapshot().obs!;
+        expect(t.store.press((legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard") ?? legal[0]!).key)).toBeNull();
+        t.clock.advance(1000);
+      }
+      expect(t.store.getSnapshot().dayCase).not.toBeNull();
+      return { ...t, before };
+    };
+    const back = morning();
+    expect(back.store.undo()).toBe(true);
+    expect(back.now()).toEqual(back.before);
+    const gone = morning();
+    gone.store.toDayCase();
+    gone.clock.advance(5000);
+    expect(gone.now().screen).toBe("encounter");
+    expect(gone.store.undo()).toBe(false);
+  });
+});

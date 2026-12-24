@@ -36,6 +36,7 @@ import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { atHer, heldUp, velvetOf } from "./park.ts";
 import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor, unreached } from "./payload.ts";
 import { evenShare } from "./data.ts";
+import { takesBlock } from "./arrives.ts";
 import { arrivesHere, fallsFor, landCosts, payWords, readsKinds, rowOf, spotComes, spotAsksAfter, spotHears, spotHearsLandings, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
@@ -277,14 +278,17 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
   });
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
   const comes = slots.length === 0 ? null : spotComes(es, s);
+  const swing = slots.length === 0 ? 0 : own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length;
+  const does = slots.length === 0 ? null : arrivesHere(es, s, landing);
   return {
     next: lotOf(es, i),
     nextThen: es.enc.waves.flatMap((w, k) => (k > i && i >= 0 && w.came === 0 ? [lotOf(es, k)] : [])),
     nextHits: slots.length === 0 || comes !== null || hits.includes(null) ? null : hits.reduce<number>((n, x) => n + x!, 0),
-    nextSwing: slots.length === 0 ? 0 : (own === null ? stepsIn(es, i, slots.map((x) => x.enemy)) : own.n * slots.length),
+    nextSwing: swing,
     nextSays: own === null || own.says === "" ? null : own.says,
     nextNoHit: own?.noHit === true && own.n > 0,
-    nextDoes: slots.length === 0 ? null : arrivesHere(es, s, landing),
+    // Her Block meets his hit first: he takes what that leaves.
+    nextDoes: does?.does === "collect" && own?.noHit !== true ? takesBlock(Math.max(0, does.n - swing)) : does,
     nextComes: comes,
   };
 }
@@ -427,6 +431,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const energy = c.energy === null ? "" : `, and ${c.energy} energy next turn`;
   // A wipe-out that costs nothing (Handplant's first) is said so; one that costs says its health and her energy next turn.
   const free = !s.deathGrip.spent && after.deathGrip.spent;
+  const falls = c.heard.filter((h) => h.ev === LINE_EV.wipedOut).length - (free ? 1 : 0), less = falls * lineTuning(es.game).wipeOut.energy;
   const grip = wiped ? (free ? " and wipe out, at no cost this time" : wipe.n > 0 ? ` and wipe out: ${atStart} more${energy}` : ` and wipe out${energy}`) : spent > 0 ? ` and spend ${spent} Grip` : "";
   words.push(`Ride on: ${health}${grip}.`);
   const price = words.length;
@@ -434,7 +439,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   if (did !== null) words.push(did.says);
   // What the ride makes of the line, on a board where it does (`boards.ts` `rideGrows`).
   if (s.cards.length > 0 && rideTimes(es.game) > 1) words.push(`Your line triples: ${s.trickPoints + s.plainPoints} points to ${(s.trickPoints + s.plainPoints) * rideTimes(es.game)}.`);
-  if (torn !== undefined) words.push(torn.n > 0 ? `You tear loose for ${torn.n} Grip.` : fell === undefined ? "You tear loose." : `You tear loose and wipe out${fell.n > 0 ? `: ${fell.n} of that` : ""}.`);
+  if (torn !== undefined) words.push(torn.n > 0 ? `You tear loose for ${torn.n} Grip.` : fell === undefined ? "You tear loose." : `Tearing loose takes ${lineTuning(es.game).tearLoose.grip} Grip and you have ${s.grip === 0 ? "none" : s.grip}, so you wipe out.`);
   if (closing > 0 && holds(es, "pit_pass")) words.push(`Every foe takes ${closing * lineTuning(es.game).parts.pitTimes}.`);
   if (taken > 0) words.push(`Their turn takes ${taken} Grip.`);
   if (c.collected > 0) words.push(collectedWords(c.collected, c.nextBlow));
@@ -448,7 +453,7 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const off = barWords(decay);
   if (off !== "") words.push(`Decay takes ${off}.`);
   const more = words.slice(price).filter((w) => w !== hanging).join(" ");
-  return { payload, words: words.join(" "), ...(more === "" ? {} : { more }), ...(wiped && !free && c.energy !== null ? { energy: c.energy } : {}), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
+  return { payload, words: words.join(" "), ...(more === "" ? {} : { more }), ...(less > 0 ? { less } : {}), takes, grip: taken + spent + (torn?.n ?? 0), wipeOut: wiped || fell !== undefined, decay, closingHit: closing, held, godTrick: mid.riding, collected: c.collected, ...(c.nextBlow === null ? {} : { nextBlow: c.nextBlow }), ...(did === null ? {} : { trick: did }), ...(signs.length === 0 ? {} : { signs }) };
 }
 
 // ---- the view -------------------------------------------------------------------------------------------------------------

@@ -13,7 +13,7 @@ import type { Cast } from "../stage/fixture.ts";
 import { act, scene, tableEnv } from "../stage/fixture.ts";
 import { mount } from "../stage/stage-harness.ts";
 
-vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { setSize() {} dispose() {} } }));
+vi.mock("three", async (real) => ({ ...(await real<object>()), WebGLRenderer: class { debug = {}; setSize() {} dispose() {} } }));
 
 const canvas = { style: {}, addEventListener() {}, getContext: () => new Proxy({}, { get: (_, k) => (k === "createRadialGradient" ? () => ({ addColorStop() {} }) : () => undefined), set: () => true }) };
 beforeEach(() => void vi.stubGlobal("document", { createElement: () => ({ ...canvas }) }));

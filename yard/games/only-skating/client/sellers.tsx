@@ -22,10 +22,10 @@ import { Raise } from "./raise.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { PageLife } from "./living-page.tsx";
-import { Tail } from "./kerb.tsx";
+import { OnTail, Tail } from "./way-on.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
-import { WHEELS_BROAD, WheelsStands, useWheelsMood } from "./wheels-stands.tsx";
+import { WHEELS_BROAD, WheelsStands } from "./wheels-stands.tsx";
 
 /**
  * A figure final's canvas, width for height (the look stands each figure at the foot of a canvas a little narrower than
@@ -93,7 +93,6 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const keep = (relic: string): ActionKey | null => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
   const leave = legal.find((l) => l.action.t === "leaveRelic")?.key ?? null;
   const fit = fitsOf(o);
-  const [mood, says] = useWheelsMood();
   const at = phone ? HAND : DESK;
   const wide = phone ? w - 2 * at.edge - HAND.seller : Math.min(DESK.most, w - 2 * at.edge);
   const left = phone ? at.edge + HAND.seller : Math.round((w - wide) / 2);
@@ -101,7 +100,7 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
   const her = Math.round((phone ? h * 0.86 : top - 10) * 0.895), soles = phone ? h - 40 : Math.round(top - her * 0.03);
   const partClose = (key: string): CloseUp | null => {
     const p = parts.find((x) => keep(x.relic) === key);
-    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: "Take it", free: true };
+    return p === undefined ? null : { key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={fit(p.relic)} left /> }, take: { word: "Take it" }, free: true };
   };
   return (
     <WithCloser
@@ -110,13 +109,13 @@ export function FirstParts(props: { readonly o: SkateObs; readonly parts: readon
       find={partClose}
       page={(look) => (
         <>
-          <div data-region="reward" onClickCapture={(e) => e.target instanceof Element && e.target.closest('[data-action-key^="takeRelic:"]') !== null && says("glad")} style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
+          <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
             <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
               <Art artKey={ART.home} w={w} h={h} fit="cover" />
               <PageLife on="reward" />
               {!phone && <div style={{ position: "absolute", left, top: top - LEDGE, width: wide, height: LEDGE + 4, clipPath: `polygon(${LEDGE}px 0, calc(100% - ${LEDGE}px) 0, 100% 100%, 0 100%)`, background: "linear-gradient(color-mix(in srgb, var(--game-iron-edge) 26%, var(--ink)), color-mix(in srgb, var(--game-iron-edge) 58%, var(--ink)))" }} />}
               {/* On a phone she stands at the page's left edge and gives to the right, her cart behind her out of sight. */}
-              <WheelsStands page="home" tall={her} mood={mood} turned={phone} style={{ position: "absolute", top: soles - her, left: Math.round(phone ? HAND.seller * 0.5 - her * (WHEELS_BROAD.all - WHEELS_BROAD.left) : left + (wide - her * WHEELS_BROAD.all) / 2) }} />
+              <WheelsStands page="home" tall={her} turned={phone} style={{ position: "absolute", top: soles - her, left: Math.round(phone ? HAND.seller * 0.5 - her * (WHEELS_BROAD.all - WHEELS_BROAD.left) : left + (wide - her * WHEELS_BROAD.all) / 2) }} />
             </div>
             <div data-region="options" style={{ position: "absolute", left, top, width: wide, height: high, display: "flex", flexDirection: "column", borderRadius: "var(--radius)", boxSizing: "border-box", overflow: "hidden", ...TRAY }}>
               <TrayHead phone={phone} ink="var(--game-iron-edge)"><Free phone={phone} /></TrayHead>
@@ -221,7 +220,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
     return (
       <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
         {props.raised !== undefined ? (
-          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} grows={1.08} moveOn="relic" style={look}>
+          <Raise k={k} raised={props.raised} name={p.name} line={TILL_THE_END} page={`r:${p.relic}`} moveOn="relic" style={look}>
             {hangs}
           </Raise>
         ) : (
@@ -269,7 +268,7 @@ function WayOut(props: { readonly leave: ActionKey | null }) {
   return (
     <Tail>
       <ActionButton actionKey={props.leave} tip={tip} control="walk-on" moveOn="leave">
-        Walk on
+        <OnTail word="Walk on" />
       </ActionButton>
     </Tail>
   );

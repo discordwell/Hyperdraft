@@ -33,7 +33,7 @@ export const fourPieces: Fight = {
     mech: says("Four Torn Pages are in your deck, 2 books each. Every turn he burns the card on top of your draw pile.", "He burns your top card", { pic: "stove" }, { rule: { id: "burns", who: POPS } }),
     shuffledIn: [TORN_PAGE, TORN_PAGE, TORN_PAGE, TORN_PAGE],
     faceUp: 1,
-    place: { plate: "bg/district/lantern_row", mirror: false, ways: [] },
+    place: { plate: "bg/case/four_pieces_of_a_letter", mirror: false, ways: [] },
     opening: null,
     people: [],
     enemies: [slot(POPS), slot(HASKETT)],

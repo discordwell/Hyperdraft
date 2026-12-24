@@ -88,7 +88,7 @@ describe("the site", () => {
       if (kind === "t") return read(page("glossary.html").split(/(?=id="t-)/).find((x) => x.startsWith(`id="t-${id}"`)) ?? "");
       if (kind === "c") return read(titled("cards", game.content.cards[cardId(id)]!.name) ?? "");
       if (kind === "r") return read(titled("relics", FITTINGS[id as FittingKey].name) ?? "");
-      if (kind === "e") return read(titled("enemies", FOES[id as FoeKey].name) ?? "");
+      if (kind === "e") return read(FOES[id as FoeKey].act === LAST ? page(`enemies/${id.replace(/_/g, "-")}.html`) : (titled("enemies", FOES[id as FoeKey].name) ?? ""));
       if (kind === "u") return [...site.files].filter(([p]) => p.startsWith("rules/")).map(([, html]) => read(html)).join(" ");
       throw new Error(`a question is asked of ${key}, a kind of page this test doesn't know`);
     };

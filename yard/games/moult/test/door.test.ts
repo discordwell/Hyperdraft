@@ -39,5 +39,5 @@ it.each([["a2_nine", 2, undefined], ["a3_loy", 3, ["loy_number_nine", "loy_numbe
   const none = after(0, room, act_, shells), three = after(3, room, act_, shells);
   expect(none.times).toBeGreaterThan(1);
   expect(three.each).toBeGreaterThan(none.each);
-  expect(three.says).toBe(`Each hit does ${three.each - none.each} more when it comes out.`);
+  expect(three.says).toBe(`Each hit: ${three.each - none.each} more.`);
 });

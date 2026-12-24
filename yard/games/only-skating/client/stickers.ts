@@ -90,7 +90,9 @@ export type OneLine = { readonly words: number; readonly strip: number };
 /** High enough for a name of two lines at the size of one. */
 const STRIP = 33;
 /** The line of cards `w` wide, whose words are to be read at `px`: room for the longest rule there is, at that or a size under it. */
-export const lineFor = (w: number, px: number): OneLine => ({ strip: STRIP, words: Math.round((60 * px * px) / w + 1.2 * px) });
+export const lineFor = (w: number, px: number, /** The letters of the longest rule of the row, where that is known. */ letters = LONGEST): OneLine => ({ strip: STRIP, words: Math.round((0.8 * Math.min(LONGEST, letters) * px * px) / w + 1.2 * px) });
+/** The longest rule there is, in letters, its signs among them. */
+const LONGEST = 75;
 
 const CARD = ".card:has(> div > .card-bar)";
 const FACE = `${CARD} > div:has(> .card-bar)`;

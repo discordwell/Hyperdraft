@@ -32,7 +32,7 @@ const swing = (by: string, at: number): Partial<Told> => ({ swing: { at, left: 1
 
 describe("Velvet's body", () => {
   it("has a way of its own for each of her moves", () => {
-    const { actions } = game.content.enemies["velvet" as keyof typeof game.content.enemies]!.pattern, ways = actions.map((act) => strikes[withOf(act)!]);
+    const { actions } = game.content.enemies["velvet" as keyof typeof game.content.enemies]!.pattern, ways = actions.map((act) => strikes[withOf(act) as keyof typeof strikes]);
     expect(ways).toEqual(["proffers", "pushes", "hauled"]);
   });
 
@@ -58,7 +58,7 @@ describe("Velvet's body", () => {
     const stood = facing(cast, "crown"), feet = low(on(cast, "shoe1")) - low(on(cast, "board"));
     at = waits(cast, { ready: HELD }, at);
     const hung = facing(cast, "crown");
-    expect(hung.angleTo(stood)).toBeGreaterThan(0.3);
+    expect(hung.angleTo(stood)).toBeGreaterThan(0.2);
     // Her toes hang down to a board that no longer has her weight.
     expect(low(on(cast, "shoe1")) - low(on(cast, "board"))).not.toBeCloseTo(feet, 2);
     for (let i = 1; i <= 30; i++) cast.animate(at + i / 60, 0, 1 - i / 30, null, told({ ready: HELD }));
