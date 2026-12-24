@@ -2142,6 +2142,30 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // Minecraft on a phone, 24 December 2026: a player set their own figure down where it had stood, to think, and struck whoever stood half on that ground.
+  it.each([['touch', 25, 0], ['touch', 6, 60], ['mouse', 12, 0]])('what is pulled and set down again where it stood does nothing, whoever stands half on it (%s, %i px)', async (type, off, wanders) => {
+    const strike = move('strike', { source: 'ox', targets: ['imp'] });
+    first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['ox'] }, cards: { bolt: { name: 'Bolt' }, rock: { name: 'Rock' }, imp: { name: 'Imp', health: 2 }, ox: { name: 'Ox' } } }))], { moves: [strike, MOVES[2]] });
+    await sit('Ox');
+    const ox = screen.getByLabelText('Ox'), imp = screen.getByLabelText('Imp');
+    ox.getBoundingClientRect = () => new DOMRect(100, 100, 60, 90);
+    document.elementFromPoint = () => imp; // it stands before the other, and hides its feet
+    point('pointerdown', ox, 130, 140, type);
+    point('pointermove', window, 130, 126, type);
+    point('pointermove', window, 130 + wanders, 100, type);
+    point('pointermove', window, 130, 140 + off, type);
+    expect(ox.dataset.held).toBe('drag');
+    expect(imp.dataset.aimed).toBeUndefined();
+    point('pointerup', window, 130, 140 + off, type);
+    expect(ox.dataset.held).toBeUndefined();
+    expect(moves()).toEqual([]);
+    point('pointerdown', ox, 130, 140, type); // and a pull on to it strikes, as ever
+    point('pointermove', window, 130, 160, type);
+    point('pointermove', window, 130, 175, type);
+    point('pointerup', window, 130, 175, type);
+    await waitFor(() => expect(moves()).toEqual(['strike']));
+  });
+
   it('what a held thing cannot be aimed at says why, held over it and let go there', async () => {
     first = page([step(0, board({}, { units: ['imp', 'wall'] }))], {
       moves: [move('bolt-wall', { source: 'bolt', targets: ['wall'] }), move('bolt-imp', { source: 'bolt', targets: ['imp'], why_not: 'Wall stands in the way' }), MOVES[2]],

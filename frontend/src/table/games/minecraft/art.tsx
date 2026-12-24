@@ -45,18 +45,18 @@ export function Bit({ of, className = '' }: { of: Stuff; className?: string }) {
   return <img className={`mc-bit ${className}`} {...drawn(picture(`stuff ${of}`))} alt={of} draggable={false} />;
 }
 
-/** "2 wood" as two logs. `lack`: the last so many of them are not there. `sought`: these are what somebody looks for. */
-export function Bits({ of, lack, sought }: { of: Mats; lack?: Mats; sought?: readonly Stuff[] }) {
+/** "2 wood" as two logs. `sought`: these are what somebody looks for. */
+export function Bits({ of, sought }: { of: Mats; sought?: readonly Stuff[] }) {
   return (
     <span className="mc-bits">
       {STUFFS.flatMap((s) => Array.from({ length: of[s] ?? 0 }, (_, i) => (
-        <Bit key={`${s}${i}`} of={s} className={lack && i >= (of[s] ?? 0) - (lack[s] ?? 0) ? 'mc-lack' : sought?.includes(s) ? 'mc-sought' : ''} />
+        <Bit key={`${s}${i}`} of={s} className={sought?.includes(s) ? 'mc-sought' : ''} />
       )))}
     </span>
   );
 }
 
-/** What a card costs. As large as on a desk it is thing by thing, like all that is shown here; on a phone each kind once with its number (`SMALL`). */
+/** What a card or a craft costs, darker what one lacks of it. As large as on a desk it is thing by thing, like all that is shown here; on a phone each kind once with its number (`SMALL`). */
 export function Price({ of, lack = {} }: { of: Mats; lack?: Mats }) {
   const kinds = STUFFS.filter((s) => of[s]);
   return (
