@@ -14,6 +14,7 @@ import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
 import type { DesignBox } from "../../../packages/shell/src/layout/screens.ts";
 import { AgainButton, OtherButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/Deals.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
@@ -21,6 +22,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { game } from "../content/index.ts";
 import type { Best, Left } from "./counted.ts";
 import { heldWords } from "./counted.ts";
+import { UndoPaper } from "./cost.tsx";
 import { Meant, ON_HARD } from "./skin/boards.tsx";
 import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { scenePictureKey } from "./slice.tsx";
@@ -151,6 +153,7 @@ function LostPage(props: LostProps) {
         again={(look) => <AgainButton label={AGAIN_WORDS} difficulty={o.run.difficulty} send={props.send} style={look} />}
         ways={
           <>
+            <BackIn phone={box.form === "phone"} />
             <OtherButton difficulty={o.run.difficulty} className="tape" />
             <TitleButton send={props.send} style={{}} />
           </>
@@ -176,6 +179,16 @@ function LostPage(props: LostProps) {
         <EndLine style={{ ...P, fontSize: "inherit" }} />
       </Glass>
     </div>
+  );
+}
+
+/** UNDO, first of her tapes: on Regular a lost fight is gone back into. */
+function BackIn(props: { readonly phone: boolean }) {
+  if (useSnap().shell.undoDepth === 0) return null;
+  return (
+    <UndoPaper sign={props.phone ? 15 : 24} lies="row" style={{ display: "flex" }}>
+      <UndoButton style={{ flexDirection: "row", gap: props.phone ? 4 : 8, minWidth: 0, fontSize: props.phone ? 18 : 28 }} />
+    </UndoPaper>
   );
 }
 
