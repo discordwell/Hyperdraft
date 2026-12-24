@@ -142,7 +142,7 @@ export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonl
 /** What a foot of it strikes for so many turns after its first step. */
 export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
-export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", rises: "Get Up" } as const;
+export const HOUSE_MOVES = { nears: "Come Nearer", step: "Step", kicks: "Kick" } as const;
 /**
  * The King in gold (mechanics/course/foes/kinggold.ts): his number as he comes in, what he hangs on after his first
  * move, how many times as much after each one since, and in how many `parts` his health bar is cut. Regular and Hard. So
@@ -256,12 +256,13 @@ const FOES = {
     // In his order until 2026-12-22: a fight saved then may be on it.
     asides: [STANDS_IN_THE_DARK],
   },
-  // The King in his walking house (2026-12-24). It strikes nobody on turn one, and from then on steps, unless it lies.
+  // The King in his walking house (2026-12-24). It strikes nobody on turn one, and from then on steps, or kicks while it lies.
   kinghouse: {
     name: "The King", hp: HOUSE.hp, role: "boss",
     opener: [move(HOUSE_MOVES.nears, null)],
     moves: [move(HOUSE_MOVES.step, "club", hit(HOUSE.step, 2))],
-    asides: [move(HOUSE_MOVES.rises, null, { k: "mends", n: HOUSE.patch })],
+    // While it lies, and then it gets up (2026-12-24, as asked; till then it lost that turn, and only got up).
+    asides: [move(HOUSE_MOVES.kicks, "club", hit(HOUSE.step), { k: "mends", n: HOUSE.patch })],
   },
   // The King in gold (2026-12-24). Every blow of his is as hard as the number on his breastplate, whatever is written here:
   // no blow on turn one, and the shield she carries takes the first one.

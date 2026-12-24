@@ -1,11 +1,11 @@
 // The King in his walking house, as the stage has him (2026-12-24, as asked: "standing, lifting a foot, coming down, tripping
 // over a wall, lying, getting up, losing a piece"). Where its feet stand is all that is said of its walk: the house goes along
-// between them, dips as one comes down and leans into its way (`walks`). Only its fall and its getting up are motions of
-// their own. The feet it puts on her course come down in front of her, on the page's picture over the blocks; the house
+// between them, dips as one comes down and leans into its way (`walks`). Only its fall, its kick and its getting up are
+// motions of their own. The feet it puts on her course come down in front of her, on the page's picture over the blocks; the house
 // itself is behind her, and keeps to the right of her, so that he is seen in his window (as asked: "His face belongs to that
 // moment"). All of it is drawn from the stage's own clock, and nothing here holds the replay.
 
-import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS, type HouseSeen } from "../house-moves.ts";
+import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_KICK_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS, type HouseSeen } from "../house-moves.ts";
 import type { BossSeen } from "../plan.ts";
 import { INK as I } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
@@ -29,8 +29,13 @@ type Stride = { readonly foot: Foot; readonly t0: number; readonly t1: number; r
 const HOME = { a: { x: STANDS.ax, y: 0, p: 0 }, b: { x: STANDS.bx, y: 0, p: 0 } } as const satisfies Readonly<Record<Foot, Sole>>;
 /** Its near foot, up over her course while the shadows lie there. */
 const UP: Sole = { x: -19, y: 14, p: 14 };
-/** How it lies: on its front corner, its near leg along the ground and the other in the air, and he hangs out of the window. */
-const LIES: Walk = { floor: 20, x: 0, tip: -45, ax: -30, ay: 5, ap: 8, bx: 56, by: 41, bp: 40, out: 1, nod: 0 };
+/** How it lies, by the foot that is free: on its front corner, that leg in the air and the one a wall held bent under it (2026-12-24, as asked), and he hangs out of the window. */
+const DOWN_ON = { floor: 20, x: 0, tip: -45, out: 1, nod: 0 } as const, UNDER = { a: { ax: -6, ay: 0, ap: 0 }, b: { bx: 42, by: 0, bp: 0 } } as const;
+const LIES: Readonly<Record<Foot, Walk>> = { a: { ...DOWN_ON, ...UNDER.b, ax: -30, ay: 30, ap: 40 }, b: { ...DOWN_ON, ...UNDER.a, bx: 56, by: 41, bp: 40 } };
+/** The same with that leg drawn back over the house for its kick, which she sees through her whole turn (2026-12-24, as asked). */
+const DRAWN: Readonly<Record<Foot, Walk>> = { a: { ...LIES.a, ax: -4, ay: 60, ap: 30 }, b: { ...LIES.b, bx: 20, by: 66, bp: 40 } };
+/** As the foot comes down: how the house lies then, and how far (cells) it is from its corner to that foot. With its far leg it rolls over the near one, or that would not reach. */
+const KICKED = { a: { floor: 17, tip: -48, from: 30 }, b: { floor: 11, tip: -14, from: -30 } } as const;
 /** Its legs have gone from under it. */
 const SPRAWLS: Walk = { floor: 1.5, x: 0, tip: -5, ax: -34, ay: 0, ap: -30, bx: 67, by: 0, bp: 30, out: .4, nod: 14 };
 /** A wall that holds is so high (cells), and the foot stands on it till the house goes over (2026-12-24, as asked: "the left foot stops on top of the wall"); so far (degrees) it leans away from that foot. */
@@ -47,20 +52,35 @@ const ROOF = I.wine;
 const STANDS_MIDDLE = WIDE.floor;
 const HUNG: readonly (readonly [number, number])[] = [[2, 19], [20, 21], [33, 13]];
 
-/** Thrown back off the wall to its place, over there on one leg, and down. */
-const trips = (from: Walk): Motion<Walk> => ({ keys: [
+/** Thrown back off the wall to its place, over there on one leg, and down, with `free` in the air. */
+const trips = (from: Walk, free: Foot): Motion<Walk> => ({ keys: [
   [0, from], [.07, { tip: -13, x: from.x-7, floor: from.floor-3 }, out], [.15, { tip: -10, x: from.x-5, floor: from.floor-1, ax: from.ax, ay: from.ay, ap: from.ap }], [.25, { tip: 13, x: from.x+12, floor: from.floor+4, ax: from.ax+16, ay: 12, ap: 40, out: .3, nod: 16 }, out],
   [.36, { bx: Math.max(from.bx, from.x+62), by: 9, bp: 16 }], [.43, { by: 0, bp: 0, floor: 18 }, fall], [.52, { x: 8, tip: 17, floor: 23, ax: -8, ay: 18, bx: 52 }],
-  [.59, { x: 6, tip: 11, ay: 10 }], [.66, { x: 6, tip: 14, ay: 20, ap: 50, bx: 50 }], [.72, { tip: 9, out: .3 }], [.88, { ...LIES, tip: -49, floor: 18.6, by: 31 }, fall], [.94, { tip: -40, floor: 22, by: 45 }, out], [1, LIES],
+  [.59, { x: 6, tip: 11, ay: 10 }], [.66, { x: 6, tip: 14, ay: 20, ap: 50, bx: 50 }], [.72, { tip: 9, out: .3 }], [.88, { ...LIES[free], tip: -49, floor: 18.6, ...(free === "a" ? { ay: 22 } : { by: 31 }) }, fall], [.94, { tip: -40, floor: 22, ...(free === "a" ? { ay: 35 } : { by: 45 }) }, out], [1, LIES[free]],
 ] });
-/** Its far foot finds the ground, it pushes itself up over that, and stands too far back, and then right. */
-const RISES: Motion<Walk> = { keys: [
-  [0, LIES], [.1, { by: 50, tip: -48 }], [.3, { bx: 47, by: 0, bp: 0, tip: -38, floor: 18, out: .8 }, fall], [.4, { tip: -42, floor: 16 }], [.5, { ax: -30, ap: 0 }],
-  [.66, { tip: 9, floor: 23, x: 3, ax: -14, ay: 7, ap: 14, out: .1, nod: 8 }], [.78, { ay: 0, ap: 0, ax: -10, tip: -4, floor: 18, x: -1, out: 0 }, fall], [.88, { tip: 2.4, floor: 22, x: .6, bx: 45, nod: 0 }], [1, STANDS],
-] };
+/** The leg that is free goes up and back over it, past where it stays. */
+const draws = (from: Walk, foot: Foot): Motion<Walk> => ({ keys: [[0, from], [.62, foot === "a" ? { ...DRAWN.a, ay: 65, ax: 2, tip: -42 } : { ...DRAWN.b, by: 71, bx: 14, tip: -42 }, out], [1, DRAWN[foot]]] });
+/** It throws itself along after that leg, on its corner, and the foot comes down at (`to.x`, `to.y`) with the house `x` from its place. */
+const kicks = (from: Walk, foot: Foot, to: { readonly x: number; readonly y: number }, x: number): Motion<Walk> => {
+  const { floor, tip } = KICKED[foot], over = Math.max(8, to.y+30), at = (u: number) => from.x+(x-from.x)*u;
+  const legs = (u: number, fx: number, fy: number, p: number): Partial<Walk> => (foot === "a" ? { ax: fx, ay: fy, ap: p, bx: at(u)+UNDER.b.bx } : { bx: fx, by: fy, bp: p, ax: at(u)+UNDER.a.ax });
+  return { keys: [
+    [0, from], [.14, { floor: from.floor-3, tip: from.tip-4, nod: -8 }], [.42, { x: at(.6), floor: from.floor+5, tip: from.tip+6, ...legs(.6, at(.6)+(foot === "a" ? -4 : 24), 62, 24) }],
+    [.64, { x, floor: floor+7, tip: tip+7, nod: 8, ...legs(1, to.x+4, over+22, 14) }], [1, { x, floor, tip, nod: 14, ...legs(1, to.x, to.y, 0) }, fall],
+  ] };
+};
+/** From where it lies: what kicked is lifted off, its far foot finds the ground, it pushes itself up over that, and stands too far back, and then right. */
+const rises = (from: Walk): Motion<Walk> => {
+  const { x } = from;
+  return { keys: [
+    [0, from], [.12, { ay: Math.max(5, from.ay), by: from.by < 0 ? 10 : Math.max(9, from.by), tip: Math.min(from.tip, -40), floor: 19 }], [.3, { bx: x+47, by: 0, bp: 0, tip: -38, floor: 18, out: .8 }, fall], [.4, { x, tip: -42, floor: 16, ay: 5 }], [.5, { ax: x-30, ap: 0 }],
+    [.66, { tip: 9, floor: 23, x: x+3, ax: x-14, ay: 7, ap: 14, out: .1, nod: 8 }], [.78, { ay: 0, ap: 0, ax: x-10, tip: -4, floor: 18, x: x-1, out: 0 }, fall], [.88, { tip: 2.4, floor: 22, x: x+.6, bx: x+45, nod: 0 }], [1, { ...STANDS, x, ax: x+HOME.a.x, bx: x+HOME.b.x }],
+  ] };
+};
 /** When a foot or the house itself comes down in them, as a share of each. */
 export const DOWN = { trips: [[.43, "b"], [.88, "all"]], rises: [[.3, "b"], [.78, "a"]] } as const satisfies Readonly<Record<string, readonly (readonly [number, Foot | "all"])[]>>;
-type Act = { readonly is: "trips" | "rises"; readonly t0: number; readonly motion: Motion<Walk> };
+/** `at`: how far the house is from its place where it all ends. Its kick stays as it ends till it gets up. */
+type Act = { readonly is: "trips" | "draws" | "kicks" | "rises"; readonly t0: number; readonly ms: number; readonly at: number; readonly motion: Motion<Walk> };
 
 const between = (a: Walk, b: Walk, u: number): Walk => Object.fromEntries((Object.keys(a) as (keyof Walk)[]).map(c => [c, a[c]+(b[c]-a[c])*u])) as Walk;
 const tenth = (n: number) => Math.round(n*10)/10;
@@ -112,6 +132,13 @@ export class KingHouse extends Boss {
   private strides: Stride[] = [];
   private act: Act | null = null;
   private lies = false;
+  /** While it lies, the foot no wall held, and whether that leg is drawn back for its kick. */
+  private free: Foot = "b";
+  private drawn = false;
+  /** Where and when its last kick came down: the block, and the foot over the stage's floor there. */
+  private trod: { readonly block: number; readonly t1: number; readonly x: number; readonly up: number } | null = null;
+  /** From when to when its kick has it over her course. */
+  private away: { readonly t0: number; readonly t1: number } | null = null;
   private up = false;
   private lost = 0;
   private falling: { readonly piece: number; readonly block: number; readonly t0: number; /** The house, as it came off. */ readonly off: Walk }[] = [];
@@ -131,19 +158,28 @@ export class KingHouse extends Boss {
     this.from = HOME;
     this.strides = [];
     this.falling = [];
-    this.act = this.entry = this.stepped = null;
-    this.lies = this.up = this.held = false;
+    this.act = this.entry = this.stepped = this.away = this.trod = null;
+    this.lies = this.up = this.held = this.drawn = false;
+    this.free = "b";
     this.lost = 0;
   }
   /** While a replay plays, it does what its beats say and nothing else. */
   protected override shows(k: BossSeen, now: number, playing: boolean, fresh: boolean) {
     const h: HouseSeen = k.house ?? { lost: 0, lies: false, up: false };
     if (fresh) [this.lost, this.lies, this.up, this.from] = [h.lost, h.lies, h.up, { ...HOME, ...(h.up ? { a: UP } : {}) }];
+    if (fresh) this.kicksWith(h);
     if (fresh || playing) return;
     this.lost = h.lost;
-    if (this.lies !== h.lies) [this.lies, this.act] = [h.lies, null];
+    if (this.lies !== h.lies || this.act?.is === "kicks") [this.lies, this.act, this.away] = [h.lies, null, null];
+    this.kicksWith(h);
     if (this.up !== h.up) this.lifts(h.up, now);
     if (this.held) [this.held, this.from, this.strides] = [false, HOME, []];
+  }
+
+  /** Which leg is free, and drawn back, as the page has it. */
+  private kicksWith({ kicks }: HouseSeen) {
+    this.drawn = kicks !== undefined;
+    if (kicks !== undefined) this.free = kicks === "left" ? "a" : "b";
   }
 
   override does({ move, lands, t, dur, n }: Doing) {
@@ -152,8 +188,13 @@ export class KingHouse extends Boss {
     if (move === HOUSE_NEARS) this.goes([["b", 0, .5, { ...HOME.b, x: HOME.b.x-9 }, 9], ["a", .4, 1, { ...HOME.a, x: HOME.a.x-7 }, 11], ["b", 1.1, 1.5, HOME.b, 5], ["a", 1.4, 1.8, HOME.a, 5]], t, HOUSE_MS.nears*pace(dur, HOUSE_MS.nears));
     if (move === HOUSE_LIFTS) this.lifts(true, t, HOUSE_MS.lifts*pace(dur, HOUSE_MS.lifts));
     if ((move === HOUSE_STEPS || move === HOUSE_HELD) && n !== undefined) this.steps(n, t, lands[0] ?? t+Math.max(1, dur), move === HOUSE_HELD);
-    if (move === HOUSE_TRIPS) this.acts("trips", t);
-    if (move === HOUSE_RISES) this.acts("rises", t);
+    if (move === HOUSE_TRIPS) this.trips(n === 0 ? "a" : "b", t);
+    if (move === HOUSE_DRAWS) {
+      this.act = { is: "draws", t0: t, ms: HOUSE_MS.draws, at: 0, motion: draws(this.now(t), this.free) };
+      this.drawn = true;
+    }
+    if ((move === HOUSE_KICKS || move === HOUSE_KICK_HELD) && n !== undefined) this.kicks(n, t, lands[0] ?? t+Math.max(1, dur), move === HOUSE_KICK_HELD);
+    if (move === HOUSE_RISES) this.getsUp(t);
     if (move === HOUSE_LOSES && n !== undefined && this.lost < PIECES.length) this.falling.push({ piece: this.lost++, block: n, t0: t, off: drawnAs(this.now(t)) });
   }
   /** So many strides, each of a foot, from and to when of `ms`, to where, and how high. */
@@ -179,16 +220,41 @@ export class KingHouse extends Boss {
     this.stepped = first ? land : null;
     this.held ||= holds;
     if (this.held) return;
-    const back = land+(first ? WAITS : STAYS), step = (foot: Foot, i: number, x: number): Stride => ({ foot, t0: back+i*HOMEWARD*.8, t1: back+i*HOMEWARD*.8+HOMEWARD, to: { x, y: 0, p: 0 }, lift: 10, stamps: true });
+    this.goesHome(land+(first ? WAITS : STAYS));
+  }
+  /** Home from her course, from `back` on. */
+  private goesHome(back: number) {
+    const step = (foot: Foot, i: number, x: number): Stride => ({ foot, t0: back+i*HOMEWARD*.8, t1: back+i*HOMEWARD*.8+HOMEWARD, to: { x, y: 0, p: 0 }, lift: 10, stamps: true });
     this.strides.push(step("b", 0, HOME.b.x-52), step("a", 1, HOME.a.x-26), step("b", 2, HOME.b.x), step("a", 3, HOME.a.x));
   }
-  private acts(is: Act["is"], t: number) {
-    this.act = { is, t0: t, motion: is === "rises" ? RISES : trips(this.now(t)) };
-    this.lies = is === "trips";
+  /** It goes over, and `free` is the foot no wall held. */
+  private trips(free: Foot, t: number) {
+    this.act = { is: "trips", t0: t, ms: HOUSE_MS.trips, at: 0, motion: trips(this.now(t), free) };
+    [this.lies, this.free, this.drawn] = [true, free, false];
     this.up = this.held = false;
     this.stepped = null;
   }
-  private get actMs() { return this.act?.is === "rises" ? HOUSE_MS.rises : HOUSE_MS.trips; }
+  /** The free foot on its block by `land`, or on top of what holds it there. Before there is a picture there is no way to go. */
+  private kicks(block: number, t: number, land: number, holds: boolean) {
+    const g = this.ground, foot = this.free;
+    if (g === null) return;
+    // Told over the stage's floor at that place, as every pose is.
+    const to = this.sole(foot, { block, high: holds ? WALL : 0 }, g), x = Math.min(0, Math.max(to.x+KICKED[foot].from, this.clears(g)));
+    this.act = { is: "kicks", t0: t, ms: Math.max(1, land-t), at: x, motion: kicks(this.now(t), foot, to, x) };
+    this.trod = { block, t1: land, x: to.x, up: to.y+(to.x-HOME[foot].x)/4 };
+    [this.lies, this.drawn, this.away] = [true, false, { t0: t+(land-t)*.3, t1: Infinity }];
+  }
+  /** It gets up where it lies, and goes home from there. */
+  private getsUp(t: number) {
+    const from = this.now(t), ends = t+HOUSE_MS.rises;
+    this.act = { is: "rises", t0: t, ms: HOUSE_MS.rises, at: from.x, motion: rises(from) };
+    this.lies = this.up = this.held = this.drawn = false;
+    this.stepped = null;
+    this.from = { a: { ...HOME.a, x: HOME.a.x+from.x }, b: { ...HOME.b, x: HOME.b.x+from.x } };
+    this.strides = [];
+    if (from.x < -1) this.goesHome(ends);
+    this.away = this.away === null ? null : { ...this.away, t1: ends+2*HOMEWARD };
+  }
 
   override comesIn(t: number, ms: number) {
     this.entry = { t0: t, ms };
@@ -202,7 +268,7 @@ export class KingHouse extends Boss {
     super.goesDown(body, t);
   }
   override moving(now: number): boolean {
-    return super.moving(now) || (this.act !== null && now < this.act.t0+this.actMs+DUST) || this.strides.some(s => now < s.t1+DUST) || this.falling.some(f => now < f.t0+HOUSE_MS.loses+DUST);
+    return super.moving(now) || (this.act !== null && now < this.act.t0+this.act.ms+DUST) || this.strides.some(s => now < s.t1+DUST) || (this.trod !== null && now < this.trod.t1+DUST) || this.falling.some(f => now < f.t0+HOUSE_MS.loses+DUST);
   }
 
   /** Where a foot is to stand, in the house's own cells: its sole's middle on the middle of a block's top. */
@@ -226,9 +292,10 @@ export class KingHouse extends Boss {
   }
   /** Over the middle of its feet, and never so far left that Wren hides his window. */
   private along(now: number, g: Ground): number {
-    const a = this.foot("a", now, g), b = this.foot("b", now, g), clears = (g.hall.her.x+g.hall.her.tall*.42-g.x)/(g.k*g.unit)-2;
-    return Math.max((a.x-HOME.a.x+b.x-HOME.b.x)/2, clears);
+    const a = this.foot("a", now, g), b = this.foot("b", now, g);
+    return Math.max((a.x-HOME.a.x+b.x-HOME.b.x)/2, this.clears(g));
   }
+  private clears(g: Ground): number { return (g.hall.her.x+g.hall.her.tall*.42-g.x)/(g.k*g.unit)-2; }
   private walks(now: number, g: Ground): Walk {
     const a = this.foot("a", now, g), b = this.foot("b", now, g), x = this.along(now, g), goes = this.along(now+50, g)-this.along(now-50, g);
     const dips = this.strides.reduce((d, s) => d+(s.stamps ? (s.lift/9)*Math.sin(Math.PI*part(now, s.t1, s.t1+190)) : 0), 0);
@@ -238,8 +305,8 @@ export class KingHouse extends Boss {
   /** The house at `now`. */
   private poseAt(now: number, g: Ground): Walk {
     const act = this.act;
-    if (act !== null && now >= act.t0 && now < act.t0+this.actMs) return poseAt(act.motion, (now-act.t0)/this.actMs, 0, STANDS);
-    return this.lies && (act === null || now >= act.t0) ? LIES : this.walks(now, g);
+    if (act !== null && now >= act.t0 && (now < act.t0+act.ms || act.is === "kicks")) return poseAt(act.motion, Math.min(1, (now-act.t0)/act.ms), 0, STANDS);
+    return this.lies && (act === null || now >= act.t0) ? (this.drawn ? DRAWN : LIES)[this.free] : this.walks(now, g);
   }
   /** The house at `t` as the last picture had its ground; before there is one, it stands. */
   private now(t: number): Walk { return this.ground === null ? STANDS : this.poseAt(t, this.ground); }
@@ -247,7 +314,11 @@ export class KingHouse extends Boss {
   private breathes(b: Walk, t: number): Walk {
     // No oftener than whatever else lives in the room (lives.ts).
     const now = Math.floor(t/STEP)*STEP;
-    if (this.lies) return { ...b, by: b.by+2.4*Math.sin(now/260)*clamp(Math.sin(now/1700)*3), nod: b.nod+5*Math.sin(now/700), bp: b.bp+5*Math.sin(now/240) };
+    if (this.lies) {
+      // A leg that is drawn back is held there.
+      const up = (this.drawn ? 1 : 2.4)*Math.sin(now/260)*clamp(Math.sin(now/1700)*3), turns = (this.drawn ? 2 : 5)*Math.sin(now/240), nod = b.nod+5*Math.sin(now/700);
+      return this.free === "a" ? { ...b, ay: b.ay+up, ap: b.ap+turns, nod } : { ...b, by: b.by+up, bp: b.bp+turns, nod };
+    }
     const s = Math.sin(now/760);
     return { ...b, x: b.x+.8*s, tip: b.tip+1.1*s, floor: b.floor+.5*Math.sin(now/380), ay: b.ay+(b.ay > 4 ? 1.2*Math.sin(now/330) : 0) };
   }
@@ -258,7 +329,7 @@ export class KingHouse extends Boss {
     return { x: home-WIDE.middle*k*hall.unit, y: y-(WIDE.low-3)*k*hall.unit, k, unit: hall.unit, hall };
   }
   /** It goes over her course: she is in front of it. */
-  override isBehind(now: number): boolean { return this.held || this.stepped !== null || this.strides.some(s => "block" in s.to && now >= s.t0-HOUSE_MS.steps*.3 && now < s.t1+STAYS+2*HOMEWARD) || (this.act?.is === "trips" && now < this.act.t0+this.actMs*.4); }
+  override isBehind(now: number): boolean { return this.held || (this.away !== null && now >= this.away.t0 && now < this.away.t1) || this.stepped !== null || this.strides.some(s => "block" in s.to && now >= s.t0-HOUSE_MS.steps*.3 && now < s.t1+STAYS+2*HOMEWARD) || (this.act?.is === "trips" && now < this.act.t0+this.act.ms*.4); }
 
   override draws({ hall, over, home, y, height, light, alpha, edge, tilt, still }: Drawn) {
     const g = this.ground = this.groundOf(hall, home, y, height), now = hall.t, { k, unit } = g;
@@ -267,8 +338,8 @@ export class KingHouse extends Boss {
     const legs = (["b", "a"] as const).map(which => { const m = new Model(); legOn(m, which, b); return { ...m.stand(false, k), u: 0, v: 0 }; });
     const pivot = STANDS_MIDDLE+b.x;
     const body = { ...houses([this.lost, Math.round(b.tip), tenth(b.out), Math.round(b.nod/5)*5, k].join(":")), u: Math.round(pivot*k), v: Math.round((b.floor-pivot/4)*k) };
-    // Its near leg goes past Wren on our side of her.
-    const goesBy = !still && this.isBehind(now), all = laid(goesBy ? [legs[0]!, body] : inOrder(b, legs, body)), X = Math.round(g.x/unit), Y = Math.round(g.y/unit);
+    // Its near leg goes past Wren on our side of her, but the one bent under it as its far one kicks stays behind him in his window.
+    const goesBy = !still && this.isBehind(now) && (b.out <= .5 || this.free === "a"), all = laid(goesBy ? [legs[0]!, body] : inOrder(b, legs, body)), X = Math.round(g.x/unit), Y = Math.round(g.y/unit);
     const lay = (stamp: Stamp, s: Standing, r: HTMLCanvasElement) => { const box = { x: (X-s.x)*unit, y: (Y+s.y-s.raster.h)*unit, w: s.raster.w*unit, h: s.raster.h*unit }; stamp(r, box.x, box.y, box.w, box.h, alpha); return box; };
     for (const [fx, fy] of [[b.ax, b.ay], [b.bx, b.by]] as const) this.shades(hall, over, g, fx, fy, alpha);
     if (hall.t >= 0 && !still) this.smokes(hall, g, b);
@@ -311,7 +382,11 @@ export class KingHouse extends Boss {
       burst(onto, s, seed, Math.round(16*big), x, y, 25*g.k*v.unit*big, 9*g.k*v.unit*big, [I.stone, I.slateLight, I.granite]);
     };
     this.strides.forEach((s, i) => { if (s.stamps && s.lift > 0 && v.t < s.t1+DUST) { const at = this.sole(s.foot, s.to, g); thud(s.t1, i, this.place(g, at.x-2, at.y+(at.x-HOME[s.foot].x)/4), "block" in s.to ? 1.3 : .7+s.lift/40); } });
-    if (this.act !== null) for (const [u, foot] of DOWN[this.act.is]) thud(this.act.t0+u*this.actMs, 40+u*10, this.place(g, foot === "all" ? -8 : foot === "a" ? HOME.a.x : 48, 0), foot === "all" ? 2 : .8);
+    const act = this.act;
+    if (act?.is === "trips" || act?.is === "rises") for (const [u, foot] of DOWN[act.is]) thud(act.t0+u*act.ms, 40+u*10, this.place(g, act.at+(foot === "all" ? -8 : foot === "a" ? HOME.a.x : 48), act.at/4), foot === "all" ? 2 : .8);
+    // Its corner drags over the floor on the way to a kick.
+    if (act?.is === "kicks") for (const u of [.2, .34, .48]) { const { x } = poseAt(act.motion, u, 0, STANDS); thud(act.t0+u*act.ms, 50+u*10, this.place(g, x-4, x/4), .8); }
+    if (this.trod !== null) thud(this.trod.t1, 47, this.place(g, this.trod.x-2, this.trod.up), 1.5);
   }
   /** A piece on its way from where it hung to the block it comes down on. */
   private drops(v: Hall, over: Stamp | null, g: Ground) {
@@ -336,23 +411,26 @@ export class KingHouse extends Boss {
       this.from = { ...this.from, [foot]: done.at(-1)!.to };
       this.strides = this.strides.filter(s => !done.includes(s));
     }
-    // Once it lies or has got up, its feet are at home, wherever the wall had them.
-    if (this.act !== null && now >= this.act.t0+this.actMs) {
-      this.from = HOME;
-      this.strides = this.strides.filter(s => s.t0 > this.act!.t0);
-      if (now > this.act.t0+this.actMs+DUST) this.act = null;
+    const act = this.act;
+    if (act !== null && now >= act.t0+act.ms) {
+      // Once it lies its feet are at home, wherever the wall had them.
+      if (act.is === "trips") {
+        this.from = HOME;
+        this.strides = this.strides.filter(s => s.t0 > act.t0);
+      }
+      if (act.is !== "kicks" && now > act.t0+act.ms+DUST) this.act = null;
     }
+    if (this.away !== null && now > this.away.t1) this.away = null;
     if (this.entry !== null && now > this.entry.t0+this.entry.ms) this.entry = null;
     if (this.stepped !== null && !this.held && now > this.stepped+WAITS) this.stepped = null;
   }
 
   /** The block goes down under the foot, and those beside it jump. */
   override shaken(spots: readonly number[], unit: number, now: number): ReadonlyMap<number, Thrown> {
-    const thrown = new Map<number, Thrown>();
-    for (const s of this.strides) {
-      const u = (now-s.t1)/TRODDEN;
-      if (!("block" in s.to) || u <= 0 || u >= 1) continue;
-      const at = s.to.block;
+    const thrown = new Map<number, Thrown>(), downs = this.strides.flatMap(s => ("block" in s.to ? [{ block: s.to.block, t1: s.t1 }] : []));
+    for (const { block: at, t1 } of this.trod === null ? downs : [...downs, this.trod]) {
+      const u = (now-t1)/TRODDEN;
+      if (u <= 0 || u >= 1) continue;
       spots.forEach((_, i) => { const far = Math.abs(i-at), up = far === 0 ? -2.6*Math.sin(Math.PI*u) : far < 3 ? 3/far*Math.sin(Math.PI*Math.min(1, u*1.3)) : 0; if (up !== 0) thrown.set(i, { up: up*unit, turn: far === 0 ? 0 : (i < at ? -1 : 1)*2.4*Math.sin(Math.PI*u)/far }); });
     }
     return thrown;
