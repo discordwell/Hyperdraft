@@ -866,7 +866,7 @@ const NOT_NOW = "You can't play it right now.";
 /** The reasons a card has of its own, each with nothing more to ask. */
 const OWN_WHY: readonly string[] = [
   REFUSED.lockEmpty(), REFUSED.runNone(), REFUSED.nobodyElse(), NOT_TWICE, NOBODY_TO_SWAP, HIDES_ALREADY, NOBODY_TO_RUN, NOTHING_BACK, REFUSED.allKept(),
-  NOBODY_SHUT_IN, ...Object.values(REFUSED.noHouse), REFUSED.staysHome(), ...Object.values(NOBODY_COMES),
+  NOBODY_SHUT_IN, ...Object.values(REFUSED.noHouse), REFUSED.staysHome(), REFUSED.lastStays(), ...Object.values(NOBODY_COMES),
 ];
 
 /**

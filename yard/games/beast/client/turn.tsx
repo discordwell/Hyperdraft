@@ -484,8 +484,7 @@ export function previewsOf(game: Game, state: GameState, legal: readonly LegalAc
     const strikes = end === null ? null : strikeIn(end.events);
     if (r.state.screen.screen !== "encounter") {
       // A last step that ends the run is said before it is taken: the fight as it stands, and the blow.
-      // So is the last loose thing that moves out: the fight as it stands, and who goes.
-      const ends = strikes !== null && r.state.run.hp <= 0 ? { hp: 0, strikes } : moves.moves === undefined ? null : { ...moves, ...bonusBy(seen, flat(r.events).some((e) => e.e === "mech" && e.by === CAGE && e.ev === "step") ? "met" : "lost") };
+      const ends = strikes !== null && r.state.run.hp <= 0 ? { hp: 0, strikes } : null;
       if (ends !== null && seen !== undefined) out[l.key as string] = { ...numbersOf(state, seen, now), ...ends, runsIn: [], shutsIn: [], does: signsIn(r.events), takes: 0, things: Object.fromEntries(seen.things.map((t) => [String(t.uid), { fright: t.fright, panic: t.panic, push: t.push, inCage: t.inCage }])) };
       continue;
     }

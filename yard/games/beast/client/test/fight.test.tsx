@@ -1175,11 +1175,12 @@ describe("a card's face on the cage", () => {
     ]);
     // Regression (2026-12-24, the pool's cards put together): Group Photo with nothing shut in yet, and four cards more, said only
     // "You can't play it right now."
-    expect([HIDES_ALREADY, NOBODY_TO_RUN, NOBODY_SHUT_IN, REFUSED.staysHome(), REFUSED.noHouse.boss, NOBODY_COMES.full].map(said)).toEqual([
+    expect([HIDES_ALREADY, NOBODY_TO_RUN, NOBODY_SHUT_IN, REFUSED.staysHome(), REFUSED.lastStays(), REFUSED.noHouse.boss, NOBODY_COMES.full].map(said)).toEqual([
       "You are in the cage already.",
       "Nobody is in the cage to run out.",
       "Nobody has been shut in yet in this fight.",
       "A boss never moves out.",
+      "The last one stays.",
       "Your next fight is a boss's, and nobody can wait for you there.",
       "The room is full.",
     ]);

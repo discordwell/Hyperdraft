@@ -256,7 +256,7 @@ describe("You Won a House!", () => {
     });
   });
 
-  it.each(TIERS)("a searching player counts what one who moves out asks of him in the next fight, the last one too (tier %i)", (tier) => {
+  it.each(TIERS)("a searching player counts what one who moves out asks of him in the next fight (tier %i)", (tier) => {
     const worth = (f: FoeFight): number => cageValue(read(f.s, game), cage(f), 1);
     const f = holding(foeFight(["monitor"], [["house", tier]]), "house"), gone = edit(f.s, (es, c) => { es.enc.outcome = "victory"; c.movedOut = [{ enemy: thingId("monitor"), ...(tier > 0 ? { caged: true } : {}) }]; }, game);
     const none = edit(f.s, (es) => void (es.enc.outcome = "victory"), game);
@@ -273,15 +273,33 @@ describe("You Won a House!", () => {
     expect([shut, heads]).toEqual(["shut", 1]);
   });
 
-  it("the last thing of a room moves out and the fight is won, with nothing for it", () => {
+  // Regression (the paper on staying in a won fight, 2026-12-24): the last one left moved out too, so a deck with this card
+  // did better to leave one for the next fight than to win with it.
+  it("the last one left stays, with somebody in the cage too, and the card says so", () => {
+    for (const row of [["monitor"], ["monitor", { key: "eyes", in: true }]] satisfies ThingPut[][]) {
+      const f = foeFight(row, ["house"], { bars: 60 });
+      expect([ways(f, "house"), refused(f, "house")]).toEqual([[], REFUSED.lastStays()]);
+    }
+    // Of two one may go, and the other is the last then.
+    const two = foeFight(["monitor", "eyes"], ["house", "house"]), one = { ...two, s: play(two.s, two.hand[0]!, two.things[0] as never, game).state };
+    expect([ways(two, "house"), refused(one, "house")]).toEqual([two.things, REFUSED.lastStays()]);
+  });
+
+  // Regression (found with the last one's rule, 2026-12-24): under One More Crisp the one card he holds is always played, and it
+  // sent a boss out of his own fight, which was won with that.
+  it("under One More Crisp it is played for nothing on a boss and on the last one left, and sends out anybody else", () => {
+    const { run: crisp } = newRun(game, { seed: seed(1), difficulty: "hard", tuning: "deal-one-more-crisp" }), dealt = gameForRun(game, crisp);
+    const sent = (row: readonly ThingPut[], at: number): readonly unknown[] => {
+      const f = foeFight(row, ["house"], { game: dealt, bars: 60 }), g = cast(f, "house", f.things[at]!);
+      return [won(g.s), enemies(g).length, (cage(g).movedOut ?? []).length];
+    };
+    expect([sent(["scp_939"], 0), sent(["monitor"], 0), sent(["scp_939", "eyes"], 0), sent(["scp_939", "eyes"], 1)]).toEqual([[false, 1, 0], [false, 1, 0], [false, 2, 0], [false, 1, 1]]);
+  });
+
+  it("the one loose thing moves out while somebody is still to come", () => {
     const f = foeFight(["monitor"], ["house"]);
-    const g = cast(f, "house", f.things[0]!);
-    expect([won(g.s), waiting(g.s)]).toEqual([true, [{ enemy: thingId("monitor") }]]);
-    // With somebody in the cage still, it goes on till a door shuts.
-    const h = foeFight(["monitor", { key: "eyes", in: true }], ["house"], { bars: 60 });
-    const then = cast(h, "house", h.things[0]!);
-    expect(won(then.s)).toBe(false);
-    expect(won(asShown(then).after.s)).toBe(true);
+    const more = { ...f, s: edit(f.s, (_es, c) => void (c.waiting = [thingId("eyes")]), game) };
+    expect([ways(more, "house"), refused(more, "house")]).toEqual([f.things, null]);
   });
 
   it("two copies send two, and they wait together", () => {

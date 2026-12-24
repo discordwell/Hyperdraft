@@ -196,9 +196,6 @@ describe("You Won a House!", () => {
     expect([o.previews[`play:1:e${first!.uid}`]!.bonus, o.previews[`play:1:e${along.uid}`]!.bonus]).toEqual(["lost", undefined]);
     const struck = (uid: number) => tags(page(s, form, { uid: 1, over: DROP.thing(uid) }), "data-step-then");
     expect([struck(first!.uid), struck(along.uid), tags(page(s, form), "data-step")]).toEqual([[["lost", true]], [], [["open", false]]]);
-    // The last of them gone ends the fight, and the bonus with it.
-    const alone = run("tenant"), one = engine.observe(alone).turn!;
-    expect(one.previews[`play:1:e${one.cage.things[0]!.uid}`]!.bonus).toBe("lost");
   });
 
   it("where one steps in front, it is that one who goes", () => {
@@ -206,12 +203,12 @@ describe("You Won a House!", () => {
     expect(pv.moves).toEqual({ uid: f.things[0], caged: false });
   });
 
-  it.each(FORMS)("held over a thing hangs a dashed house over that one alone, over the last thing of the room too, on a %s", (form) => {
+  it.each(FORMS)("held over a thing hangs a dashed house over that one alone, and over nobody where it is the last one left, on a %s", (form) => {
     for (const row of [["monitor", "eyes"], ["monitor"]]) {
       const f = foeFight(row, ["house"]), [mover] = f.things as [number], uid = f.hand[0] as unknown as number;
       expect(tags(page(f.s, form), "data-moves-out")).toEqual([]);
       const held = page(f.s, form, { uid, over: DROP.thing(mover) });
-      expect(tags(held, "data-moves-out"), row.join()).toEqual([[String(mover), true]]);
+      expect(tags(held, "data-moves-out"), row.join()).toEqual(row.length > 1 ? [[String(mover), true]] : []);
       // It goes into no cage, and no door shuts on it.
       expect([tags(held, "data-goes"), tags(held, "data-sign").filter((x) => x[0] === "shut")]).toEqual([[], []]);
     }
@@ -251,13 +248,14 @@ describe("You Won a House!", () => {
     expect(s.undoDepth()).toBe(1);
     expect(s.undo()).toBe(true);
     expect(stateHash(stateOf())).toBe(was);
-    // Everybody moves out of a room of one, which wins it.
-    const alone = edit(start, (es, c) => { es.enc.enemies.splice(1); c.written = 1; }, game) as BeastState, t = Session.fixture<Shape>(client, alone, engine.profiles.fresh);
-    t.act(t.legal().find((l) => l.action.t === "play" && l.action.target !== null)!.key);
+    // One of two moves out, its card's noise runs the other in, and the door on that one wins the fight.
+    const pair = edit(start, (es, c) => { es.enc.enemies.splice(2); es.enc.enemies[1]!.hp = 4; c.written = 2; c.bars = 90; }, game) as BeastState, t = Session.fixture<Shape>(client, pair, engine.profiles.fresh);
+    t.act(t.legal().find((l) => l.action.t === "play" && (l.action.target as unknown as number) === (mover!.uid as unknown as number))!.key);
+    t.act(t.legal().find((l) => l.action.t === "endTurn")!.key);
     expect([t["now"].state.screen.screen === "encounter", (t["now"].state.run.mech![CAGE] as unknown as CageRun).housed]).toEqual([false, [{ enemy: mover!.enemy }]]);
     expect(waits()).toEqual([]);
     while (t.undo());
-    expect(stateHash(t["now"].state)).toBe(stateHash(alone));
+    expect(stateHash(t["now"].state)).toBe(stateHash(pair));
   });
 
   it("is heard as a front door and its keys as its act lands", () => {

@@ -27,7 +27,7 @@
 //   So three doors on one, which pay 3, become one door on three, which pays 9, for all their push at once; at its better
 //   face (`stepBackHalf`) for half of it.
 // - You Won a House! (`moveOut`; 2026-12-24): the thing the card lands on leaves the fight, and is in his next one from its
-//   first moment (cage/house.ts); at its better face (`moveIn`) in the cage already.
+//   first moment (cage/house.ts); at its better face (`moveIn`) in the cage already. The last one left stays.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers

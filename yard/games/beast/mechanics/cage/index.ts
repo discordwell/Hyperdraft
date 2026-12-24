@@ -50,7 +50,7 @@ import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
-import { aloneHere, applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, pickLock, pickRunners, shareFloor, swapOf, swapsHimself, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
+import { aloneHere, applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, keptOut, kitOf, lastIn, loose, pickLock, pickRunners, shareFloor, swapOf, swapsHimself, turnStartRules, find, walkPrice, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
 import { standsAt } from "./hard-rooms.ts";
 import { cageScales } from "./scales.ts";
@@ -60,6 +60,7 @@ import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gate
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
 import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
+import { goesOn } from "./to-come.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, gateEndName, payloadName } from "./words.ts";
@@ -397,14 +398,19 @@ function nobodyToPay(es: EncSim, s: CageState, card: CardUid): string | null {
   return dear.length === 0 ? REFUSED.allKept() : REFUSED.tooDear(Math.min(...dear), es.run.gold);
 }
 
-/** Why a card that has a thing move out is refused now (You Won a House!), or null: where his next fight has no room for one, and with nobody loose but a boss. */
+/** Why a card that has a thing move out is refused now (You Won a House!), or null: where his next fight has no room for one, with nobody loose but a boss, and for the last one left (as asked, 2026-12-24). */
 function nobodyMoves(es: EncSim, s: CageState, card: CardUid): string | null {
   if (!says(es, card, "moveOut", "moveIn")) return null;
   const no = noHouse(es.game, es.run);
   if (no !== null) return REFUSED.noHouse[no];
-  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
-  return loose.length > 0 && loose.every((e) => staysHome(es.game, e.enemy)) ? REFUSED.staysHome() : null;
+  const left = loose(s, cagePort(es, null));
+  if (left.length > 0 && left.every((th) => staysHome(es.game, th.enemy))) return REFUSED.staysHome();
+  return left.length === 1 && !goesOn(es, s) ? REFUSED.lastStays() : null;
 }
+
+/** Whether whom a card would have move out stays all the same: under One More Crisp the one card he holds is played where any other run refuses it, for nothing. */
+const stays = (es: EncSim, s: CageState, ev: string, card: CardUid, target: number | null): boolean =>
+  (ev === "moveOut" || ev === "moveIn") && (nobodyMoves(es, s, card) !== null || es.enc.enemies.some((e) => e.uid === target && staysHome(es.game, e.enemy)));
 
 /** The Fright the aim of a card itself lands on a thing, before the card's own words: `aimed`, done on a copy. */
 function frightOfAim(es: EncSim, s: CageState, card: CardUid, th: ThingView): number {
@@ -649,7 +655,7 @@ export const cage: Mechanic = {
     apply: (es: EncSim, s: Json, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void => {
       if (!CAGE_CARD_EVS.includes(ev as CageCardEv)) throw new Error(`a card says ${ev} to the cage, a word it does not know (cage.check refuses it)`);
       porridgePlay(es, cageOf(s), at.card);
-      for (const target of landsOn(es, cageOf(s), ev as CageCardEv, at.card, at.target)) applyCardEv(cageOf(s), cagePort(es, at.card), ev as CageCardEv, n, target, ruleCtx(es));
+      for (const target of landsOn(es, cageOf(s), ev as CageCardEv, at.card, at.target)) if (!stays(es, cageOf(s), ev, at.card, target)) applyCardEv(cageOf(s), cagePort(es, at.card), ev as CageCardEv, n, target, ruleCtx(es));
       // A4 r3: a door a card shut in the middle of the turn on the Doorman's second form (gate.ts).
       afterDoors(es, cageOf(s));
       // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
