@@ -42,10 +42,10 @@ export function draftFaceScale(frame: Frame): number {
 }
 
 /** Something on the page to pick up or put back. */
-function Pick(props: { readonly on: boolean; readonly full: boolean; readonly name: string; readonly tip: Parameters<typeof useTip>[0]; readonly className: string; readonly onPress: () => void; readonly children: ReactNode }) {
+function Pick(props: { readonly id: string; readonly on: boolean; readonly full: boolean; readonly name: string; readonly tip: Parameters<typeof useTip>[0]; readonly className: string; readonly onPress: () => void; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
-    <button type="button" {...tip} className={`ware pick ${props.className}`} data-pick={props.on ? "on" : "off"} data-full={props.full && !props.on ? "true" : undefined} aria-pressed={props.on} aria-label={props.name} onClick={props.onPress}>
+    <button type="button" {...tip} className={`ware pick ${props.className}`} data-drafts={props.id} data-pick={props.on ? "on" : "off"} data-full={props.full && !props.on ? "true" : undefined} aria-pressed={props.on} aria-label={props.name} onClick={props.onPress}>
       {props.children}
       {props.on && (
         <span className="pick-mark" aria-hidden="true">
@@ -102,14 +102,14 @@ export function Draft(props: { readonly obs: Observation; readonly choice: Choic
         </div>
         <div className={choice.choice === "card" ? "draft-cards" : "draft-relics"} data-region="options" data-card-list={choice.choice === "card" ? "" : undefined} data-choice={choice.choice} style={{ ["--face-k" as string]: k, ["--across" as string]: choice.choice === "card" ? (phone ? PHONE_ACROSS : PAGE.across) : phone ? 3 : relics.length > 6 ? 5 : 3 }}>
           {cards.map((c, i) => (
-            <Pick key={i} on={picked.includes(i)} full={full} name={cardName(c)} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
+            <Pick key={i} id={c.card} on={picked.includes(i)} full={full} name={cardName(c)} tip={cardWords(c)} className="ware-card" onPress={() => toggle(i)}>
               <Find rarity={c.rarity}>
                 <ScaledCard face={c} act={act} tip={false} textFloor={phone ? phoneTextFloor(k) : undefined} />
               </Find>
             </Pick>
           ))}
           {relics.map((r, i) => (
-            <Pick key={r.relic} on={picked.includes(i)} full={full} name={`${r.name}: ${r.text}`} tip={{ page: `r:${r.relic}`, title: r.name, line: "A relic works for the rest of the run." }} className="ware-relic" onPress={() => toggle(i)}>
+            <Pick key={r.relic} id={r.relic} on={picked.includes(i)} full={full} name={`${r.name}: ${r.text}`} tip={{ page: `r:${r.relic}`, title: r.name, line: "A relic works for the rest of the run." }} className="ware-relic" onPress={() => toggle(i)}>
               <span className="relic-face on-paper" data-relic-face="true">
                 <span className="emblem">
                   <Art assetKey={`relic/${r.relic}`} act={act} fit="contain" />

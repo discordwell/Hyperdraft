@@ -39,6 +39,8 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   if (v.chin) out.push(chip("wChin", 1, "Chin out", "This turn your Shell stops nothing.", true));
   if (v.tight > 0) out.push(chip("wTight", v.tight, "Too tight", `Each attack costs you ${v.tight} health until you moult.`));
   if (v.eyes > 0) out.push(chip("wEyes", v.eyes, "Put by for the next moult", `Straight after your next moult you gain ${v.eyes} Shell.`));
+  if (v.moult.gets !== undefined) out.push(chip("wWind", v.moult.per, "Get My Wind Back", `Your next moult gives 1 energy and a card for every ${v.moult.per} Shell instead of Might.`, true));
+  for (const per of v.bets ?? []) out.push(chip("wMissed", per, "Missed Me", `End this turn Soft, and next turn you gain 1 Might for every ${per} damage thrown at you that did not hurt.`, true));
   if (v.next.happens > 1) out.push(chip("wAgain", v.next.happens, "And again", `Your next attack this turn happens ${v.next.happens} times.`));
   if (v.next.hits > 1) out.push(chip("wTwice", v.next.hits, "More hits", `Each hit of your next attack lands ${v.next.hits === 2 ? "twice" : `${v.next.hits} times`}.`));
   if (v.slip > 0) out.push(chip("slip", v.slip, "Misses", more(v.slip, "The next hit on you misses.", "The next % hits on you miss.")));
@@ -47,6 +49,7 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the old shell", "Your attacks hit twice while the old shell stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
+  if (v.bed) out.push(chip("wBed", 1, "Camp Bed", "You have moulted, and gain no more Shell this turn.", true));
   if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Lid", HINGE[v.door], true));
   if (enc.nextTurn.length > 0) out.push(chip("wNext", enc.nextTurn.length, "Still to come", enc.nextTurn.join(" ")));
   return out;

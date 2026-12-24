@@ -87,7 +87,7 @@ export function Margin() {
       const line = typeof n.line === "string" ? n.line : n.line(store.game.content.tuning, snap);
       const w = box.current?.offsetWidth || line.length * 8 + 24;
       const tilt = tiltOf(w);
-      const size = { w, h: (box.current?.offsetHeight || 30) + tilt };
+      const size = { w, h: (box.current?.offsetHeight || 30) + tilt, tilt };
       const faces = [...document.querySelectorAll(FACES)].filter(shown).map((e) => faceOf(boxOf(e)));
       const rule = [...document.querySelectorAll(RULE)].filter(shown).map(boxOf);
       const presses = [...document.querySelectorAll(PRESSES)].filter((e) => apart(e) && shown(e)).map(boxOf);
@@ -97,10 +97,7 @@ export function Margin() {
       if (placed !== null && placed.by === by && placed.el === el && placed.line === line && !never.some((k) => cross(placed.note, k))) return;
       const at = placeNote(thing, size, keep, { x: EDGE, y: EDGE, w: appW - 2 * EDGE, h: appH - 2 * EDGE }, never);
       if (at === null) continue;
-      // The arrow starts at the paper's edge, which the turn puts higher at its right end and lower at its left.
-      const off = tilt / 2 - tiltOf(at.from.x - (at.note.x + w / 2));
-      const from = at.from.y === at.note.y ? { ...at.from, y: at.from.y + off } : at.from.y === at.note.y + size.h ? { ...at.from, y: at.from.y - tilt + off } : at.from;
-      const next: Placed = { by, n, line, el, ...at, from, note: { ...at.note, y: at.note.y + tilt / 2 } };
+      const next: Placed = { by, n, line, el, ...at, note: { ...at.note, y: at.note.y + tilt / 2 } };
       setPlaced((was) => (was !== null && same(was, next) ? was : next));
       return;
     }

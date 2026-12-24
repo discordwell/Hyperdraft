@@ -182,6 +182,8 @@ export type TurnForecast = {
    * the beast's bars a thing breaks getting out (A4 r3; beast LN704, LN719). 0 where none took any.
    */
   readonly taken: number;
+  /** The run's money those steps took for it (the `hit` event's `gold`: Harrow's Dips on the Trolley). 0 for none. */
+  readonly gold: number;
   /**
    * Rule 172: the Drunk your next turn starts with (`next`), and the Drunk
    * the turn after it starts with if that turn drinks nothing and no enemy
@@ -282,6 +284,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
   let hits = 0;
   let pastBlock = 0;
   let taken = 0;
+  let gold = 0;
   let drunk: TurnForecast["drunk"] = null;
   let comes: readonly ComesIn[] = [];
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
@@ -323,6 +326,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         events += 1;
         if (unheard === null) opts.listen?.(e, enemyTurn);
         else if (opts.listen !== undefined) unheard.push([e, enemyTurn]);
+        if (e.e === "hit") gold += e.gold ?? 0;
         if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
           // A module's step before Block (ask T3-contract 1) took `taken` of it; Block absorbed of the rest.
@@ -529,6 +533,7 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
     hits,
     pastBlock,
     taken,
+    gold,
     drunk,
     comes: comes.map((c) => (coming.has(c.uid) ? { ...c, first: coming.get(c.uid)! } : c)),
     bySource,
