@@ -1148,6 +1148,11 @@ export function Fight(props: Props) {
         const [e, key] = [foes.get(f.uid), aims.get(f.uid)];
         return e === undefined || key === undefined ? null : <AimSight key={f.uid} foe={e} line={plateOf(e, f.place).tip} actionKey={key} rect={phone === null ? f.box : pressed(f.box)} pointer={() => pointer.current} onRest={resting({ on: "foe", uid: f.uid, sight: true })} onAim={() => taught.tell("sight")} />;
       })}
+      {/* What the card held is about, under every small card, plate and sign: round a carriage, a foe, and where the small card
+          of an empty place will stand. Each ring stays as it is while the card goes from one of its places to the next. */}
+      <div data-region="about" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+        {[...about.carriages.map((n) => [`carriage:${n}`, l.cars[n - 1]?.box] as const), ...about.places.map((n) => [`place:${n}`, l.cars[n - 1]?.chip] as const), ...about.foes.map((uid) => [`foe:${uid}`, l.foes.find((f) => f.uid === uid)?.box] as const)].map(([of, rect]) => (rect === undefined ? null : <AboutMark key={of} of={of} rect={rect} form={form} />))}
+      </div>
       <div ref={setArrowIn} data-arrow-in="" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
       {/* What the turn leaves everyone with is on their plates: no tooltip stands over one (ui/Tip.tsx `placeTip`), nor, but for its own, over the hand and UNDO. Regression (2026-12-23): kept off the hand it stands in, a card's word had its explanation cards away. */}
       {[l.hero.plate, ...l.foes.map((f) => f.plate)].map((r, i) => <span key={i} data-tip-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />)}
@@ -1359,10 +1364,6 @@ export function Fight(props: Props) {
         </div>
       )}
       {heldUid === PAN_LUMP && <LumpPlaces lump={lump} dragged={lumpDragged} mark={markFor} onAt={setLumpRests} />}
-      {/* What the card held is about. Each ring keeps its place on the page as the card goes from one of its places to the next. */}
-      <div data-region="about" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 1)" }}>
-        {[...about.carriages.map((n) => [`carriage:${n}`, l.cars[n - 1]?.box] as const), ...about.places.map((n) => [`place:${n}`, l.cars[n - 1]?.box] as const), ...about.foes.map((uid) => [`foe:${uid}`, l.foes.find((f) => f.uid === uid)?.box] as const)].map(([of, rect]) => (rect === undefined ? null : <AboutMark key={of} of={of} rect={rect} form={form} />))}
-      </div>
       <LumpGhost size={phone === null ? 34 : 24} />
       <HandRests.Provider value={waiting}>
         <CanCouple.Provider value={canCouple}>

@@ -4,18 +4,18 @@
 //
 // `PlaceMark`, lit: where it may be let go. Lemon corners round each place, a whole frame round the one it is over, and
 // light on the ground of one that matters more than another just now (worth.ts). They all stand for as long as it is held
-// (the owner, 2026-12-24); over one, the others stand quieter. Over the open ground its corners stand heavier: a frame as
-// large as the scene would run through the hand.
+// (the owner, 2026-12-24); over one, the others are drawn with a thin line and little light, as lemon as before. Over the
+// open ground its corners stand heavier: a frame as large as the scene would run through the hand.
 //
-// `AboutMark`, marked: what the card's line is about, the carriage it would destroy, the foe it would hit
-// (mechanics/train/marks.ts). A thin ring.
+// `AboutMark`, marked: what the card's line is about, the carriage it would destroy, the foe it would hit, the empty place
+// it would load (mechanics/train/marks.ts). A thin ring, bone, closed and round-ended: nothing lit is bone or round, and
+// what is lit is closed only under the card. It is one sign on all three, in no colour of a card's paint: rings in azure
+// and jade were drawn as well, and were lost on a carriage of their own colour.
 
 import type { Rect } from "../../../packages/shell/src/game.ts";
 
 /** A mark's lines: how thick, how long a corner's arm at most, and the round of its corners, in px. */
-const LINE = { desk: { rests: 4, lit: 5, arm: 40, ground: 64, round: 8 }, phone: { rests: 2.5, lit: 3, arm: 22, ground: 34, round: 5 } } as const;
-/** How much of a lit place is left to see while the card is over another. */
-const QUIET = 0.55;
+const LINE = { desk: { rests: 4, quiet: 2, lit: 5, arm: 40, ground: 64, round: 8 }, phone: { rests: 2.5, quiet: 1.5, lit: 3, arm: 22, ground: 34, round: 5 } } as const;
 
 /** Four corners, each arm no longer than a third of its side. */
 function corners({ x, y, w, h }: Rect, most: number, r: number): string {
@@ -32,30 +32,31 @@ export type Lit = "rests" | "quiet" | "lit";
 export function PlaceMark(props: { readonly rect: Rect; readonly lit: Lit; readonly ground?: boolean; readonly more?: boolean; readonly form: "desk" | "phone" }) {
   const { rect, ground = false, more = false } = props;
   const line = LINE[props.form];
-  const lit = props.lit === "lit";
-  const wide = lit || more ? line.lit : line.rests;
+  const [lit, quiet] = [props.lit === "lit", props.lit === "quiet"];
+  const wide = quiet ? line.quiet : lit || more ? line.lit : line.rests;
   const d = lit && !ground ? whole(rect, line.round) : corners(rect, ground ? line.ground : line.arm, line.round);
+  const eases = { transition: "stroke-width var(--t-fast) ease-out, opacity var(--t-fast) ease-out" };
   return (
-    <svg data-place-mark={lit ? "lit" : more ? "more" : ""} data-quiet={props.lit === "quiet" ? "" : undefined} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", opacity: props.lit === "quiet" ? QUIET : 1, transition: "opacity var(--t-fast) ease-out" }}>
-      {more && <path d={whole(rect, line.round)} fill="var(--game-ring)" opacity={0.3} />}
-      <path d={d} fill="none" stroke="var(--game-ink-plum-deep)" strokeWidth={wide * 2} strokeLinecap="round" strokeLinejoin="round" />
-      <path d={d} fill="none" stroke="var(--game-ring)" strokeWidth={wide} strokeLinecap="round" strokeLinejoin="round" />
+    <svg data-place-mark={lit ? "lit" : more ? "more" : ""} data-quiet={quiet ? "" : undefined} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
+      {more && <path d={whole(rect, line.round)} fill="var(--game-ring)" opacity={quiet ? 0.12 : 0.3} style={eases} />}
+      <path d={d} fill="none" stroke="var(--game-ink-plum-deep)" strokeWidth={wide * 2 + (quiet ? 1 : 0)} strokeLinecap="round" strokeLinejoin="round" style={eases} />
+      <path d={d} fill="none" stroke="var(--game-ring)" strokeWidth={wide} strokeLinecap="round" strokeLinejoin="round" style={eases} />
     </svg>
   );
 }
 
-/** The ring's line, and the dark one under it, px. */
-const RING = { desk: { line: 2.5, under: 5.5 }, phone: { line: 1.8, under: 4 } } as const;
+/** The ring's line, the dark one under it, how far it stands off what it is round, and the round of its ends at most, px. */
+const RING = { desk: { line: 2.5, under: 6, off: 4, round: 60 }, phone: { line: 1.75, under: 4, off: 2, round: 34 } } as const;
 
-/** `of`: a carriage, a foe or an empty place, with its number. */
+/** `of`: a carriage, a foe or an empty place, with its number. `rect`: what the ring goes round. */
 export function AboutMark(props: { readonly of: string; readonly rect: Rect; readonly form: "desk" | "phone" }) {
-  const { x, y, w, h } = props.rect;
-  const ring = { cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2, fill: "none" };
-  const { line, under } = RING[props.form];
+  const { line, under, off, round } = RING[props.form];
+  const box = { x: props.rect.x - off, y: props.rect.y - off, width: props.rect.w + 2 * off, height: props.rect.h + 2 * off };
+  const ring = { ...box, rx: Math.min(round, box.width / 2, box.height / 2), fill: "none" };
   return (
     <svg data-about={props.of} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
-      <ellipse {...ring} stroke="var(--game-ink-plum-deep)" strokeWidth={under} />
-      <ellipse {...ring} stroke="var(--game-ink-bone)" strokeWidth={line} />
+      <rect {...ring} stroke="var(--game-ink-plum-deep)" strokeWidth={under} />
+      <rect {...ring} stroke="var(--game-ink-bone)" strokeWidth={line} />
     </svg>
   );
 }
