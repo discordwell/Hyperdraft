@@ -5,9 +5,10 @@ import { say } from '../../audio';
 import { leapMs, still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
 import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown, type Deep } from './acts';
-import { burning, flight, quickness } from './beat';
-import { BLOWS, PLAIN } from './blows';
-import { beside, measure, paper, shadow, smoke, turned } from './figures';
+import { burning, flight, lastFlame, quickness, risesFor } from './beat';
+import { BLOWS, JAWS, PLAIN } from './blows';
+import { beside, measure, paper, shade, shadow, smoke, turned } from './figures';
+import { usePlan } from './layout';
 import { COLOURS, StateSign } from './signs';
 import { Comet, Crack, Dust, Light, Scraps, Sparks, Throw, Wound, jitter, landing, px, type Point } from './Throw';
 import { Slip } from './Slip';
@@ -38,7 +39,7 @@ const run = (el: Element | null | undefined, frames: Keyframe[], how: KeyframeAn
 
 export function Fx() {
   const play = usePlay<KinBoard>();
-  const { table, el, board, landed } = play;
+  const { table, el, board, landed } = play, plan = usePlan();
   const own = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<Item[]>([]);
   const count = useRef(0);
@@ -49,10 +50,14 @@ export function Fx() {
     const layer = own.current;
     if (!layer || !beat) return;
     const base = layer.getBoundingClientRect();
-    const unit = (parseFloat(getComputedStyle(layer).getPropertyValue('--u')) || 1) * (base.width < base.height ? 0.46 : 1); // on a phone all is smaller
+    const px1 = parseFloat(getComputedStyle(layer).getPropertyValue('--u')) || 1, unit = px1 * (base.width < base.height ? 0.46 : 1); // on a phone all is smaller
     const rect = (key: string): Point | null => place(el(key), base);
     show(beat, {
-      rect, unit, board, theirs: coming?.by === 'foe', ms: beatMs, lands: landing(beatMs), quick: quickness(beat, beatMs),
+      rect, unit, board, theirs: coming?.by === 'foe', ms: beatMs, lands: landing(beatMs), wide: base.width, quick: quickness(beat, beatMs),
+      casts: (form, who) => {
+        const { edge, faces, shadows: [[x, height]] } = plan.half[who], { wide, tall } = shade(form, height, plan.widest.shadows), h = tall * px1;
+        return whoCasts(form, { x: (x / plan.w) * base.width, y: (edge / plan.h) * base.height - h / 2, w: wide * px1, h }, turned(form, faces));
+      },
       thing: (id) => (id ? stands(el(`thing:${id}`), base) ?? stood.current.get(id) ?? null : null),
       was: (id) => (id ? stood.current.get(id) ?? null : null),
       el: (id) => el(`thing:${id}`),
@@ -65,7 +70,8 @@ export function Fx() {
         const n = ++count.current, key = as ?? `${n}`;
         setItems((was) => (was.some((i) => i.key === key) ? was.map((i) => (i.key === key ? { key, draw, of, n } : i)) : [...was, { key, draw, of, n }]));
         // Counted from the first picture of it, as its movement is: where that comes late, it does not go before it has arrived.
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => setItems((was) => was.filter((i) => i.n !== n)), ms)));
+        const goes = () => (layer.closest('.kin[data-holds]') ? setTimeout(goes, 60) : setItems((was) => was.filter((i) => i.n !== n))); // it stands still with all else
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(goes, ms)));
       },
       ends: (of) => setItems((was) => was.filter((i) => i.of !== of)),
     });
@@ -87,7 +93,7 @@ export function Fx() {
       for (const id of [board[w].front, ...board[w].bench]) {
         for (const { form } of (id && board.cards[id]?.can_become) || []) {
           const wall = place(el(`${w === 'you' ? 'place' : 'theirs'}:form_${form}`), base);
-          if (wall) stood.current.set(`form_${form}`, whoCasts(form, wall, turned(form, w === 'you' ? 1 : -1)));
+          if (wall) stood.current.set(`${w}:form_${form}`, whoCasts(form, wall, turned(form, w === 'you' ? 1 : -1)));
         }
       }
     }
@@ -154,6 +160,10 @@ interface Stage {
   /** 1, or less where the match is told faster. */
   quick: number;
   board: KinBoard;
+  /** How wide the table is. */
+  wide: number;
+  /** Where a form stands on a side's wall when it is large there, as whoever casts the shadow. */
+  casts: (form: string, who: Who) => Point;
   landed: ({ id: string } & Point) | null;
 }
 
@@ -210,6 +220,18 @@ function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Stood
   );
 }
 
+/** Up on the wall, where its shadow was, somebody of the bench gets its colours and its face, stands there at its full height, and only then
+ * goes down to its place: on a stand as large as a thumb nobody would see it come. `up`: where it stands on the wall, `grown` times as large
+ * as its shadow was; `at`: its place. (kin-rises: lit after a tenth of `ms`, on its way down after two thirds.) */
+function Rises({ who, form, mirror, up, grown, at, light, ms }: { who: Who; form: string; mirror: boolean; up: Point; grown: number; at: Point; light: string; ms: number }) {
+  const own = `url(${paper(form)})`;
+  return (
+    <span className="kin-rises" data-who={who} style={{ left: px(up.x - up.w / 2), top: px(up.y - up.h / 2), width: px(up.w), height: px(up.h), '--from': (1 / grown).toFixed(3), '--dx': px(at.x - up.x), '--dy': px(at.y + at.h / 2 - (up.y + up.h / 2)), '--k': (at.h / up.h).toFixed(3), animationDuration: `${ms.toFixed(0)}ms` } as CSSProperties}>
+      <span className="kin-paper" data-turned={mirror ? '' : undefined}><img src={paper(form)} alt="" decoding="sync" /><i style={{ '--lit': light, WebkitMaskImage: own, maskImage: own } as CSSProperties} /></span>
+    </span>
+  );
+}
+
 /** What stands on a figure goes with it wherever it is thrown. */
 function Rides({ at, frames, ms, children }: { at: Point; frames: Keyframe[]; ms: number; children: ReactNode }) {
   const own = useRef<HTMLSpanElement>(null);
@@ -220,9 +242,54 @@ function Rides({ at, frames, ms, children }: { at: Point; frames: Keyframe[]; ms
   return <span ref={own} className="kin-rides" style={{ left: px(at.x - at.w / 2), top: px(at.y - at.h / 2), width: px(at.w), height: px(at.h) }}>{children}</span>;
 }
 
+const wickOf = (at: Point, unit: number) => ({ left: px(at.x), top: px(at.y - at.h / 2 + 4 * unit) });
+
+/** A candle goes out: its flame ducks and is torn off, the wick glows on, and smoke goes up. */
+function snuffs({ add, unit }: Stage, candle: HTMLElement, at: Point, delay: number) {
+  const wick = wickOf(at, unit);
+  run(candle.querySelector('.kin-flame'), [{ opacity: 1, scale: '1' }, { opacity: 1, scale: '1.6 .4', offset: 0.3 }, { opacity: 1, scale: '.5 1.7', rotate: '16deg', offset: 0.62 }, { opacity: 0, scale: '.15 .3' }], { duration: 300, delay, fill: 'backwards' });
+  run(candle.querySelector('.kin-halo'), [{ opacity: 1 }, { opacity: 1, scale: '1.25', offset: 0.4 }, { opacity: 0, scale: '.5' }], { duration: 340, delay, fill: 'backwards' });
+  add(<><i className="kin-wick" style={{ ...wick, '--s': px(9 * unit), animationDelay: `${delay + 240}ms` } as CSSProperties} />
+    {[0, 1, 2].map((k) => <i key={k} className="kin-puff" style={{ ...wick, '--s': px((38 + k * 16) * unit), '--x': px((k - 1) * 18 * unit), '--y': px(-(90 + k * 46) * unit), animationDelay: `${delay + 200 + k * 90}ms` } as CSSProperties} />)}</>, delay + 1700);
+}
+
+/** The match ends with a flame. The others of that side have gone out; the last one flares up and stands still, and all else with it, while its half of
+ * the room has only its light, which draws in round it. Then it is out, and that half is dark at once; nothing moves there but its smoke. */
+function lastFlames(s: Stage, who: Who, n: number) {
+  const { flares, stands, out } = lastFlame(s.ms), { unit, room } = s, all = out + 60, up = (flares + stands) / 2;
+  const candle = (i: number) => s.all(`.kin-candles[data-who=${who}] .kin-candle`).find((e) => e.dataset.n === `${i}`);
+  for (let i = n - 1; i > 0; i--) {
+    const one = candle(i), at = one && s.seen(one);
+    if (one && at) snuffs(s, one, at, (0.7 * flares * (n - 1 - i)) / (n - 1));
+  }
+  /** As it is until it flares; as it flares; as it stands there; and how it goes. */
+  const goes = (el: Element | null | undefined, was: Keyframe, flare: Keyframe, stood: Keyframe, gone: Keyframe, drawn = stands) => run(el, [
+    was, { ...was, offset: flares / all, easing: 'ease-out' }, { ...flare, offset: up / all, easing: 'ease-in-out' }, { ...stood, offset: drawn / all }, { ...stood, offset: out / all }, gone,
+  ], { duration: all, fill: 'backwards' });
+  const last = candle(0), at = last && s.seen(last), light = s.all(`.kin-glow${who === 'you' ? ':not([data-who])' : '[data-who=foe]'} img`)[0];
+  const wide = 'min(150cqw, 150cqh)', circle = px(2.8 * (at?.h ?? 0)), drawn = stands + 0.45 * (out - stands);
+  goes(last?.querySelector('.kin-flame'), { opacity: 1, scale: '1' }, { opacity: 1, scale: '1.9 2.5' }, { opacity: 1, scale: '1.6 1.9' }, { opacity: 0, scale: '.2 .3' });
+  goes(last?.querySelector('.kin-halo'), { opacity: 1, scale: '1' }, { opacity: 1, scale: '3.4' }, { opacity: 1, scale: '2.6' }, { opacity: 0, scale: '1.6' });
+  goes(last?.querySelector('.kin-wax-glow'), { opacity: 1 }, { opacity: 1 }, { opacity: 1 }, { opacity: 0 });
+  const lit = { opacity: light ? getComputedStyle(light).opacity : 0 };
+  goes(light, lit, lit, { opacity: 0 }, { opacity: 0 }, drawn);
+  goes(s.all(`.kin-night[data-who=${who}]`)[0], { '--kin-lit': wide, opacity: 0 }, { '--kin-lit': wide, opacity: 0.2 }, { '--kin-lit': circle, opacity: 0.9 }, { '--kin-lit': '0px', opacity: 1 }, drawn);
+  run(s.all(`.kin-wall[data-who=${who}]`)[0], [{ opacity: 1 }, { opacity: 1 }], { duration: out });
+  run(last?.querySelector('.kin-wisp'), [{ opacity: 0 }, { opacity: 0, offset: 0.8 }, {}], { duration: out + 700 });
+  setTimeout(() => room?.toggleAttribute('data-holds', true), stands);
+  setTimeout(() => room?.toggleAttribute('data-holds', false), out);
+  const pan = who === 'you' ? -0.35 : 0.35;
+  say('flares', { after: flares / 1000, pan });
+  say(who === 'you' ? 'lastOfYours' : 'last', { after: out / 1000, pan }); // whoever put it out, it is as loud
+  if (!at) return;
+  const wick = wickOf(at, unit);
+  s.add(<span className="kin-last"><i className="kin-wick" style={{ ...wick, '--s': px(15 * unit), animationDelay: `${out}ms` } as CSSProperties} />
+    {[0, 1, 2, 3, 4].map((k) => <i key={k} className="kin-puff" style={{ ...wick, '--s': px((52 + k * 24) * unit), '--x': px((k % 2 ? 1 : -1) * (10 + k * 9) * unit), '--y': px(-(120 + k * 62) * unit), animationDelay: `${out + 30 + k * 110}ms`, animationDuration: '1.7s' } as CSSProperties} />)}</span>, out + 2300);
+}
+
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches' };
+  const b = beat as Beat & { sends?: { from: string; to: string }; id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; took?: number; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean; reaches?: string[]; burnsOn?: string[] | 'matches'; benched?: boolean; ends?: boolean };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -420,7 +487,25 @@ function show(beat: Beat, s: Stage) {
       const comes = (vast ? 470 : 380) * quick; // it stands on the table, still dark; and then the light falls on it
       const old = s.was(b.id);
       if (old && b.from) s.add(<img className="kin-turns" src={paper(b.from)} alt="" decoding="sync" data-turned={turned(b.from, faces) ? '' : undefined} style={{ left: px(old.x - old.w / 2), top: px(old.y - old.h / 2), width: px(old.w), height: px(old.h) }} />, 230);
-      const wall = b.form ? s.was(`form_${b.form}`) : null;
+      const wall = b.form ? s.was(`${sideOf(b.id)}:form_${b.form}`) : null; // two sides may have the same one there
+      const colours = [...new Set(cardOf(b.id)?.lights ?? [])].map((l) => COLOURS[l]);
+      if (b.form && b.benched) { // large, though beside a vast one its shadow is small, or the wall is kept by somebody else
+        const full = s.casts(b.form, sideOf(b.id)), { w, h } = full, grown = wall ? h / wall.h : 1, ms = risesFor(vast) * quick, lit = ms * 0.1;
+        const up = { ...full, x: between(w / 2, (wall ?? full).x, Math.max(w / 2, s.wide - w / 2)) };
+        s.all(`.kin-fades[data-of="${b.form}"]`).forEach((e) => e.remove());
+        s.add(<Rises who={sideOf(b.id)} form={b.form} mirror={turned(b.form, faces)} up={up} grown={grown} at={at} light={colours[colours.length - 1] ?? '#ffe2a0'} ms={ms} />, ms);
+        s.add(<>
+          <span className="kin-bloom" style={{ left: px(up.x), top: px(up.y), '--s': px(h * 1.5), '--l': colours[0] ?? COLOURS.sun, animationDelay: `${lit}ms` } as CSSProperties} />
+          <Sparks x={up.x} y={up.y + h * 0.3} w={w} h={h} n={vast ? 26 : 13} size={(vast ? 18 : 13) * unit} colours={[...colours, '#fff3b0']} delay={lit} over={240} />
+          <Dust x={at.x} y={footOf(at)} w={at.w * 1.7} delay={ms} />
+        </>, ms + 800);
+        run(bodyOf(el), [{ opacity: 0 }, { opacity: 0 }], { duration: ms });
+        run(bodyOf(el), [{ transform: 'scale(1.16, .8)', easing: 'ease-out' }, { transform: 'scale(.94, 1.09)', offset: 0.45, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 260, delay: ms });
+        numbersCome(el, ms + 30);
+        if (vast) shakes(s, 0.3, 0.3, lit);
+        thud(s, ms, b.id, vast ? 0.75 : 0.45);
+        return;
+      }
       if (wall && b.form) {
         s.all(`.kin-fades[data-of="${b.form}"]`).forEach((e) => e.remove());
         s.add(<Behind at={at}><span className="kin-walks" style={{ left: px(wall.x - wall.w / 2), top: px(wall.y - wall.h / 2), width: px(wall.w), height: px(wall.h), '--dx': px(at.x - wall.x), '--dy': px(at.y + at.h / 2 - (wall.y + wall.h / 2)), '--k': (at.h / wall.h).toFixed(3), animationDuration: `${comes + 60}ms` } as CSSProperties}>
@@ -432,7 +517,6 @@ function show(beat: Beat, s: Stage) {
         { filter: 'brightness(2.4) saturate(.6)', opacity: 1, transform: 'scale(1.08, 1.05)', offset: 0.58 }, { filter: 'brightness(1.1) saturate(1)', opacity: 1, transform: 'scale(.985, 1.01)', offset: 0.78 }, { filter: 'brightness(1) saturate(1)', opacity: 1, transform: 'none' },
       ], { duration: comes * 2, easing: 'linear' });
       numbersCome(el, comes + 90);
-      const colours = [...new Set(cardOf(b.id)?.lights ?? [])].map((l) => COLOURS[l]);
       thud(s, comes, b.id, vast ? 1 : 0.5);
       if (vast) shakes(s, 0.3, 0.5, comes);
       s.add(<>
@@ -472,18 +556,16 @@ function show(beat: Beat, s: Stage) {
     case 'relight': {
       const who = b.who ?? 'you';
       const left = b.left ?? 0;
+      if (b.ends) return lastFlames(s, who, b.n ?? 1);
       for (let i = 0; i < (b.n ?? 1); i++) {
         const key = `kin:candle:${who}:${b.kind === 'candles' ? left + i : left - 1 - i}`;
         const at = s.rect(key);
         const candle = s.all(`.kin-candles[data-who=${who}] .kin-candle`).find((e) => e.dataset.n === key.split(':')[3]);
         if (!at || !candle) continue;
         const delay = 40 + i * 120 * quick;
-        const wick = { left: px(at.x), top: px(at.y - at.h / 2 + 4 * unit) };
+        const wick = wickOf(at, unit);
         if (b.kind === 'candles') {
-          run(candle.querySelector('.kin-flame'), [{ opacity: 1, scale: '1' }, { opacity: 1, scale: '1.6 .4', offset: 0.3 }, { opacity: 1, scale: '.5 1.7', rotate: '16deg', offset: 0.62 }, { opacity: 0, scale: '.15 .3' }], { duration: 300, delay, fill: 'backwards' });
-          run(candle.querySelector('.kin-halo'), [{ opacity: 1 }, { opacity: 1, scale: '1.25', offset: 0.4 }, { opacity: 0, scale: '.5' }], { duration: 340, delay, fill: 'backwards' });
-          s.add(<><i className="kin-wick" style={{ ...wick, '--s': px(9 * unit), animationDelay: `${delay + 240}ms` } as CSSProperties} />
-            {[0, 1, 2].map((k) => <i key={k} className="kin-puff" style={{ ...wick, '--s': px((38 + k * 16) * unit), '--x': px((k - 1) * 18 * unit), '--y': px(-(90 + k * 46) * unit), animationDelay: `${delay + 200 + k * 90}ms` } as CSSProperties} />)}</>, delay + 1700);
+          snuffs(s, candle, at, delay);
         } else {
           run(candle.querySelector('.kin-flame'), [{ opacity: 0, scale: '.1' }, { opacity: 1, scale: '1.5 1.8', offset: 0.45 }, { opacity: 1, scale: '.9 .85', offset: 0.7 }, { opacity: 1, scale: '1' }], { duration: 460, delay, fill: 'backwards', easing: 'ease-out' });
           s.add(<><span className="kin-bloom" style={{ ...wick, '--s': px(190 * unit), '--l': COLOURS.sun, animationDelay: `${delay}ms` } as CSSProperties} /><Sparks x={at.x} y={at.y - at.h / 2} w={30 * unit} h={90 * unit} n={6} size={8 * unit} colours={SPARK} delay={delay} over={90} /></>, delay + 1000);
@@ -544,11 +626,19 @@ function show(beat: Beat, s: Stage) {
       for (const e of s.all('.kin-frame')) run(e, [{ rotate: '0deg' }, { rotate: '-7deg' }, { rotate: '5deg' }, { rotate: '-2.5deg' }, { rotate: '1deg' }, { rotate: '0deg' }], { duration: 1400, delay: 400, easing: 'ease-in-out' });
       return;
     }
-    case 'swallow': {
-      const gone = s.was(b.id);
-      const by = s.thing(b.by);
-      if (gone?.body && by) s.add(<Again of={gone.body} at={gone} className="kin-swallowed" style={{ '--dx': px(by.x - gone.x), '--dy': px(by.y - gone.y) } as CSSProperties} />, 420);
-      if (b.by) run(bodyOf(s.el(b.by)), EATS(towards(sideOf(b.by))), { duration: 700 });
+    case 'swallow': { // the jaws that close over an enemy, over one of its own: at the stand, and that is empty then
+      const gone = s.was(b.id), by = s.thing(b.by);
+      if (!gone?.body || !by || !b.by) return;
+      const bites = 280 * quick, d = Math.sign(gone.x - by.x) || 1, tall = Math.min(by.h, 360 * unit), swallower = s.el(b.by);
+      const moved = strikes('charge', gone.x - by.x, gone.y + gone.h / 2 - (by.y + by.h / 2), tall, d, bites, 0.6, by.behind);
+      run(bodyOf(swallower), moved.frames, { duration: moved.ms });
+      run(swallower?.closest('.kin-spot'), [{ zIndex: 6 }, { zIndex: 6 }], { duration: moved.ms });
+      s.add(<Again of={gone.body} at={gone} className="kin-swallowed" style={{ animationDuration: `${bites}ms` } as CSSProperties} />, bites);
+      s.add(<>
+        <Throw t={JAWS} from={by} to={gone} unit={unit} d={d} lands={bites - 70} />
+        <Scraps x={gone.x} y={gone.y} floor={gone.y + gone.h / 2} d={-d * 0.5} n={11} reach={120 * unit} size={14 * unit} colours={[BLANK, '#fffaf0', COLOURS[cardOf(b.by)?.gives?.[0] ?? 'leaf']]} delay={bites} />
+        <span className="kin-belly" style={{ left: px(by.x), top: px(by.y + by.h * 0.1), '--s': px(Math.min(by.w, by.h) * 0.9), '--l': '#ffe9a0', animationDelay: `${moved.ms - 60}ms` } as CSSProperties} />
+      </>, bites + 1100);
       return;
     }
     case 'sleep':

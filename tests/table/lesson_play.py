@@ -37,7 +37,10 @@ def _listed(one: Any) -> list[str]:
 def _at(board: dict[str, Any], path: str) -> Any:
     here: Any = board
     for key in path.split("."):
-        here = here.get(key) if isinstance(here, dict) else len(here) if key == "length" and isinstance(here, (list, tuple)) else None
+        if isinstance(here, (list, tuple)):
+            here = len(here) if key == "length" else here[int(key)] if key.isdigit() and int(key) < len(here) else None
+        else:
+            here = here.get(key) if isinstance(here, dict) else None
     return here
 
 
@@ -122,7 +125,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
             if any(meets(act, step, [match.steps[seen - 1].board, step.board], step.by) for act in (want["do"], *want.get("or", []))):
                 at += 1
                 turns.clear()
-            elif step.by == "you" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
+            elif step.by == "you" and match.steps[seen - 1].board.get("active") != "foe" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
                 turns.add(match.steps[seen - 1].board["turn"])
             seen += 1
         if at == len(lesson["steps"]):

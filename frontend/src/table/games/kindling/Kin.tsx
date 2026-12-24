@@ -103,7 +103,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const body = (
     <Thing
       id={id} ghost={ghost} className="kin-being" data-front={front ? '' : undefined} data-size={size} data-who={who}
-      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined}
+      data-own-way={ownWay ? '' : undefined} data-leap={plan.wide ? (front ? 74 : 30) : front ? 30 : 12} data-asleep={c.asleep ? '' : undefined} data-falls={falls ? '' : undefined} data-swallowed={c.swallowed ? '' : undefined}
       onPointerEnter={(e) => { halves.comes('body'); if (e.pointerType === 'mouse') onPoint?.(id, e); }} onPointerLeave={(e) => { halves.comes(null); if (e.pointerType === 'mouse') onPoint?.(null, e); }}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
     >

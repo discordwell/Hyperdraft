@@ -196,12 +196,13 @@ class Match:
     # ---------------------------------------------------------------- looking
     def preview(self, move_id: str, seat: Optional[str] = None) -> dict[str, Any]:
         """The board after the move, from what ``seat`` may know. ``sure`` is false when something hidden decides
-        part of it; that part reads ``{"unsure": true}``."""
-        move = self._find(move_id, seat)
+        part of it; that part reads ``{"unsure": true}``. Several ids, a line each, are moves made one after the other."""
+        line = move_id.split("\n")
+        move = self._find(line[0], seat)
         if move.disabled_reason:
             return {"ok": False, "reason": move.disabled_reason}
-        after = self.ahead([move_id], seat)
-        return {"ok": False, "reason": after["reason"]} if not after["played"] else {
+        after = self.ahead(line, seat)
+        return {"ok": False, "reason": after["reason"]} if after["played"] < len(line) else {
             "ok": True, "sure": after["sure"], "board": after["board"]}
 
     def ahead(self, move_ids: list[str], seat: Optional[str] = None) -> dict[str, Any]:

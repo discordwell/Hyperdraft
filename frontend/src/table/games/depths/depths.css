@@ -283,7 +283,7 @@
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
-.t-table[data-game=depths] .t-door-nav a { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
+.t-table[data-game=depths] .t-door-nav a:not(.t-button) { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
 .t-table[data-game=depths] .t-seat-words strong { font: 400 clamp(30px, 3.4vw, 52px)/.95 var(--dp-face); text-transform: uppercase; }
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
@@ -292,8 +292,6 @@
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
-.wiki-pictures .t-intro-picture:has(.dp-pic) { background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
-.wiki-pictures .dp-pic { width: auto; height: 100%; max-width: 100%; }
 .dp-inline { white-space: nowrap; }
 /* In the wiki a sign lies on a little of the water it is made for. */
 .dp-chip { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 34px; height: 38px; margin: 2px .4em 2px 0; padding: 0 5px; border-radius: 4px; background: linear-gradient(#1d5560, #0e3341); color: #f1ead3; }

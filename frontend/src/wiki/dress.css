@@ -1,0 +1,52 @@
+/*
+ * The card games' dress for the wiki's frame: the frame's own properties out of the colours a game's panels have (`--t-*`),
+ * and our card. It comes after the frame's sheet and only where the wiki is.
+ */
+.wk {
+  --w-leaf: var(--t-panel); --w-deep: var(--t-ground); --w-raise: color-mix(in srgb, var(--t-panel-ink) 9%, var(--t-panel)); --w-line: color-mix(in srgb, var(--t-panel-ink) 24%, var(--t-panel));
+  --w-ink: var(--t-panel-ink); --w-ink-2: color-mix(in srgb, var(--t-panel-ink) 76%, var(--t-panel));
+  --w-paper: color-mix(in srgb, var(--t-panel) 55%, #fff); --w-paper-ink: var(--t-panel-ink); --w-paper-2: color-mix(in srgb, var(--t-panel-ink) 15%, var(--t-panel));
+  --w-hot: var(--t-accent); --w-hot-ink: var(--t-accent-ink); --w-bad: var(--t-accent); --w-badge: var(--t-accent); --w-badge-ink: var(--t-accent-ink); --w-link: var(--t-accent);
+  --w-veil: var(--t-ground); --w-shade: rgb(0 0 0 / .4); --w-faint: color-mix(in srgb, var(--t-panel-ink) 7%, transparent);
+  --w-head: var(--t-display); --w-head-weight: 700; --w-head-case: none; --w-head-space: 0; --w-body: var(--t-font); --w-body-weight: 400;
+}
+/* What lies on the game's own ground and not on a leaf. */
+.wk-rail, .wk-tray, .wk-sg, .wk-many > b { color: var(--t-ink); --w-ink-2: color-mix(in srgb, var(--t-ink) 80%, var(--t-ground)); --w-ink: var(--t-ink); }
+
+.gw-pic, .gw-img { display: block; }
+.gw-img { width: 100%; height: 100%; object-fit: cover; }
+.gw-card { display: flex; flex-direction: column; overflow: hidden; border-radius: calc(9 * var(--u)); background: var(--w-raise); box-shadow: 0 0 0 1px var(--w-line), 0 3px 9px rgb(0 0 0 / .28); color: var(--w-ink); }
+.gw-art { flex: 1 1 0; min-height: 16%; position: relative; overflow: hidden; }
+.gw-art > * { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.gw-art img { object-position: 50% 22%; }
+.gw-plate { flex: none; padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(9 * var(--u)); line-height: 1.24; }
+.gw-card[data-bare] .gw-plate { padding: 5px 7px 6px; }
+.wk-root .gw-plate h5 { margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 6px; font: 700 calc(16.5 * var(--u))/1.12 var(--w-head); }
+.wk-root .gw-card[data-bare] h5 { font-size: 14px; }
+.wk-root .gw-plate p { margin: calc(3 * var(--u)) 0 0; font: inherit; color: inherit; }
+.gw-cost { flex: none; margin-left: auto; }
+.gw-uses { margin: calc(4 * var(--u)) 0; font-size: 1.1em; }
+.gw-plate [data-wk-to] { font-weight: 700; }
+.wk-root .gw-kind { margin: calc(1 * var(--u)) 0 calc(4 * var(--u)); font-size: .84em; color: var(--w-ink-2); }
+.wk-root .gw-stats { display: flex; flex-wrap: wrap; gap: 0 calc(10 * var(--u)); }
+
+.gw-sign { display: inline-flex; align-items: center; font-size: 24px; line-height: 1; }
+/* A step's card is as high as its panel, whatever the game's cards are; no sentence can be read on one that small. */
+.wk-root .wk-ph .gw-plate :is(p, .gw-uses) { display: none; }
+.wk-root .wk-ph .gw-plate h5 { font-size: 14px; }
+.wk-root .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 212px !important; }
+.wk-root[data-form=phone] .wk-ph :is(.wk-cardbox, .wk-cardbox > div, .gw-card) { height: 130px !important; }
+
+/* On a phone a word's sign hung out of its answer, and what was found stood in half the page beside it (told to yardkit, 2026-12-24). */
+.wk-root .wk-shown { display: flow-root; }
+
+/* The frame's form for a phone is one that lies on its side. Held upright, what stands beside each other there stands below each other, until the frame has a form for it. */
+@media (max-width: 560px) {
+  .wk-root :is(.wk-steps, .wk-firsts, .wk-hards, .wk-aboutc) { grid-template-columns: minmax(0, 1fr); }
+  .wk-root .wk-ph:has(> :nth-child(4)) > :not(em) { zoom: .8; } /* three cards beside each other */
+  .wk-root .wk-hits { columns: 1; }
+  .wk-root .wk-allw { columns: 2; }
+  .wk-root .wk-onetop { flex-wrap: wrap; }
+  .wk-root .wk-onetop > :first-child { zoom: 1.6; }
+  .wk-root .wk-onetop > * + * { flex: 1 1 100%; }
+}

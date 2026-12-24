@@ -7,11 +7,11 @@
  * What it is made of is the game's: `games/<id>/read.css`.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { useWikiHere } from '../../wiki/here';
 import { usePlay } from '../here';
 import { aboutOf, saysOf } from '../module';
 import { refusalOf, thing } from './acting';
-import { CloseSign } from './icons';
+import { BookSign, CloseSign } from './icons';
 import { awayBy, still } from './motion';
 import type { Box } from './clear';
 import { amongOf, besideOf, roomsBeside, small, type Way } from './read';
@@ -96,7 +96,7 @@ function fitted(it: HTMLElement, up: boolean, height: number, width: number): { 
 }
 
 export function Inspect() {
-  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay();
+  const { looking, hold, by, game, board, card: find, look, el, pointer, table, readAt, notes } = usePlay(), wiki = useWikiHere();
   const box = useRef<HTMLDivElement>(null);
   const [asked, setAsked] = useState<string[]>([]);
   const pinned = !!looking?.pinned, id = hold && (by === 'drag' || !(pinned || looking?.id === '')) ? null : looking?.id ?? null; // a finger may ask about anything with a card taken up, a mouse about signs
@@ -133,7 +133,6 @@ export function Inspect() {
     // Of a sign its sentence is enough, and a word in it is explained when it is touched: the list knows nothing of the moment. One with no more than a name, or that is only such a word, means what the list says.
     const listed = mark ? used.filter((t) => !mark.text || t.toLowerCase() === mark.text.toLowerCase()) : [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t)));
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
-    const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {
       name: said.includes('name') || !card.name ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
       why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
@@ -142,7 +141,7 @@ export function Inspect() {
       })),
       foot: pinned ? <>
         {about.flavour && <p className="t-read-flavour">{about.flavour}</p>}
-        {wiki && <Link className="t-read-wiki" to={about.wiki ? `${wiki}#${about.wiki}` : wiki} target="_blank">Wiki</Link>}
+        {game.wiki && about.wiki && <button type="button" className="t-read-wiki" onClick={() => wiki.open(about.wiki)}><BookSign />Wiki</button>}
       </> : undefined,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

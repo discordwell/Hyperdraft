@@ -22,6 +22,9 @@ NAMES = ("hull.3", "hull.6", "hull.10", "hull.15", "hull.20", "hull.25", "flag.d
          "boats", "power", "strong", "hull", "reach", "dark", "dark.power", "loaded", "guard", "guards", "aim", "aim.dark", "kill",
          "cards", "cards.more", "cards.many", "stuck", "idle", "torpedoes", "torpedoes.more", "torpedoes.many", "sonar", "sonar.more", "sonar.many",
          "no guards", "late.cards", "late.power", "late.dark", "late.torpedoes", "late.sonar", "mine.under", "mine")
+#: A hidden Flagship is never held for the worse one of two at the same depth, nor is it a gain to lie found on its floor. The weights learned
+#: from quick matches said otherwise (whoever is in trouble hides, that may be why), and by them Hard lit the water that its own Flagship lay in.
+HIDDEN, CAUGHT = ("flag.dark", "flag.dear"), ("flag.stuck",)
 
 
 def side_row(sea: Sea, i: int) -> list[float]:
@@ -118,8 +121,12 @@ class Judge:
 
     def _rows(self, fleet: str) -> None:
         w = self.weights
-        self.foe[fleet] = [w.get(name, 0.0) + w.get(f"{fleet}.{name}", 0.0) for name in NAMES]
-        self.me[fleet] = [x + w.get("me." + name, 0.0) for name, x in zip(NAMES, self.foe[fleet])]
+
+        def held(name: str, x: float) -> float:
+            return max(0.0, x) if name in HIDDEN else min(0.0, x) if name in CAUGHT else x
+        learned = [w.get(name, 0.0) + w.get(f"{fleet}.{name}", 0.0) for name in NAMES]
+        self.foe[fleet] = [held(name, x) for name, x in zip(NAMES, learned)]
+        self.me[fleet] = [held(name, x + w.get("me." + name, 0.0)) for name, x in zip(NAMES, learned)]
 
     def value(self, sea: Sea, side: int) -> float:
         """The logarithm of ``side``'s odds to win from here."""

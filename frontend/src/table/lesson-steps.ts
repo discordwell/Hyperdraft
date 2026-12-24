@@ -104,7 +104,7 @@ const ENDS_TURN = /^end/;
 /** Where the lesson stands. `steps`: all that has been shown; `moves`: what you can do now. */
 export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly Move[], endMove: (moves: Move[]) => Move | undefined = endMoveOf): Now {
   const shown = standing(steps);
-  const turns = new Set<number>(); // those you have moved in since the last step was done
+  const turns = new Set<number>(); // those of yours you have moved in since the last step was done: not theirs, in which you may answer, nor what was made for you
   let done = 0;
   shown.forEach((s, i) => {
     const was = shown[i - 1], step = lesson.steps[done];
@@ -113,7 +113,7 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
     if ([step.do, ...step.or ?? []].some((act) => s.by === (act.by ?? 'you') && meets(act, s, boards))) {
       done++;
       turns.clear();
-    } else if (s.by === 'you' && !(step.do.came && [step, ...step.else ?? []].some((t) => meets({ ...t.do, came: undefined }, s, boards)))) turns.add(was.board.turn); // what it says has been done, and something else came of it
+    } else if (s.by === 'you' && was.board.active !== 'foe' && !lesson.before?.some((act) => meets(act, s, boards)) && !(step.do.came && [step, ...step.else ?? []].some((t) => meets({ ...t.do, came: undefined }, s, boards)))) turns.add(was.board.turn); // what it says has been done, and something else came of it
   });
   const step = lesson.steps[done];
   if (!step) return { done, over: true, say: lesson.steps[done - 1].say, moves: [] };
