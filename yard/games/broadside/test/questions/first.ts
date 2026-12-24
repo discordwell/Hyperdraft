@@ -310,7 +310,7 @@ export const PROOFS: Proofs = {
   },
   "undo-back": {
     says: "fact",
-    shows: "The shell's session on Hard: three choices at a stop and two orders of a turn are taken back one by one, and after Go, after End turn and after a look further into a wreck there is nothing to take back.",
+    shows: "The shell's session. On Hard: three choices at a stop and two orders of a turn are taken back one by one, and after Go, after End turn and after a look further into a wreck there is nothing to take back. On Regular: from a fight's third turn back to the first stop of the run, and from a lost run; over a small fight won, and not over the captain beaten at the end of act 1.",
     run: () => {
       const fixture = (r: Run) => Session.fixture<Shape>({ id: "broadside", ns: "broadside" as never, engine }, r, engine.profiles.fresh), s = fixture(run.start(3, "hard"));
       const does = (...all: readonly string[]): void => { for (const key of all) expect(s.act(key).ok, key).toBe(true); };
@@ -336,6 +336,33 @@ export const PROOFS: Proofs = {
       const wreck = fixture(come("hard", (q) => run.stopAt(q).kind === "wreck"));
       expect([wreck.act("further").ok, wreck.undo()], "that she is to look is a choice").toEqual([true, true]);
       expect([wreck.act("further").ok, wreck.act("look").ok, wreck.undo()], "after the look").toEqual([true, true, false]);
+      const regular = (r: Run): Session<Shape> => new Session<Shape>({ id: "broadside", ns: "broadside" as never, engine }, r, { mode: "fixture", store: null, profile: engine.profiles.fresh, run: { difficulty: "regular", fought: true } });
+      const plays = (r: Session<Shape>, ...all: readonly string[]): void => { for (const key of all) expect(r.act(key).ok, key).toBe(true); };
+      const easy = regular(run.start(3, "regular")), first = JSON.stringify(easy.obs());
+      plays(easy, "card:none", "next:0");
+      const on = easy.legal().map((l) => l.key).find((k: ActionKey) => k.startsWith("after:"));
+      if (on !== undefined) plays(easy, on);
+      plays(easy, "sail", "end", "end");
+      while (easy.undo());
+      expect(JSON.stringify(easy.obs()), "Regular: over turns and Go").toBe(first);
+      // One End turn before a fight is over: won, and the last fight of act 1, and lost.
+      const before = (is: (won: Run, q: Run) => boolean): Run => {
+        let q: Run = run.start(3, "regular");
+        for (let i = 0; i < 40; i++) { q = sail(q); if (q.place !== "fight") continue; const won = wins(q, q.of); if (is(won, q)) return q; q = won; }
+        throw new Error("no such fight");
+      };
+      const over = (q: Run, more: Partial<State>): Session<Shape> => {
+        const f = q.fight as unknown as State, s = regular({ ...q, fight: { ...f, ...more, ...(f.him && more.foes && { him: { ...f.him, lights: 0 } }) } } as Run);
+        plays(s, ...(f.waits ? ["his:", "end"] : ["end"]));
+        return s;
+      };
+      const none = { foes: [], late: [] };
+      expect(over(before((won, q) => won.act === q.act), none).undo(), "a fight won").toBe(true);
+      const last = over(before((won, q) => won.act > q.act), none);
+      expect([last.undo(), last.undoName()], "the last captain of an act").toEqual([false, null]);
+      const near = before((won, q) => won.act === q.act), f = structuredClone(near.fight) as unknown as State; comes(f, 3, 0, 2);
+      const lost = over({ ...near, fight: f } as Run, { lights: 1 });
+      expect([(lost.obs() as unknown as { readonly end?: string | null }).end, lost.undo()], "a lost run").toEqual(["lost", true]);
     },
   },
 

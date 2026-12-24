@@ -41,7 +41,7 @@ export const WORDS = {
   most: (n) => `One turn costs at most ${n} hull: as far as the yellow mark.`, // Bulkheads, his or hers
   gone: { won: 'He breaks off, beaten', away: 'He gets away' },
   ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
-  rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, kinds: {
+  rubble: given.rubble, mass: given.mass, arm: { name: 'Arm' }, theirMine: given.things.theirMine /* what a Minelayer leaves: a captain lays the card */, kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     ...Object.fromEntries(Object.keys(given.foes).map((id) => [id, foe(id)])),
     ...Object.fromEntries(Object.keys(CARDS).filter((id) => given.cards[id]?.piece).map((id) => [id, { name: given.cards[id].name, text: given.cards[id].text, piece: given.cards[id].piece }])),
