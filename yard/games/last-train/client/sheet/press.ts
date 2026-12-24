@@ -165,9 +165,11 @@ export function pictureBox(laid: Laid, id: string, open: boolean, kind: string):
   const press = pressBox(laid, id, open, "");
   const p = laid.at[id]!;
   const u = laid.u * (open ? OPEN : 1);
-  const [half, up, down] = kind === "hard" ? [45, 82, 8] : [42, 74, 9];
-  return { x: p.x - half * u - press.x, y: p.y - up * u - press.y, w: 2 * half * u, h: (up + down) * u };
+  const { half, up } = DRAWN[kind] ?? { half: 42, up: 74 };
+  return { x: p.x - half * u - press.x, y: p.y - up * u - press.y, w: 2 * half * u, h: (up + 9) * u };
 }
+/** Where a kind's picture is drawn wider and higher than most, or lower: how far to each side of the track's middle, and how far over it. */
+const DRAWN: Readonly<Record<string, { readonly half: number; readonly up: number }>> = { hard: { half: 45, up: 82 }, pickup: { half: 39, up: 65 }, unknown: { half: 42, up: 56 } };
 
 /**
  * Where a stop's words stand in the sky over whoever waits, once a finger has marked it (Sheet.tsx `Asked`): as wide as
