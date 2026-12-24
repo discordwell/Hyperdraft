@@ -311,7 +311,7 @@ const BESSEMER: Way = {
 const QUEEN: Way = {
   art: "enemy/riverboat_queen",
   pose: "hit",
-  shape: 2.494,
+  shape: 2.464,
   lies: 1500,
   parts: [
     {
