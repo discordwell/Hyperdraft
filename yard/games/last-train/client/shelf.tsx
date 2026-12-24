@@ -198,10 +198,11 @@ export const SHELF: Readonly<Record<string, Vehicle>> = {
       { id: "right", drawn: <Ticket {...FIREBOX} x={40} y={2} w={27} turn={13} stock={STOCK.lemon} cost="hidden" /> },
       { id: "middle", drawn: <Ticket {...COW} x={25.5} y={-4} w={30} turn={0} stock={STOCK.azure} cost={1} /> },
     ],
+    // A phone's hand shows no paintings, so one is fetched for all three.
     small: [
       FLAT,
-      { id: "left", drawn: <Ticket {...CRATE} x={13} y={5} w={27} turn={-13} stock={STOCK.bone} cost="disc" /> },
-      { id: "right", drawn: <Ticket {...FIREBOX} x={41} y={5} w={27} turn={13} stock={STOCK.lemon} cost="hidden" /> },
+      { id: "left", drawn: <Ticket {...COW} at={[0.2, 0.2]} x={13} y={5} w={27} turn={-13} stock={STOCK.azure} cost="disc" /> },
+      { id: "right", drawn: <Ticket {...COW} at={[0.62, 0.05]} x={41} y={5} w={27} turn={13} stock={STOCK.azure} cost="hidden" /> },
       { id: "middle", drawn: <Ticket {...COW} x={25.5} y={1} w={30} turn={0} stock={STOCK.azure} cost="disc" /> },
     ],
   },
