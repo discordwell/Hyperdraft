@@ -184,6 +184,8 @@ const builds = (s: DelveState | null, key: string): boolean => {
 };
 /** The piles come up on the fight's page as her hand is laid: they open a drawer and are no move. */
 const PILES = ["discard-pile", "draw-pile"];
+/** On Regular UNDO takes back the very step that is playing (the shell's Session): it stands pressed for as long as the blow it takes back is on the glass. */
+const TAKES_BACK = "undo";
 
 describe("a page that is left", () => {
   it("is every page of a run", () => {
@@ -203,7 +205,7 @@ describe("a page that is left", () => {
       for (const now of left) {
         expect(now.page).toBe(was.page);
         expect(now.moves, "its own moves, and none of the next page's").toEqual(was.moves.filter((x) => now.moves.includes(x) || !builds(way.from, x)));
-        expect(now.buttons.filter((x) => !was.buttons.includes(x) && !PILES.includes(x)), "a button that was not there, or is dead now").toEqual([]);
+        expect(now.buttons.filter((x) => !was.buttons.includes(x) && !PILES.includes(x) && x !== TAKES_BACK), "a button that was not there, or is dead now").toEqual([]);
         const told = (x: string): boolean => next.page === was.page || (was.page === "fight" && (HEALTH.test(x) || MORE.test(x)));
         expect(now.words.filter((x) => !was.words.includes(x) && next.words.includes(x) && !told(x)), "words of the next page").toEqual([]);
       }
