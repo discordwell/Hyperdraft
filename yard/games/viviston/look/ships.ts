@@ -111,7 +111,7 @@ const OWN: Readonly<Record<string, Ship>> = {
   // The Harrow: a bow forged out of the bows of forty others, a hull that runs away into the dark.
   usualChannels: { made: { t: 'rake', rest: 'harrow', open: 'harrow-rake', at: [2, 6], hinges: [[470, 338], [512, 345]] }, way: RAKES, w: 1504, mid: [440, 430], bow: [150, 342], fires: [[1494, 308, 40], [1494, 360, 40]], thick: 430, left: { bow: 'harrow-bow', bowAt: [-2, 219], hull: 'harrow-hull', hullAt: [208, -2] }, great: { turn: -0.21, dark: 0.5, tine: 'harrow-tine', root: [236, 470], gate: [716, 436], plates: [[285, 165], [455, 135]] }, long: { far: 12.6, held: 12.6 } },
   // The Capstan: an upright drum of chain, and before it a press of two slabs. The picture is laid together out of those of others until it has its own (asked for so, 2026-12-23).
-  capstan: { made: { t: 'jaws', body: 'capstan-body', beak: 'capstan-beak', jaw: 'capstan-jaw', hinge: [457, 280] }, hauls: [[30, 280], [470, 280]], way: BITES, w: 1300, mid: [640, 280], bow: [4, 280], fires: [[1290, 184, 96], [1290, 304, 96]], turn: -0.3, thick: 400, left: { x: 700, hulls: [[272, 380]] }, long: { far: 6.2, held: 6.2 } },
+  capstan: { made: { t: 'jaws', body: 'capstan-body', beak: 'capstan-beak', jaw: 'capstan-jaw', hinge: [457, 280] }, hauls: [[30, 280], [470, 280]], /* its chain falls off her link by link */ way: { ...BITES, ends: 1.2 }, w: 1300, mid: [640, 280], bow: [4, 280], fires: [[1290, 184, 96], [1290, 304, 96]], turn: -0.3, thick: 400, left: { x: 700, hulls: [[272, 380]] }, long: { far: 6.2, held: 6.2 } },
   // The second act: the Bitaxi, pale spars and green glass, level and still, with one small blue-white flame.
   // Peregrine: a lance as long as all the rest of it. It lays its ribs on as it dives, its point is the hotter the oftener its blow has doubled, and in her hand it goes on pulling (asked for so, 2026-12-23).
   kettle: { made: { t: 'lance', rest: 'peregrine', strikes: 'peregrine-strikes', before: 92, point: 148 }, pulls: true, way: STOOPS, w: 1240, mid: [622, 100], bow: [2, 100], fires: [[1236, 96, 54]], ...BITAXI, joint: [1173, 30], glass: [880, 96], spar: [150, 640], thick: 100, left: { x: 640, hulls: [[100, 74]] }, long: { far: 6.2, held: 6.4 } },
@@ -154,6 +154,11 @@ const SEVERAL: Readonly<Record<string, readonly Ship[]>> = { ...Object.fromEntri
 
 /** The ship of a kind that is met as the `n`th of its fight; null: this kind is not painted in this look. */
 export const shipOf = (kind: string, n: number): Ship | null => OWN[kind] ?? SEVERAL[kind]?.[n % SEVERAL[kind]!.length] ?? null;
+/** From the middle of a ship that hauls to where its chain goes into its press, as it hangs, in sizes of the ship. Every place of that chain comes from `hauls`, in the picture's own dots: with another picture only those change. */
+export const mouthOf = (kind: string): { readonly x: number; readonly y: number } | null => {
+  const s = OWN[kind], [x, y] = s?.hauls?.[0] ?? [0, 0]; if (s?.hauls === undefined) return null;
+  const k = s.long.far / s.w, a = (x - s.mid[0]) * k, b = (y - s.mid[1]) * k, c = Math.cos(s.turn ?? 0), z = Math.sin(s.turn ?? 0); return { x: a * c - b * z, y: a * z + b * c };
+};
 export const isGreat = (kind: string): boolean => OWN[kind]?.great !== undefined;
 export const isPainted = (kind: string): boolean => kind in OWN || kind in SEVERAL;
 /** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */
