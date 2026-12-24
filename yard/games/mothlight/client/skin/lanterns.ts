@@ -192,11 +192,11 @@ const bullseye: Build = (kit) => {
   for (const r of [17, 28]) eye.ring(["#d98f34", 0.1, 0.2, 0.5, FIRE], 0, 0, r > 20 ? 11.5 : 16, r, 1);
 };
 
-type Lantern = { readonly build: Build; /** What it throws on the water, and where its fire is, of its height from the middle up. */ readonly light: string; readonly at: number; readonly beams?: "turn" | "one"; /** How wide its fire shows through paper or coloured glass, of its height. */ readonly through?: number };
+type Lantern = { readonly build: Build; /** What it throws on the water, and where its fire is, of its height from the middle up. */ readonly light: string; readonly at: number; /** And beside the middle, where it is not in it. */ readonly aside?: number; readonly beams?: "turn" | "one"; /** How wide its fire shows through paper or coloured glass, of its height. */ readonly through?: number };
 export const LANTERNS: Readonly<Record<string, Lantern>> = {
   moth_flint: { build: flint, light: "#8fd8ff", at: -0.04 }, moth_storm: { build: storm, light: "#ffb75a", at: -0.06 }, moth_coal: { build: coal, light: "#ff7a3a", at: -0.1 },
   moth_jar: { build: jar, light: "#ffb545", at: -0.12 }, moth_paper: { build: paperBall, light: "#ff8a5c", at: -0.06, through: 0.5 }, moth_port: { build: port, light: "#ff4a3a", at: -0.06, through: 0.4 },
-  moth_turning: { build: turning, light: "#ffd68a", at: 0.06, beams: "turn" }, moth_bullseye: { build: bullseye, light: "#ffcf78", at: -0.12, beams: "one" },
+  moth_turning: { build: turning, light: "#ffd68a", at: 0.06, beams: "turn" }, moth_bullseye: { build: bullseye, light: "#ffcf78", at: -0.12, aside: -0.12, beams: "one" },
 };
 /** Whether a thing offered has a body, by its picture's name ("relic/moth_flint"). */
 export const lanternOf = (art: string): Lantern | null => (art.startsWith("relic/") ? LANTERNS[art.slice(6)] ?? null : null);

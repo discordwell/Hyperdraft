@@ -159,7 +159,7 @@ export function SettingsPage({ box, model, send }: ViewProps<Shape>) {
   const vars = {
     ["--room" as string]: 0.15 + 0.85 * Math.max(heard.music, heard.effects), ["--lamps-x" as string]: `${left + (apart + side) / 2}px`, ["--lamp" as string]: `${side}px`,
     ...Object.fromEntries(Object.entries(phone
-      ? { edge: 18, top: 8, big: 19, close: 36, head: 14, word: 13, small: 12.5, sill: 74, under: 1, between: 10, plate: 15, in: 17, tall: 44 }
+      ? { edge: 18, top: 4, big: 19, close: 44, head: 14, word: 13, small: 12.5, sill: 74, under: 1, between: 10, plate: 15, in: 17, tall: 44 }
       : { edge: 56, top: 26, big: 38, close: 52, head: 24, word: 19, small: 17, sill: 150, under: 6, between: 18, plate: 22, in: 28, tall: 58 }).map(([k, v]) => [`--${k}`, `${v}px`])),
   } as CSSProperties;
   return (
