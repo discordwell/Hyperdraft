@@ -6,6 +6,7 @@ import { cardKey } from "../content/cards.ts";
 import { block, card, draw, energy, grit, habit, hit, kill, next, oil, plays, scale, sweep, turnStart, when } from "../content/cards/kit.ts";
 import { game as built } from "../content/index.ts";
 import type { FoesView } from "../mechanics/foes.ts";
+import { roomOn } from "../mechanics/foes.ts";
 import * as laid from "./table.ts";
 
 /** Plain cards of the tests' own, so that no change to the pool moves a number here. */
@@ -678,8 +679,9 @@ describe("what it takes from you", () => {
     it("one just in has no move to make, and falls at once", () => {
       const s = fight("3_drop", ["flash", "flash", "flash", ...FILL], { hp: 200, foes: [5], lit: 1 });
       const came = play(s, "play:1:e1");
-      expect(names(came)).toEqual(["Gloam"]);
+      expect(names(came)).toEqual(["Gloam", "Droplet"]);
       const weak = structuredClone(came);
+      (weak.screen as unknown as { enc: { enemies: Stood[] } }).enc.enemies.splice(1);
       Object.assign(foesOf(weak)[0]!, { hp: 5, block: 0 });
       expect(play(weak, `play:2:e${foes(weak)[0]!.uid}`).screen.screen).not.toBe("encounter");
     });
@@ -827,8 +829,8 @@ describe("what comes of felling it", () => {
     expect(names(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1")).sort()).toEqual(["Droplet", "Droplet", "Moon Drop"]);
     // They come out of its fall, so there is no winning before them: the text page counts them with those to beat.
     const says = (state: GameState) => renderObservation(observe(game, state));
-    expect(says(fight("3_pool", ["flash", ...FILL]))).toContain("Beat the 2 standing, and the 4 that come as they fall, to win the fight.");
-    expect(says(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1"))).toContain("Beat the 3 standing, and the 2 that come as they fall, to win the fight.");
+    expect(says(fight("3_pool", ["flash", ...FILL]))).toContain("Beat the 2 standing, and the 5 that come as they fall, to win the fight.");
+    expect(says(play(fight("3_pool", ["flash", ...FILL], { foes: [5] }), "play:1:e1"))).toContain("Beat the 3 standing, and the 3 that come as they fall, to win the fight.");
   });
 
   it("the fewer the Sprats, the softer each one hits", () => {
@@ -1096,13 +1098,21 @@ it("no room goes by the name of another, or of a card, a relic or a foe", () => 
   expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
 });
 
-it("no foe stands in more than a third of a coast's fights", () => {
+it.each(["regular", "hard"] as const)("no foe stands in more than a third of a coast's fights, on %s", (difficulty) => {
   for (const act of [1, 2, 3]) {
     const fights = Object.values(game.content.cases).filter((c) => c.act === act);
     const often = new Map<string, number>();
-    for (const f of fights) for (const e of new Set(f.enemies.map((x) => x.enemy as string))) often.set(e, (often.get(e) ?? 0) + 1);
+    for (const f of fights) for (const e of new Set([...f.enemies.map((x) => x.enemy as string), ...(roomOn(f, difficulty)?.then ?? []).flat() as string[]])) often.set(e, (often.get(e) ?? 0) + 1);
     for (const [e, n] of often) expect(n * 3, e).toBeLessThanOrEqual(fights.length);
   }
+});
+
+// The owner's side, 2026-12-24: Hard was won too often from Act 2 on, and Regular stays as it is.
+it("on Hard more come after the first in the rooms of two and three, and Act 1 and Regular are as they were", () => {
+  const rooms = Object.values(game.content.cases).filter((c) => c.tier === "normal"), waves = (c: (typeof rooms)[number], on: "regular" | "hard") => (roomOn(c, on)?.then ?? []).length;
+  for (const c of rooms) expect([c.id, waves(c, "hard") >= waves(c, "regular"), c.act !== 1 || waves(c, "hard") === 0]).toEqual([c.id, true, true]);
+  expect(rooms.filter((c) => c.act === 2 && waves(c, "hard") === 0)).toEqual([]);
+  expect(rooms.filter((c) => c.act === 2 && c.enemies.length > 1 && waves(c, "regular") > 0)).toEqual([]);
 });
 
 describe("a second wave", () => {
