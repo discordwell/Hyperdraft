@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'Every deck can beat every other', at: '2026-12-24T10:51:39Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The Workshop Sprinkler is empty after four attacks', at: '2026-12-24T10:06:37Z' } },
+    news: { said: 'Ask the wiki why a robot is grey', at: '2026-12-24T11:17:18Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'Ask the wiki how to pay a Debt back', at: '2026-12-24T11:15:00Z' } },
 ];
