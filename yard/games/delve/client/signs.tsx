@@ -536,8 +536,13 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
   return out;
 }
 
-/** A phone's hand stands close under the course: a line's number there lies over the blank top of a hand card, not under it. A course that slides (`slides`) is cut at its foot, so its number stands higher. */
+/** A phone's hand stands close under the course: a line's number there lies over the top edge of a hand card, not under it. A course that slides (`slides`) is cut at its foot, so its number stands higher. */
 const OVER_HAND = "calc(var(--z-live) + 1)";
+/**
+ * How far under a block's foot a number there hangs, of its own height: on a phone no further than where the names of the
+ * hand's cards begin (2026-12-24, seen at 844x390 and 667x331: a Lake Eel's "20" lay on "Drystone Wall").
+ */
+const hangs = (phone: boolean, slides: boolean): number => (slides ? .2 : phone ? .42 : .62);
 
 /** The half of her course a shield goes to, or comes down from: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
 function Turning(props: { readonly sign: Sign; readonly says: Says; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
@@ -546,7 +551,7 @@ function Turning(props: { readonly sign: Sign; readonly says: Says; readonly cou
   const [over, rim, round] = props.phone ? [3, 1.8, 9] : [9, 3.6, 22];
   return (
     <span data-sign-range={props.sign.kind} aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${lookOf(props.sign).good === true ? INK.moss : INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      <FootTag sign={props.sign} says={props.says([props.sign])} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />
+      <FootTag sign={props.sign} says={props.says([props.sign])} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : props.phone ? 42 : 60}%)` }} />
     </span>
   );
 }
@@ -561,7 +566,7 @@ function Stretch(props: { readonly signs: readonly Sign[]; readonly says: Says; 
   const edge = `${line}px solid ${INK.rose}`;
   return (
     <span data-sign-range="stretch" aria-hidden="true" style={{ position: "absolute", left: r.x, top: foot - up, width: r.w, height: up + line, boxSizing: "border-box", borderBottom: edge, borderLeft: edge, borderRight: edge, borderRadius: "0 0 6px 6px", filter: `drop-shadow(0 0 0 ${INK.coal}) drop-shadow(0 1px 0 ${INK.coal})`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      <FootTag sign={sign} n={blowsOf(sign, props.signs)} says={props.says(props.signs)} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 62 : 34}%)` }} />
+      <FootTag sign={sign} n={blowsOf(sign, props.signs)} says={props.says(props.signs)} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 42 : 34}%)` }} />
     </span>
   );
 }
@@ -579,7 +584,7 @@ function Slab(props: { readonly sign: Sign; readonly says: Says; readonly picked
   // What the card picked up would leave of it for her: 0 for one that would hold it all (2026-12-23).
   const left = quiet || dug || props.picked === null || props.picked === "other" ? null : props.picked.left, safe = held || left === 0;
   // Under a card picked up the hand's own card stands a little higher, so the number is within the block then.
-  const down = props.picked !== null ? -8 : props.slides ? 20 : 62;
+  const down = props.picked !== null ? -8 : hangs(phone, props.slides) * 100;
   const [rim, glow] = phone ? [2, 8] : [4, 18], ink = quiet ? INK.stone : safe ? INK.moss : INK.rose;
   return (
     <span data-slab={dug ? "dug" : quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet || dug ? `0 0 0 ${quiet ? rim / 2 : rim}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
@@ -602,15 +607,13 @@ function Foot(props: { readonly at: number; readonly signs: readonly Sign[]; rea
       <span data-foot={holds ? "held" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...cell, boxSizing: "border-box", borderRadius: 6, ...(laid ? {} : { background: SHADE }), boxShadow: `0 0 0 ${phone ? 2 : 4}px ${holds ? INK.moss : INK.coal}`, ...(props.thing?.stands === true ? {} : { zIndex: 3 }), pointerEvents: "none" }} />
       {falls !== undefined && (
         <span aria-hidden="true" style={{ ...cell, zIndex: props.held ? "calc(var(--z-flight) + 1)" : phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-          <FootTag sign={holds ? { ...falls, kind: "trips" } : falls} says={props.says(signs.filter((s) => s.kind === (holds ? "trips" : "stomps")))} struck={holds} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />
+          <FootTag sign={holds ? { ...falls, kind: "trips" } : falls} says={props.says(signs.filter((s) => s.kind === (holds ? "trips" : "stomps")))} struck={holds} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${hangs(phone, props.slides) * 100}%)` }} />
         </span>
       )}
     </>
   );
 }
 
-/** How far under a block's foot the number of a step she is spared stands, of its own height. */
-const sparedDown = (slides: boolean): number => (slides ? .2 : .62);
 /**
  * A step of the Mason's with a card of hers over it: what he would have trodden it for, struck out in her green, at the
  * foot of the block as a slab's is, over the card in her hand while it is held there (2026-12-23, as asked: "It must be SEEN on turn three that a card on
@@ -619,7 +622,7 @@ const sparedDown = (slides: boolean): number => (slides ? .2 : .62);
  */
 const Spared = (props: { readonly at: number; readonly sign: Sign; readonly says: Says; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) => (
   <span data-spared={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), zIndex: "calc(var(--z-flight) + 1)", pointerEvents: "none" }}>
-    <FootTag sign={props.sign} says={props.says([props.sign])} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${sparedDown(props.slides) * 100}%)` }} />
+    <FootTag sign={props.sign} says={props.says([props.sign])} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${hangs(props.phone, props.slides) * 100}%)` }} />
   </span>
 );
 
@@ -703,7 +706,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly names: Names; 
     // On a phone the 0 of a card spent on a step stands clear above what she is spared.
     // With a card picked up the number of what comes up through the block stands within it, so on the desk the mark of what stands there goes above that (2026-12-23: the Great Digger's blow lay under the mark of the wall he throws down).
     const over = !phone && b.stands && props.picked != null && signsAt(on, b.at, b.uid, b.width).some((s) => ON_SLAB.has(s.kind) && s.kind !== "staffed" && s.n !== undefined);
-    const cell = over ? { ...whole, h: whole.h - TAG.desk.h * .8 * 1.08 + 6 } : phone && signsAt(on, b.at, b.uid, b.width).some(spared) ? { ...whole, h: whole.h + 1 - TAG.phone.h * .95 * (1 - sparedDown(slides)) } : whole;
+    const cell = over ? { ...whole, h: whole.h - TAG.desk.h * .8 * 1.08 + 6 } : phone && signsAt(on, b.at, b.uid, b.width).some(spared) ? { ...whole, h: whole.h + 1 - TAG.phone.h * .95 * (1 - hangs(phone, slides)) } : whole;
     if (worn !== null) tags.push({ key: `on-${b.uid}`, ...worn, r: tagBox(b.ore === true && !phone ? { ...cell, w: cell.w - ORE_ROOM } : !phone && manAt(on, b) ? { ...cell, w: cell.w * BESIDE_MAN } : cell, b.stands ? "stands" : "laid", phone) });
   }
   for (const [at, signs] of on.block) {
