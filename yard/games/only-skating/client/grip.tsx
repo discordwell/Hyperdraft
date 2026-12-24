@@ -28,7 +28,7 @@ const AT = {
 // ---- energy -----------------------------------------------------------------------------------------------------------------
 
 /** A point of energy a click, as she gets them back. */
-export const CLICKS: Takes = { clicks: PACE.row, slam: 1.15 };
+const CLICKS: Takes = { clicks: PACE.row, slam: 1.15 };
 const R = 52, on = (deg: number): string => `${(64 + R * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(64 + R * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
 /** The `i`th of `of` pieces of the tyre. */
 const piece = (i: number, of: number): string => {

@@ -235,6 +235,19 @@ describe("the run page's view of the act ahead", () => {
     expect(spotKindsOf(stop, game, { hard: true, kinds: true }).length).toBeGreaterThan(0);
   });
 
+  // Regression (played by thumb at 844 by 390, 2026-12-24): the stash's three things and the boss's pay stood in the title, in
+  // capitals, one word to a line and as high as the screen.
+  it("has a title of a few words on every stop, and what a stop holds past that leads its words", () => {
+    let long = 0;
+    for (const n of [1, 5, 11, 23])
+      for (const s of mapOf(playTo(n, (_, o) => o.screen.view === "board")).stops) {
+        const { title, line } = stopWords(s as Parameters<typeof stopWords>[0], "Stash");
+        expect(title.length, title).toBeLessThanOrEqual("Stash: ".length + 40);
+        if (title === "Stash" && /^[A-Z0-9]/.test(line)) long++;
+      }
+    expect(long).toBeGreaterThan(0);
+  });
+
   it("asks one thing on a run's first map, where to go: no key, no gods' offer, and nothing said of the undercity before she stands at its hole", () => {
     for (const n of [1, 5, 11]) {
       const first = playTo(n, (_, o) => o.screen.view === "board");
