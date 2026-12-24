@@ -3084,13 +3084,25 @@ test("in the new look a blow with an edge and a blunt one have a sign each, and 
 test("in the new look a bay says beforehand what gets past what is held before it, and the wound lies there already as it will be, closed", async () => {
   const lay = async (n: number, crate: boolean, blunt = false): Promise<{ readonly on: readonly string[]; readonly comes: readonly number[] }> => {
     rests = painted = whole = true; const stage = up(1728, 934, false, false), s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", rib: 2, n, blunt }] }], ...(crate ? { things: [{ kind: "crate", n: 7, rib: 2, in: "a0" }] } : {}), blood: 50, turn: 2 }), her = (stage as unknown as { o: { her: { tell: (what: { readonly comes?: readonly number[] }) => void; place: (id: string) => Spot } } }).o.her, was = her.tell; let comes: readonly number[] = [];
-    her.tell = (what) => { comes = what.comes ?? comes; was(what); }; await lies(stage, s); const top = her.place("blows:2").y - 60;
-    const on = written.filter((q) => q.px === 25 && q.y > top).map((q) => q.s); stage.dispose(); return { on, comes };
+    her.tell = (what) => { comes = what.comes ?? comes; was(what); }; await lies(stage, s); const bay = her.place("blows:2"), on = written.filter((q) => q.px === 25 && Math.hypot(q.x + q.w / 2 - bay.x, q.y - bay.y) < 70).map((q) => q.s); stage.dispose(); return { on, comes };
   };
   expect(await lay(23, false)).toEqual({ on: ["23"], comes: [0, 0, gape(23), 0, 0] });
   expect(await lay(23, true)).toEqual({ on: ["16"], comes: [0, 0, gape(16), 0, 0] });
-  expect(await lay(7, true), "a container is a whole answer to 7").toEqual({ on: [], comes: [] });
-  expect(await lay(23, true, true), "a blunt one leaves no wound").toEqual({ on: ["16"], comes: [] });
+  expect(await lay(7, true), "a container is a whole answer to 7").toEqual({ on: [], comes: [0, 0, 0, 0, 0] });
+  expect(await lay(23, true, true), "a blunt one leaves no wound").toEqual({ on: ["16"], comes: [0, 0, 0, 0, 0] });
+});
+
+// A 16 was written smaller than a 7, and the arrow at her blood went from 54 to 57 far from the hand that did it (asked for so, 2026-12-24).
+test("in the new look a wound of two figures is written as large as one of one, and a hand laid on it is answered by its number and by the arrow at her blood, once", async () => {
+  rests = painted = whole = true; const stage = up(1728, 934, false, false), s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 90, acts: [] }], wounds: { 1: 16, 3: 7 }, blood: 60, turn: 2 }); let t = 1000;
+  await lies(stage, s); const bleeds = (stage as unknown as { o: { her: { place: (id: string) => Spot } } }).o.her, big = (says: string, rib?: number): number => { const at = rib === undefined ? null : bleeds.place(`bleeds:${rib}`); return written.find((q) => q.s === says && (at === null || Math.hypot(q.x + q.w / 2 - at.x, q.y - at.y) < 40))?.px ?? 0; };
+  for (let i = 0; i < 60; i++) frame?.((t += 40));
+  const wound = big("16", 1), arrow = big("→37"); expect(wound).toBeGreaterThan(0); expect(big("7", 3)).toBe(wound); expect(arrow).toBeGreaterThan(0);
+  const run = step(K, s, "grab:a0:w1"); stage.show({ see: run.state as unknown as Fight, next: run.state as unknown as Fight, played: null, clock: () => null, legal: new Set() });
+  let most = [0, 0]; for (let i = 0; i < 10; i++) { frame?.((t += 40)); most = [Math.max(most[0]!, big("13", 1)), Math.max(most[1]!, big("→40"))]; }
+  expect(most[0], "the wound answers").toBeGreaterThan(1.2 * wound); expect(most[1], "and the arrow").toBeGreaterThan(1.2 * arrow);
+  for (let i = 0; i < 60; i++) frame?.((t += 40)); expect([Math.round(big("13", 1)), Math.round(big("→40"))]).toEqual([Math.round(wound), Math.round(arrow)]);
+  stage.dispose();
 });
 
 // "Hammers rain, edges stab" (asked for so, 2026-12-23): many small blows are one sign at the ship and one number at each bay, and fall one after the other while one blow would.
