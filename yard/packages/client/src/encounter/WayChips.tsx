@@ -46,7 +46,7 @@ import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalW, doorAheadW, doorFallW, placeWays, roomSpec, standSpec } from "./ways.ts";
+import { arrivalW, doorAheadW, doorFallW, doorW, placeWays, roomSpec, standSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
@@ -148,8 +148,9 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
     const ctx = { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) };
     const chips = tellChips(tell, ctx);
+    const door = doorW(chips[0]!.faces.length, tell.upTo !== null);
     const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
-    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest, ...(first === undefined ? [] : [doorAheadW(m.layout.phone === true ? 0 : intentChips(first, ctx).length)])), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
+    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest, first === undefined ? door : doorAheadW(door, m.layout.phone === true ? 0 : intentChips(first, ctx).length)), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
   }
 
   const { falls } = props;
