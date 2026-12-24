@@ -589,13 +589,16 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
   if (heir === null) giveBack(es, uid);
   else handOn(es, uid, heir);
   if (how === "killed" && caseDef(es.game.content, es.enc.caseId).spare === gone!.enemy) es.enc.noRelic = true;
+  const left = how === "fled" || how === "taken";
+  const was: FallenFoe = { was: gone!, behind: es.enc.enemies.slice(at).map((e) => e.uid), left };
   if (how === "killed" && !staysDown(es, gone!)) {
     es.log.emit({ e: "defeated", enemy: uid, how, ...layDown(es, gone!) });
-    return;
+    // Whoever lies has left the row as surely as whoever stays down: what he held, or stood in, is no longer his.
+    return runFoeGone(es, was);
   }
-  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(how === "fled" || how === "taken" ? { left: true as const } : {}) });
+  es.enc.defeated.push(how === "caged" ? { enemy: gone!.enemy, cast: gone!.cast, caged: uid } : { enemy: gone!.enemy, cast: gone!.cast, ...(left ? { left: true as const } : {}) });
   es.log.emit(how === "caged" ? { e: "defeated", enemy: uid, how: "killed", caged: true } : how === "taken" ? { e: "defeated", enemy: uid, how: "fled", taken: true } : { e: "defeated", enemy: uid, how });
-  runFoeGone(es, { was: gone!, behind: es.enc.enemies.slice(at).map((e) => e.uid) });
+  runFoeGone(es, was);
 }
 
 /**

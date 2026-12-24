@@ -97,6 +97,15 @@ describe("any symbol on the man himself", () => {
     expect(on(play(noir, s, inHand(s)[0]!), CASES["captain_royce"]!.step)[0]).toBe(1);
   });
 
+  // Regression (2026-12-24): the linen room, filled, sends the sleepers home, Gold Tooth fills 1 for each, and what those
+  // lost was taken off the card's own: "Fill -2".
+  it("and only what it lays itself, whatever its filling sets off", () => {
+    const s = holding(edit(start(noir, { case: "the_quiet_house", deck: Array<string>(20).fill("duck"), relics: ["gold_tooth"] }), (c) => {
+      for (const x of progressSteps(enc(c).progress)) if (countOf(x) !== null) { x.placed = countOf(x)! - (x.key === "the_linen_room" ? 1 : 0); x.filled = x.key !== "the_linen_room"; }
+    }), "stool_pigeon");
+    expect(screen(s).hand[0]!.text).toMatch(/^Fill 1\b/);
+  });
+
   const { man, step } = CASES["captain_royce"]!;
   /** Royce with this health and this much on him, these cards in hand. */
   const royce = (hp: number, laid: number, ...cards: readonly string[]): GameState => holding(lies(at(open("captain_royce"), man, hp), step, laid), ...cards);
