@@ -94,11 +94,17 @@ async function openLiftable(page: Page): Promise<() => Promise<void>> {
 
 test("a press anywhere on the picture of the card that is up puts it back, and plays and picks up nothing", async ({ page }) => {
   await open(page, FULL);
-  const can = await liftable(page);
+  // The shared hand's card stands large over the row where a key took it up: one a click took up goes with the mouse (carry.touch.spec.ts).
+  const byKey = await isShared(page), can = (await liftable(page)).filter((i) => !byKey || i < 10);
   for (const i of [can[0]!, can[Math.floor(can.length / 2)]!, can.at(-1)!])
     for (const part of [0.06, 0.5, 0.94]) {
       const before = await uids(page);
-      await press(page, await card(page, i));
+      const at = await card(page, i);
+      if (byKey) {
+        // The mouse is on it already, and reads no other on its way to the picture.
+        await page.mouse.move(at.x, at.y);
+        await page.keyboard.press(`${(i + 1) % 10}`);
+      } else await press(page, at);
       await expect.poll(() => up(page), `card ${i + 1}`).toBe(before[i]);
       if (await isUsed(page)) {
         await page.keyboard.press("Escape");

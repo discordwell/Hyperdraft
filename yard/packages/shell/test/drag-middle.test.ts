@@ -97,6 +97,24 @@ it("a place that would refuse it is none: it is over the next one that takes it,
   expect(brought([4, 4], { x: 330, y: 200 }, "mouse", (t) => t === "left").over).toBeNull();
 });
 
+// Regression (Last Train, 602 of 2026-12-24): the pointer was on a lit carriage and the card, gripped near its corner, was played on
+// the ground its middle hung over. What it is over is the same before it is let go and as it is.
+it("the open ground is everywhere else: with its middle there, the place that takes it under the pointer has it", () => {
+  const on = [new El({ x: 0, y: 0, w: 1000, h: 540 }, { drop: "stage" }), ...PLACES, new El({ x: 0, y: 0, w: 1000, h: 540 }, { drop: "stage" })];
+  // Its middle over the ground beside the places, the mouse that has it by its left side on the second of them.
+  const beside = { x: 430, y: 200 }, high = { x: 325, y: 60 };
+  for (const targets of [on.slice(0, -1), on.slice(1)]) {
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible", querySelector: (q: string) => (q.includes("hand") ? new El(HAND) : null), querySelectorAll: (q: string) => (q === "[data-drop]" ? targets : []) }));
+    const all = () => true;
+    expect(brought([4, 100], beside, "mouse", all)).toEqual({ over: "right", drops: ["right"] });
+    expect(brought([60, 166], high, "touch", all)).toEqual({ over: "right", drops: ["right"] });
+    expect(brought([116, 100], beside, "mouse", all), "the mouse on the ground too").toEqual({ over: "stage", drops: ["stage"] });
+    expect(brought([4, 100], { x: 240, y: 200 }, "mouse", all), "between two places its own middle").toEqual({ over: "left", drops: ["left"] });
+    expect(brought([4, 100], beside, "mouse", (t) => t !== "right"), "one that would refuse it never by the pointer").toEqual({ over: "stage", drops: ["stage"] });
+    expect(brought([4, 100], beside, "mouse"), "nor where the drag does not say what takes it").toEqual({ over: "stage", drops: ["stage"] });
+  }
+});
+
 it("a place that goes by the pointer takes it where the pointer is, and not where its middle is", () => {
   expect(brought([4, 4], { x: 630 + 56, y: 130 + 81 }, "mouse")).toEqual({ over: "small", drops: ["small"] });
   expect(brought([4, 4], { x: 630, y: 130 }, "mouse").over).toBeNull();
