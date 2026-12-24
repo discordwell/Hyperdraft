@@ -1156,8 +1156,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "what-is-coming",
       q: `What does ${card("duck")} count as coming at me?`,
-      a: `Every hit you'd take if you rode on now: the foes' own and the closing-in hit. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
-      also: ["What is coming at me this turn?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
+      a: `Every hit you'd take if you rode on now: the foes' own, hidden ones too, the closing-in hit, and what hangs over you if it comes down. While a move is hidden the card says “? now”. Play ${card("duck")} last, ride on, and it stops them all. From turn ${t.closing.enough} the closing-in hit isn't in it, because no Block stops that one.`,
+      also: ["What is coming at me this turn?", "Why does Duck! say ? now?", "Does Duck! count a hidden move?", "Does Duck! stop what is hanging over me?", "Is Duck! enough to ride on?", "Does Duck! block the closing-in hit?", "What does Come At Me count?", "Does Come At Me count the closing-in hit?"],
     },
   ],
   "c:lunch_money": [
