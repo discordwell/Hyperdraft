@@ -276,7 +276,8 @@ export function App() {
         return;
       }
       if (e.key === " ") {
-        if (s.busy) {
+        // Under a drawer the fight stands still, so there is nothing to hurry.
+        if (s.busy && !store.covered()) {
           store.skip();
           e.preventDefault();
         }

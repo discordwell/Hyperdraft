@@ -4,32 +4,10 @@
 
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import type { Observation } from "@yard/core";
-import { observe } from "@yard/core";
-import { noir } from "@yard/content-noir";
-import { allFrames, frameObs, loadFrame } from "./frames.ts";
+import { frameObs, loadFrame, pages } from "./frames.ts";
 import { hooks, shot, watchErrors } from "../../e2e/helpers.ts";
 
 const FOUR = ["deck", "map", "rules", "settings"];
-
-/** One state of each kind of page of a run. */
-function pages(): { readonly kind: string; readonly id: string }[] {
-  const wants: Readonly<Record<string, (o: Observation) => boolean>> = {
-    case: (o) => o.screen.view === "encounter" && o.screen.pending === null,
-    "card reward": (o) => o.screen.view === "reward" && o.screen.choice.choice === "card",
-    "boss's relics": (o) => o.screen.view === "reward" && o.screen.choice.choice === "bossRelic",
-    "a thing to keep": (o) => o.screen.view === "reward" && o.screen.choice.choice === "thing",
-    fence: (o) => o.screen.view === "fence",
-    study: (o) => o.screen.view === "study",
-    morning: (o) => o.screen.view === "board",
-    caller: (o) => o.screen.view === "board" && o.screen.caller !== undefined,
-    "at the door": (o) => o.screen.view === "board" && o.screen.door !== undefined,
-  };
-  return Object.entries(wants).flatMap(([kind, want]) => {
-    const f = allFrames().find((x) => want(observe(noir, x.save)));
-    return f === undefined ? [] : [{ kind, id: f.id }];
-  });
-}
 
 const corner = (page: Page) =>
   page.locator('[data-region="corner"] .paper-tab:not([data-control="casebook"])').evaluateAll((all) =>

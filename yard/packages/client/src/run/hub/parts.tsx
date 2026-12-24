@@ -139,7 +139,7 @@ export function useHold(ms: number | null, done: () => void, key: unknown = null
       if (!live) return false;
       const now = clock.now();
       // While he reads his deck beside it, the page waits.
-      if (store.getSnapshot().drawer === null) left -= now - last;
+      if (!store.covered()) left -= now - last;
       last = now;
       if (left > 0) return true;
       live = false;
