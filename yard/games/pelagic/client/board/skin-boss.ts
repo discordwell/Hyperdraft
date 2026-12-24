@@ -10,7 +10,7 @@ import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import { SWORD } from "../../skin/hunters.ts";
 import type { BladeAt } from "./boss.ts";
-import { INSIDE, WHISK, heldIn, inFlight, jawsOf, mawOf, onHolder, seatOf } from "./boss.ts";
+import { INSIDE, WHISK, heldIn, inFlight, inkedAt, jawsOf, mawOf, onHolder, seatOf } from "./boss.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import { lampOf } from "./end.ts";
@@ -21,15 +21,16 @@ import { herself, paintHoldOver, paintHoldUnder, paintHoldWater } from "./skin-h
 import { tipOf } from "./skin-own.ts";
 import { paintPackOver, paintPackUnder, paintPackWater } from "./skin-gloves.ts";
 import type { G } from "./skin-paint.ts";
-import { WATER, sign, strand } from "./skin-paint.ts";
+import { WATER, inkCloud, sign, strand } from "./skin-paint.ts";
 import { berth, placesOfSix, postOf } from "./stand.ts";
 
 const BOSS = {
-  /** The water black round one whose light has gone out, blood in it round one that has risen, and white as a sword breaks. */
+  /** The water black round one whose light has gone out, blood in it round one that has risen, ink where he has used it, and white as a sword breaks. */
   black: (a: number): string => `rgba(4,6,16,${a})`,
   /** One of Carmine's pack that stands off in the murk. */
   pack: "#8c2f45",
   blood: (a: number): string => `rgba(74,4,22,${a})`,
+  ink: (a: number): string => `rgba(13,10,26,${a})`,
   white: (a: number): string => `rgba(255,255,250,${a})`,
   lamp: (a: number): string => `rgba(214,255,170,${a})`,
   wild: (a: number): string => `rgba(8,44,84,${a})`,
@@ -237,7 +238,7 @@ export function withBoss(s: Scene, list: readonly { readonly a: Actor; readonly 
     if (fate === null || a.id !== s.board.hunter?.fig) return [figure];
     if (fate.word === "mouth") return mouthful(s, figure, a);
     if (fate.word === "clasp") return herself(s, figure, a);
-    if (fate.word === "smallest" && !a.gone) return [{ ...figure, aims: s.boss.arms.map((q) => ({ x: q.x, y: q.y, way: q.way })) }];
+    if ((fate.word === "smallest" || fate.word === "whale" || fate.word === "inks") && !a.gone) return [{ ...figure, aims: s.boss.arms.map((q) => ({ x: q.x, y: q.y, way: q.way })) }];
     return [figure];
   });
 }
@@ -357,6 +358,7 @@ export function paintBossWater(g: G, s: Scene, act: Act): void {
   if (word === "clasp") paintHoldWater(g, s);
   if (word === "blood") paintPackWater(g, s, H, act);
   if (word === "sword") wildWater(g, s, H, clamp(boss.wild));
+  if (word === "inks") blackWater(g, s, H);
   if (word === "smallest" && boss.blood > 0.01) {
     const k = clamp(boss.blood);
     g.fillStyle = BOSS.blood(0.5 * k);
@@ -402,6 +404,26 @@ function leavesHim(g: G, s: Scene, H: Actor, act: Act): void {
   }
 }
 
+/** Carmine's ink stands in the water round what it covers, thinner where a card comes clear; and once her draw pile has run out it is in all of it. */
+function blackWater(g: G, s: Scene, H: Actor): void {
+  const { m, boss, board: b, clock } = s;
+  const fate = b.hunter?.fate;
+  if (fate?.word !== "inks") return;
+  const k = clamp(boss.blood);
+  if (k > 0.01) {
+    const f = g.createRadialGradient(H.x, H.y, 40, H.x, H.y, 900 * k + 60);
+    f.addColorStop(0, BOSS.ink(0.8 * k));
+    f.addColorStop(0.6, BOSS.ink(0.5 * k));
+    f.addColorStop(1, BOSS.ink(0));
+    g.fillStyle = f;
+    g.fillRect(-20, -20, m.W + 40, m.H + 40);
+  }
+  fate.lie.forEach((c, i) => {
+    const at = inkedAt(b, m, i);
+    for (const seed of [i * 3.1, i * 3.1 + 1.4]) inkCloud(g, at.x + 26, at.y + 12, (m.phone ? 74 : 150) / m.k, clock, 0.35 + 0.65 * c.under, seed);
+  });
+}
+
 /** Under the animals, over the lanes. */
 export function paintBossUnder(g: G, s: Scene, act: Act): void {
   const H = hunterOf(s);
@@ -410,10 +432,8 @@ export function paintBossUnder(g: G, s: Scene, act: Act): void {
   if (word === "blood") paintPackUnder(g, s, act);
   if (H === undefined || H.gone) return;
   if (word === "mouth") lines(g, s, H);
-  if (word === "smallest") {
-    packed(g, s);
-    leavesHim(g, s, H, act);
-  }
+  if (word === "smallest") packed(g, s);
+  if (s.board.hunter?.art === "carmine") leavesHim(g, s, H, act);
 }
 
 export function paintBossOver(g: G, s: Scene, act: Act): void {

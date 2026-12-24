@@ -49,6 +49,8 @@ export const WATER = {
   cell: "#fff0a8",
   hers: "#ffd9ea",
   theirs: "#d8fff4",
+  /** What Carmine's ink leaves. */
+  murk: "#0d0a1a",
   /** The hunter's own loss, as its bar is coloured. */
   foeLoss: "#a6e6d6",
   /** Food that burns as it is vented, and light that mends. */

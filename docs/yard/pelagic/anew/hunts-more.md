@@ -421,6 +421,11 @@ What the crab's plate said when the Sponge was gone, what the Rattails had "Grow
 - **One Breath.** The strike added to its third and its fifth turn is gone.
 - **The One That Hasn't Eaten.** It strikes three times a turn and not four.
 
+**The same two a step up, 2026-12-24**, when Carmine came down one, so that the act's cost lies less in its last fight.
+
+- **Four Ribbons.** Its light strikes are 10 and 9, and its last arm 9.
+- **The One That Hasn't Eaten.** Its last strike is 1 harder on every turn, and both light ones in its frenzy.
+
 ### They Can Smell It (`a3-rattails`, plain)
 
 **Rattails**, health 88, family slime. **Its strikes are 1 stronger for each food in the fall.**
@@ -535,6 +540,30 @@ The giant phantom jelly has no stinging threads, only four arms like ribbons, ea
 - **Figure.** A wide dark red bell like a hat, smooth, with nothing hanging from its rim, and under its middle four broad ribbons with frilled edges, the colour of dried blood lit from below. The ribbons are four parts, each rolled up tight or down to the bottom edge, so that none to four are down. idle: the bell opens and shuts slowly, the ribbons that are down ripple. reach: the next one unrolls. strike: each ribbon that is down swings in, one after another. hit: the bell crumples on one side. Dark, slow and hanging: nothing else in this act comes from the top.
 - **Engine.** Nothing. (Four strikes a turn already have their name.)
 - **In the tries.** Cost 23.7, 6.1 turns.
+
+## Carmine's other ways
+
+He is the last fight of every run, and fought in one way only: whoever came a third time knew it all (the owner, 2026-12-23). Each way is a boss of its own in `content/keys.ts` with the same name, story, picture and pack; the run draws one, and Act 3's map shows it from the first step, so that she can build towards it.
+
+### Carmine at the whale (`boss-3b`)
+
+**Each turn he eats of the whale and strikes harder for the rest of the fight. What your animals eat of it, he does not get.** 30 food lie in the fall as it opens, and he reaches for 6 a turn: every 2 he gets are 1 on each of his strikes.
+
+- **What it asks.** Who eats and who strikes. An eater takes 2, so each of hers that eats is 1 off all his strikes from now on, and three leave him nothing that turn. But what hers eat is gone as well, and with the last of it he frenzies: her meals and his are one clock.
+- **Who shines.** Decks that eat, and Vent, which burns the food from under him. Hard for tricks and ink, whose floor is too small to eat.
+- **What is seen.** Six of his arms reach down to the heap and hold what he will take this turn, with what it gives him written on them; an eater she sends takes hers out of his arms, and the number and all his strikes fall. The heap grows small. He reddens with each meal.
+- **Left out.** That finishing the whale wins: Maren needs it for her eggs. A second body as in his first way: the frenzy is the turn of this one, and it comes by the whale and not by his health.
+- **In the tries.** Reaching for 3, with strikes as in his first way, he cost the strongest nothing: two eaters are on every floor by Act 3. Three are not.
+
+### Carmine inks (`boss-3c`)
+
+**Each turn his ink covers the next two cards of your draw pile, and they are gone for this fight. Each 30 damage he takes that turn clears one.**
+
+- **What it asks.** To see two cards she would have drawn next, and say what each is worth. A draw or a look has one back now, whoever strikes him hard enough has the first or both, and one that is worth nothing may drown. Without that it would be a clock and no more.
+- **Who shines.** A thick deck, and a floor that already stands and strikes. Hard for a thin deck that waits for one card.
+- **What is seen.** The two lie open before him, larger than the pile, the ink creeping up over them; each says how much damage it still lacks, and as her orders change so does the number, until it stands clear. What drowns sinks in black, and lies nowhere until the fight is won.
+- **How it turns.** Her pile runs out: then he frenzies. A thin deck comes there sooner, and not by the ink alone.
+- **Left out.** Ink over her hand: the choice of what to play is hers. Cards gone for the run: a last fight has no after.
 
 ## More bosses for Acts 1 and 2
 
