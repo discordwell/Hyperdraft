@@ -12,7 +12,7 @@ import { besides, fewTurns, nowSaid, sheetAt } from "../src/wiki/frame/Peek.tsx"
 import { costOf } from "../src/wiki/frame/pages/cards.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
-import { cardsIn, standsAt, together } from "../src/wiki/lit.ts";
+import { cardsIn, standsAt, standsIn, together } from "../src/wiki/lit.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { ROOM, holeOf, stoodBack, wikiForm } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
@@ -205,6 +205,15 @@ describe("the page under the wiki", () => {
     expect(standsAt({ parts: [[el(300, 150, 200, 200)]] }, page, 800)).toEqual({ x: 200, y: 100, w: 200, h: 200 });
   });
 
+
+  // Regression (2026-12-24, the Beast on a phone): "CAGE" lay over the count of its bars.
+  it("keeps a thing's name off the numbers that stand in its box, which take no touch of their own there", () => {
+    const at = (left: number, top: number, width: number, height: number) => ({ r: { left, top, width, height } });
+    const cage = at(209, 172, 87, 96), plate = at(210, 233, 86, 34), away = at(359, 233, 114, 34);
+    expect(standsIn(cage.r, [cage, plate, away])).toEqual([plate]);
+    const [name] = namesAt([{ w: 33, h: 16, of: box(209, 172, 87, 96), foe: false }], [box(210, 233, 86, 34), box(179, 272, 68, 43), box(249, 272, 68, 43)], { w: 667, h: 331 });
+    expect(meets({ ...name!, w: 33, h: 16 }, box(210, 233, 86, 34))).toBe(false);
+  });
 
   it("follows a card that was held up back into its row, and forgets what is gone", () => {
     expect(standsAt({ parts: [[el(0, 0, 9, 9, false), el(300, 150, 100, 130)]] }, page, 800)).toEqual({ x: 200, y: 100, w: 100, h: 130 });

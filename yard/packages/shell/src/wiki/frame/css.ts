@@ -150,6 +150,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-shows > .wk-gl { flex: none; padding: 8px; box-sizing: content-box; border-radius: 8px; background: var(--w-deep); color: var(--w-hot); }
 .wk-leads { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 20px; }
 .wk-leads .wk-go { margin: 0; }
+/* What an answer leads to stays in sight at its foot, however long the answer is: SEE IT lay under the box's edge at 1728 by 934. */
+.wk-root:not([data-form="phone"]) .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin-bottom: -26px; padding: 12px 0 26px; background: var(--w-paper); }
 .wk-shown .wk-sq { border-top: 2px solid var(--w-paper-2); padding-top: 10px; margin: 10px 0 0; }
 .wk-shown .wk-sq p { font-size: 17px; }
 .wk-shown.wk-alone { height: auto; min-height: 0; overflow: visible; padding: 0; border: 0; }
