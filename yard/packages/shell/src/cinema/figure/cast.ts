@@ -11,7 +11,7 @@ import { footingOf } from "../keyed.ts";
 import type { Cast } from "../scene.tsx";
 import { join } from "../shared.ts";
 import type { Blow, BlowBy } from "./blows.ts";
-import { BLOWS, SEEN } from "./blows.ts";
+import { BLOWS } from "./blows.ts";
 import type { Behind, Dust } from "./copy.ts";
 import { copyOf, LYING_LIT } from "./copy.ts";
 import { crawler } from "./crawl.ts";
@@ -31,8 +31,8 @@ import { TURNS, idler } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
 import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
 import { showing } from "./shows.ts";
-import type { End } from "./strike.ts";
-import { strikerOf } from "./strike.ts";
+import type { End, HurtBy } from "./strike.ts";
+import { feels, strikerOf } from "./strike.ts";
 import { risenAt } from "./rises.ts";
 import type { GoesBy } from "./steps.ts";
 import { GOES } from "./steps.ts";
@@ -56,6 +56,8 @@ export type Stands = {
   readonly foot?: ((home: boolean) => void) | undefined;
   /** How it strikes (blows.ts), by what it strikes with where the stage names that, else by how (game.ts `Swing`). What stands in neither is `blow`. Absent: by the clip `attack` of its file. */
   readonly strikes?: Strikes | undefined;
+  /** How it takes a blow (strike.ts `HURTS`). Absent: it is thrown back off it. */
+  readonly hurt?: HurtBy | undefined;
   /** How far ahead of its middle it is taken to strike where only the time of its way is asked for, in the units it is built in. */
   readonly paces?: number | undefined;
   /** How far its face is turned out of its front towards whom it strikes as it stands, degrees. */
@@ -194,7 +196,7 @@ function apartAt(goes: Apart, by: number): readonly [number, number, number, num
   const of = (k: 1 | 2 | 3 | 4 | 5): number => THREE.MathUtils.lerp(a[k], b[k], u);
   return [of(1), of(2), of(3), of(4), of(5)];
 }
-/** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURT`); it is well up the numbers before it is much. */
+/** How far a light blow takes him out of how he stands, and the heaviest one, of what a blow does to a body (strike.ts `HURTS`); it is well up the numbers before it is much. */
 const LIGHT = 0.45, HEAVY = 1.6, MUCH = 1.4;
 /** A piece's way from where it broke off: how fast it leaves, heights a second, and how fast it comes down; and how much more light it is in than he who lies there. */
 const FLIES = { out: 1.1, up: 1.5, down: 9, lit: 2 } as const;
@@ -276,7 +278,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   const muzzle = mouthOf(root, faces);
   show(0, still, 0, still);
   bones.keep();
-  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws, bears: figure.bears, loose }, bones.hold, () => lowest() - rests);
+  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws, bears: figure.bears, loose, hurt: as.hurt ?? "thrown" }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), asked: Fall = FALLS[as.falls], falls: Fall = asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked;
   // What he lifts off the floor to stand ready with leaves no shadow lying where it was.
@@ -317,6 +319,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   let lies = 0;
   /** How big the blow was that he took last. */
   let big = 0.5;
+  const felt = feels(as.hurt ?? "thrown");
   let walked: Told["steps"] | null = null;
   /** A foot comes down at the end of every stride, the last as he stands. */
   function footfalls(steps: Told["steps"] | null): void {
@@ -603,7 +606,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       over.position.y += lift;
       // A blow finds him where he stands.
       if (told?.struck) big = told.struck.big;
-      const far = steps || swing ? 0 : clamp(hit) ** SEEN * THREE.MathUtils.lerp(LIGHT, HEAVY, big ** MUCH), fallen = felled && falls.at(Math.min(LYING_MS, felled.ms), own);
+      const far = felt(steps || swing ? 0 : clamp(hit), THREE.MathUtils.lerp(LIGHT, HEAVY, big ** MUCH), told?.struck?.ms), fallen = felled && falls.at(Math.min(LYING_MS, felled.ms), own);
       const rise = body && kneed && felled?.up !== undefined && falls.rises ? risenAt(falls.rises, felled.up) : null, left = rise ? THREE.MathUtils.lerp(rise.from.lies, rise.to.lies, rise.by) : (felled?.left ?? 0);
       if (body && rise) {
         bones.drop("body", (fallen!.into ?? 0) * left * figure.tall);
@@ -612,7 +615,7 @@ export function stand(figure: Figure, as: Stands): Cast {
         bones.drop("body", (fallen.into ?? 0) * felled.left * figure.tall);
         const { legs: sits, trunk: bent, head, hands } = fallen.sinks, k = felled.left;
         body.sinks(falls.ends, { legs: sits * k, trunk: bent * k, head: head * k, hands: hands * k }, far);
-      } else if (body && far > 0) body.takes(far);
+      } else if (body && !steps && !swing && hit > 0) body.takes(far);
       if (felled) fall(fallen!, Math.min(LYING_MS, felled.ms), left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
       behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
       const lands = falls.knocks.at(-1)!.at;
