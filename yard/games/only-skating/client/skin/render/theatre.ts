@@ -68,7 +68,7 @@ export async function layoutFor(form: 'desk' | 'phone', place: FightPlace): Prom
 /** A figure's height as a share of the stage's, from the cast's own unit (client/skin/pictures.ts `heights`; packet 4). */
 const tallOf = (enemy: string): number => 0.358 * (heights[aliasOf(enemy)] ?? heights[enemy] ?? 1);
 const aliasOf = (enemy: string): string => (enemy.startsWith('bailiff') || enemy === 'rails_bailiff' ? 'bailiff' : enemy === 'velvet' ? 'villain' : enemy);
-const LEADS = new Set(['knight_captain', 'marshal', 'shrine_walker', 'huntsman', 'swarm_mother', 'oathless', 'pay_wagon', 'town_clock', 'cook', 'prizefighter', 'brother', 'lord', 'velvet', 'receiver']);
+const LEADS = new Set(['knight_captain', 'marshal', 'shrine_walker', 'huntsman', 'swarm_mother', 'oathless', 'pay_wagon', 'town_clock', 'giant', 'cook', 'prizefighter', 'brother', 'lord', 'velvet', 'receiver']);
 
 /**
  * The contract's levels alone (shape.tsx `SET`): Scuff on what she rides; a boss or a hard fight's lead on the first

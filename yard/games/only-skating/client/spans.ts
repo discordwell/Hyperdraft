@@ -23,6 +23,7 @@ export const SPANS: Readonly<Record<string, Span>> = {
   deep_trooper: { left: 0.481, right: 0.405, canvas: [1024, 1200] },
   framer: { left: 0.328, right: 0.173 },
   front_trooper: { left: 0.487, right: 0.411, canvas: [1088, 1200] },
+  giant: { left: 0.7, right: 0.7 },
   handful: { left: 0.262, right: 0.641, canvas: [900, 1200], lifts: { attack: 0.489 } },
   huntsman: { left: 0.297, right: 0.222 },
   inspector: { left: 0.316, right: 0.287, canvas: [1232, 1392] },

@@ -394,11 +394,12 @@ function closeIn(cue: EventCue, beats: readonly Beat[]): readonly Ask[] {
 
 const isBoss = (caseId: string): boolean => game.content.cases[caseId as keyof typeof game.content.cases]?.tier === "boss";
 
-/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Town Clock is there already, and its bell is struck once. */
+/** A boss comes into the fight: on his feet a step, and then another; the Pay Wagon on its tracks, as the stage rolls it in; the Town Clock is there already, and its bell is struck once; so is the Giant, who has a hammer to put down. */
 function bossIn(caseId: string, at: At): readonly Ask[] {
   if (!isBoss(caseId)) return [];
   const screen = at.obs?.screen, is = (who: string): boolean => screen?.view === "encounter" && screen.enemies.some((e) => e.enemy === who);
   if (is("town_clock")) return [{ sound: "clock.strikes", after: 420, dip: 9 }];
+  if (is("giant")) return [{ sound: "boss.step", after: 420, rate: 0.7, dip: 9 }];
   return [is("pay_wagon") ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
 }
 

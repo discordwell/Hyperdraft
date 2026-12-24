@@ -5,13 +5,17 @@
 //
 // It lies in the shell's drawer (ui/Drawer.tsx), which gives it the whole page down to the kerb (`mapPlace`) and shuts by its
 // own key, by Escape and by a press beside it: on the kerb. The page's way on stands up over the kerb and is put away for as
-// long (way-on.tsx `Tail`). A fight has its kerb higher up, so there the map brings the length of stone it ends on.
+// long (way-on.tsx `Tail`). A fight has its kerb higher up, so there the map brings the length of stone it ends on. The cards
+// she chooses between on the page under it hang beside it (map-offers.tsx).
 
 import type { ReactNode } from "react";
 import type { DesignBox, MapFacts, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useOffered } from "../../../packages/shell/src/ui/Offered.tsx";
 import { type Reads, layerOf, readsOf } from "./grid.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
-import { DRAWER, type Shape, pageObs } from "./shape.tsx";
+import { MapOffers, offersLay } from "./map-offers.tsx";
+import { type Shape, pageObs } from "./shape.tsx";
+import { Wall } from "./wall.tsx";
 
 /** The room the act's map has on every page: across the page, down to the kerb. */
 export const mapRoom = (box: DesignBox): Size => ({ w: box.size.w, h: box.size.h - kerbH(box) });
@@ -22,13 +26,19 @@ export const mapPlace = (box: DesignBox): Rect => ({ x: 0, y: 0, ...mapRoom(box)
 type Drawn = { readonly map: MapFacts; readonly open: Readonly<Record<string, never>>; readonly looked: true; readonly act: number; readonly reads: Reads; readonly room: Size };
 
 export function MapOver(props: ViewProps<Shape> & { readonly children: (map: Drawn) => ReactNode }) {
-  const m = props.model, o = pageObs(m), map = layerOf(m).map;
+  const m = props.model, o = pageObs(m), map = layerOf(m).map, faces = useOffered();
   if (o === null || map === undefined) return null;
-  const room = mapRoom(props.box), kerb = kerbOf(props.box);
+  const room = mapRoom(props.box), kerb = kerbOf(props.box), lay = offersLay(faces.length, room.h, props.box.form === "phone"), left = lay?.w ?? 0;
   return (
     <>
-      {/* At a Rest she chooses first: the ways on from there are lit all the same, since that is what she chooses by. */}
-      {props.children({ map: map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, act: o.run.act, reads: readsOf(o.run, m.came), room })}
+      <div style={{ position: "relative", width: room.w, height: room.h, background: "var(--back)" }}>
+        <Wall {...room} />
+        {lay !== null && <MapOffers faces={faces} lay={lay} high={room.h} />}
+        <div style={{ position: "absolute", left, top: 0 }}>
+          {/* At a Rest she chooses first: the ways on from there are lit all the same, since that is what she chooses by. */}
+          {props.children({ map: map.after === undefined ? map : { ...map, next: map.after }, open: {}, looked: true, act: o.run.act, reads: readsOf(o.run, m.came), room: { w: room.w - left, h: room.h } })}
+        </div>
+      </div>
       {o.screen.view === "encounter" && (
         <div style={{ position: "absolute", left: 0, right: 0, top: room.h, height: props.box.size.h - room.h, pointerEvents: "none" }}>
           <KerbStone {...kerb} />

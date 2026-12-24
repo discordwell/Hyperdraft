@@ -218,7 +218,8 @@ const OUT = { ask: "Which one goes?", gone: "It's gone for good.", take: "Take i
 /**
  * The deck to take a card out of, over the shop (the owner, 2026-12-19: "card removal (should only show your deck when you
  * click and should allow you to back out)"). A press on a card brings it up large with what taking it out costs, and only
- * a second one, or the button there, takes it (closer.tsx); Back, Escape or a press beside the cards shuts the deck with nothing paid.
+ * a second one, or the button there, takes it (closer.tsx); Back, Escape or a press beside the cards shuts the deck with nothing
+ * paid. The kerb under it stays in reach, for UNDO.
  */
 function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>; readonly room: Size; readonly foot: number; readonly onBack: () => void }) {
   const { takeOut, room, foot, onBack } = props, phone = useForm() === "phone", pad = phone ? 8 : 24;
@@ -229,7 +230,7 @@ function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>
     return c === undefined ? null : { key: c.key, show: { cards: [faceOf(c.face, c.face.uid)] }, says: OUT.gone, take: { word: OUT.take, costs: <OnTailCosts n={takeOut.price} /> } };
   };
   return (
-    <div data-region="take-out" role="dialog" aria-label={OUT.ask} style={{ position: "absolute", inset: 0, zIndex: 3, color: "var(--on-back)", ...LETTER }}>
+    <div data-region="take-out" role="dialog" aria-label={OUT.ask} style={{ position: "absolute", inset: 0, zIndex: 3, color: "var(--on-back)", pointerEvents: "none", ...LETTER }}>
       <WithCloser
         room={room}
         zone={ZONE.remove}
@@ -237,7 +238,7 @@ function TakeOutDeck(props: { readonly takeOut: NonNullable<ShopRead["takeOut"]>
         page={(look, up) => (
           <>
             <Escapes on={up === null} shut={onBack} />
-            <div onClick={(e) => e.target instanceof Element && e.target.closest("button, [data-pile]") === null && onBack()} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: foot, boxSizing: "border-box", padding: `${pad}px ${phone ? 12 : 32}px`, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 16, overflowY: phone ? "auto" : "hidden", background: "color-mix(in srgb, var(--back) 84%, transparent)", backdropFilter: "blur(16px)" }}>
+            <div onClick={(e) => e.target instanceof Element && e.target.closest("button, [data-pile]") === null && onBack()} style={{ pointerEvents: "auto", position: "absolute", left: 0, right: 0, top: 0, bottom: foot, boxSizing: "border-box", padding: `${pad}px ${phone ? 12 : 32}px`, display: "flex", flexDirection: "column", alignItems: "center", gap: phone ? 6 : 16, overflowY: phone ? "auto" : "hidden", background: "color-mix(in srgb, var(--back) 84%, transparent)", backdropFilter: "blur(16px)" }}>
               <h2 className="display" style={{ margin: 0, flex: "none", fontSize: phone ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }}>
                 {OUT.ask}
               </h2>
