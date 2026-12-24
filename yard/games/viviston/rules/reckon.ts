@@ -51,7 +51,7 @@ export function daysCost(book: Book, s: RunState, n: number): { lights: number; 
 export const relitAt = (book: Book, s: RunState, stop: Stop, lights: number): number =>
   stop.kind === "boss" && s.act === book.numbers.acts ? Math.max(0, Math.min(s.containers * book.numbers.relights, book.numbers.start.lights - lights)) : 0;
 
-const arrivesIn = ({ arrives }: Group): { readonly arrives?: Arrives } => (arrives === undefined ? {} : { arrives });
+const arrivesIn = ({ arrives }: Group): { readonly arrives?: readonly Arrives[] } => (arrives === undefined ? {} : { arrives });
 /** What she comes to a fight with: it begins from this, and what it will about cost is reckoned from this before she goes. `then`: her blood and the lights by the time she is there. */
 export function meetingOf(book: Book, s: RunState, rank: Rank, group: string, then: { readonly blood: number; readonly lights: number } = s): Meeting {
   return {
