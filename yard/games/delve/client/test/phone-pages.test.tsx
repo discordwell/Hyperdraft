@@ -37,8 +37,9 @@ import { STRIP } from "../listed.tsx";
 import { HINTS } from "../hints.tsx";
 import { cardFace, tutorial } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
+import { CONTROL, DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
+import { lampAt } from "../work-lamp.tsx";
 import { isPhone, noteHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_TITLE, RIM_TITLE, figureBox, putsBack } from "../fight.tsx";
 import { BESIDE_TITLE, MARKS_LEAST, PHONE_MARKS_LEAST, rowMarksWidth } from "../course.tsx";
@@ -1251,4 +1252,36 @@ describe("what the verifier met on a phone (delve-merge mend r1)", () => {
       expect(markup.split('data-value-of="seam"').length - 1, at(s)).toBe(1);
     }
   });
+});
+
+// Regression (as asked, 2026-12-24): on the page after a fight the pack stood 6 px higher than in it, over the last digit of
+// the "26 → 28" that Dig on makes of him who waits, and it jumped as the page changed.
+describe("her pack at the belt's end on a phone", () => {
+  it("is as high on every page as in a fight, and Dig on with his health stands over it", () => {
+    for (const s of PHONES) {
+      const page = (id: string) => onPhone(frame(id), s).markup, packIn = (markup: string) => boxOf(tagsWith(markup, { "data-control": CONTROL.pack })[0]!).h;
+      const won = page(FRAME.rewardWaits), high = packIn(page("fight"));
+      expect([packIn(won), packIn(page(FRAME.bossWay)), packIn(page(FRAME.trader))], at(s)).toEqual([high, high, high]);
+      const press = won.indexOf("data-dig-on="), dig = boxOf(won.slice(won.lastIndexOf("<span", press), press));
+      expect(dig.y + dig.h, at(s)).toBeLessThanOrEqual(s.h - high);
+    }
+  });
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): the lamp on Work stood on the last digit of what the turn leaves
+// the last of three foes.
+it("stands the lamp on Work clear of every foe's plate", () => {
+  for (const s of PHONES) for (const id of ["hall-menders", "fell-woken"]) {
+    const { model, box } = onPhone(frame(id), s), l = layoutOfModel(model, box)!, lamp = lampAt(l.work.y - l.course.y, true);
+    expect(lamp.side).toBe("right");
+    for (const f of l.figures) expect(f.plate.x + f.plate.w, `${at(s)} ${id} ${f.id}`).toBeLessThanOrEqual(l.work.x + l.work.w - lamp.in - lamp.w);
+  }
+});
+
+// Regression (a phone's pages looked through, 2026-12-24): at 667 by 331 her plate lay on the first wager's rule.
+it("keeps her plate off the wagers a win on Hard lays out, where no room is left beside them", () => {
+  const { markup } = onPhone(frame("ending-won-deals"), { w: 667, h: 331 }, "mouse", (store) => store.openDeals(true));
+  expect(markup).toContain('data-control="deal-');
+  expect(/data-ending="won" data-low=""/.test(markup)).toBe(true);
+  expect(markup).not.toContain('data-region="herself"');
 });
