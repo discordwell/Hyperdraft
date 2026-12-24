@@ -147,9 +147,9 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
           </span>
         );
       })}
-      {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner. */}
+      {/* A narrow key has no room for the fork beside its name: it stands on the picture's corner, unless a number does: that one was cut off by it, and the + says as much. */}
       {now !== undefined && <Comes now={now} left={CARDS[face.id ?? ""]?.by === "hers"} right={w - seen} foot={back} low={low} />}
-      {face.upgraded && narrow && (now === undefined || CARDS[face.id ?? ""]?.by === "hers") && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
+      {face.upgraded && narrow && now === undefined && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
       {!bare && <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : hints ? 30 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
           {/* The owner, 12-24: "cards should show if they have an upgrade or not. Little + next to the card title!" It stays by the last word, and the fork behind it where there is room. */}

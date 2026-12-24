@@ -214,7 +214,8 @@ function Ladder(props: { readonly l: Lay; readonly e: End; readonly f: Fight; /*
       {/* A shade behind them all: pale rungs before the pale rail of a stair could not be counted (a marker, 12-24). */}
       <div aria-hidden="true" data-ladder-ground={e} style={at({ x: x - 7, y: yOf(l, TOP) - 13, w: wide + 14, h: (TOP - 1) * l.u + 26 }, { zIndex: 1, borderRadius: 12, background: INK.lacquer, opacity: 0.42 })} />
       {Array.from({ length: TOP + 1 }, (_, i) => i).slice(props.floor ? 0 : 1).map((h) => {
-        const key = `${props.prefix}lift:${e}=${h}`;
+        /** A rung under the cage pulls her end down to the cage, as the hand on it does. */
+        const to = f.cage !== undefined && e === 1 ? Math.max(h, lowest(f, e)) : h, key = `${props.prefix}lift:${e}=${to}`;
         const gone = h > f.reach[e], goes = !gone && h > end.reach[e], home = props.takes?.get(h);
         /** By the cage, the rungs her end can go down: each lights a square. */
         const lights = f.cage !== undefined && e === 1 && h < START && h >= lowest(f, e);
@@ -224,7 +225,7 @@ function Ladder(props: { readonly l: Lay; readonly e: End; readonly f: Fight; /*
         if (opens !== undefined) return <span key={h} aria-hidden="true" data-rung={`${e}-${h}`} style={at({ x, y: yOf(l, h) - 4, w: wide, h: 12 }, { zIndex: 3, pointerEvents: "none" })}>{bar}</span>;
         return (
           <span key={h} data-rung={`${e}-${h}`} onPointerEnter={() => props.look(key)} onPointerLeave={() => props.look(null)} style={at({ x, y: yOf(l, h) - l.u / 2, w: 44, h: l.u }, { zIndex: 3, pointerEvents: "auto" })}>
-            <ActionButton actionKey={door.read(f, `lift:${e}=${h}`) === null ? null : key} tip={null} label={`${e === 0 ? "His" : "Her"} end to ${h}`} style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
+            <ActionButton actionKey={door.read(f, `lift:${e}=${to}`) === null ? null : key} tip={null} label={`${e === 0 ? "His" : "Her"} end to ${h}`} style={{ width: "100%", height: "100%", minWidth: 0, minHeight: 0, padding: 0, border: "none", background: "transparent", boxShadow: "none" }}>
               {bar}
               {does !== undefined && <OnRung is={does} at={`${e}-${h}`} high={l.u} gone={gone} square={lights && <span style={{ width: 9, height: 9, borderRadius: 2, background: h >= props.now.h[e] ? INK.lamp : INK.seam, border: `1px solid ${INK.lacquer}` }} />} />}
             </ActionButton>
@@ -708,7 +709,7 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
         </span>
       ))(saidAt(poseOf(l, drawnNow, f.who.find((w) => w.uid === uid)!)), saidAt(poseOf(l, drawnNow, by))))}
       {/* In the lift whoever is taller stands behind. */}
-      {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} lights={now.lift !== null && !isThing(w) && w.inside === undefined && !inside.has(w.uid)} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} pose={airs(poseOf(l, drawnNow, w), jumps(w))} left={leaves(w)} means={meansIn(w)} worn={before?.get(w.uid) ?? null} told={told(w)} bid={props.bids?.has(w.uid) === true} ropes={kindOf(w).way === "rope" && w.place >= 0 && Math.abs(slope(now)) > CLINGS && now.who.some((x) => x.uid === w.uid && x.place === w.place) ? (slope(now) > 0 ? 1 : -1) : 0} slides={((s) => (then === null || s === null ? null : { ...s, now: Math.abs(slope(now)) }))(slidesAt(f, w))} two={two.has(w.uid)} blow={blows(taken, w)} shy={phone !== undefined && ((x) => x - BODY / 2 < phone.free[0] || x + BODY / 2 > phone.free[1])(poseOf(l, drawnNow, w).x)} later={laterOf(w) ?? null} how={fit.k === 1 ? (sumOf(w) ?? null) : null} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} />)}
+      {[...f.who.filter((w) => !inside.has(w.uid)), ...f.who.filter((w) => inside.has(w.uid)).sort((a, b) => over(b, null) - over(a, null))].map((w) => <Person key={w.uid} w={w} lights={now.lift !== null && !isThing(w) && w.hung !== true && w.inside === undefined && !inside.has(w.uid)} old={ev === null ? undefined : was?.who.find((x) => x.uid === w.uid)} inside={inside.get(w.uid) ?? null} talk={talk.get(w.uid) ?? STILL} pose={airs(poseOf(l, drawnNow, w), jumps(w))} left={leaves(w)} means={meansIn(w)} worn={before?.get(w.uid) ?? null} told={told(w)} bid={props.bids?.has(w.uid) === true} ropes={kindOf(w).way === "rope" && w.place >= 0 && Math.abs(slope(now)) > CLINGS && now.who.some((x) => x.uid === w.uid && x.place === w.place) ? (slope(now) > 0 ? 1 : -1) : 0} slides={((s) => (then === null || s === null ? null : { ...s, now: Math.abs(slope(now)) }))(slidesAt(f, w))} two={two.has(w.uid)} blow={blows(taken, w)} shy={phone !== undefined && ((x) => x - BODY / 2 < phone.free[0] || x + BODY / 2 > phone.free[1])(poseOf(l, drawnNow, w).x)} later={laterOf(w) ?? null} how={fit.k === 1 ? (sumOf(w) ?? null) : null} ev={ev} fit={fit} bar={bar} will={isThing(w) ? "" : willOf(now, w.uid)} glide={glide} />)}
       {ENDS.map((e) => (e === 0 ? now.just.full0 : now.just.full1) > 0 && <Free key={e} l={l} e={e} h={now.h} fit={fit} />)}
       {f.lift !== null && <Doors under={phone?.bar ?? 0} l={l} f={f} now={now} end={end} was={was} ev={ev} fit={fit} />}
       {props.maybe?.map((x) => <Pale key={`maybe-${x.place}`} w={x} pose={poseOf(l, drawnNow, x)} />)}
