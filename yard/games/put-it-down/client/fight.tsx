@@ -35,6 +35,7 @@ import { BAR_READS, freeOfBar, onPage, phoneFight } from "./phone.ts";
 import { Rungs } from "./rungs.tsx";
 import { HUE, INK } from "./skin.tsx";
 import { pointsAt } from "./lesson.ts";
+import { leavesOff } from "./music.ts";
 import type { Props } from "./parts.tsx";
 import { BAR_H, Bar, Behind, faceOf, floorNow, key, uidOf, useWhole } from "./parts.tsx";
 
@@ -161,6 +162,7 @@ export function FightPage(props: Props) {
   const [look, setLook] = useState<string | null>(null);
   const shown = useMemo(() => standsOn(m.view?.moment ?? null, last.current, glides), [m.view?.moment, glides]);
   last.current = shown;
+  useEffect(() => leavesOff(setsDown(shown?.ev ?? null) !== null), [shown]);
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.
   const now = !m.shell.busy && m.legal.size > 0;
   const { asks, first } = useLastPress(held, look, m.local.up);

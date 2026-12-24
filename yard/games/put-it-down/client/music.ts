@@ -2,7 +2,7 @@
 // music/states.ts, what becomes of it). The left hand of a fight is his and the right hand hers, and hers slips out of tune as rungs
 // break. Nobody hears it put down before the piano is.
 
-import type { AudioMix, BedAt, GameAudio, ObsOf } from "../../../packages/shell/src/game.ts";
+import type { AudioMix, BedAt, BedHand, GameAudio, ObsOf } from "../../../packages/shell/src/game.ts";
 import type { Fight } from "../fight/beam.ts";
 import { TOP } from "../fight/beam.ts";
 import type { Shape } from "./engine.ts";
@@ -26,14 +26,18 @@ const wayUp = (a: BedAt): StateName => `${a.who === "half" ? "half" : "picked"}.
 const fight = (a: BedAt): readonly StateName[] => (a.boss ? ["hums", `stuck.${slips(a)}`] : ["his", `hers.${slips(a)}`]);
 const worse = (a: BedAt): BedAt => ({ ...a, part: Math.min(2, slips(a) + 1) });
 
-/** The fight as it is shown at this moment is over: the piano is on the floor, or the last of them has gone. */
-const over = (f: Fight): number => (f.down !== null ? 60 : f.who.some((w) => w.want > 0) || f.lesson ? 0 : 12);
+let hand: BedHand | null = null;
+/** The two hands of the fight leave off as the last one goes, and what closes it (music/closing.ts) stands alone; the next page's music comes under its last chord. In the lesson the fight's own goes on with the next step. */
+export const leavesOff = (done: boolean): void => (done ? hand?.end(LEAVES_MS) : hand?.again());
+/** As long as a damper takes to fall. */
+const LEAVES_MS = 420;
 
 /** `master`: the whole game up to where the others stand (at 5, with the music at -2, 45 s of play came to -25.7 LUFS; the bar asks -20 to -16, 12-23). */
 const mix: AudioMix = { ...sounds.mix, gain: { master: 8, music: 0 }, crossfadeMs: 1600, riseMs: 900 };
 
 export const audio: GameAudio<Shape> = {
   ...sounds,
+  bedHand: (given) => void (hand = given),
   beds: BEDS,
   mix,
   at,
@@ -44,8 +48,8 @@ export const audio: GameAudio<Shape> = {
   },
   // Each takes a quarter of a second or so to draw, in small pieces: it is there when its page is.
   soon: (page, a): readonly StateName[] => (page === "fight" ? ["theirs", ...(a.boss ? ["home" as const] : []), fight(worse(a))[1]!] : page === "title" || page === "newRun" || page === "ending" ? [] : fight(a)),
-  // The last chord of a fight stands alone, and a piano that hits the floor has nothing left to say.
-  hush: (page, _obs, model) => ((f) => (page === "fight" && f !== undefined ? over(f) : 0))(model?.view?.moment?.fight),
+  // A piano that hits the floor has nothing left to say.
+  hush: (page, _obs, model) => (page === "fight" && (model?.view?.moment?.fight.down ?? null) !== null ? 60 : 0),
   early: true,
   loopsKept: 4,
 };

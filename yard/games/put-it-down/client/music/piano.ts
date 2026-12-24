@@ -152,21 +152,29 @@ export class Piano {
     return a + this.rng() * (b - a);
   }
 
-  /** Plays them all. Each string is drawn once for a touch, as long as the longest that is held. */
+  /** Plays them all, and lets the page have a frame between two strings. */
   async play(keys: readonly Stroke[]): Promise<void> {
-    const { ctx } = this, rate = ctx.sampleRate, take = ctx.createBuffer(2, Math.ceil(endOf(keys) * rate), rate), left = take.getChannelData(0), right = take.getChannelData(1);
+    for (const _ of this.strings(keys, this.ctx.sampleRate)) await this.rest();
+  }
+  /** Plays them all at once, for a few keys: a chord, a note. Nothing of a string is over 7600 Hz, so it is drawn no finer than it takes, and holds the page for half as long. */
+  strike(keys: readonly Stroke[]): void {
+    for (const _ of this.strings(keys, Math.min(this.ctx.sampleRate, 24_000)));
+  }
+  /** Each string is drawn once for a touch, as long as the longest that is held; it stops before the first and after each. */
+  private *strings(keys: readonly Stroke[], rate: number): Generator<void> {
+    const { ctx } = this, take = ctx.createBuffer(2, Math.ceil(endOf(keys) * rate), rate), left = take.getChannelData(0), right = take.getChannelData(1);
     const of = (k: Stroke) => {
       const key = keyOf(k.key), felt = Math.min(0.84, Math.max(0.17, Math.round(k.hard * 6) / 6)), slip = this.slipped(key);
       return { ...k, key, felt, slip, id: `${key} ${felt} ${slip}`, lasts: Math.min(LONGEST, k.held + damps(key)) };
     };
     const all = keys.map(of), longest = new Map<string, number>(), strings = new Map<string, Float32Array>();
     for (const k of all) longest.set(k.id, Math.max(k.lasts, longest.get(k.id) ?? 0));
-    await this.rest();
+    yield;
     for (const { at, key, held, hard, felt, slip, id, lasts } of all) {
       let string = strings.get(id);
       if (string === undefined) {
         strings.set(id, (string = struck(rate, key, felt, slip, longest.get(id)! + 0.05)));
-        await this.rest();
+        yield;
       }
       // A blow half as hard is some 10 dB softer; the high ones are heard sooner than the low. The low ones stand left, as he sits.
       const loud = hard ** 1.65 * (key > 76 ? 0.86 : 1), side = ((Math.max(-0.5, Math.min(0.5, (key - 62) / 48)) + 1) * Math.PI) / 4;

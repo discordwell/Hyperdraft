@@ -13,6 +13,7 @@ import { GO_EACH, HERS_LATER, PRESS, passes, setsDown, when } from "../fight/tim
 import type { PageEvent, Shape } from "./engine.ts";
 import { FIGHT, uidOf } from "./engine.ts";
 import { CLIMBS_MS } from "./house.ts";
+import { CLOSING, closes, isOnTheWay } from "./music/closing.ts";
 
 /** What is taken flies so long to where it is kept, and is heard as it lands; then the clock in the bar runs to the new time. In ms at Normal. */
 export const FLIES_MS = 350, CLOCK_MS = 500;
@@ -149,9 +150,8 @@ const PATCHES: Readonly<Record<string, Patch>> = {
     s.grains({ at: 0.3, span: 0.5, count: 8, dur: [0.01, 0.03], freq: [700, 2400], q: 5, db: [-22, -10], accel: 0.8 });
   }),
 
-  // Somebody goes home; a word; the last of them.
+  // Somebody goes home; a word. The last of them has music (music/closing.ts).
   goes: fx(900, -9, (s) => { struck(s, 0, s.vary(392, 0.003), { dur: 0.7, dark: 1.5, hammer: 0.1 }); struck(s, 0.16, s.vary(523.25, 0.003), { dur: 0.7, dark: 1.5, hammer: 0.1 }); }),
-  "goes.last": fx(3000, -2, (s) => [130.81, 196, 261.63, 329.63, 392, 523.25].forEach((f, i) => struck(s, i * 0.085, s.vary(f, 0.002), { dur: 2.6 - i * 0.2, peak: 0.7, dark: 1.2, hammer: 0.2, thin: true })), 2),
   word: fx(260, -7, (s) => { const f = s.vary(262, 0.04); for (const t of [0, 0.075]) s.modal(t, [{ f: f * (t === 0 ? 1.19 : 1), decay: 0.11, amp: 0.9 }, { f: f * 4, decay: 0.03, amp: 0.3 }]); }),
 
   // It is on the floor: everything it has, at once.
@@ -208,8 +208,8 @@ function playedIn(shown: Shown, before: ObsOf<Shape> | null): SoundAsk[] {
   return card === undefined ? [] : [noteOf(card.id, card.level)];
 }
 
-/** Nobody is left: his end comes to the floor, and hers, and the last chord with it. */
-const putDown = (ev: Ev): SoundAsk[] => ((sets) => (sets === null ? [] : [{ sound: "end.down", after: sets.from, rate: 0.8, gain: -4 }, { sound: "held", after: sets.to - 140, rate: 0.8, gain: 9 }, { sound: "held", after: sets.to + HERS_LATER - 140, rate: 0.95, gain: 9 }, { sound: "goes.last", after: sets.to + HERS_LATER }]))(setsDown(ev));
+/** Nobody is left: his end comes to the floor, and hers, and what closes the fight ends with them. */
+const putDown = (ev: Ev, lift: boolean): SoundAsk[] => ((sets) => (sets === null ? [] : [{ sound: "end.down", after: sets.from, rate: 0.8, gain: -4 }, { sound: "held", after: sets.to - 140, rate: 0.8, gain: 6 }, { sound: "held", after: sets.to + HERS_LATER - 140, rate: 0.95, gain: 6 }, ...closes(ev, lift)]))(setsDown(ev));
 
 function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
   const { wind, at, land } = when(ev);
@@ -254,12 +254,12 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
     case "lift":
       switch (ev.does) {
         // The bell, the doors, and it goes.
-        case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...putDown(ev)];
+        case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...putDown(ev, shown.fight.lift !== null)];
         case "comes": return [{ sound: "lift.rises", after: wind }, { sound: "note.5", after: at, gain: -5 }, { sound: "lift.opens", after: at }];
         case "opens": return [{ sound: "lift.opens" }];
       }
       break;
-    case "go": return ev.last === true ? [{ sound: "goes", after: 200 }, ...steps(9, 900, 115, -3, 1.6), ...putDown(ev)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
+    case "go": return ev.last === true ? [...steps(9, 900, 115, -5, 1.6), ...putDown(ev, shown.fight.lift !== null)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
     case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : [{ sound: "word", after: at - 40 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];
@@ -306,7 +306,7 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
   const pedal: SoundAsk[] = (shown.nth ?? 0) === 0 && ((ev.t === "act" && ev.now !== true) || ev.t === "weigh") ? [{ sound: "pedal" }] : [];
   const asks = [...playedIn(shown, before), ...pedal, ...heardIn(ev, shown)];
   if (level !== "off") return [{ beat: "hold", ms: shown.ms }, ...said(asks)];
-  const once = asks.filter((a, i) => asks.findIndex((b) => b.sound === a.sound) === i).map(({ after: _, ...a }) => a);
+  const once = asks.filter((a, i) => !isOnTheWay(a.sound) && asks.findIndex((b) => b.sound === a.sound) === i).map(({ after: _, ...a }) => a);
   return [{ beat: "hold", ms: ev.t === "tip" && ev.sink === true ? 1400 : Math.min(460, shown.ms) }, ...said(once)];
 }
 
@@ -332,7 +332,7 @@ function touch(what: Touch, on: Touched): SoundAsk | null {
 }
 
 export const audio: GameAudio<Shape> = {
-  sounds: soundsFrom(PATCHES),
+  sounds: { ...soundsFrom(PATCHES), ...CLOSING },
   beds: {},
   bed: () => null,
   // A last chord is not cut off by the page that comes after it, and a run down nine keys is nine notes.
