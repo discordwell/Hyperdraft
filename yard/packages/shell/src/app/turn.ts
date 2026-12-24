@@ -28,6 +28,7 @@
 import { flushSync } from "react-dom";
 import { letGo } from "../art/coming.ts";
 import type { GameClient, GameShape, Speed, Views } from "../game.ts";
+import { pageName } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
@@ -43,10 +44,9 @@ export function standing<G extends GameShape>(views: Pick<Views<G>, "route" | "o
   const drawer = shell.drawer === null ? null : `drawer:${shell.drawer}`;
   if (shell.screen !== "game") return { page: shell.screen, over: drawer };
   const route = views.route(model, shell);
-  const page = route.view === "service" ? `service:${route.service}` : route.view;
   const panel = views.over(model);
-  const l = shell.boards ?? null, part = l === null ? route.part : `lesson-${l.at}-${l.wrong}`;
-  return { page: part === undefined ? page : `${page}:${part}`, over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
+  const l = shell.boards ?? null;
+  return { page: pageName(l === null ? route : { ...route, part: `lesson-${l.at}-${l.wrong}` }), over: drawer ?? (shell.intro ? "intro" : panel !== null ? `over:${panel.name}` : (shell.coached ?? null) !== null ? "lesson" : null) };
 }
 
 /** How long a turn takes at Normal, in ms: from one page to another, and where only what lies over a page comes or goes. */
@@ -289,7 +289,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   }
   store.subscribe(changed);
   store.page = { subscribe: joins(listeners), getSnapshot: () => (goes ? shown.snap : store.getSnapshot()), follow: joins(followers) };
-  const atOnce = (change: () => void): void => {
+  return (change) => {
     cuts = true;
     try {
       change();
@@ -297,14 +297,4 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       cuts = false;
     }
   };
-  // Going back is no turn of the game's, from its first change on: a replay that still runs ends first, which tells of the
-  // page gone back to before it is drawn (Regression, 2026-12-24: UNDO just after the map had come turned it away as if he
-  // went on from it). The page gone back to comes by `backTurn` alone.
-  const undo = store.undo.bind(store);
-  store.undo = () => {
-    let went = false;
-    atOnce(() => (went = undo()));
-    return went;
-  };
-  return atOnce;
 }

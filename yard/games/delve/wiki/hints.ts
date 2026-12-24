@@ -31,7 +31,7 @@ export const hints: Hints = {
     // course.face, course.forge, noise.heard, noise.bill
     "Lay a card that digs on the last block, and it digs ore there instead of hitting. After the fight the ore raises your cards at the forge. But each ore makes a noise, and enough noise wakes one more foe.",
     // light.fell, light.salt, light.hall
-    "In the dark a foe hides its next move, or hits you harder, or hits past your Guard. One light is enough for all of them.",
+    "In the dark a foe hides its next move, or hits you harder. One light is enough for all of them.",
     // run.healing
     `What you lose in a fight you carry on with: a fight won gives back only ${ECO.healAfterCase.regular} health, and ${ECO.healAfterCase.hard} on Hard. Before you press Work the page shows what it will leave of you and of each foe.`,
     // run.map, run.boss
@@ -41,9 +41,9 @@ export const hints: Hints = {
   // Drive Home and its Cairns are left out: none of the strongest player's runs held that deck, so no whole win speaks for it.
   ways: [
     {
-      // course.fold-strike. 49 of 109 decks with it won; of 50 won ones 45 held Rampart, 20 Gate Hurdle, 17 Mason's Plumb.
-      name: "Walls, with Raise the Fold",
-      lines: ["Keep other walls standing beside Raise the Fold. Each wall more adds more than the one before it.", "Lay your cards between two walls: the wall on the right gains health, and the wall on the left hits the front foe."],
+      // course.fold-strike. 49 of 109 decks with it won; of 50 won ones 45 held Rampart, 20 Swinging Gate, 17 Mason's Ladder.
+      name: "Walls, with Ring Wall",
+      lines: ["Keep other walls standing beside Ring Wall. Each wall more adds more than the one before it.", "Lay your cards between two walls: the wall on the right gains health, and the wall on the left hits the front foe."],
       cards: own("fold", "rampart", "turf", "hurdle", "raisecourse"),
       relics: own("masonplumb", "crook"),
     },
@@ -55,14 +55,14 @@ export const hints: Hints = {
       relics: own("sunstone", "everlit"),
     },
     {
-      // wiki/terms.ts Cracks. With Fault Line 25 of 38 won, with Feather and Plug 18 of 39.
+      // wiki/terms.ts Cracks. With Fault Line 25 of 38 won, with Crack It Open 18 of 39.
       name: "Cracks",
-      lines: ["As its turn starts a foe loses 1 health for each of its Cracks. Guard doesn't stop that, and Cracks never wear off, so crack foes early and keep adding.", "Feather and Plug doubles all the Cracks a foe has, so lay it last. Fault Line hands a fallen foe's Cracks to the next one."],
+      lines: ["As its turn starts a foe loses 1 health for each of its Cracks. Guard doesn't stop that, and Cracks never wear off, so crack foes early and keep adding.", "Crack It Open doubles all the Cracks a foe has, so lay it last. Fault Line hands a fallen foe's Cracks to the next one."],
       cards: own("faultline", "featherplug", "wedge", "scoring", "split"),
       relics: own("wedgebag", "splitting", "frostwedge"),
     },
     {
-      // course.temper-row. 10 of 20 won; of 13 won ones 10 held Muffle, 8 Hone, 7 Plug Drill. Its numbers were changed on 23 December, after most of these.
+      // course.temper-row. 10 of 20 won; of 13 won ones 10 held Muffle, 8 Hone, 7 Rock Drill. Its numbers were changed on 23 December, after most of these.
       name: "Tools, with Temper",
       lines: ["Lay Temper early and as far left as you can. Every tool to its right gains levels, and more of them each turn it has stood.", "That counts for a tool that digs on the last block too."],
       cards: own("temper", "drill", "hone", "muffle", "hammer"),
@@ -71,7 +71,7 @@ export const hints: Hints = {
     {
       // wiki/questions.ts on Burst the Vein, noise.heard. 10 of 30 won, the fewest of the five.
       name: "Ore, with Burst the Vein",
-      lines: ["Dig a lot in one Work and lay Burst the Vein in the same row: it hits every foe for all of that ore, and half of the ore goes up in the blast.", "Follow the Vein and Hammer and Gad dig from any block. All this is loud, so be ready for the foe that wakes."],
+      lines: ["Dig a lot in one Work and lay Burst the Vein in the same row: it hits every foe for all of that ore, and half of the ore goes up in the blast.", "Follow the Vein and Strip the Seam dig from any block. All this is loud, so be ready for the foe that wakes."],
       cards: own("burst", "auger", "follow", "gad", "shake", "tailings"),
       relics: own("strap", "bottomless"),
     },
@@ -85,7 +85,7 @@ export const hints: Hints = {
     // 85 of 100 health lost was lost in a turn without any Guard, by both players: 3670 of 4325 and 3330 of 3927.
     "You lay no Guard at all. Most of the health a run loses goes in turns without any. When the page says you will lose more than you can spare, give a block to Guard.",
     // light.fell. A stranger's worst blow of the run came from there.
-    "You forget the foes behind the first one. In Act 1 they stand in the dark, and their hits go past your Guard. A wall stops them, and once a light is set your Guard does too.",
+    "You forget the foes behind the first one. In Act 1 they stand in the dark and hide what they will do, but they hit you all the same. Once a light is set you see it.",
     // course.snaps. The Great Tor's snap got through 18 times of 20.
     "You hit a foe that snaps back while no wall stands. Lay a wall left of your hits and it won't snap. Only the Den Mother snaps past walls.",
     // foes/stone.ts. A stranger: "my best card was gone".
@@ -114,6 +114,9 @@ export const hints: Hints = {
     delve_thaw: "Every block that hits it is frozen next turn, so hit it from few blocks. Walls, Guard and Cracks freeze nothing.",
     delve_ringstone: "The stone you hit goes to the back. Use hits on every foe, which move none, or cards that hit the last foe: that one stays where it is.",
     delve_tor: "Set a wall before your first hit, or it snaps back at each one. When it is about to Batter, lay Guard: that blow breaks walls twice as fast.",
+    delve_adder: "Lay a weak card under the tail and your hardest under the neck, and leave no block empty: each piece that falls is one bite less.",
+    // foes/badger.ts: he strikes before he digs in; a hit wakes him, or noise once it adds up to the mark, and he comes up past her walls that same turn.
+    delve_badger: "He strikes before he digs in, so have a wall at each notch too. Asleep he strikes nobody, and any hit, or 3 noise in all, brings him up past your walls that same turn. That blow is weaker the longer he has slept, but he heals each turn: with Guard and heavy hits in hand wake him now, without them let him sleep a turn.",
     // ---- Act 2
     delve_eel: "On the turn it will Shock, leave a block empty in the middle. The Shock hits you for each block in your longest unbroken stretch.",
     delve_shell: "Lay your strongest hit first, as only that one gets in. Each other card that hits it makes its next blow weaker.",
@@ -123,7 +126,9 @@ export const hints: Hints = {
     delve_hod: "Leave no block empty, or he drops a stone there. A card that digs breaks a stone and still works.",
     delve_climber: "Hit it at least once in every Work, or it grabs you past your walls. Cracks don't count as a hit.",
     delve_foreman: "Lay exactly as many cards as he calls. A card that digs can make up his number and never takes you over it.",
+    delve_geode: "Lay what digs on the left and your biggest hit on the right. Several small hits open it too, one ore each, so spend those first and keep the big one for last. Guard meets all it does; your walls meet only its Snap, and that batters them.",
     delve_maren: "Set walls on the left, because everything moves one block right each turn and falls off the end. Lay a card on a step to break it. Dig, and his Break gets weaker.",
+    delve_toad: "Lay Guard and walls first, then the card that sets off the gas. Walls and Cairns are safe in the gas, so build there while it grows. Once its breath costs you more than the blast would, set the gas off.",
     // ---- Acts 2 and 3
     delve_household: "Lay Guard left of his pick. What raises your cards raises the pick too, so lay that right of it.",
     delve_hornblower: "Make a noise in every Work. One ore is enough, and he calls nobody.",
@@ -138,6 +143,8 @@ export const hints: Hints = {
     delve_delver2: "It comes up under your biggest wall. Lay Guard left of that wall, and your hits right of it: they reach it in the same Work.",
     delve_hallminer: "Fell the one who carries something. Your card and your block come back, and he falls onto the King and hurts him.",
     delve_stowe: "Keep your tallest wall on the block he has broken: his next blow comes up there, and your Guard doesn't meet it. Be quick, as that blow grows. Lay what must land on the left, because his men step onto the right.",
+    delve_kinghouse: "Keep a wall with more health than its step on one of the two blocks in its shadow. It falls over and loses its next turn.",
+    delve_kinggold: "Hit him with small cards first. Each takes its hit off his number, so he strikes softer and the next hit gets in whole.",
   },
 
   // The first morning's own, each with what it may come with.

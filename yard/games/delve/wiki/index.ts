@@ -27,7 +27,7 @@ import type { RunState } from "../../../packages/core/src/index.ts";
 import type { Manual, ManualBlock } from "../../../packages/wiki/src/manual.ts";
 import { packManual } from "../../../packages/wiki/src/manual.ts";
 import type { Model } from "../../../packages/wiki/src/model.ts";
-import type { OwnPart } from "../../../packages/wiki/src/own.ts";
+import type { OwnPart, Was } from "../../../packages/wiki/src/own.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import type { EventDef } from "../content/events.ts";
@@ -58,7 +58,7 @@ import { exampleStyle, exampleWords } from "./examples.ts";
 import { called } from "./called.ts";
 import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
-import { READINGS } from "./readings.ts";
+import { READINGS, STRONG_DECK } from "./readings.ts";
 import { FIGHT_HEALS, ON_EVERY_PATH, STOPS, listed, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
@@ -214,7 +214,7 @@ const atAct = (act: number): RunState => ({ act, deck: {} }) as unknown as RunSt
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
 const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));
 /** What a dig on gives, and its price (rule course.dig-on), which neither the run's page nor the page a run is planned on said until 2026-12-22. */
-const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.`;
+const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health or his own, whichever is more. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so. Once you have taken or skipped all that is offered there, you leave the seam.`;
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */
@@ -321,10 +321,60 @@ function runParts(): OwnPart[] {
 
 /** What each place's dark does, as its rule says it (light.fell, light.salt, light.hall). */
 export const DARK: Readonly<Record<Place, string>> = {
-  fell: "Foes behind the front foe hide their intents while unlit, and their hits pass Guard.",
+  fell: "Foes behind the front foe hide their intents while unlit.",
   // W1 r1 p1 (looker-rules F6): the caves' Ravenous, as the tuning sets it.
   salt: `Every unlit night thing is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`,
   hall: "No foe's intent shows until a light stands.",
+};
+
+/** What the forty-two cards and keepsakes named again on 2026-12-24 were called before: the search finds each by its old name too. */
+const WAS: Was = {
+  cards: {
+    delve_adze: "Adze",
+    delve_auger: "Auger",
+    delve_bar: "Quarryman's Bar",
+    delve_behindstones: "Stand Behind the Stones",
+    delve_buttress: "Buttress",
+    delve_claimcairn: "Claim Cairn",
+    delve_commission: "Keld's Commission",
+    delve_counterweight: "Counterweight",
+    delve_digin: "Dig In",
+    delve_dowsing: "Dowsing",
+    delve_drill: "Plug Drill",
+    delve_featherplug: "Feather and Plug",
+    delve_findgrain: "Find the Grain",
+    delve_fold: "Raise the Fold",
+    delve_gad: "Hammer and Gad",
+    delve_grain: "Read the Grain",
+    delve_guide: "Guide Stone",
+    delve_holdsplit: "Hold the Split",
+    delve_hurdle: "Gate Hurdle",
+    delve_kit: "Tinker's Kit",
+    delve_mallet: "Burnished Mallet",
+    delve_paydirt: "Pay Dirt",
+    delve_runcrack: "Run the Crack",
+    delve_salt: "Sand the Blocks",
+    delve_sap: "Sap",
+    delve_scoring: "Scoring Iron",
+    delve_shim: "Shim",
+    delve_sledge: "Sledge",
+    delve_spalling: "Spalling Hammer",
+    delve_staggered: "Staggered Stones",
+    delve_swing: "Swing Through",
+    delve_tailings: "Tailings Heap",
+    delve_throughstone: "Through-Stone",
+    delve_waymark: "Waymark",
+  },
+  relics: {
+    delve_bellows: "Bellows Chain",
+    delve_coldchisel: "Cold Chisel",
+    delve_crook: "Shepherd's Crook",
+    delve_dovetail: "Dovetail Gauge",
+    delve_hobnails: "Hobnail Boots",
+    delve_masonplumb: "Mason's Plumb",
+    delve_plumb: "Plumb Line",
+    delve_saltpouch: "Salt Pouch",
+  },
 };
 
 /** The game's wiki data, built on its pack (packages/wiki/bin/which-game.ts). */
@@ -358,7 +408,7 @@ export const wikiData: PackWikiData = {
       {
         title: "Order matters",
         // looker-first-timer F10: Edge, which five of the starter's cards say.
-        text: "\"Next\" is the block just right of a card, and \"to the right\" is every block after it. No card changes a card to its left unless its words say so. A card activates at its level, raised by every level it gained to its left in this Work. A tool is a card like a Pick, a Chisel or a Sledge, and some cards lift the tools to their right.",
+        text: "\"Next\" is the block just right of a card, and \"to the right\" is every block after it. No card changes a card to its left unless its words say so. A card activates at its level, raised by every level it gained to its left in this Work. A tool is a card like a Pick, a Chisel or a Sledgehammer, and some cards lift the tools to their right.",
         rules: rules("course.next", "course.tier", "course.temper-row"),
       },
       {
@@ -395,7 +445,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The dark",
-        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit, and their hits pass Guard. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
+        text: "Each place's dark does one thing. On the meadow, the foes behind the front foe hide their intents while unlit. In the caves, every unlit night thing is Ravenous. In the Old Country, no intent shows until a light stands. A light lights every foe.",
         rules: rules("light.fell", "light.salt", "light.hall"),
       },
       {
@@ -429,10 +479,12 @@ export const wikiData: PackWikiData = {
   own: {
     manual,
     readings: READINGS,
+    strongDeck: STRONG_DECK,
     caseParts: fightParts,
     enemyParts: foeParts,
     runParts: runParts(),
     stops: STOPS,
+    was: WAS,
     // W1 r1 p1 (looker-screen 3; LN672): the title is drawn as written, "Delve!", not in the display face's capitals.
     titleAsWritten: true,
     // W1 r1 p1 (looker-rules F14): the kit's pieces by whom they are taken from, not the engine's flags. 2026-12-22: the

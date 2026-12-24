@@ -4,12 +4,24 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, slate, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8), dusk = coat(0x4a2a74, 0, .5);
+const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1), glowing = coat(0xffd98a, 0, .8);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
 const board = (p: Piece, color: number, x: number, y: number, z: number, wide: number, high: number, thick: number): void => p.shape(color, new THREE.BoxGeometry(wide, high, thick), x, y, z);
 const post = (p: Piece, color: number, x: number, y: number, z: number, thick: number, high: number): void => p.shape(color, new THREE.CylinderGeometry(thick, thick, high, 20), x, y, z);
+
+/** A star of five points, `thick` from its back to its face. */
+const starred = (far: number, near: number, thick: number): THREE.BufferGeometry => {
+  const at: number[] = [], normal: number[] = [];
+  for (let k = 0; k < 10; k++) {
+    const [a, b] = [k, k + 1].map((n) => { const turn = n * PI / 5, r = n % 2 === 0 ? far : near; return [Math.sin(turn) * r, Math.cos(turn) * r] as const; }) as [readonly [number, number], readonly [number, number]];
+    at.push(0, 0, thick, b[0], b[1], 0, a[0], a[1], 0); for (let n = 0; n < 3; n++) normal.push(0, 0, 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+  return g.setIndex(at.map((_, k) => k).slice(0, at.length / 3));
+};
 
 const BUILDS = {
   /** One bar of the cage, and one near enough to be a wall of its own. */
@@ -99,7 +111,7 @@ const BUILDS = {
     board(p, paper, 0, 0, 0, 190, 110, 1.4);
     for (let k = 0; k < 6; k++) { const y = 26 - k * 14, long = [120, 96, 128, 84, 116, 70][k]!; p.box(chalk, -64, y, 1.6, 7, 7, 1.4); board(p, ink, -52 + long / 2, y, 1.4, long, 4.2, 1); }
     p.box(red, 0, 42, 1.8, 92, 9, 1.4);
-    p.cord(chalk, 1.8, [-50, -2, 3], [0, 1, 3], [74, -3, 3]);
+    for (const [y, to] of [[12, 44], [-2, 74]] as const) p.cord(chalk, 1.8, [-50, y, 3], [0, y + 3, 3], [to, y - 1, 3]);
   },
   /** Three of his fingers from behind the edge of a sheet, round it to the right. */
   clasp: (p) => {
@@ -201,13 +213,6 @@ const BUILDS = {
     p.cord(plum, 15, [-6, -8, 0], [-44, -22, 0], [-120, -44, 0]);
     for (let k = 0; k < 9; k++) for (const [up, turn] of [[14, 1.1], [-14, 2]] as const) p.tuft(k % 2 === 0 ? plum : 0x934387, -20 - k * 9, -14 + up - k * 2.8, 0, 6, 19, turn + PI);
   },
-  /** A television set as big as he is, its glass out, so that what is on it stands behind it. */
-  big_set: (p) => {
-    const wide = 104, high = 78;
-    for (const k of [-1, 1]) { p.box(wood, k * (wide / 2 + 9), 0, 0, 20, high + 34, 30); p.box(wood, 0, k * (high / 2 + 8), 0, wide + 38, 18, 30); p.box(ink, k * (wide / 2), 0, 12, 4, high, 8); p.box(ink, 0, k * (high / 2), 12, wide, 4, 8); }
-    for (const y of [14, -8]) { p.shape(gilt, new THREE.CylinderGeometry(6, 6, 5, 24).rotateX(PI / 2), wide / 2 + 11, y, 17); p.box(ink, wide / 2 + 11, y, 20, 2, 9, 2, .5); }
-    for (const k of [-1, 1]) { p.cord(steel, 1.6, [0, high / 2 + 16, 0], [k * 14, high / 2 + 32, 0], [k * 30, high / 2 + 50, 0]); p.ball(steel, k * 30, high / 2 + 50, 0, 3.4); }
-  },
   /** The arm that comes up into a puppet. */
   sleeve: (p) => {
     p.cord(plum, 15, [0, 10, 0], [2, -30, 0], [8, -100, 0]);
@@ -229,21 +234,10 @@ const BUILDS = {
     for (const [a, b] of [[-11, 11], [0, 0], [11, -11]] as const) { dot(22, a, b); dot(-22, a, b); }
     for (const [a, b] of [[-11, 11], [11, -11]] as const) { dot(a, 22, b); dot(a, -22, b); }
   },
-  /** The wide end of a horn, straight at us: its rim, the dark in it, and the can under it. */
-  horn_mouth: (p) => {
-    p.shape(paper, new THREE.CylinderGeometry(44, 12, 60, 40, 1, true).rotateX(PI / 2), 0, 0, -31);
-    p.ring(red, 0, 0, 0, 43, 5); p.shape(ink, new THREE.CylinderGeometry(41, 41, 1, 40).rotateX(PI / 2), 0, 0, -2); p.shape(night, new THREE.CylinderGeometry(24, 24, 1, 32).rotateX(PI / 2), 0, 0, -.6); p.ball(red, 0, 0, 0, 9, 9, 3);
-    p.shape(red, new THREE.CylinderGeometry(15, 15, 80, 28), 0, -62, -50); p.shape(paper, new THREE.CylinderGeometry(15.6, 15.6, 22, 28), 0, -62, -50);
-  },
   /** What a pair of glasses shows of a room: two rounds that meet, and black. */
   two_rounds: (p) => { board(p, dark, 0, 0, -4, 700, 400, 2); for (const k of [-1, 1]) p.shape(noon, new THREE.CylinderGeometry(52, 52, 1, 48).rotateX(PI / 2), k * 34, 0, 0); },
   /** A lamp made as a ring, to stand behind somebody. */
   halo: (p) => { p.ring(beam, 0, 0, 0, 62, 8); p.ring(steel, 0, 0, -5, 62, 9.4); post(p, steel, 0, -110, -6, 3, 90); },
-  /** The two ends of a lead, a hand's breadth apart. */
-  plug_in: (p) => {
-    for (const k of [-1, 1]) { p.shape(k < 0 ? ink : red, new THREE.CylinderGeometry(20, 24, 44, 32).rotateZ(PI / 2 * k), k * 46, 0, 0); p.cord(k < 0 ? ink : red, 7, [k * 66, 0, 0], [k * 100, -8, 4], [k * 190, 20, 0]); }
-    for (const y of [-9, 9]) p.shape(steel, new THREE.CylinderGeometry(4, 4, 24, 16).rotateZ(PI / 2), -14, y, 0);
-  },
   /** A film camera from behind, on its legs: its two reels, its finder lit, and the red lamp. */
   film_camera: (p) => {
     p.box(ink, 0, 0, 0, 64, 50, 40); p.box(steel, 0, -28, 0, 26, 8, 26);
@@ -275,12 +269,6 @@ const BUILDS = {
     for (let k = -3; k <= 3; k++) p.ball(k % 2 === 0 ? red : 0xb52a3a, k * 15, 6 - Math.abs(k) * 3.4, 42 - Math.abs(k) * 2, 10, 9, 8);
     for (const k of [-1, 1]) for (let n = 0; n < 3; n++) p.ball(chalk, k * (26 + n * 9), -36 + n * 2, 48 - n * 3, 5.4);
   },
-  /** A corridor away from us, its walls, its ceiling, and a light at its end. */
-  hall: (p) => {
-    for (const k of [-1, 1]) { board(p, dusk, k * 92, 0, -220, 3, 170, 700); board(p, k > 0 ? dark : dusk, 0, k * 84, -220, 186, 3, 700); }
-    board(p, beam, 0, 0, -570, 186, 170, 2);
-    for (const [x, z] of [[-1, -60], [-1, -330], [1, -190]] as const) { board(p, wood, x * 89, -16, z, 4, 134, 66); p.ball(gilt, x * 85, -18, z + 24, 4); }
-  },
   /** Two long shelves on a wall. */
   shelves: (p) => { for (const y of [-1, 1]) { p.box(wood, 0, y * 34, 0, 330, 7, 34); for (const x of [-1, 0, 1]) p.box(shade, x * 110, y * 34 - 9, -4, 6, 16, 20); } },
   /** A table's top, seen along it. */
@@ -300,8 +288,6 @@ const BUILDS = {
       for (let n = 0; n < 3; n++) { p.cord(plum, 6.4, [side * 26, 12 - n * 13, -8], [side * 28, 12 - n * 13, 17], [side * 50, 11 - n * 13, 21]); p.ball(chalk, side * 51, 11 - n * 13, 21, 6.8); }
     }
   },
-  /** The wide end of a shouting horn, open right through. */
-  horn_ring: (p) => { p.shape(paper, new THREE.CylinderGeometry(66, 44, 60, 48, 1, true).rotateX(PI / 2), 0, 0, -30); p.ring(red, 0, 0, 0, 68, 9); p.shape(shade, new THREE.CylinderGeometry(64, 42, 60, 48, 1, true).scale(-1, 1, 1).rotateX(PI / 2), 0, 0, -30); },
   /** A silver tray on the tips of his fingers, his arm up from below. */
   salver: (p) => {
     p.shape(steel, new THREE.CylinderGeometry(66, 60, 5, 48), 0, 0, 0); p.shape(paper, new THREE.CylinderGeometry(56, 56, 1, 48), 0, 3, 0);
@@ -313,31 +299,11 @@ const BUILDS = {
   low_lamp: (p) => {
     p.cord(ink, 2, [0, 24, 0], [0, 80, 0], [0, 160, 0]); p.shape(gilt, new THREE.CylinderGeometry(12, 74, 44, 40), 0, 0, 0); p.shape(beam, new THREE.CylinderGeometry(70, 70, 1, 40), 0, -22.4, 0);
   },
-  /** Four screens in a wall of them, their glass lit, a lamp on each. */
-  monitors: (p) => {
-    for (const x of [-1, 1]) for (const y of [-1, 1]) {
-      board(p, noon, x * 47, y * 33, -8, 84, 56, 2);
-      for (const k of [-1, 1]) { p.box(slate, x * 47, y * 33 + k * 28, 0, 94, 9, 18); p.box(slate, x * 47 + k * 43, y * 33, 0, 9, 65, 18); }
-      p.ball(x < 0 && y > 0 ? red : pool, x * 47 + 35, y * 33 - 28, 9, 2.6);
-    }
-  },
   /** One of a pair of cymbals, as it comes at us, its strap in the middle. */
   cymbal: (p) => {
     p.shape(gilt, new THREE.CylinderGeometry(44, 42, 3, 48).rotateX(PI / 2), 0, 0, 0);
     for (const r of [22, 30, 37]) p.ring(tang, 0, 0, 1.4, r, .7);
     p.ball(gilt, 0, 0, 1, 15, 15, 8); p.ball(red, 0, 0, 8, 5, 5, 3);
-  },
-  /** A clapper wide open, its hinge to the left. */
-  jaws: (p) => {
-    p.box(ink, 0, -42, 0, 150, 60, 6); p.box(ink, 0, -6, 0, 150, 15, 7); p.box(ink, -4, 42, 0, 150, 15, 7, .46);
-    for (let k = -2; k <= 2; k++) { p.box(paper, k * 30, -6, 1, 13, 15.4, 7, -.5); p.box(paper, k * 27 - 4, 42 + k * 13.2, 1, 13, 15.4, 7, .96); }
-    p.box(paper, 0, -34, 3, 126, 3, 3); p.box(paper, 0, -52, 3, 126, 3, 3); p.ball(steel, -70, 4, 4, 5);
-  },
-  /** The ring they box in, from the corner: its floor, its posts and three ropes round it. */
-  ropes: (p) => {
-    p.box(paper, 0, 0, 0, 150, 12, 150); p.box(navy, 0, -10, 0, 156, 14, 156);
-    for (const x of [-1, 1]) for (const z of [-1, 1]) { post(p, x === z ? red : pool, x * 70, 28, z * 70, 4.4, 52); p.ball(gilt, x * 70, 56, z * 70, 6); }
-    for (const y of [22, 36, 50]) for (const k of [-1, 1]) { p.cord(red, 1.6, [-70, y, k * 70], [70, y, k * 70]); p.cord(red, 1.6, [k * 70, y, -70], [k * 70, y, 70]); }
   },
   /** A sheet over somebody, two holes in it. */
   sheeted: (p) => {
@@ -345,8 +311,6 @@ const BUILDS = {
     for (let k = 0; k < 14; k++) { const a = k * PI / 7; p.ball(paper, Math.sin(a) * 41, -50, Math.cos(a) * 41, 11, 9, 11); }
     for (const side of [-1, 1]) p.ball(dark, side * 12, 28, 26, 7, 10, 4);
   },
-  /** Five seats of a row, as the stage sees them. */
-  seats: (p) => { for (let k = -2; k <= 2; k++) { p.box(red, k * 62, 14, -10, 56, 76, 12); p.box(red, k * 62, -30, 10, 52, 16, 40); p.box(shade, k * 62 + 31, -18, 6, 7, 40, 44); } p.box(shade, -155, -18, 6, 7, 40, 44); p.box(ink, 0, -48, 6, 316, 14, 36); },
   /** His two hands, the fingers bent to each other over and the thumbs under, a heart between them. */
   heart_hands: (p) => {
     for (const side of [-1, 1]) {
@@ -440,6 +404,36 @@ const BUILDS = {
   slide: (p) => {
     p.box(pool, 0, 0, 0, 330, 8, 56, -.5); for (const z of [-1, 1]) p.box(red, 0, 6, z * 28, 334, 18, 7, -.5);
     for (const [x, high] of [[-86, 160], [30, 90]] as const) for (const z of [-1, 1]) post(p, gilt, x, -x * .546 - high / 2 - 4, z * 24, 4, high);
+  },
+  /** What he called, on its way back to him: three arcs, each higher than the last. */
+  echo: (p) => { for (const [far, thick] of [[30, 5], [66, 7], [104, 9]] as const) p.shape(beam, new THREE.TorusGeometry(far, thick, 10, 40, 1.5).rotateZ(PI - .75), 0, 0, 0); },
+  /** A star of light, five points, its face to us. */
+  star: (p) => p.shape(beam, starred(62, 28, 6), 0, 0, 0),
+  /** The end of the ground, cut through: grass on it, and nothing after it. */
+  ledge: (p) => {
+    board(p, shade, -110, -70, 0, 220, 140, 80); board(p, wood, -112, -78, 1.5, 216, 100, 80);
+    for (const [x, y, wide] of [[-20, -30, 13], [-52, -70, 9], [-88, -40, 11], [-14, -78, 8]] as const) p.ball(slate, x, y, 41, wide, wide * .6, 4);
+    board(p, 0x59b85c, -108, 2, 0, 226, 11, 84);
+  },
+  /** Its legs over the edge, all that holds it. */
+  holds_on: (p) => { for (const k of [0, 1]) p.cord(navy, 3.4, [-14 + k * 9, 7, k * 16], [4 + k * 7, 9, k * 16], [12 + k * 10, -5, k * 14], [30 + k * 12, -20, k * 8]); },
+  /** A door of steel that somebody is behind: it stands open by a hand, the dark in the gap, and eyes in the dark. */
+  forced_door: (p) => {
+    board(p, dark, 0, 0, -30, 150, 170, 2);
+    for (const k of [-1, 1]) post(p, slate, k * 78, 0, -20, 9, 180);
+    p.shape(steel, new THREE.BoxGeometry(128, 150, 7).rotateZ(-.1), -6, -22, 0);
+    for (const y of [-1, 0, 1]) p.box(navy, -6, -22 + y * 50, 5, 122, 9, 5, -.1);
+    for (const [x, y] of [[-42, 72], [6, 76], [50, 68]] as const) for (const k of [-1, 1]) { p.ball(paper, x + k * 9, y, -20, 8.6, 9.6, 5); p.ball(ink, x + k * 8, y - 2, -15, 3.2, 4, 2); }
+  },
+  /** A door in its frame, shut. */
+  shut_door: (p) => {
+    for (const k of [-1, 1]) p.box(cream, k * 46, 0, 0, 10, 134, 10);
+    p.box(cream, 0, 66, 0, 104, 10, 10); board(p, red, 0, 0, -2, 84, 126, 6); for (const y of [34, -20]) board(p, shade, 0, y, 1.4, 56, 34, 2); p.ball(gilt, 32, 6, 5, 5);
+  },
+  /** Two arms in black sleeves, folded, for somebody who has none to fold. */
+  folded: (p) => {
+    p.cord(ink, 8, [-34, 14, 0], [-30, -8, 8], [18, -4, 12]); p.cord(ink, 8, [34, 14, 0], [30, -8, 6], [-18, 2, 16]);
+    p.ball(paper, 24, -3, 12, 8); p.ball(paper, -24, 4, 16, 8);
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 

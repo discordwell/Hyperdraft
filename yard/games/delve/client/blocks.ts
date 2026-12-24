@@ -9,7 +9,6 @@ import { enamelCss } from "./enamel.ts";
 import { shelvesCss } from "./shelves.ts";
 import { PLACE } from "./skin/cut.ts";
 import { GROUND, tone } from "./skin.tsx";
-import { FIRST } from "./skin/theatre.tsx";
 
 /** What a board is cut from: its face, the edge the light falls on and the side under it. */
 const stoneOf = (place: Place): readonly [face: string, lit: string, side: string] => {
@@ -38,8 +37,8 @@ export const BOARD_ROUND: CSSProperties = {
   boxShadow: "0 0 0 8px var(--board), 0 -2px 0 8px var(--board-lit), 0 4px 0 8px var(--board-side), 0 3px 0 11px var(--ink)",
 };
 
-/** A button that draws no face of its own: one with a background in its own style is a thing on the page (a card, a stop, a room of the bunk). The title's large one is a block of its own (skin/theatre.tsx `firstStyle`). */
-const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal]):not(${FIRST})`;
+/** A button that draws no face of its own: one with a background in its own style is a thing on the page (a card, a stop, a room of the bunk). So are the title's large ones (skin/title-page.ts). */
+const button = (): string => `button:not([style*="background"]):not(.dig-block):not(.mine-title [data-deal])`;
 const SHEETS = `:is([data-region="take-out"], [data-region="trade-pair"])`;
 /** How far a button goes down, px. */
 const DOWN = 4;
@@ -59,7 +58,7 @@ ${LIVE}:active { translate: 0 ${DOWN}px; --side: 2px; --drop: 0px; transition-du
 .mine-title ${BUTTON} { --side-ink: var(--game-ink-coal); --light: transparent; }
 .mine-title ${BUTTON}:disabled { opacity: .45; }
 /* It is still under a pointer that pressed its upper edge. */
-:is(${LIVE}, ${FIRST}):active::after { content: ""; position: absolute; inset: -${DOWN + 2}px 0 auto; height: ${DOWN + 2}px; }
+${LIVE}:active::after { content: ""; position: absolute; inset: -${DOWN + 2}px 0 auto; height: ${DOWN + 2}px; }
 /* The deck opened to give a card up, and a trade's two cards, lie on a board over the page, where it was a blur of it. A press beside the board is still one on them. */
 ${SHEETS} { background: var(--board) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 ${SHEETS}:not([data-form="phone"] *) { margin: auto; width: fit-content; height: fit-content; max-height: calc(100% - 88px); background: transparent !important; }

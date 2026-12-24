@@ -18,9 +18,13 @@ import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
+import { SPARE, widthOf } from "./letters.ts";
+import { RowName } from "./plus.tsx";
+import { nameIn } from "./reads.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { SLIP, Strip } from "./taped.tsx";
 
 type Room = NonNullable<CageView["oneHand"]>;
 type Rung = Room["rungs"][number];
@@ -156,7 +160,6 @@ function Pays(props: { readonly r: Rung; readonly size: number }) {
   );
 }
 
-const PAPER: CSSProperties = { display: "inline-flex", alignItems: "center", background: PALETTE.paper, color: PALETTE.ink, border: `2.5px solid ${PALETTE.pink}`, borderRadius: 3, whiteSpace: "nowrap", lineHeight: 1 };
 const inkOf = (now: "lit" | "held" | "off"): CSSProperties => ({ borderRadius: 4, border: now === "held" ? `1.5px dashed ${PALETTE.ink}` : "1.5px solid transparent", ...(now === "lit" ? { background: PALETTE.pink } : {}) });
 
 /** One head as the tag counts it: a small figure. As asked, 2026-12-23: a row of dots under a prize was not read as anybody. */
@@ -189,7 +192,8 @@ export function RungTag(props: { readonly room: Room; readonly plays: Plays; rea
   if (rungs.length === 0) return null;
   const { rect: r } = props;
   return (
-    <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...PAPER, position: "absolute", left: r.x + r.w * 0.5, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: "translateX(-50%)", padding: phone ? "1px 2px" : "3px 5px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20, zIndex: 2 }}>
+    <div data-one-hand={rungs[0]!.push === undefined ? "heads" : "push"} className="display" style={{ ...SLIP, position: "absolute", left: r.x + r.w * 0.5, top: r.y + Math.max(5, r.h * 0.07) + r.h * (phone ? 0.03 : 0.1), transform: "translateX(-50%)", padding: phone ? "4px 3px 2px" : "6px 6px 4px", gap: phone ? 1 : 3, fontSize: phone ? 12 : 20, zIndex: 2 }}>
+      <Strip small={phone} />
       {rungs.map((x) => <TagRung key={x.push ?? x.heads} r={x} now={stateOf(x, props.room.rungs.indexOf(x), props.plays)} phone={phone} />)}
     </div>
   );
@@ -217,7 +221,7 @@ function addWide(rungs: readonly Rung[], costs: number | null, phone: boolean, b
   const size = addSize(phone);
   const font = signFont(phone, bed);
   const paper = phone ? 12 : 22;
-  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, 0.7 * font * r.card.name.length)));
+  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, widthOf(r.card.name, font, "loud") * SPARE)));
   const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 36 : 98;
   return paper + pays.reduce((a, b) => a + b, 0) + cost;
 }
@@ -268,7 +272,7 @@ type DrawCopy = (uid: number) => ReactNode;
 function CopySign(props: { readonly r: Rung; readonly size: number; readonly drawn: DrawCopy | undefined }) {
   const card = props.r.card ?? null;
   if (card !== null && props.drawn !== undefined) return <>{props.drawn(card.uid)}</>;
-  return <><Pays r={props.r} size={props.size} />{card !== null && <span style={{ maxWidth: NAME_MOST, overflow: "hidden", textOverflow: "ellipsis" }}>{card.name}</span>}</>;
+  return <><Pays r={props.r} size={props.size} />{card !== null && <span><RowName set={nameIn(card.name, NAME_MOST, signFont(true, true))} /></span>}</>;
 }
 
 /**
@@ -289,7 +293,7 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   useLayoutEffect(() => { if (arrived) stood.current = true; }, [arrived]);
   // No cross by the minus, as under END TURN (as asked, 2026-12-23: it read as a plus): the held door says whose price it is.
   const price = now !== "lit" && costs !== 0 && (
-    <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, padding: phone ? "0 1px" : "1px 4px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)", lineHeight: 1, whiteSpace: "nowrap" }}>
+    <span data-one-more-costs={costs ?? "burst"} style={{ display: "inline-flex", alignItems: "center", gap: 1, padding: phone ? "0 1px" : "1px 4px", background: "var(--hot)", color: "var(--on-hot)", lineHeight: 1, whiteSpace: "nowrap" }}>
       <Glyph name={costs === null ? "burst" : "hold"} size={phone ? 11 : 20} />
       {costs !== null && `−${costs}`}
     </span>
@@ -300,7 +304,7 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
   const whole = props.drawn !== undefined && rungs.some((r) => r.card != null);
   const stands: CSSProperties = { position: "absolute", left: whole ? props.at.beside : props.at.x, top: props.at.y, transform: whole ? "translateY(-100%)" : "translate(-50%, -100%)", zIndex: 2 };
   return (
-    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...(props.bed ? { ...PAPER, padding: phone ? 1 : 2 } : {}), ...stands, ...arrivedStyle(arrived || stood.current), fontSize: signFont(phone, props.bed) }}>
+    <div {...tip} role="img" aria-label={`${words.title}: ${words.line}`} {...(props.bed ? { "data-sleeps-on": props.uid } : { "data-one-more": props.uid })} {...(now === "off" ? {} : { [now === "lit" ? "data-lit" : "data-preview"]: "" })} className="display" style={{ ...(props.bed ? { ...SLIP, padding: phone ? "3px 2px 2px" : "5px 4px 3px" } : {}), ...stands, ...arrivedStyle(arrived || stood.current), fontSize: signFont(phone, props.bed) }}>
       {props.bed ? (
         <span style={{ display: "inline-flex", ...(whole ? { flexDirection: "column" } : {}), alignItems: "center", gap: phone ? 3 : whole ? 3 : 7, padding: whole ? 0 : phone ? 1 : "2px 6px", ...inkOf(now) }}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: signGap(phone) }}>
@@ -311,6 +315,7 @@ function Adds(props: { readonly uid: number; readonly rungs: readonly Rung[]; re
       ) : (
         price
       )}
+      {props.bed && <Strip small={phone} />}
     </div>
   );
 }

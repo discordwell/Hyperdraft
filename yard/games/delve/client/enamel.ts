@@ -59,7 +59,11 @@ ${CHIP}[style*="dashed"] { border-color: var(--chip-light) !important; box-shado
 :is(${button}, [data-press]) { --light: var(--press-light); --side: 5px; --drop: 3px; --side-ink: var(--game-ink-work-deep); border: var(--stroke) solid ${INK.coal}; border-radius: var(--stroke); corner-shape: notch; box-shadow: inset 0 calc(-1 * var(--side)) 0 var(--side-ink), inset 0 calc(-1 * var(--side) - var(--rim)) 0 var(--light), ${edge("var(--light)")}, 0 var(--drop) 0 ${INK.coal}; }
 [data-press] { --side: 4px; --drop: 0px; padding-bottom: calc(5px + var(--side)); background: var(--btn); color: var(--on-btn); }
 ${SHUT} { --light: ${tone(INK.stone, 5)}; --side-ink: ${tone(INK.stone, -5)}; background: ${INK.stone}; color: var(--game-ink-text); border-style: solid; opacity: 1; }
-${button}[data-control="undo"] { --side: 3px; padding-bottom: var(--side) !important; }
+/* Its corners were cut by the round it has elsewhere: only a strip 20 px wide of it was left to see and to press. */
+${button}[data-control="scroll-more"] { border-radius: var(--stroke) !important; }
+/* UNDO's word stands clear of the small arrow in the corner under it, which made its O a Q. */
+${button}[data-control="undo"] { --side: 3px; padding-bottom: calc(5px + var(--side)) !important; }
+${button}[data-control="undo"] > [data-way-arrow] { translate: 1px 1px; }
 ${button}[data-work-look="bolted"]:not(:disabled) { background: ${rivet("6px 6px")}, ${rivet("calc(100% - 6px) 6px")}, var(--btn); }
 ${button}[data-work-look="bolted"]::before { ${nick("24%", "top: 0")} }
 `;

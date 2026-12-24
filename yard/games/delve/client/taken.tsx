@@ -83,24 +83,24 @@ function goalOf(took: Took): Goal | null {
   return { x: took.relic === null ? r.left + r.width / 2 : r.right + r.height * (el === row ? 0.6 : 1), y: r.top + r.height / 2, h: r.height, answers: took.relic === null ? el : null };
 }
 
-type Run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => unknown;
 /** The inks a slab breaks up in: its own, and the stone it was cut from. */
 const rubble = (own: string) => [own, "var(--game-ink-slate-light)", "var(--game-ink-stone)", own, "var(--game-ink-slate)"] as const;
-/** A slab comes down in square blocks, the lowest first, onto the ground before the rock, where they go. */
-function crumbles(slab: Element, app: HTMLElement, k: number, run: Run): HTMLElement {
+/** How a block of one falls: its way down is `--fall`, and `--s` of it aside. One rule for all of them (2026-12-23): an animation made for each block held the press for 60 to 90 ms. */
+const CRUMBLES_CSS = "@keyframes delve-crumbles{0%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.5,0,.9,.5)}80%{transform:translate(calc(var(--s)*4px),var(--fall));opacity:1;animation-timing-function:ease-out}90%{transform:translate(calc(var(--s)*6px),calc(var(--fall) - 7px));opacity:1}100%{transform:translate(calc(var(--s)*7px),var(--fall));opacity:0}}[data-crumbles]>span{position:absolute;border:solid var(--game-ink-coal);border-width:0 2px 3px 0;box-sizing:border-box;animation:delve-crumbles linear both}";
+/** A slab comes down in square blocks, the lowest first, onto the ground before the rock, where they go; `pace`: how long its ms are now. */
+function crumbles(slab: Element, app: HTMLElement, k: number, pace: number): HTMLElement {
   const r = slab.getBoundingClientRect(), b = app.getBoundingClientRect(), w = r.width / k, h = r.height / k, across = 5, n = w / across, down = Math.round(h / n), over = document.createElement("div");
   // A phone's keepsakes stand on a plate; what stands on a slab with no ground of its own is paper.
   const ground = getComputedStyle(slab).backgroundColor, inks = rubble(ground === "rgba(0, 0, 0, 0)" ? "var(--paper)" : ground);
   Object.assign(over.style, { position: "absolute", left: `${(r.left - b.left) / k}px`, top: `${(r.top - b.top) / k}px`, width: `${w}px`, height: `${h}px`, pointerEvents: "none", zIndex: "8" });
   over.setAttribute("aria-hidden", "true");
   over.setAttribute("data-crumbles", "");
+  const blocks = Array.from({ length: down * across }, (_, at) => {
+    const i = at % across, j = Math.floor(at / across), s = (i * 7 + j * 13 + ((i * j) % 5)) % 11, size = n * (s % 3 === 0 ? 1 : s % 3 === 1 ? 0.8 : 0.62);
+    return `<span style="left:${i * n}px;top:${j * n}px;width:${size}px;height:${size}px;background:${inks[s % inks.length]!};--s:${s - 5};--fall:${h - j * n + 34 + s * 5}px;animation-duration:${(CRUMBLES - 110 + s * 9) * pace}ms;animation-delay:${(40 + (down - 1 - j) * 9) * pace}ms"></span>`;
+  });
+  over.innerHTML = `<style>${CRUMBLES_CSS}</style>${blocks.join("")}`;
   app.append(over);
-  for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) {
-    const s = (i * 7 + j * 13 + ((i * j) % 5)) % 11, block = document.createElement("span"), size = n * (s % 3 === 0 ? 1 : s % 3 === 1 ? 0.8 : 0.62), falls = h - j * n + 34 + s * 5;
-    Object.assign(block.style, { position: "absolute", left: `${i * n}px`, top: `${j * n}px`, width: `${size}px`, height: `${size}px`, background: inks[s % inks.length]!, borderStyle: "solid", borderColor: "var(--game-ink-coal)", borderWidth: "0 2px 3px 0", boxSizing: "border-box" });
-    over.append(block);
-    run(block, [{ transform: "none", opacity: 1, easing: "cubic-bezier(.5, 0, .9, .5)" }, { transform: `translate(${(s - 5) * 4}px, ${falls}px)`, opacity: 1, offset: 0.8, easing: "ease-out" }, { transform: `translate(${(s - 5) * 6}px, ${falls - 7}px)`, opacity: 1, offset: 0.9 }, { transform: `translate(${(s - 5) * 7}px, ${falls}px)`, opacity: 0 }], { duration: CRUMBLES - 110 + s * 9, delay: 40 + (down - 1 - j) * 9 });
-  }
   return over;
 }
 
@@ -136,7 +136,7 @@ export function Taken(props: { readonly model: Model }): null {
     // In a won fight's room she takes one and the others come down; where she takes none they stand, and she goes.
     if (slabs.length > 0 && taken.length > 0) for (const el of slabs) if (!taken.some((t) => el.contains(t))) {
       run(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 60, delay: 40, easing: "step-end" });
-      fallen.push(crumbles(el, app, k, run));
+      fallen.push(crumbles(el, app, k, pace));
     }
     if (slabs.length === 0) for (const el of document.querySelectorAll(LEFT)) if (!taken.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: 0.12, transform: "translateY(10px)" }], { duration: LEAVE, easing: "ease-in" });
     if (taken.length > 0 && to.answers !== null) run(to.answers, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (taken.length - 1) * TAKE.apart - 40, easing: "ease-out" });

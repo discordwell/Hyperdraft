@@ -6,6 +6,7 @@ import type { CaseTier, FightOffer, Game } from "../../../../packages/core/src/i
 import { caseDef } from "../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, RuleCtx, ThingView } from "../types.ts";
 import { ruleCtx } from "./data.ts";
+import { foeStays } from "./foes/index.ts";
 import { cagePort } from "./port.ts";
 import { headsIn, headsOf, loose } from "./rules.ts";
 import { cellPay } from "./value.ts";
@@ -26,7 +27,7 @@ export function paysOf(s: CageState, port: CagePort, ctx: RuleCtx): CagePays {
   // A one-hand room pays by its own signs (one-hand.ts).
   if (s.oneHand !== undefined) return { at: 0, rungs: [], shut: [] };
   const all = port.things();
-  const inside = s.inCage.flatMap((uid) => all.filter((th) => th.uid === uid));
+  const inside = s.inCage.flatMap((uid) => (foeStays(s, uid) ? [] : all.filter((th) => th.uid === uid)));
   const pay = (things: readonly ThingView[]): number => cellPay({ heads: things.reduce((n, th) => n + headsOf(s, th, ctx), 0) });
   const rungs: Pay[] = inside.map((_, k) => {
     const n = pay(inside.slice(0, k + 1));

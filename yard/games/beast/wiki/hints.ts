@@ -25,8 +25,8 @@ export const hints: Hints = {
     "Between fights you take a card if you want one, buy, rest, or make cards better. Three acts end in a boss each, and your health carries over from fight to fight.",
   ],
   ways: [
-    { name: "The Show: build up Hype", cards: cards("turn_it_up", "hype_man", "reaction_shot", "live_stream", "unboxing", "crowd_barrier", "front_row"), relics: trophies("biscuit", "ring_light", "mixed_bag", "second_camera"), lines: ["Hype stays from turn to turn, so collect it from your first card on.", "The Unboxing turns it into Fright and Crowd Barrier into bars, and neither spends any."] },
-    { name: "The Volume: one very loud turn", cards: cards("lights_out", "encore", "louder", "stage_dive", "air_horn", "wall_of_sound", "mosh_pit"), relics: trophies("popper", "whistle", "padded", "boombox"), lines: ["Play your loud cards first, then the cards that count this turn's Loud. Air Horn and Wall of Sound stay in your hand until that turn comes.", "Your noise lands in the cage too, so end with a card that calms it."] },
+    { name: "The Show: build up Hype", cards: cards("turn_it_up", "hype_man", "reaction_shot", "live_stream", "unboxing", "crowd_barrier", "front_row"), relics: trophies("biscuit", "ring_light", "mixed_bag", "second_camera"), lines: ["Hype stays from turn to turn, so collect it from your first card on.", "Worth the Hype turns it into Fright and Crowd Barrier into bars, and neither spends any."] },
+    { name: "The Volume: one very loud turn", cards: cards("lights_out", "encore", "louder", "stage_dive", "air_horn", "wall_of_sound", "mosh_pit"), relics: trophies("popper", "whistle", "padded", "boombox"), lines: ["Play your loud cards first, then the cards that count this turn's Loud. Echo and Wall of Sound stay in your hand until that turn comes.", "Your noise lands in the cage too, so end with a card that calms it."] },
     { name: "The Dread: Chills that grow", cards: cards("under_bed", "look_behind", "night_terrors", "overnight", "across_hall", "flicker", "boo"), relics: trophies("creepy_doll", "glow_stick", "bedtime"), lines: ["Each Chill frightens its thing 1 every turn, so give them early and double them.", "Keep Lights Flicker in your hand until the Chills are many: it turns each into 3 Fright at once."] },
     { name: "The Crowd: everything behind one door", cards: cards("last_one", "domino", "bring_friend", "conga_line", "packed_house", "cage_match", "help_me_out"), relics: trophies("clicker", "folding_chairs", "name_tags", "velvet_rope"), lines: ["Bring several things close to breaking, then break them all in one turn.", "Four in one cell pay 16 prize money and let you choose from five cards."] },
     { name: "The Giveaway: use up your own cards", cards: cards("give_away", "gift_card", "bars_house", "bargain_bin", "giveaway", "bury_tape", "warehouse"), relics: trophies("gift_bag", "donation_box", "must_go"), lines: ["Cards used up come back for the next fight. Until then you draw your good ones sooner.", "Bars on the House, Bargain Bin and Biggest Giveaway Ever grow with each card used up."] },
@@ -65,6 +65,8 @@ export const hints: Hints = {
     beast_scp_1048: "It builds a Little Bear, and a bear in the cage halves the push of the strongest in there. Shut them in with one door.",
     beast_bear: "In the cage it halves the push of whatever pushes hardest. Run it in together with something big.",
     beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is, and after a turn without one it can't find you. Put up its 23 bars on quiet turns: the empty cage keeps them.",
+    // Read off twenty decks played against it on Hard (2026-12-24): the ten with the most different cards paid 17 health, the ten with the fewest 29, and two of those were lost.
+    beast_scp_2006: "A card frightens it in full only once, and a copy counts as the same card, so in a fight this long many different cards do more than a few played twice. Chills always count in full. Every second turn it hits hardest: have your Block for that one.",
     // ---- Act 2
     beast_a2_security: "While he is loose you hold four cards, and the rest wait in his net. Break him first, and they come to your hand.",
     beast_a2_clerk: "He cuts you for each card left in your hand as your turn ends. Play your hand empty, or break him first.",
@@ -82,6 +84,8 @@ export const hints: Hints = {
     beast_a2_patient: "It takes the card you aim at SCP-049, but your noise goes round it. In the cage only its extra push counts, so break it with no Fright to spare.",
     beast_a2_scp_106: "The card he is behind frightens him three times over. Each other card you play moves him on by one, so bring him behind your largest scare.",
     beast_a2_director: "Each time a move of hers gets past your Block, her later hits are 2 harder. Block all of it, or take the move with a prize.",
+    beast_a2_scp_1471: "Watch the steps over its head. With one left, the next card you play brings the blow, and so does the end of your turn. Make that card one that gives Block: it works before the blow lands. Take its move with a prize, and no card costs a step that turn.",
+    beast_a2_scp_3199: "All of them together need no more Fright and no more bars than the one did, but each one pecks. Let it lay while your Block holds, then shut as many as you can behind one door.",
     // ---- Act 3
     beast_a3_kennel_dog: "Your noise lands harder here, in the cage too, so run dogs in with quiet cards. The last of a pack comes in with your next turn's first card and needs bars then.",
     beast_a3_crawler: "It slips out if the door shuts with bars to spare: more than 4, or more than 1 on Hard. Put up just enough, or hold the door.",
@@ -96,7 +100,10 @@ export const hints: Hints = {
     beast_a3_scp_035: "It loses its next move each turn something runs in. Break one other thing a turn, not all of them at once.",
     beast_a3_scp_682: "40 Fright in one turn takes its bite away, but it grows 15 back. Go past it when the bite would hurt, or stay under it and break it in one large turn.",
     beast_a3_gate_one: "Block his whole hit, and his own door swings back on him for 65 Fright. Keep your Block for his hits, and your deck at 25 cards or fewer.",
-    beast_a3_gate_two: "Block his whole hit for 65 Fright again, and shut in what he lets in for 75 more. Each card you have at work is a key, and he hits harder with each key he turns.",
+    beast_a3_gate_two: "He lets in what you walked past. Shut any of it in, and he takes 75 Fright, on top of the 65 for blocking his whole hit. Each card you have at work is a key, and he hits harder with each key he turns.",
+    beast_a3_gate_chains: "He hits only every second turn. Block the whole of that hit, and his own door swings back on him for 65 Fright. If that breaks him, he is shut in, whatever SCP-2317 pushes. The turn between is for bars.",
+    beast_a3_scp_2317: "It breaks as many bars as it pushes, and the rest stay up, so put up more than this turn asks for. It pushes 3 harder each turn: break the Doorman early, since the door that takes him has to hold them both.",
+    beast_a3_gate_fire: "He burns the last card you play each turn and hits harder by the biggest number on it. Play your large cards first and end on a small one you can do without. Play nothing, and he takes the largest from your hand.",
     beast_a3_scp_3125: "Each card you play costs you another from your hand and gives 5 Block. Of a hand of five you will play three, so start with the one you need most.",
     beast_a3_spider: "Only the one in front reaches you. You need not shut them all in: hold out until the terminal is done. A Hundred Days takes one, whatever the bars.",
     beast_a3_door: "You have won the night already. Go in only with health to spare: lose in there, and you lose that too.",

@@ -18,6 +18,7 @@ import { ActionButton, UiButton } from "./Button.tsx";
 import type { ListSizes } from "./CardList.tsx";
 import { CardList, listLay, usePutBack } from "./CardList.tsx";
 import { Card } from "./card/Card.tsx";
+import { titleOf } from "./card/name.ts";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
 import { useEscape } from "./escape.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
@@ -187,7 +188,7 @@ export function TakeOut(props: {
       );
     // A copy under the next is pressed on what shows of it, and picked, its mark goes round that and no further.
     return (
-      <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${c.face.title}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "" }} style={strip ? { ...BARE, display: "block", flex: "none", width: inSight, textAlign: "left", ...(picked === c.uid ? { position: "relative", zIndex: 1, overflow: "hidden" } : {}) } : BARE}>
+      <UiButton key={c.uid} control={TAKE_OUT.pick(c.uid)} label={`Pick ${titleOf(c.face)}`} selected={picked === c.uid} onClick={() => setPicked(c.uid)} attrs={{ [TAP_WHOLE]: "" }} style={strip ? { ...BARE, display: "block", flex: "none", width: inSight, textAlign: "left", ...(picked === c.uid ? { position: "relative", zIndex: 1, overflow: "hidden" } : {}) } : BARE}>
         {card}
       </UiButton>
     );
@@ -207,7 +208,7 @@ export function TakeOut(props: {
     const drawn = tab ? props.list!.tab(c, { n, selected }) : draw(c, { ...lay!.card, n, zone: props.zone, large: false, selected, inSight: lay!.card.w });
     // One that stays in is pressed to be read, and says why beside the list.
     return (
-      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${c.face.title}. ${[c.face.text, c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (twice && selected && going !== null ? take(e) : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(tab ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(tab ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
+      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${titleOf(c.face)}. ${[c.face.text, c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (twice && selected && going !== null ? take(e) : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(tab ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(tab ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
         {drawn}
       </UiButton>
     );
@@ -260,7 +261,7 @@ export function TakeOut(props: {
             <div ref={list} data-region="take-out-deck" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${props.list!.tabLeast}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "6px 2px 2px", overflowY: "auto", minHeight: 0 }}>
               {listed.map((p) => row(p, true))}
             </div>
-            <ScrollMore list={list} name="take-out-deck" bare />
+            <ScrollMore list={list} name="take-out-deck" bare pieces="button" />
           </div>
         ) : (
         <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignItems: "center" }}>
@@ -308,7 +309,7 @@ const BARE = { padding: 0, border: "none", background: "transparent", minHeight:
 /** A card that stays in the deck: dim, no control, and why when it is pointed at or tapped. */
 function Stays(props: { readonly card: TakeOutCard; readonly children: ReactNode }) {
   const { face, why } = props.card;
-  const tip = useTip({ title: face.title, line: why ?? "It stays in your deck." }, { page: cardPage(face), acts: false });
+  const tip = useTip({ title: titleOf(face), line: why ?? "It stays in your deck." }, { page: cardPage(face), acts: false });
   return (
     <span {...tip} data-stays-in="" style={{ display: "inline-flex", opacity: 0.4 }}>
       {props.children}

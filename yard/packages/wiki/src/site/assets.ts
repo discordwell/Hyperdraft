@@ -732,7 +732,7 @@ export const JS = `
   var input = document.getElementById("q");
   var list = document.getElementById("results");
   var index = (window.YARD_SEARCH || []).map(function (e) {
-    return { e: e, title: e.t.toLowerCase(), words: (e.t + " " + e.k + " " + e.x + " " + (e.m || "")).toLowerCase().split(/[^a-z0-9+%]+/).filter(Boolean) };
+    return { e: e, title: (e.f || e.t).toLowerCase(), words: (e.f || e.t + " " + e.k + " " + e.x + " " + (e.m || "")).toLowerCase().split(/[^a-z0-9+%]+/).filter(Boolean) };
   });
   var active = -1;
   function score(item, terms) {

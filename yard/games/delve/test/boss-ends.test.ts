@@ -2,7 +2,7 @@
 // on after the boss fell"). On whole Hard runs of the reference player the Great Tor's fight ran on up to 5 turns after
 // it fell, against the wolves the noise woke, and the Mason's up to 3, against what came in after him. The pack states
 // core's `bossFallEnds`: as a boss falls and none stands, every foe left flees. Played through the engine on each act's
-// boss fight, with a foe beside the boss that a Sledge, which strikes every foe, does not fell.
+// boss fight, with a foe beside the boss that a Sledgehammer, which strikes every foe, does not fell.
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
@@ -33,7 +33,7 @@ const pass = (g: Game, s: GameState): GameState => act(g, s, `endTurn:${payloads
 /**
  * Boss fight `caseId` on `g`, Wren laying nothing until a foe other than the boss stands (his call, his rank or what the
  * noise woke; one is owed on the first turn, as the old noise's count carried in gave it), then the boss at 1
- * health, with no Guard, and every other foe at 1000, and a Sledge laid: the fight's result, and how many foes stood beside him.
+ * health, with no Guard, and every other foe at 1000, and a Sledgehammer laid: the fight's result, and how many foes stood beside him.
  */
 function fellTheBossAlone(g: Game, caseId: CaseId): { readonly result: string | undefined; readonly beside: number } {
   let s = encounterState(g, { caseId, difficulty: "regular", soured: false, deck: SLEDGES, relics: [], flags: [], hp: 5000 }, 7);

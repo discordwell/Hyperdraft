@@ -470,21 +470,18 @@ export function PlayerFoot(props: { readonly width: number }) {
 const FOOT_H = 40;
 
 // 2026-12-21, the owner: “we don't need a "like and subscribe" constantly in the Beast UI; it's fine a thing with an arrow
-// that's pointing to the "new run" button.” Only on the cover, outside the button and anchored to its edge.
+// that's pointing to the "new run" button.” Only on the cover, outside every button. NEW RUN has gone, and since
+// 2026-12-24 it points at the way to begin that is lit (title-ways.tsx).
 export const JOKE = "Like & subscribe";
 
+/** `beside`: to the right of the lit one's head, over the one next to it, and points left; else it stands over it and points down. Where, title-ways-css.ts says. */
 export function SubscribeJoke({ beside }: { readonly beside: boolean }) {
-  const anchor = beside
-    ? { left: "calc(100% + 6px)", top: "50%", transform: "translateY(-50%)" }
-    : { left: "10%", top: "calc(100% + 6px)" };
   return (
-    <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", ...anchor, display: "flex", alignItems: "center", gap: 4, color: INKS.chalk, pointerEvents: "none" }}>
-      <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true" style={{ flex: "none" }}>
-        <path d={beside ? "M24 22Q12 25 2 15M9 10L2 15L6 23" : "M24 25Q4 21 15 2M5 6L15 2L18 12"} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    <span {...{ [ATTR.dress]: "item" }} {...(beside ? { "data-beside": "" } : { "data-over": "" })} className="beast-joke" aria-hidden="true" style={{ color: INKS.chalk }}>
+      <svg viewBox="0 0 26 30" aria-hidden="true">
+        <path d={beside ? "M24 22Q12 25 2 15M9 10L2 15L6 23" : "M24 5Q4 9 15 28M5 24L15 28L18 18"} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="display" style={{ width: "min-content", fontSize: "var(--fs-md)", fontWeight: 700, lineHeight: 1, textAlign: "center", transform: "rotate(-5deg)" }}>
-        {JOKE}
-      </span>
+      <span className="display">{JOKE}</span>
     </span>
   );
 }

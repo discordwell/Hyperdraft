@@ -168,7 +168,7 @@ describe("the cage's value: its state in health at a search's leaf", () => {
   // LN354 (T5 r7; ask T5-leaf-after-end): the search reads the value after the turn's end and the things' turn, with the
   // hand discarded and the cage empty. Three terms priced a hand or a cage the turn's end had not judged, and no leaf
   // read them: the door as the turn's end would leave it, the Fright the hand could land, and the turn's Loud and
-  // Megaphone by the readers in hand. Each moved the value here before they went.
+  // Star Power by the readers in hand. Each moved the value here before they went.
   it("LN354: the value reads no card in hand and no cage the turn's end has not judged", () => {
     const base = (hand: readonly KindKey[], f: (c: ReturnType<typeof cageIn>, es: ReturnType<typeof read>) => void = () => {}) =>
       edit(fightOf("eyes", [...hand, ...STARTER_DECK]), (es, c) => {
@@ -184,7 +184,7 @@ describe("the cage's value: its state in health at a search's leaf", () => {
         p.discard = [];
       });
     const none = value(emptyHand(base([])));
-    // A hand that reaches the moth's nerve, and one of Air Horn under a Loud of 12 with Megaphone down.
+    // A hand that reaches the moth's nerve, and one of Echo under a Loud of 12 with Star Power down.
     expect(value(base(["surprise"]))).toBeCloseTo(none, 9);
     expect(value(base(["air_horn", "wall_of_sound"], (c) => {
       c.noise = 12;

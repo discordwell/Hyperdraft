@@ -19,6 +19,7 @@ import { REACH, ceilingCurve, evenGain } from "./ceiling.ts";
 import type { Take } from "./takes.ts";
 import { Takes } from "./takes.ts";
 import { sparing } from "../ui/spare.ts";
+import { spread } from "./spread.ts";
 
 /** A bed drawn in the page. */
 export type DrawnBed = Extract<AudioBed, { readonly seconds: number }>;
@@ -50,7 +51,7 @@ const LONGEST_HUSH = 20_000;
 /** A drawing rendered offline in the browser. */
 async function offline(draw: (ctx: BaseAudioContext) => void | Promise<void>, seconds: number, channels: number, rate: number): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext(channels, Math.max(1, Math.ceil(rate * seconds)), rate);
-  await draw(ctx);
+  await spread(ctx, draw);
   return ctx.startRendering();
 }
 
