@@ -12,6 +12,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
+import { DARK_WATER } from "./ends.ts";
 import { FIRST, STORY } from "./later.tsx";
 import { picturesIn, read } from "./ready.ts";
 import { frame } from "../skin/story/frame.ts";
@@ -25,10 +26,10 @@ const STRIP_W = 1240;
 const STRIP_EDGE = 24;
 const SWELL = { desk: 64, phone: 24 } as const;
 
-/** One picture goes up past her as the next comes up from below; each a little nearer than at rest while it moves, so that no edge of it is seen (turns.ts has the same between pages). */
+/** One picture goes up past her into dark water, and the next comes up out of it; each a little nearer than at rest while it moves, so that no edge of it is seen (turns.ts has the same between pages). */
 const DRESS = `
-@keyframes pelagic-sinks-in { from { opacity: 0; transform: translateY(9%) scale(1.2); } 45% { opacity: 1; } }
-@keyframes pelagic-sinks-out { to { opacity: 0; transform: translateY(-9%) scale(1.2); } }
+@keyframes pelagic-sinks-in { from { transform: translateY(9%) scale(1.2); } 0%, 38% { opacity: 0; } }
+@keyframes pelagic-sinks-out { 48%, to { opacity: 0; } to { transform: translateY(-9%) scale(1.2); } }
 @keyframes pelagic-said { from { opacity: 0; transform: translateY(10px); } }
 [data-scene-lines=""] > div > * { animation: pelagic-said 260ms ease-out both; animation-delay: var(--said); }
 [data-strip="sand"] { ${SAND} color: var(--ink); }
@@ -126,7 +127,7 @@ export function ScenePage(props: { readonly picture: string; readonly next?: str
   if (turn.now !== props.picture) setTurn({ now: props.picture, was: ms > 0 ? turn.now : null });
   return (
     <>
-      <div data-region={props.region} style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)" }}>
+      <div data-region={props.region} style={{ position: "absolute", inset: 0, overflow: "hidden", background: DARK_WATER }}>
         {[turn.was, turn.now].map((picture) =>
           picture === null ? null : (
             <div
