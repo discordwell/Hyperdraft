@@ -124,7 +124,9 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
     ...m.extras.filter((e) => !extraSays(line, e)).map((e) => e.box),
   ];
   const mine = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
-  const things: Rect[] = [...l.chips.map((c) => chipBox(c, u)), ...(sceneChips ? [l.scene] : []), ...blocks, ...walls];
+  // Everybody's health too. Regression (2026-12-24, looked for on a phone): the first boss's line lay on both bars of his side.
+  const plates: Rect[] = [...l.enemyPlates, l.playerPlate, ...(l.health === undefined ? [] : [l.health])];
+  const things: Rect[] = [...l.chips.map((c) => chipBox(c, u)), ...(sceneChips ? [l.scene] : []), ...blocks, ...walls, ...plates];
   // The chips over the speaker's head: an enemy's own row, else any row the page stands right over the head (a waiting
   // figure's tell: screen M3, the Peacoat's door chip), which a tail run straight down would cross.
   const myChips =

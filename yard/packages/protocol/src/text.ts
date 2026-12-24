@@ -612,7 +612,7 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
 function callerLines(v: BoardView): string[] {
   if (v.caller === undefined) return [];
   return [
-    `${v.caller.name}, in your office: "${v.caller.says}" Answer before you pick a lead:`,
+    `${v.caller.name}, in your office${v.caller.says === undefined ? "." : `: "${v.caller.says}"`} Answer before you pick a lead:`,
     ...v.caller.ways.map((way) => {
       const offer = v.hub?.find((h) => h.key === way.key);
       return offer === undefined ? `  ${way.label}, for ${way.pays}: you can't.` : `  ${hubName(offer)}${offer.gives === undefined ? "" : `: ${offer.gives}`}`;
@@ -625,7 +625,7 @@ function board(v: BoardView, w: Words, deck: Deck): string[] {
   // no days off names none.
   const loses = v.offDutyLosers.length === 0 ? "" : v.offDutyLosers.length === v.leads.length ? "; any lead today loses one" : `; lost by ${v.offDutyLosers.map((l) => v.leads.find((x) => x.lead === l)!.title).join(", ")} today`;
   // Who is at the office door, and what he wants, whether or not there is the gold for it: buying is among the acts below.
-  const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today: "${v.door.says}" He sells ${v.door.gets} for ${sumSaid(w, v.door.price)}${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
+  const door = v.door === undefined ? [] : [`${v.door.name}, at the office door today:${v.door.says === undefined ? "" : ` "${v.door.says}"`} ${v.door.gets} for ${sumSaid(w, v.door.price)}${v.door.card === undefined ? "" : ` (${v.door.card.text})`}${v.door.key === null ? ", more than you have" : ""}.`];
   const lines = [...callerLines(v), ...door, v.noDaysOff === true ? "Leads:" : `Leads (${v.offDutyUsable} ${w.daysOff} left${loses}):`];
   // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why.
   if (v.offDutyNot !== null) lines.push(`  ${v.offDutyNot}${ruleCited(w, "rule 109")}.`);
