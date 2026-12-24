@@ -281,7 +281,7 @@ def test_the_signs_as_the_wiki_tells_it():
     """Every sign the table draws stands in the chapter, and nothing else (`signs.test.tsx` holds that `manual.tsx` has them all); and
     the numbers of a sign are those of the rules."""
     told = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
-    drawn = re.findall(r"^  (\w+): (?:gem|on|jewel|pane|stone|light)\(", client_source("games/hearthstone/manual.tsx"), re.M)
+    drawn = re.findall(r"^  (\w+): (?:gem|on|takes|jewel|pane|stone|light)\(", client_source("games/hearthstone/manual.tsx"), re.M)
     assert sorted(re.findall(r"\{(\w+)", told)) == sorted([*drawn, *["mana"] * 3, *["attack"] * 2])
     assert not {name.capitalize() for name in drawn} & {g.term + end for g in wiki.build().glossary for end in ("", "s", "es")}, "it would be marked as a word"
     # What a spell that counts comes to, and the number that is not the printed one.
