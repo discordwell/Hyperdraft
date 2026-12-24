@@ -70,6 +70,30 @@ def _steps_in(sea: Sea, id_: str) -> bool:
     return boat is not None and boat.loaded and can_guard(boat.card)
 
 
+def _next(sea: Sea, me: int, side: int, card: Card, boat: Optional[Boat] = None) -> Optional[dict[str, Any]]:
+    """What a card that lies there will do by itself when its moment comes next (the start or the end of its side's turn), if nothing
+    changes until then: made by doing it on a copy. ``hits``: damage to the Flagship across, ``most`` of it where a dark shape may be a
+    boat or a mine; ``power`` it gains; ``boats`` it launches. A mine: the damage it does to whoever lies at its depth then. None: nothing
+    with a number."""
+    effect = card.on.get("start") or card.on.get("end")
+    if effect is None or card.kind == C.MINE:
+        return {"mine": card.n} if effect is not None else None
+    doubt = [(shape.id, kinds) for shape in shapes_of(sea, side) if len(kinds := {c.kind: c for c in could_be(sea, shape)}) > 1] if side != me else []
+    found = []
+    for kind in (C.MINE, C.BOAT) if doubt else (None,):
+        then = sea.copy()
+        for id_, kinds in doubt:
+            is_now(then.boats[id_], kinds[kind], sea.turn)
+        flag = then.flagship(1 - side)
+        was, power, boats = flag.left, then.power(then.boats[boat.id]) if boat else 0, len(then.of(side))
+        effect(then, then.boats[boat.id] if boat else side)
+        found.append({"hits": was - flag.left, "power": then.power(then.boats[boat.id]) - power if boat else 0, "boats": len(then.of(side)) - boats})
+    does = {what: n for what, n in found[0].items() if n or (what == "hits" and boat is None)}
+    if found[-1]["hits"] > found[0]["hits"]:
+        does["most"] = found[-1]["hits"]
+    return does or None
+
+
 def _aims(sea: Sea, boat: Boat, me: int) -> dict[str, Any]:
     """What this boat of mine would do to each enemy it can fire at if nobody steps in, and whether it can still guard then; and what
     comes of it when one of theirs in the torpedo's way does: None for a dark shape, which may be anything."""
@@ -140,6 +164,8 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
             if not b.fresh:  # used up
                 printed["keys"] = [k for k in printed["keys"] if k != KEYWORDS["quick"][0]]
             shown = {**printed, **shown, "power": sea.power(b), "left": b.left, "fresh": b.fresh, "moved": b.moved, "waits": _waits(sea, b)}
+            if does := _next(sea, me, b.side, b.card, b):
+                shown["next"] = does
         else:
             shown.update(name=f"Contact {b.contact}", kind="dark")
         if b.side == me and b.card.kind == C.BOAT:
@@ -148,12 +174,18 @@ def board(game: DepthsGame, seat: str) -> dict[str, Any]:
         cards[b.id] = shown
         return b.id
 
+    def standing(h: C.Held, i: int) -> str:
+        held(h, i == me)
+        if does := _next(sea, me, i, h.card):
+            cards[h.id]["next"] = does
+        return h.id
+
     def side(i: int) -> dict[str, Any]:
         s, flag = sea.sides[i], sea.flagship(i)
         return {"flagship": flag.id, "hull": max(0, flag.left), "hull_max": flag.card.hull, "torpedoes": s.torpedoes,
                 "sonar": s.sonar, "torpedoes_a_turn": C.TORPEDOES, "sonar_a_turn": C.SONAR,
                 "hand": [in_hand(h) for h in s.hand] if i == me else [], "hand_size": len(s.hand), "library": len(s.library),
-                "boats": [floating(b) for b in sea.of(i)], "standing": [held(h, i == me) for h in s.standing],
+                "boats": [floating(b) for b in sea.of(i)], "standing": [standing(h, i) for h in s.standing],
                 "wreck": [held(h, i == me) for h in s.wreck], "shots": s.shots, "unguarded": s.unanswerable}
 
     flares = {depth for depth, _ in sea.flares}

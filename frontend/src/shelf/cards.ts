@@ -43,7 +43,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'You see the last points counted', at: '2026-12-24T09:39:10Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
-    news: { said: 'Ships throw their depth charges now', at: '2026-12-24T07:55:00Z' } },
+    news: { said: 'Orders show the damage they do next', at: '2026-12-24T11:38:23Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'When the thieves win, they run off with everything', at: '2026-12-24T09:40:29Z' } },
