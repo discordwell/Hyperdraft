@@ -686,7 +686,8 @@ export function stand(figure: Figure, as: Stands): Cast {
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       now = swing && swing.at > 0.5 ? blow : null;
       if (now !== null && swing?.tall !== undefined) endOf(now, { rises: swing.rises ?? 0, tall: swing.tall });
-      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = (does === "done" || told?.over === undefined ? null : standsOver(told.over)) ?? copies?.(time, told?.saw, does) ?? minds(time, told?.mood, does) ?? idles?.(time, waits.far > 0 && does !== "done" ? "strikes" : does) ?? null;
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", bowed = does === "done" || told?.over === undefined ? null : standsOver(told.over);
+      const copied = bowed ?? copies?.(time, told?.saw, does) ?? minds(time, told?.mood, does) ?? idles?.(time, waits.far > 0 && does !== "done" ? "strikes" : does) ?? null;
       const bent = !steps && !swing && hit > 0;
       readies(told?.ready, time, felled ? "goes" : bent ? "stands" : does);
       const stood = { blow: waits.blow, far: soft(waits.far) };
