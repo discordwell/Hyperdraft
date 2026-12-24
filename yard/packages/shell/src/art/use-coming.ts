@@ -5,7 +5,7 @@ import type { CSSProperties, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { again } from "./again.ts";
 import type { Painted } from "./coming.ts";
-import { drawnEarly, hasCome, hasGone, hasLanded, paintedStill, stillOf } from "./coming.ts";
+import { drawnEarly, hasCome, hasGone, hasLanded, keep, paintedStill, stillOf } from "./coming.ts";
 
 /** What an `<img>` wears and is given while its picture comes, and what tells it the picture is here or did not come. */
 export type Coming = {
@@ -60,6 +60,7 @@ export function useComing(url: string, drawing: () => string, lies: Lies | null 
     else drawnEarly(img);
   }, [url]);
   useEffect(() => (lost ? again(url, () => setGone(null)) : undefined), [url, lost]);
+  useEffect(() => (coming ? undefined : keep(url)), [url, coming]);
   return {
     coming,
     mark: lost ? "lost" : coming ? "" : undefined,
