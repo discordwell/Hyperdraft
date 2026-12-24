@@ -31,9 +31,9 @@ const LIT = {
   heard: ["saves"],
   played: ["takeBack", "takeBetter"],
   him: [
-    "hype", "draw", "drawByCalm", "echo", "wild", "amp", "megaphone", "louder", "cooldown", "doubleHype",
-    "hypeByPanic", "blockByBars", "drawByHype", "drawByHeads", "dared", "hushNext", "drawMore", "stream",
-    "hypeByNoise", "hypeBlock", "hypeLoud", "hypeByLoose", "hypeTurn", "hypeMore", "loudUp", "haunt", "hauntTwo",
+    "hype", "draw", "drawByCalm", "echo", "wild", "amp", "megaphone", "louder", "cooldown", "doubleHype", "alone",
+    "blockByBars", "drawByHeads", "dared", "hushNext", "drawMore", "stream",
+    "hypeByNoise", "hypeBlock", "hypeLoud", "hypeByLoose", "hypeTurn", "hypeMore", "trend", "hypeByHits", "loudUp", "haunt", "hauntTwo",
     "blockByCreep", "contagion", "creepGrows", "doubleTick", "blockByHeads", "hypeByHeads", "usedUpOn", "blockByCalm",
     "drawByCells", "hypeByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "keepBlock", "blockByPlays",
     "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "hypeByMarks",

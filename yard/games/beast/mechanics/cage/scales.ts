@@ -30,7 +30,6 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   double: "your bars",
   rattle: "your bars",
   blockByBars: "your bars",
-  drawByHype: "your Hype",
   scareByPush: "the push in the cage",
   barsByPush: "the push in the cage",
   drawByHeads: "things in the cage",

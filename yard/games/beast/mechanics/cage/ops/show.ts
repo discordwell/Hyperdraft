@@ -10,6 +10,12 @@
 //   once, and each hit of a card that hits more than once is a card aimed at it (`again`). Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
 // - `stream n` (Live Stream, a power): at each turn's start, n Hype for each loose thing. `hypeTurn n`, its better face's, a
 //   power: at each turn's start, n Hype. 2026-12-24: it read On Camera, so its words named a mark.
+// - `trend n` (Trending, 2026-12-24): n Hype, or twice what the last one of this fight gave where that is more, so a better
+//   one and a plain one carry one another on.
+// - `hypeByHits n` (Reaction Shot, 2026-12-24): until his next turn, each hit that reaches him gives n Hype once it has landed,
+//   whatever his Block stops of it. One the bars take whole does not reach him. Copies add.
+// - `hypeHolds n` (Crowd Barrier, 2026-12-24): this turn, 1 Hype holds n bars of a door that is short, before his health holds
+//   any (rules.ts `hypeHeld`). Copies do not add: the best one counts.
 // - `hypeByNoise n` (Going Live): Hype equal to n percent of this turn's Loud, rounded down.
 // - `hypeByLoose n` (Hype Man, and Like and Subscribe's better face): n Hype for each loose thing (2026-12-22).
 // - `hypeBlock n` (Bodyguards, a power; B10): each time he gains Hype, whatever gives it, he gains as much Block, and n
@@ -65,6 +71,11 @@ export type ShowState = {
   turn?: number;
   frontMore?: number;
   more?: number;
+  /** What the last Trending gave (2026-12-24). */
+  trend?: number;
+  /** Until his next turn: the Hype each hit on him gives, every Reaction Shot's n added, and the bars a Hype holds at a short door. */
+  shots?: number;
+  holds?: number;
 };
 
 const fresh = (): ShowState => ({ cam: {}, paid: [], before: 0, liftFan: 0, stream: 0, front: 0, fan: 0 });
@@ -130,6 +141,15 @@ function nextCard(st: ShowState, s: CageState): void {
   delete st.gave;
 }
 
+/** A hit has reached him: what Reaction Shot gives for it, told as `FILMED` with whose hit it was. */
+export function filmed({ s, kit }: PointCtx, by: number): void {
+  kit.addHype(peek(s)?.shots ?? 0, FILMED, by);
+}
+export const FILMED = "show:filmed";
+
+/** What a Trending gives now: twice what the last one gave, and its own number at least. */
+const trending = (s: CageState, n: number): number => Math.max(n, 2 * (peek(s)?.trend ?? 0));
+
 // ---- the acts --------------------------------------------------------------------------------------------------------
 
 /** Adds a better face's n to what its copies before it have down. */
@@ -184,6 +204,22 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       add(stateOf(w.s), "more", w.n);
       w.port.emit("power", w.n);
       return;
+    case "trend": {
+      const n = trending(w.s, w.n);
+      stateOf(w.s).trend = n;
+      w.kit.addHype(n);
+      return;
+    }
+    case "hypeByHits":
+      add(stateOf(w.s), "shots", w.n);
+      w.port.emit("show:shooting", w.n);
+      return;
+    case "hypeHolds": {
+      const st = stateOf(w.s);
+      st.holds = Math.max(st.holds ?? 0, w.n);
+      w.port.emit("show:holds", w.n);
+      return;
+    }
     case "premiere": {
       if (w.aim === undefined) return;
       const spent = w.kit.spendHype();
@@ -219,6 +255,12 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `this fight, each Hype a card gives makes it ${num} louder`;
     case "hypeMore":
       return `this fight, cards that give Hype give ${num} more`;
+    case "trend":
+      return `gain ${num} Hype. This fight, each Trending gives twice as much as the last`;
+    case "hypeByHits":
+      return `until your next turn, each hit on you gives ${num} Hype, blocked or not`;
+    case "hypeHolds":
+      return k === 1 ? "this turn, each bar your door is short costs 1 Hype, not health" : `this turn, every ${num} bars your door is short cost 1 Hype, not health`;
     case "premiere":
       return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each`;
     default:
@@ -254,6 +296,8 @@ function now(ev: PoolCardEv, n: number, { fight }: WordNow): number | null {
       return share(fight.s.noise, n);
     case "hypeByLoose":
       return n * fight.kit.loose().length;
+    case "trend":
+      return trending(fight.s, n);
     case "premiere":
       return n * wouldSpend(fight);
     default:
@@ -297,6 +341,14 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return BLOCK * Math.min(F.givers * (F.given + n), F.hits) * F.turnsAfter;
     case "hypeMore":
       return hype(n * F.givers * F.turnsAfter);
+    // One copy, played twice in a fight: its number, and twice that.
+    case "trend":
+      return hype(n * 1.5);
+    case "hypeByHits":
+      return hype(n * F.hitsOn);
+    // What a short door asks (value.ts's fight holds one 3 short), as far as his Hype reaches, in the health it saves.
+    case "hypeHolds":
+      return Math.min(k.hype * n, F.short) * CAGE_TUNING.doorPrice * F.holds;
     // The Hype cards' Loud on what is loose, less the panic it puts on the cage.
     case "hypeLoud":
       return n * F.given * F.givers * F.turnsAfter * (FOE_HP * F.loose - BAR * k.caged);
@@ -318,6 +370,8 @@ function value(es: EncSim, s: CageState, _ctx: RuleCtx): number {
   return (
     // Every On Camera on a loose thing pays the next hand's cards that reach it, and Live Stream every loose thing at the next turn's start.
     hype(cam * F.reach + st.stream * loose + (st.turn ?? 0)) +
+    // What the next Trending gives over its own number.
+    hype((st.trend ?? 0) * F.drawn) +
     // Bodyguards' Block on the next turn's Hype.
     BLOCK * Math.min(st.front * (F.givers * F.given + (st.turn ?? 0) + st.stream * loose) + (st.frontMore ?? 0) * F.givers, F.hits) +
     // Superfan's Loud on the next turn's Hype cards, and the Hype it adds to them.
@@ -441,6 +495,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   hypeByLoose: "loose things",
   hypeBlock: "Hype you gain",
   hypeLoud: "Hype a card gives",
+  trend: "each Trending before it",
   premiere: "your Hype",
 };
 

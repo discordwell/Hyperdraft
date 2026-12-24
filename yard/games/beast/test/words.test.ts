@@ -247,7 +247,6 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
     const cases: readonly [KindKey, string, string, string][] = [
       ["big_reveal", "confetti", "Spend all your Hype", "Spend half your Hype"],
       ["unboxing", "second_camera", "+3 for each Hype. Loud 1.", "+6 for each Hype. Loud 2."],
-      ["turn_it_up", "second_camera", "Draw a card for every 4 Hype.", "Draw a card for every 2 Hype."],
       ["jump_scare", "bullhorn", "Loud 3.", "Loud 4."],
       ["plus_one", "indoor", "Loud 1.", "Quiet."],
       ["bargain_bin", "must_go", "+4 for each card used up", "+8 for each card used up"],

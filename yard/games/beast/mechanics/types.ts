@@ -291,7 +291,7 @@ export type CardData = {
  *   `barsByNoise` (n bars for each point; Wall of Sound).
  * - Readers of the bars: `double` (n 0: double them; Double Up), `rattle` (take every bar down; every loose thing n
  *   percent of them; Rattle the Bars 50), `blockByBars` (a Block for every n bars up, which stay up;
- *   Behind the Bars), `drawByHype` (draw a card for every n Hype; Trending 4, T5 r8).
+ *   Behind the Bars).
  * - Readers of the cage's crowd: `barsByPush` (n percent of the push in the cage as bars; Squeeze In 100),
  *   `drawByHeads` (n cards for each thing in the cage; Head Count), `barsByClasses` (n bars for each different class in
  *   the cage; Mixed Company).
@@ -311,7 +311,7 @@ export type BuiltCardEv =
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
   | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise" | "barsByNoise"
-  | "double" | "rattle" | "blockByBars" | "drawByHype"
+  | "double" | "rattle" | "blockByBars"
   | "barsByPush" | "drawByHeads" | "barsByClasses"
   | "runNow" | "shutNow" | "lockOne" | "dared";
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
@@ -321,7 +321,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
   "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise", "barsByNoise",
-  "double", "rattle", "blockByBars", "drawByHype",
+  "double", "rattle", "blockByBars",
   "barsByPush", "drawByHeads", "barsByClasses",
   "runNow", "shutNow", "lockOne", "dared",
 ];
@@ -342,9 +342,10 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   this turn), `hypeBlock` (power: as much Block for each Hype he gains, and n more once a card), `hypeLoud` (power: each
  *   card that gives Hype is louder by n for each Hype it gives), `premiere` (spend all the Hype: n Fright on it for each).
  *   The cards round, 2026-12-22: `hypeByLoose` (n Hype for each loose thing), `hypeTurn` (power: n at each turn's start), `hypeMore` (power:
- *   a card that gives Hype gives n more, once a card).
- * - volume: `mosh` (the cage is calmed, and n percent of the panic taken off lands on what is loose), `aimByNoise` (n on it for each Loud
- *   this turn), `stack` (power: each card of Loud 3 or more puts up n percent of its Loud as bars),
+ *   a card that gives Hype gives n more, once a card). 2026-12-24: `trend` (n Hype, or twice what the last `trend` of this fight gave
+ *   where that is more: Trending), `hypeByHits` (until his next turn, n Hype for each hit on him, blocked or not: Reaction Shot),
+ *   `hypeHolds` (this turn, holding the door takes 1 Hype for every n bars short, and health only for the rest: Crowd Barrier).
+ * - volume: `mosh` (the cage is calmed, and n percent of the panic taken off lands on what is loose), `stack` (power: each card of Loud 3 or more puts up n percent of its Loud as bars),
  *   `loudUp` (every card after it this turn is Loud n more), `calmAfter` (what its card
  *   frightens runs in, then the cage is calmed: Mic Drop), `loudAsTop` (its card is n
  *   times as loud as the highest Loud number printed on a card played this turn, where that is more than its own: Encore's
@@ -496,7 +497,7 @@ export type ScalesCount =
   | "cards used up this fight"
   // The cards round, 2026-12-22: Hype Man and Free Samples, Bodyguards, Encore; the turn family's; the aims family's;
   // Part 2e's readers'.
-  | "loose things" | "Hype you gain" | "the loudest card this turn"
+  | "loose things" | "Hype you gain" | "each Trending before it" | "the loudest card this turn"
   | "turns before this one" | "cards played this turn" | "cards left in your hand" | "quiet cards this turn"
   | "aims at it this turn" | "points its hits lose" | "Starstruck on what is loose" | "what its move would have hit for"
   | "things that count as 2" | "cells shut this fight" | "things shut in this run"
@@ -506,7 +507,7 @@ export const SCALES_COUNTS: readonly ScalesCount[] = [
   "things in the cage", "things in the cage with no panic", "classes in the cage", "panic in the cage", "kinds of mark on it", "its Fright", "cards drawn this turn",
   "its Chills", "Chills on what is loose", "Fright on what is loose", "the push of each runner",
   "Starstruck on it", "Hype a card gives", "your Block", "cards that put up bars",
-  "cards used up this fight", "loose things", "Hype you gain", "the loudest card this turn",
+  "cards used up this fight", "loose things", "Hype you gain", "each Trending before it", "the loudest card this turn",
   "turns before this one", "cards played this turn", "cards left in your hand", "quiet cards this turn",
   "aims at it this turn", "points its hits lose", "Starstruck on what is loose", "what its move would have hit for",
   "things that count as 2", "cells shut this fight", "things shut in this run",

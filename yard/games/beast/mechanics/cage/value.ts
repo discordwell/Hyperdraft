@@ -498,8 +498,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return n > 0 ? cards(k.panic / n) : 0;
     case "draw":
       return cards(n);
-    case "drawByHype":
-      return n > 0 ? cards(k.hype / n) : 0;
     case "drawByHeads":
       return cards(n * k.caged);
     case "prize":
@@ -551,7 +549,6 @@ function faceWorth(game: Game, face: CardFace): number {
   const t = cageTuning(game);
   // A card it puts back on the draw pile (core `topdeck`, Give It Away) is the first card of his next hand: half a card.
   const back = face.effect.reduce((n, o) => n + (o.op === "topdeck" ? o.n : 0), 0);
-  // A reader on the card meets the Hype the card's own words before it made (Trending's draw reads its own gain).
   // Each card it may use up from the hand (core `exhaustFromHand`) is a point of the Giveaway's count, three at the most
   // where he may give away as many as he likes (Down the Chute).
   const gives = face.effect.reduce((n, o) => n + (o.op === "exhaustFromHand" ? Math.min(3, o.n) : 0), 0);

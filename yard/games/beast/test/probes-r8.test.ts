@@ -214,17 +214,6 @@ describe("T5 r8: the defects this round's lookers found", () => {
     expect(open).toContain("lands at the start of next turn");
   });
 
-  // Looker-rules 5 (LN250): the Show's lead over plain decks was Trending's flat draw (13 acts of 40 at fork gate's
-  // closed arm, 4 with a Found You! in its place); its draw now reads the Show's own count.
-  it("finding 5: Trending draws a card for every 4 Hype, its own gain counted, and none at no Hype", () => {
-    const hand = (s: GameState): number => read(s, pack).enc.piles.hand.length;
-    const cold = handOf(packFight([...STARTER, "turn_it_up"]), ["turn_it_up", "surprise"]);
-    expect(hand(playKind(cold, "turn_it_up").state)).toBe(hand(cold) - 1);
-    const warm = ed(cold, (_es, c) => void (c.hype = 5));
-    expect(hand(playKind(warm, "turn_it_up").state)).toBe(hand(warm) - 1 + 2);
-    expect(pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId("turn_it_up")]!, 0)).toBe("Gain 3 Hype. Draw a card for every 4 Hype. Loud 1.");
-  });
-
   // Looker-first-timer F6: a Lockers room offered one trophy at no cost, which no player leaves (LN319).
   it("F6: a Lockers room offers a choice of two trophies", () => {
     const stores = PLAN.kinds["stores"]!.does;

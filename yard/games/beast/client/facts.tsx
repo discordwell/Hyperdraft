@@ -1191,11 +1191,11 @@ export function script(variant: string | null = null): { readonly frames: readon
     push("dare", play(s, "Last to Leave"));
   });
 
-  // Hype and the turn's Loud (2.9, 3.2, 8.2): Trending's Hype, which the card itself reads, then Hype Man's big Loud on
-  // the speaker, in a deck that holds Echo, which reads the noise. The cage shows each count only in a deck with a
+  // Hype and the turn's Loud (2.9, 3.2, 8.2): Trending's Hype, then Hype Man's big Loud on the speaker, in a deck that
+  // holds Worth the Hype, which reads the one, and Echo, which reads the other. The cage shows each count only in a deck with a
   // card that reads it (words.ts `hypeShown`, `noiseUsable`), and Hello, Everybody! is under the big line since T5 r9.
   moment("Hype and the turn's Loud", () => {
-    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn"] }, ["Trending", "Hype Man", "Echo"]);
+    const s = enterHolding(fight("moths"), { variant, deck: [...STARTER, "turn_it_up", "hype_man", "air_horn", "unboxing"] }, ["Trending", "Hype Man", "Echo"]);
     const t = play(play(s, "Trending"), "Hype Man");
     const cage = cageIn(t);
     if (cage?.hype === null || cage?.noise === null || (cage?.noise ?? 0) === 0) throw new Missed("Hype or the turn's Loud is not shown");

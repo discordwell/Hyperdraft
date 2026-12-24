@@ -143,7 +143,6 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   double: { makes: [T.bars], reads: [T.bars] },
   rattle: scare(T.bars),
   blockByBars: { makes: [T.block], reads: [T.bars] },
-  drawByHype: { reads: [T.hype] },
   barsByPush: { makes: [T.bars], reads: [T.push] },
   drawByHeads: { reads: [T.guest] },
   barsByClasses: { makes: [T.bars], reads: [T.cls] },
@@ -171,6 +170,9 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   hypeByLoose: HYPE,
   hypeTurn: { later: [T.hype] },
   hypeMore: { later: [T.hype] },
+  trend: HYPE,
+  hypeByHits: { later: [T.hype] },
+  hypeHolds: { reads: [T.hype, T.hold] },
   // Each card that gives Hype is louder by it, the card's own Hype after it too.
   hypeLoud: NONE,
   premiere: scare(T.hype),

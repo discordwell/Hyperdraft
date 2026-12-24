@@ -67,15 +67,6 @@ const screen = (s: GameState): readonly string[] => renderObservation(observe(pa
 const words = (k: KindKey, tier = 0): string => pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId(k)]!, tier) ?? "";
 
 describe("T5 r9: the defects this round's lookers found", () => {
-  // Looker-rules 1, looker-screen S2, looker-first-timer F1: Trending from no Hype said "You gain 3 Hype, to 3." and then
-  // "You have no Hype to read.", the idle reason written for Hype at none.
-  it("R1, S2, F1: Trending short of its Hype says there is too little to draw, never that there is none", () => {
-    const { lines } = playKind(handOf(packFight([...STARTER, "turn_it_up", "unboxing"]), ["turn_it_up"]), "turn_it_up");
-    expect(lines).toContain("You gain 3 Hype, to 3.");
-    expect(lines).toContain("Too little Hype to draw a card.");
-    expect(lines).not.toContain("You have no Hype to read.");
-  });
-
   // Looker-rules 2 (LN297, LN139): Party Popper's lead over The Old Padlock was the kept Hello, Everybody! (Loud 4, a big
   // card every deck holds): +9.0 points of runs won with no card taken, -10.5 with Popper deaf to it. The kept card is
   // now under the big line, so no trophy that reads a Loud of 3 or more pays for it.

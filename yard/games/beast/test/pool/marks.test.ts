@@ -216,7 +216,7 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
 
   // Regression (2026-12-24): "Turn It Up: this card is Loud 3 more" was said of a card that made no noise.
   it("Quiet on Set!: nothing is said of what lifts the Loud of the card it keeps quiet, and it is said of the next", () => {
-    for (const [by, card, ev] of [["eleven", "put_up_bars", "volume:lifted"], ["superfan", "reaction_shot", "show:fan"]] as const) {
+    for (const [by, card, ev] of [["eleven", "put_up_bars", "volume:lifted"], ["superfan", "turn_it_up", "show:fan"]] as const) {
       const r = room([{ nerve: 90, push: 3 }]);
       playOn(r, by, null, { uid: 1 });
       playOn(r, "quiet_set", null, { uid: 2 });

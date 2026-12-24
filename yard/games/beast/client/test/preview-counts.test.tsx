@@ -266,7 +266,7 @@ const ghost = (n: number): RegExp => new RegExp(`data-preview=""[^>]*>→${n}<`)
 
 describe("the counts by his plate, with a card held", () => {
   it("draw the Hype a card would give, in a deck that reads none and from none", () => {
-    const s = fightOf("reaction_shot", false);
+    const s = fightOf("turn_it_up", false);
     const o = look(s);
     const t = o.turn!;
     expect(t.cage.hype).toBeNull();

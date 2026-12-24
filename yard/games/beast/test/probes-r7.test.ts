@@ -103,11 +103,11 @@ describe("T5 r7: the screen's defects the lookers found", () => {
     const alone = playKind(handOf(packFight([...STARTER, "reaction_shot"]), ["reaction_shot"]), "reaction_shot");
     expect(alone.lines).toContain("You gain 4 Hype. No card in your deck reads Hype yet.");
     expect(renderObservation(observe(pack, alone.state))).not.toMatch(/Hype: \d/);
-    const read_ = playKind(handOf(packFight([...STARTER, "reaction_shot", "unboxing"]), ["reaction_shot"]), "reaction_shot");
-    expect(read_.lines).toContain("You gain 4 Hype, to 4.");
-    expect(cageLines(read_.state)).toContain("  Hype: 4.");
+    const read_ = playKind(handOf(packFight([...STARTER, "turn_it_up", "unboxing"]), ["turn_it_up"]), "turn_it_up");
+    expect(read_.lines).toContain("You gain 2 Hype, to 2.");
+    expect(cageLines(read_.state)).toContain("  Hype: 2.");
     // Teleprompter reads it with no card that does.
-    expect(playKind(handOf(packFight([...STARTER, "reaction_shot"], { relics: ["teleprompter"] }), ["reaction_shot"]), "reaction_shot").lines).toContain("You gain 4 Hype, to 4.");
+    expect(playKind(handOf(packFight([...STARTER, "turn_it_up"], { relics: ["teleprompter"] }), ["turn_it_up"]), "turn_it_up").lines).toContain("You gain 2 Hype, to 2.");
     const log = createLog(true);
     packFight(STARTER, { relics: ["biscuit"], log });
     expect(flat(log.take()).flatMap((e) => (e.e === "mech" && e.by === CAGE ? [`${e.ev}:${e.n}`] : []))).toContain(`tinHype:${CAGE_TUNING.tin}`);

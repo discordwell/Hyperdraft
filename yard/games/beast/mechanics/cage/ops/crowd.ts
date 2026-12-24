@@ -167,9 +167,6 @@ function scareRun(w: WordAct, harder: number): void {
   }
 }
 
-/** The least Fright that is `pct` percent of a nerve or more; a multiple of 33 is thirds, as rules.ts `shareFloor` counts them. */
-const shareUp = (nerve: number, pct: number): number => (pct % 33 === 0 && pct % 100 !== 0 ? Math.ceil((nerve * (pct / 33)) / 3) : Math.ceil((nerve * pct) / 100));
-
 /** Its words that count the heads in the cage. */
 const HEADS: ReadonlySet<PoolCardEv> = new Set(["blockByHeads", "hypeByHeads", "barsByHeads", "scareByHeads"]);
 

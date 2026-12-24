@@ -445,7 +445,7 @@ describe("Don't Flinch: a dare on a clean break", () => {
   });
 });
 
-describe("the Dread's three better faces", () => {
+describe("the Dread's two better faces", () => {
   const creeps = (s: GameState): number[] => read(s).enc.enemies.map((e) => creepOf(cageIn(s), e.uid));
 
   it("Trick or Treat+ Spooks every loose thing twice, so its own Loud 2 lands three times", () => {

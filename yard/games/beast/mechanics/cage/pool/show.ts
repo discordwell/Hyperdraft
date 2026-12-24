@@ -12,11 +12,8 @@ import type { Kind } from "../kind.ts";
 import { block, c, face } from "../kind.ts";
 
 export const SHOW_KINDS = {
-  // T5 r8 (LN250, looker-rules finding 5): its draw reads Hype, so the Show's lead is its own count's. Drawing one card
-  // whatever the Hype, it carried the route: the Show cleared 13 acts of 40 at fork gate's closed arm with it, 4 with a
-  // Found You! in its place and 2 with no draw; drawing for every 4 Hype, 12. A3 r1: a reader (its draw reads Hype; its
-  // floor is the Hype it makes).
-  turn_it_up: { name: "Trending", group: "show", route: "show", role: "reader", aimed: false, rarity: "common", base: face(1, c("hype", 3), c("drawByHype", 4)), upgraded: face(1, c("hype", 3), c("drawByHype", 3)) },
+  // 2026-12-24: it gave 3 Hype and drew a card for every 4. The card that wants more of itself: 2, 4, 8, and so on for the fight.
+  turn_it_up: { name: "Trending", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(1, c("trend", 2)), upgraded: face(1, c("trend", 3)) },
   // 2026-12-22 (the cards round): the card a full room opens on. At Hype 5 flat it was Go Viral's and Shout-Out's fuel and
   // no more; for each loose thing, it is played before the room runs in.
   hype_man: { name: "Hype Man", group: "show", route: "show", role: "maker", aimed: false, rarity: "common", base: face(3, c("hype", 2), c("hypeByLoose", 2)), upgraded: face(3, c("hype", 2), c("hypeByLoose", 3)) },

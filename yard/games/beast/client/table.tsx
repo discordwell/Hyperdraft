@@ -1638,13 +1638,13 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // A loose thing and one that gives Hype have no glyph to count by: their number shows where it is known, in a fight.
   hypeByLoose: { glyph: "hype", per: "loose" },
   hypeByCamera: { glyph: "hype", bare: true },
+  trend: { glyph: "hype" },
+  hypeByHits: { glyph: "hype", per: "hit" },
+  hypeHolds: { glyph: "hold", bare: true },
   doubleHype: { glyph: "hype", bare: true },
   hypeByPanic: { glyph: "hype", bare: true },
   draw: { glyph: "draw" },
   drawByHeads: { glyph: "draw", per: "cage" },
-  // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
-  // 2026-12-17): Trending's face showed its Hype and its Loud, and dropped its draw.
-  drawByHype: { glyph: "draw", per: "hype", as: "every" },
   // The answer the owner asked to see (LN153): its own glyph, alone where it takes all the panic (its number is 0). Duck
   // leaves half (LN743), and its half stands beside the glyph.
   calm: { glyph: "calm", per: "push", as: "share" },
@@ -1853,11 +1853,11 @@ export function handNumbers(o: BeastObs | null, h: Pick<CardFaceView, "card" | "
 /**
  * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
  * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
- * ("a card for every 4 Hype"); "most", its number or fewer of `per` (a bet on 2 bars to spare or fewer). `times`: how
+ * ("a card for every 4 Hype"); "most", its number or fewer of `per` (a bet on 2 bars to spare or fewer); "cost", what he may lose by it. `times`: how
  * many times the card does it. `now`: the number its count makes now, in a card of the hand; `by`: the number that lands
  * now in the printed one's place, more than that or less.
  */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most"; readonly times?: number; readonly now?: true; readonly by?: "more" | "less" };
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" | "most" | "cost"; readonly times?: number; readonly now?: true; readonly by?: "more" | "less" };
 
 /** A share in percent as a face writes it: ½ for 50, ¾ for 75, ⅓ for 33 (an exact third, rules.ts `shareFloor`); a share with no fraction of its own, in percent. */
 export function shareMark(pct: number): string {
@@ -1873,6 +1873,7 @@ export function chipNumber(x: CardNumber): string {
   if (x.as === "share") return `${shareMark(x.n)}×`;
   if (x.as === "every") return x.n === 1 ? "1×" : `1/${x.n}`;
   if (x.as === "most") return `≤${x.n}`;
+  if (x.as === "cost") return `−${x.n}`;
   return x.scaled === true ? `${x.n}×` : String(x.n);
 }
 

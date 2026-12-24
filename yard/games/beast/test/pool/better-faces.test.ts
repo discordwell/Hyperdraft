@@ -116,7 +116,7 @@ const ROWS: readonly Row[] = [
   // Half again of 4 + 3, rounded down.
   { card: "reaction_shot", from: { caged: [4, 3] }, plain: { block: 0, hype: 4 + 7, panic: 0 }, better: { block: 0, hype: 4 + 10, panic: 0 } },
   { card: "like_sub", from: { caged: [0] }, plain: { camera: 1, hype: 2, panic: 2 }, better: { camera: 1, hype: 2 + 2, panic: 2 } },
-  { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 9, hand: 2 }, better: { hype: 9, hand: 3 } },
+  { card: "turn_it_up", from: { hype: 6 }, plain: { hype: 8, him: 1 }, better: { hype: 9, him: 1 } },
   { card: "hype_man", from: { caged: [0] }, plain: { hype: 2 + 2 * 2, him: 3, panic: 3 }, better: { hype: 2 + 3 * 2, him: 3, panic: 3 } },
   { card: "going_live", from: { noise: 9 }, plain: { hype: 1 + 9, hand: 0, him: 0 }, better: { hype: 1 + 9, hand: 1, him: 0 } },
   // The turn's start gives 1 for each of the three loose, and the better face's 1 beside them (2026-12-24: for each On Camera).
@@ -128,7 +128,7 @@ const ROWS: readonly Row[] = [
   { card: "megaphone", from: { hype: 5 }, plain: { hype: 5, him: 1, hand: 1 }, better: { hype: 5, him: 1, hand: 2 } },
   // Like and Subscribe's Loud reaches three things that give Hype, so its card pays Hype three times, and the 1 more comes once.
   { card: "front_row", then: ["like_sub"], plain: { hype: 3, block: 3 }, better: { hype: 3, block: 3 + 1 } },
-  { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 3, him: 2 + 2 + 3 + 1 }, better: { hype: 3 + 4, him: 2 + 3 + 4 + 1 } },
+  { card: "superfan", from: { caged: [0] }, then: ["turn_it_up"], plain: { hype: 2 + 2, him: 2 + 2 + 2 + 1 }, better: { hype: 3 + 3, him: 2 + 3 + 3 + 1 } },
   // The Volume.
   { card: "air_horn", from: { noise: 4 }, plain: { him: 3 + 3 * 4 }, better: { him: 3 + 4 * 4 } },
   { card: "wall_of_sound", from: { noise: 4 }, plain: { bars: 6 + 2 * 4 }, better: { bars: 6 + 3 * 4 } },

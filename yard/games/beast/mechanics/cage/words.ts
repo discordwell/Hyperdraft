@@ -272,9 +272,6 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
       return `take down ${shareOfBars(k)}: every loose thing takes that much Fright`;
     case "blockByBars":
       return `gain 1 ${said.block} for ${everyOf(k, num, EVERY.blockByBars)}`;
-    // A3 r2 (TT-4): Second Camera reads his Hype twice, so a card comes for every half as much.
-    case "drawByHype":
-      return `draw a card for every ${said.held.has("second_camera") ? Math.max(1, Math.ceil(k / TROPHY_NUMBERS.second_camera.times)) : num} Hype`;
     case "barsByPush":
       // "As many bars as", not "bars equal to": the card Put Up Bars is marked by its name wherever words say it, in
       // any case (packages/shell ui/card/keywords.ts), and "Put up bars equal to" read as that card (A3's end, 2026-12-19).
@@ -324,8 +321,7 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   scareByUsed: { floor: "scare", each: "for each card used up" },
   // A3 r2 (judge-bold B21): Peer Pressure's floor and its heads, one clause.
   scareByHeads: { floor: "scare", each: "for each thing in the cage" },
-  // 2026-12-22: Stage Dive's, Put Up Bars' and Duck's better faces.
-  aimByNoise: { floor: "scare", each: "for each Loud this turn" },
+  // 2026-12-22: Put Up Bars' and Duck's better faces.
   barsByClean: { floor: "bars", each: "for each calm thing in the cage" },
   blockByCalm: { floor: "block", each: "for each push calmed" },
   scareByLoose: { floor: "scareLoose", each: "for each loose thing" },
@@ -785,7 +781,7 @@ function numbersNow(game: Game, card: CardDef, tier: number, held: readonly stri
 const printedOps = (game: Game, card: CardDef, tier: number): readonly Op[] => (card.type === "junk" ? [] : shownOps(game, tier > 0 ? card.upgraded : card.base, saidIn(game)));
 
 /** The words whose number a power or a trophy lifts as it is given (now.ts), said in the number itself. */
-const PLAIN_NOW: ReadonlySet<string> = new Set(["bars", "hype"]);
+const PLAIN_NOW: ReadonlySet<string> = new Set(["bars", "hype", "trend"]);
 
 /**
  * A card's whole words at a tier (13.1 `cardText`), or null for a card the cage does not word (junk, and a card that
@@ -858,7 +854,7 @@ export function biggestOn(es: EncSim, uid: CardUid): number {
 export const GONE_FOR_GOOD = "Gone for good.";
 
 /** The cage's words that draw, or count what the card has drawn. */
-const DRAWS: ReadonlySet<string> = new Set(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByHype", "drawByGiven", "drawTraded", "barsByDrew", "barsByDrawn"]);
+const DRAWS: ReadonlySet<string> = new Set(["draw", "drawByCells", "drawByCalm", "drawByHeads", "drawByGiven", "drawTraded", "barsByDrew", "barsByDrawn"]);
 
 /** A share in basis points as a person says it of how hard a thing hits: "half again as hard", "25% harder". */
 export const harder = (bps: number): string => (bps === 5000 ? "half again as hard" : bps === 10000 ? "twice as hard" : `${bps / 100}% harder`);

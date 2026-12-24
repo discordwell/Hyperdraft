@@ -27,8 +27,6 @@ export const wouldSpend = ({ s, ctx }: Pick<PointCtx, "s" | "ctx">): number => {
 
 /** What each of the cage's own words that counts something would give now; a word whose count is on its target is not here. */
 const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => number | null>>> = {
-  barsByHype: (n, { kit }) => n * kit.hype(),
-  drawByHype: (n, { kit }) => (n > 0 ? Math.floor(kit.hype() / n) : 0),
   reveal: (n, f) => n * wouldSpend(f),
   cooldown: (n, f) => n * wouldSpend(f),
   doubleHype: (_n, { s }) => s.hype,
@@ -57,7 +55,7 @@ const OWN_FLOOR: Partial<Readonly<Record<CageCardEv, (n: number) => number>>> = 
 export const PUTS_BARS: ReadonlySet<string> = new Set(["bars", "barsByHype", "barsByNoise", "double", "barsByPush", "barsByClasses", "barsByCalm", "barsByHeads", "barsByUsed", "barsByPlays", "barsByDrew", "barsByDrawn", "barsByOut", "barsByCaught", "barsByCaughtAgain", "barsByClean"]);
 
 /** The words that give Hype, and their floor: what a power adds to a card's Hype comes with the first of it (rules.ts `addHype`: Superfan's better face). */
-const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByPanic", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose"]);
+const GIVES_HYPE: ReadonlySet<string> = new Set(["hype", "doubleHype", "hypeByNoise", "hypeByUsed", "hypeByHeads", "hypeByLoose", "trend"]);
 
 /** The words whose number is Fright of the card's own. */
 export const FRIGHTENS: ReadonlySet<string> = new Set([

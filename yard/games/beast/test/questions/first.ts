@@ -418,11 +418,11 @@ export const PROOFS: Proofs = {
   },
   "hype-flame": {
     says: "fact",
-    shows: "After Reaction Shot he has 4 Hype, and the page draws the flame, the glyph it has for Hype, with a 4 beside it. After Hype Man too it is 10.",
+    shows: "After Trending he has 2 Hype, and the page draws the flame, the glyph it has for Hype, with a 2 beside it. After Hype Man too it is 8.",
     run: async () => {
-      const setup = GUARDS([c("Shot", "reaction_shot"), c("Man", "hype_man"), DUCK, c("Box", "unboxing"), c("Bars", "put_up_bars")]);
+      const setup = GUARDS([c("Up", "turn_it_up"), c("Man", "hype_man"), DUCK, c("Box", "unboxing"), c("Bars", "put_up_bars")]);
       const flame = (markup: string): string | undefined => /data-thing="t:hype"[\s\S]*?data-glyph="hype"[\s\S]*?data-value-of="hype"[^>]*>(\d+)</.exec(markup)?.[1];
-      for (const [script, n] of [[[play("Shot")], 4], [[play("Shot"), play("Man")], 10]] as const) {
+      for (const [script, n] of [[[play("Up")], 2], [[play("Up"), play("Man")], 8]] as const) {
         const s = after({ setup, script });
         expect(hypeOf(s)).toBe(n);
         expect(flame(await draw(s))).toBe(String(n));

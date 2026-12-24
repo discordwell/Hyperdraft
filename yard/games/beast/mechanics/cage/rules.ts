@@ -1165,12 +1165,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "blockByBars":
       port.block(Math.floor(s.bars / n));
       return;
-    case "drawByHype":
-      // Trending (T5 r8, LN250): its draw reads the Show's own count, so the route pays for the card it draws.
-      // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): short of n it says so, never that there is none.
-      if (n > 0 && hypeRead(s, ctx) < n) idle(port, hypeRead(s, ctx) === 0 ? "noHype" : "fewHype");
-      if (n > 0) draw(s, port, ctx, Math.floor(hypeRead(s, ctx) / n));
-      return;
     case "barsByPush": {
       const x = pct(cagePush(s, port, ctx), n);
       if (x <= 0) idle(port, s.inCage.length === 0 ? "emptyCage" : "noPush");

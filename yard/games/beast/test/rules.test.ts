@@ -45,7 +45,6 @@ const F = {
   prize: { aimed: true, usedUp: true, ops: [["prize", 0]], loud: 1 },
   wallOfSound: { ops: [["bars", 6], ["barsByNoise", 3]], loud: 0 },
   encore: { ops: [["draw", 1]], loud: 3 },
-  turnItUp: { ops: [["hype", 3], ["drawByHype", 4]], loud: 1 },
   previouslyOn: { aimed: true, ops: [["scare", 4], ["scareByDrawn", 3]], loud: 0 },
   creepyMask: { aimed: true, ops: [["scare", 4], ["spook", 0]], loud: 1 },
   selfie: { aimed: true, ops: [["scare", 4], ["star", 0]], loud: 0 },
@@ -727,9 +726,7 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
   it("Extra! Extra! frightens 3 more for each card drawn after the five this turn", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.encore, null);
-    // Trending draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
-    r.s.hype = 1;
-    playFace(r, F.turnItUp, null);
+    playFace(r, F.encore, null);
     const was = r.fright(1);
     playFace(r, F.previouslyOn, 1);
     expect([r.s.drawn, r.fright(1) - was]).toEqual([2, 4 + 3 * 2]);

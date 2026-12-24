@@ -769,20 +769,17 @@ describe("Hype in a deck that reads none", () => {
   // Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin and Wait For It in a deck where no card read
   // Hype, no Hype count was on the page: Wait For It played, Block rose, and the Hype it gained showed nowhere.
   it("draws the Hype a card raised, says behind its hover what would turn it into something, and states it in the facts", () => {
-    let s = fightOf("moths", [...STARTER, "reaction_shot"], ["reaction_shot", "duck", "surprise", "surprise", "hello"]);
+    let s = fightOf("moths", [...STARTER, "turn_it_up"], ["turn_it_up", "duck", "surprise", "surprise", "hello"]);
     expect(render(s).markup).not.toContain(`data-value-of="${VALUE.hype}"`);
-    s = play(s, "reaction_shot");
+    s = play(s, "turn_it_up");
     const o = engine.observe(s);
     expect(o.turn?.cage.hype ?? null).toBeNull();
-    // The Hype Reaction Shot gives with nothing in the cage, by its own card (Wait For It pays as the turn ends, 2026-12-22).
-    const raised = KINDS.reaction_shot.base.ops.flatMap((op) => ("cage" in op && op.cage === "hype" ? [op.n] : []))[0]!;
+    const raised = KINDS.turn_it_up.base.ops.flatMap((op) => ("cage" in op && op.cage === "trend" ? [op.n] : []))[0]!;
     expect(raised).toBeGreaterThan(0);
     expect(o.hype).toBe(raised);
     const { markup } = render(s);
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
-    // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Trending draws for Hype.
-    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|draw cards|Block or cards/);
     expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();
@@ -1128,7 +1125,7 @@ describe("a card's face on the cage", () => {
   });
 
   // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
-  // push where it frightens by half of it; Trending's dropped its draw; Buffering's was blank under its picture.
+  // push where it frightens by half of it; Buffering's was blank under its picture.
   // A3 r2 (ask A3-r2-client-moved item 1): Peer Pressure is aimed and reads heads in the cage, 3 a head, and no longer
   // frightens by a share of the push; the shares are the pool's converters', Barricade's half of his Block as bars
   // and Cage Match's bars as Fright on one thing. Its face drew its 2 and dropped its 3 a head.
@@ -1145,8 +1142,7 @@ describe("a card's face on the cage", () => {
     ]);
     const turn = cardNumbers(o, face("turn_it_up"));
     expect(turn.map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([
-      ["hype", "3", null],
-      ["draw", "1/4", "hype"],
+      ["hype", "2", null],
     ]);
     expect(chipNumber({ glyph: "scare", n: 3, per: "hype", scaled: true })).toBe("3×");
     expect(cardNumbers(o, { card: "beast_buffering" as never, tier: 0 })).toEqual([{ glyph: "lost", n: null }]);

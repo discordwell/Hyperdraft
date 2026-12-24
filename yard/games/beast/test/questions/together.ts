@@ -374,9 +374,9 @@ export const PROOFS: Proofs = {
   },
   "double-take-star": {
     says: "yes",
-    shows: "2 Fright and 3 Hype: under Star Power, Double Take lands the 3, doubles the 5, and its Loud 1 makes 11. Doubled first it would be 8. Nowhere to Hide's 3 is doubled the same way.",
+    shows: "2 Fright and 2 Hype: under Star Power, Double Take lands the 2, doubles the 4, and its Loud 1 makes 9. Doubled first it would be 7. Nowhere to Hide's 3 is doubled the same way.",
     plays: [
-      { setup: EYES([card("Up", "turn_it_up"), card("Star", "megaphone"), card("Double", "double_take"), ...rest(3)]), script: [...plays("Up", "Star"), now(...thing(0, { fright: 2 }), seen("hype", 3)), ...plays("Double>Eyes"), now(...thing(0, { fright: 2 * (2 + 3) + 1 }))] },
+      { setup: EYES([card("Up", "turn_it_up"), card("Star", "megaphone"), card("Double", "double_take"), ...rest(3)]), script: [...plays("Up", "Star"), now(...thing(0, { fright: 2 }), seen("hype", 2)), ...plays("Double>Eyes"), now(...thing(0, { fright: 2 * (2 + 2) + 1 }))] },
       { setup: EYES([card("Hide", "musical_chairs"), card("Hello", "hello"), card("Double", "double_take"), ...rest(3)]), script: [...plays("Hide", "Hello"), now(...thing(0, { fright: 4 })), ...plays("Double>Eyes"), now(...thing(0, { fright: 2 * (4 + 3) + 1 }))] },
     ],
   },
