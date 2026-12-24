@@ -28,7 +28,7 @@ import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { energyOver, onceOff, readerNow, staleKind } from "./cardop.ts";
-import { comesHidden, GOLDER, listens, plainCounts, wouldFix } from "./effects.ts";
+import { comesHidden, fixedByNow, GOLDER, listens, plainCounts, wouldFix } from "./effects.ts";
 import { blowOf, growing, moveOf } from "./grows.ts";
 import { GREETING, handAt, handFor, handWords } from "./hand.ts";
 import { FOE_EV } from "./foes.ts";
@@ -253,10 +253,13 @@ export function thingPrice(now: EncSim, line: LineState): ThingPrice | null {
   return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, ...(gone === "" ? {} : { gone }), goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }), ...(fixes === null ? {} : { fixes }) };
 }
 
-/** What the golden hand makes better for good where a card of the line asks it to (High Five), or null: one that is Fixed already has more points. */
+/** What the golden hand makes better for good where a card of the line asks it to (High Five), or null: one that is Fixed by now has more points, each time it is asked for. */
 function fixesNow(es: EncSim, s: LineState): { readonly of: readonly number[]; readonly says: string } | null {
-  const of = wouldFix(es, s), [had, not] = [true, false].map((fixed) => of.filter((uid) => (es.run.deck[uid as CardUid]!.tier > 0) === fixed).map((uid) => cardName(es, uid))) as [string[], string[]];
-  const says = [...(not.length === 0 ? [] : [`${andList(not)} ${not.length === 1 ? "is" : "are"} Fixed for good`]), ...(had.length === 0 ? [] : [`${andList(had)} ${had.length === 1 ? "has" : "have"} ${GOLDER} more points for good`])];
+  const all = wouldFix(es, s), of = [...new Set(all)], not = of.filter((uid) => !fixedByNow(es, uid));
+  const more = (uid: number): number => GOLDER * (all.filter((x) => x === uid).length - (not.includes(uid) ? 1 : 0));
+  const sizes = [...new Set(of.map(more))].filter((n) => n > 0).map((n) => ({ n, uids: of.filter((uid) => more(uid) === n) }));
+  const names = (uids: readonly number[]): string => andList(uids.map((uid) => cardName(es, uid)));
+  const says = [...(not.length === 0 ? [] : [`${names(not)} ${not.length === 1 ? "is" : "are"} Fixed for good`]), ...sizes.map(({ n, uids }) => `${names(uids)} ${uids.length === 1 ? "has" : "have"} ${n} more points for good`)];
   return of.length === 0 ? null : { of, says: `${says.join(", and ")}.` };
 }
 
