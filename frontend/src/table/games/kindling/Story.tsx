@@ -50,6 +50,7 @@ export function candlesOf(steps: readonly Step<KinBoard>[]): { out: Record<Who, 
 
 const TALL = [92, 112, 98, 122, 104, 86];
 const FOOT = 272;
+const EDGE = 'max(22px, 40 * var(--u))'; // half of what a fallen one takes up, on a phone as much as a finger needs: it lay over the edge of the wall there (2026-12-24)
 const q = (n: number) => `calc(${n} * var(--u))`;
 
 export function Story({ steps, onRound }: { steps: readonly Step<KinBoard>[]; onRound: (n: number) => void }) {
@@ -77,7 +78,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<KinBoard>[]; on
             const mid = all.reduce((sum, k) => sum + x(who, k), 0) / all.length;
             return (
               <button key={`${who}${n}`} type="button" className="kin-story-fall" title={name ? `Look back: ${name} fell` : 'Look back'} aria-label={name ? `Look back: ${name} fell` : 'Look back'} onClick={() => onRound(n)}
-                style={{ left: q(Math.min(556, Math.max(44, mid))), top: q(form ? 96 - (i % 2) * 52 : 150), width: q(form ? 78 : 30), height: q(78), '--i': i } as CSSProperties}>
+                style={{ left: `clamp(${EDGE}, ${q(mid)}, 100% - ${EDGE})`, top: q(form ? 96 - (i % 2) * 52 : 150), width: q(form ? 78 : 30), height: q(78), '--i': i } as CSSProperties}>
                 {form && <img src={smoke(form)} alt="" data-turned={turned(form, who === 'you' ? 1 : -1) ? '' : undefined} />}
               </button>
             );
