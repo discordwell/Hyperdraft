@@ -490,7 +490,7 @@ export const entries: OwnEntries = {
     { id: "case", name: "Working on the case", words: ["case", "step", "spend", "spend-limit", "hunch", "floor", "fill", "beat", "held", "on-fill", "optional-step", "defeat", "passed", "victory", "rewrite", "rival", "advance", "odd-rule"] },
     { id: "wears", name: "On you or on them", words: ["grit", "exposed", "shaken", "bleeding", "block", "hp", "incoming", "trait", "amphibious", "diving-dress"] },
     { id: "cards", name: "On a card", words: ["attack", "skill", "habit", "junk", "paired", "spent", "both", "pocket", "exhaust", "once-a-turn", "scry", "window", "drink", "drunk", "miss", "dead-symbols", "temporary", "upgrade"] },
-    { id: "turn", name: "In a turn", words: ["turn", "energy", "draw", "hand", "discard", "deck", "draw-pile", "discard-pile", "enemy-turn"] },
+    { id: "turn", name: "In a turn", words: ["turn", "undo", "energy", "draw", "hand", "discard", "deck", "draw-pile", "discard-pile", "enemy-turn"] },
     { id: "them", name: "What they do", words: ["intent", "stop-move", "hesitate", "wave", "tell", "arrives", "just-in", "flee", "scene", "bystander"] },
     { id: "days", name: "Between cases", words: ["lead", "day", "act", "off-duty", "rest", "study", "fence", "removal", "gold", "relic", "card-reward", "rare-pity", "elite", "boss", "cold-open", "follow-up", "hot-tip", "midpoint", "late-case", "split-lead", "street-case", "goes-cold", "vanishes", "sours", "consequence", "flag", "kit", "piece", "favor", "hard", "profile"] },
   ],

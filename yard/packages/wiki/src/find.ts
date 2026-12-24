@@ -11,7 +11,7 @@ import type { Address, AnyEntry, Ask, Entries, SectionId, Turn } from "./entries
 import { SECTION_OF, allEntries, bare } from "./entries.ts";
 
 /** Words that carry nothing of what is asked. */
-const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets not no there their they them he she his her about into out up down any some all just only please tell show".split(" "));
+const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets not no there their they them he she his her about into out up down any some all just only please tell show make makes give gives gain gains".split(" "));
 
 /** Words of other games, and of every day, for what these games call otherwise: each leads to the word on its right as well. */
 const SAME: Readonly<Record<string, string>> = {
@@ -151,9 +151,11 @@ export function find(index: Index, line: string): Found | null {
       if (best > 0) met++;
       sum += best * telling(index, t);
     }
-    if (met < Math.ceil(words.length * (asked ? 0.5 : 0.75))) continue;
-    const whole = 0.5 + (0.5 * met) / words.length;
     const name = doc.entry.it.name.toLowerCase();
+    // Whoever writes a whole name means it, whatever stands beside it: "goon turn 3".
+    const written = tokens(name).every((t) => all.includes(t));
+    if (met < Math.ceil(words.length * (asked ? 0.5 : 0.75)) && !(written && met > 0)) continue;
+    const whole = 0.5 + (0.5 * met) / words.length;
     const named = name === low ? 200 : name.startsWith(low) ? 60 : name.includes(low) ? 25 : 0;
     const said = low.length > 5 && doc.fields.some((f) => f.text.includes(low)) ? 18 : 0;
     hits.push({ doc, sum: (sum + named + said) * whole, base: sum * whole });

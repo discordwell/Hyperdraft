@@ -38,7 +38,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "spend-extra", q: "What happens to symbols that don't fit a step?", a: "They are lost. They are saved only when all that is left in the open steps is somebody to beat.", also: ["do extra symbols carry over to next turn", "are leftover symbols wasted", "do unused symbols stay"] },
   ],
   "t:step": [
-    { id: "step-why-not", q: "Why didn't my card fill the step?", a: "Playing a card puts nothing on the case, unless it says Fill or has Both. Spend it instead. The step has to be open, and ask for that symbol.", also: ["why did nothing go on the case", "my symbols did not go on the step", "why is the step still empty"] },
+    { id: "step-why-not", q: "Why didn't my card fill the step?", a: "Playing a card puts nothing on the case, unless it says Fill or has Both. Spend it instead. The step has to be open, and ask for that symbol.", also: ["why didn't my symbol count", "why did my symbol do nothing", "why did nothing go on the case", "my symbols did not go on the step", "why is the step still empty"] },
     { id: "step-two", q: "Can one card fill two circles?", a: "Yes. Each symbol on a card fills one circle, on one step or on two that are open together.", also: ["can one card fill two circles at once", "does a card with two symbols count twice", "how many circles does a card fill"] },
   ],
   "t:case": [
