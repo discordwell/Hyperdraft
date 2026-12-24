@@ -49,7 +49,7 @@ export function racksIn(s: Pick<State, "cubicles" | "bays"> & { readonly things:
 }
 
 type Any = Hooks<any, any, any>;
-export type Def = { readonly id: string; readonly n: Numbers; readonly on: Any; readonly grip: number; readonly places: number; readonly brief: boolean; readonly now: Part["now"]; readonly alone: readonly Def[] };
+export type Def = { readonly id: string; readonly n: Numbers; readonly on: Any; readonly grip: number; readonly places: number; readonly brief: boolean; readonly now: Part["now"]; readonly seat: Part["seat"]; readonly alone: readonly Def[] };
 /** What somebody aboard, or a kind of place, does. */
 type RuleDef = Def & { readonly text: string; readonly asks: { readonly text: string; readonly d: Def } | null };
 type Kit = { readonly base: Def; readonly own: Def; readonly metal: Def; readonly both: Def };
@@ -97,20 +97,20 @@ export function know(book: FightBook): Known {
     const face = (way: Way | null): Def => {
       const w = way === null ? undefined : p[way];
       return def(p.id, {
-        n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now,
+        n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now, seat: w?.seat ?? p.seat,
       });
     };
     const [o, m] = [p.own, p.metal];
     const both = def(p.id, {
       n: { ...p.n, ...o?.n, ...m?.n } as Numbers, on: joined((p.on ?? {}) as Any, (o?.on ?? {}) as Any, (m?.on ?? {}) as Any), grip: Math.max(o?.grip ?? p.grip, m?.grip ?? p.grip), places: Math.min(o?.places ?? p.places, m?.places ?? p.places), brief: p.brief ?? false,
-      now: o?.now ?? m?.now ?? p.now,
+      now: o?.now ?? m?.now ?? p.now, seat: o?.seat ?? m?.seat ?? p.seat,
     });
     return { base: face(null), own: face("own"), metal: face("metal"), both };
   };
   const rules = (of: FightBook["people"]): Map<string, RuleDef> =>
     new Map(Object.entries(of).flatMap(([id, r]) => {
       if (!r) return [];
-      const d = (on: unknown): Def => def(id, { n: r.n, on: on as Any, grip: 0, places: 0, brief: false, now: undefined });
+      const d = (on: unknown): Def => def(id, { n: r.n, on: on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined });
       return [[id, { ...d(r.on), text: r.text, asks: r.asks ? { text: r.asks.text, d: d(r.asks.on) } : null }]];
     }));
   return {
@@ -1695,6 +1695,29 @@ export class Fight implements C {
   private canPut(x: Thing | Foe | undefined): boolean {
     return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || (this.standing(x) && this.kind(x).rooted !== true));
   }
+  /** What her hands give for this standing where it stands now, by their parts' `seat`. */
+  private gains(id: string): readonly Gain[] {
+    return this.s.arms.flatMap((a) => this.defs(a).flatMap((d): readonly Gain[] => {
+      const n = d.seat?.n(this, a, d.n, id) ?? null;
+      return d.seat === undefined || n === null ? NONE : [{ arm: a.id, text: d.seat.text, n: { ...d.n, ...n } }];
+    }));
+  }
+  /** The bays that the words of a hand speak of now. */
+  baysOf(a: Hand): readonly number[] {
+    return [...new Set(this.defs(a).flatMap((d) => d.seat?.bays(this, a, d.n) ?? NONE))];
+  }
+  seats(id: string): readonly Seated[] {
+    const x = this.thing(id) ?? this.foe(id), caught = this.caughtNow();
+    if (this.s.over !== null || !this.canPut(x)) return NONE;
+    return this.s.wounds.flatMap((_, rib): readonly Seated[] => {
+      if (x?.rib === rib) return [{ rib, gains: this.gains(id), loose: NONE }];
+      if (!this.can(`put:${id}:${rib}`)) return NONE;
+      const then = new Fight(this.k, copy(this.s), true);
+      then.press(`put:${id}:${rib}`);
+      const still = then.caughtNow();
+      return [{ rib, gains: then.gains(id), loose: [...caught].filter((f) => !still.has(f)) }];
+    });
+  }
   private canSit(a: Arm, p: number): boolean {
     const free = (b: Arm): boolean => b.on === null && this.ready(b);
     const other = this.s.arms.find((b) => b.at === p);
@@ -2507,6 +2530,12 @@ export function forecast(k: Known, s: State): Stepped {
   }
   return { state: f.s, events: f.ev, showed: f.showed };
 }
+/** A bay where something may stand: what her hands give for it there, and which ships that are caught would not be any more, itself or another. */
+export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[] };
+/** `arm`: whose words give it. `text`, `n`: `Seat.text`, and every number for it. */
+export type Gain = { readonly arm: string; readonly text: string; readonly n: Numbers };
+/** Every bay that something held may be set before, the one it stands at among them, each asked of the board as it would be then. */
+export const seats = (k: Known, s: State, id: string): readonly Seated[] => new Fight(k, s).seats(id);
 export const keys = (k: Known, s: State, every = false): string[] => new Fight(k, s).keys(every);
 export const can = (k: Known, s: State, key: string): boolean => new Fight(k, s).can(key);
 export function guess(k: Known, s: State, seed: number): State {
