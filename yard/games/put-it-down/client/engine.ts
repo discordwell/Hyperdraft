@@ -55,6 +55,8 @@ export type Local = { /** The key of the hand that is picked up. */ readonly up:
 export type Model = {
   /** The page being shown: while a step plays, the one it began on. */
   readonly obs: Observation<Mine> | null;
+  /** The newest there is: where the step that plays comes to. */
+  readonly newest?: Observation<Mine> | null;
   readonly view: View | null;
   readonly legal: ReadonlySet<string>;
   readonly local: Local;
@@ -98,6 +100,22 @@ export const losesRun = (f: Fight): boolean => !f.lesson && door.over(f) === nul
 export const endsAt = (asked: number | null, now: number, f: Fight): boolean => asked === now || !losesRun(f);
 
 const fightIn = (s: RunState<Mine>): Fight | null => (s.place.at === "fight" && s.asks.length === 0 ? (s.place.fight as Fight) : null);
+/** Where each key of a hand lies: where it lay, as long as the turn goes, and one that is new in the first place that is empty. */
+export function placed(had: ReadonlyMap<string, number>, hand: readonly string[]): ReadonlyMap<string, number> {
+  const at = new Map(had), taken = new Set<number>(), homeless = hand.filter((uid) => {
+    const was = had.get(uid);
+    if (was === undefined || taken.has(was)) return true;
+    taken.add(was);
+    return false;
+  });
+  for (const uid of homeless) {
+    let free = 0;
+    while (taken.has(free)) free++;
+    taken.add(free);
+    at.set(uid, free);
+  }
+  return at;
+}
 /** As they lie in the hand: his low ones first. */
 export const pitched = (f: Fight, uids: readonly string[]): readonly string[] => [...uids].sort((a, b) => pitch(cardOf(f, a).id) - pitch(cardOf(f, b).id));
 /**

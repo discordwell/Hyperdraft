@@ -63,7 +63,7 @@ export function onPage(r: Rect, k: number): Rect {
 
 /** The rungs an end can be sent to now, laid out one over the other for a thumb: the whole height of the page is theirs. */
 export function laidRungs(size: Size, n: number, right: boolean): { readonly x: number; readonly y: number; readonly w: number; readonly each: number } {
-  const each = Math.min(58, (size.h - 12) / Math.max(1, n)), w = 132;
+  const each = Math.min(58, (size.h - 12) / Math.max(1, n)), w = 152;
   return { x: right ? size.w - w - 8 : 8, y: (size.h - each * n) / 2, w, each };
 }
 

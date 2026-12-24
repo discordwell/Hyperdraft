@@ -105,7 +105,7 @@ export default defineGame<Shape>({
   wayBack: { desk: { wide: 440, tall: 30 }, phone: { wide: 380, tall: 44 } },
   slice: {
     init: () => ({ up: null }),
-    model: (i): Model => ({ obs: i.shown ?? i.obs, view: i.view, legal: new Set<string>(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),
+    model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, view: i.view, legal: new Set<string>(i.legal.map((l) => l.key)), local: i.local, shell: i.shell }),
     update: (_local, msg) => msg,
     onStep: () => ({ up: null }),
     cancel: (local) => (local.up === null ? null : { up: null }),

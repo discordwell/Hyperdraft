@@ -33,7 +33,7 @@ const steps = (): readonly Told[] => [
   {
     over: "What you are here for",
     state: landing([{ id: "sitter", place: 5, want: 8 }]),
-    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath], [data-rungs-of]",
+    points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath], [data-rungs-of], [data-does]",
     // Either end: a pull that shows him going home and then does nothing is a trap (12-24).
     moves: /^lift:[01]=[1-7]$/,
     given: gone,
@@ -48,7 +48,7 @@ const steps = (): readonly Told[] => [
     points: "[data-end]", pull: "down", hides: "[data-scale], [data-pale], [data-breath], [data-rungs-of]",
     moves: /^lift:[01]=[1-7]$/,
     given: (now) => now.tips === 0,
-    asks: "Each place he slides takes off as much as the piano slopes. Which way do you send him, and how steep?",
+    asks: "Each place he slides takes off as much as the slope. Each rung says what a pull to it takes: choose one.",
     then: [],
     good: gone,
     answer: "7 places, and steep enough: he goes home. The other way is only 3 places long.",
@@ -70,7 +70,7 @@ const steps = (): readonly Told[] => [
     over: "Carrying",
     state: landing([{ id: "sitter", place: 7, want: 90 }], ["brace"]),
     // Only the red end is open here, so only that one has a grip.
-    points: '[data-scale="0"], [data-end="0"], [data-breath="0"], [data-card-uid]', hides: '[data-end="1"]',
+    points: '[data-scale="0"], [data-end="0"], [data-breath="0"], [data-card-uid]', hides: '[data-end="1"], [data-does^="1-"]',
     moves: /^(?:play:c1|lift:0=[1-7])/,
     given: (now) => now.hold[0] > 0 && now.tips === 0,
     asks: "Each square and each arrow needs a dot, or a rung breaks. Pull the red end down 4 rungs, then play BRACE.",

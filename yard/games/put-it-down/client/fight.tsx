@@ -30,7 +30,7 @@ import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { whole } from "./art.tsx";
-import { FIGHT, endsAt, pitched } from "./engine.ts";
+import { FIGHT, endsAt, pitched, placed } from "./engine.ts";
 import { Key } from "./key.tsx";
 import { BAR_READS, PHONE_BAR, freeOfBar, onPage, phoneFight } from "./phone.ts";
 import { Rungs } from "./rungs.tsx";
@@ -224,7 +224,7 @@ export function FightPage(props: Props) {
   const inHand = useHandNow((n) => (n === null || n.by === "read" ? null : n.uid));
   const isUp = useHandNow((n) => n?.by === "up");
   // The act that ends a fight leaves no moment behind it: the last one stands until the next page comes.
-  const last = useRef<Shown | null>(null);
+  const last = useRef<Shown | null>(null), laidAt = useRef<{ readonly turn: number; readonly at: ReadonlyMap<string, number> } | null>(null);
   const glides = levelOf(m.shell.settings.motion) !== "off";
   const [look, setLook] = useState<string | null>(null);
   const shown = useMemo(() => standsOn(m.view?.moment ?? null, last.current, glides), [m.view?.moment, glides]);
@@ -245,12 +245,18 @@ export function FightPage(props: Props) {
   if (shown === null) return null;
   const f = shown.fight;
   const then = now && over(f) === null ? tried(f, (held ?? look)?.slice(FIGHT.length) ?? null) : null;
+  /** While a throw or a key still plays, END TURN says already what it will say once it has: for so long it said that nothing is lost (12-24). */
+  const comesTo = ((at) => (now || at?.at !== "fight" || (at.fight as Fight).turn !== f.turn || over(at.fight as Fight) !== null ? undefined : door.forecast(at.fight as Fight)))(m.newest != null && "at" in m.newest.page ? m.newest.page : undefined);
   const top = on === null ? h - HAND.h - 36 : on.bed;
   const picture = m.obs === null ? "bg/fight" : landingNow(m.obs);
   // In the lesson its words stand at the top of the page, where somebody's head and number are: all of it stands lower, and the hand is nearly empty.
   const board: Rect = on !== null ? on.rect : { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: w - 32, h: top - BAR_H - 24 };
   const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];
-  const cards = pitched(f, f.hand).map((uid): HandCard => {
+  /** Whose place is whose in the hand, from the turn's first act to its end: a key that goes leaves its place empty, or the next one lay under the mouse where it had been (12-24). */
+  if (laidAt.current?.turn !== f.turn) laidAt.current = now ? { turn: f.turn, at: placed(new Map(), pitched(f, f.hand)) } : null;
+  else laidAt.current = { turn: f.turn, at: placed(laidAt.current.at, pitched(f, f.hand)) };
+  const lies = laidAt.current?.at ?? placed(new Map(), pitched(f, f.hand));
+  const cards = [...f.hand].sort((a, b) => lies.get(a)! - lies.get(b)!).map((uid): HandCard => {
     const { id, level } = cardOf(f, uid);
     // A key that came back in this turn costs more, and shows it.
     const cost = costNow(f, uid);
@@ -266,7 +272,7 @@ export function FightPage(props: Props) {
   const dear = new Set(now ? [] : f.hand.filter((uid) => whyNot(f, uid) !== null).map(uidOf));
   // The lesson's words lie on the piano's front (skin.tsx), and its one key beside them.
   // While they are dealt they lie as all of them will.
-  const many = Math.max(cards.length, m.view?.deals ?? 0);
+  const many = Math.max(...[...lies.values()].map((at) => at + 1), m.view?.deals ?? 0);
   const row = on === null ? rowAt(many, w, f.lift === null && f.cage === undefined ? { piles: PILES, side: SIDE } : LIFT) : f.lesson ? { x: on.end.x - 100, w: 92 } : { x: on.row.x, w: on.row.w };
   const k = on === null ? 1 : on.fit.k;
   const table: Rect = on === null ? board : { x: 0, y: PHONE_BAR, w, h: on.bed - PHONE_BAR };
@@ -276,7 +282,9 @@ export function FightPage(props: Props) {
   const lets = (uid: string | undefined): boolean => uid !== undefined && faceDoes(f, uid, "now"), whyShut = (name: string): string => ((w) => (w?.inside !== undefined ? "In the piano" : lets(f.hand.find((uid) => uidOf(uid) === asking)) ? (w !== undefined && w.place < 0 && w.hung !== true && slope(f) !== 0 ? "Too steep to get on" : "Does nothing now") : w !== undefined && w.place < 0 ? "Not on the piano" : "A crate is in the way"))(f.who.find((x) => name === `who-${x.uid}`));
   const places = [...placesOf(f, board).map((p) => (blocked(p.name) ? { ...p, shut: whyShut(p.name) } : p))].map((p) => (on === null ? p : { ...p, rect: onPage(p.rect, on.fit.k) }));
   if (plays.some((x) => x.at.startsWith("end-"))) places.push(...endsOf(board, k, table, isUp ? f.h : undefined));
-  const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).slice(0, cards.length);
+  const spots = (on === null ? layHand(many, row.w, { ...HAND, raised: RAISED.w }).map((spot) => ({ ...spot, lifted: RAISED })) : layHand(many, row.w, { h: on.row.h, w: LOW_W, whole: Infinity, raised: 0 })).filter((_, i) => [...lies].some(([uid, at]) => at === i && f.hand.includes(uid)));
+  /** Where a key was played its place stays empty, and nothing answers there: the hand has the keys beside it answer half way over. */
+  const bare = spots.slice(1).map((next, i) => ({ x: spots[i]!.x + spots[i]!.w, w: next.x - spots[i]!.x - spots[i]!.w })).filter((x) => x.w > LOW_W / 2);
   /** Where a raised key stands on a phone: near its place in the row, and clear of all it can go to; of the piano, where it can go anywhere. */
   const raisedAt = (uid: number, size: Size): Rect => {
     const i = cards.findIndex((c) => c.uid === uid), spot = spots[i] ?? { x: 0, w: 0 }, to = new Set([...(cards[i]?.ways.map((x) => x.at) ?? []), ...(cards[i]?.any?.of ?? [])]);
@@ -312,7 +320,7 @@ export function FightPage(props: Props) {
   /** And what it would take off whoever stands beside it there. */
   const hits = either.flatMap((x) => Object.keys(x.how).filter((uid) => x.how[uid]!.hit > 0).map((uid) => ({ left: { [uid]: x.left[uid]! }, how: { [uid]: x.how[uid]! } })));
   const seen = then === null || hits.length === 0 ? then : { ...then, left: Object.assign({}, then.left, ...hits.map((x) => x.left)), how: Object.assign({}, then.how, ...hits.map((x) => x.how)) };
-  const lost = f.down !== null || (then !== null && then.end.down !== null);
+  const lost = f.down !== null || ((then?.end ?? comesTo)?.down ?? null) !== null;
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string, at?: Rect) => <Counter at={at} zone={drawer === "gone" ? "discard" : drawer} glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
@@ -334,7 +342,7 @@ export function FightPage(props: Props) {
         <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
           <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : now ? { background: INK.ivory, color: INK.lacquer, borderColor: INK.bone } : {}), width: END_W, height: f.lift === null && f.cage === undefined ? END_H.plain : END_H.lift, padding: "4px 6px", boxSizing: "border-box", minHeight: 72, justifyContent: "center", fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, ...(on === null ? {} : { minWidth: 0, minHeight: 0, width: on.end.w, height: on.end.h, padding: 0, justifyContent: "center", fontSize: asks ? 15 : 18 }) }}>
             <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
-            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null && f.lift === null && f.cage === undefined ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15, whiteSpace: "nowrap", ...(f.cage !== undefined || f.lift !== null ? { flexDirection: "column", gap: on === null ? 3 : 1 } : {}) }}>{lost ? <Glyph name="putdown" size={30} /> : <>{/* Won, and for how much: the house alone hid a loss of 6 (a stranger, 12-24). */}{then !== null && over(then.end) === "won" && <Glyph name="home" size={on === null ? 28 : 20} />}{f.lift !== null && !(then !== null && over(then.end) === "won") && <Fills f={then?.fight ?? f} goes={(then?.end.lift?.gone ?? 0) > f.lift.gone} size={on === null ? 24 : 17} />}{f.cage !== undefined && !(then !== null && over(then.end) === "won") && <Steps f={f} end={then?.end ?? f} size={on === null ? 24 : 17} />}<span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>{((had, will) => will === had && then !== null && over(then.end) === "won" ? null : <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], then === null ? has[0] + has[1] : then.end.reach[0] + then.end.reach[1])}{then !== null && f.lift === null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={on === null ? 24 : 18} />}</span></>}</span>}
+            {asks ? <span style={{ fontSize: on === null ? "var(--fs-lg)" : 14 }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: on === null && f.lift === null && f.cage === undefined ? 14 : 7, fontSize: on === null ? "var(--fs-lg)" : 15, whiteSpace: "nowrap", ...(f.cage !== undefined || f.lift !== null ? { flexDirection: "column", gap: on === null ? 3 : 1 } : {}) }}>{lost ? <Glyph name="putdown" size={30} /> : <>{/* Won, and for how much: the house alone hid a loss of 6 (a stranger, 12-24). */}{then !== null && over(then.end) === "won" && <Glyph name="home" size={on === null ? 28 : 20} />}{f.lift !== null && !(then !== null && over(then.end) === "won") && <Fills f={then?.fight ?? f} goes={(then?.end.lift?.gone ?? 0) > f.lift.gone} size={on === null ? 24 : 17} />}{f.cage !== undefined && !(then !== null && over(then.end) === "won") && <Steps f={f} end={then?.end ?? f} size={on === null ? 24 : 17} />}<span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>{((had, will) => will === had && then !== null && over(then.end) === "won" ? null : <span data-rungs-of="both" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: will < had ? "var(--hot)" : undefined }}><Glyph name="health" size={on === null ? 22 : 17} />{will < had ? `${had} \u2192 ${will}` : had}</span>)(has[0] + has[1], ((g) => (g === undefined ? has[0] + has[1] : g.reach[0] + g.reach[1]))(then?.end ?? comesTo))}{then !== null && f.lift === null && f.lid.includes("cake") && !then.end.lid.includes("cake") && <Glyph name="cakegoes" size={on === null ? 24 : 18} />}</span></>}</span>}
           </ActionButton>
         </span>
       </div>
@@ -360,6 +368,7 @@ export function FightPage(props: Props) {
         // In the air it is small, and where it was taken there the mouse has it; it hangs over a finger, which hides none of it so.
         ghost={(_card, press, seen) => (on === null ? { x: press.x - 96 * share(press.x - seen.x, seen.w), y: press.y - 128 * share(press.y - seen.y, seen.h), w: 96, h: 128 } : { x: press.x - HELD / 2, y: press.y - 84 - 14, w: HELD, h: 84 })}
       />
+      {bare.map((x) => <div key={x.x} data-bare="" style={{ position: "absolute", left: row.x + x.x, top: on === null ? top + 18 : on.row.y, width: x.w, height: on === null ? HAND.h : on.row.h }} />)}
     </div>
   );
 }

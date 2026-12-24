@@ -31,7 +31,7 @@ export const VERBS = {
   tied: bends("straps", (n) => `Both carry ${n} more, every turn`, 18),
   calm: bends("bowl", (n) => `After a turn in which you do not tip it, both carry ${n} more for one turn`, 9),
   slips: verb<{ readonly n: number; readonly tunes: number }>({ rule: (r, p) => void (r["cake"] = p.n), words: (p) => `At a slope of ${p.n} it slides off and is gone. Where nobody is home on floor 12 you can hand it in, and tune ${keys(p.tunes)}`, worth: (p) => p.tunes * 3 }),
-  spare: bends("spare", (n) => `After each fight up to ${n === 1 ? "1 rung" : `${n} rungs`} your keys broke in it are whole again`, 4),
+  spare: bends("spare", (n) => `Some keys break rungs of yours. After each fight up to ${n === 1 ? "1 of those is" : `${n} of those are`} whole again`, 4),
   beats: bends("beat", (n) => `A key that counts the times there was music in this fight counts each as ${n + 1}`, 6),
   brings: bends("brings", (n) => `A fight begins with ${n === 1 ? "a crate" : `${n} crates`} at each end`, 8),
   rides: bends("skate", (n) => `It lies at one end. Whoever slides away from there rides it to the other end, and that counts ${n} places more`, 4),

@@ -52,7 +52,7 @@ const BACK: Partial<Record<Way, string>> = {
 };
 /** What they are like while it tips. */
 const like = (f: Fight, w: Body): string => {
-  if (hops(f, w)) return " Jumps as it tips: the first throw of a turn passes under him, while somebody who is no boy sits here too. Run somebody or a crate into him, or throw twice.";
+  if (hops(f, w)) return " Run somebody or a crate into him, or throw twice: he jumps the first throw of a turn, while somebody who is no boy sits here too.";
   if (kindOf(w).way === "rope" && w.place >= 0 && !letGo(f, w)) return ` Where it slopes more than ${CLINGS} he holds on by his rope.`;
   if (asleep(f, w)) return " He is asleep: his own slide takes nothing off him, everything else does. Left alone he wakes.";
   return "";
