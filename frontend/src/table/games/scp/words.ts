@@ -120,6 +120,14 @@ export function aboutCard(card: Card, id?: string, board?: Scp): About {
 }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/** Where a card of the house stands in the wiki's list of it: each cell with its doors for itself, and who has got away with what. */
+export function headOf(zone: string, board: Scp): string | undefined {
+  const [at, n] = zone.split('.'), whose = sideOf(board, 'guards') === 'you' ? 'Your' : 'Their';
+  if (at === 'office' || at === 'cells') return `${whose} ${placeName(at === 'office' ? 0 : Number(n) + 1).replace(/^The /, '').toLowerCase()}`;
+  if (n === 'graveyard') return `${at === 'you' ? 'Your' : 'Their'} thrown-away cards`; // the pool of the thieves is no pile
+  return n !== 'won' ? undefined : at === sideOf(board, 'guards') ? 'Locked up' : 'Stolen';
+}
+
 /** "Heat cell 2" as said of somebody: "heats cell 2". */
 function said(label: string): string {
   const [verb, ...rest] = label.split(' ');

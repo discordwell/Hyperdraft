@@ -236,6 +236,7 @@ export function MoveButton({ move, children, className = '', twice = false, verb
       onFocus={(e) => e.target.matches(':focus-visible') && !off && rest(move)}
       onBlur={() => rest(null, move)}
       onClick={(e) => {
+        if (e.detail > 0 && born.current > (pressedAt.current!.at ?? Infinity)) return; // it was not there yet when the finger went down: "Put back" had become "End turn" (Depths on a phone, 2026-12-24)
         if (e.detail > 0 && performance.now() - born.current < NEW_MS && Math.hypot(e.clientX - came.current.x, e.clientY - came.current.y) < NEAR) return;
         if (off) play.note(move.why_not!, `move:${move.id}`);
         else if (asks && !ready && e.detail > 0 && (touched.current || twice === 'card')) {

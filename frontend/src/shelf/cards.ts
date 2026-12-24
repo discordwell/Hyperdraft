@@ -29,7 +29,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Hail Blade’s damage counts up as you discard Energy', at: '2026-12-24T16:37:45Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
-    news: { said: 'Ask the wiki whether a card is better in the hearth or on the table, what beats it, and what two cards do together', at: '2026-12-24T13:08:38Z' } },
+    news: { said: 'Ask the wiki why a minion cannot attack now', at: '2026-12-24T16:51:38Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
     news: { said: 'The biggest creatures land alone, then their power spreads', at: '2026-12-24T16:52:00Z' } },
@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'What you won hangs on the wall of the last page', at: '2026-12-24T16:34:19Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'Your robots fire together; cards say why they cost more', at: '2026-12-24T14:40:00Z' } },
+    news: { said: 'The wiki lists your robots, theirs and the yard', at: '2026-12-24T16:51:38Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'At the end you see what their envelopes held', at: '2026-12-24T15:41:28Z' } },
 ];
