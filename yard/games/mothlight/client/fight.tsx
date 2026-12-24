@@ -39,7 +39,7 @@ import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, clearOf, standsOf } from "./flight.tsx";
 import { Rises } from "./rises.tsx";
-import { signOf } from "./sign.ts";
+import { signAt, signOf } from "./sign.ts";
 import { marksOf as numbersOf } from "./phone/marks.ts";
 import { Token } from "./token.tsx";
 import type { Sum } from "../mechanics/road.ts";
@@ -265,10 +265,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page);
-        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
+        const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate);
         return (
           <div key={e.uid} data-foe="" data-coming={isComing(m, e.uid)}>
-            <IntentRow figure={plate.figure} intent={then} u={1} style={{ ...signOf(m.acted, plate.figure, plate.hp), position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
+            <IntentRow figure={plate.figure} intent={then} u={1} style={{ ...signOf(m.acted, plate.figure, plate.hp), position: "absolute", left: sign.x, top: sign.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {taken !== undefined && <Loss at={f} over={namesOf(enemies).includes(e) ? NAME_H.desk : 0} {...taken} />}
           </div>
