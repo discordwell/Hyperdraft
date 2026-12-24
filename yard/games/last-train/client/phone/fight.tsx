@@ -734,6 +734,11 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
         for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
           if (w >= PHONE_CAPTION.least && captionNeed(says, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines: says };
   }
+  return phoneBarRoom(l, said, fittings);
+}
+
+/** The same on the run bar, or in the sky under it where the bar has no room. */
+export function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings = 0): CaptionRoom {
   const barFrom = (x: number): Rect => ({ x, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - x - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 });
   const bar = barFrom(BAR_PARTS.left);
   // The day's room too, where the line needs it: the page draws no day beside it then.
