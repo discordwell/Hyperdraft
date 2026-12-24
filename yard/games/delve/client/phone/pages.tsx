@@ -220,12 +220,17 @@ export const NIGHT_CHOICE = { title: 16, line: 13, head: { w: 196, px: 14 }, wor
 /** Where the night's three choices stand, side by side: the first one's place, a `gap` between two, and at each one's foot its `words`, its room of the bunk over them (bunk.tsx `NightsOpen`). */
 export type NightRooms = Rect & { readonly gap: number; readonly words: number };
 
-/** The choices on a phone, under the line that says there is one night. */
+/** The choices in the page's middle on a phone, under the line that says there is one night. */
 export function phoneNightRooms(size: Size): NightRooms {
   const c = content(size, true);
   const y = c.y + lineH(NIGHT_CHOICE.head.px) + 6 + GAP;
   const w = Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap;
   return { x: c.x, y, w, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: w < NIGHT_CHOICE.narrow ? NIGHT_CHOICE.tall : w < NIGHT_CHOICE.wide ? NIGHT_CHOICE.says : NIGHT_CHOICE.words };
+}
+/** The same as the whole page has them (bunk.tsx `NightsOpen`). */
+export function phoneBunk(size: Size): NightRooms {
+  const rooms = phoneNightRooms(phoneRoom(size, PAST));
+  return { ...rooms, x: rooms.x + PAST };
 }
 
 /** The room the arrow takes between a card picked to raise and its raise, on a phone. */

@@ -44,11 +44,13 @@ export function titleStill(w: number, h: number): Painted {
   return flat(entrance(w, h), [{ r: s, ...under, alpha: SHADE }, { r, ...box, alpha: 1 }]);
 }
 
+/** Of a scene, what is another as the gate's bars are up: the page behind NEW RUN has the title's scene too. */
+const gates = new WeakMap<Raster, Raster>();
+
 export class TitleLife {
   private readonly w: number;
   private readonly h: number;
   private readonly scene: Raster;
-  private gate: Raster | null = null;
   private shown = "";
   /** `scene`: the picture it is drawn over (world.ts `entrance`). */
   constructor(w: number, h: number, scene: Raster) {
@@ -57,12 +59,17 @@ export class TitleLife {
     this.h = h;
   }
 
-  /** Paints what is another as the bars are up, before it is wanted. */
-  ready(): Raster {
-    if (this.gate !== null) return this.gate;
-    const up = entrance(this.w, this.h, 1);
+  get isReady(): boolean {
+    return gates.has(this.scene);
+  }
+  /** What is another as the bars are up, once `paints` has painted the scene so (ground.ts `gate`). */
+  ready(paints = () => entrance(this.w, this.h, 1)): Raster {
+    const had = gates.get(this.scene);
+    if (had !== undefined) return had;
+    const up = paints();
     this.scene.pixels.forEach((ink, i) => { if (up.pixels[i] === ink) up.pixels[i] = ""; });
-    return this.gate = up;
+    gates.set(this.scene, up);
+    return up;
   }
 
   /** Draws the moment `t` with `stamp` where it is another than the last, after `clear`. `lively` false: she stands. */

@@ -46,6 +46,14 @@ export class Alive {
     return this.things.flatMap((o) => { const r = o.at(clear.some(c => meet(o, c)) ? 0 : step); return r === null ? [] : [{ r, x: o.x, y: o.y }]; });
   }
 
+  /** Makes the pictures of the second from `t` on, a step at a time: what comes later is mostly one of these again. */
+  *ready(t: number): Generator<void, void> {
+    for (let step = Math.floor(t/STEP), end = step+12; step < end; step++) {
+      for (const o of this.at(step)) surface(o.r, this.light);
+      yield;
+    }
+  }
+
   /** The way to paint it on a canvas `ctx` that has the picture on the whole of it: only what changed since the last time, whole pixels of the canvas at a time. */
   on(ctx: CanvasRenderingContext2D, picture: HTMLCanvasElement): Paints {
     const { things, light } = this, shown: (Raster | null)[] = things.map(() => null);

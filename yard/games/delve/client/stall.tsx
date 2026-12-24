@@ -715,6 +715,9 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   };
 }
 
+/** How many of each kind the cart's shelves hold. */
+export const shelvesOf = (s: Stall) => ({ first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+
 /** A caption over a group, on its tag. */
 function Caption(props: { readonly text: string; readonly line: string; readonly of: string }) {
   const tip = useTip({ title: props.text, line: props.line }, { focusable: false });
@@ -752,7 +755,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   // The card lifted is as large as one of a hand, under the pointer.
   const lift = useLift(props, s, o, (at) => ({ x: at.x - SMALL_LAYOUT.w / 2, y: at.y - SMALL_LAYOUT.h / 2, ...SMALL_LAYOUT }));
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = stallLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const l = stallLayout(props.box.size, shelvesOf(s));
   const page = overBelt(props.box.size, "desk");
   const list = useRef<HTMLDivElement>(null);
   // The card pointed at, of the pack's or of hers: it stands large between the two while it is there.

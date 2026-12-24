@@ -60,7 +60,7 @@ describe("the cards offered next", () => {
     expect(wantedOn(obs!, DESK).map((c) => c.card)).toEqual([...offered, ...new Set(obs!.inner.run.deck.map((c) => c.card))]);
   });
 
-  it("are a stall's while the map is open, and no other stop is opened to look", () => {
+  it("are a stall's while the map is open, and no other stop has any", () => {
     const s = save("run-elite"), map = s.inner.run.map!;
     const next = map.stops.filter((x) => (map.at === null ? x.row === 0 : map.stops.find((y) => y.id === map.at)!.to.includes(x.id)));
     /** The run with every way on from here a stop that does this. */
@@ -69,11 +69,11 @@ describe("the cards offered next", () => {
       const stops = map.stops.map((x) => (next.includes(x) ? { ...x, kind: kind as typeof x.kind } : x));
       return { ...s, inner: { ...s.inner, run: { ...s.inner.run, map: { ...map, stops } } } };
     };
-    for (const does of ["event", "either"]) expect(pagesNext(engine.observe(all(does))), does).toEqual([]);
+    for (const way of pagesNext(engine.observe(all("event")))) expect(wantedOn(way.page()!, DESK)).toEqual([]);
     const at = engine.observe(all("fence"));
     expect(pagesNext(at)).toHaveLength(next.length);
-    for (const open of pagesNext(at)) {
-      const page = open()!, cards = offeredOn(page, DESK).map((c) => c.card);
+    for (const way of pagesNext(at)) {
+      const page = way.page()!, cards = offeredOn(page, DESK).map((c) => c.card);
       expect(page.inner.screen.view).toBe("fence");
       expect(cards.length).toBeGreaterThan(3);
       expect(offeredOn(page, PHONE).map((c) => c.card)).toEqual(cards);
@@ -83,7 +83,7 @@ describe("the cards offered next", () => {
     store.loadFixture(all("fence"));
     store.settleNow();
     const ahead = [...aheadOf(store.getSnapshot().model, DESK)].flatMap((x) => (x !== null && "cards" in x ? x.cards : []));
-    expect(ahead).toEqual(expect.arrayContaining([...offeredOn(pagesNext(at)[0]!()!, DESK)]));
+    expect(ahead).toEqual(expect.arrayContaining([...offeredOn(pagesNext(at)[0]!.page()!, DESK)]));
   });
 
   // A picture asked for at another size would be drawn again, and jump, as the page opens.
