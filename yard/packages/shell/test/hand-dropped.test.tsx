@@ -70,9 +70,9 @@ describe("a card let go quickly", () => {
             const { rect } = CARS[n - 1]!, to = { x: rect.x + rect.w * dx, y: rect.y + rect.h * dy };
             const { lit, sent } = await dropped(taken, to, moves);
             const at = `by ${by}, to ${dx}, ${dy} of carriage ${n} in ${moves} moves`;
-            expect(["car1", "car2", "car3"], at).toContain(lit);
-            // What was lit took it, and a full one nothing.
-            expect(sent, at).toEqual(lit === "car1" ? [] : [`lay:${lit!.slice(3)}`]);
+            expect(["car2", "car3"], at).toContain(lit);
+            // What was lit took it.
+            expect(sent, at).toEqual([`lay:${lit!.slice(3)}`]);
           }
   });
 
@@ -93,6 +93,14 @@ describe("a card let go quickly", () => {
       expect(await dropped(taken, under(60), 8)).toEqual({ lit: TABLE, sent: ["play"] });
     }
     for (const [by, taken] of Object.entries(TAKEN)) expect(await dropped(taken, { x: 500, y: 560 }, 8), by).toEqual({ lit: TABLE, sent: ["play"] });
+  });
+
+  // Regression (the same page, the same day): the mouse on an empty carriage and the card's middle over the full one beside it, it went home.
+  it("with the mouse on one that takes it goes there, though its own middle hangs over a full one", async () => {
+    const dropped = await table();
+    expect(await dropped(TAKEN["its right edge"], { x: 500, y: 250 }, 8)).toEqual({ lit: "car2", sent: ["lay:2"] });
+    expect(await dropped(TAKEN["its right edge"], { x: 500, y: 250 }, 1)).toEqual({ lit: "car2", sent: ["lay:2"] });
+    expect(await dropped(TAKEN["its middle"], { x: 340, y: 250 }, 8), "both on the full one").toEqual({ lit: "car1", sent: [] });
   });
 
   it("with the mouse on one that is full goes home, and is not spent on the table beside it", async () => {

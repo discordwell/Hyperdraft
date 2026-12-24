@@ -18,7 +18,7 @@ import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { cancelDrags, drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
-import { goesTo, groundIn, placeUnder } from "../carried.ts";
+import { ON_KEY, goesTo, groundIn, placeUnder } from "../carried.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { CourseTurn, DelveState, Model, Shape } from "../shape.tsx";
@@ -37,6 +37,9 @@ type Knot = { readonly attrs: ReadonlyMap<string, string>; readonly style: Reado
 type Heard = Record<string, ((e: unknown) => void) | undefined>;
 const heardBy = (k: Knot): Heard => (k as unknown as Record<string, Heard>)[Object.keys(k).find((x) => x.startsWith("__reactProps"))!]!;
 const pointer = ({ x, y }: Point, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 0, clientX: x, clientY: y, movementX: 4, movementY: 0, detail: 1, stopImmediatePropagation() {}, ...more });
+
+/** What the small page does not know: where a thing stands. */
+const stands = <T extends object>(el: T, r: Rect): T => Object.assign(el, { getBoundingClientRect: () => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }) });
 
 /** The first fight on a page that stays, under a mouse. */
 async function fight(form: "desk" | "phone" = "desk") {
@@ -279,13 +282,78 @@ describe("a card laid on a block, taken up by a click of the mouse", () => {
   }, 120_000);
 });
 
+describe("a card that goes with the mouse, over WORK", () => {
+  const text = (k: Knot): string => (k as unknown as { textContent: string }).textContent;
+  /** The first fight, whose page knows where WORK stands; the sums on it, and how much of the card in the air is seen. */
+  async function byWork() {
+    const h = await fight(), { work } = h.l, onWork = { x: work.x + work.w / 2, y: work.y + work.h / 2 };
+    const key = () => stands(h.one("data-action-key", KEY.work)!, work);
+    Object.assign(document, { querySelectorAll: (what: string) => (what.startsWith("button") ? [key()] : []) });
+    return {
+      ...h, onWork,
+      /** What the turn would leave of her and of each foe, and what each foe will do. */
+      sums: () => h.all().filter((k) => k.attrs.has("data-plate-of") || k.attrs.has("data-intent-of")).map(text),
+      /** What the card in the air would come to on the blocks, and leave of the ore. */
+      would: () => h.all().filter((k) => k.attrs.has("data-gains") || k.attrs.has("data-ore-left")).map(text),
+      seen: () => Number(h.page.styles("data-drag-ghost")[0]!["opacity"]),
+      press: () => h.click("data-action-key", KEY.work, onWork),
+    };
+  }
+
+  // Regression (2026-12-24): the card in the air lay over WORK, two blocks wide over all of it, and the ore's number was the
+  // one it would leave, though the press lays no card.
+  it("is seen through, and no number counts one out of the hand", async () => {
+    const h = await byWork(), asItIs = h.sums();
+    expect(asItIs.length).toBeGreaterThan(2);
+    let digs: number | null = null;
+    for (const uid of h.uids) {
+      await h.up(uid);
+      await h.moves(h.grass);
+      if (h.would().length > 0) digs = uid;
+      if (digs !== null) break;
+      await h.up(uid);
+    }
+    expect([digs === null, h.seen()], "over the grass").toEqual([false, 1]);
+    const framed = h.framed();
+    await h.moves(h.onWork);
+    expect([drags.get()?.carried, h.sums(), h.would(), h.framed()]).toEqual([true, asItIs, [], framed]);
+    expect(h.seen(), "WORK is read through the card").toBeLessThan(0.5);
+    await h.moves(h.grass);
+    expect([h.seen(), h.would().length > 0]).toEqual([1, true]);
+  }, 120_000);
+
+  // Regression (2026-12-24): with a card of the row carried onto WORK the page said what the Work leaves without it, 62 health,
+  // and the press left her 56, for the card is on its block again first.
+  it("counts where it lies, one taken up from its block, which is what the press fires", async () => {
+    const h = await byWork(), bare = h.sums();
+    let laid: number | null = null;
+    for (const uid of h.uids) {
+      await h.up(uid);
+      await h.onBlock(h.takes(uid)[0]!);
+      laid = uid;
+      if (JSON.stringify(h.sums()) !== JSON.stringify(bare)) break;
+      await h.page.after(() => (h.store.press(KEY.lift(uid)), h.store.settleNow()));
+      laid = null;
+    }
+    if (laid === null) throw new Error("no card changes a sum");
+    const asItIs = h.sums(), [[, at]] = h.row() as [[number, number]], lies = () => h.all().find((k) => k.attrs.get("data-laid") === `${laid}`)!.all().find((k) => k.attrs.get("data-card-uid") === `${laid}`) !== undefined;
+    await h.click("data-action-key", KEY.lift(laid), h.block(at));
+    await h.moves(h.grass);
+    expect(h.sums(), "over the grass it goes back into the hand").toEqual(bare);
+    await h.moves(h.onWork);
+    expect([drags.get()?.carried, h.sums(), lies()]).toEqual([true, asItIs, true]);
+    expect(h.seen()).toBeLessThan(0.5);
+    const fired = vi.spyOn(h.store, "send");
+    await h.press();
+    expect([fired.mock.calls.flatMap(([i]) => (i.kind === "act" ? [i.key] : [])), drags.get(), h.store.obs()!.row]).toEqual([[KEY.work], null, []]);
+  }, 120_000);
+});
+
 // Regression (2026-12-24): since the blocks go by the pointer, the shell asked about near places of none of them, and a card
 // let go beside a block was laid on none.
 it("a card dragged and let go beside a block is laid on the nearest", async () => {
   const h = await fight(), [uid] = h.uids as [number], last = cellAt(h.l.course, h.len - 1), to = { x: last.x + last.w + 30, y: last.y + 20 };
-  /** What the small page does not know: where a thing stands. */
-  const stands = <T extends object>(el: T, r: Rect): T => Object.assign(el, { getBoundingClientRect: () => ({ left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h, width: r.w, height: r.h }) });
-  const hand = stands(h.one("data-zone", ZONE.hand)!, h.l.hand), face = stands(h.one("data-hand-card", `${uid}`)!.all().find((k) => k.attrs.get("data-card-zone") === ZONE.hand)!, { x: h.hand.x - 50, y: h.hand.y - 70, w: 100, h: 140 });
+  const hand = stands(h.one("data-zone", ZONE.hand)!, h.l.hand), card = stands(h.one("data-hand-card", `${uid}`)!, { x: h.hand.x - 50, y: h.hand.y - 70, w: 100, h: 140 }), face = card.all().find((k) => k.attrs.get("data-card-zone") === ZONE.hand)!;
   Object.assign(document, {
     querySelectorAll: (what: string) => (what === "[data-drop]" ? Array.from({ length: h.len }, (_, b) => stands({ dataset: { drop: DROP.block(b), dropBy: "pointer" }, parentElement: null }, cellAt(h.l.course, b))) : []),
     querySelector: (what: string) => (what === '[data-zone="hand"]' ? hand : null),
@@ -301,12 +369,12 @@ it("a card dragged and let go beside a block is laid on the nearest", async () =
 
 describe("where a card that goes with the mouse is", () => {
   const ground = groundIn({ course: { x: 200, y: 280, marks: 20, block: 100, gap: 10, cell: 140 } as never, hand: { x: 100, y: 600, w: 800, h: 200 } }, 6);
-  it("is the block under the pointer, or the one beside it, and none in the hand, above the blocks or on a control", () => {
+  it("is the block under the pointer, a control of the page, or the block beside it, and none in the hand or above the blocks", () => {
     const mid = ground.blocks[2]!.rect, at = (x: number, y: number, controls: readonly { x: number; y: number; w: number; h: number }[] = []) => placeUnder(ground, controls, { x, y });
     expect(at(mid.x + 5, mid.y + 5)).toBe(DROP.block(2));
     const last = ground.blocks[5]!.rect, off = { x: last.x + last.w + 60, y: last.y + 20 };
     expect(at(off.x, off.y)).toBe(DROP.near(5));
-    expect(at(off.x, off.y, [{ x: off.x - 20, y: off.y - 20, w: 40, h: 40 }])).toBeNull();
+    expect(at(off.x, off.y, [{ x: off.x - 20, y: off.y - 20, w: 40, h: 40 }])).toBe(ON_KEY);
     expect([at(400, 650), at(400, mid.y - 40)]).toEqual([null, null]);
   });
 

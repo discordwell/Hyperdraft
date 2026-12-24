@@ -2,19 +2,19 @@
 
 import type { CSSProperties } from "react";
 import { useRef } from "react";
-import type { EncounterView, EnemyId, GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
+import type { EncounterView, EnemyId, GameEvent, GameState, IntentView } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { useBesideArrow } from "../../../packages/shell/src/ui/AimLayer.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { WickView } from "../mechanics/wick.ts";
-import { lanternOf, wickOf } from "../mechanics/wick.ts";
-import { hitBy, leftFlame, roadOf } from "../mechanics/road.ts";
+import { wickOf } from "../mechanics/wick.ts";
+import { hitBy, roadOf } from "../mechanics/road.ts";
 import type { Placed } from "./table.tsx";
 import { HERO } from "./table.tsx";
 import { played } from "./played.ts";
 import { Sums } from "./token.tsx";
 import type { TurnEnd } from "./turn-end.ts";
-import { nextEnergyOf, turnEndOf } from "./turn-end.ts";
+import { flat, leftBy, nextEnergyOf, turnEndOf, unseen } from "./turn-end.ts";
 
 /** What the play gives beside its blows: Block, health back, a status, each by its glyph; below 0 what it takes from a foe. */
 type Gets = readonly { readonly glyph: string; readonly n: number }[];
@@ -45,11 +45,8 @@ export function readFrom<T extends object>(obs: T, state: GameState): T {
 
 export const stateOf = (obs: object): GameState | undefined => states.get(obs);
 
-const flat = (log: readonly LogEntry[]): GameEvent[] => log.flatMap((x) => ("children" in x ? flat(x.children) : [x]));
 /** What of a blow gets past Block: the number that flies off whoever it lands on (beats.tsx), though less health is left. */
 export const throughOf = (e: Extract<GameEvent, { e: "hit" }>): number => Math.max(0, e.amount - (e.taken ?? 0) - e.absorbed);
-
-const unseen = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
 
 /** What a play leads to, as far as you can know it: nothing after a card you have not seen comes up is counted. */
 export function outcomeOf(obs: object | null, key: string | null): Outcome | null {
@@ -147,11 +144,6 @@ function ended(state: GameState, key: string): After | null {
   const { screen } = r.state, { enc } = screen, known = { ...r.state, screen: { ...screen, enc: { ...enc, piles: { ...enc.piles, hand: enc.piles.hand.filter((h) => !drawn.has(h.uid)) } } } };
   const turnEnd = turnEndOf(known), page = observe(g, known).screen;
   return turnEnd === null || page.view !== "encounter" ? null : { turnEnd, enc: page, hp: known.run.hp, next: wickOf(page)?.owes === true ? nextEnergyOf(known) : null };
-}
-
-function leftBy(state: GameState): Outcome["won"] {
-  const lantern = lanternOf(state.run), { lit, last, gave = 0, healed = 0 } = lantern;
-  return last === null ? null : { lit, last, pays: 0, gave, heals: healed, left: leftFlame(lantern as never) };
 }
 
 /** How large what a play would do to one is, about: a line of numbers. */
