@@ -29,7 +29,8 @@ means that has no sign (`shows`)."""
 LOOKS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((Path(__file__).parent / "looks").glob("*.json"))}
 """What people call what they see before they know what it is, per game. `signs`: of each what it says there (empty where it
 stands for a word of the glossary, which says it), and then what it looks like, "the sun". `called`: other names for any
-entry, by its address."""
+entry, by its address. `same`: what players of other games say for what this one calls otherwise, one word for one,
+`{"mana": "energy"}`; the search looks for both."""
 CREDITS = {"scp": "The world is that of the SCP Wiki (scp-wiki.wikidot.com) and its many authors, under CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0). What this game makes of it is shared under the same licence."}
 """Whose work a game builds on and under what licence, a page of its own; at the door it stands as `GameModule.credit`."""
 QUESTIONS = json.loads((Path(__file__).parent / "questions.json").read_text(encoding="utf-8"))
@@ -321,6 +322,7 @@ def entries(wiki: WikiPayload) -> dict:
         "signs": listed,
         "pages": [*pages, *({"id": "credits", "name": "Credits", "text": [c]} for c in [CREDITS.get(wiki.game)] if c)],
         "asks": asks,
+        "same": LOOKS.get(wiki.game, {}).get("same", {}),  # without a list of its own a game would get the roguelikes', in which a monster is a foe
         "plans": [{"name": w.name, "text": [mark(x) for x in w.lines], **({"begins": [to(n) for n in w.cards]} if w.cards else {})}
                   for w in (hints.ways if hints else [])],
         "mistakes": [{"head": _NAMED.sub(r"\1", wrong), "text": mark(instead)} for wrong, instead in mistakes],

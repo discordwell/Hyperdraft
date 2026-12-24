@@ -13,6 +13,8 @@ interface Told {
   amount?: number;
   left?: number;
   by?: string;
+  /** A machine that hit it on its way, or has run dry. */
+  machine?: string;
   /** What took it off the workshop: a card's name, or "overtime". */
   cause?: string;
   attacker?: string;
@@ -54,6 +56,8 @@ export interface Blow {
   home?: boolean;
   /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
+  /** The machine that is empty now, and falls to pieces. */
+  dry?: string;
   /** One of several who get through to the same workshop: the how manieth, of how many. `run`: so many of them struck right before it; `next`: who strikes right after it.
    * `heavy`: the how manieth takes most of it, the last one if several do; `kills`: the last of them brings the workshop down. */
   volley?: { nth: number; of: number; run: number; next: string[]; heavy: number; kills?: boolean };
@@ -261,8 +265,8 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     }
     case 'hit': {
       if (!e.robot || !sideOf(board, e.robot)) return null;
-      const sets = (step.beats as unknown as Told[] | undefined)?.slice(0, Math.max(0, nth)).filter((x) => !/^(off|hit|breaks)$/.test(x.what)).pop()?.what === 'attack';
-      const wets = sets && !e.by ? board[other(sideOf(board, e.robot)!)].machines.find((id) => /sprinkler/.test(board.cards[id]?.art)) : undefined;
+      const wets = e.machine && board.cards[e.machine] ? e.machine : undefined, water = wets && board.cards[wets].water;
+      if (water && !(step.beats as unknown as Told[]).slice(0, nth).some((x) => x.machine === wets)) set[`${wets}.water`] = water - 1; // an attack takes one, however many go
       const off = beside(-1, 'off')?.off ?? [], broken = after(e.robot, off) ? [e.robot] : [], source = e.by ?? programOf(step, board) ?? (step.source !== e.robot ? step.source : null); // an old program that is run once more strikes by itself, and not the robot that runs it
       return withAnswers({
         kind: 'shot', source, targets: [e.robot], set, hit: e.amount, broken, off, home: (step.kind === 'act' && source === step.source && !!sideOf(board, source!)) || undefined, thrown: wets ?? (source && sideOf(board, source) ? undefined : throws(source, step.by)),
@@ -287,6 +291,11 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       if (!e.robot || !sideOf(board, e.robot)) return null; // it was seen to break already
       after(e.robot);
       return withAnswers({ kind: 'break', targets: [e.robot], set, broken: [e.robot], says: `${name(board, e.robot)} breaks` });
+    }
+    case 'dry': {
+      if (!e.machine || !e.side || !board[e.side].machines.includes(e.machine)) return null;
+      set[`${e.side}.machines`] = board[e.side].machines.filter((id) => id !== e.machine);
+      return { kind: 'dry', side: e.side, dry: e.machine, set, lasts: 0.8, says: `${name(board, e.machine)} is empty` };
     }
     case 'repair': {
       const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;

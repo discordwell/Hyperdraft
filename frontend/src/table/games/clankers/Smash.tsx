@@ -7,7 +7,7 @@ import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
 import { closes, lossOf, programOf, sideOf, strikesAs, styleOf, timesOf, weighs, type Blow } from './beat';
 import type { Struck } from './Board';
-import { standsAt } from './Floor';
+import { machineSize, standsAt } from './Floor';
 import { across, grownFor, grownSpot, roomAround, sizeOf, type Hall, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
 import { after, burst, dust, flash, glow, grit, muzzle, onward, ram, reachOf, salvo, shards, shot, weld, type At, type Paint } from './paints';
@@ -186,6 +186,11 @@ export function Smash({ board, hall, places, cores, struck, met }: { board: Clan
       later(0, burst(at, { size: (to?.h ?? 200) * 0.36, hard: 0.5, way: 0, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
       hear('graze', 0, at.x);
       breaks(b.broken, 5);
+    } else if (b.dry && b.side) {
+      const card = was.cards[b.dry], cut = cutOf(card), foot = standsAt(hall, b.side, was[b.side].machines.indexOf(b.dry)), { w, h } = machineSize(card, hall.phone);
+      later(clock.gives, cut && shards(picture(cut.src), { x: foot.x, y: foot.y - h / 2, w, h }, false, 0, 0.3, seed));
+      later(clock.gives + 120, dust(foot, w * 1.2, 0.5));
+      hear('fall', clock.gives, foot.x, -4);
     } else if (b.kind === 'repair' && at) {
       later(0, glow(at, (to?.h ?? 200) * 0.62));
       hear('heal', 0, at.x);
