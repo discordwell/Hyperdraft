@@ -571,9 +571,15 @@ def _turned(d: Duel, me: int, m: Mon) -> float:
     if m.pos != ATK:
         return _prey(d, 1 - me, atk) - 0.3
     foe_top = top_attack(d, 1 - me)
-    if foe_top <= atk or atk and Y.why_no_attack(d, m) is None and (_prey(d, 1 - me, atk) or any([x.pos == SET for x in d.mons(1 - me)])):
+    if foe_top <= atk or has_prey(d, me, m):
         return -0.4
     return min(1.0, 0.5 * pain(d.lp[me], foe_top - atk)) + (0.1 if Y.defence_of(d, m) > atk else 0.0)
+
+
+def has_prey(d: Duel, me: int, m: Mon) -> bool:
+    """Whether there is something it might still strike this turn."""
+    atk = Y.attack_of(d, m)
+    return atk > 0 and Y.why_no_attack(d, m) is None and (_prey(d, 1 - me, atk) > 0 or any([x.pos == SET for x in d.mons(1 - me)]))
 
 
 def _prey(d: Duel, foe: int, atk: int) -> float:
@@ -743,4 +749,4 @@ def play_out(d: Duel, rng: Any, until: int, taught: bool = True) -> None:
         Y.take(d, quick(d, rng, taught))
 
 
-__all__ = ["worth", "quick", "play_out", "guess", "keep", "body", "look", "lean", "odds"]
+__all__ = ["worth", "quick", "play_out", "guess", "keep", "body", "look", "lean", "odds", "has_prey"]

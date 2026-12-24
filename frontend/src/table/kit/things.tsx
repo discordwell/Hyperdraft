@@ -264,10 +264,10 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
     ref(own.current);
     return () => ref(null);
   }, [bind]);
-  // The button stays where it is while a move is on its way, and while one's own move is still being shown: one can end the
-  // turn before the last blow has come back.
+  // The button stays where it is while a move is on its way or they answer it, and while one's own move is still being shown: one can
+  // end the turn before the last blow has come back.
   const plays = table.watching && !table.lookingBack && table.page?.turn === 'you' && table.steps.slice((table.step?.n ?? 0) + 1).every((s) => s.by === 'you');
-  const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent;
+  const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent || table.answers;
   if (!waits) last.current = offered;
   const end = waits ? last.current : offered;
   const count = useRef(0); // how many are marked; while they go, one after another, how many there were

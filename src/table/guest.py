@@ -199,7 +199,8 @@ class Seat:
         for before, step in zip(steps[max(0, read - 1):], steps[max(1, read):]):
             if step.by != "foe" and step.kind not in ("fault", "over"):
                 continue
-            said.append(f"- {'They: ' if step.by == 'foe' else ''}{step.label}")
+            if step.label:
+                said.append(f"- {'They: ' if step.by == 'foe' else ''}{step.label}")
             if step.by == "foe" and step.board and before.board:
                 said += [f"   - {c}" for c in self.match.rules.changes(before.board, step.board)[:NEWS_LINES]]
         return said

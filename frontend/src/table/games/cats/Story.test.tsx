@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Step } from '../../types';
-import { lineOf, turningOf, wentBy, type Round } from './rounds';
+import { roundsOf, tellOf, turningOf, wentBy, type Round } from './rounds';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, House, Who } from './types';
 
@@ -48,40 +48,58 @@ it('a finger reads the rounds, and goes back to the one it has read', () => {
   expect(back).toHaveBeenCalledTimes(1);
 });
 
-const CARDS: Record<string, [name: string, says?: string]> = {
-  mittens: ['Mittens', '{sofa:theirs}While she is on their couch, {plate:2 each}every cat on it is worth 2 points.'], landlord: ['The Landlord', '{sofa}For each cat on your couch {plate:+1 each}they get 1 point.'],
-  pomf: ['Empress Pomf', '{rosette}When she wins, {plate:+1 each}1 point for each cat already lying there.'], reginald: ['Sir Reginald', '{sun}In his sunbeam, {head:4}once 4 cats lie there, {plate:3 each}each is worth 3.'],
-  kevin: ['Loud Kevin'], dinners: ['Two Dinners'], phantom: ['The Phantom'], toby: ['Toby'], bun: ['Cinnamon Bun'],
-};
-const card = (id: string) => (CARDS[id] ? ({ name: CARDS[id][0], says: CARDS[id][1] ?? '' } as CatCard) : undefined);
-/** The line of a round `best` won over `other`, from one table to the next. */
-function line(best: string, other: string, place: Round['place'], winner: Who, was: { you?: House; foe?: House }, is: { you?: House; foe?: House }, beats: object[] = []) {
+const CARDS = { mittens: 'Mittens', landlord: 'The Landlord', pomf: 'Empress Pomf', loafington: 'Sir Reginald', kevin: 'Loud Kevin', doctor: 'Doctor Naptime', carnage: 'Maximum Carnage', hairball: 'Hairball', phantom: 'The Phantom', toby: 'Toby', cinnamon: 'Cinnamon Bun', whiskers: 'Mister Whiskers', inkblot: 'Madam Inkblot', mayhem: 'Princess Mayhem' } as Record<string, string>;
+const card = (id: string) => (CARDS[id] ? ({ key: id, name: CARDS[id] } as CatCard) : undefined);
+/** The line of a round `best` won over `other`, from one table to the next. `without`: the points it would have gone your way without each. */
+function line(best: string, other: string, place: Round['place'], winner: Who, was: { you?: House; foe?: House }, is: { you?: House; foe?: House }, without: Partial<Round['without']>, beats: object[] = []) {
   const [before, after] = [was, is].map(({ you = house({}), foe = house({}) }) => ({ you, foe })) as unknown as CatsBoard[], lead = ({ you, foe }: CatsBoard) => you.score - foe.score, swing = lead(after) - lead(before);
-  const round = { round: 1, n: 1, place, winner, best, other, swing, before, after, beats } as unknown as Round;
-  return `${lineOf(round, card)}. ${wentBy(swing)}.`;
+  const round = { round: 1, n: 1, place, winner, best, other, swing, before, after, beats, without: { cats: {}, sick: {}, ...without } } as unknown as Round;
+  return `${tellOf(round, card).line}. ${wentBy(swing)}.`;
 }
 const four = ['a', 'b', 'c', 'd'];
+const sends = (by: string, does: string, side: Who, from: string, to: string, cats = four, to_side = side) => cats.map((cat) => ({ kind: 'moves', cat, sent_by: by, does, side, place: from, to_side, to_place: to }));
 
-it('says of a round what made it go that way, in the words of the table and with the points that came', () => {
-  expect(line('dinners', 'toby', 'bowl', 'foe', { you: house({ bowl: four }) }, { you: house({ bowl: [...four, 'x'], each: [0, 2, -1], sick: true }) })).toBe('everybody at your bowl got sick. 17 points their way.');
-  expect(line('phantom', 'toby', 'sunbeam', 'foe', { foe: house({ sunbeam: ['reginald', 'a', 'b'] }) }, { foe: house({ sunbeam: ['reginald', 'a', 'b', 'phantom'], each: [0, 3, 3] }) })).toBe('a fourth cat in their sunbeam, and Sir Reginald makes each worth 3. 6 points their way.');
-  expect(line('phantom', 'toby', 'sunbeam', 'foe', { foe: house({ sunbeam: ['reginald', 'a'] }) }, { foe: house({ sunbeam: ['reginald', 'a', 'phantom', 'toby'] }) })).toBe('a fourth cat in their sunbeam, and Sir Reginald keeps each worth 2. 4 points their way.');
-  expect(line('mittens', 'toby', 'couch', 'foe', { foe: house({ couch: ['a', 'b'] }) }, { foe: house({ couch: ['a', 'b', 'mittens'], each: [2, 2, 3] }) })).toBe('Mittens makes each of the 3 cats on their couch worth 2. 6 points their way.');
-  expect(line('pomf', 'toby', 'couch', 'foe', { foe: house({ couch: ['a', 'b', 'c'] }) }, { foe: house({ couch: ['a', 'b', 'c', 'pomf', 'toby'], more: 3 }) })).toBe('Empress Pomf beat Toby for the couch, and got a point for each cat there. 3 points their way.');
-  expect(line('landlord', 'toby', 'couch', 'foe', { you: house({ couch: four }) }, { you: house({ couch: four }), foe: house({ couch: ['landlord'], more: 4 }) })).toBe('The Landlord came to their house, and gets a point for each cat on your couch. 4 points their way.');
-  const drives = four.map((cat) => ({ kind: 'moves', cat, sent_by: 'kevin', does: 'drives', side: 'you', place: 'couch', to_side: 'you', to_place: 'sunbeam' }));
-  expect(line('kevin', 'toby', 'couch', 'you', { you: house({ couch: four }) }, { you: house({ couch: ['kevin'], sunbeam: four }) }, drives)).toBe('Loud Kevin drove 4 cats from your couch to your sunbeam. 8 points your way.');
-  expect(line('phantom', 'toby', 'couch', 'you', {}, { you: house({ couch: ['phantom', 'toby'], more: 1 }) })).toBe('The Phantom beat Toby for the couch. 1 point your way.');
+it('names who won where without that the points would have gone the other way, and not a cat that brought one of seven', () => { // critic-12a, Cats, point 3
+  const carnage = [{ foe: house({}) }, { foe: house({ bowl: ['carnage', 'landlord'], more: 1 }) }] as const;
+  expect(line('carnage', 'landlord', 'bowl', 'foe', ...carnage, { cats: { landlord: -6 }, won: 7 })).toBe('Maximum Carnage beat The Landlord: two cats at their bowl. 7 points their way.');
+  expect(line('phantom', 'toby', 'bowl', 'you', {}, { you: house({ bowl: ['phantom'] }) }, { won: -3 })).toBe('The Phantom beat Toby: one cat at your bowl. 3 points your way.');
 });
 
-it('says why, where one side won a round and the points went to the other', () => {
-  expect(line('phantom', 'toby', 'couch', 'you', { foe: house({ sunbeam: ['landlord'] }) }, { you: house({ couch: ['phantom', 'toby'] }), foe: house({ sunbeam: ['landlord'], more: 2 }) })).toBe('The Phantom beat Toby for the couch, but The Landlord gets them a point for each cat on it. 2 points their way.');
-  expect(line('phantom', 'bun', 'bowl', 'you', {}, { you: house({ bowl: ['phantom'] }), foe: house({ bowl: ['bun'], each: [0, 2, 5] }) })).toBe('The Phantom beat Cinnamon Bun for the bowl, but Cinnamon Bun went home to their bowl. 2 points their way.');
-  const sick = (cats: string[]) => ({ you: house({ bowl: cats, each: [0, 2, -1], sick: true }) });
-  expect(line('phantom', 'toby', 'bowl', 'you', sick([...four, 'x']), sick([...four, 'x', 'phantom', 'toby']))).toBe('The Phantom beat Toby for the bowl, but everybody there is sick. 2 points their way.');
+it('names the cat without whose doing the points would not have gone that way', () => {
+  expect(line('phantom', 'doctor', 'bowl', 'foe', { foe: house({ bowl: four }) }, { foe: house({ bowl: ['doctor', 'phantom'], sunbeam: four, each: [0, 5, 3] }) }, { cats: { doctor: 4 }, sick: { foe: 0 }, won: 5 }, [...sends('doctor', 'sends', 'foe', 'bowl', 'sunbeam'), ...sends('doctor', 'sends', 'foe', 'bowl', 'sunbeam', ['doctor'])])).toBe('Doctor Naptime sent 4 cats from their bowl to their sunbeam. 14 points their way.');
+  expect(line('mittens', 'toby', 'couch', 'foe', { foe: house({ couch: ['a', 'b'] }) }, { foe: house({ couch: ['a', 'b', 'mittens'], each: [2, 2, 3] }) }, { cats: { mittens: 0 }, won: 0 })).toBe('Mittens beat Toby for the couch, and makes each of the 3 cats on their couch worth 2. 6 points their way.');
+  expect(line('pomf', 'toby', 'couch', 'foe', { foe: house({ couch: ['a', 'b', 'c'] }) }, { foe: house({ couch: ['a', 'b', 'c', 'pomf', 'toby'], more: 3 }) }, { cats: { pomf: 0 } })).toBe('Empress Pomf beat Toby for the couch, and got a point for each cat there. 3 points their way.');
+  expect(line('phantom', 'toby', 'couch', 'you', { foe: house({ sunbeam: ['landlord'] }) }, { you: house({ couch: ['phantom', 'toby'] }), foe: house({ sunbeam: ['landlord'], more: 2 }) }, { cats: { landlord: 0 }, won: 0 })).toBe('The Phantom beat Toby for the couch, but The Landlord gets them a point for each cat on your couch. 2 points their way.');
+  expect(line('phantom', 'cinnamon', 'bowl', 'you', {}, { you: house({ bowl: ['phantom'] }), foe: house({ bowl: ['cinnamon'], each: [0, 2, 5] }) }, { cats: { cinnamon: 0 } })).toBe('The Phantom beat Cinnamon Bun, who is worth 5 at their bowl. 2 points their way.');
+  expect(line('inkblot', 'toby', 'couch', 'you', {}, { you: house({ more: 4 }) }, { cats: { inkblot: 0 } }, [{ kind: 'leaves', cat: 'phantom', sent_by: 'inkblot', does: 'sends', side: 'you' }, { kind: 'points', cat: 'inkblot', side: 'you', points: 4 }])).toBe('Madam Inkblot sent The Phantom away for 4 points. 4 points your way.');
+  expect(line('mayhem', 'toby', 'bowl', 'you', { foe: house({ bowl: four }) }, { you: house({ bowl: four }) }, { cats: { mayhem: 0 } }, sends('mayhem', 'sends', 'foe', 'bowl', 'bowl', four, 'you'))).toBe('Princess Mayhem won, and traded the cats at both bowls. 24 points your way.');
+  expect(line('whiskers', 'toby', 'sunbeam', 'foe', {}, { foe: house({ sunbeam: ['whiskers', 'toby'] }) }, { cats: { whiskers: 0 }, won: 0 })).toBe('Mister Whiskers beat Toby, and they picked the sunbeam. 4 points their way.');
 });
 
-it('does not call them sick who are well again before the round is over', () => {
-  const drives = [...four, 'x'].map((cat) => ({ kind: 'moves', cat, sent_by: 'kevin', does: 'drives', side: 'foe', place: 'bowl', to_side: 'foe', to_place: 'couch' }));
-  expect(line('kevin', 'x', 'bowl', 'foe', { foe: house({ bowl: four }) }, { foe: house({ bowl: ['kevin'], couch: [...four, 'x'] }) }, [{ kind: 'sick', side: 'foe' }, ...drives])).toBe('Loud Kevin drove 5 cats from their bowl to their couch. 9 points your way.');
+it('names who made a bowl sick, and says so where it was sick already', () => {
+  const [well, sick] = [house({ bowl: four }), house({ bowl: [...four, 'hairball'], each: [0, 2, -1], sick: true })];
+  expect(line('phantom', 'toby', 'bowl', 'foe', { you: well }, { you: sick }, { cats: { hairball: 2 }, sick: { you: 3 } }, [{ kind: 'fills', cat: 'hairball', side: 'you' }])).toBe('Hairball came to your bowl, and everybody there got sick. 17 points their way.');
+  expect(line('phantom', 'toby', 'bowl', 'you', { you: sick }, { you: house({ bowl: [...four, 'hairball', 'phantom', 'toby'], each: [0, 2, -1], sick: true }) }, { sick: { you: 6 }, won: 1 })).toBe('The Phantom beat Toby for the bowl, but everybody there is sick. 2 points their way.');
+  expect(line('kevin', 'x', 'bowl', 'foe', { foe: house({ bowl: four }) }, { foe: house({ bowl: ['kevin'], couch: [...four, 'x'] }) }, { cats: { kevin: 0 } }, [{ kind: 'sick', side: 'foe' }, ...sends('kevin', 'drives', 'foe', 'bowl', 'couch', [...four, 'x'])])).toBe('Loud Kevin drove 5 cats from their bowl to their couch. 9 points your way.'); // well again before the round is over
+});
+
+it('the head over a round is that of the cat its line tells of', () => { // 2026-12-24: the Doctor sent ten cats away, and another cat looked down on it
+  const board = (turn: number, foe: number, trick: object | null) => ({ turn, rounds: 2, you: house({}), foe: house({ couch: ['b'], more: foe }), trick, cards: { a: card('phantom'), b: card('landlord') } });
+  const steps = [board(1, 0, { by: 'you' }), board(2, 5, { by: 'you' }), board(3, 9, null)].map((b, n) => ({
+    n, undoes: null, board: b, beats: n ? [{ kind: 'fight', winner: 'you', lead: 'a', answer: 'b', place: 'bowl', without: n === 1 ? { cats: { b: 0 }, sick: {}, won: -5 } : { cats: {}, sick: {}, won: 0 } }] : [],
+  })) as unknown as Step<CatsBoard>[];
+  const { container } = render(<Story steps={steps} onRound={() => {}} />);
+  expect([...container.querySelectorAll('.cats-story-cat')].map((head) => head.getAttribute('data-look'))).toEqual(['b', 'a']);
+});
+
+it('says beside who won what brought half of it or more', () => {
+  expect(line('phantom', 'landlord', 'bowl', 'foe', {}, { foe: house({ bowl: ['phantom', 'landlord'], more: 7 }) }, { cats: { landlord: -6 }, won: 4 })).toBe('The Phantom beat The Landlord, who gets them a point for each cat on your couch. 13 points their way.');
+});
+
+it('adds up what a round would have come to over all that its winner chose in it', () => {
+  const board = (turn: number, you: number, trick: object | null) => ({ turn, rounds: 2, you: house({ more: you }), foe: house({}), trick, cards: {} });
+  const steps = [board(1, 0, { by: 'you' }), board(1, 2, { by: 'you' }), board(2, 6, null)].map((b, n) => ({
+    n, undoes: null, board: b, beats: [[], [{ kind: 'fight', winner: 'you', lead: 'a', answer: 'b', place: 'couch', without: { cats: { a: -1, b: 5 }, sick: {}, won: -2 } }], [{ kind: 'leaves', cat: 'c', without: { cats: { a: 0 }, sick: { foe: 3 } } }]][n],
+  })) as unknown as Step<CatsBoard>[];
+  expect(roundsOf(steps)[0].without).toEqual({ cats: { a: -1, b: 9 }, sick: { foe: 5 }, won: -2 });
 });

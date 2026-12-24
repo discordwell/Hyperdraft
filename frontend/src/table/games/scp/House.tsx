@@ -6,7 +6,7 @@ import type { BoardProps } from '../../module';
 import type { Move } from '../../types';
 import { Struck } from './Carried';
 import { Climbs, useCrew } from './Climb';
-import { Back, Closes, focusOf, looksLeft, personOf } from './Face';
+import { Back, By, Closes, focusOf, looksLeft, personOf } from './Face';
 import { robbedOf, useDark, useStolen } from './Fallen';
 import { Glow, type Lit } from './glow';
 import { bakedHouse, fittings, houseLights } from './lamps';
@@ -123,10 +123,11 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
   const play = usePlay<Scp>(), { board, table, aim, aimed, hold } = play;
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
   const r = s.house.places[place], c = corridorOf(s, place), who = sideOf(board, 'guards'), office = place === 0;
-  const meant = !hold && (aim === `place:${cell.place}` || aimed?.placement === cell.place) && !(aimed && aimed.placement !== cell.place);
+  const aimedAt = aimed?.placement?.replace('heat/', 'cell/'), meant = !hold && (aim === `place:${cell.place}` || aimedAt === cell.place) && !(aimed && aimedAt !== cell.place);
   const breaks = (m: Move) => cellOf(board, m) === cell.place && (m.kind === 'run' || /\bbreak in\b/i.test(play.card(m.source ?? '')?.text ?? ''));
   const breaking = !guards && (aimed ? breaks(aimed) : meant && table.moves.some((m) => m.kind === 'run' && breaks(m) && m.why_not === null));
-  const lock = table.moves.find((m) => m.kind === 'lock' && m.placement === `lock/${place}` && m.why_not === null);
+  const lock = table.moves.find((m) => m.kind === 'lock' && m.placement === cell.place && m.why_not === null), more = table.moves.find((m) => m.kind === 'heat' && m.placement === `heat/${place}` && m.why_not === null); // `moves` in leads.ts
+  const trade = hold?.source && aimed?.kind === 'use' && aimed.source === hold.source && aimed.placement === cell.place ? board.cards[table.moves.find((m) => m.id === aimed.id && m.source !== aimed.source)?.source ?? ''] : undefined;
   const why = !hold ? refusedAt(table.moves, 'run', cell.place) : undefined;
   const monster = sees && card.kind === 'monster';
   const heat = play.preview?.change(`cells.${place - 1}.heat`)?.to ?? cell.heat;
@@ -151,9 +152,10 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {breaking && <Stake cell={cell} card={card} />}
         {breaking && !hold && <span className="scp-meant scp-tape" data-ready={play.marked?.placement === cell.place ? '' : undefined}>Break in</span>}
         {meant && guards && aimed?.kind === 'heat' && <span className="scp-meant scp-tape"><Sign is="heat" />+1</span>}
+        {trade && <span className="scp-meant scp-tape scp-trade"><By card={trade} /><Sign is="swap" /></span>}
         {worked.shown && <span className="scp-worked scp-tape" data-gone={worked.gone ? '' : undefined}>{worked.shown}</span>}
         {tomorrow && !hold && <span className="scp-lock"><span className="scp-tape" data-off="" data-say={SAYS.noNight}><Sign is="lock" /><Sign is="moon" className="scp-not-yet" /></span></span>}
-        {lock && !hold && <span className="scp-lock" data-move={lock.id}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
+        {lock && !hold && !(meant && aimed?.kind === 'heat') && <span className="scp-lock" data-move={lock.id} data-meant={aimed === lock ? '' : undefined}><MoveButton move={lock} className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`} data-say={SAYS.way}>
         {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking && !aimed?.targets.includes(d)} />)}
@@ -163,8 +165,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {office ? <span className="scp-cut scp-count" data-say={SAYS.office(board[who].hand_size)}><Sign is="card" /><Stat of={`${who}.hand_size`} floats={false} late={lateFor(flight, 'draw')} label="The guards' hand" /></span> : id !== null && (
           <>
             <span className={cell.heat || play.preview?.change(`cells.${place - 1}.heat`) ? 'scp-red scp-heat' : 'scp-cut scp-heat'} data-say={SAYS.heat(cell.heat, card)}>
-              <Sign is="heat" /><Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label="Heat" />
-              {monster && <i>/{card.need}</i>}
+              {((n: ReactNode) => (more ? <MoveButton move={more} twice className="scp-bare">{n}</MoveButton> : n))(<><Sign is="heat" /><Stat of={`cells.${place - 1}.heat`} good={guards ? 'up' : 'down'} label="Heat" />{monster && <i>/{card.need}</i>}</>)}
             </span>
             {guards && sees && !monster && <span className="scp-cut scp-bait" data-say={SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by)}><Sign is="burn" /><Stat of={`cells.${place - 1}.lie_burns`} floats={false} label="This lie burns" /></span>}
             {guards && monster && !card.nights && <span className="scp-nights" data-none="" data-say={SAYS.noNight}><Sign is="moon" /></span>}

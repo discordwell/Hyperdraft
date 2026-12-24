@@ -2,10 +2,10 @@
  * The game itself, on the wall: the shadows of what a creature may become. Each has the cups it wants, full where the
  * creature holds that light; when all are full its eyes open, and the creature can step into it.
  */
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { MoveButton, Place, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import type { Who } from '../../types';
+import type { Move, Who } from '../../types';
 import { measure, paper, shade, shadow, turned } from './figures';
 import { at, u, usePlan } from './layout';
 import { Cup, Heart, Paw } from './signs';
@@ -78,6 +78,19 @@ function useFading(form: string) {
   return mark;
 }
 
+const AT_ONCE = 300; // ms: the second of two quick presses is not meant for the word the first one brought
+
+/** The word on the wall. It is pressed wherever it is seen, also where the head of whoever stands before the shadow lies behind it (2026-12-24). */
+function Grow({ move, place, on }: { move: Move; place: string; on: boolean }) {
+  const { make, rest, by, sent } = usePlay<KinBoard>(), came = useRef(0);
+  useEffect(() => { came.current = performance.now(); }, []);
+  return (
+    <button type="button" className="kin-verb" tabIndex={-1} data-on={on ? '' : undefined} data-place={place} disabled={by === 'drag' || sent}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && rest(move)} onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null, move)}
+      onClick={() => performance.now() - came.current > AT_ONCE && make(move)}>Grow</button>
+  );
+}
+
 function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
   who: Who; id: string; onPoint: Points; b: Become; lights: Light[]; was?: Become; form?: Card; tint: string; spot: readonly [number, number, number]; aside: boolean;
 }) {
@@ -141,7 +154,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
       <span className="kin-row">{wants.map((w, i) => <Cup key={i} of={w.of} empty={w.empty} state={!w.empty && i >= needs.length - missed ? 'comes' : undefined} />)}</span>
       <b>{b.name}</b>
       {full && !open && <small>next turn</small>}
-      {move && play.aimed === move && <span className="kin-verb" data-on={play.hold ? '' : undefined}>Grow</span>}
+      {move && play.aimed === move && <Grow move={move} place={`form_${b.form}`} on={!!play.hold} />}
       <span className="kin-brings">{attack && <span role="img" aria-label={`${attack.name}: ${hit ?? '?'}`} data-say={known(attack.says)}><Paw cost={attack.cost} has={lights.length}>{hit ?? '?'}</Paw></span>}
         {health !== undefined && <span role="img" aria-label={`Health ${health}`} data-say={`Grown, it would have ${health} health left.`}><Heart share={health / Math.max(1, form?.health ?? health)}>{health}</Heart></span>}</span>
     </span>

@@ -11,7 +11,7 @@ interface Measure {
   /** Its face, in shares of the figure: across, down, and how wide by its height. */
   face?: number[];
   looks?: string;
-  /** One of the vast: from where to where it reaches, in hundredths of its width, from its crown down (`scripts/kindling/edges.py`). */
+  /** From where to where it reaches, in hundredths of its width, from its crown down (`scripts/kindling/edges.py`). */
   edge?: number[][];
 }
 
@@ -25,7 +25,7 @@ export const smoke = (form: string) => files[`./figures/${form}.ghost.webp`];
 /** Turned round, when it does not look the way its side does. */
 export const turned = (form: string, faces: 1 | -1) => (measure(form).looks === 'left' ? 1 : measure(form).looks === 'right' ? -1 : 0) === faces;
 
-/** The outline of one of the vast as a path to clip by, its figure being so `tall`; below it, all goes on as its foot does. */
+/** The outline of a figure that is so `tall` as a path to clip by; below it, all goes on as its foot does. */
 export function outline(form: string, mirror: boolean, tall: (share: number) => string): string | undefined {
   const rows = measure(form).edge;
   if (!rows) return undefined;

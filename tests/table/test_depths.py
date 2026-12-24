@@ -735,6 +735,20 @@ def test_a_flagship_goes_up_to_fire_and_not_after_it_has_fired():
         assert (("rise", "f0") in {(m.kind, m.source) for m in weighed(s)}) is loaded
 
 
+def test_hard_does_not_bring_its_flagship_up_for_next_to_nothing():
+    """On 2026-12-24 it went up to Periscope and fired for 1 in eleven of fifteen first turns, and later up to the Surface to sink one of
+    three Drones, and lay there in sight through the whole of my turn."""
+    first = C.new_sea((FLEETS["deep"], FLEETS["carrier"]), 351933863)
+    later = _stands(("deep", "carrier"), 6, SURFACE, ((2, 1), (0, 3)), (("Charge Pattern", "Implosion"), ("Crash Boat", "Hunter-Killer", "Air Cover", "Fleet Admiral")),
+                    ((), ()), ((0, "f0", PERISCOPE, 20, "dark"), (0, "Salvage Diver", MID, 1, "dark"), (0, "Bathyscaphe", PERISCOPE, 2, "dark"),
+                               (0, "Black Demon", MID, 1, "dark spent"), (1, "f1", DEEP, 14, "dark"), *[(1, "Drone", SURFACE, 1, "seen spent")] * 3))
+    for s in (first, later):
+        depth = s.boats["f0"].depth
+        for seed in range(3):
+            after = _turn_of("hard", s, seed)[0]
+            assert after.boats["f0"].depth >= depth or not after.seen(after.boats["f0"])
+
+
 @pytest.mark.parametrize("decks", [("wolfpack", "deep"), ("carrier", "silent"), ("deep", "carrier")])
 def test_hard_does_not_give_its_turn_away_when_its_time_is_up(decks):
     """On a busy machine the clock may run out before the first move is weighed: it then plays on as the quick player would."""
@@ -916,6 +930,26 @@ def _fired_at(target: str, guard: str | None, extra: int, loaded: bool = False) 
     match.now = replace(match.now, mover=match.seats[foe], moves=PORT.legal(match.game, PORT.decision(match.game)))
     match.foe_step()
     return match, to
+
+
+@pytest.mark.parametrize("given_up", [False, True])
+def test_at_the_end_the_light_goes_to_the_bottom_and_every_shape_turns_over(given_up):
+    """On 2026-12-24 three of four shapes stayed black, and the person wanted to know what had lain there for 3 Torpedoes."""
+    match = Match("0" * 16, Setup("depths", ("deep", "carrier"), None, "regular", 3, guest=0))
+    s, foe = match.game.sea, 1
+    if s.active != 0:
+        C.do(s, Move("end"))
+    s.put(foe, CARDS["Light Carrier"], CRUSH, "deep one")
+    assert match.board()["cards"]["deep one"]["name"] == "Contact 1"
+    if given_up:
+        match.concede()
+    else:
+        s.boats["f1"].damage, s.boats["f1"].depth, s.boats["f1"].found = 24, s.boats["f0"].depth, True
+        match.now = replace(match.now, mover=match.you, moves=PORT.legal(match.game, PORT.decision(match.game)))
+        assert match.act("fire:f0:f1") is None
+    last = match.steps[-1]
+    lies = last.board["cards"]["deep one"]
+    assert (last.kind, lies["name"], lies["seen"], last.board["light"]) == ("over", "Light Carrier", True, CRUSH)
 
 
 def test_an_order_to_dive_is_told_as_one():

@@ -189,6 +189,7 @@ export type StopEntry = Entry & {
 export type WordEntry = Entry & {
     readonly sign?: string;
     readonly plain?: string;
+    readonly known?: true;
     readonly short: Marked;
     readonly exact?: readonly Marked[];
     readonly later?: readonly Marked[];
@@ -207,6 +208,8 @@ export type DeckEntry = Entry & {
 };
 export type PageEntry = Entry & {
     readonly text: readonly Marked[];
+    readonly pic?: Pic;
+    readonly under?: string;
 };
 export type Ask = {
     readonly id: string;
@@ -221,6 +224,7 @@ export type SignEntry = {
     readonly line: string;
     readonly to?: Address;
     readonly under?: string;
+    readonly looks?: string;
 };
 export type Step = {
     readonly head: string;
@@ -268,6 +272,8 @@ export type Say = {
         readonly name: string;
         readonly pic?: Pic;
     };
+    readonly health?: string;
+    readonly over?: string;
     readonly examples?: readonly string[];
 };
 export declare const ENTRIES_V = 1;
@@ -349,6 +355,13 @@ export type HintAt = {
 };
 export declare const hintAt: (head: string) => string;
 export declare function hintsOf(e: Entries): HintAt[];
+export type SignAt = {
+    readonly to: string;
+    readonly of: SignEntry;
+};
+export declare const signAt: (s: SignEntry) => string;
+export declare const wordOfSign: (e: Entries, s: SignEntry) => Address | null;
+export declare const signsOf: (e: Entries) => SignAt[];
 export declare const slugged: (id: string) => string;
 export declare const pathOf: (to: Address) => string;
 export declare function placeOf(path: string, among: ReadonlyMap<string, Address>): {

@@ -79,8 +79,19 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "graveyard": [show(i) for i in g.grave[s]], "exile": [show(i) for i in g.exile if g.obj[i].owner == s],
         "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
-        "bodies": [show(i) for i in held if g.obj[i].card.creature],  # the creatures in the hand, for the tutorial
+        "bodies": [show(i) for i in held if g.obj[i].card.creature and g.obj[i].card.evoke is None],  # the creatures in the hand that come to stay, for the tutorial
+        "first_lands": [show(i) for i in _first_lands(g, s, held)],  # and the lands to play first
     }
+
+
+def _first_lands(g: D.Game, s: int, held: list[str]) -> list[str]:
+    """Of the lands in the hand those that make a colour the cheapest creature there still waits for; all of them when none does."""
+    lands = [i for i in held if g.obj[i].card.land]
+    made = {c for i in g.bf if g.obj[i].ctl == s and g.obj[i].card.land for c in g.obj[i].card.taps or ""}
+    for body in sorted((g.obj[i].card for i in held if g.obj[i].card.creature), key=lambda card: card.mv):
+        if right := [i for i in lands if body.colors.difference(made).intersection(g.obj[i].card.taps or "")]:
+            return right
+    return lands
 
 
 def _passing(g: D.Game, o: D.Obj) -> set[str]:
@@ -444,8 +455,8 @@ def _meant(g: D.Game, a: D.Ask) -> list[Any]:
     if waits.tg and None in options:
         return [None]
     spec = waits.specs[len(waits.tg)]
-    fit = [o for o in options if o is not None and spec.good == (a.seat == (D.seat_of(o) if D.is_player(o) else g.obj[o].ctl if o in g.obj else 1 - a.seat))]
-    return fit + [None] if None in options else fit or options
+    fit = [o for o in options if isinstance(o, str) and spec.good == (a.seat == (D.seat_of(o) if D.is_player(o) else g.obj[o].ctl if o in g.obj else 1 - a.seat))]
+    return fit + [o for o in options if not isinstance(o, str)] or options     # nobody at all, or what is done instead
 
 
 def died(g: D.Game, h: D.Game, oid: str) -> bool:

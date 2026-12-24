@@ -114,6 +114,10 @@ export interface Now {
   moves: readonly Move[];
 }
 
+/** Whether a step was what the lesson said, though it did not finish anything: what comes first ("play a land", "end your turn"), or a move that something else came of. */
+const heeded = (step: LessonStep, s: Step, boards: readonly Board[], it: string | null) =>
+  [...step.do.came ? [step] : [], ...step.else ?? []].some((t) => isTrue(t, boards[0]) && meets({ ...t.do, came: undefined }, s, boards, it));
+
 const ENDS_TURN = /^end/;
 /** Where the lesson stands. `steps`: all that has been shown; `moves`: what you can do now. */
 export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly Move[], endMove: (moves: Move[]) => Move | undefined = endMoveOf): Now {
@@ -128,7 +132,7 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
       done++;
       it = s.source ?? it;
       turns.clear();
-    } else if (s.by === 'you' && was.board.active !== 'foe' && !lesson.before?.some((act) => meets(act, s, boards)) && !(step.do.came && [step, ...step.else ?? []].some((t) => meets({ ...t.do, came: undefined }, s, boards, it)))) turns.add(was.board.turn); // what it says has been done, and something else came of it
+    } else if (s.by === 'you' && was.board.active !== 'foe' && !lesson.before?.some((act) => meets(act, s, boards)) && !heeded(step, s, boards, it)) turns.add(was.board.turn);
   });
   const step = lesson.steps[done];
   if (!step) return { done, over: true, say: lesson.steps[done - 1].say, moves: [] };

@@ -144,6 +144,7 @@
 .kin-ring[data-behind] { opacity: 0; transition: opacity .3s; } /* nobody stands in it: whoever is that large stands behind the table */
 .t-place.kin-bench, .t-place.kin-front { position: absolute; pointer-events: none; }
 .kin-bench { transform: translate(-50%, -72%); border-radius: calc(20 * var(--u)); }
+.kin-over-bench { position: absolute; inset: calc(-150 * var(--u)) 0 100%; } /* the candles behind it: between those who sit there a creature has little room to be laid */
 .kin-front { transform: translate(-50%, -88%); border-radius: 50%; z-index: 8; }
 .kin .t-place[data-struck]::after { display: none; } /* what comes to a place is seen coming */
 .kin-bench[data-can=spot], .kin-front[data-can=spot] { pointer-events: auto; }
@@ -206,8 +207,11 @@
 .kin-mouth > .kin-part { left: 0; bottom: 0; width: 100%; height: calc((var(--up) + var(--down)) * var(--u)); translate: none; }
 .kin-verb { z-index: 5; padding: .1em .7em .2em; border-radius: 3px; background: #fbf3df; color: #2b2f4a; opacity: .8; font: 400 calc(18 * var(--u))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
 .kin-verb[data-shut] { opacity: .45; }
+button.kin-verb { position: relative; border: 0; cursor: pointer; pointer-events: auto; animation: kin-comes .12s both; }
+button.kin-verb::before { content: ''; position: absolute; inset: -12px -14px; } /* a finger's room */
+button.kin-verb:disabled { pointer-events: none; }
 /* Letting go does it, or, on a shadow that was clicked once, clicking again. */
-.kin-verb[data-on], .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
+.kin-verb[data-on], button.kin-verb:hover, .kin-form:has(.t-again) + .kin-wants .kin-verb { opacity: 1; background: #a8363c; color: #fff6e2; scale: 1.12; }
 .kin-at[data-then] { animation: kin-beat .9s infinite; z-index: 3; }
 /* what it will be, beside what it is, until that has come */
 .kin-will { position: absolute; left: 74%; bottom: 62%; min-width: 1.15em; padding: .06em .22em .1em; border-radius: .34em; background: #fbf1d9; color: #a92a3b; text-align: center; font: 400 calc(var(--s) * .4)/1 var(--t-display); font-variant-numeric: lining-nums; box-shadow: 0 2px 5px #221c3280; }
@@ -260,6 +264,7 @@
   content: 'Play'; position: absolute; z-index: 5; inset: auto auto 100% 50%; translate: -50% 24%; width: auto; padding: .1em .7em .2em; border-radius: 3px; background: #a8363c; color: #fff6e2;
   font: 400 calc(var(--word, 20) * var(--u) / var(--drawn, 1.12))/1.2 var(--t-display); box-shadow: 0 3px 8px #2a224055; white-space: nowrap; }
 .t-table[data-game=kindling]:has(.kin[data-lets=feed]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before { content: 'Feed'; }
+.t-table[data-game=kindling]:has(.kin[data-lets=lay]) :is(.t-held:not([data-falls]) .t-held-card, .kin-hand .t-hand-card[data-held=tap])::before { content: 'Lay'; }
 .t-table[data-game=kindling] .t-held[data-aimed] { --drawn: .52; }
 .kin-hand .t-hand-card[data-held=tap] { --drawn: 1.28; }
 /* Who is carried is cut paper and no card: under it lies the shadow of its feet, and a ghost has none. */
