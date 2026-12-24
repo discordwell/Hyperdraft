@@ -10,6 +10,7 @@ const NEEDS = { again: flies, aboard: flies, scramble: flies, lead: flies, rerun
 /** What he does not carry, whoever left it, and why. */
 export const NOT = {
   loose: 'what his guns can do next turn (later.mjs) is reckoned with those that lie in his bays',
+  ball: 'he has Bow Thrusters: it would sweep in the turn in which he orders the swing, and nobody could get out of its way',
   side: 'where he can lie next turn is drawn from his cards (duel.mjs, also), and a ship that goes sideways is not in it yet',
   hitrun: 'he gives his orders first, and his ships would strike before she has given one',
 }

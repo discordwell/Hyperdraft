@@ -39,11 +39,11 @@ export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
 export const worksOn = (s, id) => (!has(s, id) ? -1 : s.chair ? PARTS[id].bay : s.works?.[id] ?? PARTS[id].bay)
 /** Can this card go on bay b? Orders are not asked. */
 export function fits(s, id, b) {
-  const K = CARDS[id]; if (K.order || !open(s, b)) return false
+  const K = CARDS[id]; if (K.order || K.tube || !open(s, b)) return false
   return !(K.gun && b === worksOn(s, 'catapult'))
 }
-/** Her bow has a tube, and his has one. It takes a torpedo and nothing else, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
-export const inTube = (s, id) => !!CARDS[id].torp && !s.tube
+/** Her bow has a tube, and his has one. It takes a torpedo, or the Wrecking Ball, which stays in it, and it is no bay: no Pod holds it, no blow reaches what lies in it, no full side counts it. (The lead, 2026-12-23: bow against bow, three Torpedoes in the hand could only leave sideways, and nobody passed the guns.) */
+export const inTube = (s, id) => !!(CARDS[id].torp || CARDS[id].tube) && !s.tube
 const whatOf = (K) => (K.ship ? 'out' : K.gun ? 'gun' : K.mine ? 'mine' : 'torpedo')
 /** How much a card can take, in its bay and out of it. */
 export const hullOf = (id) => (CARDS[id].ship ? CARDS[id].hull : 1)
@@ -119,7 +119,7 @@ function freed(s, id, at, face, bay) {
 }
 /** What lies in the tube leaves straight ahead, a Spread as three side by side. Whoever of the others lies right before her bow is hit at once; behind rubble or a ship of her own it waits, as in a bay. */
 function tube(s) {
-  if (!s.tube || s.over) return
+  if (!s.tube || s.tube.what === 'ball' || s.over) return
   const id = s.tube.card, g = grid(s), theirs = (v) => v === 3 || (v >= 10 && v < 40) || (v >= 55 && v < 70) || (v >= 70 && !s.torps[v - 70].mine)
   const ways = (CARDS[id].side ? [0, -1, 1] : [0]).map((o) => [o, cell(s, 4, o)]).filter(([, [x, y]]) => IN(x, y) && (!g[y * W + x] || theirs(g[y * W + x]))); if (!ways.length) return
   s.tube = null; s.pile.push(id)
@@ -549,20 +549,23 @@ export function lanes(s, way) {
   const [aft, fore] = longOf(s), mid = (aft + fore) / 2, rows = way % 2 ? Array.from({ length: fore - aft + 1 }, (_, i) => aft + i).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)) : [0, -1, 1]
   return rows.map((r) => Array.from({ length: CARDS.jettison.within }, (_, i) => (way === 0 ? cell(s, fore + 1 + i, r) : way === 2 ? cell(s, aft - 1 - i, r) : cell(s, r, (way === 1 ? 1 : -1) * (2 + i)))).filter(([x, y]) => IN(x, y)))
 }
+/** Out of which sides it flies, in the order of its flight. way: one, or null for every one. */
+export const sidesOf = ({ way }) => (way === null ? [2, 0, 3, 1] : [way])
 /** Somebody of hers: one of her ships, or a small foe that is his friend. */
 const hers = (v) => v === 1 || v === 4 || (v >= 40 && v < 55)
-/** The lane the next piece takes: the one in which a foe comes first and is nearest, or with nobody there the middle one. { cells: those it comes through, v: what stands on the last (core.mjs, grid) }. One in which somebody of hers comes first is none, and null: there is no other. Her own torpedoes it flies past. */
+/** The lane the next piece takes: the one in which a foe comes first and is nearest, or with nobody there the middle one. { cells: those it comes through, v: what stands on the last (core.mjs, grid) }. One in which somebody of hers comes first is none, and null: there is no other. It flies past her own torpedoes, and past a flight of his that has struck, for nothing hits that any more this turn (his Bombers+ caught the pieces and took no harm: 24 December 2026). */
 export function laneOf(s, way) {
-  const g = grid(s), at = ([x, y]) => { const v = g[y * W + x]; return v >= 70 && s.torps[v - 70].mine ? 0 : v }
+  const g = grid(s), at = ([x, y]) => { const v = g[y * W + x]; return v >= 70 && s.torps[v - 70].mine || v >= 55 && v < 70 && s.him.ships[v - 55].away ? 0 : v }
   const all = lanes(s, way).map((cells) => { const i = cells.findIndex(at); return i < 0 ? { cells, v: 0 } : { cells: cells.slice(0, i + 1), v: at(cells[i]) } }).filter((l) => !hers(l.v)), foe = (l) => (l.v === 3 || l.v >= 10) && !blocked(s, ...l.cells.at(-1))
   return all.filter(foe).sort((a, b) => a.cells.length - b.cells.length)[0] ?? all[0] ?? null
 }
 /** Jettison: one card after another flies out of her, and each looks for its foe anew. What stops a torpedo stops it: rubble, which loses that block, and a gun of his that watches that side. */
 export function scraps(s) {
   if (!s.thrown) return
-  const { way, n } = s.thrown, face = (s.face + way) % 4, [dx, dy] = D[face], { hits } = CARDS.jettison; s.thrown = null
-  for (let i = 0; i < n && !s.over; i++) {
-    const { cells, v } = laneOf(s, way) ?? { cells: [] }; if (!cells.length) return // hers have come to lie there since
+  const { n } = s.thrown, sides = sidesOf(s.thrown), { hits } = CARDS.jettison; s.thrown = null
+  for (let i = 0; i < n; i++) for (const way of sides) {
+    const { cells, v } = s.over ? { cells: [] } : laneOf(s, way) ?? { cells: [] }; if (!cells.length) continue // hers have come to lie there since
+    const face = (s.face + way) % 4, [dx, dy] = D[face]
     const from = [cells[0][0] - dx, cells[0][1] - dy], [x, y] = cells.at(-1), near = [x - dx, y - dy], c = v === 3 ? them(s, () => parry(s, bayHit(s, x, y, face), [near])) : -1
     say({ t: 'scrap', id: 'me', i, from, at: c < 0 ? [x, y] : near, face, ...(c >= 0 && { stopped: 1 }) })
     if (c >= 0) them(s, () => parries(s, c, near))

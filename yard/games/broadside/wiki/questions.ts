@@ -18,7 +18,7 @@ import * as table from "../play/run/table.mjs";
 // ---- the numbers, as the rules have them (play.d.ts says less of these tables than is in them) -----------------------------
 
 /** A card's numbers. One that a card has not is missing, and `num` throws at it. */
-type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "pushes" | "boards" | "turns" | "fly", number>>>;
+type Card = Readonly<Partial<Record<"cost" | "go" | "hull" | "hits" | "fuel" | "run" | "brings" | "alone" | "adds" | "reach" | "mends" | "beside" | "pushes" | "far" | "boards" | "turns" | "fly", number>>>;
 export const CARDS = core.CARDS as unknown as Readonly<Record<string, Card>>;
 export const RULES = core.RULES as unknown as {
   readonly orders: number; readonly ahead: number; readonly reach: number; readonly full: number; readonly run: number; readonly ram: number; readonly ramCost: number; readonly twice: number;
@@ -237,7 +237,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "loose-lost", q: "If my loose gun is destroyed, is the gun gone for good?", a: `No, for this fight only. Then its card is in your deck again. ${card("loose")} itself is in the pile and comes round again in this fight.`, also: ["do I lose my Gun with Loose Cannon", "what happens when a loose gun is sunk", "does Loose Cannon use up the gun"] },
   ],
   "c:jettison": [
-    { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `No, they are lost for this fight. In the next one all of them are in your deck again. With ${card("jettison2")} they go to the used pile, like a card you have laid.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
+    { id: "jettison-back", q: "Do the cards I throw out with Jettison come back?", a: `Yes. They go to the used pile, like a card you have laid, and come round again in the same fight. Only what a part has put into your hand is gone.`, also: ["does Jettison lose my cards for good", "where do the cards go that I throw overboard", "is my hand empty after Jettison"] },
+    { id: "jettison-ships", q: "Can my ships still act in the turn I play Jettison?", a: `Yes. ${card("jettison")} takes all ${word(RULES.orders)} orders of a turn, so nothing that costs one goes with it. Ships that are out cost none: send them before or after it.`, also: ["why can't I play Jettison after another order", "why is Jettison grey", "can I fire and play Jettison in the same turn"] },
   ],
   "c:hitrun": [
     { id: "hitrun-once", q: "Do my ships strike twice with Hit and Run?", a: `No, each works once a turn: now, and not when the turn ends. What you win is that they strike first and go twice. With ${card("again")} they work now and once more when the turn ends.`, also: ["does Hit and Run make my ships hit again", "do my ships work again at the end of the turn", "Hit and Run with Again", "why does my ship do nothing after Hit and Run"] },
@@ -245,6 +246,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:seam": [
     { id: "seam-one-turn-off", q: "With No Time to Weld+, does it stay open if I miss a turn?", a: `No. ${card("seam2")} keeps open only what you hit again in every turn. After one turn without a hit a small ship is whole, and so is his armor on that side.`, also: ["how long does No Time to Weld+ last", "when does his armor come back after No Time to Weld", "do I have to hit the same ship every turn"] },
+  ],
+  "c:ball": [
+    { id: "ball-when", q: "Where does a foe have to be for the Wrecking Ball to hit it?", a: `In the quarter her bow swings through, up to ${word(num("ball", "far"))} spaces past her bow, when everybody has gone. A foe that lies there now and goes on is missed, and one that comes in is hit. The board shows the quarter as soon as you point at a swing.`, also: ["why did the Wrecking Ball miss", "how far does the Wrecking Ball reach", "does the Wrecking Ball hit before he moves"] },
+    { id: "ball-bow", q: "Can I still launch torpedoes with a Wrecking Ball at her bow?", a: "Out of her bays, as always. Not from her bow: the ball hangs there until the fight is over.", also: ["can I take the Wrecking Ball down again", "does the Wrecking Ball block the tube"] },
+    { id: "ball-mine", q: "Does the Wrecking Ball hit my own ships?", a: "No. It passes over them and strikes only foes and his ships.", also: ["is the Wrecking Ball dangerous for my Fighters", "friendly fire with the Wrecking Ball"] },
   ],
   "c:side": [
     { id: "under-sidestep", q: "Can a foe slip out from under a Sidestep?", a: `No. A small one that lies right beside her on that side when you lay the card stays there and is crushed. One that lies farther off goes where it meant to go. A ${foe("breaker")} is too large, and she shoves it aside.`, also: ["does Sidestep always crush what is beside her", "can fighters dodge Sidestep", "what does Sidestep do to a Breaker"] },

@@ -1,7 +1,7 @@
 // The match: a second great ship and whoever commands it, by the same rules (../../../duel.md). The state holds her side as it always did and his in `him`.
 // `them` changes the two over, does something in his chair and changes them back. So whatever is written for her in core.mjs and ships.mjs serves him too, and nothing about him stands twice.
 // Only the end of a turn knows both: each step is first looked at from both chairs, and only then is done what was seen. So nobody is first.
-import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, beam, bears, bound, cell, chants, clone, course, deal, dragged, drawn, fill, drives, flanks, follow, gripped, gunsOf, her, inMass, keeps, lapses, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, swings, torpedoes, under, wake, went } from './core.mjs'
+import { B, CARDS, D, MIDDLE, PARTS, RULES, W, barred, beam, bears, bound, cell, chants, clone, course, deal, dragged, drawn, fill, drives, flanks, follow, gripped, gunsOf, her, inMass, keeps, lapses, lasting, longOf, loses, lying, moved, pace, quick, reached, say, scrapes, shoots, shuffle, sweep, swings, torpedoes, under, wake, went } from './core.mjs'
 import { along, bays, budge, fights, hurt, lose, mayOut, mines, out, rails, rehang, rel, rounds, scraps, settled, shipIn } from './ships.mjs'
 import { come, settle, spot, theyAim, theyFire, theyGo, tight } from './foes.mjs'
 import { rule } from './ends/index.mjs'
@@ -83,7 +83,7 @@ export function match(s, weigh) {
   rule(s).swings?.(s)
   for (let i = 0, n = Math.max(rounds(s), rounds(s.him)); i <= n; i++) fights(s, i)
   both(s, rails); both(s, drawn); both(s, scraps); torpedoes(s); both(s, mines); tight(s); theyFire(s); if (captainOf(s).lights <= 0 && judge(s)) return s // he is lost before his guns go off; she, lost by now, still goes and fires: all of a turn is at once
-  theyGo(s); go(s); if (judge(s)) return s
+  theyGo(s); go(s); both(s, sweep); if (judge(s)) return s
   moved(s); both(s, bays); if (judge(s)) return s // out of a tube a torpedo hits at once when their bows touch
   come(s)
   if (gives(s)) return s
@@ -139,7 +139,7 @@ function go(s) {
     }
     const was = chairs((_, i) => {
       if (!w[i].to) return null
-      const now = w[i].now; [s.x, s.y] = w[i].to.at; if (w[i].by) { s.face = w[i].to.face; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by: w[i].by, pivot: 0 }) } else say(went(s))
+      const now = w[i].now; [s.x, s.y] = w[i].to.at; if (w[i].by) { s.face = w[i].to.face; s.took.swung = w[i].by; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by: w[i].by, pivot: 0 }) } else say(went(s))
       return now
     })
     chairs((_, i) => { if (by[i] && !k) s.helm = s.helm.then ?? null; if (was[i]) w[i].by ? settled(s) : along(s, !!was[1 - i]) })

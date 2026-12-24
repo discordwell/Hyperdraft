@@ -55,6 +55,8 @@ function posture(M, a, b, T) {
   if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
   return v - Math.abs(Math.abs(b.x - a.x) + Math.abs(b.y - a.y) - T.near) * T.pull
 }
+/** A Wrecking Ball hangs at the bow of a: does b lie where a swing would bring it, to one side or the other? What it takes then is seen when the swing is played; this is for the turns before, and says where to lie. */
+const swept = (M, a, b, id) => [-1, 1].some((by) => M.sweeps(a, by, M.CARDS[id]).some(([x, y]) => M.on(b, x, y)))
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2 - (T.away ?? 0) // away: too far apart, or the twelfth turn is over
@@ -65,10 +67,11 @@ export function worth(M, s, T) {
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += (shipWorth(M, c.id) || 6 /* only a Burglar brings what is no ship */) * T.ships * T.home // who came home lies in the hand, whole and with fuel
   for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
+  if (s.tube?.what === 'ball') v += T.bite * 0.6 // it is there for every swing to come
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   if (T.press) v += T.press * threat(M, mine, s, h)
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (s.tube?.what === 'ball' && swept(M, me, you, s.tube.card) ? T.bite * 1.6 : 0) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
   return v
 }
 

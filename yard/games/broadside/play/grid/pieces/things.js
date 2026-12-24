@@ -84,7 +84,7 @@ export const PLAIN = {
   corvette: [-26, 46, (a) => a.ship('corvette', { run: 0.7 })], tug: [-26, 44, (a) => a.ship('tug', { run: 1 })], boat: [-24, 48, (a) => a.ship('boardingBoat', { run: 0.6 })], frigate: [-24, 42, (a) => a.ship('frigate', { run: 0.4 })], tender: [-20, 48, (a) => a.ship('tender', { run: 0.4 })], decoy: [-20, 48, (a) => a.ship('decoy')], destroyer: [-26, 44, (a) => a.ship('destroyer', { run: 0.6 })],
   layer: [-22, 46, (a) => { a.ship('minelayerOurs', { run: 0 }); a.ship('mineOurs', { at: [-17, 0, 0] }) }],
   // ---- what is sent
-  torpedo: [-26, 36, (a) => a.ship('torpedoOurs', { run: 0.42 })], slow: [-26, 36, (a) => a.ship('slowTorpedo', { run: 0.3 })], mine: [20, 42, (a) => a.ship('mineOurs')],
+  torpedo: [-26, 36, (a) => a.ship('torpedoOurs', { run: 0.42 })], slow: [-26, 36, (a) => a.ship('slowTorpedo', { run: 0.3 })], mine: [20, 42, (a) => a.ship('mineOurs')], ball: [-26, 34, (a) => a.ship('wreckingBall')],
   spread: [-20, 52, (a) => { for (const i of [-1, 0, 1]) a.ship('smallTorpedo', { at: [i ? -3 : 5, 0, i * 9], turn: i * 0.24, run: 0.4 }) }],
   gun: [-32, 32, (a) => { a.steel(turret(2, 2.7, 26)); for (const z of [-4.2, 4.2]) a.burst([47, 7, z], 19) }], long: [-30, 30, (a) => a.steel(turret(1, 3.6, 62, 20))],
   close: [30, 34, (a) => { a.steel(turret(4, 2.2, 9, 32)); a.burst([36, 7, 0], 30) }],
@@ -134,6 +134,12 @@ export const PICTURES = {
   destroyer: [120, 14, (a) => { a.ship('destroyer', { at: [-4, -3, 2], turn: -0.25, k: 3.2 }); a.ship('torpedoOurs', { at: [54, 1, 10], turn: 0.1, k: 1.1 }); a.flame([40, 1.5, 8.6], [20, 1.5, 6.6], 5) }, { perspective: true, fov: 50, eye: [84, 20, -36], target: [32, 0, 3], at: [0.55, 0.47], top: [0.3, 0.9, 0.3], sun: [0.5, 0.72, 0.48] }],
   layer: [-60, 14, (a) => { a.ship('mineOurs', { k: 2 }); a.ship('minelayerOurs', { at: [76, -11, 3], turn: 0.4, k: 2.4 }); a.flame([64, -10, -2], [44, -10, -10.6], 5) }, { perspective: true, fov: 41, eye: [-28, 13, 18], target: [15, -4, 0.6], at: [0.49, 0.51] }],
   again: [0, 60, (a) => { a.steel(hisSide); for (const x of [-30, 30]) { a.ship('frigate', { at: [x, 0, -16], turn: 1.05, k: 1.7 }); a.burst([x + 21, 27, 28], 26) } }, { perspective: true, fov: 17.4, eye: [13, 300, 160], target: [13, 0, 1] }], // 60 apart, two bursts have the same points (light.js)
+  // she comes round, and it is halfway through a red Frigate
+  ball: [40, 20, (a) => {
+    const from = [184, 8, 0], to = [262, 0, 70], turn = Math.atan2(70, 78); a.her({ run: 0.2 })
+    for (let i = 0; i < 8; i++) { const q = (i + 0.4) / 8; a.steel((g) => (i % 2 ? hue(g, INK.hersToo).box(0, -1.4, 0, 16, 2.8, 8, { bev: 0.8 }) : hue(g, INK.hers).box(0, -4, 0, 16, 8, 2.8, { bev: 0.8 })), { at: from.map((v, k) => v + (to[k] - v) * q), turn }) }
+    a.ship('wreckingBall', { at: [272, 0, 80], k: 2.1, turn }); for (const s of [1, -1]) a.ship('frigate', { his: true, at: [280 + s * 13, 2 - s * 4, 90 - s * 22], k: 3, turn: [0.3 * s, 1 + s * 0.35, 0.2 * s] }).dress({ uCut: s }); a.burst([274, 10, 112], 18)
+  }, { perspective: true, fov: 40, eye: [330, 120, 190], target: [254, -6, 66], sun: [0.6, 0.6, 0.3] }],
   rerun: [140, 30, (a) => { for (const [x, dark] of [[40, 0], [-15, 0.5]]) { a.ship('torpedoOurs', { at: [x, 0, 0], dark }); a.flame([x - 13, 0.4, 0], [x - 43, 0.4, 0], 4.6) } }, { perspective: true, fov: 42, eye: [60, 27, -54], target: [16, -1, 0], at: [0.53, 0.51] }],
 }
 
@@ -143,7 +149,7 @@ const UP = [0, PI / 2, PI / 2] // nose up, in a tube, its back to whoever looks
 export const STANDS = {
   ...Object.fromEntries(Object.entries({ fighters: 'fighters', lead: 'leadFlight', bombers: 'bombers', drones: 'drones', guard: 'guardFlight', corvette: 'corvette', tug: 'tug', boat: 'boardingBoat', frigate: 'frigate', burglar: 'burglar', tender: 'tender', destroyer: 'destroyer' }).map(([id, name]) => [id, [20, (a) => a.ship(name)]])),
   layer: [20, (a) => { a.ship('minelayerOurs'); a.ship('mineOurs', { at: [-17, 0, 0] }) }],
-  torpedo: [0, (a) => a.ship('torpedoOurs', { turn: UP })], slow: [0, (a) => a.ship('slowTorpedo', { turn: UP })], mine: [20, (a) => a.ship('mineOurs')], decoy: [0, (a) => a.ship('decoy', { turn: UP })], spread: [0, (a) => { for (const i of [-1, 0, 1]) a.ship('smallTorpedo', { at: [i * 9, i ? -3 : 0, 0], turn: UP }) }],
+  torpedo: [0, (a) => a.ship('torpedoOurs', { turn: UP })], slow: [0, (a) => a.ship('slowTorpedo', { turn: UP })], mine: [20, (a) => a.ship('mineOurs')], ball: [20, (a) => a.ship('wreckingBall', { at: [0, 8, 0] })], decoy: [0, (a) => a.ship('decoy', { turn: UP })], spread: [0, (a) => { for (const i of [-1, 0, 1]) a.ship('smallTorpedo', { at: [i * 9, i ? -3 : 0, 0], turn: UP }) }],
   gun: [28, (a) => a.steel(turret(2, 2.7, 26))], long: [24, (a) => a.steel(turret(1, 3.6, 62, 20))], close: [28, (a) => a.steel(turret(4, 2.2, 9, 32))],
 }
 

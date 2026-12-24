@@ -29,6 +29,7 @@ export function worth(G, s, care = 12) {
   for (const f of s.late) v -= FOES[f.kind].worth * 1.6 + 8 + FOES[f.kind].hits * 2
   for (const q of [0, 3]) { let k = 0, n = 0; for (let b = q; b < q + 3; b++) if (s.bays[b]?.what === 'gun') { k += G.gunOf(s.bays[b].card); n++ } v += k * 1.5 + (n === 3 ? k * 1.5 : 0) }
   for (const p of s.torps) v += p.mine ? 2 : -5
+  if (s.tube?.what === 'ball') v += 4 // the Wrecking Ball, for every swing to come
   return v
 }
 /** What was reached and did not break has done nothing. A beam that adds ship after ship still has to know that the second one is on its way to something. */
