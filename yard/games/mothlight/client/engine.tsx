@@ -19,7 +19,7 @@ import type { RoadView } from "./road/view.ts";
 import { roadView } from "./road/view.ts";
 import type { TurnEnd } from "./turn-end.ts";
 import { turnEndOf } from "./turn-end.ts";
-import { stepped, undoable, walk } from "./undo.ts";
+import { undoable, walk } from "./undo.ts";
 
 /** An act's keeper comes: who of them have come up so far, by their figures; whether the page holds back its hand and its plates for them; when it was told, on the replay's clock. */
 export type Comes = { readonly who: readonly FigureId[]; readonly hides: boolean; readonly at: number };
@@ -115,7 +115,6 @@ export const engine: Engine<Shape> = {
     if (l === null) return { ok: false, reason: "That is no longer possible." };
     const r = step(g, state, l.action);
     if (!r.ok) return { ok: false, reason: "That is no longer possible." };
-    stepped(r.events, state, r.state);
     return { ok: true, state: r.state, action: l.action, log: r.events };
   },
   present: (state) => playerView(state),
@@ -129,7 +128,7 @@ export const engine: Engine<Shape> = {
   name: (obs, key) => obs.road.choice === null || obs.screen.view !== "board" ? spokenName(obs, key as string) : (obs.screen.hub?.find((h) => (h.key as string) === key)?.name ?? spokenName(obs, key as string)),
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log) => undoable(action, asBlocks(log)),
+  undoable: (action, log, before) => undoable(action, asBlocks(log), before),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {
