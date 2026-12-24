@@ -37,7 +37,7 @@ export const COURT: Readonly<Record<string, Ship>> = {
   // The Auditor: ten cubes over ten lit hollows. One is down for each blow more than one that it has coming.
   thankYouForWaiting: court('auditor', [1007, 598], {
     over: 'auditor-over', dark: 'auditor-dark', at: [41.8, 410.4], body: [2.2, 402.5, 1002.2, 193.7], door: [493.2, 547.2, 20.9, 28.1], by: 'state', lights: HOLLOWS.map(([a, b, c, e]): Rect => [Math.min(a, c), FAR_EDGE, Math.max(b, e) - Math.min(a, c), NEAR_EDGE - FAR_EDGE]),
-    pieces: CUBES.map((cut, i): Piece => { const [a, b, c, e] = HOLLOWS[i]!; return { cut, goes: [[(a + b + c + e) / 4 - cut[0] - cut[2] / 2, NEAR_EDGE + STUD - cut[1] - cut[3]]], puts: [i], into: [[a, FAR_EDGE], [c, NEAR_EDGE], [e, NEAR_EDGE], [b, FAR_EDGE]] }; }),
+    pieces: CUBES.map((cut, i): Piece => { const [a, b, c, e] = HOLLOWS[i]!; return { cut, goes: [[(a + b + c + e) / 4 - cut[0] - cut[2] / 2, NEAR_EDGE + STUD - cut[1] - cut[3]]], puts: [i], /* seen from the middle: of its two sides only that is before the cube which runs outwards */ into: [...(a < c ? [[a, FAR_EDGE]] as const : []), [c, NEAR_EDGE], [e, NEAR_EDGE], ...(b > e ? [[b, FAR_EDGE]] as const : [])] }; }),
   }, 4.6, { bow: ['auditor-left', 0.7, 393.1, 353, 198] }, { way: STAMPS }),
   // Curfew: two lamps on two posts, and a cap over each: one comes down for each hand that it puts to sleep.
   lightsOutAtNine: court('curfew', [737, 554], {

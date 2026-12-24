@@ -29,7 +29,7 @@
     "test/foretell.test.ts",
     "test/record.test.ts",
     "test/saves.test.ts",
-    "test/hulls.test.ts",
+    "test/hulls.test.ts", "test/court.test.ts",
     "test/bar.test.ts",
     "test/steps.test.ts",
     "test/voice.test.ts",
