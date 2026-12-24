@@ -42,6 +42,9 @@ export const economy: Economy = {
   powers: [cardId("bad_temper"), cardId("the_long_con"), cardId("dead_to_rights"), cardId("on_the_payroll"), cardId("airtight_case"), cardId("short_fuse"), cardId("casing_the_joint"), cardId("word_gets_around"), cardId("connections"), cardId("the_big_picture")],
   // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not one at random."
   eliteRelicOffer: 2,
+  // There are 27 rares and 12 boss relics, and a run is shown most of either: what you left comes round again last.
+  leftLast: true,
+  raresLeftLast: true,
   daysPerAct: 12,
   offDutyPerAct: 4,
   // The maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front." Chosen by measurement over one off

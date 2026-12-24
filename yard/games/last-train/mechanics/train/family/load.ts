@@ -8,19 +8,20 @@
 
 import type { ActOf, TrainCtx, Who } from "../../types.ts";
 import { SCALE_COUNTS, at, countOf } from "../../types.ts";
-import type { Doing } from "../acts.ts";
-import { aboutOf, amount, capped, cowsFor, cowsOf, doAll, fromOf } from "../acts.ts";
-import { counted, inner, without } from "../face.ts";
+import type { Doing, Lines } from "../acts.ts";
+import { aboutOf, amount, capped, cowsFor, cowsGiveOn, cowsGiving, cowsOf, doAll, fromOf } from "../acts.ts";
+import { counted, cowsGive, inner, without } from "../face.ts";
 import { happens } from "../hear.ts";
 import { cowsAboard, goOut, holding, reaches } from "../holds.ts";
 import type { Family, Part, Place, Saying } from "../rows.ts";
 import type { Chain } from "../run.ts";
 import { climb, leave, light, newChain } from "../run.ts";
 import { LASTS, MADE, SIDE, aCarriage, alone, asMuch, carriagesOf, cinders, clause, cows, isCarName, numberWord, reach, times } from "../say.ts";
+import { worksAtNow } from "../side.ts";
 import { tallyRow } from "../table.ts";
 import { carriages, coupledFlatcars, flatcarOf } from "../who.ts";
 import { ALIGHT, COW, HAS_HEAT, MEANS, PRICE } from "../worth.ts";
-import { howMany } from "./pass.ts";
+import { howMany, severalOf } from "./pass.ts";
 
 const above0 = (r: Readonly<Record<string, number>>): number[] => Object.values(r).filter((n) => n > 0);
 /** The Cinders she has: those in the hand and those in the ash pan. */
@@ -37,7 +38,7 @@ const HERD = 2;
 /** The act `heat`. */
 function makeHeat(ctx: TrainCtx, a: ActOf<"heat">, d: Doing): void {
   const { s, port } = ctx;
-  let n = amount(ctx, d, a);
+  let n = amount(ctx, d, a, a.back === true ? 0 : cowsGiving(ctx, d));
   if (n <= 0) return;
   const car = d.at.face === "coupled" && a.back !== true ? d.at : null;
   if (car !== null) {
@@ -70,15 +71,17 @@ function backSays(a: ActOf<"heat">, w: Saying): Part {
   return whole === undefined ? counted(a, w, (n) => `${n} Heat comes back`) : alone(`gain back ${a.n === 1 ? "all" : times(a.n)} ${whole}`);
 }
 
-function heatSays(a: ActOf<"heat">, w: Saying): Part {
-  if (a.back === true) return backSays(a, w);
+function heatSays(said: ActOf<"heat">, w: Saying): Part {
+  if (said.back === true) return backSays(said, w);
+  const a = { ...said, ...cowsGive(said, w) };
   if (a.per === "heatRun") return alone(a.plus === undefined ? `generate ${asMuch(a.n)} Heat as ${MADE}` : `generate ${a.plus} Heat, plus ${a.n === 1 ? "" : `${times(a.n)} `}what ${MADE}`);
   return counted(a, w, (n) => `generate ${n} Heat`);
 }
 
 /** The carriage ahead by its number, or nothing of it with none there. */
-function heatThere(a: ActOf<"heat">, _w: Saying, p: Place): Part | null {
-  if (a.per !== "aheadHeat") return null;
+function heatThere(said: ActOf<"heat">, w: Saying, p: Place): Part | null {
+  if (said.per !== "aheadHeat") return null;
+  const a = cowsGive(said, w);
   const f = reach("ahead", p);
   return f === null ? clause(`generate ${a.plus ?? 0} Heat`) : alone(`generate ${a.plus ?? 0} Heat; ${(a.plus ?? 0) + a.n} if carriage ${f} just generated Heat`);
 }
@@ -188,14 +191,16 @@ function burnSays(a: ActOf<"burn">, w: Saying): Part {
 
 /** The act `destroy`: the carriages named as the act begins, each wherever it stands when its turn comes. */
 function destroy(ctx: TrainCtx, a: ActOf<"destroy">, d: Doing): void {
-  let gone = 0;
+  const gone: Lines[] = [];
   for (const uid of carriages(ctx, a.who, fromOf(d)).map((f) => ctx.s.cars[at(f)]!)) {
     if (ctx.port.over()) return;
     const f = flatcarOf(ctx, uid);
-    if (f !== null && leave(ctx, f, a.to ?? "discard", d.chain) !== null) gone += 1;
+    const tier = worksAtNow(ctx, uid);
+    if (f !== null && leave(ctx, f, a.to ?? "discard", d.chain) !== null) gone.push({ card: uid, flatcar: f, tier });
   }
-  d.took = gone;
-  if (gone > 0) doAll(ctx, a.then ?? [], d);
+  d.took = gone.length;
+  d.gone = gone;
+  if (gone.length > 0) doAll(ctx, a.then ?? [], d);
 }
 
 const offWords = (a: ActOf<"destroy">, car: string): string => (a.to === "hand" ? `uncouple ${car} to your hand` : `destroy ${car}`);
@@ -306,17 +311,17 @@ function lightThere(a: ActOf<"light">, _w: Saying, p: Place): Part | null {
   return clause(`set ${lit.length === 1 ? "carriage" : "carriages"} ${lit.join(" and ")} alight`);
 }
 
-/** What a carriage's words where it stands are said with, by its number (view.ts): the cows that count on it, and whether its fire goes out and leaves it. */
-export function standsWith(ctx: TrainCtx): Readonly<Record<string, { readonly cows: number; readonly goesOut: boolean }>> {
+/** What a carriage's words where it stands are said with, by its number (view.ts): the cows that count on it, whether they add to its Heat and its cards, and whether its fire goes out and leaves it. */
+export function standsWith(ctx: TrainCtx): Readonly<Record<string, { readonly cows: number; readonly gives: boolean; readonly goesOut: boolean }>> {
   const out = goOut(ctx);
-  return Object.fromEntries(Object.entries(ctx.s.cars).map(([flatcar, card]) => [flatcar, { cows: cowsFor(ctx, card), goesOut: out.has(card) }]));
+  return Object.fromEntries(Object.entries(ctx.s.cars).map(([flatcar, card]) => [flatcar, { cows: cowsFor(ctx, card), gives: cowsGiveOn(ctx, Number(flatcar)), goesOut: out.has(card) }]));
 }
 
 export const LOAD: Family<
   "heat" | "multiply" | "boiler" | "spend" | "burn" | "throw" | "destroy" | "cows" | "light" | "gather" | "putOut",
   "heat" | "heatRun" | "heatCars" | "aheadHeat" | "cinders" | "otherHeatCars" | "heatTurn" | "spentTurn" | "lostFight" | "lostSelf" | "lostLately" | "burnedFight" | "cows" | "cowCars" | "cowsThere" | "ownCows",
   "lost" | "burned" | "spent" | "cowAboard",
-  "firstHeat" | "cinderHeat" | "boilerEvery" | "fewerCinders" | "softCinders" | "moreHeat" | "burnLate" | "fireproof" | "spareFires" | "sharedHerd" | "cowsCount"
+  "firstHeat" | "cinderHeat" | "boilerEvery" | "fewerCinders" | "softCinders" | "moreHeat" | "burnLate" | "fireproof" | "spareFires" | "sharedHerd" | "cowsCount" | "cowsGive"
 > = {
   acts: {
     heat: { does: makeHeat, says: heatSays, there: heatThere, worth: (a, v) => v.count(a) * PRICE.heat },
@@ -374,7 +379,10 @@ export const LOAD: Family<
       does: (ctx, a, d) => {
         for (const f of carriages(ctx, a.who, fromOf(d))) light(ctx, f);
       },
-      says: (a, w) => clause(a.who === "all" ? "set your train alight" : `set ${carriagesOf(a.who, w)} alight`),
+      says: (a, w, prev) => {
+        if (prev?.do === "tune" && "who" in prev && JSON.stringify(prev.who) === JSON.stringify(a.who)) return clause(`set ${severalOf(a.who) ? "them" : "it"} alight`);
+        return clause(a.who === "all" ? "set your train alight" : `set ${carriagesOf(a.who, w)} alight`);
+      },
       there: lightThere,
       // A carriage that lights its neighbours finds them alight every other time.
       worth: (a) => ALIGHT * (typeof a.who === "object" ? ("first" in a.who ? a.who.first : a.who.last) : a.who === "sides" ? 1 : a.who === "ahead" || a.who === "behind" ? 0.5 : howMany(a.who)),
@@ -511,7 +519,8 @@ export const LOAD: Family<
     },
     // What they add to this carriage's numbers, so a herd that counts everywhere, or twice, counts so here too.
     ownCows: {
-      reads: cowsOf,
+      // Asked for as it is read: this file may be loaded before acts.ts is (table.ts).
+      reads: (ctx, d) => cowsOf(ctx, d),
       each: "cow aboard this carriage",
       many: "cows aboard this carriage",
       asks: (least) => `if ${least === 1 ? "a cow is" : `${numberWord(least)} cows are`} aboard this carriage`,
@@ -522,7 +531,7 @@ export const LOAD: Family<
   hears: {
     // 2026-12-13, LN217: the owner's Dead Man's Switch, "When this carriage is destroyed, activate every other carriage."
     // His word is the game's for a carriage a hit takes off the train (2026-12-22: it was "knocked loose" everywhere else).
-    lost: { says: (which) => `${aCarriage(which.who)} is destroyed`, opens: (which) => (which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15, grows: SCALE_COUNTS.lost },
+    lost: { says: (which) => `${aCarriage(which.who)} ${which.by === "fire" ? "burns up" : "is destroyed"}`, opens: (which) => (which.by === "fire" ? `when ${aCarriage(which.who)} burns up` : which.who === "self" ? `when ${aCarriage("self")} is destroyed` : null), often: 0.15, grows: SCALE_COUNTS.lost },
     burned: { says: () => "a Cinder burns", often: MEANS.cinders, grows: SCALE_COUNTS.cinders },
     spent: { says: (which) => (which.atLeast === undefined ? "you spend Heat" : `you spend ${which.atLeast} Heat or more at once`), often: 0.6, grows: SCALE_COUNTS.spent },
     cowAboard: { says: (which) => `a cow climbs aboard ${aCarriage(which.who)}`, often: 0.7, grows: SCALE_COUNTS.cows },
@@ -545,6 +554,12 @@ export const LOAD: Family<
       stack: "any",
       says: (a) => alone(`${a.till === undefined ? "" : a.till === "turnEnd" ? "this turn, " : `${LASTS[a.till]}, `}every cow counts for every carriage`),
       worth: () => HERD * COW,
+    },
+    // 24 December 2026: the words of the order for Cowpower. A cow is a Heat or a card of one or two carriages, each time they activate.
+    cowsGive: {
+      stack: "any",
+      says: (a) => alone(`${a.till === "turnEnd" ? "this turn, " : ""}${a.who === "ahead" ? "cows on the carriage ahead add" : a.till === undefined ? "every cow aboard adds" : "cows add"} to Heat and cards too`),
+      worth: (a) => (a.who === "ahead" ? 1 : 1.5) * HERD * ((PRICE.heat + PRICE.draw) / 2),
     },
     // A cow counts in every hit of its carriage and in every card that counts cows, so twice in a turn or so.
     cowsCount: { stack: "times", says: (a) => alone(`every cow counts as ${numberWord(a.n)}`), worth: (a) => (a.n - 1) * 2 * HERD * COW },

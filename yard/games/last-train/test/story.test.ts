@@ -200,15 +200,19 @@ describe("CowTrain and CowTrans", () => {
 });
 
 // The turn (7.4): the Devil makes the jokes for two acts and none in the third, until the cattle guard. He is silent
-// from the last offer until he comes for the cab himself, where he speaks twice: as he comes, and as he falls.
+// from the last offer until he comes for the cab himself, whichever way he fights, where he speaks twice: as he comes, and as
+// he falls.
 describe("the Devil's silence", () => {
-  it("gives him no line in Act 3 between the last offer and his own fight, and there one as he comes and one as he falls", () => {
+  it("gives him no line in Act 3 between the last offer and his own fight, and in each of those one as he comes and one as he falls", () => {
     const quiet = story.scenes.filter((s) => s.act === 3 && s.slot !== "cutscene" && s.slot !== "ending");
-    expect(quiet.filter((s) => linesOf(s).some((l) => l.by === "villain")).map((s) => s.key)).toEqual(["a3-boss"]);
-    const boss = quiet.find((s) => s.key === "a3-boss")!;
-    expect(boss.opening?.by).toBe("villain");
-    expect(boss.lines?.filter((l) => l.by === "villain").length).toBe(1);
-    for (const l of linesOf(boss)) if (l.by === "villain") expect(l.text).not.toMatch(/ma'am/i);
+    // The scenes of the ways he fights there: each is his own fight.
+    const his = quiet.filter((s) => linesOf(s).some((l) => l.by === "villain"));
+    expect(his.map((s) => s.key)).toEqual(["a3-boss", "a3-table", "a3-night"]);
+    for (const boss of his) {
+      expect(boss.opening?.by, boss.key).toBe("villain");
+      expect(boss.lines?.filter((l) => l.by === "villain").length, boss.key).toBe(1);
+      for (const l of linesOf(boss)) if (l.by === "villain") expect(l.text).not.toMatch(/ma'am/i);
+    }
   });
 
   it("gives Daisy no for an answer three times", () => {

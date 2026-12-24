@@ -13,7 +13,7 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Your first blow is what sets them off. Several people have lost an arm by undressing before they struck.",
   ],
   corpse_carrier: [
-    "Commonly mistaken for a heap of dead ants, which is what it is wearing. The bug underneath drinks an ant dry and glues the husk to its back, and spiders that would eat it walk past.",
+    "Commonly mistaken for a heap of dead ants, which is what it is wearing. The bug underneath drinks an ant dry and glues the husk to its back, and spiders that would eat it walk past. A spider that does take hold is left with an armful of dead ants, and the bug is gone.",
     "A great blow knocks off one body and so does a slight one. Use slight ones until you see the animal, which is small, and then hit it hard.",
   ],
   bombardier: [
@@ -186,11 +186,11 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
   ],
   master_gunner: [
     "A pistol shrimp cocks its one great claw and holds it so, and the snap stuns whatever it was pointed at. If the claw is lost, the small one on the other side grows into the gun.",
-    "The King’s gunner is deaf from his. Every day he loads some more, and when it is full he fires. He also fires if anybody moults, with whatever is in it. Set it off early, therefore, and he has to begin again. On the day he means to fire he does it dead or alive.",
+    "The King’s gunner is deaf from his. Every day he loads some more, and when it is full he fires. He is not particular what he loads, and an old shell left lying about will do. He also fires if anybody moults, with whatever is in it. Set it off early, therefore, and he has to begin again. On the day he means to fire he does it dead or alive.",
   ],
   barber_surgeon: [
     "The banded shrimp keeps a stall, waves its long white feelers to show that it is open, and picks lice and dead flesh off its customers.",
-    "He takes an arm off you, very neatly, and you are the better for it. The next day he takes another. When none can be spared he picks up the razor. The first plate he finds on you of an evening he sews shut, and your next moult tears the stitches. Make it a small one, or moult before he has threaded the needle.",
+    "He takes an arm off you, very neatly, and sews it on himself, and then he has a hand more to work with. The next day he takes another. When none can be spared he picks up the razor. The first plate he finds on you of an evening he sews shut, and your next moult tears the stitches. Make it a small one, or moult before he has threaded the needle.",
   ],
   taster: [
     "There is a creature that lives on the lips of lobsters and nowhere else, and eats what falls when the lobster does. The Taster has sat at the King’s mouth for thirty years on the same terms.",

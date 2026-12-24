@@ -176,7 +176,7 @@ export const bagMan: CaseDef = {
 const picketLine: Place = { plate: "bg/case/coffee_on_the_picket_line_act2", mirror: false, ways: [] };
 const SPECIAL_POLICEMAN = "the special policeman";
 
-/** Cups in the pot; the energy in one you drink, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
+/** Cups in the can; the energy in one you drink, and what one handed to a picket blocks as he stands by you; and how many left loosen a tongue. */
 const CUPS = 5;
 const WAKES = 1;
 const LINKED = 5;
@@ -187,12 +187,12 @@ const coffee: CardDef = { id: CUP, name: "Cup of Coffee", rarity: "special", arc
 
 /**
  * Coffee on the side: the old miner at his barrel, on his own figure; the special policeman who took the strikers' coffee
- * stands on a Torpedo and speaks as one (story v2 C6); the strikers' urn up on the scabs' wagon is a thing staged as a
+ * stands on a Torpedo and speaks as one (story v2 C6); the strikers' can of coffee up on the scabs' wagon is a thing staged as a
  * bystander, so Off the scabs' wagon is worked at it.
  */
 export const picketCoffee: CaseDef = {
   id: PICKET_COFFEE, name: "Coffee on the Picket Line", act: 2, tier: "normal", street: false,
-  mech: says(`${CUPS} cups in the pot, one a turn: drink it for ${WAKES} energy, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups in the pot`, { pic: "cup" }, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
+  mech: says(`${CUPS} cups of coffee, one a turn: drink it for ${WAKES} energy, or spend it for ${LINKED} Block. A turn that hurts you spills one. Leave ${ENOUGH} for a hot tip.`, `${CUPS} cups of coffee`, { pic: "cup" }, { rule: { id: "pot", cup: CUP, cups: CUPS } }),
   place: picketLine,
   opening: null,
   people: [{ who: OLD_SANDHOG, at: 0.07, figure: "person.old_miner" }],
@@ -202,7 +202,7 @@ export const picketCoffee: CaseDef = {
   beats: [
     together(step("ask_the_old_man", "Ask the old man", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: OLD_SANDHOG }, onFill: [call] })),
     {
-      // The urn on the wagon at the left, Augie facing it: behind the special policeman, where the art run staged it
+      // The can on the wagon at the left, Augie facing it: behind the special policeman, where the art run staged it
       // (games/four-dollars/art/acts.ts), the fighters and the told last wave stood on it. The room is seen from its other
       // side, so the wagon stands before the works' gate.
       steps: [step("off_the_scabs_wagon", "Off the scabs' wagon", [symbols(4, "boot", "lens")], { at: 0.26, pose: "lens", faces: "left", subject: { person: COFFEE_WAGON } })],

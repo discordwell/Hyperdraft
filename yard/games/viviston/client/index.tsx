@@ -53,6 +53,8 @@ function spare(work: Iterator<unknown>): void {
   const go = (): void => { if (awaited().length > 0 || "waits" in document.documentElement.dataset) setTimeout(() => idle(go), 400); else if (work.next().done !== true) idle(go); };
   idle(go);
 }
+/** The run whose next pictures were last asked for. */
+let upTo: ReturnType<typeof goesOnWith> = null;
 /** The game's own style sheets, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (!putOn()) return;
@@ -62,7 +64,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
   // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(() => ahead.first(() => rest()?.nearest() ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(() => ahead.first(() => rest()?.nearest(upTo) ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
@@ -147,7 +149,7 @@ export default defineGame<Shape>({
   facts: { budgets: {}, truth: () => ({}), reach: [], pending: () => null },
   needs,
   // What the run may come to next, nearest first: on the title the run that goes on with Continue, for a stranger the first chart (asked for so, 2026-12-24).
-  nextPictures: (obs) => (wanted ? (rest()?.comesNext(obs ?? goesOnWith()) ?? FIRST_CHART) : []),
+  nextPictures: (obs) => { upTo = obs ?? goesOnWith(); return wanted ? (rest()?.comesNext(upTo) ?? FIRST_CHART) : []; },
   views: {
     part: FIGHTS,
     title: styled(Title),

@@ -15,6 +15,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Point } from "../../../packages/shell/src/page.ts";
 import { TERM } from "../content/term-ids.ts";
+import type { AsItEnds } from "./board/board.ts";
 import { WentNote } from "./deck.tsx";
 import { DRAWERS } from "./drawers.ts";
 import { useCarriedBack } from "./carried.ts";
@@ -118,19 +119,19 @@ export function KeepsakesDrawer(props: ViewProps<Shape>) {
   );
 }
 
-/** Her line alone, down the left side of a page of a run and of the map over one. `piles`, `foot`, `deedsThen`: as the `RunBar`'s. */
-export function HerLine(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles?: ReactNode; readonly foot?: number | undefined; readonly deedsThen?: readonly boolean[] | null | undefined }) {
+/** Her line alone, down the left side of a page of a run and of the map over one. `piles`, `foot`, `then`: as the `RunBar`'s. */
+export function HerLine(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; readonly piles?: ReactNode; readonly foot?: number | undefined; readonly then?: AsItEnds | undefined }) {
   const o = pageObs(props.m);
   if (o === null) return null;
-  const { box, send, deedsThen } = props, { now, hp } = held(props.m, o);
-  return box.form === "phone" ? <PhoneLine o={o} now={now} hp={hp} box={box} send={send} piles={props.piles} deedsThen={deedsThen} /> : <Line o={o} now={now} box={box} foot={props.foot} deedsThen={deedsThen} />;
+  const { box, send, then } = props, { now, hp } = held(props.m, o);
+  return box.form === "phone" ? <PhoneLine o={o} now={now} hp={hp} box={box} send={send} piles={props.piles} then={then} /> : <Line o={o} now={now} box={box} foot={props.foot} then={then} />;
 }
 
 /**
  * What stands round a page of a run: her line down its left side, her health on her, and at its foot what is said of her
  * cards. The run's four signs at its top right are the shell's to lay (corner.tsx). On a phone her health hangs on the line, but in a hunt, where the water has it on her as on a desk.
  */
-export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; /** Her piles, which a phone's line has at its foot in a hunt. */ readonly piles?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** Whether each of the fight's deeds is done as this turn would leave it (board.ts `deeds`). */ readonly deedsThen?: readonly boolean[] | null; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
+export function RunBar(props: { readonly m: Model; readonly box: DesignBox; readonly send: Send<Shape>; /** Her piles, which a phone's line has at its foot in a hunt. */ readonly piles?: ReactNode; /** Where the water ends on a page that has something under it. */ readonly foot?: number; /** How the fight would stand as this turn ends. */ readonly then?: AsItEnds | undefined; /** Where her plate stands, under her as the page has her; null, on a page that has it on her itself. Else by her cards. */ readonly her?: (Point & { readonly size?: PlateSize }) | null | undefined }) {
   useHoming();
   useCarriedBack();
   const o = pageObs(props.m);
@@ -141,7 +142,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
     <>
       <WentNote m={props.m} box={box} />
       <Stays m={props.m} box={box} />
-      <HerLine m={props.m} box={box} send={send} piles={props.piles} foot={foot} deedsThen={props.deedsThen} />
+      <HerLine m={props.m} box={box} send={send} piles={props.piles} foot={foot} then={props.then} />
       {box.form !== "phone" && o.screen.view !== "encounter" && props.her !== null && <HerPlate hp={hp} max={now.run.maxHp} at={props.her ?? box} size={props.her?.size} />}
     </>
   );

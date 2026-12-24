@@ -190,7 +190,7 @@ class Book {
     const soon = await pressSoon(this.page, two.key, two.action);
     await waitIdle(this.page);
     // A press the page takes a moment after what moved has come to rest is taken too.
-    if (soon === "meant" && (await this.stands(copy))) {
+    for (let i = 0; i < 6 && soon === "meant" && (await this.stands(copy)); i++) {
       await this.page.waitForTimeout(250);
       await waitIdle(this.page);
     }

@@ -1,10 +1,10 @@
-# Mothlight: a gentler start on Hard (live since 18:53, 210c32ca6), read by 19:53 UTC on 24 December 2026
+# Mothlight: 13874fc75 (live since 21:48), read by 21:54 UTC on 24 December 2026
 
-- **A strong human should win up to half of the runs on Hard.** Our strongest test player won 10 of 20, and the one that chooses as people do 5 of 20. Part of the strongest one's gain is its own: it now rests when it is nearly dead, where it used to improve a card.
-- **Act 1 can be got through by somebody new.** Half of a beginner's 200 runs end there, 104, where 35 of 40 did. Nobody new wins on Hard: all the others end in Act 2.
-- **The first room of Act 2 is the step now.** A beginner comes in with 52 health and the room takes 34. It ends two runs in five there. The Cistern, The Drowned Choir and The Porch are the gentle ones to open on; Choir Stalls, The Pulpit and The Stoup the hard ones. In Act 1 an ordinary room takes 8.
-- **Somebody good comes through that room for 8 or 9 health.** What wears them down is the way: they stand before the last fight of Act 2 with 31 to 40 health of about 60.
-- **Candlemas is the hard fight of Act 2 to go round when you are low.** It takes 15 to 20 health in two or three turns and ended three of the 13 runs that met it.
-- **No last fight of Act 3 was lost.** Both players won all 15 they came to. The runs end before it, in rooms entered with little health.
-- **What to change first:** the first room of Act 2, so that it is always one of the gentle ones.
-- How: twenty runs on Hard by each of the two strong players and 200 by the beginner on this build. The players see only what a player sees. Regular was not played.
+- **A strong human should win about two runs in five on Hard.** Our strongest test player won 7 of 20 and the one that chooses as people do 10 of 20; on the build before it was 8 and 7.
+- **Act 1 and Act 2 play as they did.** What changed is in Act 3.
+- **Two Lights and Black Kelp are fair now.** They begin with a turn one can answer, and nobody good died in them.
+- **The last fight decides for somebody good.** The Last Beacon and The Light That Walks each ended about one run in three that reached them. The Whale takes the most health, more than half of it, and kills least.
+- **The hard fights of Act 2 are the wall for somebody new.** They ended 51 of the 62 that a beginner met. Candlemas, First Rehearsal and West Window are the worst. Walk round them until the deck is good.
+- **On a first run Hard is lost.** A beginner won none of 200. About half of those runs end in Act 1, nearly all the others in Act 2.
+- **What to change first:** the first hard fight of Act 2 could come a little later, for the new player. Nothing for the strong one.
+- How: whole runs on Hard, twenty by each of the two strong players and 200 by the beginner, the same starts as on the build before. The players see only what a player sees. Regular was not played.

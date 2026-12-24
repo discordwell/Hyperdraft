@@ -380,8 +380,8 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   // and Blindside said 4 of a hand of 6; No Grinds takes Block first and Dead Weight said 7 for 5; Come At Me's own flip changes the Collection.
   const at = dataOf(es, card);
   // Points on a trick that scores nothing are none (Darkslide said 42 to a room that had just seen a grind).
-  const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier);
-  const counted = (what: string, n: () => number): number => (what !== "points" ? n() : none !== null && (none.stale || none.no) ? 0 : n() * bringsNow(es, s, card).times);
+  const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier), brings = bringsNow(es, s, card);
+  const counted = (what: string, n: () => number): number => (what !== "points" ? n() : none !== null && ((none.stale && brings.bare !== true) || none.no) ? 0 : n() * brings.times);
   // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
   if (clausesOf(es, card).some((c) => c.if === "hand")) return { n: Math.max(lineTuning(es.game).hand.tricks, s.longest + 1), after: HAND_COMES, of: "tricks" };
   const reader = at?.d.reader;

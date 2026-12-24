@@ -7,6 +7,7 @@ import type { Page, Route } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import { build } from "vite";
 import { LONGEST_MS } from "../../src/app/whole.ts";
+import { FILLS, PALE } from "../../src/ui/press-fill.ts";
 
 let code = "";
 test.beforeAll(async () => {
@@ -50,6 +51,9 @@ async function glass(page: Page, x: number, y: number): Promise<readonly number[
     return [...c.getImageData(1, 1, 1, 1).data];
   }, png);
 }
+/** Both ends of the button, which is all but white from 20 to 420 with nothing green behind it, by the glass's green: bright where what it leads to has come, pale where that is on its way. */
+const ends = async (page: Page) => [(await glass(page, 24, 30))[1]!, (await glass(page, 412, 30))[1]!] as const;
+const BRIGHT = 250, PALER = Math.round((BRIGHT * PALE) / 100);
 /** What stands on it in the middle of the page. */
 async function seen(page: Page): Promise<string> {
   const [r, g, b] = await glass(page, 400, 200);
@@ -104,19 +108,15 @@ test("what a page's sheet lays in it is not looked for on a line where everythin
 // button beside it lit up; and the page that came under it, which a game's sheet reads, would have changed what stood on it.
 test("the title before the script stays, the button he pressed filling, until the page it leads to is whole", async ({ page }) => {
   const { come, asked } = await up(page, true, true);
-  // The button is all but white from 20 to 420, the title red behind it: by the glass's green.
-  const ends = async () => [(await glass(page, 24, 30))[1]!, (await glass(page, 412, 30))[1]!] as const;
-  expect(await ends()).toEqual([250, 250]);
+  expect(await ends(page)).toEqual([BRIGHT, BRIGHT]);
   await page.touchscreen.tap(200, 50);
-  await expect.poll(async () => (await ends())[1]).toBe(100);
+  await expect.poll(async () => (await ends(page))[1]).toBe(PALER);
   await page.evaluate(() => (window as unknown as Win).Whole.takesOver("story"));
   await expect.poll(async () => (await now(page)).waits).toBe(true);
   await page.waitForTimeout(700);
   // The story stands under it and has asked for its picture. The title is as he left it, and his button has come some way.
   expect([(await now(page)).page, asked(), await seen(page), await page.locator("[data-loading]").count()]).toEqual(["story", ["story"], "the title", 1]);
-  const [left, right] = await ends();
-  expect(left).toBe(250);
-  expect(right).toBe(100);
+  expect(await ends(page)).toEqual([BRIGHT, PALER]);
   await page.touchscreen.tap(200, 50);
   expect((await now(page)).presses).toBe(0);
   await come();
@@ -125,6 +125,21 @@ test("the title before the script stays, the button he pressed filling, until th
   expect(await page.evaluate(() => [document.querySelectorAll("body").length, document.querySelectorAll("[data-early]").length])).toEqual([1, 0]);
   await page.touchscreen.tap(200, 50);
   await expect.poll(async () => await now(page)).toMatchObject({ waits: false, presses: 1 });
+});
+
+// Regression (the owner's line, 2026-12-24): on a page of the script the control he pressed stood sunk for seconds, as if nothing went on.
+test("the page he leaves is alive until what the next one cannot be drawn without is here, the button he pressed filling", async ({ page }) => {
+  const { come, asked } = await up(page);
+  await page.evaluate(() => (window as unknown as Win).Whole.leadsTo("needs"));
+  await page.touchscreen.tap(200, 50);
+  await expect.poll(async () => await now(page)).toMatchObject({ page: "title", waits: true, turning: "goes", presses: 1, turned: 1 });
+  await expect.poll(async () => await ends(page), { timeout: 2000 }).toEqual([BRIGHT, PALER]);
+  expect([asked(), await seen(page)]).toEqual([["needs"], "the title"]);
+  await come();
+  await expect.poll(async () => (await now(page)).turning).toBeNull();
+  await expect.poll(() => seen(page)).toBe("the picture");
+  expect(await page.locator(`[${FILLS}], [data-down]`).count()).toBe(0);
+  expect(await ends(page)).toEqual([BRIGHT, BRIGHT]);
 });
 
 test("a title nobody has pressed on gives way to the script's own at once", async ({ page }) => {

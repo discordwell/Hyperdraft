@@ -15,6 +15,7 @@ import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
 import type { LegalAction } from "./actions.ts";
 import type { Game } from "./rules.ts";
+import type { CardUid } from "./ids.ts";
 import type { GameState, RunState } from "./state.ts";
 import { contentHash } from "./rng.ts";
 import type { Json } from "./mechanic.ts";
@@ -224,10 +225,25 @@ export function continueRetired(game: Game, state: GameState): GameState | null 
   const hash = contentHash(under.content);
   if (state.contentHash === hash) return null;
   const { tuning: _dropped, ...run } = state.run;
-  const moved = (): GameState => cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } });
+  const moved = (): GameState => noneComesAlong(cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } }));
   if (!stillHere(under.content, state.run)) return null;
   // As it was saved, if it plays so: a module may have dropped a field on purpose, and is not given it again.
   return playedOn(under, moved()) ?? playedOn(under, filledIn(under, moved()));
+}
+
+/**
+ * For part of 2026-12-24 the last card played before a case closed came along to the next case in Harrow, for nothing until
+ * it was used. In a run saved then it is a card like any other: in the deck, or in the hand for what it costs.
+ */
+function noneComesAlong(state: GameState): GameState {
+  type Along = { along?: CardUid; lastPlayed?: CardUid };
+  delete (state.run as Along).along;
+  if (state.screen.screen !== "encounter") return state;
+  const enc = state.screen.enc as typeof state.screen.enc & Along;
+  for (const h of enc.piles.hand) if (h.uid === enc.along) delete h.free;
+  delete enc.along;
+  delete enc.lastPlayed;
+  return state;
 }
 
 /** Whether the content has every card and relic the run holds, and every lead and case it names that is still ahead of it. */

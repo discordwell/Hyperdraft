@@ -79,6 +79,8 @@ export const client: GameClient<Shape> = {
   glyphs,
   stopGlyphs: () => mapGlyphs(),
   views,
+  // A dog is hardly larger than a card: the blow, his face and the number are seen clear of it.
+  handMoves: { strikes: "short" },
   turn,
   slice,
   cues: heardIn(cues),

@@ -52,9 +52,13 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
  */
 export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">, mark?: (click: Event) => void): void {
   const click = new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY });
+  made.add(click);
   mark?.(click);
   on.dispatchEvent(click);
 }
+const made = new WeakSet<Event>();
+/** Whether a click is one of the page's own (`clickFor`), and none of the browser's. */
+export const isMade = (click: Event): boolean => made.has(click);
 
 /**
  * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a

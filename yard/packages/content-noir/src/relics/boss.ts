@@ -50,7 +50,7 @@ export const bossRelics: readonly RelicDef[] = [
     },
   },
   {
-    id: relicId("lamp_pin"), name: "Lamp Pin", rarity: "boss",
+    id: relicId("lamp_pin"), name: "Lamp Pin", rarity: "boss", apart: "no Hunch",
     passives: { triggers: [], statics: [{ mod: "drawPerTurn", delta: 2 }, { mod: "spendLimitAlways", delta: -1 }, { mod: "hunchThreshold", n: 6 }] },
   },
   {
@@ -67,7 +67,7 @@ export const bossRelics: readonly RelicDef[] = [
     passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "scryBonus", n: 2 }, { mod: "drawPerTurn", delta: -1 }] },
   },
   {
-    id: relicId("revolver"), name: "Revolver", rarity: "boss",
+    id: relicId("revolver"), name: "Revolver", rarity: "boss", apart: "no Hunch",
     passives: { triggers: [], statics: [{ mod: "symbolIsWild", symbol: "boot" }, { mod: "hunchThreshold", n: 6 }] },
   },
 ];
