@@ -51,7 +51,7 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
     case "edge": case "block": return <><Icon id={id} size={28 * k} />{n(9)}</>;
     case "wound": return <>{drop}{n(9)}</>;
     case "rib": return <Bay high={76 * k} />;
-    case "draws": return <><Icon id="draws" size={28 * k} />{n(9)}</>;
+    case "draws": return <>{[1, 1, 0.2].map((lit, i) => <span key={i} style={{ display: "grid", opacity: lit }}><Icon id="draws" size={24 * k} /></span>)}{n(2)}<Turns n={1} size={24 * k} /></>;
     case "spent": return <><Icon id="spent" size={28 * k} />{n(2)}</>;
     case "way": return <svg viewBox="0 0 90 24" width={90 * k} height={24 * k} aria-hidden="true" fill="none"><path d="M3 18C30 2 58 4 87 14" stroke="#e8b7ac" strokeWidth={5} strokeLinecap="round" /><path d="M30 1L33 15M60 1.5L58 15" stroke="#fff" strokeWidth={3} /></svg>;
     case "price": return <span style={{ display: "grid", gap: 2 }}>{[0, 1, 2].map((i) => <Box key={i} i={i} size={18 * k} />)}</span>;

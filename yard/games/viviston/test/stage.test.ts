@@ -1201,6 +1201,31 @@ test("a hand pulled off its ship lets go in the empty dark; near the ship it hol
   }
 });
 
+// "How many new hands come: '5' fell to 0 as I placed mine" (a stranger, 2026-12-24): it was not seen what became fewer.
+test("the row by the end of the turn has as many hands lit as come with it, dark ones for those that stay, and pointing at it says so", async () => {
+  rests = painted = true; const full = ["palm:4", "palm:3", "palm:4", "palm:2", "palm:3"], deck = Array.from({ length: 9 }, () => "palm");
+  const boards: readonly (readonly [string, Parameters<typeof board>[0], readonly string[]])[] = [
+    ["none holds", { hand: full, deck, foes: ["picket"], crates: 4 }, ["grab:a0:f1", "grab:a1:f1", "grab:a2:f1", "grab:a3:f1", "grab:a4:f1"]],
+    ["one of two places", { hand: ["greatArm", "palm:3", "palm:2"], deck, foes: ["picket"], crates: 4, turn: 2 }, ["grab:a0:f1", "grab:a1:f1"]],
+    ["nobody knows how many", { hand: ["palm:3"], deck: [...deck, "greatArm", "greatArm"], foes: ["picket"], turn: 2 }, ["grab:a0:f1"]],
+    ["one that slips makes room", { hand: ["palm:1", "palm:3"], deck, foes: ["picket"], turn: 2 }, ["grab:a0:f1", "grab:a1:f1"]],
+    ["one that stows something stays", { hand: full, deck, foes: ["picket"], crates: 4, turn: 2, things: [{ kind: "crate", n: 8, in: "a0" }] }, ["stow"]],
+  ];
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const [what, o, acts] of boards) {
+    let s = board(o); const stage = up(w, h, phone), seen = stage as unknown as { lit: readonly number[]; pile(deck: boolean): Spot; icons: readonly { readonly id: string; readonly title?: string; readonly says: string }[] }; stage.finger = phone;
+    for (const act of [null, ...acts]) {
+      if (act !== null) s = step(K, s, act === "stow" ? keys(K, s).find((k) => k.startsWith("stow:")) as string : act).state; await lies(stage, s);
+      const end = step(K, s, "end"), came = (end.events as readonly Ev[]).flatMap((e) => (e.t === "draw" ? [e.arm] : [])), stay = end.state.arms.filter((a) => !came.includes(a.id)).reduce((n, a) => n + (PARTS[a.card]?.places ?? 1), 0), [least, most] = rules.next(s as unknown as Fight)!.hands, at = `${w}, ${what}: ${act}`;
+      expect([came.length >= least, came.length <= most], at).toEqual([true, true]); expect(seen.lit.filter((n) => n === 1).length, at).toBe(least); expect(seen.lit.filter((n) => n === 0).length, at).toBe(stay); expect(seen.lit.length, at).toBe(most + stay);
+      const p = seen.pile(true), says = seen.icons.find((q) => q.id === "d"); expect(stage.under(p) ?? (stage as unknown as { signAt(v: Fight, at: Spot): string | null }).signAt(s as unknown as Fight, p), at).toBe("d"); expect(says?.title, at).toBe(`${most === 0 ? "No" : least === most ? most : `${least} to ${most}`} new ${most === 1 ? "hand" : "hands"} next turn`); expect(says?.says, at).toContain("still to come: ");
+      expect(written.filter((q) => q.s === (least === most ? `${most}` : `${least}–${most}`) && Math.abs(q.y + q.h / 2 - p.y) < q.h && Math.abs(q.x - p.x) < 0.08 * w).length, at).toBe(1); expect(clashes().filter((q) => Number(/ at (\d+),/.exec(q)?.[1]) > 0.75 * w), at).toEqual([]);
+    }
+    // While one of her hands still sets down what she took in, as a fight begins, the row and its number say the same.
+    const lent = board({ hand: full, deck, foes: ["picket"], crates: 4 }); await lies(stage, lent); const its = (stage as unknown as { due: Map<string, number> }).due; its.set("a0", Infinity); for (let i = 5; i < 60; i++) frame?.(i * 16); expect(seen.lit, `${w}`).toEqual([1, 1, 1, 1, 1]);
+    stage.dispose();
+  }
+});
+
 // "I put a Palm on it; it hung limp with a dotted line. Missing: whether it will hold, squeeze or take a place next turn" (a stranger at the Harrow, 2026-12-24).
 test("a hand that a ship puts off stands open at its place on that ship, and what stands at the hull then is what comes of it", async () => {
   rests = painted = whole = true; off = shape;

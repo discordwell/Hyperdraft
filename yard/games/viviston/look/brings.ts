@@ -5,7 +5,7 @@ import { stageNow } from '../client/fight/board.tsx';
 import { type Fight, meets, untouched } from '../client/fight/seam.ts';
 import { boxPart } from '../client/her.ts';
 import { calm, her, placeOf } from '../client/her-layer.tsx';
-import { pace } from '../client/move/pace.ts';
+import { opening } from '../client/move/pace.ts';
 import type { Hauling } from '../client/ship.ts';
 import { sound } from '../client/sound/mouth.ts';
 import { wanted } from './wanted.ts';
@@ -14,7 +14,7 @@ import { wanted } from './wanted.ts';
 const FROM = { x: 1.2, y: 9 }, WAITS = 4000, PACE = 1.5;
 const NONE: readonly string[] = [];
 /** The last of her racks: nothing stands on it. A boss has its own way to come. */
-const last = (see: Fight, containers: number, phone: boolean): readonly string[] => (wanted && !phone && containers > 0 && untouched(see) && !meets(see) && pace() > 0 && !calm() ? [boxPart(containers - 1)] : NONE);
+const last = (see: Fight, containers: number, phone: boolean): readonly string[] => (wanted && !phone && containers > 0 && untouched(see) && !meets(see) && opening() > 0 && !calm() ? [boxPart(containers - 1)] : NONE);
 
 /** `gone`: which of her containers is on its way, and is not to be seen on her. `busy`: until the hand is home. `light`: it is seen, and begins. */
 export function useSetDown(see: Fight | null, containers: number, phone: boolean, light: boolean): { readonly gone: readonly string[]; readonly busy: boolean } {
