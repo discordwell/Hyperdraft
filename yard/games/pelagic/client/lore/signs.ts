@@ -73,8 +73,8 @@ export const GROUPS = [
   { name: "The way down", signs: [stop("fight", TERM.fight), stop("hard", TERM.hard), stop("unknown", TERM.unknown), stop("shop", TERM.cleaners), stop("rest", TERM.rest), stop("treasure", TERM.treasure)] },
 ] as const;
 
-/** Marks of the game's that no page draws by themselves: the map's places stand there as who lives in them, and these as pictures or not at all; one pearl of two colours stands for all that are parted. */
-const NOWHERE = ["glow-heat", "drift-heat", "any-colour", "circles", "new", "source", "keepsake", "depth", "map", "stop-fight", "stop-hard", "stop-unknown", "stop-shop", "stop-rest", "stop-treasure", "stop-last"] as const satisfies readonly GlyphName[];
+/** Marks of the game's that no page draws by themselves: the map's places stand there as who lives in them, and these as pictures or not at all (a round, as the shell of END TURN); one pearl of two colours stands for all that are parted. */
+const NOWHERE = ["glow-heat", "drift-heat", "any-colour", "circles", "new", "source", "keepsake", "depth", "map", "stop-fight", "stop-hard", "stop-unknown", "stop-shop", "stop-rest", "stop-treasure", "stop-last", "round"] as const satisfies readonly GlyphName[];
 
 /** A mark with no place in RULES does not typecheck: whoever saw it would look for it here in vain. */
 type Placed = Extract<(typeof GROUPS)[number]["signs"][number]["drawn"], { readonly glyph: GlyphName }>["glyph"];

@@ -34,7 +34,7 @@ const HOW: OwnEntries["how"] = {
     { head: "Tell each one what to do", text: "It can strike the hunter, guard you against one strike, eat, or wait. One that came this turn can only guard.", shows: ["glyph:strike", "glyph:guard", "glyph:eat", "glyph:wait"] },
     { head: "Feed them", text: `Whatever sinks leaves food. An animal that you tell to eat takes up to ${t.eat} and grows 1 for each. It stays that big until the fight is over.`, shows: ["glyph:fall", "glyph:eat", "glyph:grown"] },
     { head: "Give away what you can't use", text: `Once a turn you can give Maren cards as [[t:ink|ink]]. It costs no mana. Glow halves a strike, Drift makes a guard, Heat hurts every foe.`, shows: ["glyph:ink", "glyph:glow", "glyph:drift", "glyph:heat"] },
-    { head: "End your turn", text: "Yours eat, then they strike, and then the hunter strikes. The page shows before you press what will be left of you and of it. So change your mind as often as you like.", shows: ["glyph:health", "glyph:life"] },
+    { head: "End your turn", text: "Yours eat, then they strike, and then the hunter strikes. The page shows before you press what will be left of you and of it. So change your mind as often as you like.", shows: ["glyph:round", "glyph:health", "glyph:life"] },
   ],
   hard: [
     { head: "Who guards does not strike", text: "The hunter often strikes three times in a turn, and each guard stops one strike. You never have animals enough for everything.", shows: ["glyph:guard", "glyph:strike"] },
@@ -42,9 +42,9 @@ const HOW: OwnEntries["how"] = {
     { head: "An arrow goes past a guard", text: `A strike without the arrow stops at any guard, however small. One with it loses the guard's toughness and ${t.through[0]} more, and the rest hits you.`, shows: ["glyph:through", "glyph:guard"] },
   ],
   run: [
-    { head: "Choose your way down", text: "You see every stop of an act from the start, and you pick one in each row. A boss waits at the bottom.", shows: ["glyph:stop-fight", "glyph:stop-hard", "glyph:stop-unknown", "glyph:stop-rest"] },
-    { head: "Win, and take a card", text: `A fight pays ${t.catch.normal} [[t:catch|catch]] and one of ${numberWord(eco.offerSize)} cards, or none. The health you lost stays lost, until you stop at a [[t:rest|Rest]].`, shows: ["glyph:catch", "glyph:stop-rest"] },
-    { head: "Three bosses, and you are down", text: `After each of the first two you get back ${percent(eco.bossHealMissing.regular)} of the health you have lost. Beat the third, and you have won.`, shows: ["glyph:stop-last", "glyph:health"] },
+    { head: "Choose your way down", text: "You see every stop of an act from the start, and you pick one in each row. At the bottom is a boss.", shows: ["s:fight", "s:hard", "s:unknown", "s:rest"] },
+    { head: "Win, and take a card", text: `A fight pays ${t.catch.normal} [[t:catch|catch]] and one of ${numberWord(eco.offerSize)} cards, or none. The health you lost stays lost, until you stop at a [[t:rest|Rest]].`, shows: ["glyph:catch", "s:rest"] },
+    { head: "Three bosses, and you are down", text: `After each of the first two you get back ${percent(eco.bossHealMissing.regular)} of the health you have lost. Beat the third, and you have won.`, shows: ["s:boss", "glyph:health"] },
   ],
 };
 
@@ -111,7 +111,7 @@ const CALLED: OwnEntries["called"] = {
 };
 const WORD_SIGNS: OwnEntries["wordSigns"] = {
   "power-and-toughness": "biggest", follower: "crowd", hunter: "life", mana: "generic",
-  "the-fall": "fall", "mana-stones": "stones", "strike-intent": "strike", "eat-intent": "eat", "wait-intent": "wait", kit: "gang", floor: "crowd", sink: "dies", stages: "frenzies", practised: "practise",
+  "the-fall": "fall", "mana-stones": "stones", "strike-intent": "strike", "eat-intent": "eat", "wait-intent": "wait", kit: "gang", floor: "crowd", sink: "dies", stages: "frenzies", practised: "practise", round: "round",
   fight: "stop-fight", "hard-fight": "stop-hard", rest: "stop-rest", treasure: "stop-treasure", unknown: "stop-unknown", "the-cleaners": "stop-shop",
 };
 
