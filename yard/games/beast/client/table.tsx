@@ -1602,10 +1602,10 @@ export function loudNow(o: BeastObs | null, h: InHand): number | null {
   return made === undefined ? loudNumber(o, h) : made.n > 0 ? made.n : null;
 }
 
-/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In beside it saves that up; undefined for one that nothing hushes. */
+/** The Loud a card in his hand would have now if nothing kept it quiet, and whether a Hold It In saves that up; undefined for one that nothing hushes. */
 export function hushedNow(o: BeastObs | null, h: InHand): BeastFace["hushed"] {
-  const n = loudMade(o, h)?.hushed;
-  return n === undefined ? undefined : { n, saved: encounterOf(o)?.hand.some((x) => (x.uid as unknown as number) !== h.uid && countsUp(o, { card: x.card, tier: x.tier })) === true };
+  const made = loudMade(o, h);
+  return made?.hushed === undefined ? undefined : { n: made.hushed, saved: made.saved === true };
 }
 
 /**
@@ -1678,8 +1678,8 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   blockByLoose: { glyph: "block", per: "loose" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
-  // Hold It In: the others are quiet; its better face is so much louder for each card he plays, as Turn It Up says it.
-  saves: { glyph: "quiet", bare: true, more: { glyph: "loud", per: "played" } },
+  // Hold It In: the others are quiet.
+  saves: { glyph: "quiet", bare: true },
   hypeByNoise: { glyph: "hype", per: "noise", as: "share" },
   premiere: { glyph: "scare", per: "hype" },
   mosh: { glyph: "scare", per: "push", as: "share" },
@@ -1777,6 +1777,12 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   tug: { glyph: "bars", per: "push", as: "share" },
   swap: { glyph: "runs", bare: true },
   swapNear: { glyph: "runs", bare: true },
+  // The three door cards (2026-12-24): what is in the cage waits, one push alone counts, a burst frightens by the push.
+  ajar: { glyph: "waits", bare: true },
+  barsNextByHeads: { glyph: "bars", per: "cage" },
+  jam: { glyph: "push", bare: true },
+  jamLeast: { glyph: "push", bare: true },
+  stampede: { glyph: "scare", per: "push", as: "share" },
   // Turn It Up: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
   loudUp: { glyph: "loud", per: "played" },
 };
@@ -2125,6 +2131,10 @@ export function withHarder(i: Intent | null, ends: readonly FoeSign[], uid: numb
 
 /** What the cage chip says over a thing in the cage that every end of the turn shuts in. It said "never moves again" until 2026-12-23: the Masked Man burns the last cell open. */
 export const CAUGHT_TIP = "It's in the cage, and the door shuts on it as you end the turn.";
+/** One in the cage whose door stays open (Foot in the Door, 2026-12-24). */
+export const WAITS_TIP = "The door stays open, so it waits in the cage and makes no move.";
+/** One in a cage that is short, with Stampede down (2026-12-24): a fist over it told a hit that does not come. */
+export const OUT_TIP = "If the cage bursts as your turn ends, it gets out and makes no move.";
 /** The same over the Doorman's first form, which no cell holds. Regression (2026-12-22): it said he was caught in a cell and never moved again, and the press brought in his second form. */
 export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you end the turn: he unlocks the cell and comes back changed.";
 
@@ -2134,13 +2144,15 @@ export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you
  * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`), or that it waits behind
  * another and what it would hit for; else each part. Null for a thing with none.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught: ReturnType<typeof caughtByEvery> = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
   const i = intentSays(e, caught, g, waiting, lost);
   const name = e.enemy === undefined ? "" : g.content.enemies[e.enemy]!.name;
   return i === null ? null : { ...i, chips: i.chips.map((c) => ({ ...c, tip: asWho(name, c.tip) })) };
 }
 
-function intentSays(e: Parameters<typeof intentOf>[0], caught: boolean, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
+function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof caughtByEvery>, g: Game, waiting: readonly string[], lost: LostBy): Intent | null {
+  if (caught === "waits") return { chips: [{ glyph: "waits", n: null, times: 1, tip: WAITS_TIP }], unread: false };
+  if (caught === "out") return { chips: [{ glyph: "lost", n: null, times: 1, tip: OUT_TIP }], unread: false };
   if (caught) return { chips: [e.enemy === actThreeThingId("gate_one") ? { glyph: "key", n: null, times: 1, tip: UNLOCKS_TIP } : { glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
@@ -2215,9 +2227,16 @@ export function hoverSays(t: { readonly enemy: string; readonly stands: string; 
   return ways.find(hoverHolds) ?? ways.at(-1)!;
 }
 
-/** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */
-export function caughtByEvery(t: Pick<CageTurn, "ends"> | null, uid: number): boolean {
-  return t !== null && t.ends.length > 0 && t.ends.every((e) => e.caught.includes(uid));
+/**
+ * Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage.
+ * "waits" for one in the cage whose door stays open: it makes no move either, and waits there (Foot in the Door, 2026-12-24).
+ * "out" for one that a burst lets out and stops (Stampede, 2026-12-24), but for what no door holds, which comes at him.
+ */
+export function caughtByEvery(t: Pick<CageTurn, "ends" | "cage"> | null, uid: number): boolean | "waits" | "out" {
+  if (t === null || t.ends.length === 0) return false;
+  if (t.ends.every((e) => e.does === "open")) return "waits";
+  if (t.ends.every((e) => e.caught.includes(uid))) return true;
+  return t.cage.door.stays?.uid !== uid && t.ends.every((e) => e.caught.includes(uid) || e.tramples !== undefined) && "out";
 }
 
 /** The presented numbers of the fight. */

@@ -15,6 +15,7 @@ import type { PointCtx, WordNow } from "./ops/family.ts";
 import { acts, at, familyOf } from "./ops/index.ts";
 import { pointOf } from "./point.ts";
 import { beforeItsLoud } from "./ops/show.ts";
+import { isSavedUp } from "./ops/volume.ts";
 import { loudOf, ownLoud, panicIn, shareFloor } from "./rules.ts";
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
@@ -44,10 +45,10 @@ const COUNTS: Partial<Readonly<Record<CageCardEv, (n: number, f: PointCtx) => nu
   drawByCalm: (n, { s }) => (s.calming === undefined || n <= 0 ? null : Math.floor(s.calming.taken / n)),
 };
 
-/** The Loud it would land with: its own count's (Encore) where that is over the one printed, what it saved up (Hold It In), and all that lifts or hushes it; and what a hush takes off it. */
-function loudNow(n: number, { s, ctx, port }: PointCtx): { readonly n: number; readonly hushed: number } {
+/** The Loud it would land with: its own count's (Encore) where that is over the one printed, what it saved up (Hold It In), and all that lifts or hushes it; what a hush takes off it, and whether a Hold It In saves that up. */
+function loudNow(n: number, { s, ctx, port }: PointCtx): { readonly n: number; readonly hushed: number; readonly saved: boolean } {
   const { loud, silent, hushed } = loudOf(beforeItsLoud(s), ctx, port.card(), ownLoud(s, n));
-  return { n: silent ? 0 : Math.max(0, loud), hushed };
+  return { n: silent ? 0 : Math.max(0, loud), hushed, saved: isSavedUp(s, ctx, port.card()) };
 }
 
 /** The words that say their own floor in one clause ("draw a card, and 1 more for each ..."), and what it is: their number is said only past it. */
@@ -79,7 +80,7 @@ const stateOf = (es: EncSim): CageState | null => (es.enc.mech?.[CAGE] as unknow
 /** A clause of a card's face: its last operation by its place on the face, and the floor's before it where one clause says both. */
 export type ClauseAt = { readonly op: number; readonly floor: number | null };
 /** The number a clause makes now: the operation that counts, the floor's said with it, and the whole both would give; `was`, for one that stands in the place of the number printed: that number, with no trophy held; `hushed`, for a Loud: what a hush takes off it, as its horn would say it with none. */
-export type AmountNow = ClauseAt & { readonly n: number; readonly was?: number; readonly hushed?: number };
+export type AmountNow = ClauseAt & { readonly n: number; readonly was?: number; readonly hushed?: number; readonly saved?: true };
 
 /** What a floor gives by itself: a cage word's number, or core's Block. */
 const floorOf = (op: Op | undefined): number => (op === undefined ? 0 : op.op === "block" && typeof op.amount === "number" ? op.amount : op.op === "mech" && typeof op.n === "number" ? op.n : 0);
@@ -113,8 +114,8 @@ export function countsNow(face: CardFace, now: CardNow, on: EnemyUid | null = nu
     if (op.ev === "loud") {
       const f = fightAt(i);
       if (f === null) return null;
-      const { n, hushed } = loudNow(op.n, f);
-      return { op: i, floor, n: halfOf(now, on)(n), ...(hushed > 0 ? { hushed } : {}) };
+      const { n, hushed, saved } = loudNow(op.n, f);
+      return { op: i, floor, n: halfOf(now, on)(n), ...(hushed > 0 ? { hushed, ...(saved ? { saved: true as const } : {}) } : {}) };
     }
     const own = COUNTS[op.ev as CageCardEv];
     const family = familyOf(op.ev)?.now;

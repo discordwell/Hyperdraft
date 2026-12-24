@@ -934,6 +934,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`What wins, ${cardName("eleven")} or ${cardName("quiet_set")}?`, `Does ${cardName("quiet_set")} cancel ${cardName("eleven")}?`],
     },
   ],
+  [c("hold_it_in")]: [
+    {
+      id: "hold-two",
+      q: `If I hold two ${cardName("hold_it_in")}, does one save up the other?`,
+      a: `No. Each saves up the Loud of your other cards, so both have all of it. On a turn you play one, the other keeps nothing quiet and saves nothing: every card after it is as loud as its own horn says.`,
+      also: [`Does ${cardName("hold_it_in")} save up what another one lets out?`, `Can I play ${cardName("hold_it_in")} and save up its Loud again?`, `Why are my cards loud while I hold ${cardName("hold_it_in")}?`],
+    },
+  ],
   [c("mic_drop")]: [
     {
       id: "mic-drop-last",

@@ -29,6 +29,13 @@
 //   itself does nothing then and says why.
 // - `tug` n (Tug of War, 2026-12-24): this turn, n percent of the push of every loose thing counts as bars at the door. It is
 //   no bar that stands: rules.ts `pullOf` reads it, and with it every number of the door's.
+// - `ajar` (Foot in the Door, 2026-12-24): this turn's door shuts on nobody while the bars hold (rules.ts `endOfTurn`): who is
+//   in the cage waits there, makes no move, and every bar stays up. A short cage bursts as ever, and a door he holds shuts for
+//   its price, his foot out of it. Nothing else shuts it this turn: `shutNow` shuts nothing, `holdNow` is refused, and the
+//   Night Guard keeps his hand off it. Refused in a room one hand long, which has no next turn. `barsNextByHeads` n: as the next turn starts,
+//   n bars for each head still in there.
+// - `jam`, `jamLeast` (Traffic Jam, 2026-12-24): this turn, the cage pushes with its hardest push alone, or with its weakest
+//   (rules.ts `cagePush`); with both down, the weakest.
 //
 // This file imports the cage's rules (rules.ts) and the registry (ops/index.ts), each of which loads this file: it
 // calls what it imports only inside a function, never as it loads (ops/family.ts).
@@ -38,7 +45,7 @@ import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CagePort, CageState, CardInfo, PoolCardEv, RuleCtx, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { cageOps } from "../data.ts";
-import { NOBODY_TO_SHUT, holdPrice, holdRefused, pullOf, short, shutsOn } from "../rules.ts";
+import { NOBODY_TO_SHUT, cagePush, headsIn, holdPrice, holdRefused, pullOf, short, shutsOn } from "../rules.ts";
 import { CAGE_POOL, CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
 import type { Said } from "../words.ts";
@@ -65,6 +72,12 @@ export type BuildState = {
   caught: number;
   /** Tug of War: the percent of the push of what is loose that counts as bars this turn, every copy's added; absent for none. */
   tug?: number;
+  /** Foot in the Door: this turn's door stays open where the bars hold; absent for none. */
+  ajar?: true;
+  /** The bars each head that waits in the cage puts up as the next turn starts, every copy's added; absent for none. */
+  waits?: number;
+  /** Traffic Jam: the one push of the cage that counts this turn, the hardest or the weakest; absent for all of them. */
+  jam?: "most" | "least";
 };
 
 const fresh = (): BuildState => ({ spare: 0, half: 0, cheap: 0, off: {}, drew: 0, out: 0, up: 0, caught: 0 });
@@ -81,6 +94,19 @@ const thingsIn = (cells: readonly { readonly kinds: readonly string[] }[]): numb
 
 /** The percent of the push of what is loose that counts as bars this turn (Tug of War), 0 for none. */
 export const tugNow = (s: CageState): number => s.fam?.build?.tug ?? 0;
+
+/** Whether this turn's door stays open where the bars hold (Foot in the Door). */
+export const ajarNow = (s: CageState): boolean => s.fam?.build?.ajar === true;
+
+/** The bars that go up as the next turn starts for who then waits in the cage (its better face). */
+export const barsWaiting = (s: CageState, port: CagePort, ctx: RuleCtx): number => (s.fam?.build?.waits ?? 0) * headsIn(s, port, ctx);
+
+/** Which push of the cage's counts alone this turn (Traffic Jam); null where they all do. */
+export const jamNow = (s: CageState): "most" | "least" | null => s.fam?.build?.jam ?? null;
+
+/** Why no card shuts the door in a turn it stays open, and why a room with no next turn keeps none open. */
+export const FOOT_IN = "your foot is in the door, and it stays open this turn";
+const NO_NEXT_TURN = "you get one hand in here, so nothing waits for next turn";
 
 /** The bars Scaffolding puts up as a door shuts (rules.ts `door`): some for each copy down past the first (B5). */
 export const doorBars = (s: CageState): number => CAGE_POOL.scaffoldBars * Math.max(0, s.powers.scaffold - 1);
@@ -188,6 +214,8 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
       return n * stateOf(s).out;
     case "tug":
       return pullOf(s, port, ctx, n);
+    case "barsNextByHeads":
+      return n * headsIn(s, port, ctx);
     // The health a door held now would cost: none where the bars hold, or the cage is empty.
     case "holdNow":
       return shutsOn(s) === 0 || kit.short() === 0 ? 0 : holdingAt(s, n, () => holdPrice(s, port, ctx));
@@ -202,6 +230,7 @@ function now(ev: PoolCardEv, n: number, { fight, cells, shut }: WordNow): number
  */
 export function holdNowRefusal(s: CageState, port: CagePort, ctx: RuleCtx, n = 0): string | null {
   if (shutsOn(s) === 0) return s.inCage.length === 0 ? "the cage is empty: there is no door to shut" : NOBODY_TO_SHUT;
+  if (ajarNow(s)) return FOOT_IN;
   if (short(s, port, ctx) === 0) return null;
   if (ctx.t.door !== "held") return "the bars are short, and the door cannot be held in this fight";
   const why = holdingAt(s, n, () => holdRefused(s, port, ctx, true));
@@ -226,6 +255,7 @@ const lowest = (a: number, b: number): number => (a === 0 ? b : Math.min(a, b));
 function holdNow(w: WordAct): void {
   const who = w.kit.caged().map((th) => th.uid);
   if (who.length === 0) return w.kit.idle("shutEmpty");
+  if (ajarNow(w.s)) return w.port.emit("build:footIn", 0);
   if (w.kit.short() === 0) {
     w.kit.door(who, { held: false, mid: true });
     return;
@@ -294,6 +324,19 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       st.tug = (st.tug ?? 0) + w.n;
       w.port.emit("build:tug", pullOf(w.s, w.port, w.ctx));
       return;
+    case "ajar":
+      if (w.s.oneHand !== undefined) return;
+      st.ajar = true;
+      w.port.emit("build:ajar", 0);
+      return;
+    case "barsNextByHeads":
+      if (st.ajar === true) st.waits = (st.waits ?? 0) + w.n;
+      return;
+    case "jam":
+    case "jamLeast":
+      if (st.jam !== "least") st.jam = ev === "jam" ? "most" : "least";
+      w.port.emit(st.jam === "least" ? "build:jamLeast" : "build:jam", cagePush(w.s, w.port, w.ctx));
+      return;
     default:
       throw new Error(`the Build has no word ${ev}`);
   }
@@ -317,8 +360,17 @@ const points: Points = {
   init: ({ s, block }) => {
     stateOf(s).caught = thingsIn(block);
   },
-  turnStart: ({ s }) => {
+  turnStart: ({ s, port, ctx, kit }) => {
     const st = stateOf(s);
+    // Who waited in the cage puts up its bars first, for the turn that starts.
+    const waited = barsWaiting(s, port, ctx);
+    if (waited > 0) {
+      port.emit("build:waited", waited);
+      kit.addBars(waited);
+    }
+    delete st.waits;
+    delete st.ajar;
+    delete st.jam;
     st.spare = 0;
     st.half = 0;
     st.cheap = 0;
@@ -349,6 +401,9 @@ const points: Points = {
 
 // ---- the words --------------------------------------------------------------------------------------------------------
 
+const AJAR = "the door stays open this turn. If the bars hold, everything in the cage waits there";
+const FOR_NEXT = "for next turn";
+
 function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => string, who: string, said: Said): string {
   const num = q(() => "");
   switch (ev) {
@@ -370,6 +425,15 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     // As asked, 2026-12-24, in these words.
     case "tug":
       return `this turn, ${k === 100 ? "" : k === 200 ? "twice " : `${k / 100} times `}the push of every loose thing counts as bars at your door`;
+    // As asked, 2026-12-24, in these words; its better face says the bars in the same sentence (`joins`).
+    case "ajar":
+      return `${AJAR} ${FOR_NEXT}`;
+    case "barsNextByHeads":
+      return `next turn, put up ${q((m) => (m === 1 ? "bar" : "bars"))} for each thing in the cage`;
+    // As asked, 2026-12-24, in these words.
+    case "jam":
+    case "jamLeast":
+      return `this turn, only the ${ev === "jam" ? "hardest" : "weakest"} push in the cage counts`;
     case "drawByCells":
       return `draw a card, +${num} for each cell this fight`;
     case "barsByOut":
@@ -405,6 +469,18 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `This turn, holding the door costs 1 health for every ${n} bars short.`;
     case "build:tug":
       return `This turn, the push of what is loose counts as bars at your door: ${n} now.`;
+    case "build:ajar":
+      return "This turn, the door stays open if the bars hold.";
+    case "build:footIn":
+      return "Your foot is in the door, so it stays open.";
+    case "build:waits":
+      return `The door stays open: ${n === 1 ? "what is in the cage waits" : `the ${n} in the cage wait`} there.`;
+    case "build:waited":
+      return `What waited in the cage puts up ${n} ${n === 1 ? "bar" : "bars"}.`;
+    case "build:jam":
+      return `This turn, only the hardest push in the cage counts: ${n} now.`;
+    case "build:jamLeast":
+      return `This turn, only the weakest push in the cage counts: ${n} now.`;
     case "build:brawl":
       return `${it} fights in the cage: it pushes ${n} less this turn.`;
     case "build:noBrawl":
@@ -476,6 +552,16 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // The bars a door needs on the turns the cage is short, from what is loose beside it.
     case "tug":
       return FIGHT.shortShare * bars((n / 100) * FIGHT.loose * k.push);
+    // The bars a door would have taken, standing for a fuller one; what is in there is as good as shut in.
+    case "ajar":
+      return BAR * FIGHT.later * 2 * k.bars * k.caged;
+    case "barsNextByHeads":
+      return k.caged * bars(n);
+    // Two in one cage: the weaker push asks for no bars, or the stronger.
+    case "jam":
+      return FIGHT.two * k.push * BAR;
+    case "jamLeast":
+      return FIGHT.two * k.push * 1.5 * BAR;
     // A card, and the cells of a fight half done.
     case "drawByCells":
       return (1 + n * FIGHT.cells) * CARD * FOE_HP;
@@ -517,6 +603,7 @@ function value(es: EncSim, s: CageState): number {
 const grows: Family["grows"] = {
   brawl: "the push in the cage",
   tug: "the push of what is loose",
+  barsNextByHeads: "things in the cage",
   drawByCells: "cells shut this fight",
   barsByDrew: "cells shut this fight",
   barsByCaught: "things shut in this run",
@@ -532,7 +619,10 @@ export const build: Family = {
   fresh,
   apply,
   text: (ev, k, q, who, said) => text(ev, k, q, who, said),
-  joins: (ev, k, q, last) => (ev === "barsByOut" && last.ev === "bars" ? `${last.text}, plus ${k === 1 ? "" : `${q(() => "")} times `}its push` : null),
+  joins: (ev, k, q, last) =>
+    ev === "barsByOut" && last.ev === "bars" ? `${last.text}, plus ${k === 1 ? "" : `${q(() => "")} times `}its push`
+    : ev === "barsNextByHeads" && last.ev === "ajar" ? `${last.text.replace(` there ${FOR_NEXT}`, "")} and puts up ${q((m) => (m === 1 ? "bar" : "bars"))}`
+    : null,
   worth,
   now,
   grows,
@@ -541,10 +631,10 @@ export const build: Family = {
   value: (es, s) => value(es, s),
   at: points,
   trophies: {},
-  refuse: (ev, { s, port, ctx, n }) => (ev === "holdNow" ? holdNowRefusal(s, port, ctx, n) : null),
+  refuse: (ev, { s, port, ctx, n }) => (ev === "holdNow" ? holdNowRefusal(s, port, ctx, n) : ev === "ajar" && s.oneHand !== undefined ? NO_NEXT_TURN : null),
   shown: (s, _ctx, say) => {
     const st = s.fam?.build;
     if (st === undefined) return { fight: [], turn: [] };
-    return { fight: st.up > 0 ? [say("barsUp", st.up)] : [], turn: [...((st.tug ?? 0) > 0 ? [say("tug", st.tug!)] : []), ...(st.half > 0 ? [say("spareHalf", st.half)] : st.spare > 0 ? [say("spareTurn", 1)] : []), ...(st.cheap <= 0 ? [] : [st.cheap < 1 ? say("halfHold", Math.round(1 / st.cheap)) : say("cheapHold", st.cheap)])] };
+    return { fight: st.up > 0 ? [say("barsUp", st.up)] : [], turn: [...(st.ajar === true ? [say("ajar", 1)] : []), ...(st.jam === undefined ? [] : [say(st.jam === "least" ? "jamLeast" : "jam", 1)]), ...((st.tug ?? 0) > 0 ? [say("tug", st.tug!)] : []), ...(st.half > 0 ? [say("spareHalf", st.half)] : st.spare > 0 ? [say("spareTurn", 1)] : []), ...(st.cheap <= 0 ? [] : [st.cheap < 1 ? say("halfHold", Math.round(1 / st.cheap)) : say("cheapHold", st.cheap)])] };
   },
 };

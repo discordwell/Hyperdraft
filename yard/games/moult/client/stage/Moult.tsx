@@ -36,7 +36,7 @@ const said = (id: string): string => RULES.find((r) => r.id === id)?.text ?? "";
 export type Climb = { readonly then: EncounterView | null; readonly hit: { readonly by: string; readonly n: number } | undefined };
 /**
  * What of it the page cannot show while the moult is pointed at: how the Might comes about, and what it costs her that she would not see. The Shell
- * that comes back, what the shell then holds and what the turn's end costs stand on the page, and are not said (the lead, 2026-12-23: "22 Shell off, 17 of it counted double: 8 Might, 1 for every 5.").
+ * that comes back, what the shell then holds and what the turn's end costs stand on the page, and are not said (the lead, 2026-12-23: "22 Shell off, 17 of it counted double: 8 Might, 1 for every 5."; since 2026-12-24 which part of it, for a stranger asked why).
  */
 export function climbWords(v: MoultView, { then, hit }: Climb): string {
   if (v.moult.why !== null) return v.moult.why;
@@ -47,7 +47,7 @@ export function climbWords(v: MoultView, { then, hit }: Climb): string {
   const smell = comes.length === 1 ? `${comes[0]!.name} smells it.` : `${comes.length < foes.length ? comes.length : comes.length === 2 ? "Both" : "All"} of them smell it.`;
   return [
     v.moult.health > 0 && `Costs ${v.moult.health} health.`,
-    `${v.shell} Shell off${v.old > 0 ? `, ${v.old < v.shell ? `${v.old} of it ` : ""}counted double` : ""}: ${v.moult.gets === undefined ? `${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}` : `${v.moult.gets} energy and ${v.moult.gets} ${v.moult.gets === 1 ? "card" : "cards"}, one of each for every ${v.moult.per}`}.`,
+    `${v.shell} Shell off${v.old > 0 ? `, last turn's ${v.old} doubled` : ""}: ${v.moult.gets === undefined ? `${v.moult.might} Might, ${v.moult.each} for every ${v.moult.per}` : `${v.moult.gets} energy and ${v.moult.gets} ${v.moult.gets === 1 ? "card" : "cards"}, one of each for every ${v.moult.per}`}.`,
     v.idle > 0 && `${v.idle} of it gives none this turn.`,
     cord > 0 && `${cord} of it is the Trophy Cord's.`,
     taken > 0 && `The other ${taken} Might goes to them.`,

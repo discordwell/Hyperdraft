@@ -4,7 +4,7 @@
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, RngKey, RunState, StatusDef } from "../../../../packages/core/src/index.ts";
 import { caseSlots, fact, rollBelow, seed, statusTableOf } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, Saver, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, GateData, OneHand, Route, RouteRole, RuleCtx, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, GATE_WAYS, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
@@ -302,24 +302,15 @@ export function trophiesOf(es: Pick<EncSim, "run">): Trophies {
   return out;
 }
 
-/** What each tier of a card adds for a card played while he holds it, for the cards that save up the Loud of the others (`saves`), by id. */
-const savers = fact((content: Game["content"]): ReadonlyMap<string, readonly number[]> =>
-  new Map(
-    Object.values(content.cards as Readonly<Record<string, CardDef>>).flatMap((c): [string, readonly number[]][] => {
-      const more = c.type === "junk" ? [] : [c.base, c.upgraded].flatMap((face) => cageOps(face.effect).flatMap((o) => (o.ev === "saves" ? [o.n] : [])));
-      return more.length === 0 ? [] : [[c.id, more]];
-    }),
-  ),
+/** The cards that hush the others while he holds them and save up their Loud (`saves`; Hold It In, 2026-12-24), by id. */
+const savers = fact((content: Game["content"]): ReadonlySet<string> =>
+  new Set(Object.values(content.cards as Readonly<Record<string, CardDef>>).flatMap((c) => (c.type !== "junk" && cageOps(c.base.effect).some((o) => o.ev === "saves") ? [c.id as string] : []))),
 );
 
-/** The cards in his hand that hush the others and save up their Loud (Hold It In, 2026-12-24). */
-function savingNow(es: Pick<EncSim, "game" | "run" | "enc">): readonly Saver[] {
+/** Those of them in his hand. */
+function savingNow(es: Pick<EncSim, "game" | "run" | "enc">): readonly number[] {
   const by = savers(es.game.content);
-  return es.enc.piles.hand.flatMap(({ uid }): Saver[] => {
-    const card = es.run.deck[uid];
-    const more = card === undefined ? undefined : by.get(card.card);
-    return more === undefined ? [] : [{ card: uid, more: more[Math.min(card!.tier, more.length - 1)]! }];
-  });
+  return es.enc.piles.hand.flatMap(({ uid }) => (by.has(es.run.deck[uid]?.card ?? "") ? [uid] : []));
 }
 
 /** The rules' context in this fight: the game's cage tuning, the run's trophies, its difficulty, who asks nothing in this room, and which cards in his hand hush the others. */
@@ -348,7 +339,7 @@ const KEPT: readonly KindKey[] = ["put_up_bars", "duck", "hello"];
 /** The cage's words that pick their own thing by a rule the card states (13.5, G2): a card never names the thing. */
 const PICKED: readonly string[] = ["runNow", "lockOne", "soothe", "sootheRoom"];
 /** The cage's words that take a thing's move (section 9): the card is used up. */
-const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge"];
+const TAKES_MOVE: readonly string[] = ["prize", "prizeAll", "prizeBack", "prizeAllBack", "edge", "stampede"];
 
 /** The starter deck's cards, each at its base face. */
 function starterFaces(game: Game): CardFace[] {

@@ -24,6 +24,7 @@ import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FOES, STARTER } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { edit } from "../../test/helpers/fight.ts";
@@ -31,7 +32,7 @@ import { spotFight } from "../../test/helpers/spots.ts";
 import { thingAt } from "../spot-board.tsx";
 import { PhoneFight, overAt, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineScroll, zineSize } from "../phone/pages.tsx";
-import { ON_PHONE, beforeHisDome, layerOf, startOf, zineGeometry } from "../grid.tsx";
+import { ON_PHONE, beforeHisDome, besideStop, layerOf, signWide, startOf, zineGeometry } from "../grid.tsx";
 import { OVER_HEAD, PILES, besideHer, intentRoom, perchOf, phoneCard, phoneLayoutOf, phonePerchOf, phoneRow } from "../phone/table.ts";
 import { position } from "../lesson.ts";
 import { DOORS } from "../doors.ts";
@@ -451,6 +452,20 @@ describe("the act's page on a phone", () => {
         }
     }
     expect(seen.size).toBeGreaterThan(1);
+  });
+
+  // Regression (Act 3 played by a finger at 844 by 390, 2026-12-24): what the first tap on a stop said lay on the stop, for it was
+  // too wide for either side and too tall for over and under; the second tap, which goes there, fell on it.
+  it.each([[932, 430], [844, 390], [667, 375]])("has room beside every stop at %d by %d for what it says, however tall that is", (w, h) => {
+    for (let n = 1; n <= 12; n++) {
+      const map = { stops: newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, kinds: {}, paths: [] } as unknown as MapFacts, size = zineSize(map, { w, h: h - 52 }), g = zineGeometry(map, size.w, size.h, game, true);
+      for (const s of map.stops) {
+        const p = g.at(s.id), d = g.sizeOf(s, true), wide = signWide(420, besideStop(p.x, d, size.w)), r = (d * 1.14) / 2, anchor = { x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r };
+        // As wide as a phone's largest letters make it, or as every slip.
+        const tip = { w: wide === undefined ? 268 : (wide * 16) / 14, h: h - 16 }, at = placeTip(anchor, tip, { w, h });
+        expect(at.x + tip.w <= anchor.x || at.x >= anchor.x + anchor.w, `seed ${n}, ${s.id}: ${Math.round(tip.w)} px wide at ${Math.round(at.x)}, the stop at ${Math.round(p.x)}`).toBe(true);
+      }
+    }
   });
 
   // Regression (played by thumb, 2026-12-24): the page was 80 px higher than the room it had, so its top row was cut and the

@@ -546,7 +546,7 @@ export function Hand(props: HandProps) {
     if (typeof ghost === "function") return ghost(card, press, seen);
     return ghost === undefined ? seen : { x: seen.x + seen.w / 2 - ghost.w / 2, y: seen.y - ghost.h - 8, w: ghost.w, h: ghost.h };
   };
-  const lift = (uid: number, event: Parameters<typeof startDrag>[0]["event"], card: Rect): void => {
+  const lift = (uid: number, event: Parameters<typeof startDrag>[0]["event"], card: Rect, now?: PointerEvent): void => {
     const held = cardAt(uid);
     startDrag({
       uid,
@@ -561,6 +561,7 @@ export function Hand(props: HandProps) {
       onDrop: (_, over, held) => latest.current.drop(uid, over, held.at ?? held),
       onLost: () => latest.current.lost(uid),
       ...(held !== null && !lifts(held) ? { refuse: (at) => latest.current.cantGo(held, at) } : {}),
+      ...(now === undefined ? {} : { now }),
     });
   };
   const now = {
@@ -598,7 +599,7 @@ export function Hand(props: HandProps) {
       const r = el.getBoundingClientRect();
       // Held as if it had been pressed under the finger, a little under its top.
       const at = { clientX: Math.max(r.left, Math.min(r.right, e.clientX)), clientY: r.top + r.height * 0.3 };
-      lift(uid, { button: 0, isPrimary: true, pointerId: e.pointerId, pointerType: e.pointerType, target: null, ...at }, asLifted(card, designPoint(at.clientX, at.clientY), designRect(el)));
+      lift(uid, { button: 0, isPrimary: true, pointerId: e.pointerId, pointerType: e.pointerType, target: null, ...at }, asLifted(card, designPoint(at.clientX, at.clientY), designRect(el)), e);
     },
     key: (e: HandKey): boolean => {
       const n = e.key.length === 1 && props.digits !== false ? HAND_KEYS.indexOf(e.key) : -1;

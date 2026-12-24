@@ -218,6 +218,8 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   // It runs in at the Fright it has, which is no more than its nerve: no panic.
   swap: { reads: [T.push] },
   swapNear: { reads: [T.push] },
+  // Never past its nerve, so no panic; it lands as the turn ends, if the cage bursts.
+  stampede: { later: [T.fright], reads: [T.push] },
   payIn: { reads: [T.fright, T.money] },
   // The clean break: no Fright goes past a nerve, or what would goes on, or its noise panics nothing.
   stopAtNerve: { clears: [T.panic] },
@@ -245,6 +247,10 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   barsUp: NONE,
   holdNow: { reads: [T.bars, T.push] },
   tug: { makes: [T.bars], reads: [T.push, T.loose] },
+  ajar: { reads: [T.bars] },
+  barsNextByHeads: { later: [T.bars], reads: [T.guest] },
+  jam: { reads: [T.push] },
+  jamLeast: { reads: [T.push] },
   scareByUsed: scare(T.used),
   barsByUsed: { makes: [T.bars], reads: [T.used] },
   hypeByUsed: { makes: [T.hype], reads: [T.used] },
@@ -651,7 +657,7 @@ export const terms: GameTerms = {
         "Some stay out once broken, held back by another thing or by their own rule, and run in the moment they are let go. More Fright on them is extra push, unless they wait until your next turn.",
         "Some go along with another as it runs in, whatever their Fright, and it says so on them.",
         "As your turn ends, the door shuts on everything in the cage if your bars cover their push. If the bars are short, you hold the door or the cage bursts.",
-        "Nothing is in the cage during the things' turn.",
+        "Nothing is in the cage during the things' turn, but what waits there behind a door you kept open. That makes no move.",
       ],
       rules: ["cage.run-in", "cage.door", "cage.short", "cage.their-turn"],
     }),

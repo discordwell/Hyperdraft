@@ -170,6 +170,20 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "hold-two": {
+    says: "no",
+    shows: "Two Hold It Ins hold back Hello, Loud 2. The first one played lands 2, Encore after it lands its own 3, and the second then lands 2, where it would land 7 if it had saved those.",
+    plays: [
+      {
+        setup: EYES([card("One", "hold_it_in"), card("Two", "hold_it_in"), card("Hello", "hello"), card("Encore", "encore"), ...rest(1)]),
+        script: [
+          ...plays("Hello"), now(...fright(says("hello", "scareLoose"), says("hello", "scareLoose"))),
+          ...plays("One"), now(...fright(says("hello", "scareLoose") + loud("hello"), says("hello", "scareLoose") + loud("hello"))),
+          ...plays("Encore", "Two"), now(...fright(says("hello", "scareLoose") + 2 * loud("hello") + loud("encore"), says("hello", "scareLoose") + 2 * loud("hello") + loud("encore"))),
+        ],
+      },
+    ],
+  },
   "hushed-fright": {
     says: "yes",
     shows: "Surprise! frightens its thing 6 and the other one 1. Quiet, it frightens its thing 5 and the other none, and Scream in the Dark frightens nobody.",
