@@ -159,7 +159,7 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
     const parts = runs.flatMap((run) => (goesOn(run) ? [listed(run.map(({ says }, i) => (i === 0 ? says : says.slice(verb(says).length))), run.every((x) => x.bare) ? " and " : ", and ")] : run.map((x) => x.says)));
     return listed(parts, parts.length > 1 && runs.some(goesOn) ? ", and " : " and ");
   };
-  const cards = (c: Change<G>): string => listed(eachOnce(c.about.map((uid, i) => card(c.now[i]!.on, uid))).map(({ x, n }) => cardsNamed(n, x)));
+  const cards = (c: Change<G>): string => listed(eachOnce(c.about.map((uid) => card(c.now[0]!.on, uid))).map(({ x, n }) => cardsNamed(n, x)));
 
   /** Whom both the step taken and the one in its place are about, or null. */
   const again = (c: Change<G>): string | null => {
@@ -214,9 +214,9 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words<G>) {
     none: (turns: readonly number[]): string => `${either(turns)} decided this fight, but no one thing done otherwise in ${turns.length > 1 ? "them" : "it"} wins much more often.`,
     cost: (f: Fought): string => `On the way here ${f.name} cost you the most: ${f.cost} health.`,
     /** The last turn, where something in the hand would have carried him through it; null where that takes too many words. */
-    last: (short: number | null, c: Change<G>): string | null => {
+    last: (short: number | null, c: Change<G>, goesOn: boolean): string | null => {
       if (long(c.now) || long(c.was)) return null;
-      const how = c.now.length === 0 ? `had you not ${all(c.was, "done")}` : `had you ${all(c.now, "done")}${c.was.length === 0 ? "" : " instead"}`;
+      const how = `${c.now.length === 0 ? `had you not ${all(c.was, "done")}` : `had you ${all(c.now, "done")}${c.was.length === 0 ? "" : " instead"}`}${goesOn ? ", and gone on from there" : ""}`;
       return short === null ? `Your last turn could have been lived through, ${how}.` : `In your last turn you were ${short} health short: ${how}, you would have lived through it.`;
     },
     /** "Show me": what its two ways are called, and what stands beside them, each read by itself. */
