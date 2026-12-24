@@ -138,7 +138,7 @@ export const KING = {
  * turn of steps, and how many times as much in each after it; how much more health than that a piece has which falls on her
  * blocks, one at each notch of its health bar, which is cut in `parts`; and what his menders patch as it gets up.
  */
-export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [12, 20], grows: 2, piece: [10, 20], patch: [30, 40], parts: 4 };
+export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 45], grows: 2, piece: [10, 20], patch: [30, 40], parts: 4 };
 /** What a foot of it strikes for in its turn of steps number `turn`, from 0. */
 export const stepOf = (hard: boolean, turn: number): number => Math.round(HOUSE.step[hard ? 1 : 0] * HOUSE.grows ** turn);
 /** The moves of the house its rule names. */
