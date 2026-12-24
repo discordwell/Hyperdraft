@@ -363,6 +363,8 @@ export type EnemyState = {
   exposedFresh: boolean;
   /** How many times it has been beaten and got up again (EnemyDef.getsUp); absent, never. */
   falls?: number;
+  /** The move it shows next is stopped already, a turn before it (engine/answer.ts): it Hesitates then, and this is gone. */
+  nextStopped?: true;
 };
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */

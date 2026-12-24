@@ -15,6 +15,7 @@ import { fixTold, tossCoins } from "./waves.ts";
 import { opsIn, progressSteps } from "../query.ts";
 import { hasStatic } from "./triggers.ts";
 import { mechFoeMove, mechHidesIntent } from "../mechanic.ts";
+import { hesitate } from "../ops/changeIntent.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -145,6 +146,17 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
 }
 
 /**
+ * The move this enemy shows as your next turn opens, as things stand now: null where it is a pick still to be rolled
+ * (rule 48). Changes nothing.
+ */
+export function nextOf(es: EncSim, e: EnemyState): ActionId | null {
+  const actor: IntentActor = { actor: "enemy", uid: e.uid };
+  const { pattern } = enemyDef(es.game.content, e.enemy);
+  if (e.cursor.first === undefined && e.cursor.taken >= pattern.opener.length && pattern.then.kind !== "cycle") return null;
+  return mechFoeMove(es, e.uid, effectiveAction(es, actor, nextAction(es, actor, pattern, { ...e.cursor }, es.enc.turn + 1)));
+}
+
+/**
  * Rule 53 (and rule 95's first intents): every enemy and the Scene show their
  * intents for `turn`. As the Scene shows its, the coin of each wave due on
  * "turn+1 or turn+2" is tossed (rule 178), so the tell of a wave due next turn
@@ -163,6 +175,11 @@ export function showIntents(es: EncSim, turn: number, atIt: ReadonlySet<string> 
     // Rule 53: one just in (rule 54) keeps the intent it showed as it came in, for this turn, and is just in no more.
     if (e.justIn) e.justIn = false;
     else showEnemyIntent(es, e.uid, turn);
+    // Stopped a turn ago, as he told of it (engine/answer.ts).
+    if (e.nextStopped === true) {
+      delete e.nextStopped;
+      hesitate(es, e.uid);
+    }
   }
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);

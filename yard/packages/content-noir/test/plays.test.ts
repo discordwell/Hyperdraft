@@ -1,15 +1,15 @@
 // Rule 160, from the maintainer's ruling of 2026-12-03 on loops: "You can play
 // at most 30 cards in one turn", shown on screen only from the 20th play. The
-// deck that plays it is two Night Owls, free cards that draw each other back
-// from an empty draw pile. And rule 196: a card that says "Once a turn." is not
+// deck that plays it is two free test cards that draw each other back from an
+// empty draw pile, which no card of the game does. And rule 196: a card that says "Once a turn." is not
 // drawn back in its turn.
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { cardUid, legalActions, observe, spendAction } from "@yard/core";
-import { POST, accepted, act, caseOf, enc, gameWith, play, setHand, start, symbolsGoal } from "./verify/helpers.ts";
+import { POST, accepted, act, caseOf, enc, gameWith, play, setHand, skill, start, symbolsGoal } from "./verify/helpers.ts";
 
-const g = gameWith({ cases: [caseOf("plays_post", { enemies: [POST], steps: [{ key: "big", goals: [symbolsGoal(40, "boot", "lens", "lips", "key", "book")] }] as never })] });
+const g = gameWith({ cards: [skill("again", [], [{ op: "draw", n: 1 }])], cases: [caseOf("plays_post", { enemies: [POST], steps: [{ key: "big", goals: [symbolsGoal(40, "boot", "lens", "lips", "key", "book")] }] as never })] });
 const screen = (s: GameState) => observe(g, s).screen as EncounterView;
 const plays = (s: GameState) => legalActions(g, s).filter((l) => l.action.t === "play");
 
@@ -24,13 +24,13 @@ function playOut(s: GameState): { state: GameState; shown: (string | null)[] } {
 }
 
 describe("rule 160: you can play at most 30 cards in one turn", () => {
-  const loop = () => start(g, { case: "plays_post", deck: ["night_owl", "night_owl"] });
+  const loop = () => start(g, { case: "plays_post", deck: ["again", "again"] });
 
   it("is the noir game's number, shown from the 20th play", () => {
     expect(g.content.economy.playsPerTurn).toEqual({ limit: 30, shownFrom: 20 });
   });
 
-  it("stops two Night Owls after 30 plays, though both are free", () => {
+  it("stops two free cards that draw each other after 30 plays", () => {
     const { state, shown } = playOut(loop());
     expect(enc(state).turnState.played).toBe(30);
     expect(enc(state).piles.hand.length).toBeGreaterThan(0);
@@ -60,8 +60,8 @@ describe("rule 196: a card played once a turn stays in the discard pile until th
   const played = (s: GameState, ...cards: number[]) => cards.reduce((t, c) => play(g, t, c), s);
 
   it("is left there by a shuffle, which takes the other cards played, and is drawn again next turn", () => {
-    // Night Owl draws nothing, both piles empty; Case File shuffles it back in; its next draw finds only Case File.
-    const s = played(start(g, { case: "plays_post", deck: [caseFile, "night_owl", "duck"] }), 2, 1);
+    // The other draws nothing, both piles empty; Case File shuffles it back in; its next draw finds only Case File.
+    const s = played(start(g, { case: "plays_post", deck: [caseFile, "again", "duck"] }), 2, 1);
     expect(hand(s)).toEqual([3, 2]);
     const spun = played(s, 2);
     expect(hand(spun)).toEqual([3]);
@@ -78,7 +78,7 @@ describe("rule 196: a card played once a turn stays in the discard pile until th
   });
 
   it("leaves the plain Case File, which costs 1, as it was", () => {
-    const s = played(start(g, { case: "plays_post", deck: ["case_file", "night_owl", "duck"] }), 1, 2);
+    const s = played(start(g, { case: "plays_post", deck: ["case_file", "again", "duck"] }), 1, 2);
     expect(hand(s)).toEqual([3, 1]);
     expect(plays(s).some((l) => l.action.t === "play" && Number(l.action.card) === 1)).toBe(true);
   });

@@ -445,6 +445,24 @@ describe("Act 3's rooms", () => {
     expect(intentOf(s)).toBe("Has You by the Lapels");
   });
 
+  // Regression (a player, 2026-12-23): two of them hit for 26 each on turn 4, and nothing on turn 3 had said so.
+  it("Lindauer's: whoever takes his last step shows the blow it brings him to, a whole turn before it lands", () => {
+    const swing = "has_you_by_the_lapels";
+    let s = start("after_hours_at_lindauers", NOTHING);
+    let blows = 0;
+    for (let turn = 1; turn <= 5; turn++) {
+      const was = new Map(seen(s).enemies.map((e) => [e.uid, e] as const));
+      s = act(s, "endTurn:");
+      for (const e of seen(s).enemies.filter((x) => x.intent?.action === swing)) {
+        const { intent, next } = was.get(e.uid)!;
+        // One who had you by the lapels already goes on, and is not told twice.
+        expect(intent?.action === swing ? next : next?.text).toBe(intent?.action === swing ? undefined : e.intent!.text);
+        blows++;
+      }
+    }
+    expect(blows).toBeGreaterThan(4);
+  });
+
   it("the Funhouse: his health for yours as the third turn ends, standing or lying", () => {
     let s = start("the_funhouse", NOTHING, [], 60);
     for (let t = 1; t < 3; t++) s = act(s, "endTurn:");

@@ -60,6 +60,18 @@ These are far fewer than thirty, and they do not show that Hard is where it shou
 
 So few runs cannot show whether either makes a run harder to win, and no hit was raised with them. The strongest stands near half. A person's habits stand near half too, and a third is wanted. In the ordinary cases of Act 2 the strongest lost 5.8 health a fight before and 7.7 with the last blow (31 fights each), and in those of Act 3 14.5 and 13.0 (24 each). Seventy fights of Act 3 were then played on the same boards without and with the newcomers' tricks and the three men at it on turn 1: 10.9 health a fight without, 10.6 with, one fight lost of the seventy. They change what you do in a turn and not what a fight costs.
 
+**The Last Rally, 2026-12-23.** The strongest player on the same boards each time, on Hard, each fight begun as that run came to it: twelve strong decks and twelve middling ones, 43 to 87 health. Health lost a fight; no fight was lost.
+
+| The Last Rally with | Strong decks | Middling decks |
+| --- | --- | --- |
+| No last blow | 2.3 | 3.7 |
+| The last blow | 5.0 | 7.6 |
+| None from somebody who showed none as your turn began | 2.4 | 5.9 |
+| And the Torpedo of turn 2 coming in with his drum to load (`hardAtIt`) | 2.9 on ten of them, where the row above is 2.9 too | 3.3 |
+| Everybody who comes in getting ready first, tried and left out | not counted | -0.1 |
+
+An untouched hall now swings for 17 on turn 2, 48 on turn 3 and 70 on turn 4, where it was 35, 30 and 97. So turn 2 is for talking and turn 3 is the one to be ready for. Most of these fights still cost nothing, and one or two in twelve take 16 to 34 health on turn 3. The dearest of each row was played again by hand from there, and the hand had an answer to all of it: the player had chosen to close the case under the blows instead. In whole runs of that day the same fight took far more than on these boards, so count it there again before you make it heavier.
+
 What each hard case of Act 3 takes from the strongest now, on six boards each: The Bailiff Calls 0, The Undertaker 1, The Other Mr. Sloane 6, The Quiet House 8, The Athenaeum Choir 9, Every Death in Harrow 14, Ashworth's Mirrors 15, The Croupier 29. The first two were the ones to give more to, and the Croupier the one to leave alone.
 
 What the tricks of 2026-12-23 (the box, the Habit, the drink with its energy, the page, the lamp a turn later, Matron Pruce up sooner) cost the strongest, each room beside itself on the same boards, before and after: The Bailiff Calls 2.8 and 0 (6 boards), The Undertaker 8.0 and 11.1 (8), The Quiet House 6.8 and 5.2 in a turn less (5), Every Death in Harrow 9.8 and 10.2 (4), and The Croupier has the 3 Drunk he had and gives an energy with them, which is not measured (5 Drunk took 32.9 and 4 took 29.4, where the old room took 25.2, on eleven boards); of the ordinary cases The Midnight Reading 5.0 and 2.5 (8) and The Steward's Report 1.2 and 0.5 (11). They change what you decide, and hardly what a fight costs. The Steward's Report is still a walk for a strong deck: it beats everybody there in ten fights of twelve, so who comes in with a step seldom meets it. The strongest stopped the drink 5 times of 10 at 4 Drunk and 7 of 10 at 5. In Every Death it stopped 1 move of 13, page and lamp together, and with the page at 2 less energy 1 of 15, where the room took 14.3 and not 10.8 (twelve boards). It never stopped Crale's nail (0 of 11).
