@@ -59,6 +59,7 @@ import { Past } from "./past.ts";
 import { Seats } from "./seats.ts";
 import { givesWay } from "./gives-way.ts";
 import { gape } from "./gape.ts";
+import { type Gush, gashAt, gush, lasts, SETTLES } from "./gash.ts";
 import type { Act, Ev, Fight, Foe, Hand, Move, Next, Refusal, Rules, Seating, Sign, Thing, Told, Tried } from "./seam.ts";
 import type { Eye, Plate } from "./kinds.ts";
 import type { Mark } from "./marks.ts";
@@ -193,6 +194,8 @@ export type Fx =
   | { readonly k: "dust"; readonly x: number; readonly y: number; readonly from: number; readonly life: number; readonly seed: number }
   /** A planter that is broken: how it lay, how long it is, and which way what grew in it drifts on, by the second. */
   | { readonly k: "pot"; readonly x: number; readonly y: number; readonly turn: number; readonly long: number; readonly way: Spot; readonly from: number; readonly life: number }
+  /** Blood out of a wound that opens. */
+  | ({ readonly k: "gush"; readonly from: number; readonly life: number } & Gush)
   | { readonly k: "drops"; readonly x: number; readonly y: number; readonly n: number; readonly from: number; readonly life: number }
   | { readonly k: "ring"; readonly x: number; readonly y: number; readonly r: number; readonly color: string; readonly from: number; readonly life: number };
 
@@ -2073,9 +2076,9 @@ export class Stage {
     if (this.playing?.begun === true && !undone && !this.o.calm) this.relieves(this.view as Fight, s.see);
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
     if (s.see.over === null && !done) this.ebbs("");
-    this.shaken?.cancel(); this.o.her.tell({ struck: null });
+    this.shaken?.cancel(); this.closer?.cancel(); this.o.her.tell({ struck: null });
     /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) { this.bringing.clear(); for (const id of this.quarried.keys()) this.quarried.set(id, 0); }
-    this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = done ? this.view : clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
+    this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = done ? this.view : clone(s.see); if (undone) { this.finale = null; this.past.clear(); this.gashes.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
   }
   /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
   private leaps(s: Shown): void {
@@ -2518,7 +2521,21 @@ export class Stage {
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
   jolt(how: number): void { if (!this.o.calm) this.quake = Math.max(this.quake, how); }
   /** The whole picture under a heavy blow. */
-  private shaken: Animation | undefined;
+  private shaken: Animation | undefined; private closer: Animation | undefined;
+  /** Wounds that open just now: since when, from where to where, and by how hard a blow. */
+  private readonly gashes = new Map<number, { readonly at: number; readonly from: number; readonly to: number; readonly n: number }>();
+  /** A blow of `n` with an edge opens this rib of hers, from `was` to `is`, both as what bleeds there. `at_once`: nobody is shown how. */
+  gashed(rib: number, was: number, is: number, n: number, by: string | null, at_once: boolean): void {
+    if (at_once || this.o.calm) { this.gashes.delete(rib); this.o.her.tell({ wounds: { [rib]: gape(is) } }); return; }
+    const p = this.rib(rib), from = by !== null && this.pos.has(by) ? this.p(by) : { x: p.x, y: p.y - 1 }, far = Math.hypot(from.x - p.x, from.y - p.y) || 1, had = this.gashes.get(rib);
+    this.gashes.set(rib, { at: this.now, from: had === undefined ? gape(was) : gashAt(this.now - had.at, had.from, had.to, had.n), to: gape(is), n });
+    this.add({ k: "gush", x: p.x, y: p.y, way: { x: (from.x - p.x) / far, y: (from.y - p.y) / far }, n, seed: this.now * 7 + p.x, from: this.now, life: lasts(n) });
+  }
+  private opensOn(): void {
+    if (this.gashes.size === 0) return; const wounds: Record<number, number> = {};
+    for (const [rib, { at, from, to, n }] of this.gashes) { const t = this.now - at; wounds[rib] = gashAt(t, from, to, n); if (t >= SETTLES) this.gashes.delete(rib); }
+    this.o.her.tell({ wounds });
+  }
   /** A weapon is in this rib of hers. `room`: milliseconds of the turn until the next one is. A heavy one holds everything still for a moment, and then the whole picture shakes, she and the ships and the numbers as one (asked for so, 2026-12-23). */
   /** `by`: whose blow it was, if it was a blunt one: that way it pushes her. */
   struck(rib: number, harm: number, room: number, by: string | null = null): void {
@@ -2526,6 +2543,8 @@ export class Stage {
     // From 10 her free hands are flung out to the side the blow came down on, and swing home: their numbers with them.
     const flung = harm < 10 ? 0 : 55 * Math.min(20, harm) * this.z * k, side = this.rib(rib, true).x < this.rib(2, true).x ? -1 : 1; if (flung > 0) for (const a of (this.view as Fight).arms) { const q = a.on === null ? this.pos.get(a.id) : undefined; if (q !== undefined) { q.vx += side * flung; q.vy -= 0.5 * flung; } }
     if (stop === 0) return;
+    // The eye goes nearer to where it went in, and back.
+    if (by === null) { const box = this.host.getBoundingClientRect(), up = this.host.parentElement?.getBoundingClientRect(), transformOrigin = `${(at.x * box.width) / this.w + box.x - (up?.x ?? 0)}px ${(at.y * box.height) / this.h + box.y - (up?.y ?? 0)}px`, still = stop * k; this.closer = this.host.parentElement?.animate([{ scale: "1", transformOrigin, easing: "ease-out" }, { scale: "1.03", transformOrigin, offset: 0.12 }, { scale: "1.03", transformOrigin, offset: Math.min(0.5, still / (still + 0.45) + 0.05), easing: "ease-in-out" }, { scale: "1", transformOrigin }], { duration: ((still + 0.45) * 1000) / this.rate }); }
     // Under the great blow of a great one all of it stands still longer, and shakes harder and for longer (asked for so, 2026-12-23).
     const rams = [...this.rammed.keys()].some((id) => this.rams(id)) && harm >= 15; if (rams) this.jolt(1);
     this.stop = { left: stop * k * (rams ? 1.7 : 1), owes: 0 }; const wide = (rams ? 24 : 9) * this.k, all = Array.from({ length: SHAKES + 1 }, (_, i) => { const q = wide * (1 - i / SHAKES) ** 1.4; return { translate: `${(q * Math.sin(i * 2.4) * 0.7).toFixed(2)}px ${(q * Math.cos(i * 2.9)).toFixed(2)}px` }; });
@@ -2702,7 +2721,7 @@ export class Stage {
     const o = busy || (this.shown as Shown).see.over !== null ? null : this.look(), then = o?.then ?? v, end = o?.end ?? null;
     this.fate = end === null ? null : { end, held: caughtIn(rules, then) };
     this.rest = this.grab === null || o?.as == null || v.over !== null ? null : rules.ends(this.asIs);
-    this.hot = this.grab !== null || busy || this.rested !== null ? null : this.onNote && this.said !== null && foeOf(v, this.said.at) !== undefined ? this.said.at : this.pointedAt(v, this.mouse);
+    this.hot = this.grab !== null || busy || this.rested !== null || /* nothing is pointed at before the ships have arrived: one that passed under a resting pointer said all of itself on its way (asked for so, 2026-12-24) */ !this.came || this.fleet !== null ? null : this.onNote && this.said !== null && foeOf(v, this.said.at) !== undefined ? this.said.at : this.pointedAt(v, this.mouse);
     this.onto = this.pointed(); const near = handOf(v, this.onto)?.on ?? this.onto; if (near !== this.about_.on) this.about_ = { on: near, since: this.now };
     this.sidestep(v);
     this.aimed = o?.key ?? null; this.goBack = this.goingBack(v);
@@ -2719,6 +2738,7 @@ export class Stage {
     this.iconsWere = this.icons; this.icons = [];
     wiped(t); this.ways.length = this.struckBy.length = this.beams.length = 0; this.calling(v);
     g.save(); t.save();
+    this.opensOn();
     if (this.quake > 0) { const q = this.quake * 7 * k; for (const c of [g, t]) c.translate(Math.sin(this.now * 83) * q, Math.cos(this.now * 71) * q * 0.7); this.quake = Math.max(0, this.quake - 2.7 * this.passed); }
     this.stepsBack(v); this.ghosts.length = 0; this.afar.clear(); this.changes.length = 0;
     // the blows, along the way each ship will come, each with its number and the mark of its weapon at that end
@@ -4291,7 +4311,8 @@ export class Stage {
           soft.addColorStop(0, "rgba(240,238,230,.30)"); soft.addColorStop(0.45, "rgba(236,234,226,.13)"); soft.addColorStop(1, "rgba(236,234,226,0)");
           t.fillStyle = soft; t.beginPath(); t.arc(x, y, r, 0, 7); t.fill();
         }
-      } else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = faint * (1 - s); drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }
+      } else if (e.k === "gush") { t.globalAlpha = faint; gush(t, e, this.now - e.from, z); }
+      else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = faint * (1 - s); drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }
       else { t.globalAlpha = faint * (1 - q); t.strokeStyle = e.color; t.lineWidth = 7 * z * (1 - q) + 1; t.beginPath(); t.arc(e.x, e.y, e.r * (1.5 - 0.5 * ease(q)), 0, 7); t.stroke(); }
       t.restore();
     }
