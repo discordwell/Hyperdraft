@@ -50,7 +50,7 @@ const css = (): string => (sheet ||= [CSS, MOVE_CSS, ...(wanted ? [TITLE_CSS, LO
 
 /** `other`: the run that goes on has made another of her, so she is only seen as a shape in the dark until she comes. */
 export function First({ stand, other }: { readonly size: DesignBox; readonly stand: Stand; readonly other: boolean }): ReactNode {
-  const sky = painted("sky/title"), still = sky === null ? null : stillOf(sky, 1800);
+  const sky = wanted ? null : painted("sky/title"), still = sky === null ? null : stillOf(sky, 1800);
   return (
     <>
       <style>{css()}</style>
