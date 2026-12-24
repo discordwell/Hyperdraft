@@ -24,6 +24,7 @@ import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintAnswers } from "./skin-answers.ts";
+import { paintShields } from "./shield.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintStalks } from "./parts.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
@@ -393,6 +394,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   paintAnswers(g, s);
   // Who would come with the card in the hand, and the kin still to come (skin-pale.ts).
   paintPale(g, s, act);
+  paintShields(g, s);
 
   // The shade under the heap, and under the fish in the hand.
   g.save();

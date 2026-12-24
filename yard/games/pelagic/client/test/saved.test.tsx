@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { rewardCards } from "../../../../packages/core/src/index.ts";
 import { openEnvelope } from "../../../../packages/shell/src/game.ts";
-import { keptAt } from "../../../../packages/shell/src/lookback/kept.ts";
+import { keptAt, keptOn } from "../../../../packages/shell/src/lookback/kept.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
 import { turnsOf } from "../../../../packages/lookback/src/fight.ts";
@@ -164,6 +164,21 @@ describe("a run an earlier build saved", () => {
     expect(s.undoDepth()).toBe(3);
     while (s.undoDepth() > 0) s.undo();
     expect(hp(s)).toBe(w.state.run.hp);
+  });
+
+  it("keeps the fight it stands in whole, in a turn in which a trick had let Bosun, practised, strike and still guard", () => {
+    const { state } = new Water({ hunt: "a1-shark", floor: ["grouper+"], hand: ["scraps", "krill"] });
+    const base: PgState = { inner: { ...state, contentHash: "an-earlier-build" }, draft: NO_DRAFT, spending: false };
+    const init = { runlog: null, client: null, kept: () => null, at: () => null };
+    const store = memoryStore(), before = new Session<Shape>(client, base, { ...init, store, by: "earlier", mode: "run", profile: engine.profiles.fresh, fights: keptAt(engine, base) });
+    expect(before.act(`play:${fallView(engine, base).hand.find((h) => h.name === "Scraps")!.card}` as never)).toMatchObject({ ok: true });
+    // That build wrote it on him as the trick was played.
+    const slot = JSON.parse(store.getItem("yard.pelagic.save")!) as { state: { inner: { screen: { enc: { mech: { fall: { followers: { wake: boolean }[] } } } } } } };
+    slot.state.inner.screen.enc.mech.fall.followers[0]!.wake = true;
+    const o = openEnvelope<Shape>(JSON.stringify(slot), now);
+    if (o.kind !== "ok") throw new Error("the save was refused");
+    expect(Session.resume(client, o.envelope, { ...init, store: memoryStore(), by: "this-build" }).undoDepth()).toBe(1);
+    expect(keptOn(engine, o.envelope.fights ?? null, o.envelope.state, null, true).now).toMatchObject({ whole: true, keys: [expect.any(String)] });
   });
 
   it("stands in the spend step as it was left, with the card named and the way back", () => {

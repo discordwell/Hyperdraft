@@ -22,6 +22,7 @@ import { overHand, placeAt, refusedAt, spotAt } from "./hold.ts";
 import type { Hand } from "./scene.ts";
 import { Scene } from "./scene.ts";
 import type { Act } from "../../skin/palette.ts";
+import { actOf, strikeUnder } from "./shield.ts";
 import { sameOrder } from "../turn.tsx";
 import { diving } from "../turns.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -85,7 +86,7 @@ export const sentence = (why: string | null | undefined): string => {
 };
 
 type May = (fish: number, order: OrderChoice) => boolean;
-/** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other (turn.tsx `putAt`). */
+/** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other, or goes home from it (turn.tsx `putAt`). */
 type Put = (fish: number, place: OrderChoice) => OrderChoice;
 
 /** The current that carries back what she holds where it may not go, toward her: a few bubbles that go the same way past it. */
@@ -210,8 +211,10 @@ class Live {
   }
   /** What is in the hand and what it would do where it is, the same object while that is unchanged: the page is drawn again only when it changes. */
   held = (): Held | null => {
-    const h = this.scene?.hand ?? null;
-    if (h === null) this.fish = null;
+    const h = this.scene?.hand ?? null, shield = this.scene?.shield ?? null;
+    if (shield !== null) {
+      if (this.fish?.t !== "fish" || this.fish.follower !== shield.id || !sameOrder(this.fish.order, shield.order)) this.fish = { t: "fish", follower: shield.id, order: shield.order };
+    } else if (h === null) this.fish = null;
     else if (h.does !== null) {
       // Over the hand, or its Act's button, it is asked as that key; where the Act must first be told what it names, the turn stands as it is.
       const key = (h.does === "rise" ? riseKey : actKey)(this.scene!.fish(h.id)?.view ?? null);
@@ -398,6 +401,7 @@ class Live {
     s.glances = this.glances;
     this.looks();
     s.may = may;
+    if (s.shield !== null && (!board.planning || !board.fish.some((f) => f.id === s.shield!.id))) this.dropShield(true);
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
       this.forgives(s.hand);
       s.hand = null;
@@ -409,6 +413,7 @@ class Live {
   /** The fight's page is gone. */
   leave(): void {
     if (this.scene?.hand != null) tips.quiet(false);
+    this.dropShield(true);
     this.scene = null;
     this.speaks();
     this.risen = 0;
@@ -488,9 +493,55 @@ class Live {
     this.draw();
   }
 
+  /** Takes the shield of one that strikes or eats up by itself (shield.ts): he goes on with that wherever it is let go. */
+  takeShield(id: number, o: { readonly touch: boolean; readonly stuck: boolean }): void {
+    const s = this.scene;
+    const f = s?.fish(id), x = s?.shields.get(id);
+    if (s === null || f === undefined || x === undefined || !s.board.planning) return;
+    this.hush();
+    s.shield = { id, x: x.x, y: x.y, order: f.order, told: f.order, touch: o.touch, stuck: o.stuck };
+    s.hover = null;
+    s.touched = s.clock;
+    tips.quiet(true);
+    if (o.stuck) globalThis.window?.addEventListener("keydown", this.putBack, true);
+    this.told();
+    this.draw();
+  }
+  /** Whether a click has a shield up, which the next press puts down. */
+  shieldUp = (): boolean => this.scene?.shield?.stuck === true;
+  /** Where a shield is now, in the water's units. */
+  shieldAt = (id: number): Pt | null => this.scene?.shields.get(id) ?? null;
+  private readonly putBack = (): void => void this.dropShield(true);
+  private carryShield(s: Scene, p: Pt): void {
+    const h = s.shield!;
+    h.x = Math.max(20, Math.min(s.m.W - 20, p.x));
+    h.y = Math.max(20, Math.min(s.m.H - 20, p.y));
+    s.touched = s.clock;
+    const ref = strikeUnder(s, h, h);
+    const order: OrderChoice = ref === null ? actOf(h.told) : { ...actOf(h.told), guards: ref };
+    if (!sameOrder(order, h.order)) {
+      h.order = order;
+      this.told();
+    }
+    this.draw();
+  }
+  /** Lets it go: before the strike it is at, or, with none there, back to the one whose it is, who then guards nothing. */
+  private dropShield(back: boolean): Dropped | null {
+    const s = this.scene;
+    const h = s?.shield ?? null;
+    globalThis.window?.removeEventListener("keydown", this.putBack, true);
+    if (s === null || h === null) return null;
+    s.shield = null;
+    tips.quiet(false);
+    this.told();
+    this.draw();
+    return back ? null : { fish: h.id, order: h.order, does: null, refused: false };
+  }
+
   /** Carries it to `p`. `finger`: where the pointer itself is, which may be over the hand, below the water. */
   carry(p: Pt, finger: Pt = p): void {
     const s = this.scene;
+    if (s !== null && s.shield !== null) return this.carryShield(s, p);
     const h = s?.hand ?? null;
     const f = h === null ? undefined : s!.fish(h.id);
     if (s === null || h === null || f === undefined) return;
@@ -547,6 +598,7 @@ class Live {
   /** Lets go: where it is, its order, or its Act or its Rise at once; or, `back`, where it was. Gives what it was let go to do, or null for nothing. */
   drop(back = false): Dropped | null {
     const s = this.scene;
+    if (s !== null && s.shield !== null) return this.dropShield(back);
     const h: Hand | null = s?.hand ?? null;
     if (s === null || h === null) return null;
     s.hand = null;
@@ -559,7 +611,7 @@ class Live {
         this.refuses(s, h, false);
       }
       // One that strikes and is given a guard beside it strikes from where it was.
-      if (h.does === null && !(h.order.kind === "g" && this.put(h.id, h.order).kind === "s")) this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
+      if (h.does === null && !(h.order.kind === "g" && this.put(h.id, h.order).kind !== "g")) this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
       if (a !== undefined) s.bits.push({ kind: "ring", x: a.x, y: a.y, vx: 0, vy: 0, r: a.w * 0.42, life: 0.5, age: 0 });
     }
     this.told();

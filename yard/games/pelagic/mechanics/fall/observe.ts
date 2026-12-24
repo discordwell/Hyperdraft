@@ -14,7 +14,7 @@ import { actText, howText } from "../how.ts";
 import type { Goes, Room } from "./ahead.ts";
 import { ahead, roomFor } from "./ahead.ts";
 import type { ShownStrike } from "./block.ts";
-import { FIRST, LANDED, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
+import { FIRST, LANDED, canStillGuard, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
 import { bySize, canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
@@ -183,6 +183,8 @@ export type FollowerView = Creature & {
   readonly kept: boolean;
   /** It may strike, eat or Act now. */
   readonly ready: boolean;
+  /** It may strike or eat now and still guard. */
+  readonly both: boolean;
   /** It leaves as this turn ends, before the hunt strikes, so it can guard nothing. */
   readonly last: boolean;
   /** Whether it eats at all: a ghost of the ink does not. */
@@ -585,6 +587,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     tapped: f.tapped,
     kept: f.kept === true,
     ready: ready(es, s, f),
+    both: ready(es, s, f) && canStillGuard(es, s, f),
     last: lastTurn(es, s, f),
     eats: !eatsNothing(es, s, f),
     act: actView(es, s, f),
@@ -1006,6 +1009,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.tapped) marks.push("tired");
   else if (f.isNew && !f.ready) marks.push(`new: can guard, not strike, eat${!f.keywords.includes("rise") ? " or act" : ", act or rise"}`);
   if (f.last) marks.push("leaves as this turn ends, before the hunt strikes: cannot guard");
+  if (f.both) marks.push("can strike or eat and still guard");
   if (f.act !== null && (f.act.can || f.ready)) marks.push(f.act.can ? "can act" : "cannot act now");
   if (f.rise !== null && (f.rise.can || (f.ready && f.keywords.includes("rise")))) marks.push(f.rise.can ? `can rise, to cost ${f.rise.costs === 0 ? "nothing" : `${f.rise.costs} mana`}` : "cannot rise again this turn");
   if (f.order !== null && f.order !== "w") marks.push(`${ORDER_WORD[f.order]}${f.guards === null ? "" : `${f.order === "g" ? "" : " and guards"} ${strikes.find((x) => x.ref === f.guards)?.says ?? "a strike"}`}`);

@@ -768,14 +768,18 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   return { figures, homes: hs, ways, packed, table };
 }
 
-/** The strike a fish stands in, its place among the guards there (those a strike never reaches after those it does), or null. */
-export function postOf(b: Board, f: Fish): { readonly ref: StrikeRef; readonly j: number; readonly n: number } | null {
-  const ref = f.pulled ?? (f.order.kind === "g" ? (f.order.guards ?? null) : null);
-  if (ref === null) return null;
+/** Which of how many before a strike one that guards it is, those it never reaches after those it does. */
+export function placeIn(b: Pick<Board, "fish" | "lanes">, f: Fish, ref: StrikeRef): { readonly j: number; readonly n: number } {
   const met = b.lanes.find((l) => l.ref === ref)?.guards.map((g) => g.follower) ?? [];
-  const rest = b.fish.filter((x) => (x.pulled ?? (x.order.kind === "g" ? x.order.guards : null)) === ref && !met.includes(x.id)).sort((a, z) => a.nth - z.nth);
+  const rest = b.fish.filter((x) => (x.pulled ?? x.order.guards ?? null) === ref && !met.includes(x.id)).sort((a, z) => a.nth - z.nth);
   const list = [...met, ...rest.map((x) => x.id)];
-  return { ref, j: Math.max(0, list.indexOf(f.id)), n: Math.max(1, list.length) };
+  return { j: Math.max(0, list.indexOf(f.id)), n: Math.max(1, list.length) };
+}
+
+/** The strike a fish stands in and its place there, or null. `struck`: one that strikes or eats and guards besides has done the first, and is there now; until then its shield is (shield.ts). */
+export function postOf(b: Board, f: Fish, struck = false): { readonly ref: StrikeRef; readonly j: number; readonly n: number } | null {
+  const ref = f.pulled ?? (f.order.kind === "g" || struck ? (f.order.guards ?? null) : null);
+  return ref === null ? null : { ref, ...placeIn(b, f, ref) };
 }
 
 function guarding(b: Board, ways: ReadonlyMap<StrikeRef, LaneWay>, id: number, m: Measure): Pt | null {

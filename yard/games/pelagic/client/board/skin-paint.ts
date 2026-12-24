@@ -735,7 +735,7 @@ export function threads(g: G, zone: { readonly l: number; readonly t: number; re
 }
 
 /** A shield round (0, 0), `r` from its middle to its top, so many times as wide as it is alone. */
-function shieldOf(r: number, wider = 1): Path2D {
+export function shieldOf(r: number, wider = 1): Path2D {
   const w = 0.86 * r * wider;
   const path = new Path2D();
   path.moveTo(0, -0.95 * r);

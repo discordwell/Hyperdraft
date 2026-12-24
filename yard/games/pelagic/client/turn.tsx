@@ -88,13 +88,13 @@ export const ordered = (inner: GameState, d: FallPayload, follower: number, o: O
 
 /**
  * The order a follower takes put at a place: the attack zone, the seabed, a strike's lane, and the rest. One that can
- * strike or eat and still guard (a Grouper, once she plays a trick) keeps the one it had when it is given the other; put
- * behind Maren or down in the hand it does that alone.
+ * strike or eat and still guard (Bosun, practised) keeps the one it had when it is given the other. Of the two, home
+ * behind Maren takes back the first: its shield stays where it stands, and it is there itself.
  */
 export function putAt(t: Pick<TurnView, "draft" | "choices">, follower: number, place: OrderChoice): OrderChoice {
   const now = orderOf(t.draft, follower);
   const acts = (o: OrderChoice): boolean => o.kind === "s" || o.kind === "e";
-  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { ...now, guards: place.guards! } : acts(place) && place.guards === undefined && now.guards !== undefined ? { ...place, guards: now.guards } : null;
+  const both: OrderChoice | null = place.kind === "g" && acts(now) ? { ...now, guards: place.guards! } : place.kind === "w" && acts(now) && now.guards !== undefined ? { kind: "g", guards: now.guards } : acts(place) && place.guards === undefined && now.guards !== undefined ? { ...place, guards: now.guards } : null;
   return both !== null && (t.choices[follower] ?? []).some((w) => w.key !== null && sameOrder(w.order, both)) ? both : place;
 }
 
