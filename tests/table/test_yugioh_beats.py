@@ -124,3 +124,31 @@ def test_mobius_is_told_with_all_he_takes_before_they_go():
     beats = GAME.beats(SimpleNamespace(duel=before), SimpleNamespace(duel=s.d), None, SEATS[0])
     assert beats[0] == {"what": "aim", "who": "you", "card": ice, "targets": two}
     assert [b.get("card") for b in beats if b["what"] == "destroy"] == two
+
+
+def test_life_that_a_card_takes_or_gives_flies_there_first_and_what_an_attack_takes_does_not():
+    """Critic, 2026-12-24: in the deck called Burn the number under a life changed, and nothing had struck it."""
+    def lives(s: Scene, *moves: tuple) -> list[tuple]:
+        out = []
+        for verb, card, *picks in moves:
+            before, s.d.log = deepcopy(s.d), []
+            s.do(verb, card, *picks)
+            out += [(b["what"], b["card"], b["who"], b["n"], *(k for k in ("both", "good") if b.get(k)))
+                    for b in GAME.beats(SimpleNamespace(duel=before), SimpleNamespace(duel=s.d), None, SEATS[0]) if b["what"] in ("burn", "hurt", "heal")]
+        return out
+
+    poison = "Poison of the Old Man"
+    assert lives(Scene(hand=[poison]), ("play", poison, "hurt")) == [("burn", poison, "foe", 800), ("hurt", poison, "foe", 800)]
+    assert lives(Scene(hand=[poison]), ("play", poison, "heal")) == [("burn", poison, "you", 1200, "good"), ("heal", poison, "you", 1200)]
+    assert lives(Scene(mine=["Cannon Soldier"]), ("use", "Cannon Soldier", "Cannon Soldier"))[0] == ("burn", "Cannon Soldier", "foe", 500)
+    assert lives(Scene(theirs=["Solar Flare Dragon"], first=1), ("end", ""))[:2] == [("burn", "their Solar Flare Dragon", "you", 500), ("hurt", "their Solar Flare Dragon", "you", 500)]
+    ring = "Ring of Destruction"
+    assert lives(Scene(theirs=["Luster Dragon"], backs=[ring]), ("play", ring, "their Luster Dragon")) == [
+        ("burn", ring, "you", 1900, "both"), ("hurt", ring, "you", 1900), ("hurt", ring, "foe", 1900)], "one ring bursts, and both are in it"
+    s = Scene(mine=["Luster Dragon"], their_backs=["Magic Cylinder"])
+    assert lives(s, ("attack", "Luster Dragon"), ("answer", "their Magic Cylinder")) == [("burn", "their Magic Cylinder", "you", 1900), ("hurt", "their Magic Cylinder", "you", 1900)]
+
+    assert lives(Scene(mine=["Luster Dragon"]), ("attack", "Luster Dragon")) == [("hurt", "Luster Dragon", "foe", 1900)], "an attack has its own blow"
+    assert [what for what, *_ in lives(Scene(mine=["Luster Dragon"], theirs=["Sangan"]), ("attack", "Luster Dragon", "their Sangan"))] == ["hurt"]
+    s = Scene(mine=["Luster Dragon"], theirs=["Stealth Bird/set"], life=(8000, 8000))
+    assert [what for what, *_ in lives(s, ("attack", "Luster Dragon", "their Stealth Bird"))] == ["burn", "hurt"], "it was turned up by an attack, and what it does is its own"

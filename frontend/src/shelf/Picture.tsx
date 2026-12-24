@@ -82,7 +82,7 @@ export function Picture({ id, name, cover, faces, kind = 'card', first = false }
   const laid = (LAID as Record<string, Lies[]>)[id] ?? [];
   const ground: CSSProperties | undefined = shown?.faint ? { backgroundImage: `url(${shown.faint})` } : undefined;
   if (!broken && !near && (shown || faces)) return <span ref={at} className="shelf-ahead" style={ground} />;
-  const load = { alt: '', decoding: 'async', onError: () => setBroken((n) => n + 1), ...(first && { fetchpriority: 'high' }) } as const;
+  const load = { alt: '', decoding: 'async', onError: () => setBroken((n) => n + 1), fetchpriority: first ? 'high' : 'low' } as const; // low: on a slow line the game that is pressed goes before the others' pictures
   if (shown) {
     // It comes out of its own colours (`faint`: sixteen dots of it, which came with the page or the list).
     return (
