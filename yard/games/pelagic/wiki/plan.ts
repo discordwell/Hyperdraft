@@ -22,6 +22,7 @@ import { fallRunOf } from "../mechanics/state.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { Build, Colour, FightDeed, PelagicTuning } from "../mechanics/types.ts";
 import { marks } from "../skin/marks.ts";
+import { p } from "../skin/palette.ts";
 import { LIKELIER } from "./odds.ts";
 
 /** A run as it starts, its deck with this one card taken. */
@@ -184,3 +185,17 @@ export const own: OwnPlan = {
     },
   },
 };
+
+/** So much of the ink in the paper. */
+const faint = (n: number): string => `color-mix(in srgb, ${p.ink} ${n}%, ${p.paper})`;
+/**
+ * The plan inside the game's own wiki, which lies on pale paper (client/skin-wiki.tsx) and not on the deep green of the page
+ * beside the game: dark letters there, and on a desk none under the wiki's own size.
+ *
+ * Regression (2026-12-24, seen in a build at 1728x934): it kept the pale letters of the page beside the game, on the pale
+ * paper, so its headings, its tabs and half of its rows could not be read.
+ */
+export const css = `
+:root.pl-in { --pl-paper: ${p.paper}; --pl-panel: ${faint(8)}; --pl-ink: ${p.ink}; --pl-soft: ${p.scale}; --pl-line: ${faint(38)}; --pl-hard: ${p.wine}; --pl-bar: ${p.deep}; --pl-mark: ${p.leaf}; }
+@media (min-width: 1200px) { .pl-in .pl { zoom: 1.2; } }
+`;
