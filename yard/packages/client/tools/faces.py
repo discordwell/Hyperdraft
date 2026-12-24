@@ -64,5 +64,5 @@ for name, weight, style in FACES:
     font.save(file)
     print(f"{file.name}: {len(cut)} letters, {whole.stat().st_size} to {file.stat().st_size} bytes")
     for src, letters in ((f"./{file.name}", ranges(cut)), (f"@fontsource/{name}/files/{stem}.woff2", ranges(has - cut))):
-        css.append(f'@font-face {{ font-family: "{family}"; font-style: {style}; font-display: swap; font-weight: {weight}; src: url("{src}") format("woff2"); unicode-range: {letters}; }}')
+        css.append(f'@font-face {{ font-family: "{family}"; font-style: {style}; font-display: block; font-weight: {weight}; src: url("{src}") format("woff2"); unicode-range: {letters}; }}')
 (OUT / "faces.css").write_text("\n".join(css) + "\n")

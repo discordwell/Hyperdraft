@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { DelayedEffect, Amount, CardFace, CardSymbol, CardUid, DefeatGoal, DefeatTarget, DownState, Effect, EncSim, Goal, PayWay, Statuses, StepDef, StepState, SummonOp, Sym, EnemyState } from "@yard/core";
-import { actionDef, activeTriggers, answerOf, calledWaves, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, observeMech, openBeatIndex, patternOf, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, upOf, wayPaid, waysHere } from "@yard/core";
+import { actionDef, activeTriggers, answerOf, calledWaves, caseDef, caseHere, deadSpendable, deedOpen, defOf, drunkChances, drunkFree, effectiveSymbols, endsWith, enemyDef, enemyMaxHp, faceOf, hereOf, isLastAct, lying, mayGetUp, mechValue, missPaidExtra, missSweeps, observeMech, openBeatIndex, patternOf, playedEffect, progressSteps, slotComes, standingHealth, standingOr, staticTotal, upOf, wayPaid, waysHere } from "@yard/core";
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
 import { healthLeft } from "./health-left.ts";
@@ -280,6 +280,9 @@ export function effectWorth(effect: Effect): number {
         break;
       case "thisTurn":
         v += op.rule === "both" ? 8 : op.rule === "wild" ? 5 : 3;
+        break;
+      case "goad":
+        v += 2;
         break;
       case "turnAround":
       case "twice":
@@ -819,7 +822,8 @@ export function drunkCost(es: EncSim, w: EvalWeights): number {
   const attacksPlayed = ((draw * attacks) / cards) * w.pacePlayed;
   const perAttack = attacks === 0 ? 0 : (attackDamage / attacks) * w.enemyHp * w.missScale;
   const paid = missPaidExtra(es);
-  const perMiss = paid === null ? perAttack - missGain(es, w) : Math.min(perAttack, paid * w.drunkEnergy);
+  // With Drunk and Disorderly in play a miss is a gain: everybody in the room takes what one would have.
+  const perMiss = paid === null ? perAttack * (1 - missSweeps(es) * enc.enemies.length) - missGain(es, w) : Math.min(perAttack, paid * w.drunkEnergy);
   const perDead = deadSpendable(es) ? w.deadCard - w.deadWild : w.deadCard;
   const restored = restoresOnDrink(es) ? (draw * drinks) / cards : 0;
   const fighting = enc.enemies.length > 0;

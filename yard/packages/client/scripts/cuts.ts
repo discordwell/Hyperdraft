@@ -17,6 +17,7 @@ const PARTS = {
   title: ["src/main.tsx"],
   game: ["src/game.tsx"],
   picture: ["src/stage/title.tsx"],
+  opening: ["src/run/hub/Prologue.tsx"],
   scene: ["src/encounter/fight.ts", "src/stage/app.ts", "src/stage/parts.ts"],
 } as const;
 type Part = keyof typeof PARTS;
@@ -42,6 +43,8 @@ const FILES: readonly (readonly [name: string, part: Part | "lib", wish: RegExp]
   ["page", "game", /\/shared\/ui\//],
   ["run", "game", /./],
   ["figures", "picture", /./],
+  // What the opening shares with the fight under it lies apart from the fight, or its words wait for all of that.
+  ["opening", "opening", /./],
   ["blows", "scene", /\/encounter\/fx\//],
   ["hand", "scene", /\/encounter\/(?:\w*[Hh]and|[Dd]rag|plan|target|[Aa]im|keys)/],
   ["fight", "scene", /\/encounter\//],
@@ -74,8 +77,8 @@ function reached(asks: Asks, ends: readonly string[]): ReadonlySet<string> {
 
 /** Each module's file. The module a part begins at has none, nor has one that no part reaches: each part's own script is the bundler's, and the first one says its own name (src/main.tsx). */
 export function cut(asks: Asks): ReadonlyMap<string, string> {
-  const [title, game, picture, scene] = (["title", "game", "picture", "scene"] as const).map((p) => reached(asks, PARTS[p])) as [ReadonlySet<string>, ReadonlySet<string>, ReadonlySet<string>, ReadonlySet<string>];
-  const partOf = (id: string): Part | null => (title.has(id) ? "title" : game.has(id) ? "game" : !scene.has(id) ? null : picture.has(id) ? "picture" : "scene");
+  const [title, game, picture, opening, scene] = (["title", "game", "picture", "opening", "scene"] as const).map((p) => reached(asks, PARTS[p])) as [ReadonlySet<string>, ReadonlySet<string>, ReadonlySet<string>, ReadonlySet<string>, ReadonlySet<string>];
+  const partOf = (id: string): Part | null => (title.has(id) ? "title" : game.has(id) ? "game" : !scene.has(id) ? null : picture.has(id) ? "picture" : opening.has(id) ? "opening" : "scene");
   const layer = new Map<string, number>();
   for (const id of asks.keys()) {
     const part = partOf(id);

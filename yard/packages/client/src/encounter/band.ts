@@ -166,8 +166,9 @@ const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") :
 const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
 
 /**
- * The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. Two glyphs alike in a
- * row are one ("his moves change": the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
+ * The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. Glyphs alike in a row are
+ * one with all their faces (three who leave; the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
+ * Regression (seen on the Mayor's Special, 2026-12-24): one a face, the tab was twice its step's width and ran into the next step's.
  */
 export function tabOf(parts: readonly PartView[]): TabPart[] {
   const all = parts.map((p): TabPart => {
@@ -185,7 +186,11 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
       }
     }
   });
-  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.n !== all[i - 1]!.n || t.faces.join() !== all[i - 1]!.faces.join());
+  return all.reduce<TabPart[]>((out, t) => {
+    const last = out.at(-1);
+    if (last?.sym !== t.sym || last.n !== t.n) return [...out, t];
+    return [...out.slice(0, -1), { ...last, faces: [...new Set([...last.faces, ...t.faces])] }];
+  }, []);
 }
 
 /** How much of it: the number beside its glyph on the tab, null where there is none to say. */

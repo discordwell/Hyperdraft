@@ -2424,9 +2424,9 @@ export class Director {
     const r = this.rigs.get(who);
     if (r === undefined) return;
     // What was laid before him has done it, and nobody touched him (mechanics case/lays.ts): his head goes down and his arms sink, and `defeat` has him go from there.
-    if (after <= 0 && laid && this.env.jointed?.(who as number, "yield") === true) {
+    if (after <= 0 && laid && this.env.jointed?.(who as number, "beaten") === true) {
       r.gaveUp = true;
-      r.pose.cut(t, "yield", this.reduced ? 0 : this.blendMs(r, r.pose.final(), "yield"));
+      r.pose.cut(t, "beaten");
       return;
     }
     if (after <= 0 && cause !== "heal") {

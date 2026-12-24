@@ -9,6 +9,7 @@ import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { TurnEnds } from "../../../packages/shell/src/ui/hand/TurnEnds.tsx";
 import { tooDear } from "../../../packages/shell/src/ui/hand/words.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -51,7 +52,8 @@ export function FightPage(props: Props) {
     const ways = plays.filter((x) => x.uid === uid);
     return { uid: face.uid, face, ways, waits: !now, why: ways.length > 0 || !now ? undefined : face.cost === null ? "It can't be played." : (tooDear(face.cost, f.energy) ?? "Nobody stands where it reaches.") };
   });
-  const left = then?.end.you.health ?? f.you.health;
+  const plain = now ? tried(f, null) : null;
+  const leaves = (turn: typeof then): number => turn?.end.you.health ?? f.you.health;
   const pile = (glyph: string, n: number, title: string, line: string, drawer: string) => <Counter glyph={glyph} n={String(n)} title={title} line={line} control={drawer} open={() => send({ kind: "drawer", open: drawer })} />;
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
@@ -65,10 +67,18 @@ export function FightPage(props: Props) {
       </div>
       <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
         <UndoButton />
-        <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" style={{ minWidth: 156, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-          <span>END TURN</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < f.you.health ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{left < f.you.health ? `${f.you.health} to ${left}` : f.you.health}</span>
-        </ActionButton>
+        {/* What the turn leaves, the held card counted, until the pointer or the keys are on the button (TurnEnds.tsx). */}
+        <TurnEnds held={leaves(then) !== leaves(plain)}>
+          {(counts) => {
+            const left = leaves(counts ? then : plain);
+            return (
+              <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" style={{ minWidth: 156, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+                <span>END TURN</span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < f.you.health ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{left < f.you.health ? `${f.you.health} to ${left}` : f.you.health}</span>
+              </ActionButton>
+            );
+          }}
+        </TurnEnds>
       </div>
       <Hand
         cards={cards}

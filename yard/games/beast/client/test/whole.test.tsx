@@ -88,6 +88,12 @@ describe("a story's page painted whole", () => {
     }
   });
 
+  // Regression (filmed, 2026-12-24): an act's boss stood in its cell on black, a moment before the room they are drawn over.
+  it("has the painting's own colour under what the game draws on it until the painting is there", () => {
+    const all = lying(JOBS.map((j) => j.file));
+    for (const key of Object.keys(DRAWN_ON)) expect(wholeOf(key, all, PLATE), key).toMatch(/^<rect width="1672" height="941" fill="#[0-9a-f]{6}"\/><image /);
+  });
+
   it("leaves no old Beast on any page once all of them are there", () => {
     const wholes = lying(JOBS.map((j) => j.file)), all = artWith(wholes);
     expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(drawn(all, key)))).toEqual([]);

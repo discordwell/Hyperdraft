@@ -62,6 +62,8 @@ export type Count =
   | { readonly count: "taken" }
   /** The symbols this card has just taken off the case (`takeSymbols`). */
   | { readonly count: "torn" }
+  /** The enemies this card has just made attack you (`goad`). */
+  | { readonly count: "goaded" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies on the board who will not (`aboutToAttack`). */
@@ -302,6 +304,8 @@ export type TwiceOp = { readonly op: "twice" };
 export type SpreadOp = { readonly op: "spread" };
 /** The chosen enemy's attack, if he is about to make one, lands on every other enemy, and he Hesitates (rule 57). */
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
+/** Every enemy about to do something else attacks you instead, with the next blow of his own order; one who has none, is just in or Hesitates keeps what he shows. The `goaded` count is how many did. */
+export type GoadOp = { readonly op: "goad" };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
@@ -320,8 +324,8 @@ export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "pai
 export type TakeBackOp = { readonly op: "takeBack"; readonly free?: true };
 /** Your energy and your spend limit change places for this turn; `up`: the lower of the two rises to match the other. */
 export type ChangePlacesOp = { readonly op: "changePlaces"; readonly up?: true };
-/** You may spend the card that lay beside this one in your hand, on its right or on each side, now and over the spend limit. */
-export type SpendBesideOp = { readonly op: "spendBeside"; readonly sides: "right" | "both" };
+/** You may spend a card that lay beside this one in your hand, one of the two or both, now and over the spend limit. */
+export type SpendBesideOp = { readonly op: "spendBeside"; readonly sides: "either" | "both" };
 /** You take any number of symbols off the case's open steps, one at a time; the `torn` count is how many. */
 export type TakeSymbolsOp = { readonly op: "takeSymbols" };
 /** What `takeSymbols` took goes back on the steps it came off, as far as they still have room. */
@@ -467,6 +471,7 @@ export type Op =
   | TwiceOp
   | SpreadOp
   | TurnAroundOp
+  | GoadOp
   | DrawUntilOp
   | HunchOp
   | TurnUpOp
@@ -543,7 +548,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
     "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "spendBeside", "takeSymbols", "putSymbolsBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
@@ -694,6 +699,8 @@ export type StaticMod =
   | { readonly mod: "deadSpendWild" }
   /** V34d (2026-12-04, Iron Liver): an Attack card marked to miss costs `extraCost` more energy and hits (rule 167). */
   | { readonly mod: "missPaid"; readonly extraCost: number }
+  /** An attack of yours that misses hits every enemy instead, `times` over (rule 167); the best in force counts, so a second copy adds nothing. */
+  | { readonly mod: "drunkSweep"; readonly times: 1 | 2 }
   /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** What a turn left of its spend limit is there on the next one, on top of that turn's own; kept again, it adds up. */

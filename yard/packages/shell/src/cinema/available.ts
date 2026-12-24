@@ -12,6 +12,13 @@ const asked = (fn: () => void): (() => void) => {
   return () => void askers.delete(fn);
 };
 
+/**
+ * 3D that threw as it was built or drawn, told as the fault it is: what stands in for it is meant for a browser with none.
+ * Regression (2026-12-24): a throw while the stage was built took the 3D away for an hour, and no check that asks a page for
+ * its errors heard the warning it was told by.
+ */
+export const stageThrew = (error: unknown, ...more: readonly unknown[]): void => console.error("Using illustrated stage", error, ...more);
+
 /** The game's own stage threw, or its 3D gave out: the 2D stage is drawn from then on (stage/Stage.tsx, cinema/stage.tsx). */
 export function stageGaveUp(): void {
   gaveUp = true;

@@ -22,7 +22,7 @@ import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } fro
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Spot } from "./places.ts";
 import { OPTIONAL, nowKey, stepAt, useInHand } from "./places.ts";
-import { tearsOf } from "./asked.ts";
+import { tearsAhead, tearsOf } from "./asked.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Drawing, Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
@@ -31,6 +31,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE, useForm } from "../shared/layout/phone.ts";
 import { closedAt } from "../shared/layout/closed.ts";
+import { BAND } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, ComingRewrite, TabPart, Tile, Way } from "./band.ts";
@@ -97,9 +98,11 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tip = useTip(band.tip, { reduced });
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
   const hand = useInHand(m);
-  const tears = tearsOf(m);
+  // Held over the man it is thrown at, the card that tears the case up shows what could come off it, and no step says that it goes there.
+  const ahead = tearsAhead(store.currentSession(), m, hand?.held ?? null);
+  const tears = tearsOf(m) ?? ahead;
   const tile = (t: Tile, joins: readonly Join[]) => {
-    const spot = hand?.places.get(stepAt(t.key));
+    const spot = ahead !== null ? undefined : hand?.places.get(stepAt(t.key));
     const n = tears?.from.find((x) => x.step === t.key)?.n ?? 0;
     const now = spot?.goes.zone === "now";
     const press = n > 0 ? () => void store.press(`chooseStep:${t.key}`) : now ? () => void store.press(nowKey(hand!.uid, t.key)) : () => (snap.selected !== null && spot !== undefined ? store.stage(hand!.uid, t.key) : inspect(t.key));
@@ -134,7 +137,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       onPointerDown={(e) => (e.target === e.currentTarget || (phone && e.target instanceof Element && e.target.closest(".enc-join") !== null)) && tip.onPointerDown(e)}
       // On a phone the panel, its words read by a hold on its edge, is drawn a tap tall however small it is fitted (mend r1:
       // the last act's band beside the kit's bar at 750 by 340 drew 42 tall).
-      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: moved.x === 0 && moved.y === 0 ? undefined : `${moved.x}px ${moved.y}px`, transform: large !== 1 ? `scale(${large})` : undefined, transformOrigin: "0 0", zIndex: out > 0 ? "var(--z-flight)" : "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
+      style={{ ...({ "--u": `${u}px`, "--over": `${box.y + BAND.pad * u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, translate: moved.x === 0 && moved.y === 0 ? undefined : `${moved.x}px ${moved.y}px`, transform: large !== 1 ? `scale(${large})` : undefined, transformOrigin: "0 0", zIndex: out > 0 ? "var(--z-flight)" : "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
@@ -342,7 +345,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
           {props.coming.n !== null && <span className="num">{typeof props.coming.n === "number" ? signed(props.coming.n) : props.coming.n}</span>}
           {props.coming.stop !== null && (
             <span className="enc-tile-stop">
-              <Sym name={CARD_SYMBOL[props.coming.stop]} size={16 * u} />
+              <Sym name={CARD_SYMBOL[props.coming.stop]} size={14 * u} />
             </span>
           )}
         </span>
@@ -369,13 +372,14 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
   const store = useStore();
   const snap = useSnap();
   const hand = useInHand(m);
-  const spot = hand?.places.get(OPTIONAL);
+  const ahead = tearsAhead(store.currentSession(), m, hand?.held ?? null);
+  const spot = ahead !== null ? undefined : hand?.places.get(OPTIONAL);
   const u = m.layout.u;
   const first = snap.staging.optionalFirst;
   const lifted = snap.selected !== null && spot !== undefined ? hand!.uid : null;
   const tip = useTip({ ...t.tip, key: "O", press: first ? "Press it and the case goes first." : "Press it, or drop a card on it, and it goes first." }, { reduced: props.reduced, acts: true });
   const pad = useTapPad(true);
-  const torn = tearsOf(m)?.from.find((x) => x.step === t.key)?.n ?? 0;
+  const torn = (tearsOf(m) ?? ahead)?.from.find((x) => x.step === t.key)?.n ?? 0;
   const press = () => (torn > 0 ? void store.press(`chooseStep:${t.key}`) : spot?.goes.zone === "now" ? void store.press(nowKey(hand!.uid, t.key)) : lifted === null ? store.toggleOptionalFirst() : store.stageOptional(lifted));
   return (
     <div
@@ -401,7 +405,7 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
       }}
       style={pad.style}
     >
-      <TileView t={t} m={m} reduced={props.reduced} stamp={1} takes={fxOf(store).takes(t.key)} rewritten={false} optional named={props.named} onInspect={null} />
+      <TileView t={t} m={m} reduced={props.reduced} stamp={1} takes={fxOf(store).takes(t.key)} tears={torn} rewritten={false} optional named={props.named} onInspect={null} />
       {t.reward.length > 0 && (
         <span className="enc-pay" data-optional-pay="true">
           {t.reward.map((r, i) => (

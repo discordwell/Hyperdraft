@@ -11,9 +11,9 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { UP } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
-import { at as placed } from "./place.ts";
-import type { Held } from "./places.ts";
-import { ROOM, manAt, placesOf, stopsHim } from "./places.ts";
+import type { Held, Places } from "./places.ts";
+import { ROOM, boxAt, manAt, placesOf, stopsHim } from "./places.ts";
+import { RoomFrame } from "./RoomFrame.tsx";
 import type { Aim } from "./targeting.ts";
 
 /** The point on a target the line ends at: its chest (the mock's 45% down from the head). */
@@ -30,6 +30,9 @@ export function aimedAt(options: readonly PlayOption[], held: Held | null, carri
   const targets = options.flatMap((o) => (o.target === null ? [] : [o.target]));
   return targets.length === 1 ? targets[0]! : null;
 }
+
+/** Whether the move of his that a card stops is a blow. */
+const strongAt = (places: Places, uid: number): boolean => (places.get(boxAt(uid, false)) ?? places.get(boxAt(uid, true)))?.strong === true;
 
 /** Half a ring's height, at u = 1. */
 const RY = 19;
@@ -53,7 +56,7 @@ function Ring(props: { readonly uid: number; readonly at: { readonly x: number; 
   );
 }
 
-export function AimLayer(props: { readonly m: EncounterModel; readonly options: readonly PlayOption[]; readonly aim: Aim; readonly held: Held | null; /** It is in the air, not raised in the hand. */ readonly carried: boolean }) {
+export function AimLayer(props: { readonly m: EncounterModel; readonly options: readonly PlayOption[]; readonly aim: Aim; readonly held: Held | null; /** It is in the air, not raised in the hand. */ readonly carried: boolean; /** Whom a card for the whole room has swing at him. */ readonly swing: ReadonlySet<number> }) {
   const store = useStore();
   const snap = useSnap();
   const { m, options, held, carried } = props;
@@ -70,27 +73,28 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   const slot = carried ? undefined : handPlaces(store).of(m).get(uid as CardUid);
   const from = slot === undefined ? null : { x: slot.x + slot.w / 2, y: slot.y - UP * u };
   const to = i >= 0 ? chest(m, i) : null;
+  // One that swings wide hits every man in the room, whoever it is aimed at (Drunk and Disorderly).
+  const face = m.faceOf(uid);
+  const everybody = solid !== null && face !== null && "miss" in face && face.miss === "sweeps";
   const W = l.backdrop.w;
   const H = l.backdrop.h;
   const wide = (plate: Rect, own: Rect): number => Math.min(plate.w, own.w) * 0.46;
   const men = [...m.pv.enemies.map((e, k) => ({ uid: e.uid as number, feet: l.enemyFeet[k]!, rx: wide(l.enemyPlates[k]!, l.enemySlots[k]!) })), ...m.lying.map((d) => ({ uid: d.uid, feet: d.feet, rx: wide(d.plate, d.slot) }))];
-  const room = places.get(ROOM);
+  const room = props.aim.stops === true ? undefined : places.get(ROOM);
   return (
     <>
       <svg data-region="aim-rings" aria-hidden="true" width={W} height={H} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible" }}>
         {men.map((e) => {
+          // Given to one of several, only they are lit, he himself where his box takes it.
+          if (props.aim.stops === true) return props.aim.keys.has(e.uid) ? <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === props.aim.focus} strong={strongAt(places, e.uid)} stops /> : null;
           const spot = places.get(manAt(e.uid));
           // Whoever stands in front of the one it is aimed at wears its ring though it cannot be aimed at him.
-          if (spot === undefined && e.uid !== solid) return null;
-          const stops = stopsHim(spot?.goes.zone);
-          return <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === solid || (stops && held?.zone === spot!.goes.zone && held.target === e.uid)} strong={spot?.strong === true} stops={stops} />;
+          if (spot === undefined && e.uid !== solid && !props.swing.has(e.uid)) return null;
+          const stops = stopsHim(spot?.goes.zone) || spot?.goes.zone === "now";
+          return <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === solid || props.swing.has(e.uid) || (everybody && !stops) || (stops && held?.zone === spot!.goes.zone && held.target === e.uid)} strong={spot?.strong === true} stops={stops} />;
         })}
       </svg>
-      {room !== undefined && (
-        <div className="enc-zone enc-zone-play" data-zone="play" data-hot={held?.zone === "play" ? "true" : undefined} data-strong={room.strong ? "true" : undefined} style={placed({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-          {carried && <span className="enc-zone-label">PLAY ▲</span>}
-        </div>
-      )}
+      {room !== undefined && <RoomFrame m={m} hot={held?.zone === "play"} strong={room.strong} />}
       {from !== null && to !== null && (
         <svg data-region="aim-line" data-aim-from={`${Math.round(from.x)},${Math.round(from.y)}`} data-aim-to={`${Math.round(to.x)},${Math.round(to.y)}`} aria-hidden="true" width={W} height={H} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible" }}>
           <path d={`M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 120 * u} ${to.x} ${to.y}`} style={{ fill: "none", stroke: "var(--aim-halo)", strokeWidth: 7 * u, strokeLinecap: "round", strokeDasharray: `${10 * u} ${7 * u}`, opacity: 0.55 }} />

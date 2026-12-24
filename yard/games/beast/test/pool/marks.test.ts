@@ -214,6 +214,18 @@ describe("the cage's own words (synthesis 5.1, 5.3, 9.13, 9.14)", () => {
     expect(r.fright(1)).toBe(10);
   });
 
+  // Regression (2026-12-24): "Turn It Up: this card is Loud 3 more" was said of a card that made no noise.
+  it("Quiet on Set!: nothing is said of what lifts the Loud of the card it keeps quiet, and it is said of the next", () => {
+    for (const [by, card, ev] of [["eleven", "put_up_bars", "volume:lifted"], ["superfan", "reaction_shot", "show:fan"]] as const) {
+      const r = room([{ nerve: 90, push: 3 }]);
+      playOn(r, by, null, { uid: 1 });
+      playOn(r, "quiet_set", null, { uid: 2 });
+      const before = events(r, ev);
+      const said = [3, 4].map((uid) => (playOn(r, card, null, { uid }), events(r, ev) - before));
+      expect([ev, ...said]).toEqual([ev, 0, 1]);
+    }
+  });
+
   // The cards round, 2026-12-22: its better face hushes the next 2.
   it("Quiet on Set!'s better face hushes the next two cards, and the third is loud again", () => {
     const r = room([{ nerve: 60, push: 3 }]);

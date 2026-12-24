@@ -147,6 +147,7 @@ export function nightSpots(w: number, h: number, rooms: Rooms) {
   return {
     before: onPage(w,h,rooms,0,[7,-1.5,-4]),
     bed: onPage(w,h,rooms,0,[10,8.5,5]),
+    over: onPage(w,h,rooms,0,[8,15,5]),
     anvil: onPage(w,h,rooms,1,[Math.max(0,has-26)+4.5,8,3.5]),
     fire: onPage(w,h,rooms,2,[(has-20)/2+10,3,1]),
     by: onPage(w,h,rooms,2,[-2,-1.5,-4]),

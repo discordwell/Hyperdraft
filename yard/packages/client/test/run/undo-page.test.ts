@@ -2,20 +2,26 @@
 // choice between two cases is taken back on the page: he stands where he stood when he made it, and nothing on that page
 // is told, paid or played again.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActNo, CaseId, Difficulty, GameState } from "@yard/core";
-import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
+import type { ActNo, BoardView, CaseId, Difficulty, FenceView, GameState } from "@yard/core";
+import { cardLabel, contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { fxOf } from "../../src/encounter/fx/fx.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import { pageKey } from "../../src/shared/app/page-keys.ts";
 import type { Snapshot } from "../../src/shared/app/store.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { STANDS } from "../../src/shared/session/lines.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { memoryStore, readSave } from "../../src/shared/session/save.ts";
-import { undoThere } from "../../src/shared/ui/Undo.tsx";
+import { Undo, undoThere } from "../../src/shared/ui/Undo.tsx";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { rand } from "@yard/sim";
+import { frameAt } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 
 const run = (act: ActNo, day: number, difficulty: Difficulty = "regular") => ({ ...initialRun(noir, { seed: seed(1), difficulty, forced: {}, hp: 50, gold: 400, relics: [], flags: [] }), act, day });
@@ -90,6 +96,58 @@ describe("UNDO between two cases", () => {
     expect(store.undo()).toBe(false);
   });
 
+  // Regression (a player, 2026-12-24): after a page opened again the day off and the first thing bought went back in two presses.
+  it.each(["regular", "hard"] as const)("does so in a page opened again too, on %s", { timeout: 60_000 }, (difficulty) => {
+    let shops = 0;
+    for (let n = 1; n < 40 && shops === 0; n++) {
+      const storage = memoryStore();
+      const s = Session.newRun(noir, { seed: n, difficulty }, { mode: "run", store: storage, profile: NEW_CLIENT_PROFILE });
+      const r = rand(n);
+      const shop = () => s.obs().legal.some((l) => l.action.t === "offDuty" && l.action.what === "fence") && s.lookDayOff("fence")!.legal.some((l) => l.action.t === "buyCard");
+      for (let i = 0; i < 600 && s.obs().screen.view !== "over" && !shop(); i++) {
+        const { legal } = s.obs();
+        s.act(legal[Math.floor(r.next() * legal.length)]!.key);
+      };
+      if (!shop()) continue;
+      shops++;
+      const { store, clock } = testStore(noir, storage);
+      store.load(s);
+      store.askDayOff("fence");
+      const before = store.getSnapshot().obs;
+      clock.advance(1000);
+      expect(store.takeDayOff(s.lookDayOff("fence")!.legal.find((l) => l.action.t === "buyCard")!.key)).toBeNull();
+      clock.advance(1000);
+      const l = readSave(storage, noir);
+      if (l.kind !== "ok") throw new Error("no save");
+      const again = Session.resume(noir, l.envelope, storage);
+      again.recall();
+      expect(again.undoDepth()).toBe(s.undoDepth());
+      expect(again.undo()).not.toBe(false);
+      expect(again.obs()).toEqual(before);
+    }
+    expect(shops).toBe(1);
+  });
+
+  // The lead, 2026-12-24: "a pale UNDO that says it in one sentence when pointed at".
+  it("stands pale on Hard where a choice stands, and says why", () => {
+    const visit = (difficulty: Difficulty) => {
+      const c = noir.content.callers!.list.find((x) => x.id === "friday_money")!;
+      const called = noir.content.callers!.list.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, way: "", act: x.act, day: 0 }));
+      const t = at({ schema: SCHEMA, contentHash: contentHash(noir.content), run: { ...run(c.act, c.on?.day ?? noir.content.callers!.days[0]!, difficulty), called }, screen: { screen: "board" } } as unknown as GameState);
+      const undo = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: t.store }, createElement(Undo, { frame: frameAt(1728, 934) })));
+      expect(undo()).toBe("");
+      t.clock.advance(1000);
+      const { screen } = t.store.getSnapshot().obs!;
+      expect(t.store.press((screen as BoardView).caller!.ways.find((w) => w.label === "Give it back to a family that paid it")!.key!)).toBeNull();
+      t.clock.advance(1000);
+      return undo();
+    };
+    expect(visit("regular")).not.toContain("aria-disabled");
+    const pale = visit("hard");
+    expect(pale).toContain('aria-disabled="true"');
+    expect(pale).toContain(STANDS.stop);
+  });
+
   it("brings the boss's reward back from the next act, and from the pictures before it", () => {
     const { store, clock, now } = at(won(1, 12, "the_ledger_cage"));
     const answer = () => store.getSnapshot().obs!.legal.find((l) => ["takeRelic", "takeCard", "skipCard", "takeThing"].includes(l.action.t))!.key;
@@ -110,6 +168,49 @@ describe("UNDO between two cases", () => {
     expect(now()).toMatchObject({ screen: "board", hub: { at: "office" } });
     store.undo();
     expect(now()).toEqual(before);
+  });
+
+  // Regression (2026-12-24): under the pictures between two acts UNDO was gone, and Z turned them on.
+  it("stands over every picture his step brought, and there its key takes the step back", () => {
+    for (const el of ["HTMLInputElement", "HTMLTextAreaElement"]) if (!(el in globalThis)) (globalThis as unknown as Record<string, unknown>)[el] = class {};
+    /** The boss's pay answered, and `on` pictures later: a page that has seen none of them each time. */
+    const beatsIn = (act: ActNo, difficulty: Difficulty, on: number) => {
+      const t = at(won(act, 12, noir.content.acts.find((a) => a.act === act)!.boss.fallback, difficulty));
+      let before = t.now();
+      for (let n = 0; n < 12 && t.store.getSnapshot().seam === null; n++) {
+        t.clock.advance(1000);
+        before = t.now();
+        const { legal } = t.store.getSnapshot().obs!;
+        expect(t.store.press((legal.find((l) => ["takeRelic", "takeCard", "skipCard", "takeThing"].includes(l.action.t)) ?? legal[0]!).key)).toBeNull();
+      }
+      t.clock.advance(1000);
+      for (let i = 0; i < on; i++) t.store.getSnapshot().cutscene !== null ? t.store.advanceCutscene() : t.store.advanceSeam();
+      return { ...t, before };
+    };
+    for (const [act, difficulty] of [[1, "regular"], [1, "hard"], [2, "regular"], [2, "hard"]] as const) {
+      const seen = new Set<string>();
+      for (let on = 0; on < 40; on++) {
+        const { store, now, before } = beatsIn(act, difficulty, on);
+        const s = store.getSnapshot(), what = s.seam?.phase;
+        if (what === undefined) break;
+        seen.add(what);
+        expect(undoThere(s), what).toBe(true);
+        expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Undo, { frame: frameAt(1728, 934) })))).toContain('data-control="undo"');
+        pageKey({ key: "z", preventDefault: () => undefined } as unknown as KeyboardEvent, store);
+        expect(now(), what).toEqual(before);
+      }
+      expect([...seen], `Act ${act}, ${difficulty}`).toEqual(["close", "closing", "heal", "act", "opening"]);
+    }
+  });
+
+  it("does not stand over a scene the casebook plays again", () => {
+    const { store } = at(won(2, 3, "glass_plates"));
+    store.press(store.getSnapshot().obs!.legal[0]!.key);
+    expect(undoThere(store.getSnapshot())).toBe(true);
+    const scene = store.currentSession()!.scenes()[0]!;
+    store.replayCutscene(scene.id);
+    expect(store.getSnapshot().cutscene).not.toBeNull();
+    expect(undoThere(store.getSnapshot())).toBe(false);
   });
 
   it("goes back from the morning of a day with its own case, and once he has gone out to it on Regular alone", () => {
@@ -193,6 +294,39 @@ describe("UNDO between two cases", () => {
     store.askDayOff("rest");
     store.openWay(false);
     expect(store.getSnapshot().wayOpen).toBe(false);
+  });
+
+  // From a try-out of a long way back (2026-12-24): the choice one regrets is what one looks for on the list.
+  it("says on the list what was taken at a reward and bought in a shop, and that nothing was", () => {
+    const line = (store: Store, what: string) => {
+      store.openWay(true);
+      const { says, took } = store.way()!.lines.find((l) => l.says.startsWith(what))!;
+      return { says, took };
+    };
+    const reward = (last: "takeCard" | "skipCard") => {
+      const { store, clock, press } = at(won(1, 3, "the_gray_homburg"));
+      const { deck, relics } = store.getSnapshot().obs!.run;
+      while (store.getSnapshot().screen === "reward") {
+        press(store.getSnapshot().obs!.legal.some((l) => l.action.t === "takeRelic") ? "takeRelic" : last);
+        clock.advance(1000);
+      }
+      const { run } = store.getSnapshot().obs!;
+      const cards = run.deck.filter((c) => !deck.some((d) => d.uid === c.uid)).map((c) => ({ name: cardLabel(c), art: `card/${c.card}` }));
+      return { ...line(store, "Reward"), gained: [...run.relics.filter((r) => !relics.some((x) => x.relic === r.relic)).map((r) => ({ name: r.name, art: `relic/${r.relic}` })), ...cards], cards };
+    };
+    const took = reward("takeCard");
+    expect(took.cards).toHaveLength(1);
+    expect(took).toMatchObject({ says: "Reward", took: took.gained });
+    const left = reward("skipCard");
+    expect(left).toMatchObject({ says: left.gained.length === 0 ? "Reward: nothing taken" : "Reward", took: left.gained });
+
+    const { store, clock } = at({ schema: SCHEMA, contentHash: contentHash(noir.content), run: { ...run(1, 6), actLog: { followed: 3, lastOffDuty: 0 } }, screen: { screen: "board" } });
+    store.askDayOff("fence");
+    clock.advance(1000);
+    const look = store.currentSession()!.lookDayOff("fence")!;
+    const card = (look.screen as FenceView).cards[0]!.card;
+    store.takeDayOff(look.legal.find((l) => l.action.t === "buyCard" && l.action.card === card.card)!.key);
+    expect(line(store, "Morning").took).toEqual([{ name: cardLabel(card), art: `card/${card.card}` }]);
   });
 
   // Regression (seen, 2026-12-24): the hand, the piles, END TURN and UNDO stayed off the table until his next move.

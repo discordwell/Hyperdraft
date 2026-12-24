@@ -78,6 +78,9 @@ button.undo-press:hover { background: var(--slip-lit); }
 .way-back button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--slip-ink) 12%, transparent); }
 .way-back button[data-where="here"] { background: var(--slip-ink); color: var(--slip); }
 .way-back button[data-where="ahead"] > span { opacity: 0.7; }
+.way-back button > span { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.way-took { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 15px; }
+.way-took > i { flex: none; width: 32px; height: 24px; overflow: hidden; }
 .way-back p { margin: 4px 0 0; padding: 6px 12px 4px; border-top: 1px solid color-mix(in srgb, var(--slip-ink) 35%, transparent); font-size: 15px; line-height: 1.3; }
 [data-form="phone"] .way-back button { min-height: 44px; align-items: center; }
 .paper-tabs { position: absolute; top: 0; right: var(--tabs-right); display: flex; gap: var(--tab-gap); }

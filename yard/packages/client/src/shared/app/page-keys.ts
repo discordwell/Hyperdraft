@@ -48,7 +48,14 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
   }
   // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
   if (s.prologue !== null && s.drawer === null) {
-    store.advancePrologue(e.key === "Escape");
+    // A beat still on its way is not gone past unseen, but by Esc, which goes past all of them.
+    if (e.key === "Escape" || document.querySelector('[data-region="prologue"][data-coming]') === null) store.advancePrologue(e.key === "Escape");
+    e.preventDefault();
+    return;
+  }
+  // Z on every page between two cases, while a page is still telling what he takes back and over the pictures that came of it too; a fight has its own (encounter/keys.ts).
+  if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
+    store.undo();
     e.preventDefault();
     return;
   }
@@ -60,12 +67,6 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
   }
   if (s.seam !== null && s.drawer === null && (s.seam.phase === "heal" || s.seam.phase === "act")) {
     store.advanceSeam();
-    e.preventDefault();
-    return;
-  }
-  // Z on every page between two cases, while a page is still telling what he takes back too; a fight has its own (encounter/keys.ts).
-  if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
-    store.undo();
     e.preventDefault();
     return;
   }

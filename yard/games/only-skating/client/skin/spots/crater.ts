@@ -26,9 +26,10 @@ const RING = { url: Object.values(import.meta.glob<string>('../../../../../../ar
  */
 function ringed(k: Kit, clock: Clock): ReturnType<typeof follows> {
   const { url, wide, high, stands: [across, down], unit } = RING, him = .745;
-  // The men bob: what is over the ropes, and nothing under them.
+  // The men bob: what is over the ropes, and nothing under them. The picture ends where the dish goes on, so its sides go out
+  // in the dark, the two chains before them whole.
   pane(k.back(3.25), url, wide*unit, high*unit, [(him-.5)*2180+(wide/2-across)*unit, k.y(k.floor)+(down-high/2)*unit, 0], clock, `
-    p.y+=.0036*sin(time*1.9+p.x*46.)*smoothstep(.575,.625,p.y)*(1.-smoothstep(.72,.8,p.y));`);
+    p.y+=.0036*sin(time*1.9+p.x*46.)*smoothstep(.575,.625,p.y)*(1.-smoothstep(.72,.8,p.y));`, 'max(smoothstep(.74,.8,st.y),smoothstep(0.,.055,min(st.x,1.-st.x)))');
   const over = k.pin(him, -.02, 1.2) as Group;
   rod(over, P.iron, [0, 60, 0], [0, -30, 0], 5); loft(over, P.shadow, [[-86, 128, 128], [-78, 126, 126], [-46, 62, 62], [-30, 20, 20], [-20, 14, 14]], 1, 0, 0, 20); loft(over, P.wick, [[-84, 116, 116], [-82, 116, 116]], 1, 0, 0, 20);
   const cone = sheet(k.pin(him, .4, .5), 1240, 860, [0, 0, 0], clock, true, `

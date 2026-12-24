@@ -169,7 +169,7 @@ function countKey(c: Count): string {
 /** What a count comes to where no census has read it: two cards spent a turn, half way through an encounter; the turn a card that waits is played on; a wave of two or so on one turn in three. */
 const UNREAD: Readonly<Record<string, number>> = {
   spentThisEncounter: 5, turn: 4, comingIn: 0.6, stepsLeft: 2.5, symbolsOnCase: 5, drinksThisEncounter: 2.5, onEnemies: 3, quiet: 0.8, blows: 2, blow: 9,
-  timesPlayed: 0.8, tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, torn: 0.8, "dealt.over": 6, "exhausted.turn": 1.5,
+  timesPlayed: 0.8, tookFromYou: 4, met: 3.5, inHand: 3, dealt: 7, torn: 0.8, goaded: 0.7, "dealt.over": 6, "exhausted.turn": 1.5,
 };
 
 /** A count's mean where a card is played (rates.counts), or a guess (1, but for UNREAD's) when the census never saw it. */
@@ -374,6 +374,11 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
       case "spread":
         // Each other enemy gets about what one card puts on a man.
         add(x, "debuff", 3 * Math.max(0, enemies - 1) * mult);
+        break;
+      case "goad":
+        // One in three in the room was about to do something else: that is lost to him, and a blow comes for it.
+        add(x, "intent", 0.35 * enemies * mult);
+        add(x, "block", -3 * 0.35 * enemies * mult);
         break;
       case "turnAround":
         // His attack stopped, and about 8 of it on each of the others.
@@ -659,6 +664,14 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       add(x, "drink", -free);
       // Read in a deck: the Drunk of the encounter's first Drink card, which the deck no longer pays for.
       return paysFor(rates, { "count.drunk": -free * (rates.drunk?.each ?? 1) }, x);
+    }
+    case "drunkSweep": {
+      const d = rates.drunk;
+      // A guess on a face alone. Read in a deck: each Attack that misses gives back what the miss took, once for everybody in the room.
+      if (d === undefined) return add(x, "misc", 0.3 * s.times * perTurn);
+      const lands = d.miss * d.attacks * perTurn * s.times * (rates.counts["enemies"] ?? 2);
+      for (const f in d.missLoss) add(x, f, d.missLoss[f]! * lands);
+      return;
     }
     case "deadSpendWild":
     case "missPaid": {

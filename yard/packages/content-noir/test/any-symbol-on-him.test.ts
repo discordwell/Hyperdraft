@@ -46,7 +46,7 @@ const holding = (s: GameState, ...ids: readonly string[]): GameState =>
 /** His health, nothing in its way and nothing on him; his step asks what it would. */
 const at = (s: GameState, man: string, hp: number): GameState => edit(s, (c) => {
   const he = enc(c).enemies.find((x) => x.enemy === man)!;
-  he.hp = hp; he.block = 0; he.statuses = {};
+  he.hp = hp; he.block = 0; he.statuses = { grit: 0, exposed: 0, shaken: 0, bleeding: 0 };
   for (const x of progressSteps(enc(c).progress)) for (const g of x.def.goals) if (g.goal === "symbols" && g.worth !== undefined) (g as { count: number }).count = Math.ceil(hp / A_SYMBOL);
 });
 const lies = (s: GameState, key: string, n: number): GameState => edit(s, (c) => { progressSteps(enc(c).progress).find((x) => x.key === key)!.placed = n; });
@@ -90,6 +90,22 @@ describe.each(Object.entries(CASES))("%s", (id, { man, step, fills }) => {
 });
 
 describe("any symbol on the man himself", () => {
+  // Regression (2026-12-24): the card said "Fill 1", for the last box of the testimony, and its second lay on him.
+  it("a card that fills says all it lays, what is left for him once the last step is full among it", () => {
+    const s = holding(oneShort("captain_royce"), "stool_pigeon");
+    expect(screen(s).hand[0]!.text).toMatch(/^Fill 2\./);
+    expect(on(play(noir, s, inHand(s)[0]!), CASES["captain_royce"]!.step)[0]).toBe(1);
+  });
+
+  // Regression (2026-12-24): the linen room, filled, sends the sleepers home, Gold Tooth fills 1 for each, and what those
+  // lost was taken off the card's own: "Fill -2".
+  it("and only what it lays itself, whatever its filling sets off", () => {
+    const s = holding(edit(start(noir, { case: "the_quiet_house", deck: Array<string>(20).fill("duck"), relics: ["gold_tooth"] }), (c) => {
+      for (const x of progressSteps(enc(c).progress)) if (countOf(x) !== null) { x.placed = countOf(x)! - (x.key === "the_linen_room" ? 1 : 0); x.filled = x.key !== "the_linen_room"; }
+    }), "stool_pigeon");
+    expect(screen(s).hand[0]!.text).toMatch(/^Fill 1\b/);
+  });
+
   const { man, step } = CASES["captain_royce"]!;
   /** Royce with this health and this much on him, these cards in hand. */
   const royce = (hp: number, laid: number, ...cards: readonly string[]): GameState => holding(lies(at(open("captain_royce"), man, hp), step, laid), ...cards);
@@ -103,7 +119,7 @@ describe("any symbol on the man himself", () => {
     expect([3, 2].map((laid) => closed(play(noir, royce(24, laid, "deduce"), inHand(royce(24, laid, "deduce"))[0]!)))).toEqual([true, false]);
     const bleeds = (n: number): boolean => closed(end(noir, edit(royce(24, 3), (c) => { him(c, man)!.statuses.bleeding = n; }), []));
     expect([bleeds(6), bleeds(5)]).toEqual([true, false]);
-    // The Old One-Two: 6 off him, then the card at its right on him, which is a spend more than the turn has.
+    // The Old One-Two: 6 off him, then the card beside it on him, which is a spend more than the turn has.
     const hit = throws(royce(24, 2, "the_old_one_two", "duck"), man);
     expect([on(hit, step), closed(act(noir, hit, { t: "chooseCard", card: cardUid(inHand(hit)[0]!) }).state)]).toEqual([[2, 3], true]);
   });
