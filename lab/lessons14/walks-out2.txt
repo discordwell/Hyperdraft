@@ -45,3 +45,168 @@ Step 4 of 6 | Play Electric Generator, which looks for Energy in your deck for y
 CROWDED 55..96 in 44..102, dots to 57
 
 == scp desk
+      SCP: Subvert Round 1 of 30 The Black Files draws a card The Graves Job v The Bla | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+
+== scp phone
+      The Black Files lays a card in cell 1 | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+CROWDED -9..39 in -24..44, dots to 57
+
+== depths desk
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1
+Step 2 of 5 | Drag Flagship Fenris onto a boat you see, and you win when their Flagship sinks. | lit 1, 1 not there: [data-move="fire:f0:f1"]:not([data-ghost], [data-rai
+Step 2 of 5 | Drag Flagship Fenris onto a boat you see, and you win when their Flagship sinks. | lit 1
+Step 3 of 5 | Do anything else you like, then end your turn. | lit 1
+      DEPTHS ROUND 1 Silent Hunter dives Flagship to Deep Wolfpack v Silent Hunter, Re | Now it is their turn.
+Step 3 of 5 | They see a boat that has fired, so drag Flagship Fenris deeper to hide. | lit 1, 1 not there: [data-move="dive:f0"]:not([data-ghost], [data-raised
+Step 3 of 5 | They see a boat that has fired, so drag Flagship Fenris deeper to hide. | lit 1
+Step 4 of 5 | Launch Pack Runner as deep as your Flagship, where it can take a hit for it. | lit 1, 1 not there: [data-move="launch:a1@3"]:not([data-ghost], [data-ra
+Step 4 of 5 | Launch Pack Runner as deep as your Flagship, where it can take a hit for it. | lit 1
+Step 5 of 5 | Do anything else you like, then end your turn. | lit 1
+      DEPTHS ROUND 2 Silent Hunter looks at Deep and finds your Flagship Wolfpack v Si | Now it is their turn.
+the slip is gone
+
+== depths phone
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1
+Step 2 of 5 | Drag Flagship Fenris onto a boat you see, and you win when their Flagship sinks. | lit 1, 1 not there: [data-move="fire:f0:f1"]:not([data-ghost], [data-rai
+Step 3 of 5 | Do anything else you like, then end your turn. | lit 1
+      Silent Hunter dives Flagship to Deep | Now it is their turn.
+Step 3 of 5 | They see a boat that has fired, so drag Flagship Fenris deeper to hide. | lit 1, 1 not there: [data-move="dive:f0"]:not([data-ghost], [data-raised
+Step 4 of 5 | Launch Pack Runner as deep as your Flagship, where it can take a hit for it. | lit 1, 1 not there: [data-move="launch:a1@3"]:not([data-ghost], [data-ra
+Step 5 of 5 | Do anything else you like, then end your turn. | lit 1
+      Silent Hunter looks at Deep and finds your Flagship | Now it is their turn.
+the slip is gone
+
+== finance phone
+Step 1 of 6 | Drag Groundhog onto the table, because you can borrow on each Trader. | lit 1, 1 not there: [data-move="[\"play\",\"s0c27\",[]]"]:not([data-ghos
+Step 2 of 6 | Drag Groundhog onto the pump, and each Debt gives it 1 more Attack. | lit 2
+Step 3 of 6 | A Debt gives you Cash too, so play Umbrella with it. | lit 1, 1 not there: [data-move="[\"play\",\"s0c22\",[\"s0c27\"]]"]:not([
+Step 3 of 6 | A Debt gives you Cash too, so play Umbrella with it. | lit 1, 1 not there: [data-move="[\"play\",\"s0c22\",[\"s0c27\"]]"]:not([
+Step 4 of 6 | End your turn, and pay today’s Rate for each Debt. | lit 1
+Step 5 of 6 | Drag Groundhog forward into the street, to attack with it. | lit 2
+Step 5 of 6 | Press Attack, because you win when their Capital is 0. | lit 1
+Step 6 of 6 | Touch a red Debt to pay it back, before a day with a high Rate. | lit 2
+Step 6 of 6 | Touch a red Debt to pay it back, before a day with a high Rate. | lit 1
+the slip is gone
+
+== yugioh desk
+      YU-GI-OH! Your turn 1 Dragons ends the turn Warriors v Dragons, Regular | Now it is their turn.
+Step 1 of 6 | Drag Elemental HERO Wildheart onto the table, because only monsters attack. | lit 1, 1 not there: [data-move="summon:c0000048:"]:not([data-ghost], [da
+Step 2 of 6 | Drag The A. Forces onto the table, and your warriors grow stronger. | lit 1, 1 not there: [data-move="play:c000003c:"]:not([data-ghost], [data
+Step 3 of 6 | Do anything else you like, then end your turn. | lit 1
+      YU-GI-OH! Their turn 2 Dragons sets a card face-down Warriors v Dragons, Regular | Now it is their turn.
+Step 4 of 6 | Summon Don Zaloog first, then attack. | lit 1, 1 not there: [data-move="summon:c000004a:"]:not([data-ghost], [da
+Step 4 of 6 | No monster is in the way, so drag Elemental HERO Wildheart onto their life points. | lit 1, 1 not there: [data-move="attack:c0000048:"]:not([data-ghost], [da
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+Step 6 of 6 | Do anything else you like, then end your turn. | lit 1
+Step 6 of 6 | Summon Marauding Captain first, then attack. | lit 1, 1 not there: [data-move="summon:c0000042:"]:not([data-ghost], [da
+Step 6 of 6 | Drag Elemental HERO Wildheart onto their life points, because you win when none are left. | lit 1, 1 not there: [data-move="attack:c0000048:"]:not([data-ghost], [da
+the slip is gone
+
+== yugioh phone
+      Dragons ends the turn | Now it is their turn.
+Step 1 of 6 | Drag Elemental HERO Wildheart onto the table, because only monsters attack. | lit 1, 1 not there: [data-move="summon:c0000048:"]:not([data-ghost], [da
+Step 2 of 6 | Drag The A. Forces onto the table, and your warriors grow stronger. | lit 1, 1 not there: [data-move="play:c000003c:"]:not([data-ghost], [data
+Step 3 of 6 | Do anything else you like, then end your turn. | lit 1
+      Dragons sets a card face-down | Now it is their turn.
+Step 4 of 6 | Summon Don Zaloog first, then attack. | lit 1, 1 not there: [data-move="summon:c000004a:"]:not([data-ghost], [da
+Step 4 of 6 | No monster is in the way, so drag Elemental HERO Wildheart onto their life points. | lit 1, 1 not there: [data-move="attack:c0000048:"]:not([data-ghost], [da
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+
+== hearthstone desk
+Step 1 of 6 | Burn The Field Marshal, and it gives 1 mana every turn. | lit 1, 1 not there: [data-move="burn:64"]:not([data-ghost], [data-raised
+Step 2 of 6 | Spend that mana on one of the cards you kept. | lit 4, 4 not there: [data-move="play:65"]:not([data-ghost], [data-raised,[data-move="play:63"]:not([data-ghost], [data-raised,[data-move="play:62"]:not([data-ghost], [data-raised,[data-move="play:58
+Step 3 of 6 | You have mana left, so play another card. | lit 1, 1 not there: [data-move="play:62"]:not([data-ghost], [data-raised
+Step 3 of 6 | You burn or take back one card a turn, so end your turn. | lit 1
+      Nine Fires Turn 2 Warrior plays Ashborn Falconer Paladin v Warrior, Regular | Now it is their turn.
+Step 3 of 6 | Burn Banner Bearer, whose Glow gives your Retainers 1 more Attack. | lit 1, 1 not there: [data-move="burn:58"]:not([data-ghost], [data-raised
+Step 4 of 6 | You have mana left, so play another card. | lit 2, 2 not there: [data-move="play:63"]:not([data-ghost], [data-raised,[data-move="play:57"]:not([data-ghost], [data-raised
+Step 4 of 6 | Attack their hero with Fox Guard, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:65:2"]:not([data-ghost], [data-ra
+Step 4 of 6 | Attack their hero with Loyal Hound, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:62:2"]:not([data-ghost], [data-ra
+Step 4 of 6 | You burn or take back one card a turn, so end your turn. | lit 1
+      Nine Fires Turn 3 Warrior attacks Fox Guard with Ashborn Falconer Paladin v Warr | Now it is their turn.
+      Nine Fires Turn 3 Your turn Paladin v Warrior, Regular | Burn Wandering Healer, whose Ember restores 3 health to your hero.
+Step 4 of 6 | Burn Wandering Healer, whose Ember restores 3 health to your hero. | lit 1, 1 not there: [data-move="burn:55"]:not([data-ghost], [data-raised
+Step 5 of 6 | You have mana left, so play another card. | lit 4, 7 not there: [data-move="play:61:30"]:not([data-ghost], [data-rai,[data-move="play:61:31"]:not([data-ghost], [data-rai,[data-move="play:61:16"]:not([data-ghost], [data-rai,[data-move="play:61:28"
+Step 5 of 6 | You have mana left, so play another card. | lit 4
+Step 5 of 6 | Attack their hero with Loyal Hound, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:62:2"]:not([data-ghost], [data-ra
+Step 5 of 6 | Attack their hero with Silver Lancer, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:63:2"]:not([data-ghost], [data-ra
+Step 5 of 6 | You burn or take back one card a turn, so end your turn. | lit 1
+      Nine Fires Turn 4 Warrior burns Shield Rush Paladin v Warrior, Regular | Now it is their turn.
+Step 5 of 6 | Take The Field Marshal back, because it got 1 cheaper every turn. | lit 1, 1 not there: [data-move="take:64"]:not([data-ghost], [data-raised
+Step 6 of 6 | Its mana is gone, so play The Field Marshal now. | lit 1, 1 not there: [data-move="play:64"]:not([data-ghost], [data-raised
+the slip is gone
+
+== hearthstone phone
+Step 1 of 6 | Burn The Field Marshal, and it gives 1 mana every turn. | lit 1, 1 not there: [data-move="burn:64"]:not([data-ghost], [data-raised
+Step 2 of 6 | Spend that mana on one of the cards you kept. | lit 4, 4 not there: [data-move="play:65"]:not([data-ghost], [data-raised,[data-move="play:63"]:not([data-ghost], [data-raised,[data-move="play:62"]:not([data-ghost], [data-raised,[data-move="play:58
+Step 3 of 6 | You have mana left, so play another card. | lit 1, 1 not there: [data-move="play:62"]:not([data-ghost], [data-raised
+Step 3 of 6 | You burn or take back one card a turn, so end your turn. | lit 1
+      Warrior plays Ashborn Falconer | Now it is their turn.
+Step 3 of 6 | Burn Banner Bearer, whose Glow gives your Retainers 1 more Attack. | lit 1, 1 not there: [data-move="burn:58"]:not([data-ghost], [data-raised
+CROWDED 5..43 in -8..47, dots to 59
+Step 4 of 6 | You have mana left, so play another card. | lit 2, 2 not there: [data-move="play:63"]:not([data-ghost], [data-raised,[data-move="play:57"]:not([data-ghost], [data-raised
+Step 4 of 6 | Attack their hero with Fox Guard, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:65:2"]:not([data-ghost], [data-ra
+Step 4 of 6 | Attack their hero with Loyal Hound, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:62:2"]:not([data-ghost], [data-ra
+Step 4 of 6 | You burn or take back one card a turn, so end your turn. | lit 1
+      Warrior attacks Fox Guard with Ashborn Falconer | Now it is their turn.
+Step 4 of 6 | Burn Wandering Healer, whose Ember restores 3 health to your hero. | lit 1, 1 not there: [data-move="burn:55"]:not([data-ghost], [data-raised
+Step 5 of 6 | You have mana left, so play another card. | lit 4, 7 not there: [data-move="play:61:30"]:not([data-ghost], [data-rai,[data-move="play:61:31"]:not([data-ghost], [data-rai,[data-move="play:61:16"]:not([data-ghost], [data-rai,[data-move="play:61:28"
+Step 5 of 6 | You have mana left, so play another card. | lit 4
+Step 5 of 6 | Attack their hero with Loyal Hound, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:62:2"]:not([data-ghost], [data-ra
+Step 5 of 6 | Attack their hero with Silver Lancer, because you win when its health is 0. | lit 1, 1 not there: [data-move="attack:63:2"]:not([data-ghost], [data-ra
+Step 5 of 6 | You burn or take back one card a turn, so end your turn. | lit 1
+      Warrior plays Ashborn Falconer | Now it is their turn.
+Step 5 of 6 | Take The Field Marshal back, because it got 1 cheaper every turn. | lit 1, 1 not there: [data-move="take:64"]:not([data-ghost], [data-raised
+Step 6 of 6 | Its mana is gone, so play The Field Marshal now. | lit 1, 1 not there: [data-move="play:64"]:not([data-ghost], [data-raised
+the slip is gone
+
+== cats phone
+Step 1 of 5 | They played first, so answer with Maximum Carnage, because the bigger number takes both cats home. | lit 1, 1 not there: [data-move="answer:p2c01"]:not([data-ghost], [data-r
+Step 2 of 5 | Now you play first, so play The Brigadier for the couch, which makes your other cats better. | lit 1, 1 not there: [data-move="lead:p2c07:couch"]:not([data-ghost], [da
+CROWDED -14..44 in -26..46, dots to 61
+Step 3 of 5 | They played first, so answer with Empress Pomf, who takes both cats home. | lit 1, 1 not there: [data-move="answer:p2c05"]:not([data-ghost], [data-r
+Step 3 of 5 | Play The Landlord for the sunbeam, where each cat gives 2 points. | lit 1, 1 not there: [data-move="lead:p2c02:sunbeam"]:not([data-ghost], [
+CROWDED 49..89 in 36..92, dots to 61
+Step 4 of 5 | Their cat is hidden, so answer with a cat you do not mind losing. | lit 2, 2 not there: [data-move="answer:p2c09"]:not([data-ghost], [data-r,[data-move="answer:p2c12"]:not([data-ghost], [data-r
+Step 4 of 5 | Play any cat you like, for any place you like. | lit 6, 18 not there: [data-move="lead:p2c12:couch"]:not([data-ghost], [da,[data-move="lead:p2c12:sunbeam"]:not([data-ghost], [,[data-move="lead:p2c12:bowl"]:not([data-ghost], [dat,[data-move="lead:
+CROWDED 3..43 in -10..46, dots to 61
+Step 5 of 5 | After ten rounds the house with more points wins, so play on as you like. | lit 5, 5 not there: [data-move="answer:p2c10"]:not([data-ghost], [data-r,[data-move="answer:p2c03"]:not([data-ghost], [data-r,[data-move="answer:p2c00"]:not([data-ghost],
+the slip is gone
+
+== draft desk
+the first match 5a784b8c21294b9f
+Step 1 of 5 | Keep this hand if two or more of its cards are lands. | lit 1
+Step 1 of 5 | Drag a land onto the table, because lands pay for your cards. | lit 4, 4 not there: [data-move="[\"land\",\"c7\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[da
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c20\"]"]:not([data-ghost], [
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1
+      Draft Turn 2 Ada casts Boros Elite Counters v Ada, Regular | Now it is their turn.
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c20\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d
+Step 2 of 5 | Drag Rishkar, Peema Renegade onto the table, and your lands pay for it. | lit 1, 1 not there: [data-move="[\"cast\",\"c36\",\"hand\",[],0,false,0]
+      Draft Turn 3 Your choice Counters v Ada, Regular | Answer this as you like.
+
+== draft phone
+the first match 1d2dc87cfd97440b
+Step 1 of 5 | Keep this hand if two or more of its cards are lands. | lit 1
+Step 1 of 5 | Drag a land onto the table, because lands pay for your cards. | lit 4, 4 not there: [data-move="[\"land\",\"c7\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[da
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c20\"]"]:not([data-ghost], [
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1
+      Ada casts Boros Elite | Now it is their turn.
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c20\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d
+Step 2 of 5 | Drag Rishkar, Peema Renegade onto the table, and your lands pay for it. | lit 1, 1 not there: [data-move="[\"cast\",\"c36\",\"hand\",[],0,false,0]
+      Draft Turn 3 Your choice | Answer this as you like.
+
+== clankers phone
+Step 1 of 6 | Build Smelter Frame, because you weld things onto a robot. | lit 1, 1 not there: [data-move="build c48"]:not([data-ghost], [data-rais
+Step 2 of 6 | Do anything else you like, then end your turn. | lit 1
+Step 2 of 6 | Weld Modular Railgun on your robot, and it works at once. | lit 1, 1 not there: [data-move="weld c61 c48"]:not([data-ghost], [data-r
+Step 3 of 6 | Weld Lugnut Cradle over the gun, because what is outside is hit first. | lit 1, 1 not there: [data-move="weld c73 c48"]:not([data-ghost], [data-r
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 1 not there: [data-move="weld c58 c48"]:not([data-ghost], [data-r
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 1 not there: [data-move="weld c58 c48"]:not([data-ghost], [data-r
+STUCK
+

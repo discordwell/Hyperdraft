@@ -14,12 +14,12 @@ const look = () => page.evaluate(() => {
   const slip = document.querySelector('.t-lesson'), css = [...document.querySelectorAll('style')].map((s) => s.textContent).find((t) => t.includes('t-lesson 1.7s')) ?? ''
   const all = (css.match(/no-preference\) \{ (.*) \{ --t-lesson/s)?.[1] ?? '').split(/,(?=\.t-play|\.t-end)/).filter(Boolean)
   const at = all.map((s) => { let e = null; try { e = [...document.querySelectorAll(s)].find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 }) } catch { } if (!e) return { s, gone: true }
-    const r = e.getBoundingClientRect(); return { s, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, top: r.top, left: r.left, hand: !!e.closest('.t-hand, .t-hand-card'), button: e.tagName === 'BUTTON' || s.includes('data-move') || s.includes('.t-end') } })
+    const r = e.getBoundingClientRect(); return { s, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, top: r.top, left: r.left, hand: !!e.closest('.t-hand, .t-hand-card'), button: e.tagName === 'BUTTON' || /^\S+ \[data-move/.test(s) || s.includes('.t-end') } })
   const p = slip?.querySelector('p'), dots = slip?.querySelector('.t-lesson-steps')?.getBoundingClientRect(), r = p && document.createRange(); r?.selectNodeContents(p); const text = r?.getBoundingClientRect(), box = p?.getBoundingClientRect()
-  const crowded = text && text.width && (text.bottom > box.bottom + 1 || (dots && innerWidth < 701 && text.top + 1 < dots.bottom)) ? `${Math.round(text.top)}..${Math.round(text.bottom)} in ${Math.round(box.top)}..${Math.round(box.bottom)}, dots to ${Math.round(dots?.bottom)}${p.dataset.long === undefined ? '' : ', small'}` : null
+  const crowded = text && text.width && (text.bottom > box.bottom + 1 || box.bottom > slip.getBoundingClientRect().bottom + 1 || (dots && innerWidth < 701 && text.top + 4 < dots.bottom)) ? `${Math.round(text.top)}..${Math.round(text.bottom)} in ${Math.round(box.top)}..${Math.round(box.bottom)}, dots to ${Math.round(dots?.bottom)}, ${getComputedStyle(p).fontSize}` : null
   return { crowded, say: slip?.querySelector('p')?.textContent ?? null, ticked: slip?.hasAttribute('data-ticked'), step: slip?.querySelector('.t-lesson-steps')?.getAttribute('aria-label'), at, strip: document.querySelector('.t-strip')?.innerText.replace(/\s+/g, ' ').slice(0, 80) }
 })
-const hit = (a) => ({ x: a.x, y: a.hand ? Math.min(a.top + a.h * .3, H - 30) : a.y })
+const hit = (a) => ({ x: a.hand ? Math.max(a.left + Math.min(a.w * .3, 26), 10) : a.x, y: a.hand ? Math.min(a.top + a.h * .3, H - 30) : a.y })
 const press = async (p) => { if (!phone) await page.mouse.move(p.x, p.y, { steps: 4 }); await wait(120); await point('down', p.x, p.y); await wait(60); await point('up', p.x, p.y) }
 await page.goto(`${base}/draft/${game}`); await page.waitForSelector('.t-learn', { timeout: 90000 }); await wait(1200); await page.locator('.t-learn').first().click()
 if (game === 'draft') { // through the packs by the server's own door, then the first match on the page
@@ -41,7 +41,7 @@ for (let i = 0; i < 90; i++) {
   let now = await look()
   if (now.say === null) { console.log('the slip is gone'); await shot('gone'); break }
   const at = now.at.filter((a) => !a.gone)
-  if (!at.length) { if (now.say !== last) { console.log(`      ${now.strip} | ${now.say}`); last = now.say; if (/their turn/.test(now.say)) await shot('theirs') } await wait(700); continue }
+  if (!at.length) { if (/^Answer this/.test(now.say) && last === now.say) { const e = await page.evaluate(() => { const b = document.querySelector('.t-end:not(:disabled)') ?? document.querySelector('.t-play [data-thing][data-can]'), r = b?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 } }); await shot('asked'); if (e) await press(e) } if (now.say !== last) { console.log(`      ${now.strip} | ${now.say}`); last = now.say; if (/their turn/.test(now.say)) await shot('theirs') } await wait(700); continue }
   same = now.say === last ? same + 1 : 0
   if (now.say !== last || same === 1) { console.log(`${now.step} | ${now.say} | lit ${at.length}${now.at.length - at.length ? `, ${now.at.length - at.length} not there: ${now.at.filter((a) => a.gone).map((a) => a.s.slice(8, 60))}` : ''}`); if (now.crowded) console.log('CROWDED', now.crowded); await shot(now.say) }
   last = now.say

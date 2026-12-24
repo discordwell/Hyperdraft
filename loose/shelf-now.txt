@@ -1,0 +1,9 @@
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+far: three heavy things run on machine 4, yours waits for a place
+✓ built in 26.84s
+depths: turn4, 46 KB and 13 KB
+draft: door, 81 KB and 26 KB
+finance: turn6-played, 80 KB and 25 KB
+cats: turn8, 106 KB and 28 KB
+kindling: turn4-played, 84 KB and 25 KB
+minecraft: turn5, 99 KB and 26 KB

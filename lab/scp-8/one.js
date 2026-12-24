@@ -1,3 +1,0 @@
-const fs = await import('node:fs'), P = JSON.parse(fs.readFileSync('~/lab/scp-8/parked.json')); await mouse(1728, 934); await page().goto(`${B}/draft/scp`); await page().evaluate(() => localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp'])))
-await page().goto(`${B}/play/${P.house}`); await page().waitForSelector('.t-play'); await wait(4200); const b = await box('[data-place="cell/1"]'); await page().mouse.move(b.x - 1, b.y); await page().mouse.move(b.x, b.y); await wait(2500); await shot('m-curtain-1728')
-await page().goto(`${B}/play/${P.find}`); await page().waitForSelector('.t-play'); await wait(4200); await shot('m-find-1728')

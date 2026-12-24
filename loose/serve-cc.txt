@@ -1,0 +1,4 @@
+far: three heavy things run on machine 1, yours waits for a place
+✓ built in 13.56s
+StreamableHTTP session manager started
+left running on worker1 for three hours at most, log /tmp/far-check-chair.log there

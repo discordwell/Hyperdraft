@@ -1,8 +1,0 @@
-// the pointer rests, or a finger is held, on each sign of the corridor
-const fs = await import('node:fs'), P = JSON.parse(fs.readFileSync('~/lab/scp-8/parked.json')), out = []
-for (const [n, w, h] of [['knownlie', 390, 844], ['last', 390, 844], ['labyrinth', 1728, 934], ['last', 1728, 934], ['close', 1728, 934], ['nobody', 390, 844]]) { if (w > 1000) await mouse(w, h); else await fresh(w, h); await page().goto(`${B}/draft/scp`); await page().evaluate(() => localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp'])))
-  await page().goto(`${B}/play/${P[n]}`); await page().waitForSelector('.t-play'); await wait(4000); out.push(`== ${n} ${w}`)
-  const all = await page().evaluate(() => [...document.querySelectorAll('.scp-scene [data-say], .scp-scene [data-look]')].map((e, i) => { const r = e.getBoundingClientRect(); return r.width ? { i, c: e.className || e.tagName, x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.round(r.width), h: Math.round(r.height) } : null }).filter(Boolean))
-  let k = 0; for (const a of all) { if (w > 1000) { await page().mouse.move(5, 500); await wait(200); await page().mouse.move(a.x, a.y); await wait(700) } else { await down(a.x, a.y); await wait(700) }
-    const t = await page().evaluate(() => (document.querySelector('.scp-says p') ?? document.querySelector('.t-read-words'))?.textContent ?? 'NOTHING'); out.push(`  ${a.c} ${a.w}x${a.h}: ${t.slice(0, 160)}`); if (k++ === (n === 'close' ? 5 : 2)) await shot(`say-${n}-${w}`); if (w < 1000) { await up(); await wait(150); await page().keyboard.press('Escape'); await wait(250) } } }
-return out.join('\n')
