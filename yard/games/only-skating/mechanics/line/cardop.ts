@@ -13,11 +13,11 @@
 import type { Amount, AmountNow, CardFace, CardOpTextAt, CardUid, Effect, EncSim, EnemyUid, PlayedTo } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, addBlock, cloneState, createLog, defOf, emitMech, encSim, faceOf, loseForRun, playCard, pushEffect, redrawPiles, removable, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { bailiffsCalled, blessingWorks } from "../state.ts";
-import type { ActKey, CardLine, Clause, Kind, LineState, LineView, Reader } from "../types.ts";
+import type { ActKey, CardLine, Clause, Idle, Kind, LineState, LineView, Reader } from "../types.ts";
 import { CARD_ACTS, LINE, LINE_EV, barSize } from "../types.ts";
 import { NO_SKIN, ONE_A_TURN, RIDE_FIRST, SKIN_COSTS, countsTimes, gotBetter, isPony, isSkin, mustRide, saysNo, skinned, trickDone } from "./boards.ts";
 import type { At } from "./effects.ts";
-import { ACTS, COUNTS, HAND_COMES, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
+import { ACTS, COUNTS, EARLY, HAND_COMES, LAP, PURSES, atNow, clausesOf, closingNow, comesHidden, costHeard, countSaid, countedAs, countsFirst, fire, firePlay, heldNow, idleIn, loseHealth, perSaid, playedBack, priceNow, standing, stood } from "./effects.ts";
 import { landMidTurn } from "./payload.ts";
 import { blessingSize, holds, kindHere, printOf, putOnBar, seconds, symbolsHere } from "./bar.ts";
 import { againNow, bringsNow, partsBring } from "./brings.ts";
@@ -33,6 +33,7 @@ import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } 
 import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
+import { handAsks } from "./hand.ts";
 
 const PLAYER = { unit: "player" } as const;
 
@@ -67,6 +68,11 @@ function forNothing(es: EncSim, s: LineState, d: CardLine, tier: number): { read
 
 /** Every third trick of a turn is heard. */
 export const THIRD = 3;
+/** How far a turn with so many tricks is to the next one that a card or a Style waits for; null where it waits for none, or for no more this turn. */
+export function toThird(fx: readonly Clause[], tricks: number): { readonly has: number; readonly asks: number } | null {
+  const waits = fx.find((x) => x.on === "third");
+  return waits === undefined || (waits.if === "early" && tricks >= EARLY) ? null : { has: tricks % THIRD, asks: THIRD };
+}
 
 /**
  * A card joins the line with `n` points: its reader reads first (the bar without its own print), then its print goes on
@@ -365,14 +371,17 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
 }
 
 /** What a card's own clause counts to when it is played now: it is played on a copy, for what energy she has (the place may ask what is left of it). */
-function playedFor(es: EncSim, card: CardUid): number {
+const playedFor = (es: EncSim, card: CardUid): number => countedAs(card, playsOnCopy(es, card));
+/** What of the words of a card in hand would not happen, were it played now: each sentence, and why. */
+export const idleNow = (es: EncSim, s: LineState, card: CardUid): readonly Idle[] => idleIn(es, s, card, playsOnCopy(es, card));
+const playsOnCopy = (es: EncSim, card: CardUid) => (): void => {
   const state = cloneState(es.state);
   redrawPiles(state, SCREEN_SEED);
   const copy = encSim({ game: es.game, state, log: createLog(false) });
   // Whatever she is being asked just now waits, and the card that asks it.
   copy.enc.pending = copy.enc.piles.resolving = null;
-  return countedAs(card, () => playCard(copy, card, null));
-}
+  playCard(copy, card, null);
+};
 
 /** What a card in hand counts to now ("(15 now)", after its count's words; core `amountNow`): its reader's pay, else its first counted clause's, as many times over as the place counts them (`brings.ts`); null for a card that counts nothing. */
 export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | null {
@@ -383,7 +392,7 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   const none = at === null || barSize(symbolsHere(es, s, at.d, at.tier)) === 0 ? null : forNothing(es, s, at.d, at.tier), brings = bringsNow(es, s, card);
   const counted = (what: string, n: () => number): number => (what !== "points" ? n() : none !== null && ((none.stale && brings.bare !== true) || none.no) ? 0 : n() * brings.times);
   // What the next golden hand asks for: a run may have landed so long a line that it comes no more.
-  if (clausesOf(es, card).some((c) => c.if === "hand")) return { n: Math.max(lineTuning(es.game).hand.tricks, s.longest + 1), after: HAND_COMES, of: "tricks" };
+  if (clausesOf(es, card).some((c) => c.if === "hand")) return { n: handAsks(lineTuning(es.game), s), after: HAND_COMES, of: "tricks" };
   const reader = at?.d.reader;
   if (at !== null && reader !== undefined) return { n: counted(reader.pays, () => readerPays(es, s, card, reader, at.tier, shareNext(es, s, card))), after: countSaid(reader.count) };
   const lies = closingNow(es, s, card);
