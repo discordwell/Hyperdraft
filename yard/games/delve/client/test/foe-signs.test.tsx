@@ -14,7 +14,7 @@ import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { FoePut, Row } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
-import { KING } from "../../content/act3/index.ts";
+import { KING, stepOf } from "../../content/act3/index.ts";
 import { game } from "../../content/index.ts";
 import { shade } from "../../mechanics/course/foes/index.ts";
 import { edit } from "../../test/helpers/course-fixture.ts";
@@ -486,5 +486,18 @@ describe("the Shell-Beast on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       expect([...render(row(["pick", "pick"]), box).matchAll(/data-sign="ring" data-sign-n="([^"]+)"/g)].map((m) => m[1]), box).toEqual(["−6"]);
     }
+  });
+});
+
+describe("the King's walking house on the page", () => {
+  const steps = (row: Row): DelveState => laid([{ key: "kinghouse", move: "Step" }], row, { len: 6, before: (_, c) => void Object.assign(Object.values(c.foes!)[0]!, { at: 0, next: 2 }) });
+  const seen = (row: Row, box: "desk" | "phone") => {
+    const html = render(steps(row), box);
+    return { feet: [...html.matchAll(/data-foot="(\w+)" data-over="(\d)"/g)].map((m) => [Number(m[2]) + 1, m[1]]), numbers: [...html.matchAll(/data-sign="(stomps|trips)" data-sign-n="(\d+)"/g)].map((m) => [m[1], Number(m[2])]), over: /data-sign="falls"/.test(html) };
+  };
+  it.each(["desk", "phone"] as const)("has each foot over its block with its number, struck out where a wall laid there holds it, and says then that it falls over (%s)", (box) => {
+    const n = stepOf(true, 0);
+    expect(seen([], box)).toEqual({ feet: [[1, "falls"], [3, "falls"]], numbers: [["stomps", n], ["stomps", n]], over: false });
+    expect(seen([{ kind: "wall", tier: 3 }], box)).toEqual({ feet: [[1, "held"], [3, "falls"]], numbers: [["trips", n], ["stomps", n]], over: true });
   });
 });

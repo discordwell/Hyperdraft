@@ -20,6 +20,7 @@ import { onCourse } from "../ops/counts.ts";
 import type { Foe, FoeCtx } from "./foe.ts";
 
 const on = (hard: boolean): 0 | 1 => (hard ? 1 : 0);
+const GROWS = HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`;
 
 /** The blocks under its two feet at its turn of steps number `turn`, from 0: one block between them, a block further each time, and back again from the end of the course. */
 export function feetAt(len: number, turn: number): readonly [number, number] {
@@ -86,13 +87,12 @@ function sheds(x: FoeCtx): void {
 }
 
 export const kinghouse: Foe = {
-  says: (hard, n = HOUSE.step[on(hard)]) => `Each turn it steps on two of your blocks, for ${n} with each foot. If a wall holds a foot, the house falls over and loses its next turn.`,
+  says: (hard, n = HOUSE.step[on(hard)]) => `Each turn it steps on two of your blocks, for ${n} with each foot. If a wall holds a foot, the house falls over and loses its next turn. Each time it steps, it steps ${GROWS} as hard.`,
   more: [
     "The two blocks lie in its shadow through your whole turn, always with one block between them. With each turn of steps it goes one block further, and at the end of your blocks it turns round.",
     "The left foot comes down first, then the right. One wall that holds is enough for the house to fall over, but the other foot still comes down before it does.",
     "A foot strikes what stands on its block. What is no wall is thrown down to the discard pile. A wall takes the step with its health, and holds it if it has more. What it can't take goes on to you.",
     "It comes from above, so your other walls do not meet it. Your Guard does.",
-    `Each turn of steps strikes ${HOUSE.grows === 2 ? "twice" : `${HOUSE.grows} times`} as hard as the last.`,
     `As it gets up, his menders patch up to ${HOUSE.patch[0]} of its health, ${HOUSE.patch[1]} on Hard, unless you have their bucket.`,
     `Its health bar has ${HOUSE.parts - 1} notches. For each one it has come past as your Work ends, a piece of the house falls off and stands on your blocks as a wall, with enough health to hold one step: under the right foot, or under the left if something stands there, or else on the last free block.`,
     "The shield-bearer's shield holds the first foot.",
