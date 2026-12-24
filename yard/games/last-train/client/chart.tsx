@@ -22,6 +22,7 @@ import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Corner } from "../../../packages/shell/src/ui/Corner.tsx";
@@ -37,6 +38,7 @@ import { PLOT_LINE, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { foePage, riderTip, standingPage } from "./wiki.tsx";
 import { TrainSaid, withCount } from "./train-said.tsx";
@@ -73,6 +75,7 @@ import { INK as INKS } from "./skin.tsx";
 import { TrainPiece } from "./sheet/pictures.tsx";
 import type { StopState } from "./sheet/layout.ts";
 import { stripFor } from "./strip.tsx";
+import type { TextPx } from "./text.ts";
 import { PhoneOwes, PhoneRunBody } from "./phone/chart.tsx";
 import { BAR_H as PHONE_BAR, TAP } from "./phone/rect.tsx";
 
@@ -533,30 +536,34 @@ export function runParts(m: Model): RunParts {
 }
 
 /** A control on the board beside her: lit as a stop she can go to is, the board wide. */
-const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: 18, background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
-const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
+const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: asText(18), background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
+const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: asText(15) };
 
 /**
  * The board beside her on the chart: what a drink just taken healed (`drink`), or the way to a new act; what the
- * last step set, picked up or lost her; and every other legal action. Null where there is nothing to say. Its height is reckoned from what is on it.
+ * last step set, picked up or lost her; and every other legal action. Null where there is nothing to say. Its height is
+ * reckoned from what is on it, and its width grows as its words do.
  */
-export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, drink: number | null = null): SheetProps["board"] {
+export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolean, tx: TextPx, drink: number | null = null): SheetProps["board"] {
   const rows: { readonly h: number; readonly node: ReactNode }[] = [];
   const button = phone ? BOARD_BUTTON_PHONE : BOARD_BUTTON;
+  /** A note: a finger's size on a phone, and two lines of its words on a desk. */
+  const tall = phone ? TAP : Math.max(48, 2.4 * tx(16));
   const { healed = null, lost = false } = pageObs(m)?.road ?? {};
   const count = pageObs(m)?.count;
-  if (drink !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
-  if (healed !== null) rows.push({ h: phone ? TAP : 48, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
-  if (lost && count !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
-  if (m.picked !== undefined && count !== undefined) rows.push({ h: phone ? TAP : 48, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} {...(m.picked > 0 ? {} : { marks: givenMarks(fullWords(game, count, "you get")).marks })} phone={phone} /> });
-  if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: phone ? TAP : 48, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
+  if (drink !== null) rows.push({ h: tall, node: <HealedNote key="drink" healed={drink} glyph="water" page="t:water" line="Daisy's health, back from the water tower." phone={phone} /> });
+  if (healed !== null) rows.push({ h: tall, node: <HealedNote key="healed" healed={healed} glyph="health" line="Daisy heals between two acts." phone={phone} /> });
+  if (lost && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="lost" region="lost" says={lostWords(count)} phone={phone} /> });
+  if (m.picked !== undefined && count !== undefined) rows.push({ h: tall, node: <CarriageNote key="picked" region="picked" says={pickedWords(m.picked, count)} {...(m.picked > 0 ? {} : { marks: givenMarks(fullWords(game, count, "you get")).marks })} phone={phone} /> });
+  if (m.berthed !== undefined && parts.berth.length === 0) rows.push({ h: tall, node: <BerthNote key="berth-set" set={m.berthed} o={o} phone={phone} /> });
   if (parts.plain.length > 0) rows.push({ h: parts.plain.length * (phone ? TAP + 6 : 58) - 6, node: <PlainActs key="plain" keys={parts.plain} style={button} /> });
   if (rows.length === 0) return null;
   const [around, gap] = phone ? [16, 6] : [26, 8];
   // A note alone takes less of a phone's chart than a choice does.
   const note = parts.plain.length === 0;
   const small = (drink !== null || healed !== null) && rows.length === 1;
-  return { node: rows.map((r) => r.node), w: small ? (phone ? 104 : 140) : phone ? (note ? 164 : 200) : 284, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
+  const [wide, px] = small ? (phone ? [104, 18] : [140, 26]) : phone ? (note ? [164, 13] : [200, 15]) : [284, 18];
+  return { node: rows.map((r) => r.node), w: (wide * tx(px)) / px, h: around + rows.reduce((a, r) => a + r.h, 0) + (rows.length - 1) * gap };
 }
 
 /** What a drink healed, or the way to a new act. */
@@ -564,7 +571,7 @@ function HealedNote(props: { readonly healed: number; readonly glyph: GlyphName;
   const { healed, phone } = props;
   const tip = useTip({ title: `Healed ${healed}`, line: props.line }, props.page === undefined ? undefined : { page: props.page });
   return (
-    <span {...tip} data-region="rest-note" role="img" aria-label={`Healed ${healed}`} className="display" style={{ ...BOARD_NOTE, fontSize: phone ? 18 : 26, color: INKS.plum }}>
+    <span {...tip} data-region="rest-note" role="img" aria-label={`Healed ${healed}`} className="display" style={{ ...BOARD_NOTE, fontSize: asText(phone ? 18 : 26), color: INKS.plum }}>
       <Glyph name={props.glyph} size={phone ? 18 : 26} />
       <span>+{healed}</span>
     </span>
@@ -605,7 +612,7 @@ function CarriageNote(props: { readonly region: "picked" | "lost"; readonly says
       {props.marks?.map((k) => <MarkSaid key={k.glyph} mark={k} px={props.phone ? 18 : 26} />) ?? (
         <>
           <Glyph name="flatcar" size={props.phone ? 26 : 34} />
-          <span style={{ fontSize: props.phone ? 13 : 16 }}>
+          <span style={{ fontSize: asText(props.phone ? 13 : 16) }}>
             <Words text={w.title} />
           </span>
         </>
@@ -626,7 +633,7 @@ function BerthNote(props: { readonly set: BerthSet; readonly o: Observation; rea
       <span style={{ width: d, height: d, flex: "none", borderRadius: "50%", overflow: "hidden", border: `2px solid ${INKS.plum}` }}>
         <Art artKey={`relic/${BERTH}`} w={d} h={d} fit="cover" alt="" />
       </span>
-      <span style={{ fontSize: props.phone ? 13 : 16 }}>
+      <span style={{ fontSize: asText(props.phone ? 13 : 16) }}>
         <Words text={`${props.set.name} rides on carriage ${props.set.flatcar}`} />
       </span>
     </span>
@@ -855,7 +862,7 @@ export function Owes(props: { readonly said: string }) {
   const phone = useForm() === "phone";
   const bill = props.said.includes("bill of sale");
   return (
-    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: phone ? 14 : 15.5, lineHeight: phone ? "18px" : "19px" }}>
+    <span data-owes="" style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: asText(phone ? 14 : 15.5), lineHeight: asText(phone ? 18 : 19) }}>
       {bill && <Standing art={BILL} h={18} style={{ flex: "none" }} />}
       <span>
         <Words text={props.said} />
@@ -881,7 +888,7 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
         </div>
       ))}
       {more.length > 0 && (
-        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: 15.5, lineHeight: "19px" }}>
+        <span {...tip} data-owed={more.join("\n")} style={{ ...slip, fontSize: asText(15.5), lineHeight: asText(19) }}>
           And {more.length} more
         </span>
       )}
@@ -892,7 +899,7 @@ function OwedSlips(props: { readonly owes: readonly string[] }) {
 export const OWES_SAID = { title: "What you owe", line: "What waits for you up the line." } as const;
 
 /** What the act's chart is drawn from, on a desk or a phone: the page's map in its words, her way on it, and the stop she runs to while the step that takes her there plays. */
-export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: number | null, phone: boolean): Omit<SheetProps, "w" | "h" | "foot"> {
+export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts, drink: number | null, phone: boolean, tx: TextPx): Omit<SheetProps, "w" | "h" | "foot"> {
   const { act } = o.run;
   const bosses = pageObs(m)?.bosses;
   const said = chartWords(map, act, bosses);
@@ -910,7 +917,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses, { known: pageObs(m)?.road?.known, hp: o.run.hp }),
     runTo: to !== map.at ? to : null,
     late: () => pageLate(m),
-    board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, drink),
+    board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, tx, drink),
   };
 }
 
@@ -946,6 +953,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
   useOpenedByPress();
   useOpens(chart, m, "strip");
+  const tx = useTextPx();
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
@@ -961,7 +969,7 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, ...framed(w) }}>
-          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false)} w={sw} h={sh} foot={<OwedSlips owes={map.owes ?? []} />} />
+          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false, tx)} w={sw} h={sh} foot={<OwedSlips owes={map.owes ?? []} />} />
         </div>
       )}
       {parts.berth.length > 0 && <BerthRow berth={parts.berth} o={o} lay={berthLay(parts.berth, props.box.size)} />}
@@ -1009,6 +1017,7 @@ const calledUp = (o: Observation, map: NonNullable<ReturnType<typeof mapOf>>): M
  */
 export function MapOver(props: Props) {
   const m = props.model;
+  const tx = useTextPx();
   const o = pageObs(m)?.inner;
   const map = mapOf(o);
   if (o === undefined || map === null) return null;
@@ -1017,7 +1026,7 @@ export function MapOver(props: Props) {
   const owes = map.owes ?? [];
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0, ...(phone ? {} : framed(props.box.size.w)) }}>
-      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
+      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone, tx)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
     </div>
   );
 }

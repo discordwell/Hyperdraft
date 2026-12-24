@@ -89,14 +89,14 @@ export type Points = { readonly side: "right" | "left" | "down"; readonly at: nu
  * The sight's line on a bone ticket, its corner pointing at the foe. It gives way while a foe's own tooltip is open: the two
  * stand in one place and say the same, and the tooltip is the one asked for.
  */
-export function Ticket(props: { readonly line: string; readonly rect: Rect; readonly points: Points; readonly px?: number }) {
+export function Ticket(props: { readonly line: string; readonly rect: Rect; readonly points: Points; readonly px: number }) {
   const read = useSyncExternalStore(tips.subscribe, tips.get, tips.get);
   if (read !== null && read.el.closest("[data-control=aim-sight]") !== null) return null;
   const { side, at: along } = props.points;
   const nib: CSSProperties =
     side === "right" ? { right: -8, top: along, transform: "rotate(45deg)" } : side === "down" ? { bottom: -8, left: along, transform: "rotate(135deg)" } : { left: -8, top: along, transform: "rotate(-135deg)" };
   return (
-    <span data-taught="sight" data-words="line" style={{ ...at(props.rect, { height: undefined }), boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "2px solid var(--game-ink-plum)", background: "var(--paper)", color: "var(--on-paper)", fontSize: props.px ?? 15, fontWeight: 600, lineHeight: 1.28, textWrap: "balance", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" } as CSSProperties}>
+    <span data-taught="sight" data-words="line" style={{ ...at(props.rect, { height: undefined }), boxSizing: "border-box", padding: "7px 10px", borderRadius: 8, border: "2px solid var(--game-ink-plum)", background: "var(--paper)", color: "var(--on-paper)", fontSize: props.px, fontWeight: 600, lineHeight: 1.28, textWrap: "balance", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)" } as CSSProperties}>
       {props.line}
       <i aria-hidden="true" style={{ position: "absolute", width: 12, height: 12, background: "inherit", border: "solid var(--game-ink-plum)", borderWidth: "2px 2px 0 0", ...nib }} />
     </span>

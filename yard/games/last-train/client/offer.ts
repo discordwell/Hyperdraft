@@ -11,6 +11,8 @@ import { relicsOffered } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { FLATCAR, leverAt } from "./near.ts";
 import { wrap } from "./phone/rect.tsx";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX, grownPx, triedFrom } from "./text.ts";
 
 /** What lies on the car: so many tickets, or fittings with what each says. */
 export type Lies = { readonly tickets: number } | { readonly fittings: readonly { readonly name: string; readonly text: string }[] };
@@ -110,7 +112,7 @@ export function linesOf(text: string, px: number, w: number): number {
 /** The least a ticket stands under the rail where her train can't go up as far as the page asks. */
 const UNDER_RAIL = 8;
 
-export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
+export function offerLay(box: DesignBox, rail: number, lies: Lies, tx: TextPx = DRAWN_PX): OfferLay {
   const phone = box.form === "phone";
   const d = DRAWN[phone ? "phone" : "desk"];
   const { w: W, h: H } = box.size;
@@ -123,7 +125,8 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
     const from = Math.max(d.edge, Math.min((x * W) / d.w, end - all));
     return { wide, all, from, at: (i: number): number => from + i * (wide + gap * s) };
   };
-  const base = { phone, s, back: (phone ? 34 : 90) * s, healed: { x: d.healed.x * s, y: rail + d.healed.y * s, h: d.healed.h * Math.max(s, phone ? 0.9 : 0.7), px: d.healed.px * Math.max(s, phone ? 0.9 : 0.7) } };
+  const healed = d.healed.px * Math.max(s, phone ? 0.9 : 0.7);
+  const base = { phone, s, back: (phone ? 34 : 90) * s, healed: { x: d.healed.x * s, y: rail + d.healed.y * s, h: grownPx(d.healed.h * Math.max(s, phone ? 0.9 : 0.7), healed, tx), px: tx(healed) } };
   const carAt = (middle: number, deck: number, long: number): Rect => ({ x: middle - long / 2, y: deck - long * FLATCAR.planks, w: long, h: long / FLATCAR.aspect });
   if ("tickets" in lies) {
     const n = Math.max(1, lies.tickets);
@@ -145,9 +148,11 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
   const pad: readonly [number, number] = [f.pad[0] * s, f.pad[1] * s];
   const inner = plateW - 2 * pad[0] - 6;
   const room = H - drawn - f.plate * s - (phone ? 4 : 12);
-  const sizes = f.words.map((px) => Math.max(phone ? 11 : 12, px * (phone ? Math.max(1, s) : s)));
-  const name = f.name * (phone ? Math.max(0.9, s) : s);
-  const tallAt = (v: { readonly name: string; readonly text: string }, px: number): number => 2 * pad[1] + 6 + wrap(v.name, name, inner, "caps").lines * name * 1.05 + 3 + linesOf(v.text, px, inner) * px * PLATE_LINE;
+  const drawnPx = f.words.map((px) => Math.max(phone ? 11 : 12, px * (phone ? Math.max(1, s) : s)));
+  const sizes = triedFrom(drawnPx, tx);
+  // The name grows with the words under it.
+  const nameAt = (px: number): number => f.name * (phone ? Math.max(0.9, s) : s) + Math.max(0, px - drawnPx[0]!);
+  const tallAt = (v: { readonly name: string; readonly text: string }, px: number): number => 2 * pad[1] + 6 + wrap(v.name, nameAt(px), inner, "caps").lines * nameAt(px) * 1.05 + 3 + linesOf(v.text, px, inner) * px * PLATE_LINE;
   // One size for all of them: the largest at which each stands whole.
   const words = sizes.find((px) => lies.fittings.every((v) => tallAt(v, px) <= room)) ?? sizes.at(-1)!;
   // On a page too low for the longest at the smallest size, the car stands higher and its pictures smaller.
@@ -166,7 +171,7 @@ export function offerLay(box: DesignBox, rail: number, lies: Lies): OfferLay {
       r: { x: r.at(i) + f.side * s, y: deck + f.sunk * s - size, w: plateW, h: size - f.sunk * s + f.plate * s + tallAt(v, words) },
       picture: { x: (plateW - size) / 2, y: 0, w: size, h: size },
       plate: { x: 0, y: size - f.sunk * s + f.plate * s, w: plateW, h: tallAt(v, words) },
-      px: { name, words },
+      px: { name: nameAt(words), words },
       pad,
     })),
     side: n > 2 ? null : { x: from, y: deck + d.money.fittings * s, px: d.money.px * s, from: "left" },

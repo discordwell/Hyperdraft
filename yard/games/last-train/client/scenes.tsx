@@ -13,6 +13,7 @@ import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { inWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { GOES, paceOf, useGoesBy } from "./going.ts";
 import { Say } from "./kit.tsx";
 import { nearOf } from "./near.ts";
@@ -20,6 +21,8 @@ import { textW } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
 import type { Model } from "./shape.tsx";
 import { Front, Moving, PAINTED_LOW, moves, painted, shownOf } from "./staged.tsx";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX } from "./text.ts";
 
 /**
  * Where a plate points in a painting, as shares of it: the mouth, or the head just over it, or who speaks where the mouth is
@@ -112,15 +115,17 @@ export function plateSize(says: readonly string[], px: number, most: number, pad
 }
 
 /** Where a plate stands over `area` if nothing stands there yet, how large its type is and where its corner is drawn out; `i`: how many plates came before it, `n` of them its speaker's. */
-function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly says: readonly string[] }, i: number, n: number, area: Size, phone: boolean, s: number) {
+function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly says: readonly string[] }, i: number, n: number, area: Size, phone: boolean, s: number, tx: TextPx) {
   const { by, says } = said;
   const t = PLATE[phone ? "phone" : "desk"];
   const k = phone ? Math.max(1, s) : s;
-  const px = Math.max(t.least, t.px * k);
+  const drawn = Math.max(t.least, t.px * k), px = tx(drawn);
+  // Larger words have a wider plate, so that they break where they did.
+  const most = t.w * k * (px / drawn);
   const mouth = mouthOf(p.picture, by, n);
   const named = by !== null && (mouth === null || mouth.unseen === true);
   const on = shownOf(area, p.low ?? PAINTED_LOW[p.picture ?? ""] ?? 0.5);
-  const { w, h } = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(t.w * k, area.w - 2 * EDGE, ((mouth?.most ?? 1) * area.w) / on.w), t.pad);
+  const { w, h } = plateSize(named ? [`${by}  ${says[0]}`, ...says.slice(1)] : says, px, Math.min(most, area.w - 2 * EDGE, ((mouth?.most ?? 1) * area.w) / on.w), t.pad);
   if (mouth === null) return { px, named, w, h, left: (area.w - w) / 2, top: area.h - (phone ? 64 : 120 * s) - (i + 1) * (h + 8), mouth: undefined };
   const [x, y] = [((mouth.at[0] - on.from) / on.w) * area.w, ((mouth.at[1] - on.top) / on.h) * area.h];
   const c = GOES_ON[phone ? "phone" : "desk"];
@@ -144,9 +149,9 @@ function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly s
  * read before it: over it, or to its left. Moved off its mouth, a plate is drawn out to none. Regression (a look at the
  * pages, 2026-12-23): the Devil's second line stood over his first, and half of what he offers could not be read.
  */
-export function platesOver(p: StoryPicture, area: Size, phone: boolean, s: number) {
+export function platesOver(p: StoryPicture, area: Size, phone: boolean, s: number, tx: TextPx = DRAWN_PX) {
   const said = plates(p.lines);
-  const out = said.map((x, i) => ({ ...x, ...plateAt(p, x, i, said.slice(0, i).filter((y) => y.by === x.by).length, area, phone, s) }));
+  const out = said.map((x, i) => ({ ...x, ...plateAt(p, x, i, said.slice(0, i).filter((y) => y.by === x.by).length, area, phone, s, tx) }));
   const gap = phone ? 2 : 6 * s;
   const foot = phone ? GOES_ON.phone.h : GOES_ON.desk.h * s;
   for (let i = out.length - 2; i >= 0; i--) {
@@ -172,9 +177,10 @@ const SAID = { first: 0.55, each: 160 } as const;
 /** What is said in the painting over `area`, each speaker's words in one plate. `ms`: how long the painting takes to come, 0 for no movement. */
 function Spoken(props: { readonly picture: StoryPicture; readonly area: Size; readonly phone: boolean; readonly s: number; readonly ms: number }) {
   const { area, ms } = props;
+  const tx = useTextPx();
   return (
     <>
-      {platesOver(props.picture, area, props.phone, props.s).map(({ by, says, px, named, w, h, left, top, mouth }, i) => {
+      {platesOver(props.picture, area, props.phone, props.s, tx).map(({ by, says, px, named, w, h, left, top, mouth }, i) => {
         const comes: CSSProperties = ms === 0 ? {} : { animation: `lt-said ${Math.round(ms * 0.45)}ms cubic-bezier(.2, .8, .3, 1) ${Math.round(ms * SAID.first + i * SAID.each * (ms / GOES.closes))}ms both` };
         return (
           <div key={i} {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left, ...(mouth?.side === "above" ? { top } : { bottom: area.h - top - h }), transformOrigin: mouth === undefined ? undefined : ORIGIN[mouth.side](mouth.at), ...comes }}>

@@ -12,8 +12,10 @@
 // the shell's button takes them so; its size is its type's (`style={{ fontSize, width, height }}`).
 
 import type { CSSProperties, HTMLAttributes, ReactNode } from "react";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { WORDS_HEAVY } from "./letters.ts";
+import { grown } from "./text.ts";
 
 /** What a button does: moves on, is one of several, goes back. */
 export type Press = "next" | "choice" | "back";
@@ -195,19 +197,19 @@ ${PLAIN}:disabled::before { box-shadow: none; opacity: .8; }
 [data-lettered] small > span { display: flex; align-items: center; gap: .25em; }
 /* PLAN A RUN and RULES stand on the title itself, by whatever name the shell calls the page it is on (views.tsx). */
 body:has([data-region="title"] [data-lettered]) [data-region="page-rules"] { display: none; }
-[data-tag], [data-count] { position: relative; isolation: isolate; display: inline-grid; place-items: center; line-height: 1; white-space: nowrap; color: ${PLUM}; height: 36px; padding: 0 14px; font-size: 24px; }
+[data-tag], [data-count] { position: relative; isolation: isolate; display: inline-grid; place-items: center; line-height: 1; white-space: nowrap; color: ${PLUM}; height: ${grown(36, 24)}; padding: 0 14px; font-size: ${asText(24)}; }
 [data-tag] > span { display: flex; align-items: center; gap: .25em; }
 [data-tag]::before, [data-count]::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(${LEAN}deg); background: ${LEMON}; border: 3px solid ${DEEP}; border-radius: 5px; box-shadow: 0 3px 0 ${DEEP}; }
 [data-tag="not"], [data-count] { color: ${DIM}; }
 [data-tag="not"]::before, [data-count]::before { background: ${DEEP}; }
-[data-count] { color: ${BONE}; height: 34px; padding: 0 9px; }
+[data-count] { color: ${BONE}; height: ${grown(34, 24)}; padding: 0 9px; }
 [data-count]::before { border: 0; box-shadow: none; }
-[data-form="phone"] :is([data-tag], [data-count]) { height: 24px; padding: 0 8px; font-size: 15.5px; }
+[data-form="phone"] :is([data-tag], [data-count]) { height: ${grown(24, 15.5)}; padding: 0 8px; font-size: ${asText(15.5)}; }
 [data-form="phone"] [data-tag]::before { border-width: 2px; border-radius: 3px; box-shadow: 0 2px 0 ${DEEP}; }
-[data-form="phone"] [data-count] { height: 19px; padding: 0 5px; font-size: 14px; }
+[data-form="phone"] [data-count] { height: ${grown(19, 14)}; padding: 0 5px; font-size: ${asText(14)}; }
 [data-cut] { margin: 0; color: ${BONE}; line-height: 1.04; letter-spacing: .012em; --round: max(2.5px, .1em); --under: max(2px, .085em); text-shadow: ${ROUND}; }
 [data-cut="own"] { text-transform: none; }
-[data-say] { position: relative; box-sizing: border-box; width: max-content; background: ${DEEP}; color: ${BONE}; font-family: var(--font-body); font-size: 26px; line-height: 1.2; letter-spacing: normal; padding: 12px 18px 14px; border-radius: 6px; }
+[data-say] { position: relative; box-sizing: border-box; width: max-content; background: ${DEEP}; color: ${BONE}; font-family: var(--font-body); font-size: ${asText(26)}; line-height: 1.2; letter-spacing: normal; padding: 12px 18px 14px; border-radius: 6px; }
 [data-say]::after { content: ""; position: absolute; left: var(--mouth); width: 26px; height: 24px; background: inherit; }
 [data-say=""]::after { content: none; }
 [data-say="below"]::after { top: calc(100% - 1px); clip-path: polygon(0 0, 100% 0, 0 100%); }
@@ -217,7 +219,7 @@ body:has([data-region="title"] [data-lettered]) [data-region="page-rules"] { dis
 [data-say="left"]::after, [data-say="right"]::after { left: auto; top: calc(var(--mouth) - 12px); height: 24px; width: 24px; }
 [data-say="left"]::after { right: calc(100% - 1px); clip-path: polygon(100% 0, 100% 100%, 0 50%); }
 [data-say="right"]::after { left: calc(100% - 1px); clip-path: polygon(0 0, 0 100%, 100% 50%); }
-[data-form="phone"] [data-say] { font-size: 13.5px; padding: 6px 10px 7px; border-radius: 4px; }
+[data-form="phone"] [data-say] { font-size: ${asText(13.5)}; padding: 6px 10px 7px; border-radius: 4px; }
 [data-form="phone"] [data-say]::after { width: 14px; height: 13px; }
 [data-form="phone"] :is([data-say="left"], [data-say="right"])::after { top: calc(var(--mouth) - 6.5px); width: 13px; height: 13px; }
 `;

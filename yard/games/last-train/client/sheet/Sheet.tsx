@@ -27,6 +27,7 @@ import { closes } from "../../../../packages/shell/src/ui/click.ts";
 import { at as placed } from "../../../../packages/shell/src/ui/place.ts";
 import type { TipProps, TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { TIP_SPARE, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Trouble } from "../../mechanics/types.ts";
 import { ART, CONTROL } from "../shape.tsx";
@@ -176,8 +177,9 @@ export function Sheet(props: SheetProps) {
   const [still, dark] = [drawn.filter((id) => stood.of[id] !== "shut" && stood.of[id] !== "taken"), drawn.filter((id) => stood.of[id] === "shut" || stood.of[id] === "taken")];
   const ground = (y: number): string => land.ground[clamp(Math.floor(((y - h * 0.115) / (h * 0.885)) * 5), 0, 4)]!;
   const her = runTo === null ? restsAt(laid, stood.here) : null;
-  const plate = plateOf(laid, props.boss.name);
-  const title = titleOf(laid);
+  const tx = useTextPx();
+  const plate = plateOf(laid, props.boss.name, tx);
+  const title = titleOf(laid, tx);
   const markOrNot = (id: string, finger: boolean): void => {
     if (!marked.includes(id)) lessons.tell("mark");
     ask(finger ? id : null);
@@ -188,7 +190,7 @@ export function Sheet(props: SheetProps) {
     return props.said(id, state, { marked: marked.includes(id), leaves: state === "open" && marked.length > 0 ? marked.filter((x) => !onFrom(stood, id).has(x)).length : 0, taught, look });
   };
   const named = drawn.flatMap((id) => { const n = saidOf(id).named; return n === undefined ? [] : [{ id, ...n }]; });
-  const names = useMemo(() => namesLaid(laid, named, still, dark), [laid, named.map((n) => `${n.id} ${n.name}`).join(), still.join()]);
+  const names = useMemo(() => namesLaid(laid, named, still, dark, tx), [laid, named.map((n) => `${n.id} ${n.name}`).join(), still.join(), tx(14)]);
   const press = (s: MapFacts["stops"][number]): ReactNode => {
     const state = stood.of[s.id]!;
     return (
@@ -198,7 +200,7 @@ export function Sheet(props: SheetProps) {
         kind={s.kind}
         been={s.been}
         state={state}
-        box={pressBox(laid, s.id, state === "open", props.boss.name)}
+        box={pressBox(laid, s.id, state === "open", props.boss.name, tx)}
         round={s.id !== laid.end}
         said={saidOf(s.id)}
         action={runTo === null && state === "open" ? props.open[s.id] : undefined}
@@ -379,8 +381,9 @@ const Waiting = memo(function Waiting(props: { readonly laid: Laid; readonly act
   // With her carriage behind him the two of them stand in his room.
   const own = props.boss.hauls ? w / (1 + HAUL.car) : w;
   const foot = p.y + 6 * u;
-  const plate = plateOf(laid, props.boss.name);
-  const title = titleOf(laid);
+  const tx = useTextPx();
+  const plate = plateOf(laid, props.boss.name, tx);
+  const title = titleOf(laid, tx);
   const edge = laid.rim + 4;
   return (
     <div data-waiting={props.boss.art} aria-hidden="true" style={{ pointerEvents: "none" }}>
@@ -532,7 +535,7 @@ function Stop(props: {
  * said what it was or that holding it would.
  */
 function Asked(props: { readonly laid: Laid; readonly title: string }) {
-  const { px, ...box } = askedBox(props.laid, props.title.length);
+  const { px, ...box } = askedBox(props.laid, props.title.length, useTextPx());
   return (
     <div data-region="stop-asked" aria-hidden="true" style={{ position: "absolute", left: box.x, top: box.y, maxWidth: box.w, boxSizing: "border-box", padding: "3px 8px 4px", borderRadius: 6, border: `2px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, pointerEvents: "none" }}>
       <b style={{ display: "block" }}>{props.title}</b>
@@ -578,7 +581,7 @@ function NameOf(props: { readonly id: string; readonly named: StopNamed; readonl
 
 /** The station's board beside her engine: what the stop she stands at offers, or what the last step gave her. */
 function Board(props: { readonly laid: Laid; readonly her: Place; readonly next: readonly string[]; readonly ahead: readonly string[]; readonly size: { readonly w: number; readonly h: number }; readonly children: ReactNode }) {
-  const b = boardBox(props.laid, props.her, props.size, props.next, props.ahead);
+  const b = boardBox(props.laid, props.her, props.size, props.next, props.ahead, useTextPx());
   const tail = props.laid.phone ? 7 : 11;
   const y = clamp(props.her.y - 34 * props.laid.u, b.y + 18, b.y + b.h - 18);
   const x = clamp(props.her.x + 20 * props.laid.u, b.x + 18, b.x + b.w - 18);

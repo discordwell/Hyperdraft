@@ -9,6 +9,7 @@ import type { Send } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Model, Ready, Shape } from "./shape.tsx";
 import { LEAVE_TUTORIAL } from "./words.tsx";
@@ -41,7 +42,7 @@ export function LeaveTutorial() {
   const phone = useForm() === "phone";
   if (store.inTutorial() === null) return null;
   return (
-    <TipButton words={LEAVE_TUTORIAL.tip} data-control="lesson-skip" onClick={() => store.leaveTutorial()} style={{ minWidth: PHONE.tap, minHeight: phone ? PHONE.tap : 0, padding: phone ? "0 4px" : "4px 10px", fontSize: phone ? 16 : 18 }}>
+    <TipButton words={LEAVE_TUTORIAL.tip} data-control="lesson-skip" onClick={() => store.leaveTutorial()} style={{ minWidth: PHONE.tap, minHeight: phone ? PHONE.tap : 0, padding: phone ? "0 4px" : "4px 10px", fontSize: asText(phone ? 16 : 18) }}>
       {LEAVE_TUTORIAL.word}
     </TipButton>
   );

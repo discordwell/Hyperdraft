@@ -40,8 +40,10 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import type { Lever as Notch } from "../mechanics/types.ts";
 import type { Given } from "./ahead.tsx";
 import { countWords } from "./ahead.tsx";
@@ -508,12 +510,16 @@ const WayWords = (props: { readonly words: readonly string[] }) =>
     </Name>
   ));
 
-/** What is written on a notch, in units. The strap of the first that can't be paid lies over the foot of its left side, so nothing stands there. */
-function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean }) {
-  const { face: f, phone } = props;
+/** How much larger a notch's name and its price may be drawn, as the player has the words: its face has the room for no more. */
+const NOTCH_MOST = 1.13;
+/** What is written on a notch, in units, its name and its price `by` as large as drawn. The strap of the first that can't be paid lies over the foot of its left side, so nothing stands there. */
+function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonly phone: boolean; readonly hurry: boolean; readonly by: number }) {
+  const { face: f, phone, by } = props;
   if (props.notch === "end" && props.hurry) return <Hurry />;
   const { energy, cinders } = f;
-  const price = phone ? 17 : 16;
+  const price = (phone ? 17 : 16) * by;
+  // The larger they are the lower the name and the numbers under it: the face narrows over the one, and has room over the price.
+  const down = (by - 1) / (NOTCH_MOST - 1);
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
     case "end":
@@ -526,16 +532,16 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
     case "highball":
       return (
         <>
-          <Name x={-104} y={-129} size={phone ? 15 : 14} w={52}>HIGHBALL</Name>
-          <Gives gives={f.gives} x={-106.5} y={-105.5} room={74} />
+          <Name x={-104 - 1.5 * down} y={-129 + 3.5 * down} size={(phone ? 15 : 14) * by} w={52 * by}>HIGHBALL</Name>
+          <Gives gives={f.gives} x={-106.5} y={-105.5 + 2.5 * down} room={74} />
           <Price x={phone ? -110 : -108} y={-82} size={price} energy={energy} cinders={cinders} heap={{ x: -64, foot: -80, size: 9.8 }} />
         </>
       );
     case "wide":
       return (
         <>
-          <Name x={-43} y={-169} size={phone ? 16 : 15} w={62}>WIDE OPEN</Name>
-          <Gives gives={f.gives} x={-42.5} y={-148} room={63} />
+          <Name x={-43 - down} y={-169 + 2 * down} size={(phone ? 16 : 15) * by} w={62 * by}>WIDE OPEN</Name>
+          <Gives gives={f.gives} x={-42.5} y={-148 + 2.5 * down} room={63} />
           <Price x={-63.5} y={-124} size={price} energy={energy} cinders={cinders} heap={{ x: -21, foot: -122, size: 7.9 }} />
         </>
       );
@@ -903,7 +909,7 @@ export function Lever(props: LeverProps) {
       )}
       {stopped !== null && (
         <div role="status" data-stopped="" style={{ position: "absolute", left: hub.x + LEVER.right * k - STOPPED_W, top: hub.y - LEVER.press * k - 10, width: STOPPED_W, transform: "translateY(-100%)", display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
-          <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: 16, lineHeight: "22px", textAlign: "center", textWrap: "balance" }}>{stopped.why}</span>
+          <span style={{ padding: "4px 11px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--paper)", borderRadius: "var(--radius)", fontSize: asText(16), lineHeight: 1.375, textAlign: "center", textWrap: "balance" }}>{stopped.why}</span>
         </div>
       )}
     </div>
@@ -918,6 +924,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
   const { notch, way, face: f, phone, live } = props;
   const { k } = props.place;
   const { box } = props.hit;
+  const tx = useTextPx();
   const poor = f.why !== null;
   const kind = useInputKind();
   const tip = useTip({ title: f.title, line: f.why === null ? f.line : `${f.why} ${f.line}`.trim(), key: f.hotkey });
@@ -989,7 +996,7 @@ function NotchButton(props: { readonly notch: Stop; readonly way: WayOn | null; 
               </>
             )}
             {!poor && <path className="gloss" d={gloss[notch]} />}
-            {notch === "on" ? way !== null && <WayWords words={way.words} /> : <Words notch={notch} face={f} phone={phone} hurry={props.hurry} />}
+            {notch === "on" ? way !== null && <WayWords words={way.words} /> : <Words notch={notch} face={f} phone={phone} hurry={props.hurry} by={Math.min(NOTCH_MOST, tx(14 * k) / (14 * k))} />}
           </g>
         </svg>
       </ActionButton>

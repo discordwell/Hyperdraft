@@ -15,7 +15,9 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { game } from "../content/index.ts";
 import { fitting } from "../content/keys.ts";
 import { TrainSaid } from "./train-said.tsx";
@@ -33,6 +35,7 @@ import { mix } from "./sheet/draw.tsx";
 import { INK, PAINT } from "./skin.tsx";
 import type { Cut } from "./station-cuts.ts";
 import { READER, SHED, SHELTER, TOWER } from "./station-cuts.ts";
+import { fitPx } from "./text.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -225,6 +228,8 @@ function Choice({ lt, props, lay, onTake }: { readonly lt: LtObs; readonly props
   );
 }
 const ONE = " You take one of these here.";
+/** How long what one of the two says is where it is not to be had: "Company Time: no healing." */
+const LONGEST_SHUT = 25;
 const ROW = { display: "inline-flex", alignItems: "center", gap: 5 } as const;
 
 /** One of the two: what stands there, and its words under it on the platform's side. `actionKey`: undefined, it is not to be had here; null, a step is still playing. */
@@ -232,15 +237,17 @@ function Way(props: { readonly way: StationLay["ways"]["rest"]; readonly picture
   const { way, picture, what } = props;
   const tip = useTip(props.tip);
   const can = props.actionKey !== undefined;
+  const tx = useTextPx();
+  const under = Math.max(props.phone ? 12 : 16, way.px * 0.7);
   const inside = (
     <>
       <span data-forward="" style={{ ...placed({ x: picture.x - way.r.x, y: 0, w: picture.w, h: picture.h }) }}>
         <Drawn cut={props.cut} />
         {what === "rest" && <span data-spout="" style={{ position: "absolute", left: `${(SPOUT.x / ON_PLATFORM.tower.w) * 100}%`, top: `${(SPOUT.y / ON_PLATFORM.tower.h) * 100}%`, bottom: 0, width: 0 }} />}
       </span>
-      <span data-way-plate={can ? "can" : "not"} style={{ ...placed(way.plate), fontSize: way.px, borderWidth: props.phone ? 2 : 3 }}>
+      <span data-way-plate={can ? "can" : "not"} style={{ ...placed(way.plate), fontSize: asText(way.px), borderWidth: props.phone ? 2 : 3 }}>
         <span className="display">{props.tip.title}</span>
-        <span style={{ fontSize: Math.max(props.phone ? 12 : 16, way.px * 0.7) }}>{props.children}</span>
+        <span style={{ fontSize: can ? asText(under) : fitPx(LONGEST_SHUT, under, way.plate.w - 20, tx) }}>{props.children}</span>
       </span>
     </>
   );

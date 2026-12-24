@@ -9,6 +9,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Form } from "../../../packages/shell/src/layout/screens.ts";
 import { useStarts } from "../../../packages/shell/src/app/Starts.tsx";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -100,8 +101,8 @@ export function doorLayout(box: Size, form: Form) {
   const rail = startRail(box.w, box.h);
   const low = desk ? 1 : box.h / 390;
   const name = desk ? { x: 44 * d, y: rail + 104 * d, px: 96 * d } : { x: 16, y: rail + 34 * low, px: 40 * low };
-  const line = { x: name.x + 4 * d, y: name.y + name.px * 1.26, w: desk ? 860 * d : Math.min(560, box.w - 32), px: desk ? Math.max(18, 27 * d) : 14 };
-  return { name, line, back, start, px: desk ? { back: 27 * d, start: 104 * d } : { back: 17, start: 48 } };
+  const line = { x: name.x + 4 * d, y: name.y + name.px * 1.26, w: desk ? 860 * d : Math.min(560, box.w - 32), px: asText(desk ? Math.max(18, 27 * d) : 14) };
+  return { name, line, back, start, px: desk ? { back: 27 * d, start: 104 * d } : { back: asText(17), start: 48 } };
 }
 
 /** The page a start waits at, lettered over its train's own land (a look at it, 2026-12-23: it was a board of another make). */
@@ -110,7 +111,7 @@ function Door(props: Props & { readonly start: Started }) {
   const l = doorLayout(props.box.size, props.box.form ?? "desk");
   const begin = useTip({ title: startName(start.id), line: "The Ladles are on the line ahead." });
   const page = useEscape(() => send({ kind: "title" }));
-  const place = (r: Rect, px: number): CSSProperties => ({ ...at(r), padding: 0, minWidth: 0, minHeight: 0, fontSize: px });
+  const place = (r: Rect, px: number | string): CSSProperties => ({ ...at(r), padding: 0, minWidth: 0, minHeight: 0, fontSize: px });
   return (
     <div ref={page} data-region="start" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <CutTitle as="h1" px={l.name.px} style={{ position: "absolute", left: l.name.x, top: l.name.y, whiteSpace: "nowrap" }}>
@@ -153,7 +154,7 @@ function Past(props: Props & { readonly start: Started }) {
   const top = startRail(W, H) + (phone ? 8 : Math.round(H * 0.05));
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <div data-region="title-board" className="col plate" style={{ position: "absolute", left: (W - w) / 2, top, width: w, boxSizing: "border-box", alignItems: "stretch", gap: phone ? 8 : 12, padding: phone ? "10px 16px 12px" : "18px 26px 20px", borderRadius: "var(--radius)", textAlign: "center", fontSize: phone ? 14 : "var(--fs-lg)", lineHeight: 1.35, textWrap: "balance" }}>
+      <div data-region="title-board" className="col plate" style={{ position: "absolute", left: (W - w) / 2, top, width: w, boxSizing: "border-box", alignItems: "stretch", gap: phone ? 8 : 12, padding: phone ? "10px 16px 12px" : "18px 26px 20px", borderRadius: "var(--radius)", textAlign: "center", fontSize: phone ? asText(14) : "var(--fs-lg)", lineHeight: 1.35, textWrap: "balance" }}>
         <h1 className="display" style={{ margin: 0, fontSize: phone ? 20 : 44, whiteSpace: "nowrap" }}>{heading}</h1>
         {says}
         <p style={{ margin: 0 }}>{bible(`start/${start.id}/run`)}</p>

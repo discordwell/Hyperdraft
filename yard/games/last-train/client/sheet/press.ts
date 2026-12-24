@@ -4,19 +4,25 @@
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import type { TextPx } from "../text.ts";
+import { DRAWN_PX, triedFrom } from "../text.ts";
 import type { Laid, Place } from "./layout.ts";
 import { clamp, way } from "./layout.ts";
 
 /**
  * The name under whoever waits at the end of the line: its size, its top, its height and its lines. It is broken in two
- * where it would reach the stops before him.
+ * where it would reach the stops before him, and as large as the player has the words where two lines hold them.
  */
-export function plateOf(laid: Laid, name: string): { readonly px: number; readonly y: number; readonly h: number; readonly lines: readonly string[] } {
-  const px = laid.phone ? 14 : Math.max(18, 27 * (laid.w / 1696));
+export function plateOf(laid: Laid, name: string, tx: TextPx = DRAWN_PX): { readonly px: number; readonly y: number; readonly h: number; readonly lines: readonly string[] } {
   const room = laid.rows.at(-2)! - 14 * laid.u - laid.rim;
-  const lines = name.length * px * LETTER + px * 1.2 <= room ? [name] : inTwo(name);
+  const holds = (lines: readonly string[], px: number): boolean => Math.max(...lines.map((l) => l.length)) * px * LETTER + px * 1.2 <= room;
+  const tries = triedFrom([platePx(laid)], tx);
+  const px = tries.find((px) => holds(inTwo(name), px)) ?? tries.at(-1)!;
+  const lines = holds([name], px) ? [name] : inTwo(name);
   return { px, y: laid.at[laid.end]!.y + 14 * laid.u, h: px * (0.4 + 1.1 * lines.length), lines };
 }
+/** How large that name is drawn. */
+const platePx = (laid: Laid): number => (laid.phone ? 14 : Math.max(18, 27 * (laid.w / 1696)));
 /** A capital's width in the bold display face with its tracking, for its size: a wide one, of a machine without the face. */
 const LETTER = 0.74;
 
@@ -49,16 +55,15 @@ const SMALL_LETTER = 0.5;
  * player's look at a phone, 2026-12-24): a name beside its tunnel, against a fight and nearly on its flames, was read as the
  * fight's, and another over a station as the station's.
  */
-function slipOf(laid: Laid, id: string, name: string, others: readonly string[], gone: readonly string[], taken: readonly Rect[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
+function slipOf(laid: Laid, id: string, name: string, others: readonly string[], gone: readonly string[], taken: readonly Rect[], px: number, tx: TextPx): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
   const { u, w: W, h: H, rim } = laid;
   const p = laid.at[id]!;
-  const px = u < 0.75 ? 12 : 14;
   const round = (ids: readonly string[]): readonly Rect[] => ids.filter((x) => x !== id && Math.abs(laid.at[x]!.x - p.x) < 260 * u + 160).map((x) => pictureOf(laid, x));
   const near = round(others);
   const dark = round(gone);
   // The room of the name under whoever waits, in two lines: no other name lies on it.
   const end = laid.at[laid.end]!;
-  const plate = { x: end.x - laid.bossW / 2, y: end.y + 14 * u, w: laid.bossW, h: 2.7 * (laid.phone ? 14 : Math.max(18, 27 * (W / 1696))) };
+  const plate = { x: end.x - laid.bossW / 2, y: end.y + 14 * u, w: laid.bossW, h: 2.7 * tx(platePx(laid)) };
   // Its own picture, and what says there that it is an Unknown: the stone round that may lie under the name.
   const own = { x: p.x - 38 * u, y: p.y - 52 * u, w: 76 * u, h: 57 * u };
   const sign = { x: p.x - 14 * u, y: p.y - 43 * u, w: 28 * u, h: 43 * u };
@@ -121,17 +126,23 @@ export type NameLaid = { readonly slip: Rect; readonly px: number; readonly line
  * names by one another are two things to press. `others`, `gone`: as `slipOf` has them. One with no room for it is left out.
  * Regression (2026-12-24): on a phone the Company Store's name lay over the Offer's, and a finger held on the one was told
  * of the other.
+ * As large as the player has the words where one stands so, and less down to as it is drawn where it does not.
  */
-export function namesLaid(laid: Laid, named: readonly { readonly id: string; readonly name: string }[], others: readonly string[], gone: readonly string[] = []): Readonly<Record<string, NameLaid>> {
+export function namesLaid(laid: Laid, named: readonly { readonly id: string; readonly name: string }[], others: readonly string[], gone: readonly string[] = [], tx: TextPx = DRAWN_PX): Readonly<Record<string, NameLaid>> {
+  const sizes = triedFrom([laid.u < 0.75 ? 12 : 14], tx);
   const out: Record<string, NameLaid> = {};
   for (const { id, name } of named) {
     const taken = Object.values(out).map((x) => x.press);
-    // With room round it for its press, where there is any.
-    const slip = slipOf(laid, id, name, others, gone, taken.map(wider(NAME_ROOM))) ?? slipOf(laid, id, name, others, gone, taken);
-    if (slip === null) continue;
-    const { px, lines, ...at } = slip;
-    const press = namePress(laid, at, others, taken);
-    if (taken.every((q) => shared(press, q) <= press.w * press.h * ON_ANOTHER)) out[id] = { slip: at, px, lines, press };
+    for (const size of sizes) {
+      // With room round it for its press, where there is any.
+      const slip = slipOf(laid, id, name, others, gone, taken.map(wider(NAME_ROOM)), size, tx) ?? slipOf(laid, id, name, others, gone, taken, size, tx);
+      if (slip === null) continue;
+      const { px, lines, ...at } = slip;
+      const press = namePress(laid, at, others, taken);
+      if (!taken.every((q) => shared(press, q) <= press.w * press.h * ON_ANOTHER)) continue;
+      out[id] = { slip: at, px, lines, press };
+      break;
+    }
   }
   // Once all stand, each press is grown again, to the side the names that came after it have left.
   for (const [id, x] of Object.entries(out)) out[id] = { ...x, press: namePress(laid, x.slip, others, Object.entries(out).flatMap(([y, o]) => (y === id ? [] : [o.press]))) };
@@ -139,12 +150,12 @@ export function namesLaid(laid: Laid, named: readonly { readonly id: string; rea
 }
 
 /** The press on a stop: a round one over its picture, larger where she can go now; the last stop's, over who waits there and his `name`. */
-export function pressBox(laid: Laid, id: string, open: boolean, name: string): Rect {
+export function pressBox(laid: Laid, id: string, open: boolean, name: string, tx: TextPx = DRAWN_PX): Rect {
   const { u, phone, bossW } = laid;
   const p = laid.at[id]!;
   if (id === laid.end) {
     const top = p.y - bossW * 0.6;
-    const plate = plateOf(laid, name);
+    const plate = plateOf(laid, name, tx);
     return { x: p.x - bossW / 2, y: top, w: bossW, h: plate.y + plate.h - top };
   }
   const least = phone ? PHONE.tap / 2 : 17;
@@ -154,24 +165,33 @@ export function pressBox(laid: Laid, id: string, open: boolean, name: string): R
 
 /**
  * Where a stop's words stand in the sky over whoever waits, once a finger has marked it (Sheet.tsx `Asked`): as wide as
- * the last rows' stops leave it, and as high as `said` letters and a line under them come to there.
+ * the last rows' stops leave it, and as high as `said` letters and a line under them come to there; its words as large as
+ * the player has them where they lie on no stop so.
  */
-export function askedBox(laid: Laid, said: number): Rect & { readonly px: number } {
+export function askedBox(laid: Laid, said: number, tx: TextPx = DRAWN_PX): Rect & { readonly px: number } {
   const { phone, rim } = laid;
-  const [px, most, least] = phone ? [12, 210, 130] : [16, 330, 200];
+  const [drawn, most, least] = phone ? [12, 210, 130] : [16, 330, 200];
   const x = rim + (phone ? 6 : 12);
   const stops = Object.keys(laid.at).filter((id) => id !== laid.end).map((id) => pictureOf(laid, id));
-  const high = (w: number): number => (Math.ceil((said * px * 0.6) / (w - 24)) + 1) * px * 1.25 + 11;
-  let w = most;
-  while (w > least && stops.some((q) => shared(q, { x, y: x, w, h: high(w) }) > 0)) w -= 5;
-  return { x, y: x, w, h: high(w), px };
+  const boxed = (px: number) => {
+    const high = (w: number): number => (Math.ceil((said * px * 0.6) / (w - 24)) + 1) * px * 1.25 + 11;
+    const on = (w: number): boolean => stops.some((q) => shared(q, { x, y: x, w, h: high(w) }) > 0);
+    let w = (most * px) / drawn;
+    while (w > least && on(w)) w -= 5;
+    return { x, y: x, w, h: high(w), px, clear: !on(w) };
+  };
+  const tries = triedFrom([drawn], tx).map(boxed);
+  const { clear: _, ...box } = tries.find((b) => b.clear) ?? tries.at(-1)!;
+  return box;
 }
 
 /** The act's name, at the right end of the top edge: its size, where its last letter ends, and the line it stands on. */
-export function titleOf(laid: Laid): { readonly px: number; readonly x: number; readonly y: number } {
+export function titleOf(laid: Laid, tx: TextPx = DRAWN_PX): { readonly px: number; readonly x: number; readonly y: number } {
   const { w: W, phone } = laid;
   const k = W / 1696;
-  return phone ? { px: 15, x: W - 10, y: 18 } : { px: Math.max(20, 38 * k), x: W - 24 * k, y: 48 * k };
+  const [drawn, x, y] = phone ? [15, W - 10, 18] : [Math.max(20, 38 * k), W - 24 * k, 48 * k];
+  // It grows down from the line its letters' heads stand on.
+  return { px: tx(drawn), x, y: y + 0.72 * (tx(drawn) - drawn) };
 }
 
 /** Which side of her the board stands on: behind her, on the way she came, or over or under her where that is short of room. */
@@ -183,7 +203,7 @@ export type BoardSide = "behind" | "over" | "under";
  * high or as low as hides the least: the presses and the ways she chooses among first, then the stops past them (`ahead`),
  * then the act's name, and near her. `near`: it stands by her engine, and its arrow points at her; one farther off has none.
  */
-export function boardBox(laid: Laid, her: Place, size: { readonly w: number; readonly h: number }, next: readonly string[], ahead: readonly string[]): Rect & { readonly side: BoardSide; readonly near: boolean } {
+export function boardBox(laid: Laid, her: Place, size: { readonly w: number; readonly h: number }, next: readonly string[], ahead: readonly string[], tx: TextPx = DRAWN_PX): Rect & { readonly side: BoardSide; readonly near: boolean } {
   const { w: W, h: H, u, rim } = laid;
   const edge = rim + 8;
   const beside = her.x + 74 * u;
@@ -192,7 +212,7 @@ export function boardBox(laid: Laid, her: Place, size: { readonly w: number; rea
   const x = W - edge - size.w;
   /** The middle of her engine. */
   const level = her.y - 30 * u;
-  const title = titleOf(laid);
+  const title = titleOf(laid, tx);
   const kept: readonly (readonly [Rect, number])[] = [
     [{ x: her.x - 60 * u, y: her.y - 76 * u, w: 124 * u, h: 92 * u }, 8],
     ...next.filter((id) => id !== laid.end).map((id) => [pressBox(laid, id, true, ""), 16] as const),

@@ -30,6 +30,8 @@ import { SIGHT } from "../ahead.tsx";
 import { PURSE_SIGN } from "../clopper.tsx";
 import { reachOf } from "../reach.ts";
 import { cardSides } from "../sides.ts";
+import type { TextPx } from "../text.ts";
+import { DRAWN_PX, triedFrom } from "../text.ts";
 import { ART, FIG } from "../shape.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP, TEXT_LEAST, lerp, lineH, meets, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -750,7 +752,7 @@ export function wordsBy(l: PhoneTrainLayout, uid: number, chips: number, w: numb
  * fight's is the one that says which carriage the dogs go for. And (played, 2026-12-22) under the plates by their first
  * line alone, the line said lay over the foot of Daisy's once the turn's own number stood in her second.
  */
-export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fittings = 0): CaptionRoom {
+export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fittings = 0, tx: TextPx = DRAWN_PX): CaptionRoom {
   const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, l.phone.gauge, ...leverRows(l.phone.lever), ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
   // Every plate of the row under the rail stands at one height, Daisy's among them.
   const top = l.hero.plate.y + PLATE_H + PHONE_CAPTION.gap;
@@ -767,16 +769,16 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
       x = Math.max(x, b);
     }
     const end = Math.min(l.stage.w - SIDE, ...spans.filter(([a]) => a >= x).map(([a]) => a));
-    for (const px of [PHONE_CAPTION.px, PHONE_CAPTION.small])
+    for (const px of triedFrom([PHONE_CAPTION.px, PHONE_CAPTION.small], tx))
       for (const says of [lines, said])
         for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
           if (w >= PHONE_CAPTION.least && captionNeed(says, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines: says };
   }
-  return phoneBarRoom(l, said, fittings);
+  return phoneBarRoom(l, said, fittings, tx);
 }
 
 /** The same on the run bar, or in the sky under it where the bar has no room. */
-function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings = 0): CaptionRoom {
+function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings: number, tx: TextPx): CaptionRoom {
   const barFrom = (x: number): Rect => ({ x, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - x - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 });
   const bar = barFrom(BAR_PARTS.left);
   // The day's room too, where the line needs it: the page draws no day beside it then.
@@ -784,7 +786,7 @@ function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings = 0):
   const sky = { x: SIDE, y: l.bar.h + 3, w: Math.max(PHONE_CAPTION.least, (l.cars[0]?.chip.x ?? l.stage.w) - 2 * SIDE), h: Math.min(l.engine.box.y + 16, l.heat.y - 2) - l.bar.h - 3 };
   // Over the engine only where nobody stands or strikes there (a foe on the rail ahead has pushed the train along).
   const open = ![...l.foes.flatMap((f) => [f.box, intentPress(f.intent)]), l.hero.box].some((t) => meets(sky, t));
-  const fit = [bar, long, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
+  const fit = [bar, long, ...(open ? [sky] : [])].flatMap((r) => triedFrom([PHONE_CAPTION.px, PHONE_CAPTION.small], tx).map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
   // The longest of them, on the narrowest phones, hang a line under the bar.
   return fit ?? { ...(long.w >= PHONE_CAPTION.least ? long : sky), px: PHONE_CAPTION.small, lines: said };
 }
@@ -793,11 +795,11 @@ function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings = 0):
  * Where a phone says why the card in the air would do nothing: on the bar beside the fittings held, or in their room
  * (`alone`) where it does not fit beside them. Never in the sky, which the card is carried through.
  */
-export function phoneIdleRoom(l: PhoneTrainLayout, why: string, fittings: number): CaptionRoom & { readonly alone: boolean } {
+export function phoneIdleRoom(l: PhoneTrainLayout, why: string, fittings: number, tx: TextPx = DRAWN_PX): CaptionRoom & { readonly alone: boolean } {
   const said: readonly Said[] = [{ by: null, text: why }];
-  const beside = phoneBarRoom(l, said, fittings);
+  const beside = phoneBarRoom(l, said, fittings, tx);
   const fits = beside.y < l.bar.h && captionNeed(said, beside.w, beside.px) <= beside.h;
-  return fits ? { ...beside, alone: false } : { ...phoneBarRoom(l, said), alone: true };
+  return fits ? { ...beside, alone: false } : { ...phoneBarRoom(l, said, 0, tx), alone: true };
 }
 
 // ---- the hand: a row of small tickets ----------------------------------------------------------------------------------
@@ -889,6 +891,8 @@ export const SHEET_PAD = 4;
 /** The words' sizes in the sheet: the card's name, the rules (the card's own words). */
 export const SHEET_TITLE_PX = 15;
 export const SHEET_RULES_PX = 13;
+/** The name over rules that stand larger than `SHEET_RULES_PX` is larger by as much. */
+export const sheetTitlePx = (px: number): number => (SHEET_TITLE_PX * Math.max(px, SHEET_RULES_PX)) / SHEET_RULES_PX;
 /** A card's face's height over its width (layout.tsx `SLOT`). */
 export const FACE_RATIO = 196 / 134;
 
@@ -928,10 +932,10 @@ export function phoneCardSheet(room: Rect): CardSheet {
  * the size the whole room gives them, the bar's height at the least. Regression (played at 844 by 390, 2026-12-22): every
  * sheet took the whole room, and a card of one line hid the head of a foe aboard, whom it was held to strike.
  */
-export function sheetRoom(room: Rect, name: string, text: string): Rect {
-  const px = sheetHolds(phoneCardSheet(room).words, name, text);
+export function sheetRoom(room: Rect, name: string, text: string, tx: TextPx = DRAWN_PX): Rect {
+  const px = sheetHolds(phoneCardSheet(room).words, name, text, tx);
   if (px === null) return room;
-  for (let h = BAR_H; h < room.h; h += 2) if (sheetHolds(phoneCardSheet({ ...room, h }).words, name, text) === px) return { ...room, h };
+  for (let h = BAR_H; h < room.h; h += 2) if (sheetHolds(phoneCardSheet({ ...room, h }).words, name, text, tx) === px) return { ...room, h };
   return room;
 }
 
@@ -943,12 +947,12 @@ const CUT_NAME = 1.5;
  * on one line at 15 px in the display face, then its words broken at spaces, every word whole. What it does laid
  * runs on after what it does played (cardwords.ts `[data-sheet-line]`): a line each would take a third line from a Headbutt.
  */
-export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
-  const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
-  if (!title.fits) return null;
-  for (const px of [SHEET_RULES_PX, 12]) {
+export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string, tx: TextPx = DRAWN_PX): number | null {
+  for (const px of triedFrom([SHEET_RULES_PX, 12], tx)) {
+    const head = sheetTitlePx(px);
+    const title = wrap(name, head, words.w, "display");
     const body = wrap(cardSides(text)?.map((p) => "x".repeat(Math.ceil(p.name.length * CUT_NAME)) + p.mark + p.text).join("") ?? text, px, words.w);
-    if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + body.lines * lineH(px) <= words.h) return px;
+    if (title.fits && body.fits && title.lines * lineH(head) + body.lines * lineH(px) <= words.h) return px;
   }
   return null;
 }

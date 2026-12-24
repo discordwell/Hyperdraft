@@ -30,6 +30,7 @@ import { useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
@@ -48,6 +49,7 @@ import { Painted, PaintedPlace } from "./night.tsx";
 import type { Ready, Shape } from "./shape.tsx";
 import { StartLink } from "./start.tsx";
 import { expects } from "./telling.ts";
+import { asTextTo } from "./text.ts";
 import { TRIAL, isTrial } from "./trying.ts";
 
 type Props = ViewProps<Shape>;
@@ -61,6 +63,8 @@ export const MARK_TIPS = {
   authority: { title: "CowTrans", line: "The Devil's authority over every road and rail out here. Its rules are a load of bull." },
 } as const;
 
+/** How wide a letter of a car's line stands, in ems: at larger words the line grows as far as its panel is wide. */
+const LETTER = 0.43;
 /** How many of his last runs the title marks. */
 const MARKS = { desk: 12, phone: 5 } as const;
 
@@ -108,7 +112,7 @@ export function Title(props: Props) {
       <button key={b.id} {...way.button} {...lettered({ ...at(b.room), padding: `0 ${b.side}px ${lined ? 0.09 * b.px : 0}px`, alignItems: "center", textAlign: "center", fontSize: way.asking ? b.asks.word : b.px }, lit)}>
         <span>{way.word.toUpperCase()}</span>
         {way.line !== null && (
-          <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", marginTop: lined ? -0.14 * b.px : 0, fontSize: way.asking ? b.asks.line : b.line, whiteSpace: "normal", textWrap: "balance" }}>
+          <small {...(way.asking ? { role: "status" } : {})} style={{ display: "block", marginTop: lined ? -0.14 * b.px : 0, fontSize: way.asking ? asText(b.asks.line) : asTextTo(b.line, (b.room.w - 2 * b.side) / (LETTER * way.line.length)), whiteSpace: "normal", textWrap: "balance" }}>
             {way.line}
           </small>
         )}
@@ -122,7 +126,7 @@ export function Title(props: Props) {
       </span>
     );
   };
-  const small = { fontSize: l.small.px, height: l.small.h, minWidth: 44, minHeight: 0 };
+  const small = { fontSize: asText(l.small.px), height: l.small.h, minWidth: 44, minHeight: 0 };
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <PaintedPlace>
@@ -140,14 +144,14 @@ export function Title(props: Props) {
               <Art artKey={LOGO.title} w={l.logo.w} h={l.logo.h} alt={words.title} fit="contain" />
             </h1>
             {TITLE_LINE !== "" && (
-              <p data-words="story" style={{ position: "absolute", left: l.line.x, top: l.line.y, margin: 0, fontSize: l.line.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }}>
+              <p data-words="story" style={{ position: "absolute", left: l.line.x, top: l.line.y, margin: 0, fontSize: asText(l.line.px), fontWeight: 600, whiteSpace: "nowrap", ...OVER }}>
                 {TITLE_LINE}
               </p>
             )}
           </>
         )}
         {/* His wins in a row and his last runs (2026-12-22), and the way to the ending of one he won; for somebody new, that runs are recorded. */}
-        <div style={{ position: "absolute", left: l.past.x, top: l.past.y, maxWidth: l.past.w, fontSize: l.past.px, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, ...OVER }}>
+        <div style={{ position: "absolute", left: l.past.x, top: l.past.y, maxWidth: l.past.w, fontSize: asText(l.past.px), display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, ...OVER }}>
           {save.kind === "stale" && <SaveRefused save={save} />}
           {store.past.last.length > 0 && (
             <div data-region="past" style={{ display: "flex", alignItems: "center", gap: form === "phone" ? 4 : 16 }}>
@@ -163,8 +167,8 @@ export function Title(props: Props) {
           <RecordNotice holds style={{ fontSize: "inherit", fontWeight: 600, lineHeight: 1.3, textAlign: "left" }} />
         </div>
         <Mark artKey={LOGO.authority} alt="CowTrans" tip={MARK_TIPS.authority} r={l.authority} name="cowtrans" />
-        <StartLink send={send} style={{ position: "absolute", left: l.start.x, top: l.start.y, height: 44, lineHeight: "44px", fontSize: l.start.px, fontWeight: 600, whiteSpace: "nowrap", ...OVER }} />
-        <div style={{ position: "absolute", left: l.small.x, top: l.small.y, display: "flex", gap: `0 ${l.small.px * 0.95}px` }}>
+        <StartLink send={send} style={{ position: "absolute", left: l.start.x, top: l.start.y, height: 44, lineHeight: "44px", fontSize: asText(l.start.px), fontWeight: 600, whiteSpace: "nowrap", ...OVER }} />
+        <div style={{ position: "absolute", left: l.small.x, top: l.small.y, display: "flex", gap: "0 .95em", fontSize: asText(l.small.px) }}>
           <TipButton words={SETTINGS_TIP} data-control="settings" {...lettered(small)} onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })}>
             SETTINGS
           </TipButton>
