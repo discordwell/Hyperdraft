@@ -17,3 +17,5 @@ games/*/audio/cache/
 games/*/audio/built/
 # The small pictures of her as her body bakes them (client/bake/bake.mjs), before anybody puts them in the place of the old ones.
 games/viviston/baked/
+# A link to the packages of another folder: the rule above this folder names directories only, and one was committed with a path of its machine in it (2026-12-24).
+node_modules

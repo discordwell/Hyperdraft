@@ -25,7 +25,7 @@ export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
 /** Apart from the others: a signal has the id of the person it is about, here and there. No name has a person's in it: who only comes later is not told of before. */
 export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
   sister: "An Arm Overdue", usher: "An Officer Thrown Out", knocking: "The Stowaway", asleep: "The Sleeping Sentry",
-  rentedArm: "An Arm for Hire", ticking: "A Missile in Our Side", vote: "A Worn-Out Crew", afloat: "A Pilot without a Ship",
+  rentedArm: "An Arm for Hire", ticking: "A Missile in Your Side", vote: "A Worn-Out Crew", afloat: "A Pilot without a Ship",
   tableLaid: "A Deserted Ship", dinner: "A Bitaxi Captain", fairExchange: "The Fair Exchange", directions: "Ten Deserters", school: "The School Ship",
   pilot: "The Pilot", wages: "The Paymaster", eastSide: "A Captured Weapon",
   maudBack: "The Owner of the Arm", wilfWrites: "A Letter from Home", wilfBack: "Back from Home", usherAgain: "The Officer Returns", usherLast: "The Officer Deserts",
@@ -39,7 +39,7 @@ export const TRADER_NAMES: Record<keyof typeof TRADERS, string> = {
   someonesUncle: "An Old Salvager", lostPropertyOffice: "Unclaimed Cargo", choirTour: "A Crew Paid Off", nightPorter: "A Dock Loader", bankrupt: "A Bankrupt Captain", secondMate: "A Stranded Pilot",
   orphanage: "A Passage Agent", prisonBarge: "A Prison Transport", lodgingHouse: "A Lodging House", familyTooMany: "An Overfull Ship", hiringHall: "The Hiring Hall", hospitalShip: "A Hospital Ship",
   boneSetter: "The Bone Setter", struckoffSurgeon: "A Struck-Off Surgeon", veterinary: "A Field Surgeon", tattooist: "A Skin Grower", dentist: "The Nerve Surgeon", carefulStudent: "A Surgery Student",
-  bloodBank: "The Blood Bank", butcherArrears: "A Donor in Debt", volunteers: "Volunteer Donors", tiredRegiment: "A Regiment on Leave", soupKitchen: "A Feeding Clinic", generousWhale: "Another Ship Like Us",
+  bloodBank: "The Blood Bank", butcherArrears: "A Donor in Debt", volunteers: "Volunteer Donors", tiredRegiment: "A Regiment on Leave", soupKitchen: "A Feeding Clinic", generousWhale: "Another Ship Like You",
 };
 
 export const STOP_NAMES: Record<StopKind, string> = { gate: "The way in", fight: "Fight", hard: "Prison ship", port: "Dock", quiet: "The drift", lifeboat: "Escape pod", graveyard: "Wreck field", signal: "Signal", boss: "The way out" };

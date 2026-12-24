@@ -35,7 +35,7 @@ vi.mock("../client/ship.ts", async () => ({ KINDS: (await import("../ship/kinds.
 
 const start = run.observe(run.newRun({ seed: 3, difficulty: "hard" }));
 
-// 2026-12-22: "Nor does the thrown one." of Little Norm stood in red, the colour of a price, and is a gift.
+// 2026-12-22: "Nor does the thrown one." of Norm stood in red, the colour of a price, and is a gift.
 test("in red stands what somebody asks for, and nothing else", () => {
   for (const [id, p] of Object.entries(PEOPLE as unknown as Record<string, { fight?: { asks?: unknown }; run?: { asks?: unknown } }>)) expect(linesOf(id).asks !== null, id).toBe(p.fight?.asks !== undefined || p.run?.asks !== undefined);
 });
@@ -70,7 +70,7 @@ test("the parts of a long run say what they do on the pages of many parts, in le
   }
 });
 const every = PART_IDS.flatMap((id) => ([null, "own", "metal"] as const).map((way) => ({ id, way }))), everyFace = every.map(faceOf);
-// Players four and five, 2026-12-22: Tantrum's card lost its last line, and Nip's strip, and that of the Second Lance.
+// Players four and five, 2026-12-22: Tantrum's card lost its last line, and Nip's strip, and that of the Guide Lance.
 test("the words of every part, in every way, stand on every card and strip that shows them", () => {
   const cut = (fits: (c: (typeof every)[number]) => boolean): string[] => every.filter((c) => !fits(c)).map((c) => `${c.id}: ${c.way}`);
   // The strips at the foot, at their widest in a window of 1728 and in one of 1440; a card of its own and one beside the pointer.
@@ -89,9 +89,9 @@ test("no rule for a desk sets words smaller than the least that is read", () => 
   }
 });
 // In letters of 14 it takes a line more, as the browser drew it, and the last of its words lay under the edge.
-test("the Second Lance on a small card is written small enough for all of its lines", () => {
+test("the Guide Lance on a small card is written small enough for all of its lines", () => {
   const it = everyFace.find((f) => f.way === "Answers Blows");
-  expect(it?.name).toBe("Second Lance");
+  expect(it?.name).toBe("Guide Lance");
   if (it !== undefined) expect(letters(it, 152, 215, 9)).toBeLessThan(14);
 });
 test("equal parts lie as one, and apart where going home would leave something else", () => {

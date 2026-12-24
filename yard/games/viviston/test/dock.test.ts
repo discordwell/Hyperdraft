@@ -108,7 +108,7 @@ let look: typeof import("./drawn.tsx");
 beforeAll(async () => { readsStores(); ({ other: look } = await loadClientWith<typeof look>(readManifest("viviston"), join(import.meta.dirname, "drawn.tsx"), undefined, [portals()])); }, 120_000);
 it.each([["1280x692", 1440, 779], ["1440x800", 1440, 800], ["1440x900", 1440, 900], ["1728x934", 1665, 900]] as const)("in a window of %s everything that a dock can offer is on the page, whoever stands there beside the broadest parts", (_, w, h) => {
   const { BARE, desk } = look, part = (id: string) => { const { name, text, way } = faceOf({ id, way: "own" }); return { name, way, says: [text], price: 3, shape: shapeOf(id) ?? BARE.plain }; }, broad = [...held].sort((a, b) => { const [p, q] = [a, b].map((x) => { const r = x.shape.reach(200); return r.left + r.right; }); return q! - p!; }).slice(0, 4).map((x) => part(x.id));
-  const others = [{ name: "One part grows further", says: ["You choose which, and which of its two ways."], price: 2, shape: BARE.surgery }, { name: "+18 blood", says: ["That makes 58 of 70."], price: 2, shape: BARE.blood }, { name: "Leave a part here", says: ["It stays for good. If it had a rack, that is free again."], price: 2, shape: BARE.home }];
+  const others = [{ name: "Make a part better", says: ["You choose which, and which of its two ways."], price: 2, shape: BARE.surgery }, { name: "+18 blood", says: ["That makes 58 of 70."], price: 2, shape: BARE.blood }, { name: "Leave a part here", says: ["It stays for good. If it had a rack, that is free again."], price: 2, shape: BARE.home }];
   const wiebke = [part("greenThumb"), part("bigLoudOne"), part("mother")]; let seen = 0;
   for (const person of Object.keys(PEOPLE)) for (const parts of [wiebke, broad.slice(0, 3), broad.slice(1, 4)]) {
     const who = { name: "Wiebke Harms", says: ["A ship that breaks while two hands hold it leaves two wrecks, each with full pay.", "Each has half the number."], price: 3, person }, row = [...parts, who, ...others]; seen += person in SHOTS ? 1 : 0;
@@ -156,5 +156,7 @@ describe("where her containers stand at a dock", () => {
   it("two arms that have nothing to do never work across one another", () => {
     const hold = { all: 16, parts: 0, containers: 7 }, berths = berthsOf(hold), bay = (n: number): number => Math.floor(n / 4);
     for (let i = 0; i < 40; i++) { const a = idles(hold, berths, i)!, b = idles(hold, berths.map((n, box) => (box === a.box ? a.to : n)), i + 1, [a]); if (b !== null) expect([a.from, a.to].map(bay)).not.toEqual(expect.arrayContaining([bay(b.from)])); }
+    // Each stays in the bay of its own crane as long as there is room.
+    for (let i = 0; i < 40; i++) { const it = idles(hold, berths, i)!; expect(bay(it.to)).toBe(bay(it.from)); }
   });
 });
