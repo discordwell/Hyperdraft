@@ -32,7 +32,7 @@ const WAYS: Readonly<Record<string, Way>> = {
   levy: { ...MAN, reach: .92 }, sergeant: { ...MAN, reach: 1.1 }, bailiff: { ...MAN, reach: .72, kicks: .5 },
   attendant: { ...MAN, reach: .8, kicks: .46 }, alabaster: { ...MAN, stride: 120, reach: .52, kicks: .46 },
   unbending: { on: 'legs', stride: 118, jolt: 1.2, reach: .98, kicks: .76 }, greedygut: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
-  cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
+  cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
   provost: OFFICER, marshal: OFFICER, velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },
   shrine_walker: { on: 'hops', stride: 120, jolt: 1.2, reach: .5 }, crawler: { on: 'hops', stride: 70, reach: .5 }, swarm_mother: { on: 'hops', stride: 110, jolt: 1, reach: .55 },
 };

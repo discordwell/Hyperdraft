@@ -35,6 +35,7 @@ import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { paceVars } from "../pace.ts";
 import type { Shape } from "../shape.tsx";
+import { looksLike } from "../../content/keys.ts";
 import { ART, GLYPHS, KINDS, PARTY_FACES, PLATE, SEVEN_TWENTY, cardSlug, heroArt, placeOfFight } from "../shape.tsx";
 import { FIGURE_INKS, KIND_INK, PALETTE, skins, vigil } from "../skin.tsx";
 import { Theatre } from "../skin/theatre.tsx";
@@ -281,8 +282,8 @@ describe("the finals", () => {
     for (const id of ["bailiff_spin", "bailiff_grind", "bailiff_hands", "bailiff_flip", "rails_bailiff"]) expect(loadsFinal(art.figure(ART.foe(id), "idle")!, "char.bailiff.idle"), id).toBe(true);
   });
 
-  it("lends no final to another figure: every foe is drawn by its own key", () => {
-    for (const id of Object.keys(ENEMIES)) expect(look.figureArt(id), id).toBe(ART.foe(id));
+  it("lends no final to another figure: every foe is drawn by its own key, and one man who fights two ways by the one he has", () => {
+    for (const id of Object.keys(ENEMIES)) expect(look.figureArt(id), id).toBe(ART.foe(looksLike(id)));
   });
 
   it("puts a card's picture on its face only where the art run rendered that card", () => {
@@ -324,7 +325,7 @@ describe("the figures", () => {
     for (const id of Object.keys(ENEMIES)) {
       const party = partyOfFoe(id);
       expect(party, id).not.toBeNull();
-      const svg = standIn(`enemy/${id}`, "idle")!;
+      const svg = standIn(look.figureArt(id), "idle")!;
       for (const [other, seen] of byParty) if (other !== party) expect(seen === svg, `${id} drawn as ${other}`).toBe(false);
       byParty.set(party!, svg);
     }

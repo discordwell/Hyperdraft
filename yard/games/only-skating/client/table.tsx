@@ -52,6 +52,7 @@ import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
 import { REACHES } from "./reaches.ts";
+import { headAt, uprightOf } from "./stands.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
 import { kerbFalls } from "./kerb.tsx";
@@ -152,6 +153,7 @@ const PARTY_SCALE: Readonly<Record<PartyId, number>> = {
 const FOE_SCALE: Readonly<Record<string, number>> = {
   pay_wagon: inScuffs(1.92),
   lord: inScuffs(1.38),
+  prizefighter: inScuffs(2.05),
   velvet: inScuffs(1.14),
   receiver: inScuffs(1.95),
   swarm_mother: inScuffs(1.1),
@@ -213,7 +215,7 @@ export function spanOf(art: string): Reach {
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
-  return top === null ? 1 : top / DRAWN_SHARE;
+  return top === null ? uprightOf(enemy) : top / DRAWN_SHARE;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
@@ -525,7 +527,7 @@ function deskLaid(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, l
       const plateW = Math.round(Math.min(PLATE_W, hi - lo - GAP));
       const plateX = Math.round(Math.min(Math.max(x - plateW / 2, lo + GAP / 2), hi - GAP / 2 - plateW));
       const land = Math.min(Math.max(x, plateX + LAND_HALF), plateX + plateW - LAND_HALF);
-      const head = contact - drawn[i]! * crestOf(f.enemy);
+      const head = contact - drawn[i]! * crestOf(f.enemy) * (f.head ?? 1);
       return {
         uid: f.uid,
         feet: { x, y: Math.round(contact + FEET_DROP * drawn[i]!) },
@@ -636,7 +638,7 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
   const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}) }));
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}), ...(headAt(e) < 1 ? { head: headAt(e) } : {}) }));
 }
 
 /**
