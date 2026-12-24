@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { Pose } from "../poses.ts";
 import { POSES } from "../poses.ts";
 import { LIGHT } from "../night.ts";
-import { flames } from "./cove-air.ts";
+import { flames, halo, moths, motes } from "./cove-air.ts";
 import { Heap, PI, abs, cos, max, min, mix, ramp, sin, times } from "./cove-stuff.ts";
 import type { Stuff, V3 } from "./cove-stuff.ts";
 import { THINGS, ridges } from "./cove-things.ts";
@@ -47,8 +47,9 @@ function front(it: Making): void {
   const m = heap.mesh(stuff());
   all.add(m);
 }
-/** What is in the room is close to the light, and would burn out where the planks before it are lit right. */
-const shaded = (stuff: Making["stuff"], k: number, sways = false): THREE.Material => { const m = stuff({ sways }) as THREE.MeshStandardMaterial; m.color.setScalar(k); return m; };
+/** What is in the room is close to the light, and would burn out where the planks before it are lit right; with the candle out it is seen by what is left. */
+const LIT = 0.2;
+const shaded = ({ stuff, onFrame }: Making, k: number, sways = false): THREE.Material => { const m = stuff({ sways }) as THREE.MeshStandardMaterial; onFrame(({ burn }) => { m.color.setScalar(k * mix(1, LIT, min(1, burn))); }); return m; };
 /** All of the house hangs in one group, that stands a little askew. */
 function room(far: THREE.Group): THREE.Group {
   const known = far.getObjectByName("house");
@@ -61,7 +62,8 @@ function room(far: THREE.Group): THREE.Group {
   return all;
 }
 /** Its other walls, its floor and what they are papered with; and the roof over it, out over the front. */
-function shell({ far, stuff }: Making): void {
+function shell(it: Making): void {
+  const { far, stuff } = it;
   const heap = new Heap(), inner = new Heap(), { wide: w, eaves: e, ridge: r, deep: d } = HOUSE, paper: Stuff = { color: "#7d5636", under: "#5c3a26", of: "cloth", rough: 0.95 };
   const sheet = (s: Stuff, a: V3, b: V3, c: V3, n = 6) => inner.sheet(s, n, n, (u, v): V3 => [mix(a[0], b[0], u) + (c[0] - a[0]) * v, mix(a[1], b[1], u) + (c[1] - a[1]) * v, mix(a[2], b[2], u) + (c[2] - a[2]) * v], (_x, _y, _z, u, v) => [u * 2, v * 2, 0]);
   sheet(paper, [-w, e, -d], [w, e, -d], [-w, 0, -d]);
@@ -84,7 +86,7 @@ function shell({ far, stuff }: Making): void {
   heap.within([0.46, r - 0.28, -0.7], [0, 0, -0.045]);
   for (let c = 0; c < 9; c++) for (const [x, z, a] of [[-0.075, 0.13, 0], [0.075, 0.13, 0], [0, -0.13, 0], [-0.15, 0, 1], [0.15, 0, 1]] as const) heap.add(new THREE.BoxGeometry(0.142, 0.066, 0.075).rotateY(a * PI / 2).translate(x + (c % 2) * 0.012, c * 0.075, z), { color: ["#5e4a48", "#6a514b", "#534345"][(c * 5 + (a ? 1 : 0)) % 3]!, under: "#2a2024", of: "stone", rough: 0.95 });
   heap.add(new THREE.BoxGeometry(0.4, 0.05, 0.36).translate(0, 0.68, 0), { color: "#6b6265", of: "stone", rough: 0.9 });
-  room(far).add(heap.mesh(stuff()), inner.mesh(shaded(stuff, 0.42), false));
+  room(far).add(heap.mesh(stuff()), inner.mesh(shaded(it, 0.42), false));
 }
 
 /** The window: its frame, a shelf of a sill, one side of it shut and the other open to the night. */
@@ -138,6 +140,14 @@ function falls({ near, far, light }: Making): void {
   near.add(all);
 }
 
+/** The glow about the candle: no more than leaves the room behind it to be seen. */
+function air({ near, light, onFrame }: Making): void {
+  const glow = halo(light), power = { value: 0 };
+  (glow.material as THREE.ShaderMaterial).uniforms["power"] = power;
+  onFrame(({ burn }) => { power.value = 0.2 * burn; });
+  near.add(glow, motes(light, 70, [2.2, 1.3, 1.2]), moths(light, 3));
+}
+
 /** The door, not quite shut. */
 function door({ far, stuff }: Making): void {
   const heap = new Heap(), [l, r, , t] = DOOR, all = room(far), leaf = new THREE.Group(), w = r - l, blue: Stuff = { color: "#3d6b78", under: "#16303a", of: "wood", rough: 0.7 };
@@ -157,8 +167,9 @@ function door({ far, stuff }: Making): void {
 }
 
 /** The room: a made bed under the far wall, and what somebody left on the shelf over it. */
-function within({ far, stuff }: Making): void {
-  const heap = new Heap(), pine: Stuff = { color: "#8a5a38", under: "#4d2d1c", of: "wood", rough: 0.7 }, { deep } = HOUSE, y = 0.66, z0 = -deep + 0.1, z1 = -0.72;
+function within(it: Making): void {
+  const { far } = it;
+  const heap = new Heap(), pine: Stuff = { color: "#8a5a38", under: "#4d2d1c", of: "wood", rough: 0.7 }, { deep } = HOUSE, y = 0.8, z0 = -deep + 0.1, z1 = -0.72;
   for (const [x, h] of [[-0.62, 1.24], [0.8, 0.98]] as const) { for (const z of [z0, z1]) heap.limb(pine, [[x, 0, z], [x, h / 2, z], [x, h, z]], 0.034, 6, 9).ball(pine, [x, h + 0.02, z], 0.046, 0.046, 0.046, 10); times(3, (i) => heap.within([x, h - 0.1 - i * 0.15, (z0 + z1) / 2], [0, PI / 2, 0]).board(pine, z1 - z0, 0.13, 0.025, i + x)); heap.within([0, 0, 0]); }
   // The straw bed, the sheet turned back over a red blanket, a pillow with a dent in it.
   const lies = (u: number, k: number): number => y + 0.12 * Math.sqrt(max(0, 1 - k ** 6)) + 0.014 * sin(u * 13 + k * 4);
@@ -172,15 +183,16 @@ function within({ far, stuff }: Making): void {
   times(6, (i) => heap.within([0.08 + i * 0.05, 1.735, -deep + 0.1], [0, 0, i === 5 ? 0.3 : 0.02 * sin(i * 4)]).add(new THREE.BoxGeometry(0.038, 0.17 + 0.03 * sin(i * 3), 0.11), { color: ["#7c2f2a", "#35586a", "#b98a3e", "#5a3a55", "#8c4a2a", "#39604c"][i]!, rough: 0.7 }));
   heap.within([0.2, 1.27, -deep + 0.03]).board(pine, 0.44, 0.32, 0.03, 9);
   heap.within([0.2, 1.27, -deep + 0.05]).add(new THREE.PlaneGeometry(0.36, 0.24), { color: "#33617a", rough: 0.9 }).add(new THREE.PlaneGeometry(0.36, 0.09).translate(0, -0.075, 0.004), { color: "#1c3a50", rough: 0.9 }).add(new THREE.ShapeGeometry(new THREE.Shape([[-0.1, -0.03], [0.09, -0.03], [0.06, -0.065], [-0.07, -0.065]].map(([x, y]) => new THREE.Vector2(x, y)))).translate(0, 0, 0.008), { color: "#d6b26a", rough: 0.9 }).add(new THREE.ShapeGeometry(new THREE.Shape([[-0.005, -0.025], [-0.005, 0.09], [0.075, -0.02]].map(([x, y]) => new THREE.Vector2(x, y)))).translate(0, 0, 0.008), { color: "#f0e2c0", rough: 0.9 });
-  room(far).add(heap.mesh(shaded(stuff, 0.4), false));
+  room(far).add(heap.mesh(shaded(it, 0.4), false));
 }
 
 /** Curtains of thin red stuff, tied back, that the candle shines through. */
-function curtains({ far, stuff }: Making): void {
+function curtains(it: Making): void {
+  const { far } = it;
   const heap = new Heap(), [l, r, b, t] = HOLE;
   for (const s of [-1, 1] as const) heap.sheet({ color: "#b5402f", under: "#7a2320", of: "cloth", rough: 0.9, thin: 0.55 }, 34, 18, (u, v): V3 => { const tie = Math.exp(-(((v - 0.66) / 0.16) ** 2)), in_ = 0.2 * (1 - 0.62 * ramp(v, 0.05, 0.62)) + 0.035 * ramp(v, 0.7, 1), x = s < 0 ? l - 0.03 : r + 0.03; return [x - s * u * in_, mix(t + 0.05, b + 0.02, v), -0.14 - 0.018 * sin(u * 26 + v * 2) * (1 - 0.6 * tie) - 0.02 * u]; }, (_x, _y, _z, u, v) => [u * 0.5, v, max(0, v - 0.7)]);
   heap.within([(l + r) / 2, t + 0.05, -0.13]).board({ color: "#6b4a34", of: "wood" }, r - l + 0.1, 0.02, 0.02, 2);
-  room(far).add(heap.mesh(shaded(stuff, 0.55, true), false));
+  room(far).add(heap.mesh(shaded(it, 0.55, true), false));
 }
 
 /** The candle, in its dish on the sill; the book beside it. */
@@ -233,18 +245,18 @@ export const window = (): Scene => ({
   eye: { at: [0.35, 1.62, 5], to: [0, 1.98, 0], up: 0, upright: true },
   moon: { at: [1.42, 1.72, 0.29], way: [0.5, 0.6, -0.55], shine: 1 },
   over: "#5a86c8", under: "#0f1a2d", dim: 0.6, bounce: 0.5,
-  skies: { cloud: [0.5, 0.9], swell: 0.04, shine: 0.8 },
+  skies: { cloud: [0.5, 0.9], swell: 0.04, shine: 0.8 }, bare: true,
   fire: { at: placed(SHINES), power: 2.1, burns: ({ did }) => (1 - did("candle", 420, 620)) * (1 - 0.94 * did("sleep", 560, 900)) },
   lamp: { spill: [2.6, 0.5] },
   pip: { at: [0.68, TOP, 0.56], tall: 0.8, as: "lifts", look: [46, 14], flip: true },
   marks: { gives: [0.95, 0, 1.5], from: at(0.05, SILL + 0.3, 0.1), flame: placed(CANDLE) },
   answers: {
-    sleep: [{ from: 0, ms: 380, to: { at: at(0.42, SILL + 0.03, 0.06), as: "sails", look: [150, 0], tall: 0.7 }, over: 0.2 }, { from: 380, ms: 420, to: { at: at(0.02, 0.86, -1.02), as: "dozes", look: [6, 0], flip: true, tall: 0.72 }, over: 0.18 }],
+    sleep: [{ from: 0, ms: 380, to: { at: at(0.42, SILL + 0.03, 0.06), as: "sails", look: [150, 0], tall: 0.7 }, over: 0.2 }, { from: 380, ms: 420, to: { at: at(0.02, 1.0, -1.02), as: "dozes", look: [6, 0], flip: true, tall: 0.72 }, over: 0.18 }],
     read: [{ from: 0, ms: 420, to: { at: at(0.24, SILL + 0.03, 0.13), as: READS, look: [-14, -10], flip: false, tall: 0.74 }, over: 0.3 }],
     candle: [{ from: 0, ms: 400, to: { at: at(0.72, 0.58, 0.5), as: "reaches", look: [64, 6], beats: 1 } }],
   },
   pieces: [
-    (it) => quay(it, { top: TOP, from: -2.2, to: 1.5, front: 0.9, back: -2.5 }), (it) => bollard(it, [-1.62, TOP, 0.6], 0.72), front, shell, casement, falls, door, within, curtains, candle, book, clutter,
+    (it) => quay(it, { top: TOP, from: -2.2, to: 1.5, front: 0.9, back: -2.5 }), (it) => bollard(it, [-1.62, TOP, 0.6], 0.72), front, shell, casement, falls, air, door, within, curtains, candle, book, clutter,
     (it) => town(it, -26, [[-20, -11.5, 2.3], [-11.2, -6.2, 1.6]], "#1d4254"), (it) => ridges(it, [[-60, 3.4, "#24505f", -46, 44], [-74, 5.4, "#224a5c", -30, 74]]),
     ({ mist }) => { mist([-1, 0.5, -9], 16, 1.5, "#4a8794", 0.28); },
   ],

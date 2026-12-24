@@ -83,10 +83,10 @@ const COOKS: Pose = { ...WARMS, arm: [0.66, 0.1, 0.7], hand: [-0.72, 0.06, 0.66]
 export const fire = (): Scene => ({
   eye: { at: [0, 0.98, 3.05], to: [0, 0.97, 0], up: 0.1, near: 1.52, upright: true }, low: { near: 1.42 }, tight: { near: 1.32 },
   moon: { way: [-0.5, 0.62, -0.6], color: "#a9cfea", shine: 1.5 },
-  over: "#31507f", under: "#1a1016", dim: 0.4, bounce: 0.35,
+  over: "#3f6f9e", under: "#1a1016", dim: 0.6, bounce: 0.35,
   skies: { stars: 0 }, sea: false,
-  fire: { at: [FIRE[0], 0.2, FIRE[2] - 0.42], color: "#ffa354", power: 2.9, burns: ({ did }) => BURNS * (1 + 0.9 * did("feed", 500, 640) * (1 - 0.6 * did("feed", 900, 2200)) - 0.1 * did("coals", 400, 800)) }, bare: true,
-  pip: { at: [-0.06, 0, 0.02], tall: 1.62, as: WARMS, look: [6, 8] },
+  fire: { at: [FIRE[0], 0.2, FIRE[2] - 0.42], color: "#ffab58", power: 3.5, burns: ({ did }) => BURNS * (1 + 0.9 * did("feed", 500, 640) * (1 - 0.6 * did("feed", 900, 2200)) - 0.1 * did("coals", 400, 800)) }, bare: true,
+  pip: { at: [-0.06, 0, 0.02], tall: 1.62, as: WARMS, look: [6, 8], awake: true },
   marks: { gives: [0.02, 0.34, 0.95], burns: [0.02, 0.36, 0.95], from: [0.02, 0.4, 0.95] },
   answers: {
     feed: [{ from: 460, ms: 240, to: { as: STARTS, at: [-0.08, 0.02, -0.14] } }, { from: 1100, ms: 800, to: { as: WARMS, at: [-0.06, 0, 0.02] } }],

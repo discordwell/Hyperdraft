@@ -143,7 +143,7 @@ export function net(): Scene {
     over: "#2f6a9c", under: "#141523", dim: 0.34, bounce: 0.3,
     skies: { stars: 0 }, sea: false, bare: true,
     lamp: { power: 1.1 },
-    pip: { at: [-0.12, 0, 0], tall: 1.74, as: GROPES, look: [2, 4] },
+    pip: { at: [-0.12, 0, 0], tall: 1.74, as: GROPES, look: [2, 4], awake: true },
     marks: { gives: seen(-0.4, -1.5, 1.0), from: seen(0.1, -1.7, 1.0) },
     answers: {
       reach: [{ from: 0, ms: 330, to: { at: [-0.08, 0.0, 0.16], as: DEEPER, look: [6, -8] } }, { from: 760, ms: 620, to: { at: [-0.14, 0, -0.06], as: GROPES, look: [0, 6] } }],

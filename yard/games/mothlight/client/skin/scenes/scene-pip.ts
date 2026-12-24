@@ -13,7 +13,7 @@ import type { Light } from "./cove-stuff.ts";
 import { PI, edged, max, min, mix, ramp, sin, throwsLess } from "./cove-stuff.ts";
 
 /** Where he is and how: his soles, how tall he is, what he does and how he is turned to whoever looks, in degrees as in the paintings (cast.ts `Figure.look`). */
-export type Stand = { readonly at: V3; readonly tall: number; readonly as: Stance | Pose; readonly look: readonly [turn: number, up: number]; readonly flip?: boolean; /** His wings beat, 0 to 1: he is in the air there. */ readonly beats?: number };
+export type Stand = { readonly at: V3; readonly tall: number; readonly as: Stance | Pose; readonly look: readonly [turn: number, up: number]; readonly flip?: boolean; /** His wings beat, 0 to 1: he is in the air there. */ readonly beats?: number; /** His face fills the picture, where the lids that show from afar how badly he is hurt are two lumps: he has them up. */ readonly awake?: true };
 /** Where an answer has him go, from when, and in how long, in ms at the plain speed; and how far over the way he flies. */
 export type Step = { readonly from: number; readonly ms: number; readonly to: Partial<Stand>; readonly over?: number };
 
@@ -88,8 +88,8 @@ export function makeActor(light: Light, first: Stand, answers: Readonly<Record<s
         high = over > 0 ? sin(k * PI) : 0;
       }
       const from = had.get(nameOf(a))!, to = had.get(nameOf(b))!, in_ = ramp(comes, 0.05, 1), air = max(max(high ** 0.6, 1 - ramp(comes, 0.72, 1)), mix(a.beats ?? 0, b.beats ?? 0, k)), leaps = max(high ** 0.6, 1 - ramp(comes, 0.72, 1));
-      const breath = sin(time * 1.6), beat = sin(time * mix(9, 24, air)) * air, tired = guest.worn * 0.16 * (1 - air), size = mix(a.tall, b.tall, k) / TALL;
-      pip.worn(guest.worn);
+      const worn = first.awake === true ? 0 : guest.worn, breath = sin(time * 1.6), beat = sin(time * mix(9, 24, air)) * air, tired = worn * 0.16 * (1 - air), size = mix(a.tall, b.tall, k) / TALL;
+      pip.worn(worn);
       pip.animate(time * 0.5, 0, 0);
       j.flight.position.y = 0;
       j.body.rotation.set(0, 0, 0);
