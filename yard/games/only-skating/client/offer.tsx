@@ -41,7 +41,7 @@ import type { CloseUp } from "./closer.tsx";
 import { LookAt } from "./closer.tsx";
 import { ROUND } from "./slip.tsx";
 import { COSTS } from "./skin/palette.ts";
-import { Splash, shade } from "./cost.tsx";
+import { Price, Splash, shade } from "./cost.tsx";
 import { u, unit } from "./unit.ts";
 import { OnTail } from "./way-on.tsx";
 import { GODS_INK, GODS_SAY_INK, godName } from "./gods.ts";
@@ -93,8 +93,8 @@ export function offerParts(offer: readonly HubView[]): { readonly blessings: rea
  * symbol of what is wanted, the word before them and the one between two ways, and the health wanted in place of them. `tab`: who offers, over the first of them.
  */
 export const GODS_SLIP = {
-  desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, him: 122, tall: 146, name: 35, god: 20, says: 18, px: 27, land: 30, or: 20, hp: 54 },
-  phone: { w: 322, h: 0, apart: 5, tab: 20, pic: 42, wants: 0, him: 46, tall: 52, name: 20, god: 13, says: 12.5, px: 17, land: 15, or: 13, hp: 20 },
+  desk: { w: 860, h: 98, apart: 8, tab: 30, pic: 92, wants: 372, him: 122, tall: 146, name: 35, god: 20, says: 18, px: 27, land: 30, or: 20, hp: 62 },
+  phone: { w: 322, h: 0, apart: 5, tab: 20, pic: 42, wants: 0, him: 46, tall: 52, name: 20, god: 13, says: 12.5, px: 17, land: 15, or: 13, hp: 28 },
 } as const;
 /** How high two of them stand with who offers them, in the same px of a desk's page: what a page keeps free for them. */
 export const OFFER_HIGH = GODS_SLIP.desk.tab + 2 * (GODS_SLIP.desk.h + GODS_SLIP.desk.apart);
@@ -267,8 +267,8 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
           {/* The engine's step holds the page to the debt it opens (B5.29-page-says), or to the health it takes. */}
           <span {...saysAttrs({ ...("hp" in price ? { what: "costs", of: valueField.hp(FIG.hero), n: price.hp } : { what: "gains", of: VALUE.debts, n: 1 }), on: [h.key as string] })} role="img" aria-label={asWords} data-price="" data-price-act={props.act} style={{ ...row, flex: "none", ...(phone ? {} : { width: u(z.wants) }), alignSelf: "stretch", fontFamily: "var(--font-display)", lineHeight: 1 }}>
             {"hp" in price ? (
-              <span style={{ ...row, flex: 1, justifyContent: phone ? "flex-start" : "center", ...(phone ? { height: u(26), paddingLeft: u(z.pic + 5) } : {}), fontSize: u(z.hp) }}>
-                <HealthWanted hp={price.hp} />
+              <span style={{ ...row, flex: 1, justifyContent: phone ? "flex-start" : "center", ...(phone ? { paddingLeft: u(z.pic) } : {}) }}>
+                <HealthWanted hp={price.hp} h={z.hp} />
               </span>
             ) : (
               <>
@@ -292,8 +292,8 @@ function BlessingTile(props: { readonly id: BlessingId; readonly view: HubView; 
 function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProps["deck"] }) {
   const phone = useForm() === "phone", { price, deck } = props;
   return "hp" in price ? (
-    <span aria-hidden="true" style={{ display: "flex", justifyContent: "center", fontSize: phone ? 40 : 64, lineHeight: 1 }}>
-      <HealthWanted hp={price.hp} />
+    <span aria-hidden="true" style={{ display: "flex", justifyContent: "center" }}>
+      <HealthWanted hp={price.hp} h={phone ? 44 : 72} />
     </span>
   ) : (
     <span aria-hidden="true">
@@ -302,14 +302,8 @@ function PriceClose(props: { readonly price: GiftPrice; readonly deck: OfferProp
   );
 }
 
-/** The health a god takes there and then, as large as the letters it stands among. */
-function HealthWanted(props: { readonly hp: number }) {
-  return (
-    <span className="display" data-price-health={props.hp} style={{ display: "inline-flex", alignItems: "center", gap: "0.2em", color: COSTS.bone, whiteSpace: "nowrap" }}>
-      <Glyph name="health" style={{ width: "0.8em", height: "0.8em" }} />−{props.hp}
-    </span>
-  );
-}
+/** The health a god takes there and then, in the sign of what LAND and RIDE ON take. */
+const HealthWanted = (props: { readonly hp: number; readonly h: number }) => <Price comes={{ n: props.hp, fatal: false }} h={props.h} star={0} attrs={{ "data-price-health": props.hp }} />;
 
 /** His still (the look's `char.bailiff.idle`): its size, and the box in it he fills. */
 const HIS = { w: 2096, h: 1808, at: { x: 983, y: 511, w: 1042, h: 1198 } } as const;
