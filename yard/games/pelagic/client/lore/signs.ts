@@ -17,8 +17,8 @@ import { THING } from "../shape.tsx";
 /** In whose colour it stands: hers, the hunt's, a mana's own, or the page's letters'. */
 export type Of = "hers" | "hunt" | Colour | "plain";
 type Place = Exclude<StopKind, "last">;
-/** What is drawn: a mark; a source as it lies over her cup; a young one's empty beads; a pile; or who lives at a stop of the map. */
-export type Drawn = { readonly glyph: GlyphName } | { readonly source: Colour } | { readonly young: number } | { readonly pile: PileKind } | { readonly stop: Place };
+/** What is drawn: a mark; a source as it lies over her cup; a young one's empty beads; a pile; a card's stars; or who lives at a stop of the map. */
+export type Drawn = { readonly glyph: GlyphName } | { readonly source: Colour } | { readonly young: number } | { readonly pile: PileKind } | { readonly stars: number } | { readonly stop: Place };
 export type Sign<D extends Drawn = Drawn> = {
   readonly drawn: D;
   readonly of: Of;
@@ -69,7 +69,7 @@ export const GROUPS = [
     mark("tapped", "plain", TERM.tapped), mark("stung", "plain", TERM.stung), mark("dazzled", "plain", TERM.dazzled), mark("grown", "plain", TERM.grown), sign({ young: 3 }, "plain", THING.term(TERM.young)),
     sign({ glyph: "health" }, "hers", THING.rule("health")),
   ] },
-  { name: "Your cards", signs: [sign({ glyph: "gang" }, "plain", THING.rule(`${FALL}.deck`), { name: "The gang", says: "Who goes down with you and who stays home." }), sign({ pile: "unseen" }, "plain", THING.term(TERM.draw)), sign({ pile: "spent" }, "plain", THING.term(TERM.spent)), mark("practise", "plain", TERM.practised)] },
+  { name: "Your cards", signs: [sign({ glyph: "gang" }, "plain", THING.rule(`${FALL}.deck`), { name: "The gang", says: "Who goes down with you and who stays home." }), sign({ pile: "unseen" }, "plain", THING.term(TERM.draw)), sign({ pile: "spent" }, "plain", THING.term(TERM.spent)), mark("practise", "plain", TERM.practised), sign({ stars: 3 }, "plain", THING.rule("rarity"))] },
   { name: "The way down", signs: [stop("fight", TERM.fight), stop("hard", TERM.hard), stop("unknown", TERM.unknown), stop("shop", TERM.cleaners), stop("rest", TERM.rest), stop("treasure", TERM.treasure)] },
 ] as const;
 
@@ -80,5 +80,6 @@ const NOWHERE = ["circles", "new", "source", "keepsake", "depth", "map", "stop-f
 type Placed = Extract<(typeof GROUPS)[number]["signs"][number]["drawn"], { readonly glyph: GlyphName }>["glyph"];
 export const FOUND: Readonly<Record<Exclude<GlyphName, Placed | (typeof NOWHERE)[number]>, "put it into a group above">> = {};
 
+export const SIGNS: readonly Sign[] = GROUPS.flatMap((g): readonly Sign[] => g.signs);
 /** The signs that lead to each page. */
-export const SIGNS_OF: ReadonlyMap<string, readonly Sign[]> = GROUPS.flatMap((g): readonly Sign[] => g.signs).reduce((all, s) => all.set(s.page, [...(all.get(s.page) ?? []), s]), new Map<string, readonly Sign[]>());
+export const SIGNS_OF: ReadonlyMap<string, readonly Sign[]> = SIGNS.reduce((all, s) => all.set(s.page, [...(all.get(s.page) ?? []), s]), new Map<string, readonly Sign[]>());

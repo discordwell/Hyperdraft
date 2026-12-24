@@ -32,10 +32,28 @@ const fightsLeft = (s: RunState): number => USUAL.fights.reduce((sum, n, i) => s
  * one she would sooner have a Palm of hers again. (Measured: 1.1 in act 1, -1.1 in acts 2 and 3, by which she has about ten.)
  */
 const roomFor = (s: RunState): number => 1 - 1.7 * Math.min(1, grafted(s) / 10);
-/** A second copy of a part saves her less than the first, and so on. (Measured for the Letterbox: 1.9, 0.9, 0.7.) */
+/** A second copy of a part saves her less than the first, and so on. (Measured for the Shutter Trap: 1.9, 0.9, 0.7.) */
 const AGAIN = 0.3;
+/**
+ * Parts of which the second is worth much less than the first: how much less, from the second on. (Asked for so, 2026-12-24.
+ * Measured in whole decks, the first, second, third and fourth copy: Parting Blow 4.3, 0.0, 0.9, 0.5; Good Riddance 2.9, 1.1,
+ * 1.7, 1.5; Twin Lance beside four Parting Blows nothing, and alone as good as they are.) Those of one `kin` do the same work,
+ * so each is one more copy of the other: a deck has the one or the other, and two captains need not end with the same.
+ */
+const SECOND: Readonly<Record<string, { readonly kin: string; readonly less: number }>> = {
+  sorryGun: { kin: "parting", less: 3.5 },
+  looseOne: { kin: "parting", less: 3.5 },
+  goodRiddance: { kin: "riddance", less: 1.5 },
+};
+/** What a copy is worth less for those like it that the deck has already. */
+function again(s: Pick<RunState, "deck">, c: Pick<CardInDeck, "id"> & { readonly uid?: string }): number {
+  if (book.cards[c.id]?.rarity === "starter") return 0;
+  const second = SECOND[c.id];
+  const has = s.deck.filter((x) => x.uid !== c.uid && (second ? SECOND[x.id]?.kin === second.kin : x.id === c.id)).length;
+  return second ? (has > 0 ? second.less : 0) : AGAIN * has;
+}
 /** What having a part is worth to her for the rest of the run. */
-const having = (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }, h: Habits): number => (h.taste === "known" ? (saves(c.id, c.way) + roomFor(s) - (book.cards[c.id]?.rarity === "starter" ? 0 : AGAIN * s.deck.filter((x) => x.id === c.id && x.uid !== c.uid).length)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
+const having = (s: RunState, c: Pick<CardInDeck, "id" | "way"> & { readonly uid?: string }, h: Habits): number => (h.taste === "known" ? (saves(c.id, c.way) + roomFor(s) - again(s, c)) * h.part : looks(c.id, c.way) / (1 + grafted(s) / 8)) * fightsLeft(s);
 /**
  * What one container more is worth to her when she has so many. The first few are what she throws, and a light each at the
  * end; those beyond them wait for a port, and while one may come they are worth what they buy there.

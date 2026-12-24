@@ -187,13 +187,22 @@ const lights = (n: number): string => (n === 1 ? "one light" : `${n} lights`);
 /** Which fights ahead something waits for: the next, the next few, or the beacon's. */
 const aheadSum = ({ fights }: { readonly fights: number | "beacon" }): Sum => (fights === "beacon" ? ["beacon"] : fights === 1 ? ["fights"] : ["fights", `×${fights}`]);
 
+/**
+ * Those signs and whom they are for, no sign more than it takes: foes alone bleed, so theirs has no foe beside it, and the
+ * foe alone says the next fight. Three signs for one thing were a riddle (a judge of the films, 2026-12-24).
+ */
+const whose = (omen: Omen, what: readonly Sum[]): readonly Sum[] => {
+  const signs = what.some(([sign]) => sign === "bleeding") && !what.some(([sign]) => sign === "flame") ? what.filter(([sign]) => sign !== "foe") : what;
+  return omen.fights === 1 && omen.you === undefined && signs[0]?.[0] === "foe" ? signs : [aheadSum(omen), ...signs];
+};
+
 function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const { foes = {}, you = {} } = omen;
   const boss = omen.fights === "beacon" ? list(caseDef(game.content, bossCase(game, run)).enemies.map(slot => enemyDef(game.content, slot.enemy).name)) : null;
   const when = boss !== null ? `Against ${boss}` : `In your next ${omen.fights === 1 ? "fight" : `${omen.fights} fights`}${sparesBosses(omen) ? ", bosses aside" : ""}`;
   const who = boss ?? "each foe";
   const told: Told[] = [];
-  const say = (cost: boolean, icon: Told["icon"], text: string, ...what: readonly Sum[]) => told.push({ cost, icon, text, sums: [aheadSum(omen), ...what] });
+  const say = (cost: boolean, icon: Told["icon"], text: string, ...what: readonly Sum[]) => told.push({ cost, icon, text, sums: whose(omen, what) });
   if (foes.bleeding !== undefined) say(false, "bleeding", boss !== null ? `${boss} starts with ${foes.bleeding} Bleeding` : `${when}, ${who} starts with ${foes.bleeding} Bleeding`, ["foe"], ["bleeding", `${foes.bleeding}`]);
   if (foes.flame !== undefined) say(true, "flame", boss !== null ? `${boss} starts with ${foes.flame} more Flame` : `${when}, ${who} starts with ${foes.flame} more Flame`, ["foe"], ["flame", signed(foes.flame)]);
   if (you.flame !== undefined) say(false, "flame", `${when}, you start with ${you.flame} more Flame`, ["flame", signed(you.flame)]);
@@ -584,6 +593,6 @@ export function carried(r: Json | null, fight: "beacon" | "before" | null = null
       ...(foes.bleeding === undefined && foes.flame === undefined ? [] : [["foe"] as const]), ...(foes.bleeding === undefined ? [] : [["bleeding", `${foes.bleeding}`] as const]), ...(foes.flame === undefined ? [] : [["flame", signed(foes.flame)] as const]),
       ...(you.flame === undefined || start > 0 ? [] : [["flame", signed(start === 0 ? whole : you.flame)] as const]), ...(you.energy === undefined ? [] : [["energy", signed(you.energy)] as const]), ...(you.draw === undefined ? [] : [["draw", signed(you.draw)] as const]),
     ];
-    return parts.length === 0 ? [] : [{ text: `${when(omen)}: ${parts.join(", ")}`, sums: [aheadSum(omen), ...sums], bad: foes.flame !== undefined || (you.draw ?? 0) < 0 }];
+    return parts.length === 0 ? [] : [{ text: `${when(omen)}: ${parts.join(", ")}`, sums: whose(omen, sums), bad: foes.flame !== undefined || (you.draw ?? 0) < 0 }];
   });
 }

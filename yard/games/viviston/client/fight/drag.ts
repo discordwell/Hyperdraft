@@ -3,6 +3,7 @@
 // at itself, and all hands on it come along.
 
 import { TAKE_BACK } from "../../rules/fight-door.ts";
+import { nextTurn } from "./laid.ts";
 import type { Ev, Fight, Foe, Hand, Move, Rules, Tried } from "./seam.ts";
 import { foeOf, goesIn, handOf, handsOn, holds, isWound, stowedIn, thingOf } from "./seam.ts";
 
@@ -84,7 +85,8 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
   // A container that is brought to a hand is taken by that hand.
   const m = asked.to !== null && thingOf(before, asked.who)?.home != null && handOf(before, asked.to) !== undefined ? { ...asked, who: asked.to, to: asked.who } : asked;
   const twice = (word: string): string => (brief ? "" : word);
-  if (it.events.some((e: Ev) => e.t === "putoff")) return "Next turn";
+  // The whole of it, and not only when: "Missing: whether it will hold" (asked for so, 2026-12-24).
+  if (it.events.some((e: Ev) => e.t === "putoff")) return nextTurn(m);
   const was = m.to === null ? undefined : foeOf(before, m.to), is = m.to === null ? undefined : foeOf(it.state, m.to);
   const loses = (word: string): string => (was === undefined ? word : is?.hull === was.hull ? `${word}: stays ${is.hull}` : `${word}${twice(is === undefined ? ": breaks it" : `: ${was.hull} to ${is.hull}`)}`);
   /** A hand that could act and cannot any more. */

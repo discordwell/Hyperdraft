@@ -221,12 +221,12 @@ export const GLOW: Cards = {
     name: "Barreleye", animal: "barreleye", rarity: "uncommon", step: 3, builds: ["shoal"],
     cost: cost(2, "glow"), body: [2, 3],
     plain: {
-      text: "Every third strike of yours in a turn draws you a card.",
-      rule: ["strikes yours if struckcount%3==0: draw(1)"],
-    },
-    practised: {
       text: "Every second strike of yours in a turn draws you a card.",
       rule: ["strikes yours if struckcount%2==0: draw(1)"],
+    },
+    practised: {
+      text: "Every second strike of yours in a turn draws you a card, and this grows 1.",
+      rule: ["strikes yours if struckcount%2==0: draw(1); grow(me,1)"],
     },
     fact: "Looks up through the clear top of its own head.",
   }),
@@ -293,11 +293,11 @@ export const GLOW: Cards = {
     name: "Comb Jelly", animal: "comb jelly", rarity: "uncommon", step: 2, builds: ["rise", "ink"],
     cost: cost(1, "glow"), body: [1, 2],
     plain: {
-      text: "When it joins, gain 1 mana of any colour for each that joined this turn.",
+      text: "When it joins, gain 1 mana of any colour for each that joined this turn, counting itself.",
       rule: ["joins: mana(joined)"],
     },
     practised: {
-      text: "When it joins, gain 1 mana of any colour for each follower that joined or sank this turn.",
+      text: "When it joins, gain 1 mana of any colour for each follower that joined or sank this turn, counting itself.",
       rule: ["joins: mana(joined+sunk)"],
     },
     fact: "Rows of tiny combs beat along its sides and scatter light like glass.",

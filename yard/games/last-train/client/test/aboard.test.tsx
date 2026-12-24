@@ -106,11 +106,11 @@ describe("the train as it fights", () => {
         t.cars = Object.fromEntries(places.map((f, i) => [at(f), uids[i]!]));
         t.order = uids.slice(0, places.length);
       }, game);
-      const papers = { uid: 1, enemy: "repo_man", name: "Repossessor", hp: 40, maxHp: 40, block: 0, statuses: {}, intent: { name: "Serve Papers", text: "Serve Papers: climbs aboard your third carriage", parts: [] } } as unknown as EnemyView;
-      return /Next: (.*?)\. (?:Its|It )/.exec(carsNumbered(enemyPlate(papers, null, false), client.engine.observe({ inner, seam: [] }).fight!).tip!)![1]!;
+      const papers = { uid: 1, enemy: "repo_man", name: "Repossessor", hp: 40, maxHp: 40, block: 0, statuses: {}, intent: { name: "Serve Papers", text: "Serve Papers: climbs aboard your third carriage", parts: [{ part: "mech", id: "train", ev: "board:third", n: 0, text: "climbs aboard your third carriage" }] } } as unknown as EnemyView;
+      return carsNumbered(enemyPlate(papers, null, false), client.engine.observe({ inner, seam: [] }).fight!).intent!.chips[0]!.tip;
     };
     const words = "Serve Papers: climbs aboard your third carriage";
-    expect([said(1, 2, 3), said(1, 4, 6), said(2)]).toEqual([words, `${words} (no. 6)`, `${words} (no. 2)`]);
+    expect([said(1, 2, 3), said(1, 4, 6), said(2)]).toEqual([`${words}.`, `${words} (no. 6).`, `${words} (no. 2).`]);
   });
 
   it("wears the Devil's bill on the carriage of each card it is on, and on the card in the hand, and none where he has none", () => {

@@ -210,15 +210,29 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const corner = async (): Promise<void> => {
     const kind = await kindOf(page);
     if (kind === "ending" || amiss.has(kind)) return;
-    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2)[0]?.left ?? null), CORNER);
-    const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((x) => x !== null);
-    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((x, i) => i > 0 && x <= row[i - 1]!) ? `another order on ${kind}` : "");
-    if (tried || at[CORNER.indexOf("map")] === null) return;
+    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
+    const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((c) => c !== null);
+    // Side by side, or one under the other.
+    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((c, i) => i > 0 && c.x <= row[i - 1]!.x && !(Math.abs(c.x - row[i - 1]!.x) < 2 && c.y > row[i - 1]!.y)) ? `another order on ${kind}` : "");
+    // On the map's own page its sign stands pressed, and M does nothing there.
+    const sign = at[CORNER.indexOf("map")];
+    if (tried || sign == null || sign.pressed) return;
     tried = true;
     const map = page.locator('[data-region="drawer-map"]'), press = async (): Promise<number> => (await page.keyboard.press("m"), await still(page, WAIT_MS), await map.count());
     const [opens, stays] = [await press(), await press()];
     if (opens === 0 || stays > 0) amiss.set("M", opens === 0 ? "M does not open the map" : "M opens the map and does not shut it");
     if (stays > 0) await page.keyboard.press("Escape");
+  };
+  /** Upgraded cards with no "+" right behind their name (docs/yard/HIS-WORDS.md, 12-24), by the kind of page they stood on. */
+  const plain = new Map<string, string>();
+  const plus = async (): Promise<void> => {
+    const [name] = await page.evaluate(() => {
+      // A long title is broken at a syllable, with marks of its own between the letters.
+      const bare = (x: string): string => x.replace(/[^\p{L}\p{N}+]/gu, "").toLowerCase();
+      return [...document.querySelectorAll('[data-card][data-upgraded="true"]')].filter((x) => x.getBoundingClientRect().width > 0)
+        .map((x) => ({ name: x.getAttribute("data-card")!.replace(/\++$/, ""), says: bare(x.textContent ?? "") })).filter((c) => !c.says.includes(`${bare(c.name)}+`)).map((c) => c.name);
+    });
+    if (name !== undefined) plain.set(await kindOf(page), name);
   };
   /** A finding here, with a picture of the page as it stands: a page that has logged an error and then takes nothing has crashed. */
   const found = async (kind: PageKind, what: string): Promise<Played> => {
@@ -443,6 +457,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         last = key;
         await heard();
         await corner();
+        await plus();
         const d = await parts();
         if (d !== null) {
           part(d, `after ${key}, action ${n}`);
@@ -470,6 +485,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   } finally {
     const wrong = [...amiss.values()].filter((x) => x !== "");
     if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki and menu from left to right, with M for the map: ${wrong.join("; ")}`);
+    if (plain.size > 0) notes.push(`an upgraded card has a small + right behind its name, wherever it stands: ${[...plain].map(([kind, name]) => `none on "${name}" on ${kind}`).join("; ")}`);
     await ctx.close();
     kept.close();
   }

@@ -40,6 +40,8 @@ export const WHALE = opened(BODY);
 export const FLANK: Flank = WHALE;
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
 export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
+/** Where her picture lies for the middle of her place and her length: its left upper corner, and how large a dot of it is. */
+export const lies = (at: { readonly x: number; readonly y: number }, long: number): { readonly x: number; readonly y: number; readonly k: number } => { const k = long / FLANK.w; return { x: at.x + (SITS.x - 0.5) * long, y: at.y + SITS.y * long - (FLANK.h / 2) * k, k }; };
 /** How far under the middle of the room a page gives her the line of her back is, at the middle of her, for her length. */
 export const BACK = SITS.y - FLANK.h / FLANK.w / 2 + FLANK.back.reduce((a, b) => (Math.abs(b[0] - FLANK.w / 2) < Math.abs(a[0] - FLANK.w / 2) ? b : a))[1] / FLANK.w;
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */

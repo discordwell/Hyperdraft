@@ -281,6 +281,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls, first: re
     panes(id) { const q = seen.get(id), made = q === undefined || q.wreck ? null : ship(q).made; return q === undefined || made?.t !== 'panes' ? [] : made.at.map(([x, y, w, h]) => ({ ...put(q, [x + w / 2, y + h / 2]), r: (h / 2) * size(q), wide: (w / 2) * size(q) })); },
     along(id) { const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q !== undefined && s?.made.t === 'panes') return /* no sign lies on a pane */ s.made.at.flatMap(([x, y, w, h]) => [0.25, 0.75].map((u) => put(q, [x + u * w, y + h / 2]))); return q === undefined || s?.glass === undefined ? [] : [0.05, 0.25, 0.45, 0.65, 0.8, 0.95].map((u) => put(q, [u * s.w, s.mid[1]])); },
     slim(kind, along) { const s = shipOf(kind, 0); if (s?.spar === undefined) return false; const x = s.mid[0] - (along * s.w) / s.long.held; return x > s.spar[0] && x < s.spar[1]; },
+    tall: (kind) => shipOf(kind, 0)?.made.t === 'panes',
     outline: (kind) => { const s = shipOf(kind, 0), name = s === null ? undefined : forPage(s)[0]; return name === undefined ? (all.outline?.(kind) ?? null) : (had.get(name) ?? null); },
     pushed(id) {
       const q = seen.get(id), s = q === undefined || q.wreck ? undefined : ship(q); if (q?.blow == null || s?.great === undefined || q.blow.t < -0.03 || q.blow.t > s.way.stays) return [];

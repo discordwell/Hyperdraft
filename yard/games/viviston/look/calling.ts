@@ -6,8 +6,8 @@ import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
-import { FLANK, SITS } from './flank.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
+import { footAt } from './stand.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
 const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200, /** what has come to her waits so long for its pictures, and one that is later than that comes in by itself, over so long */ waits: 500, comes: 220 } as const;
@@ -116,18 +116,16 @@ export class Calling {
     if (box !== null) { const p = placeOf(`box:${box}`); return p === null ? null : { x: p.x, y: p.y - 0.5 * this.boxWide(box) * HIGH }; }
     const deed = id === null ? null : this.deed(id); return deed?.takes === 'thing' ? deed.from : null;
   }
-  /** Whether she lies where the page has her. While she sails in from the chart she is small and far to the left, and the arm nearest to a place then was the wrong one (2026-12-24). */
-  private lain(): boolean { const at = placeOf('rib:0'), [bow] = FLANK.wounds; return at === null || bow === undefined || Math.abs(at.x - (this.mid + (bow.x / FLANK.w - 0.5 + SITS.x) * this.long)) < 0.02 * this.long; }
   private boxWide(box: number): number { const p = placeOf(`box:${box}`); return p === null ? 0 : (p.r / 0.6) * 2.33; }
   /** Where a container hangs that is set down: the middle of its upper edge. */
   private set({ to, turn, wide, n = 1 }: Extract<Deed, { takes: 'box' }>): Spot { const h = n * HIGH * wide; return { x: to.x + Math.sin(turn) * h, y: to.y - Math.cos(turn) * h }; }
   private end(deed: Deed): Spot { return deed.takes === 'box' ? this.set(deed) : deed.to; }
   private rest(i: number): Rest | null { return restsAt(i, this.row); }
   /** They stand on her posts, however much room is under her: hung there they were cut off by the edge of the page and lay behind its last answer (2026-12-23). A phone has her other body, and the words over her stand close. */
-  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, high: 0.6, ...(innerHeight < 500 ? {} : { cranes: true as const }) }; }
+  private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, high: 0.6, ...(innerHeight < 500 ? { over: true as const } : { cranes: true as const }) }; }
   /** The free arm nearest to all of these places that does not grow out of her right under the first: it would have to bend back on itself. */
   private free(over: readonly number[], least = 0.16): number {
-    const bad = (i: number): number => { const rest = this.rest(i), x = rest?.root.x ?? 0; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
+    const bad = (i: number): number => { /* by where she comes to lie: as a page opens she is still on her way there, and an arm from her other end waved across its words (2026-12-24) */ const x = this.mid + (footAt(i, this.many) - 0.5) * this.long; return over.reduce((n, q) => n + Math.abs(x - q), 0) + 3 * Math.max(0, least * this.long - Math.abs(x - over[0]!)) + (this.works.includes(i) ? 1e6 : 0); };
     return Array.from({ length: this.many }, (_, i) => i).reduce((a, b) => (bad(b) < bad(a) ? b : a));
   }
   /** The arm whose empty hand goes there: one from further along where that is below her back, for right over it there is no room for it. */
@@ -145,7 +143,7 @@ export class Calling {
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
     for (const id of Object.keys(moment.deeds)) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
-    if (this.lain()) moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
+    moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);
     for (let i = 0; i < this.many; this.palms.set(i, reaches.findLast((r) => r.id === `call${i}`)?.palm ?? { x: 0, y: 0 }), i++) {
       const it = atRest(`call${i}`, i, this.row, how.calm ? null : t); if (it === null) continue; const { rest, lies } = it;
@@ -161,7 +159,7 @@ export class Calling {
     this.arms.draw(reaches, t / 1000, how.calm);
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const near = (id: string): number => this.near.get(id) ?? 0, art = (name: string): HTMLImageElement | HTMLCanvasElement => this.seen(name, now), { behind } = this;
-    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); moment.behind(behind, art, near); behind.restore(); }
+    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ if (moment.beside !== true) { behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); } moment.behind(behind, art, near); behind.restore(); }
     moment.draw?.(g, art, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near, (i) => this.wrist(this.works[i]));
     for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
     if (carried !== null && carried.box !== null) this.hangs(carried, now, k);

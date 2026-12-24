@@ -10,6 +10,7 @@ import { lasts } from "../look/doors.ts";
 import { FLANK } from "../look/flank.ts";
 import { box as drawn } from "../look/stow.ts";
 import { type Crane, holdOf, inPainting, stoodIn, Works } from "../look/work.ts";
+import { belongs, pictured, workEnds } from "./first/stands.ts";
 import { bear, calm, her, under } from "./her-layer.tsx";
 import { type Body, partsOf } from "./her.ts";
 import { pace } from "./move/pace.ts";
@@ -39,13 +40,13 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
   useEffect(() => {
     // On a phone her sides are closed, and nothing of this is asked for there.
     if (FLANK.bays === undefined) return;
-    const HERS = holdOf(FLANK.bays), BACK = FLANK.back.map(([x, y]) => inPainting({ x, y })), host = under().front, stops = still(), canvas = document.createElement("canvas"), g = canvas.getContext("2d")!; canvas.className = "hff-arms"; canvas.dataset["cranes"] = "coming"; host.append(canvas);
+    const HERS = holdOf(FLANK.bays), BACK = FLANK.back.map(([x, y]) => inPainting({ x, y })), host = under().front, stops = still(), canvas = document.createElement("canvas"), g = canvas.getContext("2d")!; canvas.className = "hff-arms"; canvas.dataset["cranes"] = "coming"; host.append(canvas); const stand = belongs("cranes");
     const all = cargoIn(racks, parts, containers), own = all.slice(0, containers).filter((n) => HERS.cubicles[n] !== undefined), free = new Set(cubiclesOf(racks, parts).flatMap((c, n) => (c.is === "hers" && !own.includes(n) ? [n] : [])));
     // Fewer hands than posts stand spread along her, as they do in her picture.
     const works = new Works(HERS, own, free, dealt(`work ${racks} ${parts} ${containers}`), Array.from({ length: many }, (_, i) => Math.floor(((i + 0.5) * 5) / many)));
     const back = new Path2D(); back.moveTo(-400, -400); back.lineTo(-400, BACK[0]!.y + BEHIND); for (const p of BACK) back.lineTo(p.x, p.y + BEHIND); back.lineTo(2400, BACK.at(-1)!.y + BEHIND); back.lineTo(2400, -400); back.closePath();
     let frame = 0, last = 0, t = 0, gone = false, told: unknown = null, sees = "", laid = "", shown = "", left: number | null = null, falls: ReturnType<Works["drops"]> = new Map(), had: readonly Crane[] = [], boxes: readonly HTMLImageElement[] = [], flame: HTMLCanvasElement | null = null, make: Awaited<ReturnType<typeof cranes>> | null = null, size = "", k = 0, ox = 0, oy = 0, d = 1;
-    void Promise.all([cranes(), Promise.all([0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`)))]).then(([it, those]) => { make = it; boxes = those; }, (e: unknown) => console.warn("her cranes did not come", e));
+    void Promise.all([cranes(), Promise.all([0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`)))]).then(([it, those]) => { make = it; boxes = those; }, (e: unknown) => { console.warn("her cranes did not come", e); stand(); });
     if (!stops) void fire().then((it) => { if (gone) return; flame = it; it.className = "hf-fire"; host.append(it); laid = ""; }, () => undefined);
     /** Where she lies when nothing moves her, and how far she is from there now. */
     const lies = (): boolean => {
@@ -59,7 +60,7 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
     const container = (n: number, x: number, y: number): void => { const paint = boxPaint(n, racks), room = Math.max(0, ...HERS.cubicles.filter((_, i) => i % 4 < 2 && Math.abs(HERS.cubicles[i]!.x - x) < 6).map((q) => (y + HERS.box.high / 2 - (q.y - q.high / 2)) / q.high)); drawn(g, { at: { x, y, ...HERS.box, deck: false }, picture: boxes[paintNumber(paint)] ?? boxes[0]!, paint, lit: 0, /* as deep as it is in, so much of the shade in there is on it */ shade: Math.min(1, room) }); };
     const draw = (now: number): void => {
       frame = requestAnimationFrame(draw); if (make === null || !lies()) return;
-      const dt = last === 0 ? 0 : Math.min(0.1, (now - last) / 1000); last = now; if (!stops && left === null) t += dt;
+      const dt = last === 0 ? 0 : Math.min(0.1, (now - last) / 1000); last = now; /* she begins as her picture shows her */ if (!stops && left === null && !pictured()) t += dt;
       if (goes.current && left === null && !stops) { left = now; falls = works.drops(); }
       const out = left === null ? 0 : now - left, { cranes: hands, did, sees: near } = left === null ? works.step(t) : { cranes: had, did: null, sees: null }; had = hands;
       // Her containers stand where the cranes have put them; the one in a hand is drawn here.
@@ -73,16 +74,16 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
       g.save(); if (sinks > 0) { g.clip(back); g.translate(0, sinks); }
       all.forEach((c, i) => { const { box, post } = hands[i]!, foot = JIBS[post]!.post.y; g.save(); g.transform(1, 0, -lean[i]!, 1, lean[i]! * foot, 0); make!.draw(g, [c], () => { if (left === null && box !== null) container(box, c.wrist.x, c.wrist.y + EDGE + HERS.box.high / 2); }); g.restore(); }); g.restore();
       if (!lands) hands.forEach(({ post, hand }) => { const f = falls.get(post); if (f === undefined) return; const u = out / DROPS, on = u * u, x = hand.x + (f.to.x - hand.x) * Math.min(1, u * 1.6), y = hand.y + (f.to.y - hand.y) * on; container(f.box, x, y + EDGE + HERS.box.high / 2); });
-      canvas.dataset["cranes"] = "here"; if (flame !== null) flame.dataset["lit"] = "true";
+      canvas.dataset["cranes"] = "here"; stand(); if (flame !== null) flame.dataset["lit"] = "true";
     };
     again.current = () => void her()?.tell({ stands: works.elsewhere });
     frame = requestAnimationFrame(draw);
-    return () => { gone = true; again.current = null; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); };
+    return () => { gone = true; stand(); again.current = null; cancelAnimationFrame(frame); canvas.remove(); flame?.remove(); void her()?.tell({ sees: null }); };
   }, [racks, containers, parts, many]);
   // As her doors begin to fall she would have every container in its own cubicle again: here they stay where they stand.
   useLayoutEffect(() => { if (leaves) again.current?.(); }, [leaves]);
   // Before the next page says how she is there: her doors do not rise again for it, and her containers are where they belong.
-  useLayoutEffect(() => () => { void her()?.tell({ stands: {} }); bear({ open: true, swings: false }); }, []);
+  useLayoutEffect(() => () => { workEnds(); void her()?.tell({ stands: {} }); bear({ open: true, swings: false }); }, []);
   return null;
 }
 
@@ -104,5 +105,5 @@ export function useLeaves(there: boolean): { readonly leaves: boolean; go(what: 
     // The press that began it is over by the next one.
     addEventListener("pointerdown", now, true); addEventListener("keydown", now, true); return () => { clearTimeout(late); removeEventListener("pointerdown", now, true); removeEventListener("keydown", now, true); };
   }, [leaves]);
-  return { leaves, go: (what) => { if (!there || still()) return what(); if (waits.current !== null || leaves) return; waits.current = what; leave(true); } };
+  return { leaves, go: (what) => { if (!there || still() || /* there is nothing to put away yet */ pictured()) return what(); if (waits.current !== null || leaves) return; waits.current = what; leave(true); } };
 }

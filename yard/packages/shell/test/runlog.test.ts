@@ -144,6 +144,24 @@ describe("a run played on the shell is recorded", () => {
     expect(offline.posted.map((c) => c.chunk)).toEqual(offline.posted.map((_, i) => i));
   });
 
+  // The site's service is deployed with the site and a game by itself: a service from before the mark refuses every run that
+  // carries it (400, "the header holds a key no browser sends"), and the run was dropped (found 2026-12-24, before any game went out).
+  it.each([["knows no mark", false], ["takes the mark", true]] as const)("a run that can go back freely arrives at a service that %s", async (_, knows) => {
+    const store = memoryStore(), n = net(), asked: number[] = [];
+    const free = (c: RecordChunk) => c.lines.some((l) => l.t === "head" && l.free === true);
+    const take = n.transport.post;
+    const service: Transport = { ...n.transport, post: (url, body) => (asked.push((JSON.parse(body) as RecordChunk).chunk), !knows && free(JSON.parse(body) as RecordChunk) ? Promise.resolve(400) : take(url, body)) };
+    const b = box(store, { ...n, transport: service }), s = start(store, b);
+    play(s, 4, 400);
+    await b.flush();
+    const { free: mark, ...head } = s.recordLines()![0] as Extract<RecordLine, { t: "head" }>;
+    expect(mark).toBe(true);
+    expect(lines(n.posted)).toEqual([knows ? { ...head, free: true } : head, ...s.recordLines()!.slice(1)]);
+    // Only the chunk with the header goes a second time, and nothing waits.
+    expect(asked).toEqual([...(knows ? [] : [0]), ...n.posted.map((c) => c.chunk)]);
+    expect(JSON.parse(store.getItem(storageKey(tiny.ns, "outbox")) ?? "[]")).toEqual([]);
+  });
+
   it("a host that takes no run logs (405) is asked once a page; the queue waits, and the game plays on", async () => {
     const store = memoryStore();
     const n = net();
