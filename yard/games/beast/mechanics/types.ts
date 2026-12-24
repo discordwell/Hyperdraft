@@ -27,6 +27,7 @@
 
 import type { CardUid, EncSim, EnemyUid, Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { AimsState } from "./cage/ops/aims.ts";
+import type { PicksState } from "./cage/ops/picks.ts";
 import type { BuildState } from "./cage/ops/build.ts";
 import type { CleanState } from "./cage/ops/clean.ts";
 import type { CrowdState } from "./cage/ops/crowd.ts";
@@ -309,7 +310,7 @@ export type BuiltCardEv =
   | "aimed" | "scare" | "spook" | "star" | "prize" | "scareByHype" | "scareByPush" | "scareByStatuses" | "doubleFright"
   | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm" | "prizeAll"
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
-  | "barsByHype" | "reveal" | "cooldown" | "doubleHype" | "hypeByPanic"
+  | "barsByHype" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise"
   | "double" | "rattle" | "blockByBars" | "drawByHype"
   | "barsByPush" | "drawByHeads" | "barsByClasses"
@@ -319,7 +320,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm", "prizeAll",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
-  "barsByHype", "reveal", "cooldown", "doubleHype", "hypeByPanic",
+  "barsByHype", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise",
   "double", "rattle", "blockByBars", "drawByHype",
   "barsByPush", "drawByHeads", "barsByClasses",
@@ -333,7 +334,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  * its family's. Until its part builds it, a word parses and is checked like any other, and playing it throws "not built".
  *
  * - marks: Jittery (`jitter` n on it, `jitterLoose` n on every loose thing: each card aimed at it frightens it n more,
- *   once a card), Starstruck (`starLoose`; `scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
+ *   once a card), Starstruck (`scareByStar` n for each Starstruck on it; `unstar` takes it off), Cornered
  *   and the count (`uncount` takes off its Cornered, its escapes and its whole count), Jumpy on every loose thing
  *   (`spookLoose`, n times: 0 is once), `hushNext` (the
  *   next n cards this turn land Loud 0), `drawMore` (power: n more cards after each turn's deal).
@@ -385,7 +386,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   hold: what is in the cage waits there), `barsNextByHeads` (and as the next turn starts puts up n bars for each head), `jam` and `jamLeast` (this
  *   turn, only the hardest push in the cage counts, or only the weakest).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
- *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
+ *   `barsByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
  *   n more; Down the Chute, 2026-12-22); `clearName` (he picks a card of his hand: every card of that name is used up,
  *   and gives n Block; Clear the Shelves, 2026-12-24); `giveAll` (use up the hand); `giveaway` (power: each card used up
  *   frightens every loose thing n).
@@ -406,24 +407,28 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
  *   `hypeByMarks` (Hype n for each kind of mark on it), `scareByLost` (n for each point `uncount` took off its hits),
  *   `prizeBack` and `prizeAllBack` (a prize, and as Fright all the move it takes would have hit him for),
- *   `scareByStars` (n on it for each Starstruck on any loose thing), `unstarLoose` (all of them off), `blockByLoose` (n
- *   Block for each loose thing), `scareByBlow` (n times all the move it shows would hit him for; Boo!, 2026-12-24).
+ *   `scareByStars` (n on it for each Starstruck on any loose thing), `unstarLoose` (all of them off),
+ *   `scareByBlow` (n times all the move it shows would hit him for; Boo!, 2026-12-24).
+ * - picks: cards chosen from a page (2026-12-24; ops/picks.ts says each): `pickDraw` (n Hype for each card taken from the draw
+ *   pile), `pickUsed` (as many as n cards used up this fight), `pickNew` (one of n cards he does not own, for this fight),
+ *   `pickNewBetter` (the same, made better).
  */
 export const POOL_WORDS = {
-  marks: ["jitter", "jitterLoose", "starLoose", "scareByStar", "unstar", "uncount", "spookLoose", "hushNext", "drawMore"],
+  marks: ["jitter", "jitterLoose", "scareByStar", "unstar", "uncount", "spookLoose", "hushNext", "drawMore"],
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "hypeByLoose", "hypeTurn", "hypeMore"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop", "saves", "wall"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "creepLooseByNoise"],
   crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
   build: ["spareExact", "blockHolds", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast"],
-  giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "clearName"],
+  giveaway: ["scareByUsed", "barsByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven", "clearName"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "leftAlone", "takeBack", "takeBetter"],
-  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "blockByLoose", "scareByBlow"],
+  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "scareByBlow"],
+  picks: ["pickDraw", "pickUsed", "pickNew", "pickNewBetter"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */
 export type FamilyId = keyof typeof POOL_WORDS;
-export const FAMILY_IDS: readonly FamilyId[] = ["marks", "show", "volume", "dread", "crowd", "clean", "build", "giveaway", "turn", "aims"];
+export const FAMILY_IDS: readonly FamilyId[] = ["marks", "show", "volume", "dread", "crowd", "clean", "build", "giveaway", "turn", "aims", "picks"];
 export type PoolCardEv = (typeof POOL_WORDS)[FamilyId][number];
 export const POOL_CARD_EVS: readonly PoolCardEv[] = FAMILY_IDS.flatMap((f): readonly PoolCardEv[] => POOL_WORDS[f]);
 
@@ -499,7 +504,7 @@ export type ScalesCount =
   | "its Chills" | "Chills on what is loose" | "Fright on what is loose" | "the push of each runner"
   | "Starstruck on it" | "Hype a card gives" | "your Block" | "cards that put up bars"
   | "cards used up this fight"
-  // The cards round, 2026-12-22: Hype Man and Free Samples, Bodyguards, Encore; the turn family's; the aims family's;
+  // The cards round, 2026-12-22: Hype Man, Bodyguards, Encore; the turn family's; the aims family's;
   // Part 2e's readers'.
   | "loose things" | "Hype you gain" | "the loudest card this turn"
   | "turns before this one" | "cards played this turn" | "cards left in your hand" | "quiet cards this turn"
@@ -568,6 +573,7 @@ export type FamStates = {
   giveaway: GiveawayState;
   turn: TurnState;
   aims: AimsState;
+  picks: PicksState;
   trophies: TrophyState;
   plain: PlainState;
   dares: DaresCageState;
@@ -874,6 +880,8 @@ export type CagePort = {
   readonly useUpHand: () => number;
   /** He chooses up to n cards of his hand for the word `ev`, one at a time (core `beginModuleChoice`), all n where he `must`; the fight waits for him. */
   readonly askHand: (ev: PoolCardEv, n: number, must?: boolean) => void;
+  /** He takes cards from the page the word `ev` opens, one at a time (core `beginPick`; ops/picks.ts); the fight waits for him. */
+  readonly askPick: (ev: PoolCardEv, n: number) => void;
   /** A thing shows another of its moves, by name, and makes that one at its turn (core `showMove`). */
   readonly showMove: (uid: number, move: string) => void;
   /** One of `pool`, at random on a stream of its own (core `rngKeys.calls`): what a thing calls for in the `round` of its asking. */

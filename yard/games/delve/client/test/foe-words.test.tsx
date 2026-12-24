@@ -52,7 +52,7 @@ describe("a foe's explanation", () => {
   // Regression (a test player, 2026-12-24): pointing at the Mason said his push and his Break and not his steps, and a Risen Stone's said nothing of the cards it gives back.
   it("says the Mason's steps, and that the cards stuck in a Risen Stone come back", () => {
     for (const [hard, n] of [[false, 7], [true, 8]] as const) expect(said(shown("maren", "Spear", hard))).toContain(`Cards on his steps break them, or he treads each for ${n}.`);
-    expect(said(shown("stone", "Settle", false))).toContain("three stuck cards split it, and it gives every card back.");
+    expect(said(shown("stone", "Settle", false))).toContain("sticks in it and does nothing; you get it back when it dies. At three stuck cards it breaks apart and dies.");
   });
 
   it("reads off his content the moves the page does not show, two of one name each its own", () => {

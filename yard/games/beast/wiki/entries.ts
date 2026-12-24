@@ -85,6 +85,16 @@ const WORD_SIGNS: NonNullable<OwnEntries["wordSigns"]> = {
   [T.hiding]: "hiding", [T.field]: "takes", [T.map]: "map", [T.rest]: "rest", [T.read]: "page", [T.shop]: "shop", [T.trophy]: "trophy", [T.money]: "prize",
 };
 
+/** What each sign looks like as client/glyphs.tsx draws it now, in two to five words, for the search: a sign drawn anew takes its words here with it. */
+const SIGN_LOOKS: NonNullable<OwnEntries["signLooks"]> = {
+  hit: "a clenched fist", lost: "a crossed-out fist", swing: "a shield with an arrow", call: "a person in a doorway", mend: "a burst, arrow pointing down", cut: "open scissors between bars", lays: "an egg with a plus", hatches: "a cracked egg",
+  scare: "a pink spiky burst", cage: "a cage with a padlock", push: "an arrow against a wall", bars: "a row of grey bars", shut: "a door with a tick", cell: "a door with barred window", hold: "a hand holding a door", burst: "a door flying open",
+  calm: "a heartbeat going flat", loud: "a loudspeaker with sound waves", quiet: "a crossed-out loudspeaker", loose: "a person on a line", hiding: "a face behind a wall", takes: "a hand under a card",
+  hype: "a yellow flame", spooked: "two exclamation marks", jittery: "a shaking yellow face", creeped: "a purple ghost", starstruck: "a yellow star", cornered: "a burst in a corner", counted: "dots in growing piles", guest: "a person with a plus", mark: "a tag on a string",
+  exhausted: "a crossed-out card", block: "a blue shield", dare: "a dice with five dots", forfeit: "a coin, arrow pointing down", gift: "a wrapped present, a bow", prize: "a coin, a dollar sign",
+  map: "a floor plan, pink dot", rest: "a bunk bed", page: "an open book", shop: "a vending machine, an arrow", trophy: "a silver cup", hard: "a cross ringed in red",
+};
+
 // ---- what cards are about --------------------------------------------------------------------------------------------
 
 /** What each kind of deck does, by the kind's id (content/deck-kinds.ts). */
@@ -147,7 +157,7 @@ function does(card: string): readonly string[] {
     "brings them in": has(/^(runNow|runAll|swap|swapNear|payIn)$/),
     noise: loudOf(`c:${card}`) >= 3 || has(/^(louder|loudUp|amp|saves|takeBack|takeBetter)$/),
     money: has(/^dared$/),
-    marks: has(/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
+    marks: has(/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/),
   }).flatMap(([what, yes]) => (yes ? [what] : []));
 }
 
@@ -160,7 +170,7 @@ const STUFF: readonly { readonly makes: readonly [RegExp, string]; readonly uses
   { makes: [/^(creep|creepLoose|creepBy\w+|creepLooseBy\w+|haunt|contagion)$/, "These make more of Chills"], uses: [/ByCreep$|^(doubleCreep\w*|tickNow|creepGrows|doubleTick|copyCreep)$/, "These give Chills"] },
   { makes: [/^(guest|runNow|runAll|scareRun|passOn)$/, "These count what is in your cage"], uses: [/ByHeads$|^barsByClasses$/, "These fill your cage"] },
   { makes: [/^(exhaustFromHand|giveAll)$/, "These count used-up cards"], uses: [/ByUsed$|^giveaway$/, "These use up cards"] },
-  { makes: [/^(star|starLoose|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
+  { makes: [/^(star|spook|spookLoose|jitter|jitterLoose|guest|onCamera\w*)$/, "These count marks"], uses: [/^(scareByStatuses|hypeByMarks)$/, "These put marks on"] },
 ];
 
 /** The kind of deck a trophy is for, as the pool's plan has it; a bet's for the dares, and none for one any deck wants. */
@@ -233,7 +243,7 @@ export const entries: OwnEntries = {
   say: {
     relic: ["trophy", "trophies"], upgraded: "Made better", money: "prize money",
     acts: game.content.acts.map((a, i) => ({ name: a.name, ground: GROUND[i]! })),
-    examples: ["how many bars do I need", "what does Loud do", "how do I stop a burst", "moth", "Hype", "how do I get more prize money"],
+    examples: ["how many bars do I need", "what does Loud do", "how do I stop a burst", "Fox Shield", "Hype", "how do I get more prize money"],
     // Who says the hints: he does, to whoever watches (asked for so, 2026-12-24).
     helper: { name: "The Beast", pic: "face/host" },
     over: "Over a thing",
@@ -246,6 +256,7 @@ export const entries: OwnEntries = {
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
+  signLooks: SIGN_LOOKS,
   groups: GROUPS,
   groupOf,
   does,

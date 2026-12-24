@@ -1017,8 +1017,7 @@ describe("the gesture table", () => {
     // Equal cards stand there once, and the first of them is taken for any.
     expect(gestures({ key: "removeCard:9" as ActionKey, action: { t: "removeCard", card: 9 } } as unknown as Parameters<typeof gestures>[0], at("fence"))).toEqual(out);
     // Regression (2026-12-23): on a page a room paid, a card is taken out of the list there, and the Shop's offer is not on it.
-    const card = { kind: "click", at: '[data-action-key="removeCard:7"]' };
-    expect(gestures(removal, at("study"))).toEqual({ kind: "steps", steps: [card, card] });
+    expect(gestures(removal, at("study"))).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: ['[data-goods="removeCard:7"]'] });
   });
 });
 

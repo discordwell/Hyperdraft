@@ -37,30 +37,36 @@ async function open(page: Page, installed: boolean): Promise<{ readonly cdp: CDP
     },
   };
 }
+/** On `touchStart` every finger that lies there, on `touchEnd` the one that lifts. */
 const touch = (cdp: CDPSession, type: "touchStart" | "touchEnd", ...touchPoints: (typeof ONE)[]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
 
 test.beforeEach(({ browserName }) => test.skip(browserName !== "chromium", "no real touch"));
 
-test("two taps that lie on the glass together are two clicks, in the order they lift", async ({ page }) => {
-  const { cdp, seen } = await open(page, true);
+/** Both come down, ONE first, and lift in `order`. */
+async function both(cdp: CDPSession, order: readonly (typeof ONE)[]): Promise<void> {
   await touch(cdp, "touchStart", ONE);
   await touch(cdp, "touchStart", ONE, TWO);
-  await touch(cdp, "touchEnd", TWO);
-  await touch(cdp, "touchEnd");
+  for (const finger of order) await touch(cdp, "touchEnd", finger);
+}
+
+test("two taps that lie on the glass together are two clicks, in the order they lift", async ({ page }) => {
+  const { cdp, seen } = await open(page, true);
+  await both(cdp, [ONE, TWO]);
   expect(await seen()).toEqual(["one", "two"]);
+  await both(cdp, [TWO, ONE]);
+  expect(await seen()).toEqual(["two", "one"]);
   await touch(cdp, "touchStart", ONE);
-  await touch(cdp, "touchEnd");
+  await touch(cdp, "touchEnd", ONE);
   expect(await seen(), "one finger alone is the browser's").toEqual(["one"]);
 });
 
 // Where this fails, the browser makes those clicks itself, and src/ui/each-finger.ts may go.
 test("the browser alone makes neither", async ({ page }) => {
   const { cdp, seen } = await open(page, false);
-  await touch(cdp, "touchStart", ONE);
-  await touch(cdp, "touchStart", ONE, TWO);
-  await touch(cdp, "touchEnd", TWO);
-  await touch(cdp, "touchEnd");
-  expect(await seen()).toEqual([]);
+  await both(cdp, [ONE, TWO]);
+  expect(await seen(), "the first lifts first").toEqual([]);
+  await both(cdp, [TWO, ONE]);
+  expect(await seen(), "the second does").toEqual([]);
 });
 
 test("a tap whose click a busy page has not heard yet comes before the next finger's press, once", async ({ page }) => {
@@ -72,10 +78,10 @@ test("a tap whose click a busy page has not heard yet comes before the next fing
     document.getElementById("one")!.addEventListener("pointerup", () => { for (const end = performance.now() + 300; performance.now() < end; ); });
   });
   await touch(cdp, "touchStart", ONE);
-  void touch(cdp, "touchEnd");
+  void touch(cdp, "touchEnd", ONE);
   await page.waitForTimeout(60);
   void touch(cdp, "touchStart", TWO);
   await page.waitForTimeout(60);
-  await touch(cdp, "touchEnd");
+  await touch(cdp, "touchEnd", TWO);
   expect((await seen()).filter((s) => s !== "down one")).toEqual(["one", "down two", "two"]);
 });

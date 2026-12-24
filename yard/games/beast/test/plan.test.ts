@@ -59,7 +59,7 @@ describe("the plan against the pack", () => {
     // five and four more, and its 2b three (Put Up Bars, Duck and Under the Bed) less Bump in the Night (bible/plan.ts `DECIDED`).
     // 2026-12-23: Nightmare Fuel doubles Creeped Out, a scaler more, and so does Look Behind You, one more.
     // 2026-12-24: five fewer, whose shorter faces read no count (bible/plan.ts `DECIDED`). The same day nine cards more, of which Tug of War, Foot in the Door's better face, Stampede, Hold It In and Just a Rehearsal read a count, and Brace Yourself does.
-    expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([138 - 3, 62 - 4, 86 - 1]);
+    expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([138 - 3, 62 - 4, 84 - 1]);
     expect(waitingIn(c)).toEqual([]);
   });
 

@@ -25,13 +25,14 @@
 // (types.ts `CaseData` `calls`), each of which comes in at most once, and at the front gate the queue of things walked
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
-import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed, ThingView } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { comesBack } from "./ops/clean.ts";
+import { firstPick, pickBest, pickLays, pickList, pickRefused, pickTake, pickWords } from "./ops/picks.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { CLEARS, pickName, useUpName } from "./ops/giveaway.ts";
 import { heldBack, inHandAnew } from "./box.ts";
@@ -597,7 +598,7 @@ export const cage: Mechanic = {
     // A card a thing on the board keeps him from playing (cage/foes; 2026-12-22).
     const kept = st.foes === undefined ? null : foesShut(pointOf(es, st), cardInfo(es, card)!);
     if (kept !== null) return kept;
-    const why = refusedByPool(es, st, face) ?? nobodyToPay(es, st, card);
+    const why = refusedByPool(es, st, face) ?? nobodyToPay(es, st, card) ?? pickRefused(es, st, face);
     if (why !== null) return why;
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
     return spentForNothing(es, st, face) ? nothingWhy(face) : null;
@@ -628,6 +629,15 @@ export const cage: Mechanic = {
     take: (es: EncSim, s: Json, ev: string, card: CardUid): void => (ev === CLEARS.ev ? useUpName(es, cageOf(s), card) : takeChosen(es, cageOf(s), ev, card)),
     words: (ev: string) => (ev === CLEARS.ev ? CLEARS.words : CHOICE_WORDS[ev]!),
     pick: (es: EncSim, s: Json, ev: string): CardUid | null => (ev === CLEARS.ev ? pickName(es, cageOf(s)) : pickChosen(es, ev)),
+  },
+  // The cards a card lets him choose from a page (ops/picks.ts; as asked, 2026-12-24).
+  picks: {
+    first: (es: EncSim, _s: Json, card: CardUid) => firstPick(faceNow(es, card)),
+    lays: (es: EncSim, s: Json, ev: string, n: number) => pickLays(es, cageOf(s), ev, n),
+    list: (es: EncSim, s: Json, ask: PickAsk) => pickList(es, cageOf(s), ask),
+    take: (es: EncSim, s: Json, ask: PickAsk, card: CardUid): void => pickTake(pointOf(es, cageOf(s), es.enc.piles.resolving), es, ask, card),
+    words: pickWords,
+    pick: (es: EncSim, s: Json, ask: PickAsk): CardUid | null => pickBest(es, cageOf(s), ask),
   },
   // Take Cover's Block, and the cards in Wait For It's box and those things took, which core keeps in the exhausted pile (box.ts).
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),

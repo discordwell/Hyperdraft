@@ -111,10 +111,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       none();
       kit.addBars(n * used);
       return;
-    case "hypeByUsed":
-      none();
-      kit.addHype(n * used);
-      return;
     case "scareLooseByUsed":
       none();
       kit.frightenLoose(n * used);
@@ -256,8 +252,6 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
       return `frighten ${who} ${num} ${EACH}`;
     case "barsByUsed":
       return `put up ${times === 1 ? q((n) => (n === 1 ? "bar" : "bars")) : `${k * times} bars`} ${EACH}`;
-    case "hypeByUsed":
-      return `gain ${num} Hype ${EACH}`;
     case "scareLooseByUsed":
       return `frighten every loose thing ${num} ${EACH}`;
     case "blockByUsed":
@@ -345,9 +339,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A card for each he gives away, and his choice of how many: the worst of the hand for new ones.
     case "drawByGiven":
       return (GIVEN_SWAPPED * FIGHT.card * FOE_HP) / 2 + n * FIGHT.card * FOE_HP;
-    case "hypeByUsed":
-      // Hype at what the best reader makes of it, where a deck holds one (value.ts `opWorth`'s `hype`).
-      return n * USED_MET * FIGHT.perHype * FOE_HP * FIGHT.drawn * FIGHT.built;
     case "giveaway":
       return fright(n) * FIGHT.loose * USED_AFTER;
     // The hand it uses up is its price and its reader's count, priced on the reader.
@@ -473,7 +464,6 @@ export const giveaway: Family = {
   grows: {
     scareByUsed: "cards used up this fight",
     barsByUsed: "cards used up this fight",
-    hypeByUsed: "cards used up this fight",
     scareLooseByUsed: "cards used up this fight",
     blockByUsed: "cards used up this fight",
     giveaway: "cards used up this fight",

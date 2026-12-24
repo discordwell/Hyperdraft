@@ -4,6 +4,9 @@
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { vi } from "vitest";
+import type { Entries } from "../../wiki/src/entries.ts";
+import { noEntries } from "../../wiki/src/entries.ts";
 import type { DesignBox, GameClient, GameShape, Legal } from "../src/game.ts";
 import { Page } from "../src/app/App.tsx";
 import { NewRun } from "../src/app/NewRun.tsx";
@@ -13,6 +16,8 @@ import { Store } from "../src/app/store.ts";
 import type { StoreDeps } from "../src/app/store.ts";
 import { Session } from "../src/session/session.ts";
 import type { KeyValueStore } from "../src/session/save.ts";
+import { ENTRIES } from "../src/wiki/entries.ts";
+import { setFramed } from "../src/wiki/pages.ts";
 import type { TinyShape } from "./fixture/engine.ts";
 import { engine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -27,6 +32,15 @@ export function testStore(opts: { readonly storage?: KeyValueStore | null; reado
 
 /** The game with a new-run page behind its title's NEW RUN, as one that has yet to begin its runs from the title (game.ts `Views.newRun`). */
 export const paged = (game: GameClient<TinyShape> = tiny): GameClient<TinyShape> => ({ ...game, views: { ...game.views, newRun: () => createElement(NewRun) } });
+
+/** The page has read these entries of a game's wiki, once for a test file; `forgetPages` puts them away again. */
+export async function entriesRead(e: Partial<Entries>): Promise<void> {
+  vi.stubGlobal("document", { baseURI: "http://localhost/play/" });
+  vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ...noEntries({ id: "x", title: "X" }), ...e })));
+  setFramed(true);
+  await ENTRIES.want();
+  vi.unstubAllGlobals();
+}
 
 /** A small seeded random number, the same every run. */
 export function rand(seed: number): () => number {

@@ -11,12 +11,16 @@ import { extname, join, normalize, resolve } from "node:path";
 /** Where a page is served: any path; this one names no game. */
 export const SUBPATH = "/play/yard/";
 
-const TYPES: Readonly<Record<string, string>> = {
+/** What each kind of file is said to be. */
+export const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".glb": "model/gltf-binary",
+  ".wasm": "application/wasm",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
   ".woff2": "font/woff2",

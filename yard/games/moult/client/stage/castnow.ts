@@ -137,6 +137,22 @@ export function usePasses(own: boolean, goes: () => void): void {
   }, [own]);
 }
 
+let beaten = false;
+const minds = new Set<() => void>();
+/** The last of them has begun to fall: what she has in her hand is of no more use. */
+export const fell = {
+  get: (): boolean => beaten,
+  subscribe: (f: () => void): (() => void) => {
+    minds.add(f);
+    return () => void minds.delete(f);
+  },
+  set(now: boolean): void {
+    if (now === beaten) return;
+    beaten = now;
+    for (const f of minds) f();
+  },
+};
+
 /** The last blow of a boss has landed and he starts to fall: the page goes away, and she and he are alone on it. */
 export const alone = {
   get: (): boolean => gone,

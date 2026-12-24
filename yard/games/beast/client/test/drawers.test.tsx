@@ -96,6 +96,12 @@ describe("the deck on a desk", () => {
   });
 });
 
+// Regression (2026-12-24): the shell's arrow keys went among buttons alone, and a card of his deck, which is only looked at, is none.
+it("each card of the list is one an arrow key can go to", () => {
+  const { list, groups } = deckOf(STARTER.map(kindId));
+  expect([...list.matchAll(/data-list-card=""[^>]*><[a-z]+[^>]*tabindex="0"/gi)]).toHaveLength(groups.length);
+});
+
 it("a click holds a card large while the pointer crosses others on its way to it, until another is clicked or the pointer comes back to the list", async () => {
   const { o, page } = deckPage(STARTER.map(kindId)), [first, second, third] = deckGroups(o.run.deck).map((g) => String(g.card.uid)) as [string, string, string];
   const at = await mounted(page), large = () => at.of("div").find((d) => d["data-drawer-large"] !== undefined)!["data-drawer-large"];
