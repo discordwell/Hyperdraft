@@ -648,8 +648,7 @@ function stepOf(g: Game, s: LtState, a: LtAction): Stepped<Shape> | { readonly o
   if (!r.ok) return { ok: false, reason: REFUSED };
   const did = didOnRoad(g, s.inner.run, r.state.run, r.events);
   const went = wentOn(g, s, r.state.run);
-  const back = a.t === "inner" ? stopGoesBack(s.inner, a.action, r.state, r.events) : null;
-  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a.t === "inner" && back !== null ? { ...a, back } : a, log: r.events as unknown as Log<LtEvent> };
+  return { ok: true, state: { inner: r.state, seam: seamOf(r.events), ...(did === null ? {} : { did }), ...(went === undefined ? {} : { went }) }, action: a, log: r.events as unknown as Log<LtEvent> };
 }
 
 /** Each start as it waits at its fight. */
@@ -731,7 +730,7 @@ export const engine: Engine<Shape> = {
   narrate: (log, before, after) => narrate(sceneless(blocksOf(log)), before.inner, after.inner, { turns: "rule" }),
   own: (a) => a.t === "lay" || a.t === "lift" || (a.t === "inner" && OWN.has(a.action.t)),
   // A lay is taken back like any step; one over a loaded carriage may draw as the old card leaves.
-  undoable: (a, log) => a.t === "inner" && a.back !== undefined ? a.back : a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals),
+  undoable: (a, log, { inner: before }) => (a.t === "inner" ? stopGoesBack(played(before), before, a.action) : null) ?? (a.t !== "open" && (a.t !== "inner" || UNDOABLE.has(a.action.t) || aimed(a.action) !== null || flung(a.action)) && !walk(blocksOf(log), reveals)),
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(blocksOf(log), (e) => {

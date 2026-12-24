@@ -88,8 +88,8 @@ export type Aboard = { readonly key: RiderKey; readonly name: string; readonly t
 export type RoadObs = RoadDid & { readonly stop: StopNow | null; readonly train: RunTrain; readonly known?: Readonly<Record<string, StopAhead>> };
 
 export type LtAction =
-  /** Every action of the pack's, its key the pack's own. `back`: of one taken at a stop, whether UNDO takes it back (stop-back.ts). */
-  | { readonly t: "inner"; readonly action: Action; readonly back?: boolean }
+  /** Every action of the pack's, its key the pack's own. */
+  | { readonly t: "inner"; readonly action: Action }
   /** `over`: over a loaded carriage (Swing Coupling), where it couples at once, the old card back in the hand. */
   | { readonly t: "lay"; readonly card: number; readonly flatcar: number; readonly over?: true }
   | { readonly t: "lift"; readonly card: number }

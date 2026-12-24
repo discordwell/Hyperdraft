@@ -191,7 +191,7 @@ export class Session<G extends GameShape> {
     const lines = this.engine.narrate(r.log, before, after);
     const ended = this.engine.ended(r.log);
     if (ended !== null) this.won = ended === "won";
-    const undoable = this.engine.undoable(r.action, r.log);
+    const undoable = this.engine.undoable(r.action, r.log, this.state);
     this.hold(turn);
     const held = undoable || (turn !== null && ended === null);
     if (held) this.undoStack.push({ state: this.state, obs: before, key: key as ActionKey, shut: !undoable });
@@ -470,7 +470,7 @@ function rebuildUndo<G extends GameShape>(engine: Engine<G>, undo: UndoHistory<G
   for (const k of undo.keys) {
     const r = engine.step(s, k as ActionKey);
     if (!r.ok) return [];
-    frames.push({ state: s, obs: engine.observe(s), key: k as ActionKey, shut: !engine.undoable(r.action, r.log) });
+    frames.push({ state: s, obs: engine.observe(s), key: k as ActionKey, shut: !engine.undoable(r.action, r.log, s) });
     s = r.state;
   }
   return stateHash(s) === stateHash(now) ? frames : [];

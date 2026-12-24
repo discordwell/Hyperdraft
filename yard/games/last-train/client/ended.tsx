@@ -77,10 +77,6 @@ const CSS = `
 /* The shell's line round a button pointed at goes round its box: it showed at the ticket's bitten corners. */
 @media (hover: hover) { [data-ended="lost"] [data-control="again"]:hover:not(:focus-visible) { outline: none } }
 [data-ended="lost"] [data-control="again"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px }
-[data-why] > div, [data-why] > div > button { width: 100%; height: 100% }
-[data-why] > div > button { min-width: 0; min-height: 0; padding: 0; font-size: inherit; line-height: 1.05 }
-[data-why] > div > p { position: absolute; right: 0; bottom: 100%; width: max-content; margin: 0 }
-[data-why] > section { text-shadow: none; position: absolute; right: 0; bottom: calc(100% + 6px); width: var(--told-w); font-size: var(--told-px); max-width: none; max-height: var(--told-h); overflow-y: auto; font-weight: 400 }
 `;
 
 /** How things come on this page as its player has set it. */
@@ -270,9 +266,10 @@ function Lost(props: Props & { readonly o: Observation }) {
       <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }}>
         <FreshTicket size={l.fresh} label={AGAIN} on={onHow(o)} px={l.px} phone={phone} />
       </AgainButton>
-      <div data-why="" style={{ ...at(l.why), fontSize: l.px.why, ...over, "--told-w": `${l.told.w}px`, "--told-h": `${l.told.h}px`, "--told-px": `${l.told.px}px`, ...comes("press", 260) } as CSSProperties}>
-        <WhyLost />
-      </div>
+      <WhyLost
+        style={{ ...at(l.why), minWidth: 0, minHeight: 0, padding: 0, fontSize: l.px.why, lineHeight: 1.05, ...over, ...comes("press", 260) }}
+        box={{ position: "absolute", right: box.size.w - l.told.right, bottom: box.size.h - l.told.foot, width: l.told.w, maxHeight: l.told.h, fontSize: l.told.px }}
+      />
     </>
   );
 }

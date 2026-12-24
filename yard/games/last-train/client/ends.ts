@@ -234,7 +234,7 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
     back,
     /** Where she asks why she lost; what the game says to it stands over it, under the bar. */
     why,
-    told: { w: desk ? 560 : why.x + why.w - 14, h: why.y - BAR[form] - 12, px: desk ? 18 : 13 },
+    told: { right: why.x + why.w, foot: why.y - 6, w: desk ? 580 : why.x + why.w - 14, h: why.y - BAR[form] - 12, px: desk ? 18 : 13 },
     fresh,
     px: desk ? { choose: d * 29, why: Math.max(14, d * 25), again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: 17, why: 13, again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
   };
