@@ -4,16 +4,22 @@
 // back by UNDO brings the fight back as it stood, the card in the hand. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-touch.test.tsx
 
-import { afterEach, describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { Model } from "../shape.tsx";
 import { DROP, pageObs } from "../shape.tsx";
 import { carDrop, stageDrop } from "../held.ts";
 import type { Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { aimedOver, dropCard, spotUnder, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
+import { drags, heldAt, middleOf } from "../../../../packages/shell/src/ui/drag.ts";
 import { aspectOf } from "../art.tsx";
 import { needsFoe } from "../fight.tsx";
+import { handSpots } from "../layout.tsx";
 import { tabGhost } from "../phone/band.tsx";
 import { flatcarCards, laysOf, layoutOfModel, placesOf, playsOf, presentedHand, waysOf } from "../table.tsx";
 import { PHONES, drawnAt, onPhone, redraw, scripted, tagsWith } from "./page-at.tsx";
@@ -95,42 +101,64 @@ describe("a hand card let go", () => {
 });
 
 describe("a card the ground takes as well, dragged off the hand on the desk", () => {
-  // Regression (a player's tutorial, 2026-12-24): a Brace taken by its head and let go in a third of a second with the mouse
-  // on an empty carriage hung with its middle under the rail, on the open ground, and was played there and spent.
-  it("lies on a carriage while the mouse is on one, wherever on it it was taken, and on the ground where neither is", () => {
-    const [w, h] = [236, 224];
-    let [tried, ground] = [0, 0];
-    for (const size of [{ w: 1024, h: 768 }, { w: 1440, h: 900 }, { w: 1728, h: 934 }])
+  const DESK = { w: 1728, h: 934 };
+  /** The cards of a fight's hand the ground and an empty carriage take, each with where it lies in the row. */
+  const grounded = (model: Model, room: number) => {
+    const { hand } = presentedHand(model)!, spots = handSpots(hand.length, room);
+    return hand.flatMap((h, i) => {
+      const uid = h.uid as unknown as number, free = laysOf(model.legal, uid).filter((x) => x.over !== true).map((x) => x.flatcar);
+      return needsFoe(String(h.card), h.tier) || free.length === 0 || !playsOf(model.legal, uid).some((p) => p.target === null) ? [] : [{ uid, free, spot: spots[i]! }];
+    });
+  };
+
+  // Regressions, both of one gap: a card hung from where the mouse had taken it, its middle up to half a card from the mouse.
+  // (A player's tutorial, 2026-12-24): a Brace taken by its head and let go in a third of a second with the mouse on an empty
+  // carriage hung with its middle on the ground under the rail, and was played there and spent. (A look at that mend, the same
+  // day): one taken by its left edge was coupled on the carriage beside the one the mouse was on, 15 times in 30.
+  it("comes to the mouse by its middle, and is over the carriage the mouse is on wherever on it it was taken", async () => {
+    for (const name of ["requestAnimationFrame", "cancelAnimationFrame", "addEventListener", "removeEventListener"]) vi.stubGlobal(name, () => 0);
+    const id = FIGHTS.find((x) => { const { model, box } = drawnAt(x, DESK, "desk"), l = layoutOfModel(model, box, aspectOf); return l !== null && l.cars.length > 2 && (grounded(model, l.hand.w)[0]?.free.length ?? 0) > 1; })!;
+    const { store, model, box } = drawnAt(id, DESK, "desk"), l = layoutOfModel(model, box, aspectOf)!, { uid, free, spot } = grounded(model, l.hand.w)[0]!;
+    const page = await mounted(createElement(StoreContext.Provider, { value: store as never }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+    const mouse = (x: number, y: number, timeStamp: number) => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: x, clientY: y, timeStamp, detail: 1 });
+    for (const [kx, ky] of [[0.04, 0.3], [0.5, 0.05], [0.5, 0.5], [0.96, 0.6]] as const)
+      for (const flatcar of free) {
+        // Everything stands at the corner of this page: the row's cards are told apart by how far along it the mouse is.
+        await page.press("data-hand-card", String(uid), mouse(spot.x + spot.w * kx, spot.y + spot.h * ky, 1000));
+        const { box: car } = l.cars[flatcar - 1]!, to = { x: car.x + car.w * 0.5, y: car.y + car.h * 0.5 };
+        for (let i = 1; i <= 4; i++) await page.tells("pointermove", mouse(to.x - 40 * (4 - i), to.y + 90 * (4 - i), 1000 + 60 * i));
+        const held = drags.get();
+        expect({ uid: held?.uid, x: held?.x, y: held?.y, over: held?.over }, `${id}, taken at ${kx}, ${ky}`).toEqual({ uid, ...to, over: DROP.flatcar(flatcar) });
+        await page.tells("pointercancel", mouse(to.x, to.y, 1300));
+      }
+  });
+
+  // Regression (a look at the mend above, 2026-12-24): a card let go on the track, 13 or 20 px under an empty carriage, was
+  // played on the ground, 6 times in 8.
+  it("lies on a carriage that takes it, up to 24 px under its wheels too, and is played on the ground further down", () => {
+    let tried = 0;
+    for (const size of [{ w: 1024, h: 768 }, { w: 1440, h: 900 }, DESK])
       for (const id of FIGHTS) {
         const { model, box } = drawnAt(id, size, "desk");
         const l = layoutOfModel(model, box, aspectOf);
         if (l === null) continue;
         const on = new Map(flatcarCards(model).flatMap((f) => { const card = f.coupled ?? f.marked; return card === null ? [] : [[f.flatcar, card.name] as const]; }));
-        for (const { uid: held } of presentedHand(model)?.hand ?? []) {
-          const uid = held as unknown as number, lays = laysOf(model.legal, uid);
-          if (lays.length === 0 || !playsOf(model.legal, uid).some((p) => p.target === null)) continue;
-          for (const [kx, ky] of [[0.5, 0.04], [0.5, 0.5], [0.5, 0.96], [0.04, 0.3], [0.96, 0.3], [0.96, 0.04]] as const) {
-            const hangs = { x: w * (0.5 - kx), y: h * (0.5 - ky) }, table = stageDrop(l);
-            const spots = spotsOf({ ways: waysOf(model.legal, uid) }, [{ name: DROP.stage, rect: table, says: "" }, ...placesOf(l, { name: "", lays, ground: true }, on, () => "")]);
-            /** What a card is over that is taken there, with the mouse at this point (drag.ts `startDrag`). */
-            const over = (x: number, y: number): string | null => { const held = heldAt({ x: x + hangs.x, y: y + hangs.y, grab: { x: w / 2, y: h / 2 }, w, h }); return spotUnder(spots, l.hand, table, middleOf(held).x, middleOf(held).y, null, undefined, { x, y }); };
-            for (const c of l.cars.filter((x) => lays.some((y) => y.flatcar === x.flatcar)))
-              for (const [dx, dy] of [[0.5, 0.5], [0.5, 0.97], [0.06, 0.9], [0.94, 0.9], [0.5, 0.05]] as const) {
-                const r = carDrop(l, c.flatcar, true), where = over(r.x + r.w * dx, r.y + r.h * dy);
-                // With its middle over the hand it goes home and costs nothing, as everywhere (the owner, 2026-12-24).
-                const home = r.y + r.h * dy + hangs.y >= l.hand.y;
-                expect([...l.cars.map((x) => DROP.flatcar(x.flatcar)), ...(home ? [null] : [])], `${id}, ${size.w}, card ${uid} taken at ${kx}, ${ky}, the mouse at ${dx}, ${dy} of carriage ${c.flatcar}`).toContain(where);
-                tried++;
-              }
-            // Its middle on the ground over the hand, and the mouse clear of the train.
-            const { drop } = l.cars[0]!, mouse = { x: drop.x + drop.w / 2 - hangs.x, y: Math.min(l.bandTop, l.hand.y) - 6 - hangs.y };
-            if (mouse.y < drop.y + drop.h + 24) continue;
-            expect(over(mouse.x, mouse.y), `${id}, ${size.w}, card ${uid}, under the train`).toBe(DROP.stage);
-            ground++;
+        for (const { uid, free } of grounded(model, l.hand.w)) {
+          const table = stageDrop(l), { w, h } = { w: 236, h: 224 };
+          const spots = spotsOf({ ways: waysOf(model.legal, uid) }, [{ name: DROP.stage, rect: table, says: "" }, ...placesOf(l, { name: "", lays: laysOf(model.legal, uid), ground: true }, on, () => "")]);
+          /** What it is over with the mouse there (drag.ts `startDrag`). */
+          const over = (x: number, y: number): string | null => { const c = middleOf(heldAt({ x, y, grab: { x: w / 2, y: h / 2 }, w, h })); return spotUnder(spots, l.hand, table, c.x, c.y, null, undefined, { x, y }); };
+          for (const c of l.cars.filter((x) => free.includes(x.flatcar))) {
+            const r = carDrop(l, c.flatcar, true);
+            const foot = r.y + r.h;
+            for (const [dx, y] of [[0.5, r.y + r.h * 0.5], [0.06, r.y + r.h * 0.9], [0.94, r.y + r.h * 0.9], [0.5, foot + 13], [0.5, foot + 23]] as const)
+              expect(over(r.x + r.w * dx, y), `${id}, ${size.w}, card ${uid}, the mouse at ${dx}, ${y} of carriage ${c.flatcar}`).toBe(DROP.flatcar(c.flatcar));
+            for (const y of [foot + 26, l.hand.y - 6]) expect(over(r.x + r.w / 2, y), `${id}, ${size.w}, card ${uid}, at ${y} under the train`).toBe(DROP.stage);
+            tried++;
           }
         }
       }
-    expect(Math.min(tried, ground)).toBeGreaterThan(0);
+    expect(tried).toBeGreaterThan(0);
   });
 });
 

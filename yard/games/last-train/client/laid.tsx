@@ -8,9 +8,9 @@
 // The owner, 2026-12-22, of a card laid on a game's board: it is moved by hand, and held off the board it goes back to the
 // hand. Regression (a player's look, 2026-12-22): a laid card dragged to another carriage did nothing and said nothing.
 
-import type { ReactNode, PointerEvent } from "react";
-import { useSyncExternalStore } from "react";
-import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import type { ReactNode, PointerEvent, RefObject } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
+import type { ActionKey, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { drags, heldAt, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import type { Held } from "./ahead.tsx";
 import { ZONE, layKey, liftKey } from "./shape.tsx";
@@ -123,4 +123,22 @@ export function LaidGhost(props: { readonly face: (card: number, over: number | 
       {props.face(d.uid, to.to === "carriage" ? to.flatcar : null)}
     </div>
   );
+}
+
+/** How long a card of the hand takes to come to the mouse that lifts it, ms. */
+const COMES_MS = 120;
+/** The card of the hand in the air by a drag, or null. */
+const draggedNow = (): number | null => {
+  const d = drags.get();
+  return d?.from === "hand" && d.carried !== true && d.aims !== true ? d.uid : null;
+};
+/** A card the mouse drags off the hand comes to it by its middle (held.ts `onPointer`) from where it stood, `off` from there as it was pressed. */
+export function ComesToPointer(props: { readonly off: RefObject<Point | null>; readonly still: boolean }) {
+  const card = useSyncExternalStore(drags.subscribe, draggedNow, draggedNow);
+  useLayoutEffect(() => {
+    const off = props.off.current;
+    if (card === null || off === null || props.still) return;
+    document.querySelector(`[data-drag-ghost="${card}"]`)?.animate([{ translate: `${off.x}px ${off.y}px` }, { translate: "0 0" }], { duration: COMES_MS, easing: "ease-out" });
+  }, [card]);
+  return null;
 }
