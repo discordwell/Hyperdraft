@@ -43,6 +43,14 @@ export type JournalEntry = {
   readonly followed?: { readonly lead: LeadId; readonly pays: LeadView["pays"] };
 };
 
+/**
+ * Whether the newest telling's step closed its case itself, with no reward screen between the case and the day: the
+ * close then carries the case's receipt, which that screen would have shown.
+ */
+export function toldAtOnce(journal: readonly JournalEntry[]): boolean {
+  return journal.findLast((e) => e.told !== undefined)?.closeHeal !== undefined;
+}
+
 /** The actions a day off's day ends on: Rest itself, Study's and the shop's. */
 const DAY_OFF_ENDS: ReadonlySet<ActionType> = new Set<ActionType>(["offDuty", "upgrade", "finishStudy", "buyCard", "buyRelic", "removeCard", "leaveFence"]);
 

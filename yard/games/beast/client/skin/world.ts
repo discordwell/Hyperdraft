@@ -1,9 +1,13 @@
 import * as THREE from "three";
+import { containment } from "./containment.ts";
+import { CONTAINMENT } from "./drawn-room.ts";
 
 const palettes = [
   { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e", label: "DEEP CELLS" },
   { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
   { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
+  // Nan's block, by the lamp in her cell.
+  { deep: "#21142b", steel: "#6a5262", light: "#ffc46b", signal: "#ff973e", label: "CELL ONE" },
 ] as const;
 
 type Palette = (typeof palettes)[number];
@@ -15,17 +19,41 @@ function randomSource(seed: number) {
   };
 }
 
-function cyclorama(palette: Palette, backdrop: string, title: boolean) {
+/**
+ * The wall's texture's share of its full 3840 by 1080 on a phone (the YARD kit, beast stage 2, 2026-12-19): a phone's
+ * stage is at most 2048 buffer px across (the shell's 3D caps), and it sees about half the wall, so 2560 by 720 still gives
+ * it a texture pixel for every buffer pixel, at 7.4 MB where the full one takes 16.6.
+ */
+export const PHONE_WALL = 2 / 3;
+
+/** Whether the page is laid out for a phone now (the shell's app root says its form). */
+const onPhone = (): boolean => typeof document !== "undefined" && document.querySelector('[data-form="phone"]') !== null;
+
+function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
   const canvas = document.createElement("canvas");
-  canvas.width = 3840;
-  canvas.height = 1080;
+  canvas.width = Math.round(3840 * k);
+  canvas.height = Math.round(1080 * k);
   const paint = canvas.getContext("2d")!;
+  if (k !== 1) paint.scale(k, k);
+  paint.translate(1920, 0);
+  return paint;
+}
+
+/** The palette of the place a backdrop is of. */
+const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : /block/i.test(backdrop) ? palettes[3] : palettes[0]);
+
+/** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
+type Sign = "place" | "on air" | "none";
+
+/** The wall of a place, painted: 3840 by 1080, or `k` of it. */
+export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanvasElement {
+  const palette = paletteOf(backdrop);
+  const paint = wallCanvas(k);
   const { deep, steel, light, signal, label } = palette;
   const outside = palette === palettes[2];
   const offices = palette === palettes[1];
   const random = randomSource([...backdrop].reduce((sum, char) => sum * 31 + char.charCodeAt(0) | 0, 17));
   const tau = Math.PI * 2;
-  paint.translate(1920, 0);
   function rect(left: number, top: number, width: number, height: number, color: string | CanvasGradient) {
     paint.fillStyle = color;
     paint.fillRect(left, top, width, height);
@@ -181,13 +209,19 @@ function cyclorama(palette: Palette, backdrop: string, title: boolean) {
       caution(left + 29, top + 31, 56, 16);
     }
   }
-  rect(-158, -326, 316, 65, deep);
-  rect(-146, -318, 292, 48, title ? "#c23125" : steel);
-  text(title ? "●  ON AIR" : label, 0, -281, 35, "#fff5d8");
+  if (sign !== "none") {
+    rect(-158, -326, 316, 65, deep);
+    rect(-146, -318, 292, 48, sign === "on air" ? "#c23125" : steel);
+    text(sign === "on air" ? "●  ON AIR" : label, 0, -281, 35, "#fff5d8");
+  }
   paint.restore();
   rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
   glow(0, 686, 1780, 135, light + "39");
-  const texture = new THREE.CanvasTexture(canvas);
+  return paint.canvas;
+}
+
+function cyclorama(backdrop: string, title: boolean) {
+  const texture = new THREE.CanvasTexture(paintedWall(backdrop, title ? "on air" : "place"));
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
@@ -255,12 +289,13 @@ const shafts = `
   }`;
 
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
+  if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
-  const palette = /yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0];
+  const palette = paletteOf(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
-  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: cyclorama(palette, backdrop, title) }));
+  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: cyclorama(backdrop, title) }));
   wall.position.z = -5.8;
   wall.scale.set(38.4, 10.8, 1);
   const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { ...uniforms, reflection: { value: wall.material.map } }, vertexShader: vertex, fragmentShader: deck }));

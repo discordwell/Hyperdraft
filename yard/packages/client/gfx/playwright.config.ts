@@ -10,6 +10,9 @@ import { LAUNCH } from "./browser.ts";
 /** YARD_GFX_PORT moves it, so two worktrees on one machine can run the loop side by side. */
 const PORT = Number(process.env["YARD_GFX_PORT"] ?? 4831);
 
+/** A phone held sideways: its landscape viewport at scale 1, a touch screen, ratio 3. */
+const PHONE = { hasTouch: true, isMobile: true, viewport: { width: 844, height: 390 }, deviceScaleFactor: 3 } as const;
+
 export default defineConfig({
   testMatch: "*.spec.ts",
   timeout: 60_000,
@@ -26,7 +29,12 @@ export default defineConfig({
   },
   projects: [
     { name: "drawn", testDir: "drawn" },
-    { name: "input", testDir: "input" },
+    { name: "input", testDir: "input", testIgnore: "*.touch.spec.ts" },
+    // A phone held sideways (the YARD kit's phone form and touch rules, DESIGN 1.1): a touch screen at 844 by 390, in
+    // Chromium, whose touches the specs send through the DevTools protocol (gfx/input/finger.ts), and in WebKit, whose
+    // touches they send as touch pointer events. WebKit takes no `channel` (LAUNCH's is Chromium's).
+    { name: "touch-chromium", testDir: "input", testMatch: "*.touch.spec.ts", use: { ...PHONE } },
+    { name: "touch-webkit", testDir: "input", testMatch: "*.touch.spec.ts", use: { ...PHONE, browserName: "webkit", launchOptions: {} } },
   ],
   webServer: {
     command: `node ../e2e/serve.ts ${PORT}`,

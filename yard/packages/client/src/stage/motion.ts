@@ -62,6 +62,13 @@ export class Channel {
     return v;
   }
 
+  /** Where the move under way at `t` ends: who is never seen moving is there at once. */
+  ahead(t: number): number {
+    let v = this.rest;
+    for (const s of this.segs) if (s.t0 <= t) v = s.to;
+    return v;
+  }
+
   /** Where the channel ends once every queued segment has run. */
   final(): number {
     return this.segs.length === 0 ? this.rest : this.segs[this.segs.length - 1]!.to;

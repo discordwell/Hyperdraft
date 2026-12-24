@@ -195,7 +195,7 @@ describe("rule 53: after the Scene, enemy statuses drop, then intents", () => {
 
 describe("rule 65: each hit in order", () => {
   it("Grit is added before Exposed multiplies: Jab with 3 Grit on an Exposed target is (6+3) x 1.5 = 13, not 12", () => {
-    let s = play(begin("v4_post", ["knuckle_up", "jab"]), 1);
+    let s = play(begin("v4_post", ["lead_with_your_chin", "jab"]), 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["exposed"] = 1; });
     expect(hp(play(s, 2, 1), 1)).toBe(187);
   });
@@ -205,7 +205,7 @@ describe("rule 65: each hit in order", () => {
     expect(hp(play(s, 1, 1), 1)).toBe(191);
   });
   it("Block absorbs last: 13 against 5 Block takes 8", () => {
-    let s = play(begin("v4_post", ["knuckle_up", "jab"]), 1);
+    let s = play(begin("v4_post", ["lead_with_your_chin", "jab"]), 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["exposed"] = 1; e.enemies[0]!.block = 5; });
     expect(hp(play(s, 2, 1), 1)).toBe(192);
   });

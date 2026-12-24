@@ -42,7 +42,9 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   drag: { svg: `${ring(12, 14, 6.5)}${dot(12, 14, 1.8)}${fill("M3 4h7l-1.2 5H4.2Z")}${line("M6.5 9l1.5 2.5")}`, title: "Drag" },
   // A Cinder: a clinker lump with an ember in it.
   cinder: { svg: `${fill("M5 16l2-6 5-3 6 2 2 6-4 4H8Z")}<path d="M11 13.5l2-1.5 1.5 1.8-1.8 1.4Z" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>`, title: "Cinder" },
-  flatcar: { svg: `${FLATCAR}${line("M4 15v-3M20 15v-3", 1.8)}`, title: "Flatcar" },
+  // The cows aboard: one's head, its ears out.
+  cows: { svg: fill("M7.2 7.6C5.2 8.6 2.6 8 1.4 5.6 3.6 4.6 5.4 4.8 6.6 5.8 6 4.6 6.2 3 7.2 2 7.6 3.6 8.6 4.4 9.8 4.6h4.4c1.2-.2 2.2-1 2.6-2.6 1 1 1.2 2.6.6 3.8 1.2-1 3-1.2 5.2-.2-1.2 2.4-3.8 3-5.8 2l-.6 6.6c1 .8 1.6 2 1.6 3.3 0 2.6-2.4 4.5-5.8 4.5s-5.8-1.9-5.8-4.5c0-1.3.6-2.5 1.6-3.3ZM10 16.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2ZM14 16.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z").replace("/>", ' fill-rule="evenodd"/>'), title: "Cows aboard" },
+  flatcar: { svg: `${FLATCAR}${line("M4 15v-3M20 15v-3", 1.8)}`, title: "Carriage" },
   // Couple: two knuckles locked.
   couple: { svg: line("M2 12h6.5a2.5 2.5 0 0 1 0 5H6M22 12h-6.5a2.5 2.5 0 0 0 0-5H18M8.5 12h7"), title: "Couple" },
   // END TURN is the engine's whistle (L61): its bell and its cord.
@@ -56,12 +58,16 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
   // A hit on a car: the blow coming down on a flatcar (T7 r2 first-timer 1: a hit that takes a car looked the same as one
   // on Daisy).
-  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a car" },
+  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a carriage" },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
   grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
+  // Flagged: a signal flag on its stick, hung over the foe to hit (the shell names it by the status's id).
+  exposed: { svg: `${line("M6 22V3")}${fill("M7.5 4h12.5l-3.5 4.5L20 13H7.5Z")}`, title: "Flagged" },
   arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },
   // Left behind: the train never stops, so a beaten foe falls away to the right.
   flee: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Left behind" },
+  // Rattled (core's own key for it): a thing shaking on the spot.
+  shaken: { svg: `${dot(12, 12, 3.8)}${line("M6 4L3.5 8 6 12l-2.5 4L6 20M18 4l2.5 4L18 12l2.5 4L18 20")}`, title: "Rattled" },
   act: { svg: `<circle cx="12" cy="12" r="3" fill="currentColor"/>${line("M12 3v3M12 18v3M3 12h3M18 12h3")}`, title: "Acts" },
   // Boards: a boot up on a car's deck.
   board: { svg: `${FLATCAR}${fill("M9 4h4v6h4.5a1.5 1.5 0 0 1 0 3H9Z")}`, title: "Boards" },
@@ -69,9 +75,42 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   hook: { svg: line("M12 2v4M12 6a1.5 1.5 0 1 1 0 .01M12 9v6a4 4 0 0 1-8 0v-1.5M4 13.5l2.5 1.5"), title: "Hook" },
   // Pull: a rope pulling a car off its line.
   pull: { svg: `${FLATCAR}${line("M12 12V5l7-2M16 3.5l3-.5-.8 2.8")}`, title: "Pull" },
+  // Freezes a carriage: a snowflake.
+  freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: "Freezes a carriage" },
+  // Turns the train: two arrows, each after the other.
+  turn: { svg: line("M4 10a8.3 8.3 0 0 1 14.6-3.4M20 14a8.3 8.3 0 0 1-14.6 3.4M19.5 2.5v4.7h-4.7M4.5 21.5v-4.7h4.7", 2.4), title: "Turns the train" },
+  // Takes money: the punched ticket of the run bar, and down it goes.
+  rob: { svg: `${line("M2 4.5h14v8.5H2zM5.5 4.5V13", 2)}${dot(10.8, 8.7, 1.9)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: "Takes money" },
+  // Halves your Heat: Heat's flame, only its lower half burning.
+  halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: "Halves your Heat" },
+  // Tips a carriage: one leaning off the rail it stood on.
+  tip: { svg: `${line("M2 21.5h20", 2.2)}<g transform="rotate(30 6 18) translate(0 -2.5)">${FLATCAR}${line("M4 15V9.5h16V15", 1.8)}</g>`, title: "Tips a carriage" },
+  // Cuts a carriage off: two carriages, and the stroke between them.
+  cut: { svg: `${fill("M1 8.5h6.5v7H1ZM16.5 8.5H23v7h-6.5Z")}${line("M14.5 3l-5 18", 2.4)}`, title: "Cuts a carriage off" },
+  // Kicks a carriage off: Boards' boot, and the way the carriage goes.
+  kick: { svg: `${FLATCAR}${fill("M3.5 2h4v6H12a1.5 1.5 0 0 1 0 3H3.5Z")}${line("M15 6h6.5M18.5 3l3 3-3 3", 2)}`, title: "Kicks a carriage off" },
   // Builds: the Company Town's crane setting down a new model.
   build: { svg: `${line("M4 22V4h14M4 8l6-4M14 4v6")}${fill("M11 13h6v6h-6Z")}`, title: "Builds" },
   junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
+
+  // The turn as it is laid out (ahead.tsx): one that falls, a cow's skull; the foe the carriages hit first, a sight.
+  falls: { svg: `${fill("M7 6.5C9 5 15 5 17 6.5c1.2 1 1.6 3 1 5l-1.6 3.2-.9 4.8c-.2 1-6.8 1-7 0l-.9-4.8L6 11.5c-.6-2-.2-4 1-5Z")}${line("M6.6 7.5C4 7.5 2 6 1.8 3M17.4 7.5C20 7.5 22 6 22.2 3", 2.4)}<circle cx="9.3" cy="11" r="1.7" fill="var(--plate)"/><circle cx="14.7" cy="11" r="1.7" fill="var(--plate)"/><path d="M10.6 17.4h.1M13.3 17.4h.1" stroke="var(--plate)" stroke-width="1.6" stroke-linecap="round"/>`, title: "Falls" },
+  aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
+
+  // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).
+  light: { svg: `${line("M2 20.5h20", 2.6)}${fill("M12.5 1.5c.6 3.4 5.8 5.6 5.8 11 0 3.3-2.6 5.5-6.3 5.5s-6.3-2.2-6.3-5.4c0-2.6 1.4-4 2.3-5.8.8.9 1.3 1.8 1.5 2.9C11.300 7.600 12.900 5 12.500 1.500Z")}`, title: "Sets alight" },
+  // In the way: a figure before the line, its arm out.
+  "in-the-way": { svg: `${line("M4 4v16M20 8v8")}${fill("M9 5h6v14H9Z")}${line("M4 12h3")}`, title: "In the way" },
+  // In the air: a wing.
+  air: { svg: fill("M2 17C4 9 11 4.5 22 4c-1.4 2.2-3 3.6-5 4.6 1 .1 1.9.3 2.7.7-1.7 1.9-3.6 3-5.7 3.5.8.3 1.5.7 2 1.2C12.5 16.5 7 17.5 2 17Z"), title: "In the air" },
+  // Pricks: a barb on its wire.
+  pricks: { svg: line("M1.5 12h21M8 5.5l8 13M16 5.5l-8 13", 2.4), title: "Pricks" },
+  // Clings on: the marks of three claws.
+  clings: { svg: line("M4.5 3c0 7 1.5 12 5 17M11.5 2.5c0 7 1 12 3.5 17M18.5 3c0 6 .5 10 2 14", 2.6), title: "Clings on" },
+  // Goes mad: a jaw, its teeth out.
+  mad: { svg: `${line("M2.5 6c6 2.5 13 2.5 19 0M4 18.5c5-2 11-2 16 0", 2)}${fill("M4 7.5l2.8 6 2.6-5 2.6 6.5 2.6-6.5 2.6 5 2.8-6c-5 1.7-11 1.7-16 0Z")}`, title: "Goes mad" },
+  // Fights on: a second heart behind the first.
+  then: { svg: `${line("M9 8.5C9.5 5 14.5 4 16 7c1.5-3 6-2.3 6 1.5 0 3-2 5-5 7.5", 2)}${fill("M9.5 21.5C4.5 17.5 2 15 2 12.2a3.7 3.7 0 0 1 7.5-1.1 3.7 3.7 0 0 1 7.5 1.1c0 2.8-2.5 5.3-7.5 9.3Z")}`, title: "Fights on" },
 
   // ---- the chart ----
   elite: { svg: line("M5 5l14 14M19 5L5 19M3 16l5 5M16 3l5 5M8 3L3 8M21 16l-5 5"), title: "Hard fight" },
@@ -91,7 +130,6 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   ahead: { svg: `${line("M2 18h20M6 18l4-10M18 18l-4-10M12 3v3")}${fill("M9 10h6v3H9Z")}`, title: "Foes ahead" },
   alongside: { svg: `${line("M2 9h20M2 19h20")}${dot(8, 5, 2)}${dot(16, 5, 2)}${line("M5 15h6M13 15h6")}`, title: "Foes alongside" },
   aboard: { svg: `${FLATCAR}${fill("M10 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM9.5 8h5l-.5 7h-4Z")}`, title: "Foes aboard" },
-  passed: { svg: line("M4 12.5l5 5L20 6"), title: "Passed" },
   unknown: { svg: line("M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18v.5"), title: "Unknown" },
   upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Upgrade" },
 

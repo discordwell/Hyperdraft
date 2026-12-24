@@ -28,7 +28,7 @@ def constants() -> dict[str, object]:
         "LIFE": C.LIFE, "HAND": _WORDS[C.HAND_MAX], "BOARD": _WORDS[C.BOARD_MAX], "HEARTH": _WORDS[C.HEARTH_MAX], "FIRE": C.FIRE,
         "DRAWS": _WORDS[C.DRAWS], "DEALT_FIRST": _WORDS[C.OPENING[0]], "DEALT_SECOND": _WORDS[C.OPENING[1]],
         "DECK": len(decks.deck(CLASSES[0]).cards), "COPIES": _WORDS[max(n for cards in LISTS.values() for n in cards.values())],
-        "LESS": Def.mellow, "LATE": C.LATE_FIRE, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
+        "LESS": C.MELLOW, "LATE": C.LATE_FIRE, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
     }
 
 
@@ -113,24 +113,45 @@ MANUAL = (
     ), (
         ("Can a card I put back come straight back?", "No. The new ones are drawn first. If your deck holds a second copy, that one can come."),
     ), "test_the_start_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read what it says there and why.",
+        "Numbers: {{mana:{THREE}}}mana, {{attack:{THREE}}}Attack, {{life:{THREE}}}Health, {{plate:{THREE}}}Armor, {{uses:{TWO}}}blows left in a weapon.",
+        "Not as printed: {{mana:{TWO}:down}}{{attack:{THREE}:up}}gold is better, {{mana:{THREE}:up}}{{attack:{ONE}:down}}red is worse, and the small point "
+        "says more or less. {{mana:{THREE}:next}}Unlit is the mana of a turn still to come.",
+        "At a hero's life: {{deals:-{THREE}}}so much the other side can deal to him in its turn, {{adds:-{TWO}}}so much more with one card out of its fire, "
+        "{{kills:{THREE}}}and it kills him.",
+        "On the edge of a card: {{flame}}Ember, {{shines}}Glow, {{jaws}}Trap.",
+        "On a spell: {{spark:{THREE}}}damage, {{all:{TWO}}}damage to many, {{skull}}destroys one, {{splinters}}destroys all but one, {{snow}}freezes, "
+        "{{body:{TWO}}}summons, {{up:+{TWO}/+{TWO}}}makes larger, {{sword:+{ONE}}}gives Attack, {{heart:{THREE}}}heals, {{guard:{THREE}}}gives Armor, "
+        "{{card:{TWO}}}draws, {{back}}takes back, {{molten}}melts.",
+        "On a minion: {{drop}}Lifesteal, {{venom}}Poison, {{gust}}Windfury, {{dash}}Rush, {{gallop}}Charge, {{bell}}it does something while it stands there, "
+        "{{broken}}it does something when it dies.",
+        "Round a minion: {{aglow}}it can attack now, {{iron}}Taunt, {{double}}Shield, {{curtain}}Stealth, {{frost}}frozen, {{cracked}}hurt.",
+        "In a hearth: {{blind}}a Trap of theirs, {{grille}}one of yours, both face down, {{lit}}a Glow that works, {{taken}}the next draw takes this stone back.",
+        "In the kiln: {{kindle}}one card you may still burn. By the button: {{sun}}your turn, {{moon}}theirs.",
+    ), (
+        ("What is the small number that comes over another?", "What that one will be after the move you are about to make."),
+        ("What if a spell counts something?", "The number on it is what it comes to if you play it now."),
+        ("Why is the diamond on a card dark?", "You do not have the mana for it now."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 # term, sentence, the test that plays it
 _HEARTH, _BURNED, _MINIONS = MANUAL[0][4], MANUAL[1][4], MANUAL[5][4]
 GLOSSARY = (
-    ("Hearth", "The cards you burned. It holds {HEARTH}, and gives {ONE} mana a turn for each, and {FIRE} for its own fire.", _HEARTH),
-    ("Stone", "A card in the hearth: {ONE} mana a turn. With each turn there it costs {LESS} less, if you take it back.", _HEARTH),
-    ("Burn", "Put a card of your hand into your hearth. One card a turn goes in or out: burn one, or take one back.", _HEARTH),
-    ("Ember", "Happens when you burn the card.", _BURNED),
-    ("Glow", "Works while the card lies in your hearth.", _BURNED),
-    ("Trap", "Is burned face down, and springs once, on the enemy’s turn.", _BURNED),
+    ("Hearth", "Where the burned cards lie. It holds {HEARTH}, and gives {ONE} mana a turn for each, and {FIRE} for its own fire.", _HEARTH),
+    ("Stone", "A card in the hearth: {ONE} mana a turn. With each turn there it costs {LESS} less, if it is taken back.", _HEARTH),
+    ("Burn", "Put a card from the hand into the hearth. One card a turn goes in or out: burn one, or take one back.", _HEARTH),
+    ("Ember", "Happens when the card is burned.", _BURNED),
+    ("Glow", "Works while the card lies in the hearth.", _BURNED),
+    ("Trap", "Is burned face down, and springs once, never on its owner’s turn.", _BURNED),
     ("Melt", "The stone is gone, and its mana with it.", _BURNED),
-    ("Dim", "That many of your stones give no mana next turn.", _BURNED),
-    ("Taunt", "Enemies must attack this first.", _MINIONS),
+    ("Dim", "That many stones give no mana next turn.", _BURNED),
+    ("Taunt", "Whoever attacks must attack this first.", _MINIONS),
     ("Rush", "Can attack minions the turn it comes.", _MINIONS),
     ("Charge", "Can attack the turn it comes.", _MINIONS),
     ("Shield", "The first damage it takes does nothing.", _MINIONS),
-    ("Lifesteal", "Its damage heals your hero as much.", _MINIONS),
+    ("Lifesteal", "Its damage heals the hero of its side as much.", _MINIONS),
     ("Poison", "Destroys any minion it hurts.", _MINIONS),
     ("Stealth", "Cannot be attacked or chosen until it attacks.", _MINIONS),
     ("Windfury", "Can attack twice each turn.", _MINIONS),

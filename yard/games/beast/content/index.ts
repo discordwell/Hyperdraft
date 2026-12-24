@@ -1,28 +1,31 @@
-// The probe pack (stage T4, round 2; docs/yard/beast/mechanic/synthesis.md 20.1, item 4): the 53 card kinds of section
-// 4 at round 5's numbers and one junk card, the simulation's eight things (16.1), Act 1's pieces on the Site's plan
-// (12.6), the fifteen trophies (3.1, 3.2, 6, 8.4), and the two modules, `cage` (defining) and `dare` (risk). It replaces
-// round 1's pen pack, which stays under the tag beast-v0.5 (LN186). A3 writes the game's pool past these 53 kinds and 15
-// trophies (LN246) and A4 its acts. Every number of a card, a thing or a rule here is a draft's.
+// The pack: the 53 card kinds of the probe (stage T4, round 2; docs/yard/beast/mechanic/synthesis.md 20.1, item 4) and
+// the pool A3 wrote past them (LN246), the fifteen trophies and A3's, the simulation's eight things (16.1) and the three
+// acts' rooms and things (content/act1, act2 and act3, joined in content/fights.ts and on the Site's plan in
+// content/map.ts), and the two modules, `cage` (defining) and `dare` (risk). It replaces round 1's pen pack, which stays
+// under the tag beast-v0.5 (LN186). Every number of a card, a thing or a rule here is a draft's; A6 tunes them.
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { ActDef, CardDef, CaseId, Content, Economy, Game, JunkCardDef, LeadDef, LeadKind, Words } from "../../../packages/core/src/index.ts";
-import { cardId, indexById, leadId } from "../../../packages/core/src/index.ts";
+import { DECK_KINDS } from "./deck-kinds.ts";
+import type { CardDef, Content, Economy, Game, JunkCardDef, Words } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
+import { HAND_CAP } from "../mechanics/cage/kind.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
-import { CASES, COLD_OPENS, FLAGS, HARD, casesOf } from "./fights.ts";
+import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
 import { INTRO } from "./intro.ts";
-import { CORNERED, COUNTED, PREFIX, fightId, trophyId } from "./keys.ts";
+import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
+import { NAN_DRAWS, NAN_SURE, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
 
 export { PREFIX };
 // The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
@@ -47,12 +50,6 @@ const CARDS: readonly CardDef[] = [...KIND_KEYS.map(cardDefOf), BUFFERING];
 
 /** The Beast's health (synthesis 12.5: 70 in every act). */
 const MAX_HP = 70;
-/**
- * The hand's cap, above any hand a draw makes: he draws five a turn (`tuning.draw`), and what a card draws comes from
- * his own deck, so no hand is bigger than the deck. No deck the probe or its players build passes 24 cards (16.1).
- */
-const HAND_CAP = 40;
-
 const economy: Economy = {
   maxHp: MAX_HP,
   // Prize money is what a cell, a dare and a story's pockets pay (12.2): the chassis's prices and its purse at a fifth,
@@ -60,24 +57,46 @@ const economy: Economy = {
   startGold: 20,
   // A card costs nothing to play: its price is its Loud number (promise 2).
   energy: 0,
-  // No card is played twice in a turn (`playedStaysOut`), so the plays a turn never pass the hand: a cap on them that
-  // no hand reaches.
+  // No card is played twice in a turn (`playedStaysOut`) but one a thing hands back (cage/foes/gold.ts), so the plays a
+  // turn never pass the hand by more than that: a cap on them that no hand reaches.
   handCap: HAND_CAP,
   playsPerTurn: { limit: 60, shownFrom: 50 },
-  // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is full on
-  // Regular and near-full on Hard (story section 8, the seams; A6 sets the share); the probe has one act.
+  // Health carries from fight to fight (2.8): the plan's Rest rooms heal (12.6). The heal between acts is the bible's
+  // seam heal (story section 8, `seams`: full on Regular, nine tenths on Hard; B5.14-seams "the player heals fully or
+  // nearly"); A6 sets the share. It heals what is missing after an act's boss, before the next act's opening.
   healAfterCase: { regular: 0, hard: 0 },
-  bossHealMissing: { regular: 10000, hard: 7500 },
+  bossHealMissing: { regular: 10000, hard: 9000 },
   // A Rest room heals three tenths, as the simulation's rest before the boss (16.1).
   restHeal: 3000,
-  // A fight's tier pays nothing: a cell pays prize money by the square of its head count, and nothing else (promise 22).
-  gold: { normal: 0, elite: 0, boss: 0 },
+  // A plain fight's prize money is its cells' (promise 22: the square of each cell's head count, and no pay that reads
+  // the turns or the days). A Hard fight and an act's boss pay their tier's prize money on top, at Spire's elite and
+  // boss gold (25 to 35, 95 to 105) at the fifth its prices take here; the last act's boss wins the run and pays none.
+  // 2026-12-20, LN540 and LN541 (the owner, every game: "Giving a flat 15 gold per fight and 30 for an elite fight is
+  // kinda meh; we should be like spire and be a bit random"; a fight's gold is "more for an elite and more again for a
+  // boss"). Before this, a Hard fight paid less than a plain one (greedy, 80 dev runs: Act 1's a median 2 against 4)
+  // and a boss about a plain fight's (5). Since A5 each tier's pay is a range (core's `Gold`), each whole number in it as
+  // likely, rolled once a fight: 5 to 7 and 19 to 21, Spire's at a fifth. Draft numbers: A6 tunes them.
+  gold: { normal: 0, elite: { min: 5, max: 7 }, boss: { min: 19, max: 21 } },
+  // Passing a card pays nothing (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice in a normal
+  // deck builder because adding a card that's kind of mid is a cost."). It paid for some hours that day; 5.95 is corrected.
   cardPrice: { common: 10, uncommon: 15, rare: 30 },
   relicPrice: { common: 30, uncommon: 50, rare: 60 },
   removal: { base: 15, step: 5 },
   // Nan's hatch sells cards and trophies and takes one off his hands (12.2: "Nan's stock: prize money"). Two trophies a
-  // visit (T5 r2, looker-rules finding 5: with none, prize money bought too little; LN81).
-  fence: { cards: 5, relics: 2, halfPrice: 0 },
+  // visit (T5 r2, looker-rules finding 5: with none, prize money bought too little; LN81); three since A5, as Spire's
+  // shop holds three relics (LN541, 2026-12-19).
+  // 2026-12-19, LN538 and LN541 (the owner: "Shops should offer more cards in general; a problem with these games is that
+  // the shop selection is artifacts (good) ... but the card selection is just the same 3 cards you'd get after a fight
+  // but you're also paying money"; "doing everything spirelike when it comes to eco is fine"): beside the five a fight
+  // could offer, a shelf of Nan's own, two of the cards only she sells (mechanics/cage/pool/nan.ts), at a fifth over a
+  // card's price as Spire's colourless shelf costs over its class cards (uncommon 18, rare 36). One of her five at half
+  // price, as Spire's shop puts one card on sale (the same notes).
+  // 2026-12-22 (the owner, BRIEF 5.103, that our games stop sharing one way of paying and selling; own.md): her lift
+  // brings those on trays, two things on each, bought whole or not at all: each trophy, and each of her own two, with one
+  // of the five beside it, never two cards of one kind of deck. The good thing comes with a card that takes room in the bag.
+  // 2026-12-22 (a first-time player, whom her shop put out on the map with 5 left and his second tray unseen): nothing
+  // ends the visit but LEAVE (core `FenceDef.stays`).
+  fence: { cards: 5, relics: 3, halfPrice: 1, secondShelf: { cards: 2, price: { markup: 2000 } }, trays: { kinds: Object.fromEntries(DECK_KINDS.flatMap((k) => k.cards.map((c) => [c, k.id]))) }, stays: "open" },
   // A3 r1 (synthesis 12.4, draft-1 10): a fight offers 55, 38 and 7 in a hundred (common, uncommon, rare) and a Hard room
   // 35, 45 and 20, for a pool of 35, 53 and 30 that A3 took past the probe's 49 (LN247; LN364 read the probe's odds of 60,
   // 35 and 5 at 61, 36 and 16 percent of runs showing a given one). A boss offers rares only (B5.14-rarity-boss): core
@@ -91,6 +110,8 @@ const economy: Economy = {
   offerSize: 3,
   // A Hard fight pays a trophy among its reward (12.6): a choice of two, as the chassis's elite.
   eliteRelicOffer: 2,
+  // 2026-12-22: a trophy left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's numbers: a run on the plan reads none of them (core run/map.ts).
   daysPerAct: 12,
   offDutyPerAct: 0,
@@ -133,58 +154,31 @@ const tuning: BeastTuning = {
   mech: { cage: CAGE_TUNING, dare: DARE_TUNING },
 };
 
-// ---- the act -------------------------------------------------------------------------------------------------------
-
-/**
- * The lead board's three leads an act must name (core `ActDef`: its midpoint, its elite, its street lead). A run on the
- * plan reads none of them (ask T4-map-act-leads); each points at the plan's own piece of its kind, so none names a case
- * the act does not hold.
- */
-function boardLead(key: string, kind: LeadKind, target: CaseId): LeadDef {
-  return { id: leadId(`${PREFIX}lead_${key}`), act: 1, kind, title: key, lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: target }, reads: [] };
-}
-
-const LEADS: readonly LeadDef[] = [
-  boardLead("middle", "midpoint", casesOf("middle")[0]!),
-  boardLead("hard", "elite", HARD[0]!),
-  boardLead("street", "street", COLD_OPENS[0]),
-];
-
-/** Act 1 (story 7.1): the cold opens the plan's first row deals one of (*Hall Moths*, *Two Guards*, *The Drain*), and the boss. */
-const ACT: ActDef = {
-  act: 1,
-  name: "The Deep Cells",
-  coldOpens: COLD_OPENS,
-  boss: { variants: [], fallback: fightId("boss") },
-  midpoint: LEADS[0]!.id,
-  elites: [LEADS[1]!.id],
-  pool: [],
-  street: [LEADS[2]!.id],
-};
-
 const content: Content = {
   name: "beast-probe",
   economy,
   tuning,
   cards: indexById(CARDS),
   relics: indexById(RELICS),
-  enemies: indexById(ENEMIES),
+  // The probe's eight (content/things.ts), which Act 1 and the measured fights keep, and each act's own kinds.
+  enemies: indexById([...ENEMIES, ...ACT_ENEMIES]),
+  // Every room of the three acts (content/fights.ts), each its own act's.
   cases: indexById(CASES),
-  // Those who speak in the plan's scenes and are never in a fight: Ruth, Nan, the Director, Gus.
+  // Those the acts show or give a line who are never in a fight: Ruth, Nan, Gus, the Director, the Porter and the rest.
   people: indexById(PEOPLE),
   leads: indexById(LEADS),
   flags: indexById(FLAGS),
-  acts: [ACT],
+  // The Deep Cells, the Offices and the Yard (story 7), each with its seams: Act 1's closing, Act 2's opening and
+  // closing, Act 3's opening and the game's ending (B5.14-seams).
+  acts: ACT_DEFS,
   starterDeck: STARTER.map(kindId),
   hardJunk: BUFFERING.id,
   map: PLAN,
-  // Nan's things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run offers
-  // them there, after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
+  // Nan's things (8.4; LN125; ask T5-nan-take): her scene ends "Take one.", and it plays as the run offers them, over
+  // them, so he meets her before he takes one (a player, 2026-12-23: it played once one was taken). They come after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
   // of her ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
-  firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS },
-  // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
-  // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
-  leaveRelics: "any",
+  // One of the three always does something for the starting deck (2026-12-22).
+  firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS, sureRelics: NAN_SURE.map(trophyId), scene: "a1-home" },
   // The run's introduction, the story's first two scenes, printed by the text game before the first screen (T5 r8,
   // looker-screen S2; ask T5-text-intro: a game whose intro lived only in its client moves it into its pack).
   intro: INTRO,
@@ -233,6 +227,9 @@ const words: Partial<Words> = {
   relic: "trophy",
   outFirst: "it is shut in first",
   hits: "reached",
+  // A4 r3 (the integrator, 2026-12-21; LN704, LN719): a thing breaking out spends its hit on the bars first, a bar a
+  // point, so the log says that share as the bars' (cage/index.ts `beforeBlock`).
+  takenBeforeBlock: "into the bars",
   statusEnds: "ends",
   // LN161 (ask T5-clear-line): a fight is won only by clearing the room, so its goal is one line at every tier.
   goal: "one",
@@ -241,7 +238,7 @@ const words: Partial<Words> = {
   // LN229 (asks T5-status-count, T7-shaken-count): Cornered and the count are what they add. A3 r1 (synthesis 3, B6):
   // Starstruck stacks, read by Short Circuit and counted by Never Seen This Before, so its count is said as the chassis
   // says a count.
-  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds" },
+  statusCounts: { [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" },
   // LN229 (ask T7-health-forms): a thing loses nerve ("loses 5 nerve to Surprise!"), where its row's label is "nerve left".
   healthLost: "nerve",
   // T5 r5 triage F10: a burst lets a thing out at half its nerve, which read "Hall Moth 1 mends 4, to 4." as healing.
@@ -250,13 +247,14 @@ const words: Partial<Words> = {
   keptWhy: "Nan keeps one of each in every deck, because every cage needs bars, a calm and a noise",
   // LN229 (ask T5-close-speaker): a room's closing line is the Beast's, named as his way-in line is.
   toldBy: "hero",
-  // LN229 (ask T7-unknown-ahead): every Unknown room of the probe deals a fight (content/fights.ts, kind `odd`).
-  unknownHolds: "a fight",
+  // LN229 (ask T7-unknown-ahead): an Unknown room is one hand long or a fight (content/map.ts `PLAN.some`).
+  unknownHolds: "one hand to win something with, or a fight",
   // LN125: the line over Nan's three things, the run's first choice (`firstChoice`).
   opening: "Nan has kept these for sixty years. Take one:",
   // 2026-12-13, beast LN356 (maintainer): "the words state exhaust 'Used up'": the pile line says it as every card does
   // (T5 r8, looker-rules 10, looker-screen S7, looker-first-timer F4; ask T5-used-up-pile, answered by Words.exhaust).
   exhaust: "Used up",
+  standingPile: "In the box",
   // Where the turn can end two ways (a short cage: hold the door, or let it burst), the forecast holds for the burst, and
   // Incoming says so (T5 r9, looker-screen S1; ask T4-incoming-hold, the text's half answered by Words.plainEnd).
   plainEnd: "if you let the cage burst",
@@ -264,6 +262,15 @@ const words: Partial<Words> = {
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, the cage and the
- * dare, and the variants (variants/: as decided).
+ * dare, the variants (variants/: as decided) and the deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: cage, risk: dare } }, tunings: beastTunings(content), statuses: STATUSES, words };
+export const game: Game = {
+  content,
+  // A run saved on an earlier build goes on (client/engine.tsx `goesOn`): the game changes several times a day.
+  anyBuild: true,
+  rules: { ...rules, mechanics: { defining: cage, risk: dare } },
+  tunings: withDeals(beastTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

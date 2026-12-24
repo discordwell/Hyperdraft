@@ -47,7 +47,7 @@ behind the mechanic contract (`mechanics: { defining, risk }`,
 `step(content, state, action)` is `step(game, state, action)`.
 
 **Toolchain.** TypeScript 7.0.2, Vitest 5.1.2, fast-check 4.11.0, pnpm 10,
-Node 25. Imports use `.ts` specifiers and every package exports `src/index.ts`,
+Node 24 or later. Imports use `.ts` specifiers and every package exports `src/index.ts`,
 so Node runs the code with no build step (`pnpm play`). Strict settings
 include `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and
 `erasableSyntaxOnly` (no enums or namespaces). `core` compiles with
@@ -770,8 +770,8 @@ Tier 0 check).
 - **Rules 150 and 161, the profile.** `Profile` is `{ runsPlayed,
   coldOpensSeen }`, the two facts the cold-open choice reads; Room 9 adds what
   it needs when it is built. A replay's named variant wins, then the profile's
-  first unseen variant in listed order, and once all are seen the variant at
-  `runsPlayed` mod 3. With no profile, `rngKeys.coldOpen` rolls it, and a
+  first unseen variant in listed order, and once all are seen the one started
+  longest ago, runs given up included (`withOpenStarted`; 2026-12-22). With no profile, `rngKeys.coldOpen` rolls it, and a
   forced `index` can state it. `profileAfterRun` is the client's update after a
   run ends. The sim passes no profile, so its runs now open on all three.
 - **Hidden-intent samples.** `publicSample` already rolls a hidden intent again
@@ -779,7 +779,7 @@ Tier 0 check).
   holds in samples; `sim/test/hidden.test.ts` checks a Goon never shows a
   second grab in any sample, and fails with the pick forgotten.
 
-### 5.5 Bot calibration (2026-12-03)
+### 5.5 The bots' numbers (2026-12-03)
 
 The balance numbers are only as good as the bots, so the bots' free numbers
 are now measured rather than guessed. Details and every run are in
@@ -819,8 +819,9 @@ are now measured rather than guessed. Details and every run are in
   relic's features for the build against the risk its fight carries at the
   run's HP, read from the census's elite fights (no fixed HP line). `pnpm
   sim:bench` scores the builds a preset's runs leave on the same bench. `--policy PATH|NAME` plays by another table
-  (`policy/newcomer.json` is the newcomer's; `policy/prior.json` holds the
-  priors). Notes: `notes/bots-scorer.notes.md`.
+  (`policy/prior.json` holds the priors). A table belongs to the game it was fitted on, which it names (`fitted`): on
+  another game a player that names none plays by that game's `players/run-policy.json`, else by the priors, and one
+  named that is another game's is refused (`sim/src/own-table.ts`). Notes: `notes/bots-scorer.notes.md`.
 - **EVAL_WEIGHTS** are tuned on fights (`sim/src/fights.ts`,
   `sim/bin/tune-eval.ts`): encounter starts harvested from whole runs and
   replayed by each candidate from the same state, which removes the run-level
@@ -836,25 +837,10 @@ are now measured rather than guessed. Details and every run are in
   replaces counted mirrored targets as a second plan, and counting
   transpositions under it would have made any two commuting plays a tie.
   `TURN_BANDS` come from the measured gaps (`metrics.ts`).
-- **The skill dial** (`fallible`) picks uniformly among turn plans within
-  epsilon HP-equivalents of the best; run decisions take the policy's best,
-  so the dial is fight skill alone (`sim/bin/dial.ts`). The **run spread**
-  (`--run-temp T`) is its counterpart outside fights: on card rewards and
-  board days an option is taken with probability proportional to
-  exp(score / T), by a roll keyed by the public state.
-- **The named skills** (`--skill`, one table in `sim/src/cli.ts`): expert,
-  mid, newcomer, careless and greedy, each with what it is fitted to. The
-  newcomer is fitted to the model players (2026-12-04,
-  `notes/bots-calibrate.notes.md`): their runs are a record
-  (`sim/players/pilot-1.json`, made by `sim/bin/players-record.ts`, which
-  replays each log on the build it was played on and checks every hash);
-  its run policy table and spread are conditional logits on their own card
-  rewards and board days (`pnpm sim:calibrate --fit`), and its fight dial and
-  its rush at the case's named enemy (EVAL_WEIGHTS `defeatTarget`, 0 for
-  the expert) are fitted by playing their four seeds with many salts against
-  survival, HP and turns at each fight (`pnpm sim:calibrate`). Since
-  encounter v2 the newcomer is uncalibrated (game2-players, 2026-12-04): a
-  weaker player, never a dial.
+- **The named skills** (`--skill`, one table in `sim/src/cli.ts`): expert and
+  greedy. There is no weaker player on purpose: the owner asked for none
+  (docs/yard/BRIEF.md 5.99), and a player who is weaker because the game is new to him is
+  the first-time player's job (`sim/src/first-timer.ts`).
 - **The leaf sees encounter v2** (game2-players, 2026-12-04): each wave still
   to come on its turn is priced as the same enemies on the board times the
   chance it comes before the case closes at the pace, a coin not tossed at the
@@ -903,8 +889,7 @@ rerun after any content change. The results and recommendations are in
   delta-method intervals, differences are paired by seed, and medians carry
   bootstrap intervals over runs. A test checks the meter's turns,
   zero-progress turns, Hunch and Floor counts against the harness's own.
-- **Policies and decks.** Every arm runs under T2 and under T2 fallible at
-  epsilon 10, the middle of the skill dial; forks 2, 3 and 4, whose
+- **Policies and decks.** Every arm runs under T2; forks 2, 3 and 4, whose
   thresholds are per archetype, also run under the five archetype-forced
   decks, and Fork 8 under the key deck. An arm that meets more thresholds
   than the default, or wins more with its interval above 0, is played again
@@ -930,6 +915,22 @@ rerun after any content change. The results and recommendations are in
   Block each hit meets, Block gained at the end of the turn or during the
   enemy turn (Rainy Day Fund, Mouthguard) included. An enemy that arrives at
   the end of your turn and acts that enemy turn adds its hits to Incoming.
+- **What an end of the turn costs (2026-12-22).** The number a page puts on
+  END TURN is the forecast's `lost`: all the health gone by the start of the
+  next turn, whatever took it (hits past Block, Bleeding, what a module takes
+  as the turn ends or the next one starts), less what heals. The forecast
+  opens the next turn on its copy to read it (`openPlayerTurn`), up to the
+  draw. `foes` is each foe as it stands then, by id, with its Block. With
+  anything in `unknown` both are the known part, so a page says "at least".
+  `observe` gives `incoming.lost` for the bare END TURN (a game whose end
+  carries a payload: the first it offers), `endTurnPlan(...).lost` for any
+  other end.
+- **"At the end of your turn" (2026-12-22).** Core fires the turnEnd triggers
+  of relics and Powers for every game, before the modules' own turn end, with
+  the energy and the hand still there; a wave that waits for the turn end
+  (`WaveDef.afterTurnEnd`) waits past them. A module whose own order needs
+  them elsewhere fires them itself and says so (`Mechanic.firesTurnEnd`: the
+  first game's spend, Mothlight's wick).
 - **The plan after a staged spend (screen T0, 2026-12-04).** `endTurnPlan`
   (`core/src/plan.ts`) runs the same forecast with the spend the screen has
   staged and returns where its symbols land (the ghost pips), whether the case

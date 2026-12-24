@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Game, Mechanic } from "@yard/core";
 import { caseId, loseHp } from "@yard/core";
 import { makeBot } from "@yard/sim";
-import { walkStep } from "../../../harness/stop/balance.ts";
+import { walkStep } from "../src/walk-step.ts";
 import { creditNamedLoss, starterWork } from "../src/strength.ts";
 import type { Build, Gauntlet } from "../src/types.ts";
 import { RUMMAGE, herd, herdGame } from "../../sim/test/contract/herd.ts";

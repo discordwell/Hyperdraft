@@ -1,6 +1,6 @@
 ## The plan
 
-Spend tomorrow's mana today, and win before tomorrow comes.
+Your cards do a lot for little mana, but many leave you less mana next turn.
 
 Early, be a turn ahead: Fox Spirits, Tide Walker, Thunderbolt. Dim costs little when next turn's hand is cheap.
 
@@ -10,7 +10,9 @@ Late, Tide Dragon costs 1 less for each stone dimmed for next turn, has Shield, 
 
 ## What to keep
 
-Eye of the Storm, to burn first (12 more matches won in 100), and Four Winds. Thunderbolt is a poor first burn (10 fewer): its Ember wants something to hit.
+Eye of the Storm (4 more matches won in 100). Put Stone Elder and Five Stars back (10 and 9 fewer): they need a hearth with several stones.
+
+Burn Mirror Maiden or Eye of the Storm first (9 and 5 more). Thunderbolt is a poor first burn (7 fewer): its Ember wants something to hit.
 
 ## Lines
 

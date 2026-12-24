@@ -309,6 +309,7 @@ class Site:
         for cell in self.cells:
             if door in cell.doors:
                 cell.doors.remove(door)
+                self.seen.discard(door)
                 self.discard(door)
                 self.tell("wreck", card=door)
 
@@ -875,6 +876,7 @@ class Site:
         if self.seat == THIEVES:
             for d in [d for d in self.shut if "reopens" in self.cards[d].on]:
                 self.shut.remove(d)
+                self.seen.add(d)  # they saw it closed, and know which door it is
         self.start_turn(1 - self.seat)
 
     def start_turn(self, side: int) -> None:

@@ -79,3 +79,23 @@ art-runs/yard-only-skating/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-only-skating/**/*.webm filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-only-skating/**/*.gif filter=lfs diff=lfs merge=lfs -text
 art-runs/yard-only-skating/**/*.m4a filter=lfs diff=lfs merge=lfs -text
+# pelagic's art run: its pictures go to Git LFS (yard new).
+art-runs/yard-pelagic/**/*.png filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.webp filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.jpeg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.wav filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.mp3 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.ogg filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.woff2 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.ttf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.pdf filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.zip filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.mp4 filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.webm filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.gif filter=lfs diff=lfs merge=lfs -text
+art-runs/yard-pelagic/**/*.m4a filter=lfs diff=lfs merge=lfs -text
+# Harrow, 1931: three builders add lines to these at once, one a line; keep both sides' (docs/yard/four-dollars/fights.md, section 12).
+yard/packages/content-noir/src/retired.ts merge=union
+yard/packages/client/src/shared/assets/catalog.gen.ts merge=union
+yard/packages/client/src/assets/arrived.gen.ts merge=union

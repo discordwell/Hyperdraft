@@ -3,8 +3,8 @@
 //
 //   - a replay draws the same: from the first fight frame's save, its first card play (else its turn's end) is pressed
 //     on a held clock and played a frame at a time to its rest; done twice, every figure stands at the same place, in
-//     the same pose, on every frame, and its picture (taken every few frames) is the same, pixel for pixel: a stage of
-//     the game's own is held by what it draws, not only by what its probe says;
+//     the same pose, on every frame, and its picture (taken every few frames) is the same, pixel for pixel but for the
+//     browser's rounding (`ROUNDING`): a stage of the game's own is held by what it draws, not only by what its probe says;
 //   - no figure moves without a beat: on that recording a figure moves only after a cue that names it, or one after
 //     which the scene stands anew (an arrival, a fall, a cut), and nothing moves once the page rests, by its probe and
 //     its picture;
@@ -14,8 +14,7 @@
 // A game's page may open other stages by its address, as its hooks name them (`stageTheatres`, `stagePlant`): the
 // frame's fixture draws its fight on a 3D stage of boxes made with the shell's cinema route, so the route a game's own
 // stage takes is held on every run of the suite, and names a plant the spec must catch. The readings are gfx/stage-contract.ts's, whose plants are its
-// unit tests (gfx/test/stage-contract.test.ts). It runs in `pnpm gfx:input`, the step every stage end of a game with a
-// client runs (harness/jobs/head.ts).
+// unit tests (gfx/test/stage-contract.test.ts). It runs in `pnpm gfx:input`.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -101,9 +100,33 @@ async function replay(page: Page, save: unknown, key: string | null): Promise<Re
   return { key: pressed!, frames, shots, rest: [a, await shot(page)] };
 }
 
+/**
+ * How far a channel of a pixel, of 255, may stand from itself in two pictures of one thing: the browser rounds what it
+ * blends anew. Regression (2026-12-22): a game's first replay after the page opened had 52 to 64 pixels of its piles'
+ * cards off by 2 at most, on every frame, and every later replay was one with the next.
+ */
+const ROUNDING = 3;
+
+/** The most any channel of any pixel differs between two pictures, read on the page; 256 where they are not one size. */
+const farApart = (page: Page, a: Buffer, b: Buffer): Promise<number> =>
+  page.evaluate(async (pictures) => {
+    const read = async (png: string): Promise<ImageData> => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+      ctx.drawImage(bitmap, 0, 0);
+      return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    };
+    const [p, q] = await Promise.all(pictures.map(read));
+    if (p!.width !== q!.width || p!.height !== q!.height) return 256;
+    return p!.data.reduce((most, v, i) => Math.max(most, Math.abs(v - q!.data[i]!)), 0);
+  }, [a.toString("base64"), b.toString("base64")]);
+
+/** Whether two pictures are one to any eye. */
+const samePicture = async (page: Page, a: Buffer, b: Buffer): Promise<boolean> => a.equals(b) || (await farApart(page, a, b)) <= ROUNDING;
+
 /** The first of two replays' pictures that differ, by its frame, or null when every one is the same. */
-function shotsDiffer(a: readonly Buffer[], b: readonly Buffer[]): string | null {
-  for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] === undefined || b[i] === undefined || !a[i]!.equals(b[i]!)) return `the stage's picture at frame ${i * SHOT_EVERY} (${i * SHOT_EVERY * STEP_MS} ms) differs between the two replays`;
+async function shotsDiffer(page: Page, a: readonly Buffer[], b: readonly Buffer[]): Promise<string | null> {
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] === undefined || b[i] === undefined || !(await samePicture(page, a[i]!, b[i]!))) return `the stage's picture at frame ${i * SHOT_EVERY} (${i * SHOT_EVERY * STEP_MS} ms) differs between the two replays`;
   return null;
 }
 
@@ -137,9 +160,9 @@ async function holdsContract(page: Page, query: string, ownStage: boolean): Prom
   expect(cues.length, "cues the replay delivered").toBeGreaterThan(0);
   expect(first.rest, `the page rests within ${MAX_FRAMES} frames of ${first.key} (at the last: ${first.why})`).not.toBeNull();
   expect(replayDiffers(t)).toBeNull();
-  expect(shotsDiffer(first.shots, second.shots)).toBeNull();
+  expect(await shotsDiffer(page, first.shots, second.shots)).toBeNull();
   expect(unbeatenMoves(t)).toEqual([]);
-  expect(first.rest![0].equals(first.rest![1]), `the stage's picture moved in ${REST_FRAMES} frames at rest`).toBe(true);
+  expect(await samePicture(page, first.rest![0], first.rest![1]), `the stage's picture moved in ${REST_FRAMES} frames at rest`).toBe(true);
 }
 
 /** The 2D stage drawn in its place, with no WebGL2 and with `?nowebgl`, on the page `query` opens. */
@@ -197,5 +220,5 @@ test("the plant: a 3D stage turned by the browser's clock draws a replay differe
   const first = await replay(page, from.save, null);
   const second = await replay(page, from.save, first.key);
   expect(await drawnBy(page)).toBe("theatre");
-  expect(shotsDiffer(first.shots, second.shots)).not.toBeNull();
+  expect(await shotsDiffer(page, first.shots, second.shots)).not.toBeNull();
 });

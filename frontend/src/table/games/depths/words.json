@@ -1,0 +1,14 @@
+{
+  "Torpedoes": "What boats and orders cost. 3 more each turn, up to 10.",
+  "Sonar": "What it costs to look and to dive. 2 more each turn, up to 10.",
+  "Dark": "Not seen by the other side. Nobody can fire at it.",
+  "Look": "Pay Sonar to see a dark boat: 1 for each depth between it and the light.",
+  "Find": "See a boat that was dark. It stays seen until it dives.",
+  "The light": "Everything in it is seen by both sides. It sinks one depth every three rounds.",
+  "Load": "Put a torpedo in the tube. Each boat loads at the start of its side’s turn.",
+  "Power": "How hard its torpedo hits at its own depth.",
+  "Hull": "How much damage it can take before it sinks.",
+  "Guard": "Take a torpedo in place of another boat, and fire back.",
+  "Flagship": "The boat you must not lose.",
+  "Standing order": "Stays for the rest of the match."
+}

@@ -1,0 +1,23 @@
+# notes (one line per decision; newest last)
+- heart chosen: EVERY GUN KICKS. a shot throws its target one way and your ship the other. candidates + why in RULES.md.
+- second rule: what cannot slide crashes (3 a hex left over, both sides, the push is passed on). third: in a foe's line of fire you hit double (so the best place is the dangerous one).
+- hexes, 7 rows of 11/10, six directions = a drag only has to pick one of six. foes fire what they aimed, THEN move and aim again, by rule, no dice; hidden = your next hand only.
+- always there: one nudge (1 hex) a turn, and any gun may be fired at nothing for its kick.
+- builds: SLIDE (never stop), BREAK (throw them into things), STAND (stay in the lanes, swallow the kick). +1 kick is the stat that feeds all three.
+- first bench: best loses 4 of 60 in the hard fight, still never wins, moving worth 44: heart works, danger does not. cause: a single line of fire is one sidestep wide.
+- so Gunboats fire a BROADSIDE: three lines abreast (their long side faces you). Darts' guns follow you one point. Mortars shell a place and all beside it.
+- foes do not put their own back to a wall (so a foe that shoots itself into a rock was put there by you). A foe that cannot bear sails twice as far (cured the stand-offs).
+- harpoon never crashes the two it joins: a tool that brings together should not hurt you for it.
+- stand-offs cured for good: a foe looks over the whole board for a place that bears and goes towards it. crash 3 -> 2 a hex, foes +20% hull.
+- best still loses only 2-5 of 60: everything can be dodged. so two things that cannot: TORPEDOES (follow you; shoot, shove or block them) from a Nest and the Flagship; and arrivals shown from turn one (longer fight without more hull).
+- torpedoes + arrivals did it: hard/starter best loses 8 of 60 in 6.6 turns, still never wins, 0% same plan. kept.
+- unplayed cards mended by cause: Double Load -> Triple Load (one throw rarely hits twice, a rattling run is the joke), Second Wind and Burst cost 0.
+- bench 4: hard/starter best -6.7 of 60, 6.7 turns; slide 0.0/4.0, break 0.3/4.5, stand 4.0/6.0; still 0% won everywhere. openings: 40-60 seeds a line, least damage on turn one always 0.
+- page: one 2D canvas, ships drawn as stacked slices (real volume, any angle), tilted board over a gas giant's cloud tops; cards and buttons are DOM. Gesture: drag a gun card, ship aims at the pointer, ghost of the ship slides the other way.
+- played hard/starter seed 11 by hand to turn 7: 44 -> 5 forecast on turn 4, found a line that took 0 (brace, shoot the tug, clear the torpedo against the wall, nudge, blast myself out of the ring). That is the toy.
+- same fight: the last foe, a Mortar that runs, is a chore. Mortar and Nest now keep 4 away and do not dodge your lines.
+- played boss/break seed 3 by hand on the page: won, 5 turns, -6. best turn: a wreck lay between me and the Flagship; cannon at the WRECK 40, scrap down the same line 48, 72 health gone for 2 energy.
+- a won fight ends with the last ship; torpedoes left over go dead. launches are shown where they will appear. pressing anything while my own shot still plays finishes the shot and obeys.
+- the page draws twenty pictures a second when nothing moves and nobody touches it. (a software-drawn test browser falls far behind at full rate: slow requestAnimationFrame there before taking pictures.)
+- last fights by hand: desk first/starter seed 4 won in 4, -0. desk hard/stand seed 7 won in 7, -24. phone first/break seed 9 won in 4, -4. phone hard/slide seed 5 left at turn 4 with 60 health and a mortar on 2.
+- the choice is made: the heart is Gunline. Kick stays as its last build; RULES.md is the final word on it.

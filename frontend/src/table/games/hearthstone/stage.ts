@@ -2,6 +2,7 @@
  *  opens on a finished board. */
 import { bake, type Job } from './bake';
 import { beds, layout, openings, type Layout } from './layout';
+import { jobOf } from './Pane';
 
 type Who = 'you' | 'foe';
 const BEDS = 9; // stones a hearth holds, as the rules have it
@@ -18,8 +19,15 @@ export const trough = (l: Layout, whose: Who, k: number, count = BEDS): Job =>
 export const kiln = (l: Layout, k: number): Job => ({ what: 'kiln', w: l.kiln.w, h: l.kiln.h, k });
 export const disc = (l: Layout, k: number): Job => ({ what: 'disc', w: Math.round((l.phone ? 96 : 164) * k) });
 
+/** All that stands there before the first card does. `heroes`: the paintings of the two. */
+export function standing(l: Layout, heroes: Readonly<Record<Who, string | null | undefined>>): Job[] {
+  const k = scaleOf(l);
+  return [
+    room(l), field(l, 'you', k), field(l, 'foe', k), trough(l, 'you', k), trough(l, 'foe', k), kiln(l, k), disc(l, k),
+    ...(['you', 'foe'] as const).flatMap((who) => heroes[who] ? [jobOf(heroes[who]!, 'hero', who === 'you' ? 'warm' : 'cool', k, [l.hero[who].w, l.hero[who].h])] : []),
+  ];
+}
 /** `strip` is the height of the bar over the board. */
-export function makeAhead(strip: number): void {
-  const l = layout(innerWidth, innerHeight - strip), k = scaleOf(l);
-  for (const job of [room(l), field(l, 'you', k), field(l, 'foe', k), trough(l, 'you', k), trough(l, 'foe', k), kiln(l, k), disc(l, k)]) void bake(job, true);
+export function makeAhead(strip: number, heroes: Parameters<typeof standing>[1]): void {
+  for (const job of standing(layout(innerWidth, innerHeight - strip), heroes)) void bake(job, true);
 }

@@ -3,6 +3,7 @@
 // Text, for example: your spend limit is 1 higher this turn
 
 import type { OpModule } from "@yard/core";
+import { encounterWord, wordsOf } from "@yard/core";
 
 export const spendLimit: OpModule<"spendLimit"> = {
   execute(op, _ctx, es) {
@@ -10,8 +11,8 @@ export const spendLimit: OpModule<"spendLimit"> = {
     else es.enc.encounterSpendDelta += op.delta;
     es.log.emit({ e: "spendLimit", delta: op.delta, lasts: op.lasts });
   },
-  text(op) {
+  text(op, tc) {
     const way = op.delta >= 0 ? "higher" : "lower";
-    return `your spend limit is ${Math.abs(op.delta)} ${way} this ${op.lasts}`;
+    return `your spend limit is ${Math.abs(op.delta)} ${way} this ${op.lasts === "turn" ? "turn" : encounterWord(wordsOf(tc.game))}`;
   },
 };

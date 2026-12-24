@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -11,18 +12,23 @@ from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action
 from src.ai.mtg import advice
 from src.ai.mtg.port import PORT
+from src.cards.mtg import CARDS
+from src.engine.priority import parse_optional_cost
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games._as_cast import as_cast
+from src.table.games._mtg_board import SAID
 from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
 from src.table.ids import Counter, counted
+from tests.client import client_source
 from tests.table.mtg_table import Hard, Passer, do, foe_moves, labels, names, table
 
 
 def moves(match) -> list[str]:
     """What the person may do, without the settings and the taps by hand."""
-    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Keep priority"))]
+    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Stop after"))]
 
 
 def story(match, since: int = 0) -> list[tuple]:
@@ -162,6 +168,31 @@ def test_a_land_that_comes_back_when_it_dies_is_shown_to_die():
     assert fight["lanes"][0]["dies"]
 
 
+def test_what_is_shown_of_a_fight_is_what_comes():
+    """Each attack nobody blocked and each block of some matches, as it was shown and as it went. In 280 a land that was a
+    creature dies and comes back, and the two life its owner never paid were shown gone (2026-12-24)."""
+    from scripts.table.foretold import mtg
+    fights, wrong = 0, []
+    for seed in (*range(1, 13), 280):
+        for shown, came in mtg(seed, "random"):
+            if shown.view != "attack that was blocked":    # shown as it ends if nobody blocks, and said so
+                fights += 1
+                wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
+    assert fights > 50 and wrong == []
+
+
+@pytest.mark.parametrize("holder, taken", [("Deep-Cavern Bat", "hand"), ("Seam Rip", "board")])
+def test_a_card_they_hold_in_exile_says_who_holds_it(holder, taken):
+    """Their Bat took a card, and in the pile it read like any other (2026-12-24)."""
+    lands = ["Swamp", "Swamp", "Plains"]
+    match = table({"board": lands, "hand": [holder]}, {taken: ["Llanowar Elves"]})
+    do(match, f"Cast {holder}")
+    if match.board()["ask"]["kind"] != "main":
+        do(match, next(l for l in labels(match) if "Llanowar Elves" in l))
+    assert names(match, "foe", "exile") == ["Llanowar Elves"]
+    assert next(c for c in match.board()["cards"].values() if c["name"] == "Llanowar Elves")["held_by"] == holder
+
+
 def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     match = table({"board": ["Sentinel of the Nameless City", "Llanowar Elves"]}, {"board": ["Demon Wall"]})
     do(match, "Attack with everything")
@@ -169,6 +200,15 @@ def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
     damage = next(s for s in match.steps if s.kind == "damage")
     assert [len(b["blows"]) for b in damage.beats] == [1, 1]
     assert sum(n for b in damage.beats for _, _, n in b["blows"]) == 20 - damage.board["foe"]["life"]
+
+
+def test_nobody_strikes_a_dead_player_one_by_one():
+    """The first of three attackers was enough, and the other two struck after it, each as if it ended the match (2026-12-23)."""
+    match = table({"board": ["Llanowar Elves", "Craterhoof Behemoth", "Badgermole Cub"]}, {"life": 6, "board": ["Forest"]})
+    do(match, "Attack with everything")
+    do(match, "Declare the attack")
+    damage = next(s for s in match.steps if s.kind == "damage")
+    assert damage.board["foe"]["life"] <= 0 and [[n for _, _, n in b["blows"]] for b in damage.beats] == [[1], [5, 2]]
 
 
 def test_nobody_is_hurt_yet_when_you_have_said_whom_it_strikes_first():
@@ -281,11 +321,20 @@ def test_the_tokens_every_set_makes_do_what_such_a_token_does():
     assert match.board()["you"]["life"] == 23 and not names(match, "you", "others")
 
 
+def test_a_card_that_exploring_turned_up_cannot_be_forgotten():
+    """A Map read the top card of the library, and the move could be taken back."""
+    match = table({"board": ["Forest"] * 4, "hand": ["Sentinel of the Nameless City"], "library": ["Shock"] * 9}, {})
+    do(match, "Cast Sentinel")
+    assert match.undo_refusal is None
+    do(match, "Map")
+    assert "Map: Leave Shock on top" in [a.label for a in match.legal()] and match.undo_refusal is not None
+
+
 def test_mistrise_village_shields_a_spell_while_an_ability_waits():
     """The spell its ability shields stopped the match when a triggered ability was waiting too."""
     match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],
                    "hand": ["Consult the Star Charts"] * 2}, {})
-    for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
+    for start in ("Stop after your own spells", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
         do(match, start)
     assert not match.faults and any(step.kind == "resolve" and step.label.startswith("Consult the Star Charts") for step in match.steps)
 
@@ -471,6 +520,17 @@ def test_the_board_says_how_fast_a_side_is_and_how_far_a_class_or_a_room_has_com
     assert [c.get("level") for c in match.board()["cards"].values() if c["name"] == "Artist's Talent"] == [2]
 
 
+def test_every_word_of_a_creature_has_its_sign():
+    """Burnout Bashtronaut at full speed struck twice, and no sign said so: the board called it "double_strike"."""
+    match = table({"board": ["Burnout Bashtronaut"]}, {})
+    match.game.state.players[match.game.state.active_player].speed = 4
+    bashtronaut, = (c for c in match.board()["cards"].values() if c["name"] == "Burnout Bashtronaut")
+    assert {"double strike", "menace"} <= set(bashtronaut["keywords"])
+    signs = set(re.findall(r"""^  (?:'([^']+)'|"([^"]+)"|(\w+)): 'M""", client_source("magic/signs.tsx"), re.M))
+    drawn = {word for found in signs for word in found if word}
+    assert set(SAID.values()) - drawn == {"flash", "hexproof"}, "flash is of no use on the table, and no card of the decks gives hexproof"
+
+
 def test_a_copy_of_a_card_has_the_cards_picture():
     match = table({"board": ["Island"] * 4 + ["Llanowar Elves"], "hand": ["Three Steps Ahead"]}, {})
     do(match, "Cast Three Steps Ahead on your Llanowar Elves")
@@ -558,6 +618,18 @@ def test_a_choice_is_told_once_with_the_cards_it_took():
     assert len(told) == 1 and told[0].count("Llanowar Elves") == 1, told
 
 
+def test_what_is_chosen_in_their_turn_is_told_in_that_turn():
+    """A choice after which the turn went on carried the board of where it all ended: the record went to the next turn and back, and told an exile twice."""
+    match = table({"board": ["Island", "Plains", "Island"], "hand": ["Aang's Iceberg"]}, {"board": ["Badgermole Cub", "Llanowar Elves"]},
+                  active="foe", bot=lambda: Passer(["Attack with"]))
+    do(match, "Cast Aang's Iceberg")
+    do(match, "Choose their Badgermole Cub")
+    turns = [s.board["turn"] for s in match.steps]
+    assert turns == sorted(turns) and turns[-1] > turns[0]
+    there = [any(s.board["cards"][i]["name"] == "Badgermole Cub" for i in s.board["foe"]["creatures"]) for s in match.steps]
+    assert "exiled" in match.steps[there.index(False)].label, "it is gone from the board where the record says so, and not before"
+
+
 def test_a_warped_card_says_what_it_was_paid_and_that_it_leaves():
     """Warp said nowhere that the creature leaves at end of turn, nor what it cost."""
     match = table({"board": ["Mountain"] * 3, "hand": ["Nova Hellkite"]}, {})
@@ -642,6 +714,41 @@ def test_what_an_entering_card_aims_at_is_seen_before_it_happens():
     assert aimed["kind"] == "trigger" and [match.board()["cards"][t]["name"] for t in aimed["targets"]] == ["Hired Claw"]
     do(match, "Cast Shock on your Hired Claw")
     assert names(match, "you", "creatures") == ["Demon Wall"]
+
+
+def _waits(cast: str, land: str = "Mountain", foe=("Bear Cub",), **mine) -> tuple[dict, dict, dict]:
+    """(what waits on the stack, its card, the board after it) of a spell cast with six lands of one kind and more."""
+    match = table({"board": [land] * 6 + ["Forest"], **mine}, {"board": list(foe)})
+    since = len(match.steps)
+    do(match, cast)
+    board = next(s.board for s in match.steps[since:] if s.kind == "cast")
+    return board["stack"][0], board["cards"][board["stack"][0]["card"]], match.board()
+
+
+def test_a_spell_on_the_stack_says_all_that_was_chosen_as_it_was_cast():
+    """Reported 2026-12-24: the X of a Nature's Rhythm that waited for an answer stood nowhere; nor did a kicker."""
+    item, card, _ = _waits("Cast Nature's Rhythm with X = 2", "Forest", hand=["Nature's Rhythm"], library=["Bear Cub", "Forest"])
+    assert (item["x"], card["cost"], card["printed"]) == (2, "{2}{G}{G}", "{X}{G}{G}")
+    assert "mana value 2 or less" in card["text"] and "mana value 2 or less" in item["text"]
+    for name in ("Burst Lightning", "Firebending Lesson"):
+        for how, cost in (("", "{R}"), (" (kicker {4})", "{4}{R}")):
+            item, card, after = _waits(f"Cast {name}{how} on their Rune-Scarred Demon", hand=[name], foe=["Rune-Scarred Demon"])
+            hurt = next(c for c in after["cards"].values() if c["name"] == "Rune-Scarred Demon")["damage"]
+            assert (card["cost"], re.search(r"deals (\d+) damage", item["text"])[1]) == (cost, str(hurt)), name + how
+            assert item["text"] == card["text"] and "kick" not in card["text"].lower()
+    item, card, _ = _waits("Cast Three Steps Ahead: Draw two", "Island", hand=["Three Steps Ahead"])
+    assert (card["cost"], card["text"]) == ("{2}{U}", "Draw two cards, then discard a card.")
+
+
+def test_no_card_on_the_stack_leaves_open_what_was_chosen_as_it_was_cast():
+    offers = [c for c in CARDS.values() if parse_optional_cost(c.text) is not None]
+    assert {"Burst Lightning", "Requiting Hex", "Analyze the Pollen", "Deadly Cover-Up"} <= {c.name for c in offers}
+    for card in offers:
+        paid, not_paid = (as_cast(card.text, None, was) for was in (True, False))
+        assert paid != not_paid and not re.search(r"[Kk]ick|\bif (evidence|this spell)|you may pay|instead", paid + not_paid, re.I), card.name
+    for card in CARDS.values():
+        if "{X}" in (card.mana_cost or ""):
+            assert not re.search(r"(?<!\{)\bX\b", as_cast(card.text, 3)), card.name
 
 
 def test_one_attack_with_two_lizards_goes_off_once_for_each_claw():
@@ -882,9 +989,32 @@ def test_insatiable_avarice_draws_the_card_it_put_on_top():
     match = table({"board": ["Swamp"] * 5, "hand": ["Insatiable Avarice"], "library": ["Negate"] * 9 + ["Ouroboroid"]}, {})
     do(match, "Cast Insatiable Avarice on you: Search")
     assert match.board()["you"]["life"] == 20 and not names(match, "you", "hand"), "first the search, then the draw"
-    assert "Choose nothing" not in moves(match), "a search for a card finds one"
+    assert "Take none" not in moves(match), "a search for a card finds one"
     do(match, "Choose your Ouroboroid")
     assert match.board()["you"]["life"] == 17 and "Ouroboroid" in names(match, "you", "hand")
+
+
+def test_a_card_looked_at_says_where_it_goes_either_way():
+    match = table({"board": ["Island"], "hand": ["Meticulous Archive"], "library": ["Hallowed Fountain", "Island"]}, {})
+    do(match, "Play Meticulous Archive")
+    assert {(a.label, a.placement) for a in match.legal()} == {
+        ("Keep Hallowed Fountain on top", "top"), ("Put Hallowed Fountain into your graveyard", "grave")}
+    do(match, "Keep Hallowed Fountain")
+    assert not names(match, "you", "graveyard")
+    match.undo()
+    do(match, "Put Hallowed Fountain")
+    assert names(match, "you", "graveyard") == ["Hallowed Fountain"]
+
+
+@pytest.mark.parametrize("you, foe, first, said", [
+    ({"board": ["Island"] * 4 + ["Aang's Iceberg"], "library": ["Negate", "Island"]}, {}, "Aang's Iceberg: W", "Keep both on top"),
+    ({"board": ["Island", "Plains", "Island"], "hand": ["Aang's Iceberg"]}, {"board": ["Llanowar Elves"]}, "Cast Aang", "Exile nothing"),
+    ({"board": ["Forest"] * 6, "hand": ["Nature's Rhythm"], "library": ["Llanowar Elves"]}, {}, "Cast Nature's Rhythm with X = 3", "Take none"),
+])
+def test_to_choose_nothing_says_what_then_is(you, foe, first, said):
+    match = table(you, foe)
+    do(match, first)
+    assert said in moves(match)
 
 
 @pytest.mark.parametrize("land", ["Watery Grave", "Multiversal Passage"])

@@ -1,14 +1,14 @@
 {
- "commit": "f66d3a9a56e7a0034ed4a1cc1621c097531f7367",
+ "commit": "9ae118202ab385056b7a86c5e480545d1a0a4c56",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-22T22:03:36Z",
+ "moved": "2026-12-24T06:51:01Z",
  "news": {
-  "said": "Bigger cards after a fight",
-  "at": "2026-12-22T22:03:36Z"
+  "said": "New title, and a tutorial",
+  "at": "2026-12-24T06:51:01Z"
  }
 }

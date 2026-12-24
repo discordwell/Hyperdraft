@@ -83,6 +83,7 @@ class TableGame:
     asides: frozenset[str] = frozenset()  # kinds of move that are no play (a setting): an AI is not told of them
     lets: frozenset[str] = frozenset()  # kinds of answer that leave a move as it was foreseen: a guest's line goes on after them
     waves: frozenset[str] = frozenset()  # the ids of such answers, in a game where they are no step of their own
+    tells: bool = False  # whether a ``forced`` move is a step of its own, seen like one the person made, and part of what a preview shows
     replies: int = 3  # deals in which the other side's answer to the best line is looked at and told
 
     def __init_subclass__(cls) -> None:
@@ -129,6 +130,10 @@ class TableGame:
         """Whether ``action`` turned up something hidden from ``seat``: then it cannot be taken back, and its preview is
         made in several deals. By default what ``Action.chance`` said beforehand; a game may look at the two instead."""
         return action.chance
+
+    def no_undo(self, game: Any, action: Action) -> str:
+        """Why ``action``, made in ``game``, cannot be taken back where it turned something up: what Undo says then."""
+        return "Something hidden was shown"
 
     def foresee(self, game: Any, action: Action, seat: str) -> tuple[Result, bool]:
         """Make the move on a copy for a preview: the result, and whether it is sure. A game whose other side may

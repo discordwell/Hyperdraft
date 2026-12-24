@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Intro } from './Intro';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { introSeen, markIntro } from './memory';
+import { markIntro } from './memory';
 
 export default function RunPage() {
   const { game: id = '', runId = '' } = useParams();
   const loaded = useGameModule(id);
-  const [intro, setIntro] = useState(() => !introSeen(id));
+  const [intro, setIntro] = useState(false);
   if (loaded.state === 'loading') return <Waiting />;
   if (loaded.state === 'failed') return <Plain title="The game did not load."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Try again</button></Plain>;
   if (loaded.state === 'none' || !loaded.game.Run) return <Plain title="There is nothing here." />;

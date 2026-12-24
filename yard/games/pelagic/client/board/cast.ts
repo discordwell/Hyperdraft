@@ -1,0 +1,239 @@
+// The animals of the fight, the game's own 3D ones (skin/cast.ts), drawn on a clear canvas over the painted water: each
+// at its place, turn, size and posture, one over another in the order the scene gives. Where a browser makes no WebGL2
+// they are the same animals' flat drawings, in the same places.
+
+import * as T from "three";
+import type { Act } from "../../skin/palette.ts";
+import { makeCast, subjectOf } from "../../skin/cast.ts";
+import type { Aim } from "../../skin/cephalopods.ts";
+import { ARMS } from "../../skin/cephalopods.ts";
+import type { Motion } from "../../skin/poses.ts";
+import { portrait, profile } from "../../skin/profile.ts";
+import { svg } from "../../skin/sea.ts";
+import type { Measure, Pt } from "./measure.ts";
+import { WATER } from "./skin-paint.ts";
+
+/** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that. */
+export type Figure = { readonly id: string; readonly art: string; readonly x: number; readonly y: number; readonly h: number; readonly rot: number; readonly f: number; readonly roll: number; readonly motion: Motion; readonly light: number; readonly pale: number; readonly glass?: number; readonly dark?: number } & Shown;
+type Shown = {
+  /** It is inside another, that is drawn before it: so far from the middle of what that one's drawing names `maw`. */
+  readonly within?: { readonly of: string; readonly x: number; readonly y: number };
+  /** Only the parts of its drawing marked so (skin/hunters.ts), once more, over whoever was drawn since. */
+  readonly part?: string;
+  /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
+  readonly aims?: readonly (Pt & { readonly way: number })[];
+};
+/** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
+export type Tip = Pt & { readonly r: number };
+
+export type Cast = {
+  size(w: number, h: number, ratio: number): void;
+  draw(list: readonly Figure[], m: Measure): void;
+  /** Where the part of an animal that its drawing names `tip` was drawn last (the Thresher's tail, the Swallower's belly, the Seal's nose), or null. */
+  tip(): Tip | null;
+  /** Where the end of each of its long arms was drawn last (`arm0`, `arm1`, ...), and the middle of its mouth (`maw`). */
+  marks(): ReadonlyMap<string, Pt>;
+  destroy(): void;
+};
+
+function release(root: T.Object3D): void {
+  root.traverse((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    node.geometry.dispose();
+    for (const material of [node.material].flat()) material.dispose();
+  });
+  root.removeFromParent();
+}
+
+/** The view is five units high, as every stage of the skin's is: the ink round an animal is measured in it (skin/sculpt.ts `outlineHull`). */
+const HIGH = 5;
+
+export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
+  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+  renderer.autoClear = false;
+  renderer.setClearColor(0x000000, 0);
+  const camera = new T.OrthographicCamera(-1, 1, HIGH / 2, -HIGH / 2, 0.01, 50);
+  camera.position.z = 10;
+  type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[] };
+  const made = new Map<string, Made>();
+  const marks = new Map<string, Pt>();
+  const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
+  let W = 0;
+  let H = 0;
+  let tip: Tip | null = null;
+  const at = new T.Vector3();
+  return {
+    tip: () => tip,
+    marks: () => marks,
+    size(w, h, ratio) {
+      const nw = Math.max(1, Math.round(w * ratio));
+      const nh = Math.max(1, Math.round(h * ratio));
+      if (nw === W && nh === H) return;
+      W = nw;
+      H = nh;
+      renderer.setSize(W, H, false);
+      camera.right = ((HIGH / 2) * W) / H;
+      camera.left = -camera.right;
+      camera.updateProjectionMatrix();
+    },
+    draw(list, m) {
+      const seen = new Set(list.map((x) => x.id));
+      for (const [id, x] of made) if (!seen.has(id)) {
+        release(x.group);
+        made.delete(id);
+      }
+      renderer.clear();
+      tip = null;
+      marks.clear();
+      const unit = HIGH / m.H;
+      const onStage = (v: T.Vector3): Pt => ({ x: v.x / unit + m.W / 2, y: m.H / 2 - v.y / unit });
+      for (const x of list) {
+        let a = made.get(x.id);
+        if (a !== undefined && a.art !== x.art) {
+          release(a.group);
+          a = undefined;
+        }
+        if (a === undefined) {
+          const model = makeCast(x.art, act, torn);
+          const parts: (readonly [T.Mesh, string | null])[] = [];
+          model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
+          const group = new T.Group();
+          // It rolls on its own length first, then turns in the water.
+          group.rotation.order = "ZYX";
+          group.add(model.root);
+          a = { art: x.art, group, model, flip: subjectOf(x.art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), parts };
+          made.set(x.id, a);
+        }
+        if (x.part !== undefined) {
+          for (const [mesh, part] of a.parts) mesh.visible = part === x.part || (x.part === "front" && part === "teeth");
+          a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
+          renderer.clearDepth();
+          renderer.render(a.group, camera);
+          for (const [mesh] of a.parts) mesh.visible = true;
+          continue;
+        }
+        const k = x.h * unit;
+        // The model faces as its key says; turning about, it comes round toward the eye, head first (it stands a little
+        // toward the eye already, so it needs less than the quarter turn).
+        a.group.position.set((x.x - m.W / 2) * unit, (m.H / 2 - x.y) * unit, 0);
+        const host = x.within === undefined ? undefined : made.get(x.within.of);
+        if (host?.maw != null) {
+          host.maw.getWorldPosition(at);
+          a.group.position.set(at.x + x.within!.x * unit, at.y - x.within!.y * unit, 0);
+        }
+        // Rolling over it shows its back, round as it is, and comes up mirrored: the far side of it is never drawn.
+        const over = x.roll > 0.5;
+        const way = x.f < 0 ? -1 : 1;
+        a.group.scale.set(k * way * a.flip, over ? -k : k, k);
+        a.group.rotation.set(Math.PI * (over ? x.roll - 1 : x.roll), -way * 0.74 * Math.acos(Math.min(1, Math.abs(x.f))), -x.rot);
+        a.model.hold(x.motion, x.light, x.pale, x.glass, x.dark);
+        if (a.maw !== null) {
+          a.group.updateMatrixWorld(true);
+          marks.set("maw", onStage(a.maw.getWorldPosition(at)));
+        }
+        if (x.aims !== undefined && a.arms.length > 0) {
+          a.group.updateMatrixWorld(true);
+          x.aims.forEach((to, i) => {
+            const arm = a!.arms[i];
+            if (arm === undefined || to.way <= 0) return;
+            arm.parent!.worldToLocal(at.set((to.x - m.W / 2) * unit, (m.H / 2 - to.y) * unit, arm.getWorldPosition(new T.Vector3()).z)).sub(arm.position);
+            (arm.userData["aim"] as Aim)(at.x, at.y, to.way);
+            arm.updateMatrixWorld(true);
+            marks.set(arm.name, onStage(arm.children.at(-1)!.localToWorld(at.set(30, 0, 0))));
+          });
+        }
+        if (a.tip !== null) {
+          a.group.updateMatrixWorld(true);
+          a.tip.getWorldPosition(at);
+          const { x: tx, y: ty } = at;
+          tip = { x: tx / unit + m.W / 2, y: m.H / 2 - ty / unit, r: (Number(a.tip.userData["r"] ?? 0) * Math.abs(a.tip.getWorldScale(at).y)) / unit };
+        }
+        // Each over the one before it, whole: no fin of one runs through another.
+        renderer.clearDepth();
+        renderer.render(a.group, camera);
+      }
+    },
+    destroy() {
+      for (const x of made.values()) release(x.group);
+      made.clear();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}
+
+// ---- flat drawings -------------------------------------------------------------------------------------------------------
+
+type Sheet = { readonly img: HTMLImageElement; readonly w: number; readonly h: number; ready: boolean };
+const sheets = new Map<string, Sheet>();
+let landed: () => void = () => {};
+/** Told when a flat drawing has loaded, so a page at rest is drawn again with it. */
+export const onSheet = (fn: () => void): void => void (landed = fn);
+
+/** An animal's flat drawing, or its shape alone in one ink, as a picture made once. */
+function sheet(art: string, act: Act, ink: string | undefined): Sheet | null {
+  const subject = subjectOf(art);
+  if (subject === null) return null;
+  const key = `${subject.id}/${act}/${ink ?? ""}`;
+  let s = sheets.get(key);
+  if (s === undefined) {
+    const d = profile(subject.id, act, true);
+    const h = 220;
+    const w = Math.ceil((h * d.w) / d.h);
+    const img = new Image();
+    s = { img, w, h, ready: false };
+    const at = s;
+    img.onload = () => {
+      at.ready = true;
+      landed();
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg({ w, h }, w, h, portrait(subject.id, act, w / 2, h / 2, w, h, false, 0, ink, true), "xMidYMid meet"))}`;
+    sheets.set(key, s);
+  }
+  return s.ready ? s : null;
+}
+
+/** An animal's flat drawing at a place, in the pen's own units. */
+export function drawFlat(g: CanvasRenderingContext2D, x: Pick<Figure, "art" | "x" | "y" | "h" | "rot" | "f" | "roll">, act: Act, alpha: number, ink?: string): void {
+  const s = sheet(x.art, act, ink);
+  if (s === null || alpha < 0.02) return;
+  const w = (x.h * s.w) / s.h;
+  g.save();
+  g.globalAlpha *= alpha;
+  g.translate(x.x, x.y);
+  g.rotate(x.rot);
+  g.scale(x.f, Math.cos(Math.PI * x.roll));
+  g.drawImage(s.img, -w / 2, -x.h / 2, w, x.h);
+  g.restore();
+}
+
+export function castFlat(canvas: HTMLCanvasElement, act: Act): Cast {
+  const g = canvas.getContext("2d");
+  return {
+    tip: () => null,
+    marks: () => new Map(),
+    size(w, h, ratio) {
+      const W = Math.max(1, Math.round(w * ratio));
+      const H = Math.max(1, Math.round(h * ratio));
+      if (canvas.width !== W) canvas.width = W;
+      if (canvas.height !== H) canvas.height = H;
+    },
+    draw(list, m) {
+      if (g === null) return;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      const k = canvas.height / m.H;
+      g.setTransform(k, 0, 0, k, 0, 0);
+      for (const y of list) {
+        if (y.part !== undefined) continue;
+        const host = y.within === undefined ? undefined : list.find((q) => q.id === y.within!.of);
+        const x = host === undefined ? y : { ...y, x: host.x - host.h * 0.36 + y.within!.x, y: host.y + host.h * 0.06 + y.within!.y };
+        drawFlat(g, x, act, 1 - 0.62 * (x.glass ?? 0) * (1 - (x.dark ?? 0)));
+        if ((x.dark ?? 0) > 0.05) drawFlat(g, x, act, 0.8 * x.dark!, WATER.gloom);
+        if (x.pale > 0.05) drawFlat(g, x, act, 0.6 * x.pale, WATER.pale);
+        if (x.light < 0.95) drawFlat(g, x, act, (1 - x.light) * 0.8, WATER.shaded);
+      }
+    },
+    destroy() {},
+  };
+}

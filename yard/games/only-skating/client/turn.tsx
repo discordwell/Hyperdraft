@@ -1,48 +1,50 @@
-// What each end of the turn will do, priced by the engine's own step, and the run's debts (T7 r1, unit engine,
-// 2026-12-14; the contract is shape.tsx `End`, `LineTurn` and `Owed`).
+// What each end of the turn will do, priced by the engine's own step, and the run's gods (T7 r1, unit engine,
+// 2026-12-14; brought to the T4 r4 rules by unit client, 2026-12-20; the contract is shape.tsx `End`, `LineTurn`, `Gods`).
 //
 // Each end open now is stepped with its key (core `step` works on its own copy, so the state is never touched) and read
-// off that step's own log up to her next turn: what the landing deals and spins, what each foe is down by then and who
-// falls, the debt a 720 lets go, what their turn takes off her in health and coin, and what a riding line meets. A foe
-// is read by the health it is down when her next turn starts, a mend in their turn counted, because that is the number
-// a page's `hits` claim is held to (B5.29-page-says). Where core's own plan of that end says part of their turn cannot be
-// known (an intent hidden, a card she has not seen), `after` is null: the copy saw the real one, and the page shows none
-// of it.
+// off that step's own log: what each foe is down by the step's end and who falls, the Ultimates the landing lands, what
+// their turn takes off her in health and coin, the Grip she spends, whether she wipes out, and what Dead Hang holds. Her
+// wipe-out is paid as her next turn starts (line/ride.ts `lineTurnStart`), inside the same step, so the step is read to
+// its end, or to the fight's. Beside those numbers each end carries the line's own words for it (`LineView.lands`,
+// `LineView.ride`; promises 3 and 4), which say the same thing in a sentence. Where core's own plan of that end says part
+// of their turn cannot be known (an intent hidden, a card she has not seen), `after` is null: the copy saw the real one,
+// and the page shows none of it.
 
-import type { Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { debtRunOf } from "../mechanics/state.ts";
-import type { DebtRun, DebtState } from "../mechanics/types.ts";
-import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
-import type { End, EndKind, LineTurn, Owed, OwedOf, Took, TurnOf } from "./shape.tsx";
+import { perTrick } from "../mechanics/debt/bailiff.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { askWords } from "../mechanics/feats.ts";
+import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
+import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
+import { FOE_EV } from "../mechanics/line/foes.ts";
+import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
+import { rowOf } from "../mechanics/line/spots.ts";
+import type { End, FightMech, Gods, GodsOf, LineTurn, Seized, TurnOf, Took, UpgradesOf } from "./shape.tsx";
 import { mechOf, planHides, readEnd } from "./shape.tsx";
+import { faceOf, viewOfFace } from "./table.tsx";
 
-type Meets = NonNullable<NonNullable<End["after"]>["meets"]>;
-
-/** What a riding line meets in their turn, by the line's event; a bail outranks a save, a save a Hold spent (each comes only after the one before it is used up). */
-const MEETS: Readonly<Record<string, Meets["what"]>> = { [LINE_EV.held]: "hold", [LINE_EV.saved]: "save", [LINE_EV.bailed]: "bail" };
-const RANK: Readonly<Record<Meets["what"], number>> = { hold: 0, save: 1, bail: 2 };
-
-/** What one end's step did, up to her next turn. */
+/** What one end's step did. */
 type Read = {
-  deals: number | null;
-  half: number;
-  letGo: number | null;
-  /** By foe, in the order the step first touched its health: what it is down, and whether it fell. */
-  readonly foes: Map<number, { down: number; falls: boolean }>;
+  /** By foe, in the order the step first touched its health: what it is down, whether it fell, and the health it got back up with. */
+  readonly foes: Map<number, { down: number; falls: boolean; healed: number; up: number }>;
   /** Her health and coin, as the step moved them (negative: taken). */
   hers: number;
   coin: number;
   /** Their turn ran (not when the landing ended the fight). */
   theirs: boolean;
-  meets: Meets | null;
+  /** The kinds the landing landed four or more of (the line's `ultimate` events). */
+  readonly ultimates: Set<Kind>;
+  grip: number;
+  wipeOut: boolean;
+  held: number;
 };
 
 const foeAt = (r: Read, uid: number) => {
-  const at = r.foes.get(uid) ?? { down: 0, falls: false };
+  const at = r.foes.get(uid) ?? { down: 0, falls: false, healed: 0, up: 0 };
   r.foes.set(uid, at);
   return at;
 };
@@ -51,7 +53,13 @@ function readEvent(r: Read, e: GameEvent): void {
   switch (e.e) {
     case "hp":
       if (e.unit.unit === "player") r.hers += e.delta;
-      else foeAt(r, e.unit.uid).down -= e.delta;
+      else {
+        const f = foeAt(r, e.unit.uid);
+        f.down -= e.delta;
+        // A mend on their turn (the Wrights' Bless the Wheels), said apart from the hit (T7 r6, looker-rules 3: a landing
+        // the mend undid whole said "You take nothing" and no word of the foe's health coming back).
+        if (e.delta > 0) f.healed += e.delta;
+      }
       return;
     case "gold":
       r.coin += e.delta;
@@ -59,36 +67,35 @@ function readEvent(r: Read, e: GameEvent): void {
     case "defeated":
       if (e.how !== "fled") foeAt(r, e.enemy).falls = true;
       return;
+    case "arrived":
+      if (r.foes.get(e.enemy)?.falls === true) foeAt(r, e.enemy).up = e.hp;
+      return;
     case "mech":
-      if (!r.theirs && e.by === LINE && e.ev === LINE_EV.landed) r.deals ??= e.n;
-      else if (!r.theirs && e.by === LINE && e.ev === LINE_EV.spun) r.half = e.n;
-      else if (!r.theirs && e.by === DEBT && e.ev === DEBT_EV.letOff) r.letGo ??= e.n;
-      else if (r.theirs && e.by === LINE && MEETS[e.ev] !== undefined) {
-        const what = MEETS[e.ev]!;
-        if (r.meets === null || RANK[what] > RANK[r.meets.what]) r.meets = { what, by: e.about?.foe ?? null };
-      }
+      if (e.by !== LINE) return;
+      if (e.ev === LINE_EV.ultimate && KINDS[e.n] !== undefined) r.ultimates.add(KINDS[e.n]!);
+      else if (e.ev === LINE_EV.grip) r.grip += 1;
+      else if (e.ev === FOE_EV.torn) r.grip += e.n;
+      else if (e.ev === LINE_EV.wipedOut) r.wipeOut = true;
+      else if (e.ev === LINE_EV.held) r.held = e.n;
+      else if (e.ev === LINE_EV.heldLanded) r.held = 0;
       return;
     default:
       return;
   }
 }
 
-/** Reads a step's log in order until her next turn starts or the fight ends. */
+/** Reads a step's log in order, to its end or the fight's. */
 function readStep(log: readonly LogEntry[]): Read {
-  const r: Read = { deals: null, half: 0, letGo: null, foes: new Map(), hers: 0, coin: 0, theirs: false, meets: null };
+  const r: Read = { foes: new Map(), hers: 0, coin: 0, theirs: false, ultimates: new Set(), grip: 0, wipeOut: false, held: 0 };
   let done = false;
   const visit = (x: LogEntry): void => {
     if (done) return;
     if ("block" in x) {
-      if (x.block === "turnStart") {
-        done = true;
-        return;
-      }
       if (x.block === "enemyTurn") r.theirs = true;
       for (const c of x.children) visit(c);
       return;
     }
-    if (x.e === "turnStarted" || x.e === "encounterEnded") {
+    if (x.e === "encounterEnded") {
       done = true;
       return;
     }
@@ -98,44 +105,57 @@ function readStep(log: readonly LogEntry[]): Read {
   return r;
 }
 
-/** The debt's state in the state's fight, or null off a fight. */
-function debtInFight(state: GameState): DebtState | null {
+/** The line's state in the state's fight, or null off a fight. */
+function lineInFight(state: GameState): LineState | null {
   if (state.screen.screen !== "encounter") return null;
-  return (state.screen.enc.mech?.[DEBT] as unknown as DebtState | undefined) ?? null;
+  return (state.screen.enc.mech?.[LINE] as unknown as LineState | undefined) ?? null;
 }
 
-const KIND: Readonly<Record<"land" | "ride" | "empty", EndKind>> = { land: "land", ride: "ride", empty: "empty" };
-
-/** One end of the turn, priced by its own step. */
-function priced(g: Game, state: GameState, l: LegalAction, name: string): End | null {
+/** One end of the turn, priced by its own step, with the line's words for it. */
+function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: FightMech | null): End | null {
   const end = readEnd(l.key);
   if (end === null || l.action.t !== "endTurn") return null;
   const done = step(g, state, l.action);
   if (!done.ok) throw new Error(`turn.tsx: the engine refused ${l.key}, which it lists as legal`);
   const r = readStep(done.events);
-  const owed = debtInFight(state)?.owed ?? [];
-  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 ? [{ uid, hp: f.down, falls: f.falls }] : []));
-  const known = { takes: Math.max(0, -r.hers), coin: Math.max(0, -r.coin), meets: r.meets };
+  const took: Took[] = [...r.foes].flatMap(([uid, f]) => (f.down > 0 || f.healed > 0 ? [{ uid, hp: Math.max(0, f.down), falls: f.falls, ...(f.healed > 0 ? { healed: f.healed } : {}), ...(f.up > 0 ? { up: f.up } : {}) }] : []));
+  const known = { takes: Math.max(0, -r.hers), coin: Math.max(0, -r.coin), grip: r.grip, wipeOut: r.wipeOut, held: r.held };
+  const line = mech?.line ?? null;
+  const land = end.t === "land" ? (line?.lands.find((x) => x.foe === end.foe) ?? null) : null;
+  const thing = end.t === "thing" ? (line?.thing ?? null) : null;
+  // The spot's trick, where this end does it, by the name its button wears.
+  const did = end.t === "ride" ? line?.ride.trick : (land ?? thing)?.landing.trick;
+  const row = did === undefined ? null : rowOf(line?.spot.trick?.key ?? "");
+  // The skate's words are the pack's own name for it (the bible's `fight/redeem`): the line's view holds its payload alone.
+  const words = end.t === "ride" ? (line?.ride.words ?? name) : end.t === "skate" ? name : ((land ?? thing)?.words ?? name);
   return {
     key: l.key as string as ActionKey,
-    kind: KIND[end.t],
-    foe: end.t === "land" ? end.foe : null,
+    kind: end.t,
+    foe: end.t === "land" || end.t === "skate" ? end.foe : null,
     name,
-    deals: r.deals,
-    half: r.half,
+    words,
+    ...(did === undefined || row === null ? {} : { trick: { name: row.name, says: did.says } }),
+    deals: thing?.each ?? land?.landing.deals ?? null,
+    ultimates: KINDS.filter((k) => r.ultimates.has(k)),
+    letsGo: (land ?? thing)?.letsGo ?? 0,
+    ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
+    brings: land?.brings ?? false,
     took,
-    letsGo: r.letGo === null ? null : { gift: owed.find((d) => d.id === r.letGo)?.gift ?? null },
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: !r.theirs ? known : planHides(endTurnPlan(g, state, l.action.payload)) ? null : known,
   };
 }
 
-/** Why she cannot ride with a line open, in a person's words, from the line's own view; else the pack's own refusal. */
+/** A foe's name as the fight shows it, or "one of them". */
+function foeName(obs: Observation, uid: number): string {
+  return (obs.screen.view === "encounter" ? obs.screen.enemies.find((e) => (e.uid as number) === uid)?.name : undefined) ?? "one of them";
+}
+
+/** Why she cannot ride, in a person's words, from the line's own marks; else the pack's own refusal. */
 function noRideOf(g: Game, state: GameState, obs: Observation): string | null {
   const line = mechOf(obs)?.line;
   if (line === undefined) return null;
-  if (line.grabbedBy !== null) return `${line.grabbedBy} has you Grabbed: land on him to get free.`;
-  if (line.whistled) return "You are Whistled: you can't ride on this turn.";
+  if (line.marks.whistled) return "You are Whistled: you can't ride on this turn.";
   return payloadsOf(g).problem(encSim({ game: g, state, log: createLog(false) }), "ride");
 }
 
@@ -146,11 +166,10 @@ export function turnIn(g: Game, state: GameState, obs: Observation): LineTurn | 
   if (enc.phase !== "player" || enc.outcome !== null || enc.pending !== null) return null;
   const legal = obs.legal.filter((l) => l.action.t === "endTurn");
   if (legal.length === 0) return null;
-  const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key)) ?? []);
-  const open = (mechOf(obs)?.line.tricks.length ?? 0) > 0;
+  const mech = mechOf(obs);
+  const ends = legal.flatMap((l) => priced(g, state, l, obs.endTurnNames?.[l.key] ?? spokenName(obs, l.key), mech) ?? []);
   const ride = ends.find((e) => e.kind === "ride")?.key ?? null;
-  const empty = ends.find((e) => e.kind === "empty")?.key ?? null;
-  return { ends, sticker: open ? ride : empty, noRide: open && ride === null ? noRideOf(g, state, obs) : null };
+  return { ends, sticker: ride, noRide: ride === null ? noRideOf(g, state, obs) : null };
 }
 
 /** The fight's turn of a state: null off a fight's player turn and while a choice is pending. Reads the state; writes nothing. */
@@ -159,10 +178,86 @@ export const turnOf: TurnOf = (state) => {
   return turnIn(g, state, observe(g, state));
 };
 
-const NOTHING_OWED: Owed = { owed: [], free: [] };
+/** The places the gods' screen has: two an act across four acts (LN612). */
+const ACTS = [1, 2, 3, 4] as const;
+const PER_ACT = 2;
 
-/** The run's debts: the fight's list while a fight stands (a card or a foe may change it), the run's otherwise. */
-export const owedOf: OwedOf = (state) => {
-  const r: Pick<DebtRun, "owed" | "free"> | null = debtInFight(state) ?? debtRunOf(state.run);
-  return r === null ? NOTHING_OWED : { owed: r.owed.map((d) => ({ ...d })), free: [...r.free] };
+/**
+ * The run's gods between fights, in the shape a fight's `DebtView` has (synthesis 2.7): eight places, two an act, each
+ * holding the blessing taken in that act in the order taken; a place left empty goes dark once its act is over. No
+ * Bailiff stands between fights.
+ */
+export function godsOfRun(g: Game, act: number, r: DebtRun | null): Gods {
+  const blessings = r?.blessings ?? [];
+  const places = ACTS.flatMap((a) => {
+    const taken = blessings.filter((b) => b.act === a);
+    return Array.from({ length: PER_ACT }, (_, i) => {
+      const b = taken[i];
+      return { act: a, blessing: b === undefined ? null : { id: b.id, name: blessingDef(b.id).name, god: b.god }, dark: b === undefined && act > a };
+    });
+  });
+  return { places, owed: (r?.owed ?? []).map((d) => ({ id: d.id, god: d.god, blessing: d.blessing, bailiff: null, asks: askWords(d.god, act, r?.seen ?? []) })), letGo: r?.letGo.length ?? 0, yours: blessings.filter((b) => r?.letGo.includes(b.debt)).map((b) => ({ id: b.debt, god: b.god, per: perTrick(g, act), hits: 0 })), seen: [...(r?.seen ?? [])], line: null };
+}
+
+/** The run's gods of a state and its observation: the fight's own view while a fight stands (a card or a foe may change them), the run's otherwise. */
+export function godsIn(g: Game, state: GameState, obs: Observation): Gods {
+  return mechOf(obs)?.debt ?? godsOfRun(g, state.run.act, debtRunOf(state.run));
+}
+
+/** The run's gods of a state. Reads the state; writes nothing. */
+export const godsOf: GodsOf = (state) => {
+  const g = gameForRun(game, state.run);
+  return godsIn(g, state, observe(g, state));
 };
+
+/** The tricks the Wrights hold out of her discard pile, by the Wright's uid and the card's name as the deck shows it (the line's state). */
+export function seizedOf(state: GameState, obs: Observation): readonly Seized[] {
+  const line = lineInFight(state);
+  if (line === null) return [];
+  return line.seized.map((x) => {
+    const c = obs.run.deck.find((d) => (d.uid as number) === x.uid);
+    return { by: x.by, card: c === undefined ? "a trick" : cardLabel(c) };
+  });
+}
+
+/**
+ * Her deck as every page that shows it says it: a card the Inspector has turned into a free copy costs nothing and says
+ * so, as its stamp does in her hand. Not on the page that doubles one, for the double costs what the card prints.
+ */
+export function freeInDeck(state: GameState, obs: Observation): Observation {
+  const free = new Set(mechOf(obs)?.line.company.stamped ?? lineRunOf(state.run)?.company?.stamped ?? []);
+  if (free.size === 0) return obs;
+  const says = <P extends { readonly cost: number | null; readonly text: string }>(p: P): P => ({ ...p, cost: 0, text: `Free. ${p.text}` });
+  const said = <C extends CardFaceView & { readonly uid: number }>(c: C): C => (free.has(c.uid) ? { ...says(c), upgrade: c.upgrade === null ? null : { ...c.upgrade, to: says(c.upgrade.to) } } : c);
+  const { screen, run } = obs;
+  return { ...obs, run: { ...run, deck: run.deck.map(said) }, screen: screen.view === "study" && screen.does !== "copy" ? { ...screen, upgrades: screen.upgrades.map(said) } : screen };
+}
+
+/**
+ * What a card becomes at each upgrade a run can give it (shape.tsx `UpgradesOf`; LN528; T7 r5, the fight unit,
+ * 2026-12-20), each tier above its own up to the game's top (core `topTier`) as the face it becomes: the next tier as
+ * the card's own `upgrade` prints it (core's printed peek, the parts she holds counted), each further tier from the
+ * pack's card definition (`cardTextAt`). Empty for Junk, a card the pack does not know, and a card at its top tier.
+ */
+export const upgradesOf: UpgradesOf = (card) => {
+  if (card.type === "junk") return [];
+  const def = game.content.cards[card.card as keyof typeof game.content.cards];
+  if (def === undefined || def.type === "junk") return [];
+  const out: CardFaceView[] = [];
+  for (let tier = card.tier + 1; tier <= topTier(game); tier++) {
+    const printed = tier === card.tier + 1 && card.upgrade !== null ? card.upgrade.to : { cost: def.upgraded.cost, text: cardTextAt({ game, combat: null }, def, tier) };
+    out.push({ ...card, tier, upgraded: true, cost: card.cost === null ? null : printed.cost, text: printed.text, tierMark: tierMark(game, def, tier), upgrade: null });
+  }
+  return out;
+};
+
+/**
+ * A card's upgrades as the shell's held explanation draws them (game.ts `GameClient.upgradesOf`; LN528, the owner for
+ * every game: "right clicking on a card selection should show upgrades"): the faces `upgradesOf` gives, for the core
+ * card the face was drawn from (table.tsx `viewOfFace`). Null for a face no core card drew, which the game cannot say.
+ */
+export function upgradeFaces(face: CardFace): readonly CardFace[] | null {
+  const view = viewOfFace(face);
+  if (view === undefined) return null;
+  return upgradesOf(view).map((f, i) => faceOf(f, -1 - i));
+}

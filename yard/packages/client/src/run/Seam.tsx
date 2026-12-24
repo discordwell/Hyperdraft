@@ -1,35 +1,19 @@
 // The cutscene player (rule 186; story v3 7; story-v3 BUILD 5, K1; the won run's ending since story v2 K7), built from
-// the intro's (hub/Prologue.tsx): each painting as wide as the screen leaves room for, one or two lines under it, each
-// beside its speaker's face; about 3 seconds a panel, longer for a long line, or until a press. Any key or click goes on,
-// Esc ends the cutscene. No timer shows. Words a painting holds are set in code: the pages' witness column and the
+// the intro's (hub/Prologue.tsx): each painting as large as the window leaves room for, one or two lines under it, each
+// beside its speaker's face. It waits for him: any key or click goes on, Esc ends the cutscene. Words a painting holds are set in code: the pages' witness column and the
 // carbon's band (set-words.ts), the Ledger's masthead and headlines (Ledger.tsx). And the beats between the two
 // cutscenes of a seam: the heal, shown as the HP bar filling with no words.
 
 import type { Content, EndingPanel, Observation } from "@yard/core";
 import { catalogRow } from "../shared/assets/resolve.ts";
 import type { Cutscene } from "../shared/app/seam.ts";
-import { wordsIn } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
-import type { Frame } from "../shared/layout/screens.ts";
-import { ACT_CARD_MS, READ_MS_PER_WORD } from "../shared/timeline/durations.ts";
+import { ACT_CARD_MS } from "../shared/timeline/durations.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
-import { Face, useHold } from "./hub/parts.tsx";
+import { Face, GoOn, useHold } from "./hub/parts.tsx";
 import { LedgerType } from "./Ledger.tsx";
 import { SetWords } from "./SetWords.tsx";
-
-/** How long a panel holds: the intro's 3 s, or as long as its words take to read at the intro's pace. */
-export const CUTSCENE_PANEL_MS = 3000;
-export const panelHold = (p: EndingPanel): number => Math.max(CUTSCENE_PANEL_MS, wordsIn(p.lines.map((l) => l.says)) * READ_MS_PER_WORD);
-
-/** Room under the painting for its lines: two lines of two rows each, with a speaker's name. */
-const LINES_H = 190;
-
-/** The painting's box in the design box: as wide as the screen allows with room for its lines under it, 16:9. */
-export function panelBox(frame: Frame): { readonly w: number; readonly h: number } {
-  const w = Math.min(frame.size.w * 0.88, ((frame.size.h - LINES_H) * 16) / 9);
-  return { w, h: (w * 9) / 16 };
-}
 
 /**
  * The portrait of a cutscene's speaker, by the name the panel gives them (content's people: "Dot Pruitt" is `dot`), or
@@ -47,11 +31,11 @@ function speakerBust(people: Content["people"], name: string): string | null {
  * lookers (2026-12-09): right after Augie's line by his face, Act 2's opening put Ida's and Dot's in quote marks with
  * their names in capitals and no face, the same two women Act 1's panels had shown.
  */
-function PanelLines(props: { readonly lines: EndingPanel["lines"]; readonly width: number }) {
+function PanelLines(props: { readonly lines: EndingPanel["lines"] }) {
   const store = useStore();
   if (props.lines.length === 0) return null;
   return (
-    <div className="cutscene-lines" data-cutscene-lines={props.lines.length} style={{ maxWidth: props.width }}>
+    <div className="cutscene-lines" data-cutscene-lines={props.lines.length}>
       {props.lines.map((l, k) =>
         l.narrated === true ? (
           // Augie's narration beside his own portrait (VOICE.md rule 1, a face beside every line; owner-lines.md, the end
@@ -79,23 +63,24 @@ function PanelLines(props: { readonly lines: EndingPanel["lines"]; readonly widt
   );
 }
 
-/** Plays `scene` from its panel `at`: a press or the hold goes on (`next`), Esc ends it (the App's keys, `end`). */
-export function CutscenePlayer(props: { readonly scene: Cutscene; readonly frame: Frame; readonly next: () => void }) {
+/** Plays `scene` from its panel `at`: a press goes on (`next`), Esc ends it (the App's keys, `end`). */
+export function CutscenePlayer(props: { readonly scene: Cutscene; readonly next: () => void }) {
   const s = props.scene;
   const p = s.panels[s.at];
-  useHold(p === undefined ? 0 : panelHold(p), props.next, `${s.id}:${s.at}`);
   if (p === undefined) return null;
   const key = p.panel.replace(".", "/");
-  const box = panelBox(props.frame);
   const ledger = p.panel === "panel.ledger" && (s.id === "2-closing" || s.id === "ending") ? s.id : null;
   return (
     <div className="cutscene" data-region="cutscene" data-cutscene={s.id} data-panel={s.at} data-panel-id={p.panel} role="button" tabIndex={0} aria-label="Go on" onClick={props.next}>
-      <div className="cutscene-pic" data-cutscene-pic={p.panel} data-panel-pic={p.panel} style={{ position: "relative", width: box.w, height: box.h }}>
-        <Art assetKey={key} act={s.act} fit="fill" />
-        {ledger !== null && <LedgerType page={ledger} />}
-        <SetWords picture={key} fit="fill" />
+      <div className="pic-room">
+        <div className="cutscene-pic" data-cutscene-pic={p.panel} data-panel-pic={p.panel}>
+          <Art assetKey={key} act={s.act} fit="fill" />
+          {ledger !== null && <LedgerType page={ledger} />}
+          <SetWords picture={key} fit="fill" />
+        </div>
       </div>
-      <PanelLines lines={p.lines} width={box.w} />
+      <PanelLines lines={p.lines} />
+      <GoOn />
     </div>
   );
 }

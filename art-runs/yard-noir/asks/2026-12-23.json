@@ -1,0 +1,281 @@
+{
+ "style": {
+  "figure_weird": "Style: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow."
+ },
+ "sizes": {
+  "how": "Send: the reference sentence if there is a reference (reference_says of the subject if it has one, else the one here), then the frame, then the subject's prompt, then the style its \"style\" names, each on its own line. Send the reference picture with it. Every figure here has been painted before under the same key and is painted again, because it came out funny or sweet and is meant to frighten; the new painting takes the old one's place. Where the reference is a key of this list, it is the NEW painting of that key, never the older one, so paint each figure's idle first and its other poses from it. The older lists still hold blows and flinches of these same figures in the old words (2026-12-22.json): do not paint those.",
+  "char": {
+   "what": "a fighter, one picture a pose; faces screen-left",
+   "painted": [
+    1024,
+    1536
+   ],
+   "painted_wide": [
+    1536,
+    1024
+   ],
+   "painted_square": [
+    1024,
+    1024
+   ],
+   "drawn": "drawn_height is how tall the figure stands in the finished file, in pixels, standing as in its idle; an ordinary man is 798. A pose keeps the scale of its idle, so a man who kneels or falls comes out shorter.",
+   "frame": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.",
+   "frame_wide": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.",
+   "reference_says": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.",
+   "note": "The game cuts the figure into head, coat, arms and what it holds, so keep the arms and the held things in plain sight and clear of the body."
+  }
+ },
+ "subjects": [
+  {
+   "key": "char.pale_crawler.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn_height": 240,
+   "for": "Down Number Nine (Act 2) and Rats in the Coal Cellar (Act 3); the one painting serves pale_crawler and pale_crawler_act2",
+   "prompt": "Pose: flat on its belly along the picture, seen from the side, its head toward screen-left and its feet toward screen-right. One long arm is laid out along the floor in front of it with the hand open, feeling its way toward screen-left; the other arm is folded tight beside its ribs, and the point of that elbow stands up higher than its back. The head is held quite level, a finger's breadth above the floor, the blind face toward screen-left, the mouth shut. It has just stopped moving, because it has heard somebody breathe.\nA creature from Harrow, a gray port city on a lake, autumn 1931: the Pale Crawler, a blind white thing that lives in the drowned old workings under a coal mine, neither a man nor any animal that has a name.\nIt has the rough shape of a long, thin man lying face down, and it is half as long again as any man: the neck too long, the back too long, the ribs showing faintly under the skin and too many of them, and two thin legs trailing straight out behind it, unused, with the soles of the feet turned up. All of it is about three and a half times as long as it is high. The arms are long and thin, with large flat hands and long fingers, and the arms do all the walking. The head is small, narrow and bare, smooth as a river stone, without eyes, ears, nose or hair; its one feature is a long, straight, thin mouth, low down, that runs much too far back along the head. The skin is bone white, dry and smooth, with a faint flush of corpse pink at the elbows, the knuckles and the knees and mauve in the hollows, and plum-black coal dust is rubbed into the belly and the palms. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.pale_crawler.attack",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.pale_crawler.idle",
+   "reference_says": "The reference image is this same creature, whole, from the side. Paint the same creature, matching the head, skin, colours, proportions and size exactly, now in the pose below. This is a new image, not an edit of the reference.",
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn_height": 240,
+   "for": "Down Number Nine (Act 2) and Rats in the Coal Cellar (Act 3); the one painting serves pale_crawler and pale_crawler_act2",
+   "prompt": "Pose: its whole length run out toward screen-left, seen from the side: one long arm stretched flat along the floor with the hand closed round an ankle that is not drawn, and the head beside that hand at the full reach of the long neck, the thin mouth open from end to end, much wider than a mouth should go, with only smooth deep plum inside it. The other elbow still stands high above its back, and the legs drag straight behind. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA creature from Harrow, a gray port city on a lake, autumn 1931: the Pale Crawler, a blind white thing that lives in the drowned old workings under a coal mine, neither a man nor any animal that has a name.\nIt has the rough shape of a long, thin man lying face down, and it is half as long again as any man: the neck too long, the back too long, the ribs showing faintly under the skin and too many of them, and two thin legs trailing straight out behind it, unused, with the soles of the feet turned up. All of it is about three and a half times as long as it is high. The arms are long and thin, with large flat hands and long fingers, and the arms do all the walking. The head is small, narrow and bare, smooth as a river stone, without eyes, ears, nose or hair; its one feature is a long, straight, thin mouth, low down, that runs much too far back along the head. The skin is bone white, dry and smooth, with a faint flush of corpse pink at the elbows, the knuckles and the knees and mauve in the hollows, and plum-black coal dust is rubbed into the belly and the palms. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.pale_crawler.hit",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.pale_crawler.idle",
+   "reference_says": "The reference image is this same creature, whole, from the side. Paint the same creature, matching the head, skin, colours, proportions and size exactly, now in the pose below. This is a new image, not an edit of the reference.",
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn_height": 240,
+   "for": "Down Number Nine (Act 2) and Rats in the Coal Cellar (Act 3); the one painting serves pale_crawler and pale_crawler_act2",
+   "prompt": "Pose: struck from screen-left and snatching its whole length back toward screen-right, seen from the side, its blind face still toward screen-left: both elbows jerked up high above its back, both hands flat on the floor under the shoulders, the long neck drawn in and the head pressed low between the arms with the mouth shut, the long back bunched, the legs crumpled behind it, with no blood, cuts or wounds.\nA creature from Harrow, a gray port city on a lake, autumn 1931: the Pale Crawler, a blind white thing that lives in the drowned old workings under a coal mine, neither a man nor any animal that has a name.\nIt has the rough shape of a long, thin man lying face down, and it is half as long again as any man: the neck too long, the back too long, the ribs showing faintly under the skin and too many of them, and two thin legs trailing straight out behind it, unused, with the soles of the feet turned up. All of it is about three and a half times as long as it is high. The arms are long and thin, with large flat hands and long fingers, and the arms do all the walking. The head is small, narrow and bare, smooth as a river stone, without eyes, ears, nose or hair; its one feature is a long, straight, thin mouth, low down, that runs much too far back along the head. The skin is bone white, dry and smooth, with a faint flush of corpse pink at the elbows, the knuckles and the knees and mauve in the hollows, and plum-black coal dust is rubbed into the belly and the palms. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.hale_1909.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.hale.idle",
+   "reference_says": "The reference image is a full-length figure of a man with this same face. Match the features and the build exactly; the hair, the moustache, the clothes and the expression are as described below, not as in the reference, and here the lips are closed. The man of the reference looks toward screen-right; this one is turned the other way, face and chest toward screen-left. This is a new image, not an edit of the reference.",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 862,
+   "for": "Election Night (fight 30, Act 2)",
+   "prompt": "Pose: standing as a man stands who was told long ago to hold still for his portrait and has never been told to stop: quite upright, his chin level on the high collar, the ivory gavel hanging straight down at his side in one hand, the other hand resting at the height of his waist on the back of a chair that is not there, the fingers bent over nothing; his chest and his face turned toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1909, a man stepped down out of a portrait that was only ever finished as far as the knees.\nThe handsome face of a man in middle age with steel grey hair parted in the exact centre and a narrow grey moustache, the skin pale and even as paint on canvas, the lips closed, the calm eyes fixed on somebody at screen-left. A stiff, very high white collar. A tight-waisted morning coat of pale fawn, a white waistcoat, a wide tie of cold grey-blue silk, a plain gold watch chain. A plain gavel of white ivory, held by the end of its handle. Fine cracks of old varnish run across his face and his coat alike. At the knees the painting of him stops. Below them each trouser leg narrows and frays into a few long, dry, downward strokes of thin grey-brown underpaint, solid and joined to him, which come to an end where his feet should be: there are no shoes and no feet. Down to the knee he is a finished man, and below it nobody ever painted him. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.hale_1909.attack1",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.hale_1909.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 862,
+   "for": "Election Night (fight 30, Act 2)",
+   "prompt": "Pose: standing exactly as in the reference, with the face, the shoulders, the coat and the hand on the missing chair all unmoved, but for the arm with the gavel: that arm is out straight toward screen-left at its full length, a little longer than an arm should be, and the white head of the gavel has just come down at the end of it on someone who is not drawn. His eyes have not left that person and his face has not changed, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1909, a man stepped down out of a portrait that was only ever finished as far as the knees.\nThe handsome face of a man in middle age with steel grey hair parted in the exact centre and a narrow grey moustache, the skin pale and even as paint on canvas, the lips closed, the calm eyes fixed on somebody at screen-left. A stiff, very high white collar. A tight-waisted morning coat of pale fawn, a white waistcoat, a wide tie of cold grey-blue silk, a plain gold watch chain. A plain gavel of white ivory, held by the end of its handle. Fine cracks of old varnish run across his face and his coat alike. At the knees the painting of him stops. Below them each trouser leg narrows and frays into a few long, dry, downward strokes of thin grey-brown underpaint, solid and joined to him, which come to an end where his feet should be: there are no shoes and no feet. Down to the knee he is a finished man, and below it nobody ever painted him. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.hale_1909.attack2",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.hale_1909.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 862,
+   "for": "Election Night (fight 30, Act 2)",
+   "prompt": "Pose: a different action from the first attack: his whole stiff body tilted toward screen-left and the empty hand pushed out flat at the full reach of its arm, the palm upright at the height of a mouth, pressing somebody's words back in; the ivory gavel held upright and still against his breast in the other hand; his face unchanged, the lips closed, the eyes on the one he silences, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1909, a man stepped down out of a portrait that was only ever finished as far as the knees.\nThe handsome face of a man in middle age with steel grey hair parted in the exact centre and a narrow grey moustache, the skin pale and even as paint on canvas, the lips closed, the calm eyes fixed on somebody at screen-left. A stiff, very high white collar. A tight-waisted morning coat of pale fawn, a white waistcoat, a wide tie of cold grey-blue silk, a plain gold watch chain. A plain gavel of white ivory, held by the end of its handle. Fine cracks of old varnish run across his face and his coat alike. At the knees the painting of him stops. Below them each trouser leg narrows and frays into a few long, dry, downward strokes of thin grey-brown underpaint, solid and joined to him, which come to an end where his feet should be: there are no shoes and no feet. Down to the knee he is a finished man, and below it nobody ever painted him. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.hale_1909.defeat",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.hale_1909.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 862,
+   "for": "Election Night (fight 30, Act 2)",
+   "prompt": "Pose: going back into being a picture: down on his knees, still upright, both arms hanging, the gavel slipping from the fingers of one hand, his face calm and closed and still turned to screen-left. The unfinished part has climbed up him: from the breastbone down, coat, waistcoat and legs are nothing but flat, dry strokes of thin grey-brown underpaint in the shape of a kneeling man, and only the head, the high collar, the shoulders and the two hands are still finished, cracked all over like old varnish, with no blood, cuts or wounds, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1909, a man stepped down out of a portrait that was only ever finished as far as the knees.\nThe handsome face of a man in middle age with steel grey hair parted in the exact centre and a narrow grey moustache, the skin pale and even as paint on canvas, the lips closed, the calm eyes fixed on somebody at screen-left. A stiff, very high white collar. A tight-waisted morning coat of pale fawn, a white waistcoat, a wide tie of cold grey-blue silk, a plain gold watch chain. A plain gavel of white ivory, held by the end of its handle. Fine cracks of old varnish run across his face and his coat alike. At the knees the painting of him stops. Below them each trouser leg narrows and frays into a few long, dry, downward strokes of thin grey-brown underpaint, solid and joined to him, which come to an end where his feet should be: there are no shoes and no feet. Down to the knee he is a finished man, and below it nobody ever painted him. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.hollow_man.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Man in the Rain (Act 3)",
+   "prompt": "Pose: on dry land, upright, but hanging as a drowned man hangs in deep, still water: the knees slack, the heels lifted so that his feet carry no weight, the head sunk a little forward, both arms drifted out from his sides with the elbows lifted and the wrists loose, the hands open and both palms turned out toward screen-left; the wide skirts of the coat spread and lifted round him as cloth spreads under water. He does nothing at all. His blank face is toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a working man who drowned in the lake in August and was buried, and who stands under the railway arches all the same, a dead man.\nA lean working man. A long, wide work coat of washed-out grey, unbuttoned, sodden and heavy, a collarless grey shirt, grey trousers, and bare feet, long and pale. The face is worn smooth like a stone that has lain in a river: two shallow hollows where the eyes were, a low ridge where the nose was, and no mouth. His dark hair has grown long and trails out behind his head toward screen-right in slow, flat, wet strands. The hands are bare grey-white skin. In each palm one small mark has been drawn in yellow chalk, a thin line and no more: a plain upright oblong like a door, with one short upright stroke standing in it. Everything else on him is grey, dull lilac and, in the wet folds, a little seafoam green. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.hollow_man.attack",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.hollow_man.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Man in the Rain (Act 3)",
+   "prompt": "Pose: one arm out straight toward screen-left at its full length, at the height of a throat, the hand just closing on somebody who is not drawn; the rest of him comes after that arm as if a slow current carried it, the body slanting toward screen-left, the other arm, the coat and the long hair trailing behind toward screen-right, the toes dragging, the blank face close behind the outstretched arm, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a working man who drowned in the lake in August and was buried, and who stands under the railway arches all the same, a dead man.\nA lean working man. A long, wide work coat of washed-out grey, unbuttoned, sodden and heavy, a collarless grey shirt, grey trousers, and bare feet, long and pale. The face is worn smooth like a stone that has lain in a river: two shallow hollows where the eyes were, a low ridge where the nose was, and no mouth. His dark hair has grown long and trails out behind his head toward screen-right in slow, flat, wet strands. The hands are bare grey-white skin. In each palm one small mark has been drawn in yellow chalk, a thin line and no more: a plain upright oblong like a door, with one short upright stroke standing in it. Everything else on him is grey, dull lilac and, in the wet folds, a little seafoam green. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.hollow_man.hit",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.hollow_man.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Man in the Rain (Act 3)",
+   "prompt": "Pose: struck from screen-left and carried back toward screen-right without resisting, as a push moves a body under water: bent at the waist with the back going first, both open hands, the coat skirts and the bare feet trailing after it toward screen-left, the head nodded forward, the blank face unchanged and still toward screen-left, with no blood, cuts or wounds, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a working man who drowned in the lake in August and was buried, and who stands under the railway arches all the same, a dead man.\nA lean working man. A long, wide work coat of washed-out grey, unbuttoned, sodden and heavy, a collarless grey shirt, grey trousers, and bare feet, long and pale. The face is worn smooth like a stone that has lain in a river: two shallow hollows where the eyes were, a low ridge where the nose was, and no mouth. His dark hair has grown long and trails out behind his head toward screen-right in slow, flat, wet strands. The hands are bare grey-white skin. In each palm one small mark has been drawn in yellow chalk, a thin line and no more: a plain upright oblong like a door, with one short upright stroke standing in it. Everything else on him is grey, dull lilac and, in the wet folds, a little seafoam green. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.drowned_miner.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 814,
+   "for": "Forty Men at the Pay Window (fight 60, Act 3)",
+   "prompt": "Pose: standing in a line that is not drawn, as he has stood for forty-two years: the feet together, the shoulders dragged down by his soaked clothes, one arm held out toward screen-left with the hand open, flat, palm up and empty, waiting for something to be laid in it, the other arm hanging; the head level, the jaw loose, and clear water coming out over his lower lip without end and running down his chin and chest in one flat, clear, silent sheet. More water falls from the hem of each sleeve in thin straight strings, each unbroken and joined to him, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a coal miner who drowned in 1889 with thirty-nine others and has come for his last week's wages, a dead man.\nA tall, gaunt, clean-shaven man with a long narrow face, skin the grey of wet clay, sunken cheeks and pale lilac lips. His eyes are open, pale and dull, and they look down at the hands of whoever stands at screen-left, never at a face. A close cap of black leather, and hooked to the front of it a small flat miner's lamp of dull tin, long dead, with no flame. A long heavy shirt of drowned seafoam green and dark plum trousers, both soaked through and hanging straight down with the weight of the water; bare grey feet. The held-out palm is white and creased, a hand that has been too long in the water. He is not angry. He is patient, and the water does not stop. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.window_dummy_1.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 846,
+   "for": "After Hours at Lindauer's (fight 63, Act 3)",
+   "prompt": "Pose: caught between one step and the next, and stopped dead: the legs in a long stride toward screen-left, the front foot flat, the back heel off the floor, the whole stiff body slanting forward past the point where a man would fall. Above the waist it is still arranged for a shop window: the shoulders level, one forearm bent stiffly across the front of the body, the other arm straight and a little away from its side with the fingers together. The head is turned toward screen-left farther than those shoulders allow, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a shop-window mannequin in evening clothes that moves only while nobody is looking at it, a thing in the shape of a man.\nA slender, man-shaped figure of hard, dull, corpse-pink wax. The head is bare and quite smooth. The face is finished, regular and empty: a straight nose, pale closed lips, and wide open painted lilac eyes, looking straight at whoever stands at screen-left. A dark seam runs round the neck and round each wrist, and at the neck the seam gapes a little where the head has been turned. A long-tailed evening coat of deep bruised plum, a stiff white shirt front, a white waistcoat, plum trousers with a sharp crease, a small blank price tag on a thread at one cuff. On its feet, where there should be wax, is a pair of somebody's real brown street shoes, old, creased and wet with mud. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.window_dummy_2.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 830,
+   "for": "After Hours at Lindauer's (fight 63, Act 3)",
+   "prompt": "Pose: caught in the act of reaching, and stopped dead: the feet together, the stiff body tilted toward screen-left from the ankles in one straight piece, past the point where a woman would fall; one arm out at its full length toward screen-left at the height of a coat lapel, the wax fingers half closed; the other hand still set on its hip, where the window dresser put it. The head is bent over toward one shoulder farther than a neck goes, and the face is toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a shop-window mannequin in an evening gown that moves only while nobody is looking at it, a thing in the shape of a woman.\nA tall, narrow, woman-shaped figure of hard, dull, corpse-pink wax. The head is bare and quite smooth. The face is finished, regular and empty: a straight nose, pale closed lips, and wide open painted seafoam-green eyes, looking straight at whoever stands at screen-left. A dark seam runs round the neck, round each elbow and round each wrist. A long, straight, plain evening gown of dull sea green to the ankles, a small blank price tag on a thread at its shoulder. Over it hangs a coat that does not belong to it, a living woman's own winter coat, worn dark red wool with a flat grey fur collar, too small, open in front, the sleeves ending far above the wax wrists. Under the hem is a pair of somebody's real black lace-up shoes, old and wet with mud. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.the_wrong_one.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.janos_sabo.idle",
+   "reference_says": "The reference image is a full-length figure of the man this thing has been pretending to be. Match his features, hair, moustache, shirt and braces so that he is known at once, changed only as described below, and in the pose below: here the mouth is shut and the face is at rest, there is nothing at the neck but the open shirt, and both hands are empty. This is a new image, not an edit of the reference.",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 910,
+   "for": "The Wrong Husband (fight 61, Act 3)",
+   "prompt": "Pose: standing up too tall, as if under a ceiling too low for it: the legs straight and close together, the narrow back straight, and only the neck bent, so that the still face looks down at screen-left; both arms hanging clear of the body, so long that the hands are beside its shins, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: what sat at a miner's supper table all evening in the miner's face and the miner's clothes, now stood up alone, a thing in the shape of a man.\nIt has the broad face, the wet combed black hair and the plain black moustache of the man in the reference, but the skin is grey-green, the mouth is shut, nothing in the face moves, and the dark eyes are open and fixed on whoever stands at screen-left. It is a head taller than that man was and half as thick. The same pale collarless shirt hangs flat from the shoulders with no chest in it, the mulberry braces are slack, the dark trousers have nothing filling them, and the long grey feet are bare. The arms are what is wrong with it. They come out of the rolled sleeves thin, grey and smooth and go on too far, and each of them bends twice: once at the elbow, where a man's arm bends, and once more halfway down the forearm. The hands are long and quiet. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.pallbearer.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Undertaker (fight 55, Act 3)",
+   "prompt": "Pose: standing at attention under a weight that is not there. A long, heavy box that is not drawn lies on the shoulder nearer the viewer: that shoulder is pressed down a hand's breadth lower than the other, the cloth of the coat crushed flat on it, and the box has pushed his head right over sideways, away from it, until the ear lies on the other shoulder and the neck is bent where a neck does not bend. Both arms are straight down, a little clear of his sides, the gloved fingers together, and the feet are together. His face, lying sideways, is toward screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a pallbearer at an undertaker's, one of several who are all exactly the same height, a dead man who has been put to work.\nA stiff, middle-sized man with a grey-lilac face, closed blue lips, black hair combed flat and wet, and dull open eyes that look at nothing. A black-violet tailcoat buttoned over a bare throat, a band of dull black crepe round one sleeve, a small blank bone-white ticket tied to the top button by a thread. Dark plum trousers without a crease, white cotton gloves, bare bone-white feet. Both hands are empty. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.pallbearer.attack",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.pallbearer.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 798,
+   "for": "The Undertaker (fight 55, Act 3)",
+   "prompt": "Pose: one slow step toward screen-left, both gloved hands flat out in front of him at the full reach of his arms, at the height of a chest, sliding a long box that is not drawn home into its place, with someone who is not drawn in the way; his whole weight leaning behind the hands, the head still bent right over sideways onto the shoulder as in the reference, the face as empty as before, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a pallbearer at an undertaker's, one of several who are all exactly the same height, a dead man who has been put to work.\nA stiff, middle-sized man with a grey-lilac face, closed blue lips, black hair combed flat and wet, and dull open eyes that look at nothing. A black-violet tailcoat buttoned over a bare throat, a band of dull black crepe round one sleeve, a small blank bone-white ticket tied to the top button by a thread. Dark plum trousers without a crease, white cotton gloves, bare bone-white feet. Both hands are empty. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.quiet_sleeper.idle",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": null,
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 838,
+   "for": "The Quiet House (fight 56, Act 3)",
+   "prompt": "Pose: fast asleep flat on his back, and upright: he stands exactly as he lay in his bed, straight as a board, the head tipped back as if on a pillow that is not there, the chin up, the eyes shut, both arms straight down a hand's breadth from his sides with the fingers together, the legs together, the bare feet pointing down so that only the tips of the toes touch. The nightgown lies smooth and flat along him, as if a sheet were still tucked tight over it, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a patient in a rich charity's rest home, who went in for a week in March and has not woken since, a man asleep.\nA tall, wasted man in his forties with a long, hollow, corpse-pink face, smooth and without any expression, the eyes closed, the pale lips closed, the grey-brown hair cropped close to the skull. A long, straight, bone-white nightgown with plain sleeves to the wrists, tied at the neck with a flat tape. Thin bare shins and long bare feet. His hands are empty. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.quiet_sleeper.attack",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.quiet_sleeper.idle",
+   "size": [
+    1024,
+    1536
+   ],
+   "drawn_height": 838,
+   "for": "The Quiet House (fight 56, Act 3)",
+   "prompt": "Pose: still asleep, the head still tipped back and the eyes still shut, and one arm has risen by itself: it is out straight toward screen-left at its full length, and the long hand is laid flat, the fingers spread, over the mouth of someone who is not drawn, to keep him quiet. The rest of him is as in the reference, the other arm straight at his side, the body as stiff as a board and only tilted from the toes toward screen-left, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a patient in a rich charity's rest home, who went in for a week in March and has not woken since, a man asleep.\nA tall, wasted man in his forties with a long, hollow, corpse-pink face, smooth and without any expression, the eyes closed, the pale lips closed, the grey-brown hair cropped close to the skull. A long, straight, bone-white nightgown with plain sleeves to the wrists, tied at the neck with a flat tape. Thin bare shins and long bare feet. His hands are empty. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  },
+  {
+   "key": "char.quiet_sleeper.asleep",
+   "kind": "char",
+   "style": "figure_weird",
+   "reference": "char.quiet_sleeper.idle",
+   "size": [
+    1536,
+    1024
+   ],
+   "drawn_height": 838,
+   "for": "The Quiet House (fight 56, Act 3)",
+   "prompt": "Pose: lying on his back along the picture, seen from the side, his head toward screen-left and his feet toward screen-right, on a narrow bed of dull white iron which is part of the figure and only just longer than he is. A thin bone-white sheet is drawn smooth and tight over him from the breast to the ankles, his arms lie straight on top of it, his bare feet lie side by side beyond the end of it. There is no pillow, and his head is not lying down: it is held up a hand's breadth clear of the mattress, the neck stiff, the shut eyes toward the ceiling, as if a pillow were still under it.\nA character from Harrow, a gray port city on a lake, autumn 1931: a patient in a rich charity's rest home, who went in for a week in March and has not woken since, a man asleep.\nA tall, wasted man in his forties with a long, hollow, corpse-pink face, smooth and without any expression, the eyes closed, the pale lips closed, the grey-brown hair cropped close to the skull. A long, straight, bone-white nightgown with plain sleeves to the wrists, tied at the neck with a flat tape. Thin bare shins and long bare feet. His hands are empty. The mood is grave, still and quiet, a sight that makes a man step back, painted with complete seriousness. Exactly two arms and two hands. The whole figure lies inside the canvas with clear margins and nothing is cut by the frame; it is alone: nobody beside it, no floor, no room."
+  }
+ ]
+}

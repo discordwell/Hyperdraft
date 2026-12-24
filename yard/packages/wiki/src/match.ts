@@ -8,6 +8,9 @@
 // - With the game's title, each matcher takes the title whole first, so no form matches inside it ("Her Mark" names the
 //   game, and its "Mark" is no term's).
 // - Hits never overlap: leftmost first, the longest on a tie; a hit starting inside an earlier one is dropped.
+// - Names are not terms (the YARD kit's wiki-data verify, 2026-12-19: "Behind the Wall" gave wall, "Hype Man" gave
+//   hype): the names of a game's things are read in the same pass, exactly as written, and a term's word inside a name
+//   is the name's (`nameItems`).
 
 /** A name as an id or an anchor: lower case, hyphens ("Leaves its block" -> "leaves-its-block"). */
 export function slugOf(s: string): string {
@@ -40,10 +43,32 @@ export function formMatchers(forms: readonly string[], title?: string): RegExp[]
   return forms.map((f) => new RegExp(`${own}(?<![\\w-])${formSource(f)}(?![\\w-])`, "g"));
 }
 
+/**
+ * The matchers of a thing's name (a card's, a trophy's, a foe's, a place's): the name exactly as written, as a whole word,
+ * never another case of it; with `title`, the game's title is taken whole first, but for a thing named as the game is.
+ */
+export function nameMatchers(name: string, title?: string): RegExp[] {
+  const own = title === undefined || title === name ? "" : `(?<own>(?<![\\w-])${escapeAll(title)}(?![\\w-]))|`;
+  return [new RegExp(`${own}(?<![\\w-])${escapeAll(name)}(?![\\w-])`, "g")];
+}
+
+/** A thing's name, as the matcher reads it beside the terms: found first, whole and as written, and never a term's word. */
+export type NameItem = { readonly thing: string; readonly matchers: readonly RegExp[] };
+
+/** The names of a game's things as the matcher reads them; blank and repeated names once or not at all. */
+export function nameItems(names: readonly string[], title?: string): NameItem[] {
+  return [...new Set(names.map((n) => n.trim()))].filter((n) => n !== "").map((n) => ({ thing: n, matchers: nameMatchers(n, title) }));
+}
+
 /** A use of one thing's word in a text: where it starts and ends. */
 export type Hit<T> = { readonly start: number; readonly end: number; readonly term: T };
 
-/** Every use of any item's word in `text`, leftmost first, the longest on a tie, never overlapping. */
+/**
+ * Every use of any item's word in `text`, leftmost first, the longest on a tie, never overlapping. Items read in one
+ * pass, so a thing's name read beside the terms takes its words from them (a term's word inside "Behind the Wall" is the
+ * name's), and on a whole tie the item listed first keeps it (list the terms before the names: a card named as a term is
+ * that term where its name is said).
+ */
 export function findHits<T extends { readonly matchers: readonly RegExp[] }>(items: readonly T[], text: string): Hit<T>[] {
   const hits: Hit<T>[] = [];
   for (const term of items) {

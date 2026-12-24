@@ -85,6 +85,7 @@ from src.engine.types import Event, EventType, ZoneType
 
 CURSOR = "_mtg_port"
 MAX_LISTED = 4096  # the most actions one decision lists (the puzzle loader's _MAX_LISTED)
+MAX_TRIED = 2 * MAX_LISTED  # the most blocks or selections looked at for that list, those the rules refuse included
 # How often a listing met MAX_LISTED, by what was listed: a measure for the ladder's runs (the
 # process's own count, not game state).
 CAPPED: collections.Counter = collections.Counter()
@@ -613,7 +614,9 @@ def _window_step(game: Any) -> None:
         _answer(game, choice, _their_choice(game, choice))
         return
     if choice is not None and (script or ps.is_ai_player(choice.player)) and ps.game is not None:
-        pick = ps._auto_choice_fallback(choice)     # refused, it would be asked again until the window's cap
+        # In a combat played out a land that died and comes back is left tapped: life is paid for one only to use it at once.
+        pick = [False] if script and choice.choice_type == "shockland" else ps._auto_choice_fallback(choice)
+        # What is refused would be asked again until the window's cap.
         _answer(game, choice, pick if choice.validate_selection(pick)[0] else _their_choice(game, choice))
         return
     if choice is not None:
@@ -840,6 +843,8 @@ def _target_choices(game: Any, card: Any, seat: str, requirements: list) -> list
             if n == 0 and req.min_targets() > 0:
                 continue
             for group in itertools.combinations(legal, n):
+                if len(choices) >= MAX_LISTED:
+                    return
                 walk(index + 1, picks + [tuple(group)])
 
     walk(0, [])
@@ -1013,23 +1018,27 @@ def _attack_actions(game: Any, d: Decision) -> list[Action]:
 
 
 def _block_actions(game: Any, d: Decision) -> list[Action]:
+    """Every way to block, fewest blockers first, up to ``MAX_LISTED``. Only pairs that may meet are put together, and
+    the ways the rules refuse as a whole (a lone blocker before menace) count too: four flyers and a creature on the
+    ground against ten blockers have 1,024 ways among sixty million that try to block a flyer."""
     cm = game.combat_manager
-    attackers = _relevant_attackers(game, d.seat)
-    blockers = cm._get_legal_blockers(d.seat)
-    out = []
-    for n in range(len(blockers) + 1):
-        for chosen in itertools.combinations(blockers, n):
-            for aims in itertools.product(attackers, repeat=n):
-                decls = [BlockDeclaration(b, a) for b, a in zip(chosen, aims)]
-                _accepted, refused = cm.check_blocks(d.seat, decls)
-                if refused:
-                    continue
-                pairs = tuple(zip(chosen, aims))
-                label = ", ".join(f"{_name(game, b)} blocks {_name(game, a)}" for b, a in pairs) or "No blocks"
-                out.append(Action("block:" + ",".join(f"{b}>{a}" for b, a in pairs), label, "block", blocks=pairs))
-                if len(out) >= MAX_LISTED:
+    may_block: dict[str, list[str]] = {}
+    for blocker, attacker in _block_pairs(game, d.seat):
+        may_block.setdefault(blocker, []).append(attacker)
+    out: list[Action] = []
+    tried = 0
+    for n in range(len(may_block) + 1):
+        for chosen in itertools.combinations(may_block, n):
+            for aims in itertools.product(*(may_block[b] for b in chosen)):
+                if len(out) >= MAX_LISTED or tried >= MAX_TRIED:
                     CAPPED["block"] += 1
                     return out
+                tried += 1
+                pairs = tuple(zip(chosen, aims))
+                if cm.check_blocks(d.seat, [BlockDeclaration(b, a) for b, a in pairs])[1]:
+                    continue
+                label = ", ".join(f"{_name(game, b)} blocks {_name(game, a)}" for b, a in pairs) or "No blocks"
+                out.append(Action("block:" + ",".join(f"{b}>{a}" for b, a in pairs), label, "block", blocks=pairs))
     return out
 
 
@@ -1070,17 +1079,25 @@ def choice_actions(game: Any, seat: str) -> list[Action]:
         if choice is None or choice.player != seat:
             return []
         options, fewest, most = list(choice.options), choice.min_choices, choice.max_choices
-    out = []
-    for n in range(max(fewest, 0), min(most, len(options)) + 1):
-        for pick in itertools.combinations(options, n):
-            ids = [option_id(o) for o in pick]
-            if choice is not None and not choice.validate_selection(ids)[0]:
-                continue
-            label = ", ".join(_option_label(game, o) for o in pick) or "None"
-            out.append(Action(chosen(ids), label, "choose"))
-            if len(out) >= MAX_LISTED:
-                CAPPED["choice"] += 1
-                return out
+    sizes = range(max(fewest, 0), min(most, len(options)) + 1)
+    out = _accepted(game, choice, options, sizes, MAX_LISTED)
+    # Evidence out of a graveyard of lands: none of the small ones will do, but everything together does.
+    return out or _accepted(game, choice, options, reversed(sizes), 1)
+
+
+def _accepted(game: Any, choice: Any, options: list, sizes: Iterable[int], most: int) -> list[Action]:
+    """The first ``most`` selections of these sizes that ``choice`` accepts, among the first ``MAX_TRIED``."""
+    out: list[Action] = []
+    picks = itertools.chain.from_iterable(itertools.combinations(options, n) for n in sizes)
+    for pick in itertools.islice(picks, MAX_TRIED):
+        if len(out) >= most:
+            break
+        ids = [option_id(o) for o in pick]
+        if choice is not None and not choice.validate_selection(ids)[0]:
+            continue
+        label = ", ".join(_option_label(game, o) for o in pick) or "None"
+        out.append(Action(chosen(ids), label, "choose"))
+    CAPPED["choice"] += len(out) >= MAX_LISTED
     return out
 
 
@@ -1271,7 +1288,11 @@ _LOOKS = "You may look at the top card of your library any time."
 
 
 def _note_seen(game: Any, choice: Any) -> None:
-    """Record the cards a choice shows its chooser from a library or another player's hand."""
+    """Record the cards a choice shows its chooser from a library or another player's hand, and to both what an explore
+    revealed, whose choice names the card in words only."""
+    if choice.choice_type == "explore":
+        for seat in game.state.players:
+            _note(game, seat, game.state.zones[f"library_{choice.player}"].objects[:1])
     _note(game, choice.player, [i for option in choice.options or [] if isinstance(i := option_id(option), str) and i in game.state.objects])
 
 

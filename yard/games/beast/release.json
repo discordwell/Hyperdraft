@@ -1,14 +1,14 @@
 {
- "commit": "f56bcfad472cd3719dcf1dfe875e97690226f8dd",
+ "commit": "a593dbd98aa138214547c13e717a2c454d7cd2f7",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T22:28:15Z",
+ "moved": "2026-12-24T06:44:05Z",
  "news": {
-  "said": "The Doorman turns his keys",
-  "at": "2026-12-22T22:28:15Z"
+  "said": "SCP-939 stands there in full",
+  "at": "2026-12-24T06:44:05Z"
  }
 }

@@ -1,0 +1,43 @@
+# Pointing at things
+
+One way to ask "what is this?" in every game, by mouse, finger and keys. Comments in the code cite this page as the kit's
+GRAMMAR.md, by the numbers of its rules.
+A **thing** is anything on screen with a meaning: a card, a trophy, a foe, its intent, a status, a stop on the map. A
+**word** is a rule word, marked in a text. An **explanation** is the small panel that says what either is.
+
+1. **Show.** Resting the mouse on a thing or a word shows its explanation. By finger: a tap on a thing that does nothing
+   else, a hold of 400 ms on one that acts. By keys: Shift+F10 or the menu key on the focused thing.
+2. **Hold.** A right click holds the explanation open, showing or not, and the pointer may move into it. A finger's is always
+   held. Where nothing is to explain, a right click is the browser's.
+3. **Go in.** Inside a held one, resting on a word opens that word's beside it, three levels at most. A phone draws one level
+   at a time, with a way back.
+4. **Wiki.** A click inside a held explanation opens the page of what it explains, inside the game. Every level has a Wiki
+   control too, and that is the way by finger.
+5. **Close.** A press outside, or Escape, closes all of it and does nothing else.
+6. **Outside a held explanation a click does what the thing does.** A word on a card or a button takes no press of its own. A
+   word or a thing that does nothing else opens its page.
+7. **A card's held explanation shows its upgrades,** each as the card it becomes, as large as the card pressed and in its
+   letters. On a card that is offered only what is new is marked; the numbers of a card in the hand are live, so there none is.
+
+The owner's words behind them: "hovering over something should bring up a tooltip and clicking should bring up the wiki"
+(LN496), "right clicking on a card selection should show upgrades" (LN528), "a click once you're inside the menu takes you to
+the wiki" (LN537).
+
+## What a game writes
+
+- **Its rule words**, `games/<id>/wiki/terms.ts`. Any text drawn through `<Words>` marks them.
+- **An explanation on what it draws itself**: `const tip = useTip({ title, line }, { page: "t:<term>" })` and `{...tip}` on the
+  element (`src/ui/Tip.tsx`). Page names begin with `t:` for a term, `c:` a card, `r:` a trophy, `e:` a foe, `u:` a rule.
+- **A card's upgrades**: `upgradesOf(face, model)` on the client, one face for each step, `[]` at the top.
+  A game that stands the better card beside the one pressed, and not in the explanation, marks it `data-raised-of` (`ATTR.raisedOf`).
+- **A word drawn by hand inside a card or a button**: `{...wordOnPage(useTip(words))}`, so that it takes no press.
+- **A button with words or a card in it**: `TAP_WHOLE` on it, or a finger's tap reads the word and never presses the button.
+- **A named group is no button** (`data-control` on a `role="group"`): a drag may begin on it, and each thing in it keeps its own
+  hover, click and right click.
+- **The words of a target while a card is held over it**: `data-tip-over` on the target, `data-tip-clear` on what the player is
+  weighing then (the foes' numbers, END TURN). They stand over the target, past what is kept clear, or wait.
+- **A list that a press opens, where one press takes something**: `useOpenedByPress()` in it (`src/ui/click.ts`), or the second
+  of two quick taps takes whatever came to stand under the finger.
+
+`test/marks.test.ts` holds every mark on every page of every game to a page its wiki has. `gfx/explain.ts` walks them in a
+browser.

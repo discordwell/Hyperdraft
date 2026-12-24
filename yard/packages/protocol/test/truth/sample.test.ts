@@ -51,7 +51,7 @@ describe("publicSample redraws every pick the screen does not show", () => {
         if (!r.ok) throw new Error("rejected");
         s = r.state;
       }
-      if (s.screen.screen !== "encounter" || enc(s).enemies.length !== 4 || enc(s).scene.intent === null) continue;
+      if (s.screen.screen !== "encounter" || enc(s).enemies.filter((e) => e.enemy === "sewer_rat").length !== 4 || enc(s).scene.intent === null) continue;
       const pick = enc(s).scene.intent!.action;
       const other = (pick === "one_rat" ? "two_rats" : "one_rat") as ActionId;
       const v = observe(noir, s).screen;

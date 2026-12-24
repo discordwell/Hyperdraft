@@ -23,7 +23,7 @@ The board (``MagicTable.board``; the drafted game's has the same shape and move 
     Combat  {by: "you" | "foe", stage: "placing|attacked|blocked|done",
              lanes: [{attacker, at: id of a player or planeswalker, blockers: [id], dies: bool, kills: [id], through: n}],
              result: {you: life, foe: life, dies: [id]}     once it is over, if nobody does anything more
-             (the draft adds, where something is still open: lanes most, maybe, open; result between, comes)
+             (the draft adds, where something is still open: lanes most, maybe, open; result between, maybe, comes)
              strikes: [{step: 1 | 2, from, to, amount}]     how it gets there
              could: [{blocker, attacker, blocker_dies, attacker_dies}]}     every single block there could be, while placing: in your first main phase too, with no lanes as long as nobody is sent
     Ask     {kind: "mulligan|main|attack|block|respond|choice|target|divide", prompt, source: id | null,
@@ -76,21 +76,21 @@ _LETS_GO = ("pass", "go:end", "go:combat")  # moves that do nothing themselves: 
 # Each deck's name, its one sentence, and the card whose painting stands for it.
 DECKS = {
     "mono_red_netdeck": (
-        "Mono-Red Aggro", "Quick lizards and goblins in front, burn behind them, a dragon to finish.", "Nova Hellkite"),
+        "Mono-Red Aggro", "Attack every turn from the start with small quick creatures. Burn removes what blocks, then hits the player.", "Nova Hellkite"),
     "golgari_midrange_netdeck": (
-        "Golgari Midrange", "Big plain creatures, cheap removal, and an extra card every turn.", "Sentinel of the Nameless City"),
+        "Golgari Midrange", "Play one strong creature a turn and kill theirs with cheap spells. You draw extra cards, so a long match suits you.", "Sentinel of the Nameless City"),
     "simic_ouroboroid_netdeck": (
-        "Simic Ouroboroid", "Mana creatures first, then a serpent that makes all of them grow every turn.", "Ouroboroid"),
+        "Simic Ouroboroid", "Start with small creatures that give mana, so that Ouroboroid comes early. It makes all your creatures grow every turn.", "Ouroboroid"),
     "sc32_2026_02_03_1st_mono_green_landfall_netdeck": (
-        "Mono-Green Landfall", "Every land it plays makes something bigger.", "Mightform Harmonizer"),
+        "Mono-Green Landfall", "Put out creatures that grow whenever you play a land, then play a land every turn, some turns two.", "Mightform Harmonizer"),
     "sc32_2026_02_03_4th_izzet_lessons_netdeck": (
-        "Izzet Lessons", "Cheap lessons that burn and draw, until a dragon lands. The hardest of the eight to win with.", "Stormchaser's Talent"),
+        "Izzet Lessons", "Kill their first creatures with cheap burn while small ones of yours hold on. Then a big flier wins the match.", "Stormchaser's Talent"),
     "sc64_2026_02_02_7th_ub_netdeck": (
-        "Dimir Excruciator", "Kills what you play, then a demon leaves both libraries with six cards.", "Doomsday Excruciator"),
+        "Dimir Excruciator", "Kill what they play until you have six black mana. Then a 6/6 flier arrives and leaves both libraries with six cards.", "Doomsday Excruciator"),
     "azorius_simulacrum_netdeck": (
-        "Azorius Control", "Counters and sweepers until a dragon or Ugin ends it.", "Marang River Regent"),
+        "Azorius Control", "Counter their spells and destroy all creatures at once when there are too many. Late, one big card of yours wins.", "Marang River Regent"),
     "jeskai_control_netdeck": (
-        "Jeskai Control", "An answer to everything, then a Revelation that burns, heals and refills the hand.", "Jeskai Revelation"),
+        "Jeskai Control", "Stop everything they do until you have seven mana for Jeskai Revelation. The hardest of the eight decks to win with.", "Jeskai Revelation"),
 }
 
 
@@ -103,7 +103,8 @@ class _Watched:
             return super().apply(game, a)
         mover = P.PORT.decision(game).seat
         said = {seat: _said(game, seat, a, mover) for seat in _readers(game)}
-        moves, asks, chosen = dict(said), game.state.pending_choice, _chosen_names(game, a, mover)
+        moves, asks, ids = dict(said), game.state.pending_choice, _chosen(game, a, mover)
+        chosen = [game.state.objects[i].name.removesuffix(" Token") for i in ids or () if isinstance(i, str) and i in game.state.objects]
         told: dict[str, list[Happening]] = {seat: [] for seat in said}
         own = {seat: view.board(game, seat) for seat in said} if a.id == "pass" or a.id.startswith("go:") else {}
         since = len(game.state.event_log)
@@ -112,13 +113,14 @@ class _Watched:
             for seat in said:
                 if kind != "did":
                     told[seat].append(view.happening(g, seat, kind, source, facts))
-                elif asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or asks.choice_type == "counter_unless_paid"):
+                    continue
+                if asks is not None and ((move := moves[seat]).startswith(("Choose ", "Done: ")) or ids == [] or asks.choice_type == "counter_unless_paid"):
                     words = Words(g, seat)
                     what = came_of(words, g.state.event_log[since:])
                     if what:    # which were chosen is said once: here, or by what came of it
                         by_itself = words.sees(asks.source_id) and (_UNNAMED.match(move) or all(n in what for n in chosen))
                         said[seat] = f"{words.name(asks.source_id) if by_itself else move}: {what}"
-                elif seat not in own:
+                if seat not in own:
                     own[seat] = view.board(g, seat)
 
         with P.watching(tell):
@@ -156,10 +158,9 @@ def _said(game: Any, reader: str, a: Action, mover: str) -> str:
 _UNNAMED = re.compile(r"Choose (a card|\d+ cards)$")
 
 
-def _chosen_names(game: Any, a: Action, mover: str) -> list[str]:
-    """The cards a choice picks."""
-    ids = person(game, mover)["picked"] if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else ()
-    return [game.state.objects[i].name.removesuffix(" Token") for i in ids if isinstance(i, str) and i in game.state.objects]
+def _chosen(game: Any, a: Action, mover: str) -> Optional[list]:
+    """What an answer picks, nothing perhaps; None for a move that is no choice."""
+    return list(person(game, mover)["picked"]) if a.kind == "done" else P.selection(a.id) if a.kind == "choose" else None
 
 
 def _is_the_move(a: Action, first: Happening) -> bool:

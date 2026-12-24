@@ -1,0 +1,105 @@
+// The words of a foe that takes a carriage off the train or calls another; and what a foe has of its own that its fall, or
+// the fight's end, sets off (foes.ts `kinFell`, `roomEmpties`).
+
+import type { FoeData, TrainCtx } from "../../types.ts";
+import { at } from "../../types.ts";
+import { foeOwn } from "../foes.ts";
+import { happens } from "../hear.ts";
+import { reaches } from "../holds.ts";
+import { leave, newChain } from "../run.ts";
+import { TRAIN_TUNING } from "../tuning.ts";
+import { boardsAt, foesCar, metCars } from "./cars.ts";
+import { FIRST_WORDS } from "./first.ts";
+import type { FoeTrait, FoeTraitRow, FoeWord, FoeWordRow, Said } from "./rows.ts";
+
+/** The carriages ahead of a flatcar, the nearest first: those laid this turn too, which stand there before any foe moves. */
+const ahead = (ctx: TrainCtx, flatcar: number): number[] => Object.keys(metCars(ctx)).map(Number).filter((f) => f < flatcar).reverse();
+
+function tip(ctx: TrainCtx, { by }: Said): void {
+  const flatcar = foesCar(ctx, "mine", by);
+  if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "tip");
+}
+
+/** The carriage a `cut` is for: the back one, and none once a Highball has been thrown this turn. */
+const overTheCut = (ctx: TrainCtx): number | null => (ctx.s.turn.highballed > 0 ? null : foesCar(ctx, "rear", null));
+
+/** Whether the kicker, on this flatcar (null: on none), has nowhere left to go but the cab. */
+const throwsTheBrake = (ctx: TrainCtx, on: number | null): boolean => (on === null ? Object.keys(metCars(ctx)).length === 0 : ahead(ctx, on).length === 0);
+
+/**
+ * It kicks the carriage it stands on off the train and steps onto the nearest ahead it can board: one no other foe stands
+ * on, and that can be boarded (`safe`). With none ahead of it, or no carriage left, it throws the brake; standing on none,
+ * it climbs onto the back one. A carriage that can't be destroyed stays, and so does the foe on it.
+ */
+function kick(ctx: TrainCtx, { n, by }: Said): void {
+  if (by === null) return;
+  const { s, port } = ctx;
+  const on = foesCar(ctx, "mine", by);
+  if (throwsTheBrake(ctx, on)) {
+    port.foeHit(by, n, []);
+    return;
+  }
+  if (on === null) return FIRST_WORDS.board.does(ctx, { n: 0, by, car: "rear" });
+  if (leave(ctx, on, "discard", undefined, "kick") === null) return;
+  // What its loss set off can fell the foe, and destroy the carriage ahead.
+  const next = ahead(ctx, on).find((f) => s.boarders[at(f)] === undefined && !reaches(ctx, "safe", f));
+  if (next === undefined || foeOwn(ctx, by) === null) return;
+  s.boarders[at(next)] = by;
+  port.emit("board", 0, { flatcar: next, foe: by });
+  happens(ctx, "boarded", { card: s.cars[at(next)]!, flatcar: next, foe: by }, newChain("hand"));
+}
+
+type Calls = NonNullable<FoeData["calls"]>;
+/** The foe a caller calls. */
+function callOf(ctx: TrainCtx, by: number | null): Calls {
+  const calls = by === null ? undefined : foeOwn(ctx, by)?.calls;
+  if (calls === undefined) throw new Error(`a call from foe ${by}, which has no foe to call`);
+  return calls;
+}
+/** Whether it has come and stands. */
+const helped = (ctx: TrainCtx, calls: Calls): boolean => ctx.port.foes().some((f) => f.key === calls.foe);
+
+function call(ctx: TrainCtx, { n, by }: Said): void {
+  const calls = callOf(ctx, by);
+  if (helped(ctx, calls)) ctx.port.foeHit(by!, n, []);
+  else ctx.port.addFoe(calls.foe, calls.hp);
+}
+
+export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick" | "call">, FoeWordRow>> = {
+  tip: { does: tip, says: () => "tips the carriage it stands on off the rails, destroyed", names: (ctx, { by }) => foesCar(ctx, "mine", by) },
+  cut: {
+    does: (ctx) => {
+      const flatcar = overTheCut(ctx);
+      if (flatcar !== null) leave(ctx, flatcar, "discard", undefined, "cut");
+    },
+    says: () => "drops your back carriage into the canyon, destroyed, unless you Highball this turn",
+    names: overTheCut,
+  },
+  kick: {
+    does: kick,
+    hit: (ctx, { n, by }) => ({ n, now: by !== null && throwsTheBrake(ctx, foesCar(ctx, "mine", by)) }),
+    says: (n, _car, lands = n) => `kicks the carriage it stands on off your train and steps onto the one ahead; from your front carriage it throws the brake for ${lands} damage, and standing on none it climbs onto your back one`,
+    // The one it kicks off, or climbs onto; the front one is not kicked off.
+    names: (ctx, { by }) => {
+      const on = foesCar(ctx, "mine", by);
+      if (on === null) return boardsAt(ctx, "rear", by);
+      return ahead(ctx, on).length === 0 ? null : on;
+    },
+  },
+  call: {
+    does: call,
+    hit: (ctx, { n, by }) => ({ n, now: helped(ctx, callOf(ctx, by)) }),
+    says: (n, _car, lands = n) => `calls in a helper, or hits for ${lands} if one is already here`,
+  },
+};
+
+export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps">, FoeTraitRow>> = {
+  mad: { says: ({ mad }) => `When another of its kind falls it goes mad, and gains ${mad} Strength.` },
+  herd: {
+    says: ({ herd }) =>
+      `Don't hurt them: if the herd falls it stampedes, and you lose ${herd!.stampede} health. You win once every other foe has fallen, and then ${herd!.spared === 1 ? "1 cow rides" : `${herd!.spared} cows ride`} with you for the rest of the run. Your carriages leave it alone while another foe stands, unless you set your sight on it.`,
+  },
+  calls: { says: ({ calls }, nameOf) => `It can call in ${nameOf(calls!.foe)} with ${calls!.hp} health, one at a time.` },
+  then: { says: ({ then }, nameOf) => `When it falls the fight goes on: ${nameOf(then!.foe)} comes in its place with ${then!.hp} health${then!.strength === undefined ? "" : ` and ${then!.strength} Strength`}.` },
+  keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
+};

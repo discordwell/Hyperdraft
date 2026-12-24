@@ -12,7 +12,7 @@ Later: a robot with a free mount on the floor, always. A gun without a mount is 
 
 Your fourth and fifth, when the tall robot attacks for the first time with three parts or more. Leave a second robot at home that turn.
 
-Then the turn you end it. Big Swing with a tall robot is a second attack nobody can block, and the robot may be exhausted when it swings. Apex Coilgun doubles what goes through: put it on a robot they cannot block well. Count for both from their last twenty points on.
+Then the turn you end it. Big Swing with a tall robot is a second attack nobody can block, and the robot may be exhausted when it swings. Aimed at a robot, what is left of it still goes on into the workshop. Apex Coilgun doubles what goes through: put it on a robot they cannot block well. Count for both from their last twenty points on.
 
 ## Lines
 

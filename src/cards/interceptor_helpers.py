@@ -9778,8 +9778,10 @@ def becomes_creature(
     colors: Optional[set[Color]] = None,
     duration: str = "end_of_turn",
     keep_land: bool = True,
+    by: str = "",
 ) -> list[Event]:
-    """Install QUERY interceptors that turn ``target`` into a creature, of ``colors`` when they are given.
+    """Install QUERY interceptors that turn ``target`` into a creature, of ``colors`` when they are given. ``by`` names
+    the ability that does it (``make_animate_ability``).
 
     Returns ``[]`` (no events to enqueue) — the helper mutates state
     directly. The interceptors are tagged with ``_becomes_creature_tag``
@@ -9875,6 +9877,7 @@ def becomes_creature(
             duration=duration,
         )
         setattr(ic, '_becomes_creature_tag', tag_id)
+        setattr(ic, '_becomes_creature_by', by)
         state.interceptors[ic.id] = ic
         ic.timestamp = state.next_timestamp()
 
@@ -9918,16 +9921,20 @@ CREATURE_TYPES = frozenset("""
 
 def make_animate_ability(obj: GameObject, cost: str, power: int, toughness: int, *, description: str, **how):
     """Register "<cost>: this permanent becomes a P/T creature"; ``how`` is what else ``becomes_creature`` takes. It is
-    not offered while the permanent already is that creature."""
-    from src.engine.queries import is_creature
+    not offered while the permanent already is that creature: what this ability made of it last still holds. What
+    something else made of it (earthbend's 0/0) does not keep the ability from being used."""
+    from src.engine.queries import live_queries
 
     def animate(o: GameObject, st: GameState, targets) -> list[Event]:
         if o.zone != ZoneType.BATTLEFIELD:
             return []
-        return becomes_creature(o, st, power=power, toughness=toughness, **how)
+        return becomes_creature(o, st, power=power, toughness=toughness, by=description, **how)
 
-    return make_activated_ability(obj, cost, animate, description=description,
-                                  precondition_fn=lambda o, st: not is_creature(o, st))
+    def something_else(o: GameObject, st: GameState) -> bool:
+        made = [i for i in live_queries(st, o.id) if i.source == o.id and hasattr(i, '_becomes_creature_tag')]
+        return not made or made[-1]._becomes_creature_by != description
+
+    return make_activated_ability(obj, cost, animate, description=description, precondition_fn=something_else)
 
 
 __all_sweep4__ = [

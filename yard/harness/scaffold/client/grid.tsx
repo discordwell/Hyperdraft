@@ -3,7 +3,7 @@
 // nothing else: the rows dug are its `passed` places, the row being dug its `open` ones, each the legal action that
 // digs it. Here each legal action of the chassis's run layer is one cell: a lead is a fight, a day off is a rest or a
 // find (the Fence's goods, Study's lesson), and walking the beat digs on to the next row. The chassis has no run layer
-// of its own, so the rows dug are kept in the slice (slice.tsx `kept`). A game's T7 fills `layerOf` from its engine's run
+// of its own, so the rows dug are kept in the slice (slice.tsx `kept`). A game fills `layerOf` from its engine's run
 // layer, and keeps the grid. A cell is a glyph and at most a number; its words are its tooltip (the owner, BRIEF 5.4).
 
 import type { CSSProperties, ReactNode } from "react";
@@ -125,11 +125,11 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 
 /**
  * Each kind of the game's map drawn by a glyph of the template's, by what the chassis does there: a fight, a harder
- * fight, a rest, a study, the shop, a prize; the act's last fight and a stop hidden on purpose have their own.
+ * fight, a rest, a study, the shop, a prize, an event; the act's last fight and a stop hidden on purpose have their own.
  */
 export function mapGlyphs(): Readonly<Record<string, string>> {
   const kinds = game.content.map?.kinds ?? {};
-  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : d.does.does === "prize" ? "prize" : "rest"] as const);
+  const of = Object.entries(kinds).map(([k, d]) => [k, d.does.does === "fight" ? (d.does.tier === "elite" ? "elite" : "hit") : d.does.does === "fence" ? "gold" : d.does.does === "study" ? "upgrade" : d.does.does === "prize" ? "prize" : d.does.does === "event" ? "event" : "rest"] as const);
   return { ...Object.fromEntries(of), [LAST_STOP]: "last", [UNKNOWN_STOP]: "unknown" };
 }
 

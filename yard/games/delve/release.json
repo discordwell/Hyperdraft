@@ -1,14 +1,14 @@
 {
- "commit": "1fd26270f491fccc2d35509bf2315f2fd4682c24",
+ "commit": "0b7f6a19665ebbf7eabf9828d97291f574497ab5",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-22T21:31:25Z",
+ "moved": "2026-12-24T07:06:54Z",
  "news": {
-  "said": "Your Guard holds when it wakes",
-  "at": "2026-12-22T21:31:25Z"
+  "said": "Two more bosses: a snake, a toad",
+  "at": "2026-12-24T07:06:54Z"
  }
 }
