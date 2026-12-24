@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Fire burns behind the window of the deck you choose', at: '2026-12-24T17:34:17Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'The strongest creatures stand in front', at: '2026-12-24T17:26:00Z' } },
+    news: { said: 'In a crowd, every creature can be seen', at: '2026-12-24T18:38:13Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
     news: { said: 'Lightning strikes across the table, and cracks', at: '2026-12-24T17:50:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',

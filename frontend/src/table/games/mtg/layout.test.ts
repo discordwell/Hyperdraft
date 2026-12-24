@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { abreast, amid, layout, line, outside, rows, under, type Body } from './layout';
+import { abreast, amid, drawnUp, joins, layout, line, outside, rows, under, type Body, type Layout, type Spot } from './layout';
 
-const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190, might = 4): Body => ({ ids: [id], w, h, tag: 90, bare: 78, might });
+const l = layout(1728, 894), wide = l.wide!, body = (id: string, w = 190, h = 190): Body => ({ ids: [id], w, h, tag: 90, bare: 78 });
 const besides = (n: number, banners: { x: number; w: number }[]) => {
   const last = banners[banners.length - 1];
   return outside(Array.from({ length: n }, (_, i) => body(`c${i}`)), l.row.you, wide, banners[0].x - banners[0].w / 2, last.x + last.w / 2, l.aside.you.k * 1.15);
@@ -9,7 +9,7 @@ const besides = (n: number, banners: { x: number; w: number }[]) => {
 
 // On 2026-12-23 a match of twenty turns on a phone showed eight creatures and more as a row of numbers with nobody over them: what is written had made them small.
 describe('many creatures on a phone', () => {
-  const p = layout(390, 800), many = (n: number, tag: number): Body[] => Array.from({ length: n }, (_, i) => ({ ids: [`c${i}`], w: 190, h: 190, tag, bare: 44, might: 4 }));
+  const p = layout(390, 800), many = (n: number, tag: number): Body[] => Array.from({ length: n }, (_, i) => ({ ids: [`c${i}`], w: 190, h: 190, tag, bare: 44 }));
   it('are as large as their pictures have room, however much is written under them', () => {
     const k = (tag: number) => line(many(8, tag), p.aside.you, 10, 0).k;
     expect(k(94)).toBeCloseTo(k(10), 1);
@@ -20,6 +20,50 @@ describe('many creatures on a phone', () => {
     expect(feet).toHaveLength(2);
     expect(Math.min(...feet) - 190 * spots[0].k).toBeGreaterThan(p.lane.deep!.foot - 20);
     for (const y of feet) for (const [i, s] of spots.filter((o) => o.y === y).slice(1).entries()) expect(s.x - spots.filter((o) => o.y === y)[i].x).toBeGreaterThanOrEqual(44);
+  });
+});
+
+// The critic, 2026-12-24: of nine on a side one looked at the numbers and no longer at who they are; an elf behind a tall flyer was no more than its plate.
+describe('nine and more on a side', () => {
+  const small = (id: string, more: Partial<Body> = {}): Body => ({ ids: [id], w: 200, h: 140, tag: 98, bare: 78, ...more }), flyer = (id: string): Body => ({ ...small(id), w: 215, h: 260, air: 28, tag: 128 });
+  const crowd = (n: number, p = false): Body[] => Array.from({ length: n }, (_, i) => { const b = i % 3 === 1 ? flyer(`c${i}`) : small(`c${i}`, i % 3 ? { w: 143, h: 150 } : {}); return p ? { ...b, air: b.air && 14, tag: b.air ? 73 : 52, bare: 44 } : b; });
+  /** How much of its picture is not behind another one's: of a net of points, those that no box with a higher `z` has. */
+  const seen = (all: Body[], at: ReadonlyMap<string, Spot>, id: string) => {
+    const box = (b: Body) => { const s = at.get(b.ids[0])!; return { x0: s.x - (b.w * s.k) / 2, x1: s.x + (b.w * s.k) / 2, y0: s.y - (b.air ?? 0) - (b.h - (b.air ?? 0)) * s.k, y1: s.y - (b.air ?? 0), z: s.z }; };
+    const own = box(all.find((b) => b.ids[0] === id)!), over = all.filter((b) => b.ids[0] !== id).map(box).filter((b) => b.z > own.z);
+    const net = Array.from({ length: 400 }, (_, i) => [own.x0 + ((i % 20) + 0.5) * (own.x1 - own.x0) / 20, own.y0 + (Math.floor(i / 20) + 0.5) * (own.y1 - own.y0) / 20]);
+    return net.filter(([x, y]) => !over.some((b) => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1)).length / net.length;
+  };
+  const size: [string, Layout, number][] = [['a desk', layout(1728, 894), 78], ['a phone', layout(390, 800), 36]];
+  it.each(size.flatMap(([on, l, least]) => ([9, 12, 14] as const).flatMap((n) => (['you', 'foe'] as const).map((who) => [on, l, least, n, who] as const))))('on %s all of everybody is seen and the numbers stand apart', (_, l, least, n, who) => {
+    const all = crowd(n, l.phone), row = l.row[who], at = new Map(rows(all, row, 0));
+    for (const b of all) {
+      expect(seen(all, at, b.ids[0])).toBeGreaterThan(b.air ? 0.6 : 0.8);
+      const s = at.get(b.ids[0])!;
+      if (n < 14 || !l.phone) for (const [o, t] of at) if (o !== b.ids[0] && t.y === s.y) expect(Math.abs(t.x - s.x)).toBeGreaterThanOrEqual(least);
+      expect(s.y - (b.air ?? 0) - (b.h - (b.air ?? 0)) * s.k).toBeGreaterThan(0);
+      expect(s.x - least / 2).toBeGreaterThanOrEqual(row.x0 - 1);
+    }
+    for (const b of all) if (b.air) expect(at.get(b.ids[0])!.y).toBeLessThan(row.y);
+  });
+  it.each(size)('on %s nobody moves when one more comes or one goes, and who is brought back stands where it stood', (_, l) => {
+    for (const n of [1, 2, 3, 4, 6, 9, 11]) for (const who of ['you', 'foe'] as const) {
+      const all = crowd(n, l.phone), row = l.row[who], was = drawnUp(all, row, 0, null), one = { ...small('new'), ...(l.phone && { tag: 52, bare: 44 }) }, now = drawnUp([...all, one], row, 0, was), s = now.get('new')!;
+      for (const b of all) expect(now.get(b.ids[0])).toMatchObject({ x: was.get(b.ids[0])!.x, y: was.get(b.ids[0])!.y, k: was.get(b.ids[0])!.k });
+      for (const b of all) if (now.get(b.ids[0])!.y === s.y) expect(Math.abs(now.get(b.ids[0])!.x - s.x)).toBeGreaterThanOrEqual(((s.bare ? one.bare : one.tag) + (now.get(b.ids[0])!.bare ? b.bare : b.tag)) / 2);
+      const less = drawnUp(all.slice(1).concat(one), row, 0, now);
+      for (const b of all.slice(1)) expect(less.get(b.ids[0])).toMatchObject({ x: was.get(b.ids[0])!.x });
+      if (n > 1) expect(drawnUp([...all, one], row, 0, less).get('c0')).toMatchObject({ x: was.get('c0')!.x });
+    }
+  });
+  it('one that steps out of a pile finds a place of its own, and the pile stays', () => {
+    const row = layout(1728, 894).row.you, pile = (ids: string[]): Body => ({ ids, w: 190, h: 190, tag: 98, bare: 78 }), was = drawnUp([pile(['a', 'b', 'c']), small('d')], row, 0, null), now = drawnUp([pile(['a']), pile(['b', 'c']), small('d')], row, 0, was);
+    expect(now.get('c')).toMatchObject({ x: was.get('c')!.x, y: was.get('c')!.y });
+    for (const o of ['c', 'd']) expect(Math.abs(now.get('a')!.x - now.get(o)!.x)).toBeGreaterThan(90);
+  });
+  it('what a card in the hand would bring is shown where it then stands', () => {
+    const row = layout(1728, 894).row.you, all = crowd(4), was = drawnUp(all, row, 0, null);
+    expect(joins(small('new'), all.map((b) => [b, was.get(b.ids[0])!] as const), row)).toMatchObject({ x: drawnUp([...all, small('new')], row, 0, was).get('new')!.x });
   });
 });
 
@@ -36,15 +80,6 @@ describe('a fight at a desk is no smaller than the peace before it', () => {
     for (const [, { x, k }] of besides(3, banners)!) expect(Math.abs(x - l.W / 2) - (190 * k) / 2).toBeGreaterThan(250);
     expect(besides(7, abreast(l, [250, 250, 250]))).toBeNull();
   });
-  it('of two ranks the strong stand in front and larger, and each behind looks out between two of them', () => {
-    // Reported 2026-12-24 (the critic): Marang River Regent, 6/7, was drawn half as large as the Badgermole Cub before it.
-    const row = l.row.foe, all = [body('elf', 200, 170, 2), body('regent', 300, 240, 13), body('land', 190, 190, 1), body('riddler', 260, 230, 10), body('cub', 210, 190, 4), body('cub2', 210, 190, 4), body('land2', 190, 190, 3), body('elf2', 200, 170, 2)];
-    const at = new Map(rows(all, row, 0)), front = [...at].filter(([, s]) => s.y === row.y).map(([id]) => id);
-    expect(front).toEqual(['regent', 'riddler', 'cub', 'cub2']);
-    expect(at.get('regent')!.k * 240).toBeGreaterThan(at.get('elf')!.k * 170 * 1.4);
-    for (const [id, s] of at) if (!front.includes(id)) expect(Math.min(...front.map((f) => Math.abs(at.get(f)!.x - s.x)))).toBeGreaterThan(40);
-  });
-
   it('twelve who stay behind a fight can all be read, and stand clear of the buttons', () => {
     const spots = rows(Array.from({ length: 12 }, (_, i) => body(`c${i}`)), l.aside.you, 0).map(([, s]) => s.x);
     for (const [i, x] of spots.slice(1).entries()) expect(x - spots[i]).toBeGreaterThanOrEqual(90);
