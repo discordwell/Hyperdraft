@@ -32,7 +32,7 @@ import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
 import { Storeroom } from "../storeroom.tsx";
 import type { Tray } from "../trays.tsx";
-import { MiniThing, SHORT, TrophyFace, lampOver, thingName, trayCards, trayName } from "../trays.tsx";
+import { Explained, MiniThing, SHORT, TrophyFace, lampOver, tagWords, thingName, trayCards, trayName } from "../trays.tsx";
 import { gameAt, ruthHeld } from "../acts.ts";
 import { DeckStep, useDeckSays } from "../bag.tsx";
 import { NEXT_PHONE, phoneFrame } from "../end-screen.tsx";
@@ -563,7 +563,7 @@ export function PhoneShop(props: Dressed) {
 function TrayTap(props: { readonly t: Tray; readonly o: BeastObs; readonly r: Rect; readonly thing: { readonly w: number; readonly h: number }; readonly open: () => void }) {
   const { t, r, thing } = props;
   const name = trayName(t);
-  const tip = useSaid({ title: name, line: `Both for ${t.price} prize money. Click it to read them whole.` });
+  const tag = useTip(tagWords(t, props.o.run.gold), { focusable: false, acts: true });
   const soldTip = useTip({ title: `${name}: sold`, line: "You bought the tray. Both are yours now." });
   if (t.sold)
     return (
@@ -571,15 +571,15 @@ function TrayTap(props: { readonly t: Tray; readonly o: BeastObs; readonly r: Re
     );
   const off = t.k === null;
   return (
-    <UiButton control={`tray-${t.id}`} label={`${name}, for ${t.price}`} tip={tip} attrs={{ "data-tray": t.id, "data-in-hatch": "", ...(off ? { "data-short": "" } : {}), ...t.things.reduce((a, x) => (x.on === "trophy" ? { ...a, ...trophyThing(x.relic) } : a), {}) }} onClick={props.open} style={{ ...box(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-      <span style={{ position: "absolute", left: 0, right: 0, top: TRAY.pad, display: "flex", justifyContent: "center", gap: TRAY.gap, pointerEvents: "none", ...(off ? SHORT : {}) }}>
+    <UiButton control={`tray-${t.id}`} label={`${name}, for ${t.price}`} attrs={{ "data-tray": t.id, "data-in-hatch": "", ...(off ? { "data-short": "" } : {}), ...t.things.reduce((a, x) => (x.on === "trophy" ? { ...a, ...trophyThing(x.relic) } : a), {}) }} onClick={props.open} style={{ ...box(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
+      <span style={{ position: "absolute", left: 0, right: 0, top: TRAY.pad, display: "flex", justifyContent: "center", gap: TRAY.gap, ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
-          <span key={thingName(x)} data-moved={x.on} style={{ display: "block" }}>
+          <Explained key={thingName(x)} t={x} o={props.o} bare>
             <MiniThing t={x} o={props.o} w={thing.w} h={thing.h} />
-          </span>
+          </Explained>
         ))}
       </span>
-      <span data-tag="" style={{ position: "absolute", left: "50%", bottom: 2, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", height: TRAY.tag, padding: "0 8px", boxSizing: "border-box", borderRadius: 9, background: PALETTE.paper, color: PALETTE.ink, border: `1.5px ${off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap", fontSize: 12 }}>
+      <span data-tag="" {...tag} style={{ position: "absolute", left: "50%", bottom: 2, transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", height: TRAY.tag, padding: "0 8px", boxSizing: "border-box", borderRadius: 9, background: PALETTE.paper, color: PALETTE.ink, border: `1.5px ${off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap", fontSize: 12 }}>
         <Price n={t.price} full={t.full} />
       </span>
     </UiButton>
@@ -603,11 +603,13 @@ function TraySheet(props: { readonly t: Tray; readonly o: BeastObs; readonly siz
         const r = rel(s.faces[i]!);
         return x.on === "trophy" ? (
           <span key={x.relic} style={box(r)}>
-            <TrophyFace t={x} w={r.w} h={r.h} />
+            <TrophyFace t={x} o={o} w={r.w} h={r.h} />
           </span>
         ) : (
           <span key={x.uid} style={box(r)} data-tray-card={x.uid} role="button" aria-label={`Read ${thingName(x)}`} onClick={() => setRead(x.uid)}>
-            <Card face={faceOf(x.card, x.uid, o)} w={r.w} h={r.h} zone="sheet" tips={false} />
+            <Explained t={x} o={o}>
+              <Card face={faceOf(x.card, x.uid, o)} w={r.w} h={r.h} zone="sheet" tips={false} />
+            </Explained>
           </span>
         );
       })}

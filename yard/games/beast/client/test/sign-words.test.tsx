@@ -60,17 +60,24 @@ const stands: Seen[] = [];
 const behind: (Seen & { readonly title: string })[] = [];
 /** The signs that explain and that no pointer reaches, since they and all in them let every press through. A card's own signs are the card's to say, and a phone's fight reads its signs by the column a finger is on (phone/play.tsx `Column`). */
 const passed: Seen[] = [];
+/** The numbers on a fight's page that say nothing when pointed at: not theirs, nor what they stand in. A card's its words say, and what somebody says is no number to explain. */
+const mute: Seen[] = [];
+const A_CARD = ["data-card-uid", "data-card-zone", "data-hand-card", "data-caption"];
+const explains = (a: Readonly<Record<string, string>>): boolean => (a["data-tip"] ?? "") !== "" && (a["data-tip-line"] ?? "") !== "";
+const fights = new Set<string>();
 
 beforeAll(() => {
   for (const f of script().frames) {
     if (f.save === null || PAGES_OF_WORDS.test(f.id)) continue;
     for (const form of ["desk", "phone"] as const) {
       const markup = pageOf(f, form);
-      const at = `${f.id} on a ${form}`;
+      const at = `${f.id} on a ${form}`, fight = markup.includes('data-region="fight"');
+      if (fight) fights.add(at);
       const open: Record<string, string>[] = [];
       for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
         if (m[5] !== undefined) {
           const said = plain(m[5]);
+          if (fight && /\d/.test(said) && !open.some((a) => explains(a) || a["#tag"] === "style" || /visibility:\s*hidden/.test(a["style"] ?? "") || A_CARD.some((k) => k in a))) mute.push({ frame: at, said: `${said} in ${open.slice(-4).map((a) => `<${a["#tag"]}${Object.keys(a).filter((k) => k.startsWith("data-")).map((k) => ` ${k}`).join("")}>`).join("")}` });
           if (!/[.!?]["”]?$/.test(said) || said.split(" ").length < 4 || ASKS.has(said)) continue;
           if (open.some((a) => SPEAKS.some((k) => k in a) || REGIONS.has(a["data-region"] ?? "") || a["#tag"] === "style" || a["data-words"] === "rules" || a["data-words"] === "title")) continue;
           if (unnamed(said) === "") continue;
@@ -103,6 +110,16 @@ describe("the words of a sign", () => {
   // every press through to the page, and the trophies in them had not been told to take theirs.
   it("are reached by a pointer", () => {
     expect([...new Set(passed.map((x) => `${x.frame.replace(/^.* on/, "on")}: ${x.said}`))]).toEqual([]);
+  });
+
+  // Regression (a stranger's run, 2026-12-24): he pointed at the bars' number to learn whether they stay, and learned nothing.
+  // Every number on a fight's page explains itself where it is pointed at, on a desk and on a phone.
+  it("stand behind every number on the page of a fight", () => {
+    for (const id of ["fight", "boss", "marks", "burst-forecast"]) for (const form of ["desk", "phone"]) expect([...fights], id).toContain(`${id} on a ${form}`);
+    expect([...new Set(mute.map((x) => x.said))].map((said) => `${mute.find((x) => x.said === said)!.frame}: ${said}`)).toEqual([]);
+    const bars = behind.filter((x) => /^Bars: \d/.test(x.title));
+    expect(bars.length).toBeGreaterThan(20);
+    expect(bars.filter((x) => !/stay up from turn to turn until the door shuts|only \d+ of the \d+ up count/.test(x.said))).toEqual([]);
   });
 
   // Regression (2026-12-23): "Your scares and your noise raise he" stood under the meter of every man and of O-5.

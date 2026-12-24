@@ -1,7 +1,7 @@
 // The Shop's trays (BRIEF 5.103; own.md "What is for sale"): two things on each in the machine's hatches (machine.tsx),
 // bought whole or not at all, one price tag a tray (core `FenceDef.trays`).
 
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
 import { andList } from "../../../packages/core/src/index.ts";
@@ -12,6 +12,7 @@ import type { Taken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { lineH, textW, wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
@@ -22,8 +23,8 @@ import { liesIn } from "./skin/pictures.ts";
 import { PALETTE, useRead } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
-import { NotNow, OWN_SHELF, Price, UNSEEN, notNow } from "./views.tsx";
-import { thingAttr, trophyPage } from "./wiki.tsx";
+import { OWN_SHELF, Price, UNSEEN, notNow } from "./views.tsx";
+import { trophyPage, wordsExplained } from "./wiki.tsx";
 import { MAIN_FACE } from "./keys.ts";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
@@ -52,6 +53,34 @@ export function traysOf(s: FenceView, legal: readonly Legal<Shape>[]): readonly 
     ...(s.secondShelf ?? []).map((c, i) => card(c, 2100 + i, true)),
     ...s.cards.map((c, i) => card(c, 2000 + i, false)),
   ];
+}
+
+// ---- what a tray says when pointed at -------------------------------------------------------------------------------------------
+
+/**
+ * A thing on a tray, which explains itself: its name, and the game's words on it, a line each (as asked, 2026-12-24; the
+ * tray's button said "Buy Incident Report with Going Live, for 15" there, which its cards and its tag say already).
+ * `bare`: its own words are not on its face, and stand first. A press on it is the tray's.
+ */
+export function Explained(props: { readonly t: TrayThing; readonly o: Observation; readonly bare?: boolean; readonly style?: CSSProperties; readonly children: ReactNode }) {
+  const { t } = props;
+  const text = t.on === "card" ? faceOf(t.card, t.uid, props.o).text : t.text;
+  const words = wordsExplained(text);
+  const line = props.bare === true || words === "" ? [text, words].filter((x) => x !== "").join("\n") : words;
+  const tip = useTip({ title: thingName(t), line }, { focusable: false, acts: true, page: t.on === "card" ? `c:${t.card.card as string}` : trophyPage(t.relic) });
+  return (
+    <span {...tip} data-moved={t.on} style={{ display: "block", ...props.style }}>
+      {props.children}
+    </span>
+  );
+}
+
+/** What a tray's tag says: why he cannot pay it, or that its card is the machine's own, or what its price buys. */
+export function tagWords(t: Tray, gold: number): TipWords {
+  const short = shortOf(t.price, gold);
+  if (short !== null) return { title: short, line: notNow(t.sold, t.price, gold) };
+  if (t.things.some((x) => x.on === "card" && x.own)) return OWN_SHELF;
+  return { title: `${t.price} prize money`, line: `It buys ${t.things.length === 1 ? "what lies" : "both things"} on the tray${t.full === undefined ? "" : ", at half price"}.` };
 }
 
 // ---- the trays in the machine, on the desk --------------------------------------------------------------------------------------
@@ -102,27 +131,23 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   const up = props.taken.up === t.id, over = pointed || up;
   const n = t.things.length;
   const size = { width: n * w + (n - 1) * GAP, height: h + TAG };
-  const short = notNow(t.sold, t.price, props.o.run.gold);
-  const why = useTip({ title: trayName(t), line: short });
   if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
-    <ActionButton actionKey={t.k} reason={short} short={shortOf(t.price, props.o.run.gold)} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
+    <ActionButton actionKey={t.k} reason={notNow(t.sold, t.price, props.o.run.gold)} short={shortOf(t.price, props.o.run.gold)} tip={null} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
-          <span key={thingName(x)} data-moved={x.on} style={{ display: "block" }}>
-            <ThingOnTray t={x} o={props.o} w={w} h={h} short={off ? short : null} />
-          </span>
+          <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} />
         ))}
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-        {up ? <Buy t={t} /> : <Tag t={t} off={off} />}
+        {up ? <Buy t={t} /> : <Tag t={t} gold={props.o.run.gold} />}
       </span>
     </ActionButton>
   );
   return (
     <span data-tray={t.id} data-no-sale="" {...(off ? { "data-short": "" } : props.taken.on(t.id))} onPointerEnter={() => (setOver(true), props.onOver(t.id))} onPointerLeave={() => (setOver(false), props.onOver(null))} style={{ display: "inline-flex", flex: "none" }}>
-      {off ? <NotNow title={trayName(t)} why={short}>{button}</NotNow> : button}
+      {button}
     </span>
   );
 }
@@ -139,11 +164,12 @@ function Buy(props: { readonly t: Tray }) {
   );
 }
 
-/** The tray's one tag; on a tray with a card only the machine sells, it says so when pointed at. */
-function Tag(props: { readonly t: Tray; readonly off: boolean }) {
-  const own = useTip(OWN_SHELF, { focusable: false }), only = props.t.things.some((x) => x.on === "card" && x.own);
+/** The tray's one tag, which says when pointed at what its price buys or why he cannot pay it (as asked, 2026-12-24). */
+function Tag(props: { readonly t: Tray; readonly gold: number }) {
+  const off = props.t.k === null;
+  const tip = useTip(tagWords(props.t, props.gold), { focusable: off, acts: true });
   return (
-    <span data-tag="" {...(only ? { ...own, "data-own-shelf": "" } : {})} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: TAG, padding: "0 10px 0 7px", boxSizing: "border-box", borderRadius: "14px 4px 4px 14px", background: PALETTE.paper, color: PALETTE.ink, border: `2px ${props.off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap" }}>
+    <span data-tag="" {...tip} style={{ display: "inline-flex", alignItems: "center", gap: 6, height: TAG, padding: "0 10px 0 7px", boxSizing: "border-box", borderRadius: "14px 4px 4px 14px", background: PALETTE.paper, color: PALETTE.ink, border: `2px ${off ? "dashed" : "solid"} ${PALETTE.ink}`, whiteSpace: "nowrap" }}>
       <span aria-hidden="true" style={{ width: 7, height: 7, borderRadius: "50%", background: PALETTE.steelDark, border: `1.5px solid ${PALETTE.ink}` }} />
       <span>
         <span style={UNSEEN}>{` ${trayName(props.t)}`}</span>
@@ -161,13 +187,15 @@ function SoldTray(props: { readonly what: string; readonly size: { readonly widt
 }
 
 /** A thing as it lies on a tray: a card's whole face, or a trophy's. */
-function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number; readonly short: string | null }) {
+function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
-  if (t.on === "trophy") return <TrophyFace t={t} w={w} h={h} short={props.short} />;
+  if (t.on === "trophy") return <TrophyFace t={t} o={props.o} w={w} h={h} />;
   return (
-    <RaisedFace card={t.card} uid={t.uid} o={props.o} w={w} h={h}>
-      <Card face={faceOf(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
-    </RaisedFace>
+    <Explained t={t} o={props.o}>
+      <RaisedFace card={t.card} uid={t.uid} o={props.o} w={w} h={h}>
+        <Card face={faceOf(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
+      </RaisedFace>
+    </Explained>
   );
 }
 
@@ -197,27 +225,28 @@ export function trophyFace(t: { readonly name: string; readonly text: string }, 
   return laid(small, TROPHY_PX.find((px) => holds(small, px)) ?? null);
 }
 
-/** A trophy drawn as large as the card beside it: its name, its picture, what it does. `short`: why he cannot buy it now. */
-export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on: "trophy" }>; readonly w: number; readonly h: number; readonly short?: string | null }) {
+/** A trophy drawn as large as the card beside it: its name, its picture, what it does. */
+export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on: "trophy" }>; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
   const s = trophyFace(t, w, h, useRead()(0));
-  const tip = useTip({ title: t.name, line: `${props.short === undefined || props.short === null ? "" : `${props.short} `}${t.text}` }, { focusable: false });
   return (
-    <span {...tip} {...thingAttr(trophyPage(t.relic))} data-trophy-of={t.relic} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", gap: 4, padding: "6px 8px", borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--card-frame)", overflow: "hidden" }}>
-      <span className="display" data-trophy-name="" style={{ fontSize: s.name, lineHeight: 1.15, flex: "none" }}>
-        {t.name}
-      </span>
-      <span className="card-window" style={{ position: "relative", height: s.pic, flex: "none", borderRadius: 2, overflow: "hidden", display: "grid", placeItems: "center" }}>
-        <TrophyPicture relic={t.relic} side={s.pic} />
-      </span>
-      {s.text !== null && (
-        <span data-words="rules" style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "center", fontSize: s.text, lineHeight: 1.3, textAlign: "center" }}>
-          <span>
-            <RulesText text={t.text} size={s.text} tips />
-          </span>
+    <Explained t={t} o={props.o} bare={s.text === null}>
+      <span data-trophy-of={t.relic} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", gap: 4, padding: "6px 8px", borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--card-frame)", overflow: "hidden" }}>
+        <span className="display" data-trophy-name="" style={{ fontSize: s.name, lineHeight: 1.15, flex: "none" }}>
+          {t.name}
         </span>
-      )}
-    </span>
+        <span className="card-window" style={{ position: "relative", height: s.pic, flex: "none", borderRadius: 2, overflow: "hidden", display: "grid", placeItems: "center" }}>
+          <TrophyPicture relic={t.relic} side={s.pic} />
+        </span>
+        {s.text !== null && (
+          <span data-words="rules" style={{ flex: 1, minHeight: 0, display: "grid", alignContent: "center", fontSize: s.text, lineHeight: 1.3, textAlign: "center" }}>
+            <span>
+              <RulesText text={t.text} size={s.text} tips />
+            </span>
+          </span>
+        )}
+      </span>
+    </Explained>
   );
 }
 

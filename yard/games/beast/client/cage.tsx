@@ -320,10 +320,11 @@ function pushLine(cage: CagePlateProps["cage"]): string {
   return `${who} ${cage.door.then === undefined ? "Your bars have to cover it as your turn ends." : `As your turn ends it will be ${cage.door.then.push}, and your bars have to cover it.`}`;
 }
 
-/** The bars' hover: what they do, and what they don't, or how many of them count where not all do. What The Old Padlock leaves standing its own words say, and END TURN's how many. */
+/** The bars' hover: that they stay until the door shuts and what is left then goes, or how many of them count where not all do. */
 function barsLine(cage: CagePlateProps["cage"]): string {
   const { counted } = cage;
-  return counted === undefined ? says("bars") : `${firstSentence(says("bars"))} For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
+  if (counted !== undefined) return `They have to cover the push as your turn ends. For ${counted.by} only ${counted.bars} of the ${cage.bars} up count: the rest went up this turn.`;
+  return cage.padlock !== true ? says("bars") : `They stay up from turn to turn until the door shuts, and ${TROPHIES.padlock.name} then keeps half of what is left. It shuts as your turn ends, if they cover the push.`;
 }
 
 /**
@@ -1418,13 +1419,16 @@ export const freeNow = (hand: readonly { readonly playable: boolean }[], toPlay:
  */
 export const nothingLeft = (hand: readonly { readonly playable: boolean }[], theirs: boolean, ends: readonly Pick<EndOffer, "payload">[]): boolean => !theirs && !hand.some((h) => h.playable) && ends.every((o) => o.payload === "press");
 
+/** What the count of the free cards says; on a phone END TURN's own hold says it, where its press has nothing else to say. */
+export const FREE_TIP: TipWords = { title: "Every card is free", line: "You can play your whole hand, every turn." };
+
 /**
  * The cards he can still play, over END TURN: every card is free, and nothing on the page said so.
  * 2026-12-22 (the owner, BRIEF 5.99): "a short reminder stays by the button". Gone with the last card he can play.
  * `inControl`: drawn small inside a phone's END TURN, whose own hold is read there; "narrow" beside its disc.
  */
 export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
-  const tip = useTip({ title: "Every card is free", line: "You can play your whole hand, every turn." });
+  const tip = useTip(FREE_TIP);
   const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
   if (props.n === 0) return null;
   // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
