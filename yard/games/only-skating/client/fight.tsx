@@ -87,7 +87,7 @@ import { godName } from "./gods.ts";
 import { Asks, AsksElsewhere, debtOn } from "./asks.tsx";
 import type { Aside, N, Takes } from "./num.tsx";
 import { knowsPlaying } from "./played.ts";
-import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
+import { Foretold, Num, WORSE_INK, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import type { Numbers, Ridden } from "./would.ts";
 import { costWith, doesNothing, endThen, fallsWith, hitsMore, landsWith, ridden, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -422,7 +422,7 @@ export function HitMark(props: { readonly more: number | null; readonly size: nu
   const { more, size } = props;
   if (more === null) return null;
   return (
-    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? "var(--hot)" : undefined) }}>
+    <span aria-hidden="true" className="display" data-would-hit={more} style={{ position: "absolute", right: "calc(100% + 6px)", top: 0, bottom: 0, display: "flex", alignItems: "center", gap: 2, whiteSpace: "nowrap", fontSize: size, lineHeight: 1, textShadow: "0 0 4px var(--ink), 0 0 2px var(--ink)", ...wouldCome(more > 0 ? WORSE_INK : undefined) }}>
       {more > 0 ? "+" : "\u2212"}
       {Math.abs(more)}
     </span>

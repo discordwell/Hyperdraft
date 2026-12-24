@@ -99,13 +99,18 @@ one goes below it.
 **A way Lord Alabaster fights** (`a3-deep`, `lord_deep`) has his name, his figure, his place and his words already:
 
 1. `content/keys.ts`: `lord_deep: { ..., kind: "boss", looks: "lord" }` in `FOES`, and in `BOSSES`
-   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss" }`.
+   `"a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name, opens } }`.
+   `name` is the way's own ("The Clean Floor"): it stands under his on the map, at the head of the fight and in the wiki.
+   `opens` is the first thing he says there, in place of the scene's last line. All else of the scene is every way's.
 2. `content/act3.ts`: his moves and his health under `lord_deep` (`name: castName("boss-3")`), and his room in `ROOMS3`.
 3. `mechanics/line/spots-bosses.ts`: his row in `BOSS_SPOTS`, `boss: "lord_deep"`, with a `thing` no other way of his has: it is
-   how the map tells them apart.
-4. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
-5. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
-   `a3-boss`'s. The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
+   how the map tells them apart. A blow the place adds to his is a part of his own (`attack` in the row), never one struck in
+   `turnEnds`: what stands over his head, on LAND and on RIDE ON is read off his next move before the turn is over.
+4. `wiki/hints.ts`: one line of what to do against him.
+5. `node games/only-skating/client/skin/render/wiki.ts new` for the place's page.
+6. If he needs them: kinds (`SPOT_KINDS`, act1.ts) and a hall (`client/spots.ts`) of his own; with no row for `a3-deep` both are
+   `a3-boss`'s. A hall that is another's with something in it calls that one's `build` and adds to it
+   (`client/skin/spots/hung.ts`). The chalk (`CHALKED`) and the sounds of his blows (`BOSS_MOVES`) are nobody's until there is a row.
 
 Whatever counts the bosses reads the list: the deal, the map, the door, the wiki, the counting players and the tests.
 
@@ -282,6 +287,31 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **To make it harder or easier:** `LORD.her`, what a mark costs her on each floor. It is what he asks of every deck.
   `LORD.wants` is how many she must make before she can land on him, and is felt most by a deck that needs few.
   `LORD.floor` only makes him longer, and asks a very strong deck little.
+
+## 3b. Lord Alabaster, The Collection (`a3-collection`): built
+> **The first trick of a kind drops 24 on you. Then that kind counts double.**
+
+Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
+scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
+- **On the stage, before a card:** the same drained pool, and nobody but him. Four pieces of the park he took hang on chains
+  under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
+  for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
+- **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
+  ridden, it falls on her for 24, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
+  symbol, none. If the landing fells him, nothing falls.
+- **What he does himself:** nothing on turn 1, and 20 a turn from turn 2 on. All that comes is one number over his head: his
+  own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn.
+- **What she sees as she plays:** a card of a kind that still hangs says +24 in her hand, and under the pointer the piece
+  turns red and his number says what it would be.
+- **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
+  skate again.
+- **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
+  the next.
+- **It asks a big deck** whether to take 48 or 72 at once on the first turn, when he does nothing himself, for a second turn
+  that counts double throughout.
+- **A turn-1 kill** has to be 8,000 with no kind doubled.
+- **On Regular:** 65 in 100 of his health, 12 a piece, 10 for his own blow.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
