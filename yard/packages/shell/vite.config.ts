@@ -15,14 +15,17 @@ import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
-import { earlyTitle, withEarlyTitle } from "./node/early.ts";
+import { earlyTitle, scriptOf, withEarlyTitle, withFaces, withStart } from "./node/early.ts";
 import { yardFigures } from "./node/figures.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
+import { yardSmall } from "./node/small.ts";
 import { yardTerms } from "./node/terms.ts";
+import { workerFiles } from "./node/worker-files.ts";
 import { weighsFirstPage } from "./node/weigh.ts";
+import type { WaitingInks } from "./src/app/waiting.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
@@ -36,11 +39,11 @@ function yardGame(module: string): Plugin {
   return { name: "yard-game", enforce: "pre", resolveId: (id) => (id === "virtual:yard-game" ? module : null) };
 }
 
-/** The colours the home screen's icons are drawn in: the game's first skin's. */
-async function iconInks(m: Manifest): Promise<IconInks> {
+/** What the home screen's icons and the waiting page are drawn in: the game's first skin's colours, and its letters. */
+async function iconInks(m: Manifest): Promise<IconInks & WaitingInks> {
   const { loadShellClient } = await import("./node/load.ts");
-  const t = ((await loadShellClient(m)) as unknown as { readonly skin: SkinSet }).skin.skins[0].tokens;
-  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill };
+  const { tokens: t, fonts } = ((await loadShellClient(m)) as unknown as { readonly skin: SkinSet }).skin.skins[0];
+  return { ground: t.ground, paper: t.paper, onPaper: t.onPaper, hot: t.hot.fill, letters: fonts.faces.display };
 }
 
 /**
@@ -65,7 +68,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return html;
+          return withStart(withFaces(html, title.faces, urlOf), await scriptOf(null));
         }
         return withEarlyTitle(html, title, urlOf);
       },
@@ -108,7 +111,7 @@ const ownFile = (file: string): false | undefined => (file.endsWith(".webp") ? f
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"))],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), yardFigures(join(picturesCache(import.meta.dirname), "figures")), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"))],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
@@ -122,5 +125,7 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
+  // A game's workers: the pack the page plays, and for one that looks back at a lost fight (src/lookback) the strong player's tables.
+  worker: { plugins: () => [yardPack(game.module, manifest), workerFiles(YARD, game.id)], rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES } } },
   build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, assetsInlineLimit: ownFile, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
 });

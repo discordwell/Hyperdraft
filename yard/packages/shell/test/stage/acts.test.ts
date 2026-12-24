@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Log } from "../../src/game.ts";
 import type { Act } from "../../src/stage/director.ts";
+import { walkMs } from "../../src/stage/director.ts";
 import { MOVE_MS } from "../../src/stage/timing.ts";
 import type { Plays } from "./acts-fixture.ts";
 import { FOES, actNow, goes, heroOf, landings, play } from "./acts-fixture.ts";
@@ -97,6 +98,18 @@ describe("a foe's move", () => {
     expect(m.driver.director.actAt(m.driver.director.rigs.get("e2")!, lands)).toMatchObject({ name: "pounce", at: 0.5, to: { across: expect.closeTo((400 - 1020) / 340, 9), up: expect.closeTo((560 - 590) / 340, 9), tall: 1 } });
   });
 
+  // Regression (filmed in the Beast's lost run, 2026-12-24): the last blow's cue held on for the hero's fall, and the foe
+  // stood out all that time and was halfway home as the page turned.
+  it.each([["its own", "goes"], ["the stage's", false]] as const)("is over `home` after its blow and the way back, however long the blow's cue holds: %s move", (_, plays) => {
+    const m = mount(FOES, { env: { plays: (who) => (who === "e2" ? plays : false) } }), foe = m.driver.director.rigs.get("e2")!;
+    m.play([{ e: "play", who: "e2", pose: "pounce", hold: 300 }, { e: "strike", who: "e2", at: ["hero"], hits: 1, swing: "blow" }, { e: "hurt", who: "hero", amount: 4, home: 300, holds: 2000 }]);
+    const hit = () => m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"));
+    while (hit() === undefined) m.run(8, 8);
+    const lands = hit()!.t, out = (t: number) => Math.abs(foe.lunge.at(t)) > 1 || m.driver.director.actAt(foe, t) !== null;
+    expect(out(lands + 290)).toBe(true);
+    expect(out(lands + 300 + walkMs(1000, 1000))).toBe(false);
+  });
+
   it("is none where nothing names one", () => {
     const m = mount(FOES, { env: { plays: () => "goes" } });
     m.play([{ e: "strike", who: "e1", at: ["hero"], hits: 1, swing: "blow" }, { e: "hurt", who: "hero", amount: 4 }]);
@@ -171,7 +184,7 @@ describe("a pose that stays", () => {
         m.settle();
         for (let i = 0; i < 4; i++) {
           m.run(700);
-          expect(actNow(m)).toMatchObject({ name: "hop", at: motion === "full" ? 1 : 0.5 });
+          expect(actNow(m)).toMatchObject({ name: "hop", at: 1 });
         }
         expect(m.driver.director.moving(m.now())).toBe(false);
       });

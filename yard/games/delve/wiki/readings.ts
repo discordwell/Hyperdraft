@@ -16,6 +16,7 @@ export const READINGS: Readings = {
   "It Drops when it is over block 1 as its turn comes.": (at) => foeAt(at).at === 0,
   // A light it has eaten is off the course. The starting deck's only light is the Lamp.
   "It Feeds whenever a light of yours is left for it as your Work ends.": (at) => courseAt(at).built.some((b) => courseAt(at).lightsSet?.includes(b.uid) === true),
+  "It Gets Up after a turn in which something held its foot.": (at) => foeAt(at).down === true,
   // The noise of one Work alone is in no state but the foe's own record of it.
   "He Jabs after a Work with noise in it, and while two King's Miners stand.": (at) => Number(foeAt(at).own?.["noise"]) > 0 || at.enc.enemies.filter((e) => e.enemy === "delve_household").length >= 2,
 };

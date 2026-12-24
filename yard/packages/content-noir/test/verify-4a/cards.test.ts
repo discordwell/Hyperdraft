@@ -195,10 +195,10 @@ describe("cards with part 4 vocabulary", () => {
   });
 
   // "Deal 4 damage, and again for each different symbol among the other cards in your hand." (2026-12-06)
-  it("Theory with boot, lens, lips, key in hand: 5 hits of 4", () => {
+  it("Hit Him with Everything with boot, lens, lips, key in hand: 5 hits of 4", () => {
     expect(hp(play(begin("v4_post", ["theory", "f_boot", "f_lens", "f_lips", "f_key"]), 1, 1), 1)).toBe(180);
   });
-  it("Theory with a wild, a blank and its own boot only: 1 hit of 4", () => {
+  it("Hit Him with Everything with a wild, a blank and its own boot only: 1 hit of 4", () => {
     expect(hp(play(begin("v4_post", ["theory", "peephole", "f_none"]), 1, 1), 1)).toBe(196);
   });
 
@@ -387,7 +387,7 @@ describe("cards from the random third", () => {
   it.each([["haymaker", 185], [up("haymaker"), 182]] as const)("Haymaker %o leaves %i", (card, left) => {
     expect(hp(play(begin("v4_post", [card]), 1, 1), 1)).toBe(left);
   });
-  it("Inside Man: 7 Block; Paired also 1 energy back", () => {
+  it("Lie Low: 7 Block; Paired also 1 energy back", () => {
     expect([block(play(begin("v4_post", ["inside_man"]), 1)), energy(play(begin("v4_post", ["inside_man"]), 1))]).toEqual([7, 2]);
     const s = play(begin("v4_post", ["f_key", "inside_man"]), 2);
     expect([block(s), energy(s)]).toEqual([7, 3]);

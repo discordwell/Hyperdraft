@@ -36,12 +36,14 @@ export function movesOf(own: false | Partial<HandMoves> | undefined, settings: P
   const k = speedFactor[settings.speed];
   if (own === false || k === 0 || levelOf(settings.motion) === "off") return null;
   const m = { ...HAND_MOVES, ...own };
-  return { glide: m.glide * k, grows: m.grows * k, back: m.back * k, way: m.way };
+  return { glide: m.glide * k, grows: m.grows * k, back: m.back * k, turns: m.turns * k, way: m.way };
 }
 
 const HAND = '[data-zone="hand"]';
 const CARD = '[data-hand-card], [data-card-zone="hand"][data-card-uid]';
 const PEEK = "[data-peek]";
+/** A card's face in the hand, and what tells one that shows no words (NarrowFace.tsx). */
+const FACE = '[data-card-zone="hand"][data-card-uid]', WORDLESS = "data-card-spine";
 /** Quick off, soft in. */
 const EASE = "cubic-bezier(.2, .7, .2, 1)";
 /** How long after the last change of a hand its cards are looked at in every frame, in ms: longer than any move of it. */
@@ -120,9 +122,9 @@ function atRest(el: HTMLElement, p: Pose): Pose {
   return { ...p, x: p.x - x, y: p.y - y };
 }
 
-/** Whether an element moves by a style of its own. */
+/** Whether an element moves by a style of its own, or is moved step by step by the page's clock, whose moves stand paused. */
 const movesItself = (el: Element): boolean =>
-  el.getAnimations().some((a) => a !== mine.get(el) && isRunning(a) && a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some((k) => Object.keys(k).some((name) => MOVING.has(name))));
+  el.getAnimations().some((a) => a !== mine.get(el) && (isRunning(a) || a.playState === "paused") && a.effect instanceof KeyframeEffect && a.effect.getKeyframes().some((k) => Object.keys(k).some((name) => MOVING.has(name))));
 
 /** Moves an element, from `by` off where it stands to where it stands: from where a move of now has it, if one has. One that `comes` is seen whole a third of the way there. */
 function move(el: HTMLElement, by: Shift, ms: number, comes = false): Animation {
@@ -152,6 +154,9 @@ type Seen = {
   /** The card shown large: whose it is, where it was last seen, and where it stands once it is there. */
   peek: { readonly el: HTMLElement; readonly of: string; pose: Pose; readonly stands: Pose } | null;
 };
+
+/** Something of the page that was just taken off it, and where it was. */
+type Gone = { readonly el: HTMLElement; readonly from: Node; readonly before: Node | null };
 
 /** The card a large one shows: the one it names, else the one pointed at, gone to by the keys or picked up, else the nearest. */
 function shownBy(peek: HTMLElement, places: ReadonlyMap<string, HTMLElement>, cards: ReadonlyMap<string, Pose>, at: Pose): string | null {
@@ -230,6 +235,22 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
     a.finished.then(gone, gone);
   };
 
+  /**
+   * Has a card's new face come down over the old one, which stands as it was till then. It is clipped and never clear: what
+   * is clear is no card to whoever reads the page. Regression (a judge's film, 2026-12-24): the words of a whole hand were
+   * gone from one frame to the next.
+   */
+  const turn = (old: HTMLElement, face: HTMLElement, ms: number): void => {
+    unmark(old);
+    old.setAttribute(ATTR.fx, "face");
+    old.setAttribute("aria-hidden", "true");
+    Object.assign(old.style, { position: "absolute", left: "0", top: "0", pointerEvents: "none" });
+    face.before(old);
+    const a = follow(face.animate([{ clipPath: "inset(-24px -24px 100% -24px)" }, { clipPath: "inset(-24px)" }], { duration: ms }));
+    const over = (): void => old.remove();
+    a.finished.then(over, over);
+  };
+
   /** Has each card's parts stand aside as far as `to` says, from where they stand. */
   const stand = (places: ReadonlyMap<string, HTMLElement>, to: ReadonlyMap<string, number>, ms: number): void => {
     for (const [uid, place] of places) {
@@ -256,7 +277,7 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
   };
 
   /** The page has drawn something of the hand: before it is painted, all of it is moved from where it was seen. */
-  const drawn = (hand: HTMLElement, gone: readonly { readonly el: HTMLElement; readonly from: Node; readonly before: Node | null }[]): void => {
+  const drawn = (hand: HTMLElement, gone: readonly Gone[]): void => {
     const places = placesOf(hand);
     const cards = measure(hand, places);
     const stands = [...cards].map(([uid, p]) => ({ uid, pose: atRest(places.get(uid)!, p) })).sort((a, b) => a.pose.x - b.pose.x);
@@ -287,6 +308,11 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
         for (const s of shifts) {
           follow(move(places.get(s.uid)!, s.by, ms));
           cards.set(s.uid, s.last);
+        }
+      if (moves.turns > 0)
+        for (const { el, from } of gone) {
+          const uid = uidOf(el), face = [...from.childNodes].find((n): n is HTMLElement => n instanceof HTMLElement && n.matches(FACE) && uidOf(n) === uid);
+          if (el.matches(FACE) && face !== undefined && face.hasAttribute(WORDLESS) !== el.hasAttribute(WORDLESS) && !world.away(uid!)) turn(el, face, moves.turns);
         }
       const [now, then] = [seen.peek, was.peek];
       if (now !== null && moves.grows > 0 && (then === null || then.of !== now.of || then.el !== now.el)) {
@@ -325,7 +351,7 @@ export function watchHand(root: HTMLElement, world: HandWorld): () => void {
     const hand = [...root.ownerDocument.querySelectorAll<HTMLElement>(HAND)].find((h) => h.querySelector(CARD) !== null) ?? null;
     if (hand === null) return void (seen = null);
     if (!records.some((r) => hand.contains(r.target) || r.target.contains(hand) || (r.target as Element).closest?.("[data-hand]") != null)) return;
-    const gone = records.flatMap((r) => [...r.removedNodes].flatMap((n) => (n instanceof HTMLElement && n.matches(PEEK) && !n.isConnected ? [{ el: n, from: r.target, before: r.nextSibling?.parentNode === r.target ? r.nextSibling : null }] : [])));
+    const gone = records.flatMap((r) => [...r.removedNodes].flatMap((n) => (n instanceof HTMLElement && n.matches(`${PEEK}, ${FACE}`) && !n.isConnected ? [{ el: n, from: r.target, before: r.nextSibling?.parentNode === r.target ? r.nextSibling : null }] : [])));
     drawn(hand, gone);
   });
   marks.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "class"] });

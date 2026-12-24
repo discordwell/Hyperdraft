@@ -18,7 +18,7 @@ import { ART, PLATE, TITLE_STILL } from "./shape.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
 import { CoverPicture } from "./skin/site.tsx";
 import type { RidesOut } from "./title.tsx";
-import { Boards, TitleWords, played } from "./title.tsx";
+import { Boards, TitleWords } from "./title.tsx";
 import { rides } from "./touches.ts";
 import { RODE_OUT } from "./turns.ts";
 
@@ -37,8 +37,9 @@ function wordsOn(form: "desk" | "phone", w: number, h: number, boards: boolean) 
     const k = Math.min(w / PAGE.w, h / PAGE.h);
     return { k, w: w / k, h: h / k, name: boards ? { x: 82, y: 40, scale: 0.5 } : { x: 64, y: 52, scale: 1 }, under: 0 };
   }
-  const scale = boards ? Math.min(0.3, (h - 200) / SPRAYED.h) : Math.min(0.5, (h - 158) / SPRAYED.h);
-  const y = boards ? 4 : 10;
+  // The boards need nearly all of a phone's height: her name is smaller over them, and not there on the lowest.
+  const scale = boards ? (h < 360 ? 0 : Math.min(0.3, (h - 290) / SPRAYED.h)) : Math.min(0.5, (h - 158) / SPRAYED.h);
+  const y = boards && scale > 0 ? 4 : 10;
   return { k: 1, w, h, name: { x: 12, y, scale }, under: Math.round(y + SPRAYED.h * scale) };
 }
 
@@ -89,7 +90,7 @@ type ViewClock = ReturnType<typeof useStore>["clock"];
 export function Cover(props: ViewProps<Shape>) {
   usePaceVars();
   const store = useStore();
-  storyFrom(store, !played(store));
+  storyFrom(store, !store.played);
   const { shell } = useSnap();
   const { w, h } = props.box.size;
   const form = props.box.form ?? "desk";
@@ -115,7 +116,7 @@ export function Cover(props: ViewProps<Shape>) {
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, var(--back) 8%, transparent 58%)", opacity: 0.88 }} />
       </div>
       <div data-cover={boards ? "new-run" : "title"} {...(leaves === null ? {} : { "data-rides-out": "" })} style={{ position: "absolute", left: 0, top: 0, width: words.w, height: words.h, transform: `scale(${words.k})`, transformOrigin: "0 0", "--under-name": `${words.under}px`, "--k": words.k } as CSSProperties}>
-        <SprayedName scale={words.name.scale} style={{ position: "absolute", left: words.name.x, top: words.name.y }} />
+        {words.name.scale > 0 && <SprayedName scale={words.name.scale} style={{ position: "absolute", left: words.name.x, top: words.name.y }} />}
         {boards ? <Boards ride={ride} /> : <TitleWords ride={ride} />}
       </div>
     </div>

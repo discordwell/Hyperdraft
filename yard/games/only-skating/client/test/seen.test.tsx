@@ -246,7 +246,7 @@ describe("the debts' count on the kerb", () => {
   it("counts the debts she owes", () => {
     const owed = (n: number) => ({ places: [], owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "spin" as const, blessing: null, stands: null, asks: "Land 4 spins in one line.", ways: [], shut: null })), letGo: 0, seen: [], line: null }) as never;
     const store = storeOf(troopers()) as unknown as Store<GameShape>;
-    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), px: 20 })));
+    const drawn = (n: number) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(DebtCount, { gods: owed(n), h: 20 })));
     expect(drawn(0)).toBe("");
     for (const n of [1, 3]) expect(drawn(n)).toContain(`data-value-of="${VALUE.debts}">${n}<`);
   });
@@ -363,10 +363,10 @@ describe("undo", () => {
   it("is offered after a play that revealed nothing, and never after one that drew a card", () => {
     const action = { t: "play", card: 1, target: null } as never;
     const moved = (from: string, to: string) => ({ e: "cardMoved", uid: 1, from, to });
-    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never;
-    expect(engine.undoable!(action, log(moved("hand", "discard")))).toBe(true);
-    expect(engine.undoable!(action, log(moved("unseen", "hand")))).toBe(false);
-    expect(engine.undoable!(action, log({ e: "shuffled" }))).toBe(false);
+    const log = (...children: unknown[]) => [{ block: "play", label: "", children }] as never, before = { screen: { screen: "encounter" } } as never;
+    expect(engine.undoable!(action, log(moved("hand", "discard")), before)).toBe(true);
+    expect(engine.undoable!(action, log(moved("unseen", "hand")), before)).toBe(false);
+    expect(engine.undoable!(action, log({ e: "shuffled" }), before)).toBe(false);
   });
 
   // Seen in a browser, 2026-12-19: undoing a fight's first play drew the fight's opening scene over the page again, and
@@ -400,6 +400,11 @@ describe("undo", () => {
 
 // ---- the home -------------------------------------------------------------------------------------------------------------------
 
+// An answer with no picture of its own is one she never gives, and nothing would say so.
+it.each(["home", "shop", "shop-glad", "shop-worried", "won", "won-glad"])("Wheels has a picture for %s", (which) => {
+  expect(client.art.picture(`person/wheels/${which}`)).not.toBeNull();
+});
+
 describe("the opening stash", () => {
   // Found 2: the composed home was a flat panel; the stash's plate and Wheels were drawn by no view.
   it("is drawn at home: the stash's plate and Wheels standing, and no other reward is", () => {
@@ -410,8 +415,8 @@ describe("the opening stash", () => {
     const arts = tagsWith(home, "data-art").map((t) => t.value);
     // The stash's plate by its key (T7 r5: vigil's final, with no dark veil laid over it), and whose cart it is.
     expect(arts.some((a) => a === ART.home || a.startsWith(`${ART.home}@`)), ART.home).toBe(true);
-    expect(arts).toContain("char/mentor/idle");
-    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("char/")).map((t) => t.value);
+    expect(arts).toContain("person/wheels/home");
+    const people = tagsWith(home, "data-art-status").filter((t) => t.tag.includes("person/")).map((t) => t.value);
     expect(people.length).toBeGreaterThanOrEqual(1);
     expect(people.every((v) => v === "real"), people.join(", ")).toBe(true);
     expect(tagsWith(page(save("reward")), "data-region").map((t) => t.value)).not.toContain("home");

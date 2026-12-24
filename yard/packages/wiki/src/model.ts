@@ -162,7 +162,7 @@ export function cardFacts(game: Game, art: GameArt, terms: readonly Term[], def:
   const named = (tier: number) => cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) });
   // A card a module fires has the module's words at each tier (core Mechanic.cardText, X4b), every one to the top (X4c).
   const worded = mechCardText(game, def, start) !== null;
-  const tiers = worded ? Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: named(tier), text: mechCardText(game, def, tier) ?? "" })) : null;
+  const tiers = worded ? Array.from({ length: topTier(game) + 1 }, (_, tier) => tier).slice(start).map((tier) => ({ tier, name: named(tier), text: mechCardText(game, def, tier) ?? "" })) : null;
   const text = cardTextAt(tc, def, start);
   const up = def.type === "junk" || (worded && start >= topTier(game)) ? null : start + 1;
   const upgraded = up === null ? null : (mechCardText(game, def, up) ?? upgradeText(tc, def));

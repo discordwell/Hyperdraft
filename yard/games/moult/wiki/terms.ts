@@ -19,18 +19,17 @@ const word = (id: string, name: string, short: string, page: readonly string[] =
 });
 
 const WORDS: readonly GameTerm[] = [
-  word("moult", "Moult", `Shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed.`, [
-    DOUBLE,
+  word("moult", "Moult", `Shed all your Shell, and gain 1 Might for every ${TUNING.per} of it. ${DOUBLE}`, [
     `Once a turn you can moult for ${TUNING.cost} energy. Cards can make you moult as well, and those do not use up the turn's own.`,
-    `Your shell holds ${TUNING.grows} more for the rest of the fight. Every limb you have lost grows back.`,
+    `Your shell holds ${TUNING.grows} more for the rest of the fight. The first moult of a turn grows back every limb you have lost.`,
     "Foes smell it. One that was not going to attack goes for you instead.",
-    "The shell you shed is your cast.",
+    "The shell you shed stays in the fight as your old shell.",
   ], { forms: ["Moult", "moult", "moults", "moulted"], rules: ["moult.moult", "moult.smell"] }),
   word("soft", "Soft", "You have no Shell.", ["Some foes wait for it. Some cards are better for it."]),
   word("limb", "limb", "You start with four and never lose the last. You draw a card fewer for each one lost.", ["The first moult of a turn grows them all back."], { forms: ["limb", "limbs"], rules: ["moult.limb"] }),
-  word("cast", "cast", "The last shell you shed, with the Shell that was in it.", ["It lies there until a card uses it.", "A standing cast takes the hits before you do.", "Moult again and the new cast takes the place of the one lying there.", "With one lying there and one standing, cards use the one lying there first."], { forms: ["cast"], rules: ["moult.cast"] }),
+  word("cast", "Old shell", "The last shell you shed, with the Shell that was in it.", ["It lies there until a card uses it.", "Stood up, it takes the hits before you do.", "Moult again and that shell takes the place of the one lying there.", "With one lying there and one standing, cards use the one lying there first."], { forms: ["old shell", "old shells"], rules: ["moult.cast"] }),
   word("energy", "energy", `Pays for the cards you play. You have ${eco.energy} each turn.`, ["What you do not use is lost when the turn ends."]),
-  word("goes", "Gone once played", "Once you play it the card is out until the fight ends.", ["With the Bill of Fare that is every card."]),
+  word("goes", "Gone once played", "Once you play it the card is out until the fight ends.", ["With Everything Must Go that is every card."]),
 ];
 
 /** The stops of the map. Their names are plain words, so a page marks "A fight" and not "Fight the man at her door". */

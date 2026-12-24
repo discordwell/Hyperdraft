@@ -1,20 +1,23 @@
-// The first fight's guide stands over no control a player can press (wiki/Tutorial.tsx `guidePlace`), for a game that
-// gives a guide (skipped for one that gives none): at its first two steps, a press at the centre of every live control
-// (UNDO, the hand, END TURN, the run bar) reaches that control and not the guide's SKIP, and the guide's flag holds; and
-// UNDO, pressed once a card is played, undoes it and leaves the guide at its step. By finger on a phone held landscape
-// and by mouse on the desk, in both browsers (the touch projects; the mouse describes turn touch off).
+// The guide of the Tutorial's fight stands over no control a player can press (wiki/Tutorial.tsx `guidePlace`), nor does
+// the way out of it, for a game whose Tutorial is such a fight (skipped for any other): at its first two steps, a press at
+// the centre of every live control (UNDO, the hand, END TURN, the run bar) reaches that control and neither the guide nor
+// Leave; and UNDO, pressed once a card is played, undoes it and leaves the guide at its step. By finger on a phone held
+// landscape and by mouse on the desk, in both browsers (the touch projects; the mouse describes turn touch off).
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { waysIn } from "./begin.ts";
 import type { Finger, Point, Win } from "./finger.ts";
-import { centre, finger, opened, pressable, towardFight } from "./finger.ts";
+import { wayTo } from "../drive.ts";
+import { centre, finger, opened, pressable } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no run");
 
 type Way = { readonly kind: "finger"; readonly f: Finger } | { readonly kind: "mouse" };
 
-const flagOf = (page: Page) => page.evaluate(() => Object.entries(localStorage).find(([k]) => /^yard\..+\.guide$/.test(k))?.[1] ?? null);
+/** What the Tutorial draws over its fight: the guide's words and the way out. */
+const OVER = "[data-region=guide], [data-region=lesson]";
+/** Whether the page is still in it. */
+const inIt = (page: Page) => page.evaluate(() => document.querySelector("[data-region=lesson][data-guided]") !== null);
 const stepOf = (page: Page) => page.evaluate(() => document.querySelector("[data-region=guide]")?.getAttribute("data-guide-step") ?? null);
 
 async function press(page: Page, way: Way, p: Point): Promise<void> {
@@ -46,35 +49,15 @@ const centreOf = (page: Page, selector: string) =>
     return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 24) };
   }, selector);
 
-/** A new run on Regular, past its introduction, to its first fight, by the way given; false where none is reached. */
-async function firstFight(page: Page, way: Way): Promise<boolean> {
-  for (const s of await waysIn(page)) {
-    await page.waitForSelector(s);
-    await pressable(page);
-    await press(page, way, (await centreOf(page, s))!);
-  }
-  for (let i = 0; i < 30; i++) {
-    await page.evaluate(() => (window as unknown as Win).__yard.settled());
-    if ((await page.locator("[data-region=intro]").count()) > 0) {
-      await press(page, way, (await centreOf(page, '[data-region=intro] [data-control="intro-continue"]'))!);
-      await page.waitForTimeout(150);
-      continue;
-    }
-    if ((await page.evaluate(() => document.body.getAttribute("data-page-kind"))) === "fight") return true;
-    if (!(await towardFight(page))) return false;
-  }
-  return false;
-}
-
 /**
  * Presses the centre of every live control on the page with nothing acting (each press's events are read, then kept
  * from the page, at the window), and names each press that met the guide instead of its control.
  */
 async function guideTakes(page: Page, way: Way): Promise<string[]> {
-  const n = await page.evaluate(() => {
+  const n = await page.evaluate((over) => {
     const acting = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary, [data-card-zone=hand]";
     const live = [...document.querySelectorAll<HTMLElement>(`[data-region=app] :is(${acting})`)].filter((el) => {
-      if (el.closest("[data-region=guide], [inert]") !== null) return false;
+      if (el.closest("[data-region=guide], [data-region=lesson], [inert]") !== null) return false;
       if ((el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true") return false;
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2;
@@ -87,13 +70,13 @@ async function guideTakes(page: Page, way: Way): Promise<string[]> {
     w.__stop = (e: Event) => {
       if (e.type === "click") {
         const t = e.target instanceof Element ? e.target : null;
-        w.__met.push(t?.closest("[data-region=guide]") !== null && t !== null ? "the guide's SKIP" : t === null ? null : "a control");
+        w.__met.push(t === null ? null : t.closest(over) !== null ? "the Tutorial's own" : "a control");
       }
       e.stopImmediatePropagation();
     };
     for (const t of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click"]) window.addEventListener(t, w.__stop, { capture: true });
     return live.length;
-  });
+  }, OVER);
   const met: string[] = [];
   for (let i = 0; i < n; i++) {
     const c = await page.evaluate((i) => {
@@ -104,7 +87,7 @@ async function guideTakes(page: Page, way: Way): Promise<string[]> {
     }, i);
     await press(page, way, c);
     const got = await page.evaluate(() => (window as unknown as { __met: (string | null)[] }).__met.at(-1) ?? null);
-    if (got === "the guide's SKIP") met.push(`a press at the centre of ${c.name} (${Math.round(c.x)},${Math.round(c.y)}) met the guide's SKIP`);
+    if (got === "the Tutorial's own") met.push(`a press at the centre of ${c.name} (${Math.round(c.x)},${Math.round(c.y)}) met what the Tutorial lays over the fight`);
   }
   await page.evaluate(() => {
     const w = window as unknown as { __stop: (e: Event) => void };
@@ -146,15 +129,15 @@ async function playFromHand(page: Page, way: Way): Promise<boolean> {
 }
 
 async function walk(page: Page, way: Way): Promise<void> {
-  test.skip((await waysIn(page)).length === 0, "the game draws its own title");
-  expect(await firstFight(page, way)).toBe(true);
-  const first = await page.waitForSelector("[data-region=guide]", { timeout: 5_000 }).catch(() => null);
-  test.skip(first === null, "the game gives no guide");
+  const opens = await page.waitForSelector(wayTo("tutorial"), { timeout: 5_000 }).catch(() => null);
+  test.skip(opens === null, "the game has no Tutorial");
+  await press(page, way, (await centreOf(page, wayTo("tutorial")))!);
+  const first = await page.waitForSelector("[data-region=guide][data-guide-step]", { timeout: 5_000 }).catch(() => null);
+  test.skip(first === null || !(await inIt(page)), "the game's Tutorial is no guided fight");
   await page.waitForTimeout(400);
   const step1 = await stepOf(page);
-  const flag1 = await flagOf(page);
   expect(await guideTakes(page, way), `step ${step1}: no press meant for a control meets the guide`).toEqual([]);
-  expect(await flagOf(page), "the guide's flag holds").toBe(flag1);
+  expect(await inIt(page), "nothing pressed left the Tutorial").toBe(true);
   expect(await stepOf(page)).toBe(step1);
   // The first step is done as a player does it: a card of the hand played, a second where the step asks for more than one.
   let before = await hand(page);
@@ -168,9 +151,8 @@ async function walk(page: Page, way: Way): Promise<void> {
   await page.evaluate(() => (window as unknown as Win).__yard.settled());
   await page.waitForTimeout(400);
   const step2 = await stepOf(page);
-  const flag2 = await flagOf(page);
   expect(await guideTakes(page, way), `step ${step2}: no press meant for a control meets the guide`).toEqual([]);
-  expect(await flagOf(page), "the guide's flag holds").toBe(flag2);
+  expect(await inIt(page), "nothing pressed left the Tutorial").toBe(true);
   // UNDO, pressed at its centre, undoes the lay and leaves the guide where it was.
   const undo = await page.evaluate(() => {
     const u = document.querySelector<HTMLButtonElement>('[data-control="undo"]');
@@ -181,7 +163,7 @@ async function walk(page: Page, way: Way): Promise<void> {
   test.skip(undo === null, "no live UNDO after the lay");
   await press(page, way, undo!);
   await expect.poll(() => hand(page), { message: "UNDO pressed at its centre gives the card back" }).toBe(before);
-  expect(await flagOf(page), "a press on UNDO leaves the guide's flag as it was").toBe(flag2);
+  expect(await inIt(page), "a press on UNDO leaves the Tutorial open").toBe(true);
   // The guide goes on where it was: a step whose words wait for a played card (a game's `when`) says them again with the next.
   await page.waitForTimeout(400);
   if ((await stepOf(page)) === null) await playFromHand(page, way);
@@ -196,7 +178,7 @@ for (const size of [
     test.use({ viewport: size });
     // Regression (shell-wiki verify, round 3): step 2 of bench-wiki's guide ("Then press FIRE.") stood over UNDO with its
     // SKIP over UNDO's centre: a tap meant for UNDO ended the guide (its flag "done") and undid nothing.
-    test("the guide's SKIP lies over no live control at any step, and UNDO undoes", async ({ page, browserName }) => {
+    test("nothing the Tutorial lays over its fight covers a live control at any step, and UNDO undoes", async ({ page, browserName }) => {
       await opened(page);
       await walk(page, { kind: "finger", f: await finger(page, browserName) });
     });
@@ -210,7 +192,7 @@ for (const size of [
 ]) {
   test.describe(`a mouse at ${size.width} by ${size.height}`, () => {
     test.use({ viewport: size, hasTouch: false, isMobile: false, deviceScaleFactor: 1 });
-    test("the guide's SKIP lies over no live control at any step, and UNDO undoes", async ({ page }) => {
+    test("nothing the Tutorial lays over its fight covers a live control at any step, and UNDO undoes", async ({ page }) => {
       await opened(page);
       await walk(page, { kind: "mouse" });
     });

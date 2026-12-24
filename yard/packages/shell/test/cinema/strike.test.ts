@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { Told } from "../../src/stage/director.ts";
-import type { BlowBy } from "../../src/cinema/figure/blows.ts";
+import type { Blow, BlowBy } from "../../src/cinema/figure/blows.ts";
 import { BLOWS } from "../../src/cinema/figure/blows.ts";
 import type { Falls } from "../../src/cinema/figure/falls.ts";
 import { FALLS } from "../../src/cinema/figure/falls.ts";
@@ -52,7 +52,7 @@ function file(): THREE.Group {
 }
 
 /** He is 1 high here, and strikes to the left. */
-const striker = (by: BlowBy, more: { readonly hurt?: HurtBy } = {}) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by }, ...more });
+const striker = (by: BlowBy, more: { readonly hurt?: HurtBy; readonly strikes?: { readonly blow: BlowBy } & Readonly<Record<string, BlowBy>> } = {}) => stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "fold", goes: "runs", strikes: { blow: by }, ...more });
 type Swing = NonNullable<Told["swing"]>;
 /** Every corner of him at a moment of a blow, `carried` that far to the left by the stage. */
 const seen = (cast: ReturnType<typeof striker>, swing: Swing | null, carried = 0) => told(cast, swing === null ? {} : { swing }, 0, carried);
@@ -69,7 +69,8 @@ const far = (a: Seen, b: Seen): number => Math.max(...Object.keys(a).flatMap((na
 const across = (corners: readonly (readonly number[])[]): readonly [number, number] => [Math.min(...corners.map((c) => c[0]!)), Math.max(...corners.map((c) => c[0]!))];
 const low = (all: Seen): number => Math.min(...["sole1", "sole-1"].flatMap((s) => all[s]!.map((c) => c[1]!)));
 const LANDS: Swing = { at: 1, left: 1, by: "raise", held: 0, went: 0.14, gone: 0 };
-const ROWS = Object.keys(BLOWS) as BlowBy[];
+/** Without those of one who has no other way to stand by then: nobody comes out of how he stands into them. */
+const ROWS = (Object.keys(BLOWS) as BlowBy[]).filter((by) => (BLOWS[by] as Blow).waits?.keeps !== true);
 
 describe("a body strikes from the hip", () => {
   it("reaches half his height past his front foot with what he carries, and that never points up", () => {
@@ -117,6 +118,13 @@ describe("a body strikes from the hip", () => {
     expect(Math.abs(backOf(lands) - backOf(drawn))).toBeLessThan(0.05);
     expect(frontOf(drawn) - frontOf(lands)).toBeGreaterThan(0.2);
     expect(Math.abs(frontOf(held) - frontOf(lands))).toBeLessThan(0.03);
+  });
+
+  // He may be ready for one and give her another, his boot, as she is down: he stood upright in no time for that.
+  it("sets out in any blow from how he stood ready for one", () => {
+    const cast = striker("frames", { strikes: { blow: "frames", boot: "hoof" } }), stood = told(cast, { ready: "raise" });
+    expect(far(seen(striker("frames"), null), stood)).toBeGreaterThan(0.1);
+    expect(far(stood, told(cast, { ready: "raise", swing: { at: 0.002, left: 1, by: "raise", with: "boot" } }))).toBeLessThan(0.03);
   });
 
   it("comes out of how he stands and goes back into it without a jump", () => {
@@ -174,6 +182,15 @@ describe("a body takes a blow", () => {
     expect(far(bent, told(cast, { struck: struck(1), felled: { ms: 0, left: 1 } }, 1))).toBeLessThan(0.02);
     const lies = told(cast, { felled: { ms: 2000, left: 1 } });
     for (const sole of ["sole1", "sole-1"]) expect(Math.min(...lies[sole]!.map((c) => c[1]!)), sole).toBeLessThan(0.06);
+  });
+
+  it("says how far he is down on his own legs, for the shadow that is under him then and not under his boots", () => {
+    const cast = stand(figureOf(file(), []), { height: 1, ground: 0, turn: -33, falls: "heap", goes: "runs", strikes: { blow: "chop" } }), sunk = (by: Partial<Told>): number => (told(cast, by), cast.sunk!());
+    expect(sunk({})).toBe(0);
+    expect(sunk({ felled: { ms: 90, left: 1 } })).toBeGreaterThan(0);
+    expect(sunk({ felled: { ms: 2000, left: 1 } })).toBe(1);
+    expect(sunk({ felled: { ms: 2000, left: 0.5 } })).toBe(0.5);
+    expect(sunk({})).toBe(0);
   });
 
   // Regression (2026-12-23, seen by the maker of the Oathless Knight): one who gets up again went from lying to standing in a jump.

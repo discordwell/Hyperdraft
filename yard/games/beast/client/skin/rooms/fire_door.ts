@@ -1,5 +1,5 @@
-import * as THREE from "three";
 import { ROOM_INKS, brush, randomSource, type Pen } from "../brush.ts";
+import { door, light as shines } from "../moves.ts";
 import { FLOOR, type Room } from "../room.ts";
 import { ball, disc, dusk } from "./strokes.ts";
 
@@ -99,20 +99,12 @@ export const fire_door: Room = {
     color += shine(pos, vec2(.008,.07)) * (.12 + .16*near);
     float down = pos.y + 6., across = (pos.x + 5.95 - .24*down) / (1.62 + .42*down);
     float way = (1. - smoothstep(.86,1.04,abs(across))) * exp(-.2*down);
-    color += red * way * (.24 + .02*sin(clock*3.1));
+    color += red * way * (.24 + .02*sin(clock*1.611));
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.4,2.,pos.y));
   }`,
-  lives({ patch, picture, soft }) {
-    const { w, h } = WAY, map = picture(w, h, leaf);
-    const door = patch({ x: HINGE, y: WAY.y, w, h }, 0, new THREE.MeshBasicMaterial({ map }));
-    const glow = patch({ x: -1060, y: -160, w: 930, h: 560 }, 2, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    return (time) => {
-      // A hand's breadth to, and open again.
-      const open = 0.62 + 0.09 * (1 - Math.cos(time * 0.8)), half = w / 200;
-      door.rotation.y = -open;
-      door.position.x = HINGE / 100 + half * Math.cos(open);
-      door.position.z = -5.78 + half * Math.sin(open);
-      glow.material.opacity = 0.2 + 0.03 * Math.sin(time * 9) * Math.sin(time * 1.7);
-    };
-  },
+  moves: [
+    // A hand's breadth to, and open again.
+    { w: WAY.w, h: WAY.h, at: [HINGE, WAY.y], hold: [0, 0], paint: leaf, does: door({ open: 0.71, by: 0.09, every: 7.8 }) },
+    { w: 930, h: 560, at: [-595, 120], color: light, lit: true, does: shines({ seen: 0.2, by: 0.025, every: 3.9 }) },
+  ],
 };

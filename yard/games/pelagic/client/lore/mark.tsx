@@ -6,6 +6,7 @@ import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { CHIP } from "../count.tsx";
 import { DRAWINGS } from "../later.tsx";
 import { PileMark } from "../pile-mark.tsx";
+import { mark } from "../skin.tsx";
 import type { Of, Sign } from "./signs.ts";
 
 export const COLOUR: Readonly<Record<Of, string>> = { hers: "var(--game-hers)", hunt: "var(--game-hunt)", glow: "var(--game-glow)", drift: "var(--game-drift)", heat: "var(--game-heat)", plain: "var(--paper)" };
@@ -26,6 +27,7 @@ function Drawn(props: { readonly sign: Sign; readonly size: number }) {
   if ("glyph" in drawn) return <Glyph name={drawn.glyph} size={size} style={{ color: COLOUR[of] }} />;
   if ("source" in drawn) return <span style={{ ...CHIP, width: size, height: size, boxSizing: "border-box", borderRadius: "50%", display: "grid", placeItems: "center", padding: 0 }}><Glyph name={drawn.source} size={Math.round(size * 0.7)} /></span>;
   if ("pile" in drawn) return <PileMark kind={drawn.pile} size={size} />;
+  if ("stars" in drawn) return <span style={{ display: "inline-flex", gap: Math.round(size * 0.06) }}>{Array.from({ length: drawn.stars }, (_, i) => mark("rarity", Math.round(size * 0.38), i))}</span>;
   if ("stop" in drawn) return <Stop kind={drawn.stop} h={Math.round(size * 1.42)} />;
   return <span style={{ display: "inline-flex", gap: Math.round(size * 0.09) }}>{Array.from({ length: drawn.young }, (_, i) => <span key={i} style={{ width: size * 0.3, height: size * 0.3, boxSizing: "border-box", borderRadius: "50%", border: `${Math.max(1.6, size * 0.06)}px solid var(--game-glow)` }} />)}</span>;
 }

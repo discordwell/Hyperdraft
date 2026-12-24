@@ -19,7 +19,7 @@ import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
 import { drawStrip, stripShots } from './strip.ts';
-import { lift, runScenes } from '../scenes.ts';
+import { fetchLift, lift, runScenes } from '../scenes.ts';
 import { BELOW_IDS } from '../below/names.ts';
 import { shop, mapSpread } from '../workshop.ts';
 import { dome } from '../craters.ts';
@@ -39,7 +39,6 @@ portraits('player', ['idle', ...skaterPoses]);
 add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide), Math.round(640*TITLE_STILL.high));
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
 portraits('villain', ['idle','sit','attack','hit','hang']);
-portraits('mentor', ['idle']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
   'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','bailiff','pay_wagon','town_clock','receiver']) {
   portraits(id, ['idle','attack','hit']);
@@ -101,7 +100,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
   });
 }
 async function draw(id: string, { mask }: { mask: boolean }) {
-  await fetchEveryBody();
+  await fetchEveryBody(); await fetchLift();
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
   if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }

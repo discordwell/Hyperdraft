@@ -19,7 +19,7 @@ import type { FightKind } from "../content/fights/rows.ts";
 import { fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
-import { foeTraitsSay } from "../mechanics/train/foe-words/table.ts";
+import { foeTraitsTell } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
@@ -38,7 +38,7 @@ const MAP: MapRules = CHART;
 
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-/** What a rest at Water heals, as a share of full health: "a third", as the Water term says it. */
+/** What a rest at a station heals, as a share of full health: "a third", as the Station term says it. */
 const REST = Math.round(10000 / eco.restHeal) === 3 ? "a third" : `${Math.round(eco.restHeal / 100)}%`;
 const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
 /** A foe's name inside a sentence, where its article is no capital: "the Company Town". */
@@ -76,13 +76,13 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   const lines = [
     `It ${STANDS[d.at]}.`,
     ...(d.at === "aboard" ? ["The carriage it stands on sits out every pass and every Highball until you beat it."] : []),
-    ...foeTraitsSay(d, (k) => one(FOES[k as FoeKey].name)),
+    ...foeTraitsTell(d, (k) => one(FOES[k as FoeKey].name)),
   ];
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
-    lines.push(`Each turn it builds ${one(model)}, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
+    lines.push(`Each turn it builds ${one(model)} while it has the health for it, until ${numberWord(t.townModels)} stand. The first has ${d.town.hp} health, and each after it has ${d.town.step} more.`);
     lines.push("It pays for each out of its own health, as much as the model has. So every model you beat brings it nearer its fall.");
-    lines.push(`With ${numberWord(t.townModels)} standing, or too little health left for the next, it hits you and your back carriage for ${d.town.shell} each instead.`);
+    lines.push(`Whether it builds or not, it hits you and your back carriage for ${d.town.shell} each.`);
     lines.push(`When ${inside(foe.name)} falls, its models go with it and the fight is won.`);
   }
   const town = Object.values(FOES).find((f) => f.data.town?.model === id);
@@ -173,6 +173,29 @@ const drawnAt = (id: string): string => `${pct((10000 * kind(id).weight) / ALL_W
 /** The first day a kind of stop can stand on, by the map's spacing. */
 const dayFrom = (id: string): number => (MAP.spacing?.from?.[id] ?? 0) + 1;
 
+/** How often a stop of each kind stands on an act's map and what holds for it there, by the id it is listed under (`STOPS`). */
+export function stopSays(id: string): readonly string[] {
+  const often = (k: string): string => `${drawnAt(k)} of the stops the map draws are one.`;
+  switch (id) {
+    case "fight":
+      return [`${drawnAt("fight")} of the stops the map draws are a fight, and an act's first stop always is.`, "The map shows where its foes will be: ahead, alongside or aboard."];
+    case "hard-fight":
+      return [`${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} each have`} ${counted("hard")}, none before day ${dayFrom("hard")}.`];
+    case "pick-up":
+      return [`Every act has ${counted("pickup")}. The rider you leave at the first stands again at the second.`];
+    case "wreck":
+      return [often("find")];
+    case "water":
+      return [`${often("water")} None stands before day ${dayFrom("water")}, and the last stop before the boss always is one.`];
+    case "shop":
+      return [often("shop")];
+    case "unknown":
+      return [often("unknown"), "The map does not say what stands there, unless Ezra is aboard."];
+    default:
+      return [];
+  }
+}
+
 /** The run between fights, a section each. */
 export function runParts(): OwnPart[] {
   const rows = MAP.rows;
@@ -184,10 +207,10 @@ export function runParts(): OwnPart[] {
       lines: [
         `Each act is a map of ${rows} rows of stops, a row for each day, and its boss stands past the last. You take one stop a day, and the lines from it show which stops you can take next.`,
         "You see what each stop is before you choose, but not an Unknown. A fight also shows where its foes will be: ahead, alongside or aboard.",
-        `The first day is always a fight. The last before the boss is always Water.`,
+        `The first day is always a fight. The last before the boss is always a station.`,
         `Each act has ${counted("pickup")} Pick-ups. ${HARD_ACTS.length === 3 ? "Every act has" : `Acts ${and(HARD_ACTS.map(String))} have`} ${counted("hard")} hard fights${HARD_ACTS.length === 3 ? "" : " each"}.`,
         `On day ${rowOf("a1-switch")} of Act 1, before your first fight, Buck climbs aboard with a carriage of his own. He brings three cards, and you may keep one. You start that fight with it in your hand.`,
-        `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage. Your train is one carriage short until you beat it.`,
+        `${bossNames(1).length > 1 ? `If ${inside(FOES.hangman.name)} is Act 1's boss, it takes your back carriage on day ${rowOf("a1-late")}.` : `On day ${rowOf("a1-late")} of Act 1 ${inside(FOES.hangman.name)} takes your back carriage.`} Your train is one carriage short until you beat it.`,
       ],
     },
     {
@@ -205,6 +228,8 @@ export function runParts(): OwnPart[] {
         `Each card after a fight is ${odds(eco.offerOdds.normal)}. After a hard fight it is ${odds(eco.offerOdds.elite)}. A boss offers only rare cards.`,
         `There are ${many(cards, "common", "uncommon", "rare")} cards. Until you have found ${numberWord(LEAN.from)}, one is as likely as another of its rarity.`,
         `After that, the cards of the ${numberWord(LEAN.builds)} builds you hold most of come up ${LEAN.weight / LEAN.other} times as often as others of their rarity.`,
+        "After your first fight, no card you are offered works only with something your deck has none of, like Heat or cows.",
+        "A sign on an offered card shows what it works with: Heat, cows, extra cards or a Flagged foe. A full sign means your deck has the other half of that. An empty one in dashes means it has not, and the card does little until it has.",
         ONLY_HEAT,
         `Some are offered already upgraded: ${and(better)}.`,
         `The shop's cards are ${odds(eco.offerOdds[eco.fence.odds ?? "normal"])}, whatever you hold.`,
@@ -222,14 +247,14 @@ export function runParts(): OwnPart[] {
     {
       title: "What a stop can be",
       lines: [
-        `The map sets the first day, the last Water, the Pick-ups and the hard fights. Every other stop is drawn: ${and(DRAWN.map(([id, k]) => `${drawnAt(id)} ${k.word}`))}.`,
-        `No hard fight stands before day ${dayFrom("hard")}, and no Water before day ${dayFrom("water")}.`,
+        `The map sets the first day, the last station, the Pick-ups and the hard fights. Every other stop is drawn: ${and(DRAWN.map(([id, k]) => `${drawnAt(id)} ${k.word}`))}.`,
+        `No hard fight stands before day ${dayFrom("hard")}, and no station before day ${dayFrom("water")}.`,
         "But for a fight, the same kind never comes twice running, and two stops you can choose between differ where they can. So the rarer kinds come up a little more often than that.",
       ],
     },
     {
-      title: "Water",
-      lines: [`Water gives you one of two things. Take on water, and you heal ${REST} of your full health. Or have the engine shed upgrade ${eco.studyUpgrades === 1 ? "a card" : `${numberWord(eco.studyUpgrades)} cards`}, for the rest of the run.`],
+      title: "Station",
+      lines: [`A station gives you one of two things. Take on water, and you heal ${REST} of your full health. Or have the engine shed upgrade ${eco.studyUpgrades === 1 ? "a card" : `${numberWord(eco.studyUpgrades)} cards`}, for the rest of the run.`],
     },
     {
       title: "The shop",
@@ -261,11 +286,21 @@ export function runLines(title: string): readonly string[] {
 }
 
 /** Who stands in a fight, by their names: "two Rodeo Clowns and a Bronc Rider". */
-function whoIn(k: FightKey): string {
+export function whoIn(k: FightKey): string {
   const names = ROOMS[k].map((f) => FOES[f].name);
   const several = (n: number, name: string): string => `${numberWord(n)} ${/^Her /.test(name) ? `of ${name}` : pluralOf(name)}`;
   return and([...new Set(names)].map((name) => ((n) => (n > 1 ? several(n, name) : one(name)))(names.filter((x) => x === name).length)));
 }
+
+/** Who can wait at the end of an act, by name: in Act 3 the Devil alone, however many ways he fights. */
+export const bossNames = (act: ActNo): readonly string[] => [...new Set(fightsOf(act, "boss").map((k) => FOES[ROOMS[k][0]].name))];
+/** The start of a sentence on the back carriage, which the Hangman Express alone takes. */
+export const HOOKED = bossNames(1).length > 1 ? `Late in Act 1, if ${inside(FOES.hangman.name)} is its boss, it` : `Late in Act 1 ${inside(FOES.hangman.name)}`;
+/** What an act with several boss fights does with them; nothing while each act has one. */
+export const ONE_WAITS: readonly string[] = ([1, 2, 3] as const).some((act) => fightsOf(act, "boss").length > 1) ? ["An act has several boss fights, and a run has one of them. The map shows which one from the act's first day. It is never the one you met last."] : [];
+
+/** Said where one foe has several boss fights in an act: the Devil in Act 3. */
+const ways = (act: ActNo): string => ((n) => (bossNames(act).length === 1 && n > 1 ? ` There are ${numberWord(n)} ways this foe fights, and the map shows which one you get from the act's first day.` : ""))(fightsOf(act, "boss").length);
 
 /** The fights an act can hold: its first, its plain ones, its hard ones and its boss, each with who stands there and the first day it can. */
 export function actFights(act: ActNo): readonly string[] {
@@ -278,7 +313,7 @@ export function actFights(act: ActNo): readonly string[] {
     ...line(fightsOf(act, "open").length > 1 ? "The first fight is one of these:" : "The first fight is", "open", 1),
     ...line("Fights after that:", "plain", 2),
     ...line(`Hard fights, from day ${dayFrom("hard")}:`, "hard", dayFrom("hard")),
-    `The boss is ${and(fightsOf(act, "boss").map((k) => inside(FOES[ROOMS[k][0]].name)))}.`,
+    `The boss is ${bossNames(act).length > 1 ? "one of these: " : ""}${and(bossNames(act).map(inside))}.${ways(act)}`,
     "Each is as likely as another of its kind, and a map deals them all once before one comes again. What you met last run comes last.",
   ];
 }

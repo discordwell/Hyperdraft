@@ -6,7 +6,9 @@ import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { FigureId } from "../../../packages/shell/src/game.ts";
 import type { ArrivalView } from "../mechanics/noise/index.ts";
 import { game } from "../content/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
@@ -16,10 +18,11 @@ import { useLively, usePace } from "./lively.ts";
 import { FoeHead } from "./heads.tsx";
 import { INK } from "./skin.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
+import { enamel } from "./enamel.ts";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
 export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
-  return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
+  return { title: `${who.name} joins ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
 }
 
 /** He who waits in the next fight, in words. */
@@ -35,7 +38,7 @@ export const Rise = (props: { readonly n: number; readonly size: number }) => (
   </span>
 );
 
-/** His figure `h` tall, and the health he has now on a chip at his feet, or at his side (`beside`) where a small figure would stand behind it. `to`: the health he goes up to. */
+/** His figure `h` tall, and the health he has now, by the heart (as asked, 2026-12-23), on a chip at his feet, or at his side (`beside`) where a small figure would stand behind it. `to`: the health he goes up to. */
 export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: number; readonly to?: number | null; readonly beside?: boolean }) {
   const { h, who } = props;
   const to = props.to ?? null;
@@ -44,8 +47,8 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
   return (
     <span data-wait-hp={who.hp} data-wait-to={to ?? undefined} style={{ position: "relative", flex: "none", ...(props.beside === true ? { display: "inline-flex", alignItems: "flex-end", height: h } : { display: "inline-block", width: w, height: h }) }}>
       <Art artKey={art} w={w} h={h} fit="contain" />
-      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
-        <Glyph name="arrive" size={11} />
+      <span aria-hidden="true" className="small num" style={{ ...(props.beside === true ? { position: "relative", margin: "0 0 2px -3px" } : to !== null ? { position: "absolute", right: -4, bottom: -4 } : { position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)" }), display: "inline-flex", alignItems: "center", gap: 2, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12 }}>
+        <Glyph name="health" size={11} />
         {to === null ? who.hp : `${who.hp} → ${to}`}
         {to === null && who.rise > 0 && <Rise n={who.rise} size={11} />}
       </span>
@@ -60,8 +63,8 @@ export function WaitFigure(props: { readonly who: AtBoss["who"]; readonly h: num
  * of its length from its left end. It stands in the box that holds the plate, over the bar; on a phone (`on`) on the bar
  * itself, as the boss's body ends at the plate's top and his signs stand under the bar.
  */
-export function AtNotch(props: { readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
-  const { h, share } = props, on = props.on === true;
+export function AtNotch(props: { /** Whose bar it is: it comes with his plate. */ readonly of: FigureId; readonly kind: string; readonly share: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean; /** The notch has just broken: at which pace (lively.ts). */ readonly breaks?: number }) {
+  const { h, share } = props, on = props.on === true, there = useAlong(props.of);
   const me = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | null>(null);
   const tip = useTip(props.words, { focusable: false });
@@ -84,7 +87,7 @@ export function AtNotch(props: { readonly kind: string; readonly share: number; 
   const art = look.figureArt(props.kind), w = Math.round(Math.min(h * 1.5, h * figureAspect(art))), pad = on ? 2 : 3, stem = on ? 0 : 11;
   const [wide, tall] = [w + 2 * pad, h + 2 * pad];
   return (
-    <span ref={me} {...(on ? {} : tip)} data-at-notch={props.kind} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (on ? tall / 2 : tall + stem), width: wide, height: tall + stem, visibility: at === null ? "hidden" : "visible", zIndex: "var(--z-live)", ...(on ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: on ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
+    <span ref={me} {...(on ? {} : tip)} data-at-notch={props.kind} data-goes-with={props.of} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ position: "absolute", left: (at?.x ?? 0) - wide / 2, top: (at?.y ?? 0) - (on ? tall / 2 : tall + stem), width: wide, height: tall + stem, ...arrivedStyle(there), ...(at === null ? { visibility: "hidden" } : {}), zIndex: "var(--z-live)", ...(on ? { pointerEvents: "none" } : {}), ...(props.breaks === undefined ? {} : { transformOrigin: on ? "50% 0" : "50% 100%", animation: `delve-notch-calls ${320 * props.breaks}ms ease-out backwards` }) } as CSSProperties}>
       {props.breaks !== undefined && <span style={{ position: "absolute", left: wide / 2 - 2, [on ? "top" : "bottom"]: -6, width: 4, height: 16, background: INK.gold, animation: `delve-notch-breaks ${420 * props.breaks}ms ease-out both` }} />}
       {!on && <span style={{ position: "absolute", left: wide / 2 - 1.5, top: tall - 1, width: 3, height: stem + 1, background: "var(--paper)" }} />}
       <span style={{ position: "absolute", inset: `0 0 ${stem}px 0`, padding: pad, boxSizing: "border-box", background: "var(--paper)", borderRadius: 4, boxShadow: "0 0 0 1px var(--ink)" }}>
@@ -102,7 +105,7 @@ const CALLED_CSS = `@keyframes delve-notch-calls{0%{opacity:0;transform:translat
  * her course (2026-12-23, as asked: "If the rule brings him one turn later, let the notch show whom it will bring").
  * `part`: the health from one notch to the next; `stepped`: how many have stepped this turn.
  */
-export function NotchCalls(props: { readonly kind: string; readonly hp: number; readonly max: number; readonly part: number; readonly stepped: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean }) {
+export function NotchCalls(props: { readonly of: FigureId; readonly kind: string; readonly hp: number; readonly max: number; readonly part: number; readonly stepped: number; readonly h: number; readonly words: { readonly title: string; readonly line: string }; readonly on?: boolean }) {
   const { hp, part, stepped } = props, pace = usePace(), was = useRef(hp);
   const [on, setOn] = useState<{ readonly at: number; readonly stepped: number; readonly since: number } | null>(null);
   useLayoutEffect(() => {
@@ -120,7 +123,7 @@ export function NotchCalls(props: { readonly kind: string; readonly hp: number; 
   return (
     <>
       <style>{CALLED_CSS}</style>
-      <AtNotch key={on.since} kind={props.kind} share={on.at / props.max} h={props.h} words={props.words} on={props.on === true} breaks={pace} />
+      <AtNotch key={on.since} of={props.of} kind={props.kind} share={on.at / props.max} h={props.h} words={props.words} on={props.on === true} breaks={pace} />
     </>
   );
 }
@@ -199,8 +202,8 @@ export function GrowingFigure(props: { readonly g: Growing; readonly h: number; 
         </span>
       )}
       {g.gained !== null && props.bare !== true && (
-        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", background: "var(--game-ink-coal)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--ink)", borderRadius: 4, lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
-          <Glyph name="arrive" size={11} />
+        <span aria-hidden="true" data-wait-gains={`${g.gained.hp}/${g.gained.rise}`} className="small num" style={{ position: "absolute", right: -6, bottom: "100%", marginBottom: 1, zIndex: 1, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 4px", ...enamel("iron"), lineHeight: 1.25, whiteSpace: "nowrap", fontSize: 12, ...(lively ? { animation: "delve-wait-gained var(--t-slow) ease-out" } : {}) }}>
+          <Glyph name="health" size={11} />
           {`+${g.gained.hp}`}
           {g.gained.rise > 0 && (
             <>

@@ -41,12 +41,12 @@ import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
-import { KERB } from "../kerb.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { stands } from "../hand-moves.tsx";
 import { SCUFF_SHARE, TAIL, intentOf, layoutOf, placeIn, saidRect, scaleOf } from "../table.tsx";
+import { perchOf } from "../phone/table.ts";
 import { handBoxes, lookedAtBox } from "./hand-boxes.ts";
 import { turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid as uidInHand, lay, owing, lineData, tricksOf, uidOf } from "./pack.tsx";
@@ -264,8 +264,11 @@ describe("the fight's set", () => {
           }
           expect(Math.max(l.hero.height, ...l.foes.map((f) => f.height)), `the tallest: ${at}`).toBeGreaterThanOrEqual(FIGURE_LEAST * box.size.h);
         }
-      // Each set's perch takes a foe somewhere on the grid.
-      if (set.perches.length > 0) expect(perched, place).toBeGreaterThan(0);
+      // Each set's perch takes a foe somewhere: on the grid, or on a phone. A boss as high as the body of his file may have
+      // no room over his head on a desk's perch (Velvet, Lord Alabaster), and stands on the floor before it.
+      const phone = boxFor({ w: 844, h: 390 }, "phone");
+      if (!phone.ok) throw new Error("a phone has no box");
+      if (set.perches.length > 0) expect(perched + fights.filter((kinds) => perchOf(phone.box, kinds.map((enemy, i) => ({ uid: i + 1, enemy })), place) !== null).length, place).toBeGreaterThan(0);
     });
 
   // T7 r5 integrator: three crawlers leave Scuff the tallest, and the stage draws her picture about 0.92 of her layout
@@ -679,9 +682,14 @@ describe("the sticker", () => {
       const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
-      // One price, and beside it only what riding adds: the hits stand over whoever deals them.
-      const parts = ride.bill.parts.map((p) => p.n), blows = tagsWith(page(s), "data-blow").filter((t) => !t.tag.includes("data-pale")).map((t) => Number(t.value));
-      expect(drawn.words).toBe(["Ride on", `−${ride.after!.takes}`, ...parts].join(" "));
+      // One price, and beside it only what riding adds: the hits stand over whoever deals them, with what riding makes of a landing's.
+      const parts = ride.bill.parts.map((p) => p.n), blows: number[] = [];
+      for (const [, n, rides] of page(s).matchAll(/data-blow="(\d+)"|data-blow-does="ride" data-blow-does-n="([^"]+)"/g)) {
+        const was = blows.at(-1) ?? 0;
+        if (n !== undefined) blows.push(Number(n));
+        else blows[blows.length - 1] = rides!.startsWith("×") ? was * Number(rides!.slice(1)) : was === 0 ? Number(rides) : was + Number(rides!.replace("−", "-"));
+      }
+      expect(drawn.words).toBe(["Ride on", `−${ride.after!.takes}`, ...ride.bill.parts.flatMap((p) => [p.n, ...(p.energy === undefined ? [] : [`−${p.energy}`])])].join(" "));
       expect([...blows, ...parts].reduce((a, b) => a + b, 0) - read(game, s).enc.player.block).toBe(ride.after!.takes);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);

@@ -1,8 +1,9 @@
-// act1.js: the ships of the eight captains of the first act. Each does one thing, and that is the largest thing on him.
-import { barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
+// act1.js: the ships of the nine captains of the first act. Each does one thing, and that is the largest thing on him.
+import { bake, barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
-import { bridge, built, frame, O, spine, stern } from './his.js'
-import { slides } from './last.js'
+import { bridge, built, frame, his, O, spine, stern } from './his.js'
+import { BAYS } from './line.js'
+import { cools, slides } from './last.js'
 import { beak, both, dart, drum, GAPS, gun, LIP, mine, nest, rim } from './parts.js'
 
 /** ALL BOW: a wedge of three plates as high as a tower and as long as a third of him, and behind it hardly a ship */
@@ -89,5 +90,86 @@ function ambush(g) {
   stern(g)
 }
 
+/** A full lid over one bay. Its travel leaves the bay clear when it wakes, while the closed position covers the floor from seam to seam. */
+function coldLid(g) {
+  // A lid is a single slab, with a raised transverse bar. The broad underside
+  // keeps the bay dark while it is shut and moves clear of the floor as it wakes.
+  g.paint = { [O.deck]: O.deep }
+  hue(g, O.deep).prism(rect(-31, 31, -19, 40), -3.4, 4.8, { bev: 1.1 })
+  plate(g, rect(-28.5, 28.5, -16.5, 37.5), () => 6.1, O.slab, { thick: 8, edge: 1.8, seam: 2.2 })
+  hue(g, O.deep).box(0, 9.4, 11, 59, 7, 8, { bev: 1.1 })
+  // A single hard bar and its seam are the only things that catch the light
+  // while a lid is shut. The lid itself stays the same near-black as the hull.
+  hue(g, INK.himEdge).box(0, 10.0, 11, 45, 1.1, 2.2, { bev: 0.2 })
+}
+
+/** The closed ship has floor wells under the lids, and solid strips between them.
+ * There are no open frame rails for the asleep picture to look through. */
+function coldFrame(g) {
+  // A broad, quiet keel closes the view between port and starboard bays.
+  hue(g, O.side).prism(rect(-194, 190, -20, 20), 7, 15, { bev: 0.8 })
+  plate(g, rect(-190, 186, -17, 17), () => 14.6, O.slab, { thick: 9, edge: 1.4, seam: 2 })
+  for (const { x, s } of BAYS) {
+    hue(g, INK.himBay, KIND.floor).box(x, 0.9, s * 47, 43, 0.22, 58, { bev: 0 })
+    hue(g, O.deep).prism(rect(x - 27, x + 27, s * 19, s * 77), -12, 5, { bev: 0.7 })
+  }
+  for (const s of [-1, 1]) {
+    for (const [a, b] of [[-194, -140], [-84, -42], [12, 62], [106, 190]]) {
+      hue(g, O.side).prism(rect(a, b, s * 20, s * 78), -13, 9, { bev: 0.8 })
+      plate(g, rect(a + 2, b - 2, s * 22, s * 76), () => 11.5, O.slab, { thick: 10, edge: 1.5, seam: 2 })
+    }
+    for (const x of [-63, 35]) hue(g, O.side).prism(rect(x - 7, x + 7, s * 19, s * 78), -13, 9, { bev: 0.6 })
+  }
+}
+
+/** ARMOR ALL AROUND, who holds the end of the act as well: a belt of it closes round all of him, over his bow and over his engines, as thick behind as before, and nothing stands on it. Asleep, with his six lids shut, he is one dark block */
+function coldstart(g) {
+  // The shell and its lids stay near-black. The bay floors keep their red
+  // floor color so the shader can lift them toward the lamp as a lid clears.
+  g.paint = { [O.deck]: O.deep, [O.slab]: O.deep, [O.edge]: O.deep, [O.side]: O.deep, [O.red]: O.deep, [INK.lamp]: O.deep }; coldFrame(g)
+  const belt = [[190, 0], [184, 30], [160, 60], [118, 77], [-142, 77], [-178, 58], [-194, 28], [-194, 0]], down = (x, z) => 11 - 0.05 * Math.abs(z)
+  both(g, (o) => {
+    hue(g, O.side).prism(o(belt), -21, -11, { bev: 1 })
+    for (const [a, b] of GAPS) { hue(g, O.side).prism(o([[a, 22], [b, 22], [b, 76], [a, 76]]), -12, 7, { bev: 0.6 }); plate(g, o([[a - 1, 21], [b + 1, 21], [b + 1, 77], [a - 1, 77]]), down, O.deck, { thick: 12, edge: 2 }) }
+    plate(g, o([[190, 0.8], [184, 30], [160, 60], [118, 77], [110, 77], [110, 0.8]]), (x, z) => 17 - 0.08 * Math.abs(z), O.deck, { thick: 26, edge: 2 }); plate(g, o([[176, 0.8], [171, 25], [150, 50], [114, 62], [110, 62], [110, 0.8]]), (x, z) => 25 - 0.10 * Math.abs(z), O.slab, { thick: 14, edge: 2 })
+    plate(g, o([[-139, 0.8], [-139, 77], [-142, 77], [-178, 58], [-194, 28], [-194, 0.8]]), (x, z) => 17 - 0.08 * Math.abs(z), O.deck, { thick: 26, edge: 2 }); plate(g, o([[-139, 0.8], [-139, 62], [-168, 48], [-181, 23], [-181, 0.8]]), (x, z) => 25 - 0.10 * Math.abs(z), O.slab, { thick: 14, edge: 2 })
+  })
+}
+
+/** THE RAKE, who holds the end of the act as well: a harvester. His hull is a plain long block with a hopper on it and a blunt mouth; what he is are his two arms (`arm`), each longer than he is wide */
+function rake(g) {
+  g.paint = { [O.deck]: O.slab, [O.slab]: O.deep, [O.side]: O.slab, [O.red]: O.deep, [INK.lamp]: O.deep, [INK.himBay]: O.deep, [INK.himWay]: O.deep }; spine(g, 112); frame(g)
+  hue(g, O.side).prism(rect(-145, 112, -25, 25), -13, 8, { bev: 1.2 })
+  plate(g, rect(-139, 108, -21, 21), () => 13, O.slab, { thick: 13, edge: 1.8 })
+  beak(g, [[170, 0], [170, 44], [150, 60], [109, 60]], { h: 18, thick: 20, low: -20 })
+  for (const [a, b] of GAPS) { hue(g, O.side).prism(rect(a - 3, b + 3, -58, 58), -14, 14, { bev: 0.8 }); hue(g, O.slab).prism(rect(a, b, -52, 52), 14, 34, { bev: 1.2, taper: 6 }); hue(g, O.deep).prism(rect(a + 9, b - 9, -40, 40), 33, 35, { bev: 0.4 }) } // the hoppers, full of ice once
+  both(g, (o) => { for (const z of [10, 26, 42]) { hue(g, O.red).prism(o([[166, z - 5], [186, z - 3], [186, z + 3], [166, z + 5]]), -14, 4, { bev: 0.8 }) } })
+  g.sides((s) => { hue(g, O.side).box(112, 8, s * 45, 28, 18, 30, { bev: 2 }); hue(g, O.deep).box(118, 18, s * 47, 18, 4, 22, { bev: 1 }) })
+  bridge(g); stern(g)
+}
+/** One arm, s to its side: a boom out of his middle, and on it a frame as long as two bays with a toothed drum before it. It lies over all that is told as under it (../shadow/ends/rake.mjs): two bays from his bow on and three spaces out */
+const arm = (s) => (g) => {
+  const o = (l) => l.map(([x, z]) => [x, z * s]), bar = (a, b, z0, z1, y0, y1, c, q = { bev: 0.8 }) => hue(g, c).prism(o(rect(a, b, z0, z1)), y0, y1, q)
+  bar(11, 36, 38, 200, 34, 56, O.slab, { bev: 2.2 }); bar(15, 31, 44, 196, 56, 65, O.deck, { bev: 1.2 }); bar(2, 44, 30, 66, 24, 52, O.side, { bev: 2.4 }) // the heavy boom and its shoulder. Every bar lies between two rows of spaces, so that one sees who is under it
+  for (const z of [66, 198]) bar(-70, 152, z - 6, z + 6, 34, 50, O.deck, { bev: 1.4 }); bar(-73, -61, 58, 202, 34, 50, O.deck, { bev: 1.4 }); for (const z of [108, 152]) bar(-67, 148, z - 3, z + 3, 32, 43, O.slab, { bev: 1 })
+  g.at(153, 30, s * 176, [0, 0, s * Math.PI / 2], () => {
+    hue(g, O.side).lathe([[0, 0], [27, 0], [30, 5], [30, 38], [27, 44], [0, 44]], 16)
+    hue(g, O.deep).lathe([[0, 4], [25, 4], [25, 40], [0, 40]], 16)
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, x = Math.cos(a) * 30, z = Math.sin(a) * 30
+      g.at(x, 22, z, [0, -a, 0], () => hue(g, O.red).box(0, 0, 0, 8, 48, 5, { bev: 0.6 }))
+    }
+  }) // a thick toothed drum at the end
+  rim(g, o([[-70, 200], [152, 200], [152, 205], [-70, 205]]), () => 43)
+}
+
 /** by the ids of ../shadow/captains.mjs */
-export const ACT1 = { headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }, slides({ shape: (g) => dart(g, 0, 0, 0, 1), at: [...FLIGHTS, ...[0, 1, 2, 3, 4].map((n) => [0, 0, 0, 2.9, 0, n])] }, { shape: (g) => dart(g, 0, 0, 0, 1, 0, INK.himEdge), at: BOMBERS })), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }) }
+const coldstartBuild = built(coldstart, [], { line: [[190, 0], [184, 30], [160, 60]], dim: true, cold: true }, cools, { lid: coldLid })
+coldstartBuild.lid = { y: 11.3, in: -50, shut: 24 }
+coldstartBuild.cold = true
+// His sleeping hull keeps only a restrained steel edge under the hard light.
+coldstartBuild.edge = O.deep
+// The ordinary frame is kept ready for the instant the last lid opens. It is
+// deliberately outside `shapes()` so ship.js does not draw it as a moving part.
+coldstartBuild.awake = his.shapes().hull
+export const ACT1 = { rake: { ...built(rake, undefined, { line: [[171, 0], [171, 45], [150, 62]] }, cools), arms: () => [-1, 1].map((s) => bake(arm(s), 13, 1.3)) }, headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }, slides({ shape: (g) => dart(g, 0, 0, 0, 1), at: [...FLIGHTS, ...[0, 1, 2, 3, 4].map((n) => [0, 0, 0, 2.9, 0, n])] }, { shape: (g) => dart(g, 0, 0, 0, 1, 0, INK.himEdge), at: BOMBERS })), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }), coldstart: coldstartBuild }

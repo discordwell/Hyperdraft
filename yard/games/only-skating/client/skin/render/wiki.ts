@@ -32,7 +32,7 @@ const figureOf = (foe: string): string => SAME[foe] ?? (foe.includes("bailiff") 
 const FIGHTS = Object.keys(game.content.cases).map((id) => id.replaceAll("_", "-"));
 const FOES = [...new Set(Object.keys(game.content.enemies).map(figureOf))];
 /** Who else stands on the run's map. */
-const PEOPLE = ["player", "mentor"];
+const PEOPLE = ["player"];
 const draft = process.argv.includes("--draft"), asked = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "new";
 /** The front page's picture, and the final it is taken from. */
 const FRONT = "front", FIRST_PICTURE = "panel.intro_city";
