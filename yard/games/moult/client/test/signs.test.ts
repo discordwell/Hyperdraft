@@ -9,6 +9,7 @@ import { game } from "../../content/index.ts";
 import type { Tried } from "../engine.tsx";
 import { deedGlyph, encounterOf, enemyPlate, foeShown, heroPlate, intentOf, landing, signOfRule, signsOn, toldOf, traitChips } from "../table.tsx";
 import { beastsIn } from "../../mechanics/beasts.ts";
+import { LOYS } from "../../mechanics/beasts/loy.ts";
 import { glyphs } from "../glyphs.tsx";
 import { signs } from "../signs/key.ts";
 import { SIGNS, paintOf } from "../signs/signs.ts";
@@ -134,7 +135,7 @@ describe("the note on whoever it is", () => {
 
 // The wiki has the rest of what a sign means, in the words of the page.
 describe("the key of the signs", () => {
-  const looks = fights(1).filter((f) => f.id !== "a3_loy").flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
+  const looks = fights(1).filter((f) => !(LOYS as readonly string[]).includes(f.id)).flatMap((f) => f.seen.map((o) => encounterOf(o)!)), { feet, over } = signs.met(looks), rows = [...feet, ...over, ...signs.hers(), ...signs.margin(), ...signs.counters()];
   it("has every sign of a fight, with a name and a sentence", () => {
     const has = new Set(rows.map((r) => paintOf(r.glyph)));
     const seen = looks.flatMap((enc) => enc.enemies.flatMap((e) => [...traitChips(e), ...(landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? [])])).map((c) => c.glyph).filter((g) => g !== "act");

@@ -37,6 +37,7 @@ import { loadShellClient } from "../../../packages/shell/node/load.ts";
 import type { ActionKey } from "../../../packages/shell/src/engine.ts";
 import { makeBot } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
+import { isLoy } from "../mechanics/beasts/loy.ts";
 import { PILOTS } from "../players/run.ts";
 
 const { values: v } = parseArgs({ options: { site: { type: "string" }, runs: { type: "string", default: "" }, ends: { type: "string", default: "" }, at: { type: "string", default: "3" }, minutes: { type: "string", default: "20" }, speed: { type: "string", default: "normal" }, motion: { type: "string", default: "full" }, away: { type: "boolean", default: false }, out: { type: "string", default: "/tmp/moult-pages" }, again: { type: "string" }, size: { type: "string", default: "1728x934" } } });
@@ -280,7 +281,7 @@ function endings(seeds: readonly number[]): Job[] {
     for (let n = 0; n < 4000; n++) {
       const enc = encOf(s);
       if (enc !== null && legal(s).some((k) => k.startsWith("endTurn"))) {
-        const at = `${enc.caseId}${enc.caseId === "a3_loy" ? `.${enc.enemies[0]!.enemy}` : ""}.${enc.turn > 2 ? "late" : "early"}`;
+        const at = `${enc.caseId}${isLoy(enc.enemies[0]!.enemy) ? `.${enc.enemies[0]!.enemy}` : ""}.${enc.turn > 2 ? "late" : "early"}`;
         if ((met.get(at) ?? 0) < (enc.enemies[0]!.enemy === "loy" ? 9 : 1)) {
           met.set(at, (met.get(at) ?? 0) + 1);
           jobs.push(...endsOf(s, `${at} seed ${seed} turn ${enc.turn}`));
