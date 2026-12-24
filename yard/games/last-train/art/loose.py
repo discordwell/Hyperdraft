@@ -25,7 +25,7 @@ LOOSE = {
     'gandy_dancer': [(465, 248)],
     'outrider': [(1308, 64)],
 }
-RING = 24
+RING = 34
 PAD = 60
 
 

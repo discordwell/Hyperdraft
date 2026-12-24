@@ -155,12 +155,12 @@ describe("who falls last", () => {
     for (const foe of Object.keys(LOOSE)) {
       const cut = cutOf(foe)!;
       expect(cut.length, foe).toBeGreaterThan(6);
-      expect(cut.every((n) => n > -0.05 && n < 1.05), foe).toBe(true);
+      expect(cut.every((n) => n > -0.1 && n < 1.1), foe).toBe(true);
       // Regression (films, 2026-12-24): the rim round it stood in the air over him by itself, whole on a phone. It is 1.6 px
-      // wide on every page, and he is drawn there at a tenth of his picture.
+      // wide on every page, and soft, and he is drawn there at a tenth of his picture.
       const { of, h } = looseOf(foe)!;
       const topOf = (at: readonly number[]): number => Math.min(...at.filter((_, i) => i % 2 === 1));
-      expect(topOf(of) - topOf(cut) * h, foe).toBeGreaterThan(16);
+      expect(topOf(of) - topOf(cut) * h, foe).toBeGreaterThan(28);
       const [xs, ys] = [0, 1].map((odd) => cut.filter((_, i) => i % 2 === odd)) as [number[], number[]];
       // An outline about one thing, not a strip of the drawing.
       expect(Math.max(...xs) - Math.min(...xs), foe).toBeLessThan(0.75);

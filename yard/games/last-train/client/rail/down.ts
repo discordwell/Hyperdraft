@@ -156,9 +156,9 @@ export class Down {
     const end = lies.x + 0.86 * lies.right + far;
     if (far > 1) {
       const from = lies.x + 0.1 * lies.right, long = end - from, n = 9;
-      // Turned earth, ragged at its edges, shallow where he touched first, and the furrow in it.
+      // Turned earth, ragged at its edges, shallow where he touched first and closed under him, and the furrow in it.
       const band = (k: number, low: number, ragged: number): number[] => {
-        const edge = (side: 1 | -1): number[][] => Array.from({ length: n }, (_, i) => [from + (long * i) / n, lies.y + low + side * deep * k * (1 - (i / n) ** 3) * (1 - ragged * seed(i * 5 + side + 2))]);
+        const edge = (side: 1 | -1): number[][] => Array.from({ length: n }, (_, i) => [from + (long * i) / n, lies.y + low + side * deep * k * Math.min(1, 0.75 * i) * (1 - (i / n) ** 3) * (1 - ragged * seed(i * 5 + side + 2))]);
         return [...edge(-1), [end, lies.y + low], ...edge(1).reverse()].flat();
       };
       pen.at(0, 0).poly(band(1.5, 0, 0.5), DRAW.patch, line);
