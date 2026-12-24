@@ -1,14 +1,14 @@
 {
- "commit": "8af1c3afe45806ed2e2044a2ed0660cd64338fc7",
+ "commit": "2b2ef3f45b8895ecd117d13f41c0f0f2bde04572",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I would like you to go ahead and put the new versions and battleship onto discordwell.com",
   "at": "2026-12-24T00:18:00Z"
  },
- "moved": "2026-12-24T18:54:39Z",
+ "moved": "2026-12-24T19:36:05Z",
  "news": {
-  "said": "The Death-watch wakes sooner",
-  "at": "2026-12-24T18:54:39Z"
+  "said": "Easier to read on phones",
+  "at": "2026-12-24T19:36:05Z"
  }
 }
