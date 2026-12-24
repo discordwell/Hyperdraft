@@ -64,16 +64,17 @@ export function traysOf(s: FenceView, legal: readonly Legal<Shape>[]): readonly 
 /**
  * A thing on a tray, which explains itself: its name, and the game's words on it, a line each (as asked, 2026-12-24; the
  * tray's button said "Buy Broken Heater with Going Live, for 15" there, which its cards and its tag say already).
- * `bare`: its own words are not on its face, and stand first. A press on it is the tray's.
+ * `bare`: its own words are not on its face, and stand first. `beside`: others lie beside it, and no words lie on any of
+ * them (the shell's `TIP_OFFER`). A press on it is the tray's.
  */
-export function Explained(props: { readonly t: TrayThing; readonly o: Observation; readonly bare?: boolean; readonly style?: CSSProperties; readonly children: ReactNode }) {
+export function Explained(props: { readonly t: TrayThing; readonly o: Observation; readonly bare?: boolean; readonly beside?: boolean; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const { t } = props;
   const text = t.on === "card" ? faceOf(t.card, t.uid, props.o).text : t.text;
   const words = wordsExplained(text);
   const line = props.bare === true || words === "" ? [text, words].filter((x) => x !== "").join("\n") : words;
   const tip = useTip({ title: thingName(t), line }, { focusable: false, acts: true, page: t.on === "card" ? `c:${t.card.card as string}` : trophyPage(t.relic) });
   return (
-    <span {...tip} data-moved={t.on} style={{ display: "block", ...props.style }}>
+    <span {...tip} {...(props.beside === true ? TIP_OFFER : {})} data-moved={t.on} style={{ display: "block", ...props.style }}>
       {props.children}
     </span>
   );
@@ -141,9 +142,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
     <ActionButton actionKey={t.k} reason={notNow(t.sold, t.price, props.o.run.gold)} short={shortOf(t.price, props.o.run.gold)} tip={null} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
-          <span key={thingName(x)} {...TIP_OFFER} style={{ display: "block" }}>
-            <ThingOnTray t={x} o={props.o} w={w} h={h} />
-          </span>
+          <ThingOnTray key={thingName(x)} t={x} o={props.o} w={w} h={h} />
         ))}
       </span>
       <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: TAG, display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
@@ -195,9 +194,9 @@ function SoldTray(props: { readonly what: string; readonly size: { readonly widt
 /** A thing as it lies on a tray: a card's whole face, or a trophy's. */
 function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
   const { t, w, h } = props;
-  if (t.on === "trophy") return <TrophyFace t={t} o={props.o} w={w} h={h} />;
+  if (t.on === "trophy") return <TrophyFace t={t} o={props.o} w={w} h={h} beside />;
   return (
-    <Explained t={t} o={props.o}>
+    <Explained t={t} o={props.o} beside>
       <RaisedFace card={t.card} uid={t.uid} o={props.o} w={w} h={h}>
         <Card face={offeredFace(t.card, t.uid, props.o)} w={w} h={h} zone="shop" tips />
       </RaisedFace>
@@ -227,11 +226,11 @@ export function trophyFace(t: { readonly name: string; readonly text: string }, 
 }
 
 /** A trophy drawn as large as the card beside it: its name, its picture, what it does. */
-export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on: "trophy" }>; readonly o: Observation; readonly w: number; readonly h: number }) {
+export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on: "trophy" }>; readonly o: Observation; readonly w: number; readonly h: number; readonly beside?: boolean }) {
   const { t, w, h } = props;
   const s = trophyFace(t, w, h, useRead()(0));
   return (
-    <Explained t={t} o={props.o} bare={s.text === null}>
+    <Explained t={t} o={props.o} beside={props.beside === true} bare={s.text === null}>
       <span data-trophy-of={t.relic} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", gap: 4, padding: "6px 8px", borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--card-frame)", overflow: "hidden" }}>
         <span className="display" data-trophy-name="" style={{ fontSize: s.name.px, letterSpacing: `${s.name.track}em`, lineHeight: 1.15, whiteSpace: "nowrap", flex: "none" }}>
           {t.name}

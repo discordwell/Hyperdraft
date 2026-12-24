@@ -110,6 +110,8 @@ describe("the sign of an offered card", () => {
     const wares = offered(holding(saved(SHOP), DECK)), trays = page(holding(saved(SHOP), DECK), 1728, 934).match(/data-tray="/g)!.length;
     expect(wares.length).toBeGreaterThan(trays);
     expect(wares.every((x) => /data-moved="(card|trophy)"/.test(x))).toBe(true);
+    // A finger's words on a phone keep their places.
+    for (const s of [reward(["contagious"], DECK), holding(saved(SHOP), DECK)]) expect(page(s, 750, 340)).not.toContain('data-tip-clear="offer"');
   });
 
   it.each(SIZES)("is on no card of a fight's hand, on %s", (_, w, h) => {
