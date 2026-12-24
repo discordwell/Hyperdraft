@@ -116,7 +116,7 @@ export type Said = { readonly n: number; readonly plain: boolean; readonly rest:
  * spin on the bar. A spin." is 3 and "Plus 3 for each other spin on the bar. A spin."
  */
 export function pointsSaid(text: string): Said | null {
-  const m = /(^|[.] )\+(\d+) (to the line|damage)(?:[.]|, (?=plus ))/.exec(text);
+  const m = /(^|[.] )\+(\d+(?:\.\d+)?) (to the line|damage)(?:[.]|, (?=plus ))/.exec(text);
   if (m === null) return null;
   const before = text.slice(0, m.index) + m[1]!.trim();
   const after = text.slice(m.index + m[0].length).trim();

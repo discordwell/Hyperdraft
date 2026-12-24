@@ -104,8 +104,8 @@ export const BODIES = {
   lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", idles: "sees", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops", [BOOT]: "prods" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
-  // He stands on his wagon (`ABOARD`) and points: at her, at the men behind him, and everybody goes. His trumpet up at his mouth, and they come; his arm up, and the gun is laid; and for whoever rides by too close the back of his hand, with the iron on his back turned to them.
-  grimshaw: { falls: "perches", goes: "stamps", foot: "foe.step.man", idles: "wipes", away: 20, top: 1.06, raises: true, strikes: { blow: "swats", order: "sends", fires: "fires", [BOOT]: "swats" } },
+  // He stands on his wagon (`ABOARD`) and points: at her, at the men behind him, and everybody goes. His trumpet up at his mouth, and they come; his arm up, and the gun is laid; and whoever rides by with nobody before him is blown at with it.
+  grimshaw: { falls: "perches", goes: "stamps", foot: "foe.step.man", idles: "wipes", away: 20, top: 1.06, raises: true, strikes: { blow: "blares", order: "sends", fires: "fires", [BOOT]: "blares" } },
   // Scuff, on a board of her own file's.
   scuff: { posed: true },
 } as const satisfies Readonly<Record<string, Body>>;

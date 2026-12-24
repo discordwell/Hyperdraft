@@ -434,7 +434,8 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller .caller-way.given:disabled [data-side="pays"] { color: var(--mark); text-decoration: none; }
 /* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
 .caller-face img { object-position: 50% 100% !important; }
-.door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
+/* Over the places on the room's picture beside it: on a phone Study's ran into it. */
+.door-tag { --cut: var(--paper); position: absolute; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
 .door-tag:hover, .door-tag:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
 .door-thing { position: relative; display: block; height: 100%; aspect-ratio: 1.05; flex: none; }
 .door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }
