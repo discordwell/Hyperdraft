@@ -69,8 +69,8 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   };
   const [isNew] = useState(() => lessonAt(game.id) === undefined && !introSeen(game.id) && !lastPicked(game.id));
   const [pages, setPages] = useState(false);
-  const { lesson } = game;
-  const learn = () => (lesson ? open('lesson', () => dealLesson(game.id, lesson)) : setPages(true));
+  const { lesson, learn: begin = lesson && (() => dealLesson(game.id, lesson)) } = game;
+  const learn = () => (begin ? open('lesson', begin) : setPages(true));
   const play = (level: Level, guest?: Who) => {
     keepPicked(game.id, { you, foe, level });
     open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest })).id) }));
@@ -99,11 +99,12 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       </header>
       {DoorTop && (
         <div className="t-door-top">
-          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} />
+          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} busy={busy !== null} />
           <div className="t-door-ready">
             <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
             {!ready && goOn}
           </div>
+          {!ready && failed && <p role="alert">{NOT_OPENED}</p>}
         </div>
       )}
       {ready && <><section className="t-door-seats" ref={seats}>

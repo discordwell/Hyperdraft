@@ -220,9 +220,9 @@
 .t-table:has(.mc) .t-held[data-aimed] { opacity: .38; }
 /* An event looks for its target from its place in the hand: raised it lay over the cave, so that who stood there was neither seen nor to be aimed at. Over a target
  * it is as see-through as a mob over its square. */
-.mc .t-hand-card[data-held]:not([data-held=tap]), .mc[data-aims] .t-hand-card[data-held] { transform: translate(var(--x), 0); }
-.mc .t-hand-card[data-held] { transition: transform .15s cubic-bezier(.3, 0, .2, 1), opacity .1s; }
-.mc[data-aims] .t-hand-card[data-held] { opacity: .38; }
+.mc .t-hand-card[data-held]:not([data-held=tap], [data-carried]), .mc[data-aims] .t-hand-card[data-held=tap] { transform: translate(var(--x), 0); }
+.mc .t-hand-card[data-held]:not([data-carried]) { transition: transform .15s cubic-bezier(.3, 0, .2, 1), opacity .1s; }
+.mc[data-aims] .t-hand-card[data-held]:not([data-carried]) { opacity: .38; }
 
 .t-table:has(.mc:not([data-phone])) .t-announce-card { left: auto; right: 7vw; top: 47%; width: 210px; translate: 0 -54%; }
 /* a card held up to be read: whoever is on it hops and breathes, and a thing rocks */

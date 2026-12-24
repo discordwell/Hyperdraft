@@ -144,9 +144,9 @@ describe.each(['mouse', 'touch'])('with a %s, the Ability of a Benched Pokémon'
 describe('a card of the hand that is asked for', () => {
   const ask = { words: 'Ultra Ball: discard 2 (2 of 2)', where: 'hand', options: recorded.fight.board.you.hand, picked: ['c0'], source: 'Ultra Ball', option_words: null, may_stop: null, lay: null, looked_at: [], final: [] as string[] };
   const [id] = ask.options, card = () => document.querySelector(`.pk-hand [data-thing=${id}]`)!;
-  const asked = (more: { chance?: boolean; final?: string[] } = {}) => sit('fight', {
-    board: { ask: { ...ask, final: more.final ?? [] } },
-    moves: ask.options.map((o) => ({ ...recorded.fallen.moves[0], id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, source: null, targets: [o], placement: null, chance: !!more.chance })),
+  const asked = (final: string[] = []) => sit('fight', {
+    board: { ask: { ...ask, final } },
+    moves: ask.options.map((o) => ({ ...recorded.fallen.moves[0], id: `pick|${o}`, kind: 'pick', label: `Discard ${o}`, source: null, targets: [o], placement: null })),
   });
 
   it('is the answer with one click where Undo takes it back', async () => {
@@ -155,8 +155,8 @@ describe('a card of the hand that is asked for', () => {
     await waitFor(() => expect(sent).toEqual([`pick|${id}`]));
   });
 
-  it.each([['something hidden is shown next', 'mouse', { chance: true }], ['the other side moves next', 'mouse', { final: [id] }], ['a finger has not seen it yet', 'touch', {}]])('is pointed out first where %s, and one button ends the whole choice', async (_, by, more) => {
-    await asked(more);
+  it.each([['it cannot be taken back', 'mouse', [id]], ['a finger has not seen it yet', 'touch', []]])('is pointed out first where %s, and one button ends the whole choice', async (_, by, final) => {
+    await asked(final);
     press(card(), by);
     const done = await screen.findByText('Discard 2');
     await later(100);

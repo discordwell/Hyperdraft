@@ -4,13 +4,13 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { BoardProps } from '../../module';
-import { Here, type Play, type Preview } from '../../here';
-import type { Move, Who } from '../../types';
+import { Here, type Play } from '../../here';
+import type { Who } from '../../types';
 import { Controls, Hand, Pile, Place, Stat, Thing, useCanvasKey, usePlay } from '../../kit';
 import { say as sound } from '../../audio';
 import { Bit, Bits, CRACKED, Picture, Sign, drawn, landOf } from './art';
-import { meets } from './beats';
-import { BED_MS, LAST_MS, MOBS, STUFFS, bare, dies, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
+import { meets, soonOf } from './beats';
+import { BED_MS, LAST_MS, MOBS, STUFFS, bare, known, other, standsAt, wakes, type BedAt, type Mats, type McBoard, type McCard, type Side, type Stuff } from './board';
 import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
@@ -18,7 +18,6 @@ import { paintFog } from './scene/sky.js';
 import { useFront } from './front';
 import { BREAKS, Stage, fallsFor, inPurse } from './scene/stage';
 import { useCovered } from '../../../turning';
-import { changeAt, fatesOf } from '../../kit/compare';
 import { fromNow, still, type Lands } from '../../kit/motion';
 import words from './words.json';
 import { blowOf, figOf, rowOf, viewOf, wornBy, type View } from './scene/view';
@@ -138,14 +137,8 @@ function Plate({ id, card, ghost }: { id: string; card: McCard; ghost?: boolean 
 function useSoon(): Play {
   const play = usePlay<McBoard>(), { board, preview, table: { coming, page } } = play;
   return useMemo(() => {
-    const event = coming?.kind === 'play' && coming.targets.length > 0 && (coming.by === 'foe' || page?.watch) && coming.board.cards[coming.source ?? '']?.kind === 'event';
-    if (preview || !coming || !event) return play as unknown as Play;
-    const fates = fatesOf(board, coming.board, dies);
-    const soon: Preview = {
-      move: { source: coming.source } as Move, board: coming.board, sure: true, fate: (id) => fates.get(id) ?? null,
-      change: (path) => (fates.get(path.split('.')[0])?.kind === 'dies' ? null : changeAt(board, coming.board, path)), // its skull says it all
-    };
-    return { ...play, preview: soon } as unknown as Play;
+    const soon = !preview && coming && (coming.by === 'foe' || page?.watch) ? soonOf(board, coming) : null;
+    return (soon ? { ...play, preview: soon } : play) as unknown as Play;
   }, [play, board, preview, coming, page?.watch]);
 }
 
@@ -912,7 +905,7 @@ export function World({ board }: BoardProps<McBoard>) {
     made.onReady = () => setReady(true);
     if (!made.works) setStanding(true);
     setStage(made);
-    return () => { setReady(false); made.close(); };
+    return () => { setReady(false); setStanding(false); made.onStanding = null; made.close(); }; // the two come down onto the next one's land too
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [world]);
 

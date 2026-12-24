@@ -13,7 +13,7 @@ import type { Move, Page, Step } from '../../types';
 import { SIGNS } from './art';
 import { TOLD, usesOf, withSigns } from './signs';
 import type { Ground, McBoard, Side } from './board';
-import { meets } from './beats';
+import { meets, soonOf } from './beats';
 import minecraft from './index';
 import { placesOf } from './scene/places';
 import { bedPieces } from './scene/stage';
@@ -425,6 +425,20 @@ it('what falls in a base has a skull, and what stands behind it has no sign, tho
   };
   const after: McBoard = { ...world, you: { ...world.you, meets: { walks: [null, 7, null], climbs: [null, 7, null] } } };
   expect([...fatesOf(before, after, minecraft.dies)].map(([id, fate]) => [id, fate.kind])).toEqual([['w', 'dies']]);
+});
+
+it('an event of theirs says over whom it is aimed at what it does, while it is held up', () => {
+  const golem = { name: 'Iron Golem', kind: 'folk' as const, side: 'you' as const, attack: 5, health: 7, max_health: 7, lane: 'hills', keywords: [], says: '', text: '' };
+  const event = (name: string) => ({ name, kind: 'event' as const, keywords: [], says: '', text: '' });
+  const before: McBoard = { ...world, cards: { ...world.cards, g: golem }, lanes: world.lanes.map((l) => (l.name === 'hills' ? { ...l, you: { ...l.you, mobs: ['g'] } } : l)) };
+  const step = (name: string, after: McBoard, targets = ['g']) => ({ ...page.steps[0], n: 1, by: 'foe', kind: 'play', source: 'e', targets, board: { ...after, cards: { ...after.cards, e: event(name) }, foe: { ...after.foe, graveyard: ['e'] } } }) as unknown as Step<McBoard>;
+  const weak = { ...before, cards: { ...before.cards, g: { ...golem, attack: 3, health: 5 } } };
+  const hurt = soonOf(before, step('Disfigure', weak))!;
+  expect([hurt.fate('g'), hurt.change('g.attack')?.to, hurt.change('g.health')?.to]).toEqual([null, 3, 5]);
+  const { g: _, ...rest } = before.cards, gone = { ...before, cards: rest, lanes: world.lanes };
+  const dead = soonOf(before, step('Putrefy', gone as McBoard))!;
+  expect([dead.fate('g')?.kind, dead.change('g.health')]).toEqual(['dies', null]);
+  expect(soonOf(before, step('Goatman’s Hex', weak, []))).toBeNull(); // aimed at nobody
 });
 
 it.each(positions.map((p, n) => [n, p] as const))('position %i: whatever has corners is struck by a click on it, and whatever a click strikes has corners', async (_, { board, moves }) => {

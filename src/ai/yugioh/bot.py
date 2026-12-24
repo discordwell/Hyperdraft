@@ -51,6 +51,8 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
     if line is not None:
         return [line[0]]
     ranked = weigh(d, seat, rng, replace(mind, tries=max(mind.tries // 3, mind.tries - looked // 5)), out_of_time)
+    if ranked[0] == END:
+        ranked = weigh(d, seat, rng, replace(mind, habit=mind.habit / 5), out_of_time, last=True)  # what differs by one move is told apart better
     if win.leaves_out(d, ranked[0], mind.sees, out_of_time):
         return ranked
     way = win.escape(d, mind.sees, out_of_time)
@@ -60,8 +62,9 @@ def choices(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Opt
     return [better] + [m for m in ranked if m != better]
 
 
-def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None) -> list[Move]:
-    """The moves of this decision, best first."""
+def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optional[Callable[[], bool]] = None, last: bool = False) -> list[Move]:
+    """The moves of this decision, best first. ``last``: each as the last one of the turn. Otherwise the quick player goes on
+    after it, and what that would spoil speaks for ending the turn at once, with a weak monster left in attack."""
     listed = worth_trying(d, seat, Y.moves(d))
     if len(listed) == 1:
         return listed
@@ -79,7 +82,8 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
 
     def ranked(row: list[int]) -> list[int]:
         usual = sum(total[i] for i in row) / sum(count[i] for i in row)
-        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + looks[i])) / (count[i] + mind.first) - leans[i])
+        open_ = 4 * usual * (1 - usual)  # a card is worth less of a match that is all but lost or won
+        return sorted(row, key=lambda i: -(total[i] + mind.first * (usual + open_ * looks[i])) / (count[i] + mind.first) - open_ * leans[i])
 
     for left in range(rounds, 0, -1):
         each = max(1, mind.tries // (rounds * len(alive)))
@@ -96,7 +100,7 @@ def weigh(d: Duel, seat: int, rng: random.Random, mind: Mind, out_of_time: Optio
                     if b is not None and not b.up and b.id not in world.known:
                         world.name[b.id], b.card = DUD, Y.CARDS[DUD]
             for i in alive:
-                total[i] += play_on(world, seat, listed[i], luck, mind.ahead, mind.taught)
+                total[i] += play_on(world, seat, listed[i], luck, mind.ahead, mind.taught, last)
                 count[i] += 1
             if out_of_time is not None and out_of_time():
                 return [listed[i] for i in ranked(alive) + order]
@@ -151,13 +155,19 @@ def idle(d: Duel, move: Move) -> bool:
     return Y.attack_of(d, m) == 0 and (verb == "attack" and "hit" not in m.card.on or m.pos == Y.DEF)
 
 
-def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int, taught: bool = True) -> float:
+def play_on(world: Duel, seat: int, move: Move, luck: int, ahead: int, taught: bool = True, last: bool = False) -> float:
     """What comes of a move, ``ahead`` turns from now: from now, so that ending the turn is looked at no longer than
-    playing on is."""
+    playing on is. ``last``: the turn ends after it."""
     n = world.copy()
     n.seed ^= luck
     Y.take(n, move)
-    sense.play_out(n, random.Random(luck), world.turn + ahead, taught)
+    rng = random.Random(luck)
+    if last:
+        while n.over is None and n.turn == world.turn and not (n.ask.kind == "main" and n.ask.seat == seat):
+            Y.take(n, sense.quick(n, rng, taught))
+        if n.over is None and n.turn == world.turn:
+            Y.take(n, END)
+    sense.play_out(n, rng, world.turn + ahead, taught)
     return judge.chance(n, seat) if taught else sense.worth(n, seat)
 
 

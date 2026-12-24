@@ -23,6 +23,7 @@ import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, useStepsAside, type G
 import { covers, keeps } from './kept';
 import { Undone, comesToNothing } from './countered';
 import { plain, type Dress } from './dress';
+import { Loose } from './loose';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { ranks, standAside, type Row, type Spot } from './ranks';
 import { Gone, Rip } from './rip';
@@ -162,6 +163,7 @@ function Horizon({ who }: { who: Who }) {
           </Thing>
         );
       })}
+      <Loose who={who} />
       {Empty && <Empty lands={lands.length} />}
     </div>
   );
@@ -457,7 +459,7 @@ export function Uses() {
       {all.map((name) => {
         const which = name.slice(4), uses = source === null ? undefined : card(source)?.uses;
         const use = uses?.find((u) => u.id === which) ?? uses?.[Number(which)];
-        return <Place key={name} name={name} exact={!!use?.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{use.label}</b></>}</Place>;
+        return <Place key={name} name={name} exact={!!use?.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></>}</Place>;
       })}
     </div>
   );
