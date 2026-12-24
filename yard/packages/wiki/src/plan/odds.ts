@@ -58,8 +58,10 @@ type Standing = {
 /** Sorts by their number, those of a group alike. */
 type Alike = readonly (readonly number[])[];
 
-/** What one offer has laid before him so far: how many of each lot, and how many things that bear on those looked for in no way. */
-type Laid = { readonly p: number; readonly luck: readonly number[]; readonly of: readonly number[]; readonly other: number };
+/** One place of an offer whose rarity hangs on a luck: one of `of` was rolled there by `odds` (absent, nothing is rolled), and `came` is what lay there and moves the luck. */
+type Roll = { readonly luck: number; readonly odds?: Readonly<Record<Rarity, number>>; readonly of: readonly Rarity[]; readonly came: Rarity };
+/** What one offer has laid before him so far: how many of each lot, and how many things that bear on those looked for in no way. `p`: how likely where `rolls` came so, which `as` tells from others. */
+type Laid = { readonly p: number; readonly rolls: readonly Roll[]; readonly as: string; readonly of: readonly number[]; readonly other: number };
 
 /** A draw as one offer makes it; `other`: its place is kept for something that is not looked for. */
 type Place = Draw & { readonly other?: true };
@@ -67,11 +69,15 @@ type Place = Draw & { readonly other?: true };
 type Drawn = { readonly kept: string | null | "none"; readonly draws: readonly Place[] };
 /** What comes of one offer: the chance that it made one of those looked for his, and how he stands otherwise. */
 type Came = { readonly free: number; readonly ways: readonly Standing[] };
+/** The same where its rolls came so. How often they do is asked last, of each luck by itself: all else is the same for every one. */
+type Course = Came & { readonly rolls: readonly Roll[] };
 
 /** Ways less likely than this are let go; a hundred thousand of them are a tenth of a point. */
 const DUST = 1e-8;
 
 const sum = (ns: readonly number[]): number => ns.reduce((a, b) => a + b, 0);
+/** A chance, one where the sum of all that may happen ends a hair under it. */
+const whole = (p: number): number => (p > 1 - 1e-9 ? 1 : p);
 const add = (ns: readonly number[], more: readonly number[]): readonly number[] => ns.map((n, i) => n + more[i]!);
 const only = (ns: readonly number[], which: readonly number[]): readonly number[] => ns.map((n, i) => n * which[i]!);
 const plus = (ns: readonly number[], at: number, by = 1): readonly number[] => ns.map((n, i) => (i === at ? n + by : n));
@@ -139,7 +145,9 @@ export class Odds {
   private readonly goes: { readonly had: readonly number[]; readonly shown: readonly number[]; readonly offered: readonly number[] };
   /** What each offer may draw, and what comes of each to one who stands so: both worked out once. */
   private readonly drawn = new Map<Offer, readonly Drawn[]>();
-  private readonly came = new Map<Drawn, Map<string, Came>>();
+  private readonly came = new Map<Drawn, Map<string, readonly Course[]>>();
+  /** Whether an offer that bears on it may keep a place (plan.ts `Offer.keeps`). */
+  private readonly kept: boolean;
 
   constructor(plan: RunPlan, of: string | readonly string[]) {
     this.plan = plan;
@@ -184,16 +192,17 @@ export class Odds {
     const used = new Set<string>();
     for (const o of offersOf(plan)) o.draws.forEach((d) => d.luck !== undefined && this.pools.has(d.pool) && used.add(d.luck));
     this.lucks = Object.entries(plan.luck ?? {}).filter(([k]) => used.has(k));
+    this.kept = offersOf(plan).some((o) => o.keeps !== undefined && plan.keeps?.[o.keeps] !== undefined && plan.acts.some((_, act) => this.matters(o, act)));
   }
 
   /** The chance after each stop of a way through the run, what the run opens with first. */
   along(route: Route): readonly Point[] {
     const stops = new Map(this.plan.stops.map((s): [StopId, Stop] => [s.id, s]));
     const points: Point[] = [];
-    const leaning = this.plan.keeps === undefined ? [] : leaningAlong(this.plan, route, this.ids);
+    const leaning = this.kept ? leaningAlong(this.plan, route, this.ids) : [];
     let free = 0;
     let ways: readonly Standing[] = [this.fresh()];
-    const point = (act: number, stop: number, at: StopId | null): void => void points.push({ act, stop, at, free, seen: free + sum(ways.filter((s) => s.met).map((s) => s.p)) });
+    const point = (act: number, stop: number, at: StopId | null): void => void points.push({ act, stop, at, free: whole(free), seen: whole(free + sum(ways.filter((s) => s.met).map((s) => s.p))) });
     const opened = this.through(ways, this.plan.opens ?? [], 0);
     ways = opened.ways;
     free += opened.free;
@@ -391,22 +400,51 @@ export class Odds {
     return [{ kept: "none", draws: o.draws }, { kept: null, draws: [{ ...last, times: 1, other: true }, ...but] }, ...mine.map((k): Drawn => ({ kept: k, draws: [{ ...last, pool: k, times: 1 }, ...but] }))];
   }
 
-  /** What comes of an offer to one who stands so. With no luck and no pool that lets go of anything, it is the same for all whose sets stand alike, and is worked out once. */
+  /**
+   * What comes of an offer to one who stands so. Where no pool lets go of anything, all but the luck is the same for
+   * everybody whose sets stand alike, at any stop of any way, and is worked out once. Regression (2026-12-24): it was
+   * worked out again for each luck at each stop, and a page of 40 groups took 16 to 23 seconds over every press.
+   */
   private come(o: Offer, drawn: Drawn, act: number, s: Standing, ahead: readonly StopId[] | undefined): Came {
-    if (this.owned || this.once || this.lucks.length > 0) return this.comes(o, drawn.draws, act, s, ahead);
+    if (this.owned || this.once) return this.rolled(this.comes(o, drawn.draws, act, s, ahead), s, 1);
     const key = `${this.byAct ? act : ""}|${this.waits ? ahead?.join() : ""}|${s.turned.join()}`;
-    const known = this.came.get(drawn) ?? new Map<string, Came>();
+    const known = this.came.get(drawn) ?? new Map<string, readonly Course[]>();
     this.came.set(drawn, known);
     const one = known.get(key) ?? this.comes(o, drawn.draws, act, { ...s, p: 1, met: false, been: [] }, ahead);
     known.set(key, one);
-    return { free: one.free * s.p, ways: one.ways.map((w) => ({ ...w, p: w.p * s.p, met: s.met || w.met, been: s.been })) };
+    return this.rolled(one, s, s.p);
   }
-  private comes(o: Offer, draws: readonly Place[], act: number, s: Standing, ahead: readonly StopId[] | undefined): Came {
-    const next = standings(this.left);
+  /** The courses of an offer as they come to one with this luck; `by`: how likely he stands so, where they do not count that themselves. */
+  private rolled(courses: readonly Course[], s: Standing, by: number): Came {
+    let free = 0;
+    const ways: Standing[] = [];
+    for (const c of courses) {
+      let p = by;
+      let luck = s.luck;
+      for (const r of c.rolls) {
+        const l = this.lucks[r.luck]![1];
+        if (r.odds !== undefined) {
+          const rolls = rollOf(r.odds, l, luck[r.luck]!);
+          p *= r.of.reduce((n, rarity) => n + (rolls.get(rarity) ?? 0), 0);
+        }
+        luck = climbed(luck, r.luck, l, r.came);
+      }
+      if (p <= 0) continue;
+      free += c.free * p;
+      for (const w of c.ways) ways.push({ ...w, p: w.p * p, luck, met: s.met || w.met, been: s.been });
+    }
+    return { free, ways };
+  }
+  private comes(o: Offer, draws: readonly Place[], act: number, s: Standing, ahead: readonly StopId[] | undefined): readonly Course[] {
+    const courses = new Map<string, { readonly rolls: readonly Roll[]; free: number; readonly next: Ways<Standing> }>();
+    const course = (l: Laid) => {
+      const c = courses.get(l.as) ?? { rolls: l.rolls, free: 0, next: standings(this.left) };
+      courses.set(l.as, c);
+      return c;
+    };
     const lots = this.lotsOf(draws, act, s, ahead);
-    const { laid, free } = this.lay(o, draws, lots, s);
-    for (const l of laid) this.leave(o, s, lots, l, next);
-    return { free, ways: next.all() };
+    for (const l of this.lay(o, draws, lots, s, (his) => (course(his).free += his.p))) this.leave(o, s, lots, l, course(l).next);
+    return [...courses.values()].map(({ rolls, free, next }) => ({ rolls, free, ways: next.all() }));
   }
 
   /**
@@ -442,21 +480,20 @@ export class Odds {
     return [...lots.values()];
   }
 
-  /** All that one offer may lay before him, and the chance that it makes one looked for his: once it does, what else lies there is no matter. */
-  private lay(o: Offer, draws: readonly Place[], lots: readonly Lot[], s: Standing): { readonly laid: readonly Laid[]; readonly free: number } {
-    let free = 0;
-    let laid: readonly Laid[] = [{ p: s.p * (o.chance ?? 1), luck: s.luck, of: lots.map(() => 0), other: 0 }];
+  /** All that one offer may lay before him. `his`: told each way it lays one looked for that is his to take, after which what else lies there is no matter. */
+  private lay(o: Offer, draws: readonly Place[], lots: readonly Lot[], s: Standing, his: (l: Laid) => void): readonly Laid[] {
+    let laid: readonly Laid[] = [{ p: s.p * (o.chance ?? 1), rolls: [], as: "", of: lots.map(() => 0), other: 0 }];
     for (const d of draws) {
       for (let t = 0; t < (d.times ?? 1); t++) {
-        const after = new Ways<Laid>((l) => `${lucky(l.luck)}|${l.of.join()}|${l.other}`);
+        const after = new Ways<Laid>((l) => `${l.as}|${l.of.join()}|${l.other}`);
         for (const l of laid) {
-          if (this.pools.has(d.pool)) this.draw(d, isWare(o), lots, s, l, (more, lot) => (lots[lot]?.mine === true && !isWare(o) ? (free += more.p) : after.add(more)));
+          if (this.pools.has(d.pool)) this.draw(d, isWare(o), lots, s, l, (more, lot) => (lots[lot]?.mine === true && !isWare(o) ? his(more) : after.add(more)));
           else after.add({ ...l, other: l.other + 1 });
         }
         laid = after.all();
       }
     }
-    return { laid, free };
+    return laid;
   }
 
   /** One thing drawn beside those already laid. */
@@ -476,23 +513,32 @@ export class Odds {
     if (sum(has) <= 0 && (pool.leaves === "seen" || pool.leaves === "left")) has = left(had);
     const all = sum(has);
     if (all <= 0) return into(l, -1);
-    const luckAt = this.lucks.findIndex(([k]) => k === d.luck);
-    const luck = this.lucks[luckAt]?.[1];
-    const rolled = d.odds === undefined ? null : rollOf(d.odds, luck, luck === undefined ? 0 : l.luck[luckAt]!);
     const ofRarity = new Map<Rarity, number>();
     lots.forEach((lot, k) => ofRarity.set(lot.rarity, (ofRarity.get(lot.rarity) ?? 0) + has[k]!));
     // A rarity rolled that the pool has none left of: anything left may come in its place.
-    const none = rolled === null ? 0 : sum([...rolled].map(([r, p]) => ((ofRarity.get(r) ?? 0) > 0 ? 0 : p)));
+    const gives = (r: Rarity): boolean => (ofRarity.get(r) ?? 0) > 0;
+    const luck = this.lucks.findIndex(([k]) => k === d.luck);
+    const none = Object.keys(d.odds ?? {}).filter((r) => !gives(r));
+    const rolled = d.odds === undefined || luck >= 0 ? null : rollOf(d.odds, undefined, 0);
     lots.forEach((lot, k) => {
       if (has[k]! <= 0) return;
-      const p = rolled === null ? has[k]! / all : ((rolled.get(lot.rarity) ?? 0) * has[k]!) / ofRarity.get(lot.rarity)! + (none * has[k]!) / all;
-      if (p > 0) into({ p: l.p * p, luck: luck === undefined ? l.luck : climbed(l.luck, luckAt, luck, lot.rarity), of: plus(l.of, k), other: l.other }, k);
+      const comes = (p: number, of?: readonly Rarity[]): void => {
+        if (p <= 0) return;
+        const more = { of: plus(l.of, k), other: l.other, p: l.p * p };
+        into(of === undefined ? { ...more, rolls: l.rolls, as: l.as } : { ...more, rolls: [...l.rolls, { luck, of, came: lot.rarity, ...(d.odds === undefined ? {} : { odds: d.odds }) }], as: `${l.as};${of.join()}>${lot.rarity}` }, k);
+      };
+      const ofAll = has[k]! / all;
+      if (luck >= 0) {
+        if (d.odds === undefined) return comes(ofAll, []);
+        if (d.odds[lot.rarity] !== undefined) comes(has[k]! / ofRarity.get(lot.rarity)!, [lot.rarity]);
+        if (none.length > 0) comes(ofAll, none);
+      } else comes(rolled === null ? ofAll : ((rolled.get(lot.rarity) ?? 0) * has[k]!) / ofRarity.get(lot.rarity)! + none.reduce((n, r) => n + rolled.get(r)!, 0) * ofAll);
     });
   }
 
   /** How he may stand once he has passed an offer that did not make one looked for his. */
   private leave(o: Offer, s: Standing, lots: readonly Lot[], l: Laid, next: Ways<Standing>): void {
-    const stands: Standing = { ...s, p: l.p, met: s.met || lots.some((lot, k) => lot.mine && l.of[k]! > 0), luck: l.luck, shown: this.once ? add(s.shown, only(l.of, this.goes.shown)) : [], offered: this.left && !isWare(o) ? add(s.offered, only(l.of, this.goes.offered)) : s.offered, rest: this.rests ? add(s.rest, l.of) : [] };
+    const stands: Standing = { ...s, p: l.p, met: s.met || lots.some((lot, k) => lot.mine && l.of[k]! > 0), shown: this.once ? add(s.shown, only(l.of, this.goes.shown)) : [], offered: this.left && !isWare(o) ? add(s.offered, only(l.of, this.goes.offered)) : s.offered, rest: this.rests ? add(s.rest, l.of) : [] };
     const turns = lots.some((lot, k) => l.of[k]! > 0 && lot.sets.length > 0);
     if ((!this.owned && !turns) || isWare(o)) return next.add(stands);
     const count = sum(l.of) + l.other;

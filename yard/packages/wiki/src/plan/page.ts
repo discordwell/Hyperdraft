@@ -317,13 +317,13 @@ ${cells}${o === undefined ? "" : `<div class="pl-more">${sources(plan, o.from)}$
 
 // ---------------------------------------------------------------------------
 
-/** The page's script: odds.ts, met.ts, strip.ts and browser.ts as one, their types taken out. */
+/** The page's script: odds.ts, met.ts, strip.ts, reckon.ts and browser.ts as one, their types taken out. */
 export function planScript(): string {
   const read = (name: string): string =>
     stripTypeScriptTypes(readFileSync(new URL(name, import.meta.url), "utf8"))
       .replace(/^\s*import\b[^;]*;/gm, "")
       .replace(/^export (?=(?:const|function|class|async)\b)/gm, "");
-  return `(() => {\n${["./odds.ts", "./met.ts", "./strip.ts", "./browser.ts"].map(read).join("\n")}\n})();`.replaceAll("</script", "<\\/script");
+  return `(() => {\n${["./odds.ts", "./met.ts", "./strip.ts", "./reckon.ts", "./browser.ts"].map(read).join("\n")}\n})();`.replaceAll("</script", "<\\/script");
 }
 
 /**

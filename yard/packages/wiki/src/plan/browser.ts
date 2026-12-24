@@ -1,20 +1,23 @@
 /// <reference lib="dom" />
 // What the plan page does in the reader's browser: he sets the way he means to go, stop by stop, and every chance on the
-// page follows it (odds.ts, met.ts and strip.ts, which are written into the page before this file). The page is whole
+// page follows it (odds.ts, met.ts, strip.ts and reckon.ts, which are written into the page before this file). The page is whole
 // without it, with the usual way's chances written in; nothing here fetches anything. It stands in the page after the map
 // and before the lists, which are nine tenths of the page, and has him press and point while those are still on the line.
 
 import { endsOf, metBy, metSays, onAverage, paidAlong, paidSays, said } from "./met.ts";
-import { alike, Odds, standsAt } from "./odds.ts";
+import { alike, standsAt } from "./odds.ts";
 import type { RunPlan } from "./plan.ts";
+import { beside, serve } from "./reckon.ts";
+import type { Job } from "./reckon.ts";
 import { barSays, firstPick, got, passedSays, stripHtml } from "./strip.ts";
 import type { Share, Usual } from "./strip.ts";
 
 type Way = string[][];
 type Kept = { way?: Way; pick?: string; seen?: boolean };
 
-function start(root: HTMLElement): void {
-  const plan = JSON.parse(root.querySelector("#pl-data")!.textContent!) as RunPlan & { readonly usual: Usual };
+function start(root: HTMLElement, script: string): void {
+  const written = root.querySelector("#pl-data")!.textContent!;
+  const plan = JSON.parse(written) as RunPlan & { readonly usual: Usual };
   const all = <E extends HTMLElement>(q: string): E[] => [...root.querySelectorAll<E>(q)];
   const one = <E extends HTMLElement>(q: string): E | null => root.querySelector<E>(q);
   const KEY = `yard-plan:${plan.game}`;
@@ -60,18 +63,28 @@ function start(root: HTMLElement): void {
   }
   /** Along the usual way everything is worked out already. */
   const onUsual = (): boolean => JSON.stringify(way) === JSON.stringify(usual());
-  const known = (): Map<string, readonly Share[]> => new Map(onUsual() ? Object.entries(plan.usual.things).map(([id, s]) => [id, got(s)]) : []);
+  const known = (): Map<string, readonly Share[]> => new Map(onUsual() ? [...Object.entries(plan.usual.things), ...Object.entries(plan.usual.lists).map(([kind, s]) => [together(offered.filter((t) => t.kind === kind).map((t) => t.id)), s] as const)].map(([id, s]) => [id, got(s)]) : []);
+  /** What several looked for as one are known by. */
+  const together = (ids: readonly string[]): string => [...ids].sort().join(" ");
+  /** The shares of this way that are worked out: of a group by its first thing, of several as one by all their names. */
   let worked = known();
-  const odds = new Map<string, Odds>();
-  function points(id: string): readonly Share[] | null {
-    const g = group(id);
-    if (g === undefined) return null;
-    const by = g[0]!;
-    if (!worked.has(by)) {
-      if (!odds.has(by)) odds.set(by, new Odds(plan, by));
-      worked.set(by, odds.get(by)!.along(way));
-    }
-    return worked.get(by)!;
+  const points = (id: string): readonly Share[] | undefined => worked.get(group(id)?.[0] ?? "");
+  const wake = beside(
+    script,
+    written,
+    () => wanting()[0] ?? null,
+    ({ of, way: along }, shares) => {
+      if (along !== way) return;
+      worked.set(together(of), shares);
+      if (group(pick)?.[0] === of[0]) paintStrip();
+      paintLists();
+    },
+  );
+  /** What is still to be worked out of what he looks at: the picked thing, then what he has found in the list he has open, then all of those as one. A list he has not open waits until he opens it. */
+  function wanting(): readonly Job[] {
+    const form = openList(), found = form === null ? [] : foundIn(form);
+    const each = [...(strip === null ? [] : [pick]), ...found.map((r) => r.dataset["id"]!)].flatMap((id) => group(id)?.slice(0, 1) ?? []);
+    return [...[...new Set(each)].map((id) => [id]), ...(found.length < 2 ? [] : [found.map((r) => r.dataset["id"]!)])].filter((of) => !worked.has(together(of))).map((of) => ({ of, way }));
   }
 
   // The strip: the picked thing's chance after each stop of the way.
@@ -81,15 +94,20 @@ function start(root: HTMLElement): void {
   /** One that is only sold is never his to take, so its number is how often he sees it, and the strip says so. */
   const sold = (id: string): boolean => plan.usual.sold.includes(group(id)?.[0] ?? "");
   function paintStrip(): void {
-    if (strip === null) return;
-    delete strip.dataset["old"];
     const p = points(pick);
-    if (p === null) return;
+    if (strip === null || p === undefined) return;
+    delete strip.dataset["old"];
     // A name the page keeps shut stands in its row alone.
     one(".pl-picked")!.textContent = plan.things.find((t) => t.id === pick)!.name || rowOf(pick)!.dataset["name"]!;
     one(".pl-only")!.hidden = !sold(pick);
     markRow();
     strip.innerHTML = stripHtml(plan, way, p, seen || sold(pick) ? "seen" : "free");
+  }
+  /** Puts the picked thing on the strip, or says that what stands there is of the one before till it is worked out. */
+  function paintPick(): void {
+    if (strip !== null) strip.dataset["old"] = "";
+    paintStrip();
+    wake();
   }
   function markRow(): void {
     root.querySelectorAll(".pl-row[aria-current]").forEach((r) => r.removeAttribute("aria-current"));
@@ -98,7 +116,7 @@ function start(root: HTMLElement): void {
   function point(e: Event): void {
     const bar = (e.target as Element).closest<HTMLElement>("li");
     const p = points(pick);
-    if (bar === null || p === null || strip!.dataset["old"] !== undefined) return;
+    if (bar === null || p === undefined || strip!.dataset["old"] !== undefined) return;
     tip.replaceChildren(...barSays(plan, way, p, Number(bar.dataset["act"]), Number(bar.dataset["stop"])).map((line) => Object.assign(document.createElement("span"), { textContent: line })));
     tip.hidden = false;
     const r = bar.getBoundingClientRect();
@@ -110,35 +128,29 @@ function start(root: HTMLElement): void {
   for (const e of ["pointerout", "focusout"]) strip?.addEventListener(e, () => (tip.hidden = true));
 
   // The lists: each thing's chance by the end of each act, and over a list how many a run meets of those he has found in it.
-  let round = 0;
-  let typing: ReturnType<typeof setTimeout> | undefined;
   /** Whether the lists are here, which come after this script: till then they say what the build wrote. */
   let whole = document.readyState !== "loading";
-  /** What stands over the lists is of the way or the words before, and says so till it is worked out again. */
-  const past = (): void => all(".pl-met").forEach((m) => (m.dataset["old"] = ""));
+  const openList = (): HTMLFormElement | null => (whole ? one<HTMLFormElement>(".pl-view:not([hidden]) .pl-find") : null);
+  const rowsIn = (form: HTMLFormElement): HTMLElement[] => all<HTMLElement>(`#${form.dataset["for"]!} > .pl-row`).filter((r) => group(r.dataset["id"]!) !== undefined);
+  const foundIn = (form: HTMLFormElement): HTMLElement[] => rowsIn(form).filter((r) => !r.hidden);
+  /** Writes the list he has open as far as it is worked out; what is of the way before says so till then. */
   function paintLists(): void {
-    clearTimeout(typing);
-    if (!whole) return;
-    const mine = ++round;
-    const rows = all<HTMLElement>(".pl-row[data-id]").filter((r) => group(r.dataset["id"]!) !== undefined);
-    // What he has found in the list he has open first, then the count over it, and the rest a few at a time, so that a
-    // press on the map answers at once.
-    const form = one<HTMLFormElement>(".pl-view:not([hidden]) .pl-find");
-    const found = form === null ? [] : rows.filter((r) => !r.hidden && r.parentElement!.id === form.dataset["for"]);
-    const first = new Set(found);
-    const jobs = [...found.map((r) => () => paintRow(r)), () => paintMet(form, found), ...rows.filter((r) => !first.has(r)).map((r) => () => paintRow(r)), sort];
-    const some = (from: number): void => {
-      if (mine !== round) return;
-      const until = performance.now() + 24;
-      let i = from;
-      for (; i < jobs.length && performance.now() < until; i++) jobs[i]!();
-      if (i < jobs.length) setTimeout(some, 0, i);
-    };
-    some(0);
+    const form = openList();
+    if (form === null) return;
+    rowsIn(form).forEach(paintRow);
+    const found = foundIn(form);
+    paintMet(form, found);
+    if (found.every((r) => r.dataset["old"] === undefined)) sort();
+  }
+  function showLists(): void {
+    paintLists();
+    wake();
   }
   const onSale = (row: HTMLElement): boolean => row.dataset["sale"] !== undefined;
   function paintRow(row: HTMLElement): void {
-    const p = points(row.dataset["id"]!)!;
+    const p = points(row.dataset["id"]!);
+    if (p === undefined) return void (row.dataset["old"] = "");
+    delete row.dataset["old"];
     const ends = endsOf(way);
     row.querySelectorAll<HTMLElement>("[data-end]").forEach((cell) => {
       const at = p[ends[Number(cell.dataset["end"])]!]!;
@@ -147,26 +159,15 @@ function start(root: HTMLElement): void {
     // Likeliest first, those only sold stand after all he may be given, by how often he sees them.
     row.dataset["odds"] = String(seen ? p.at(-1)!.seen : onSale(row) ? p.at(-1)!.seen - 1 : p.at(-1)!.free);
   }
-
-  // Those found are one group, worked out for the last words he searched and the last way he set.
-  let together = { ids: "", odds: null as Odds | null, way: null as Way | null, points: [] as readonly Share[] };
-  function oneOf(of: readonly string[], kind: string): readonly Share[] {
-    const list = plan.usual.lists[kind];
-    if (list !== undefined && onUsual() && of.length === offered.filter((t) => t.kind === kind).length) return got(list);
-    const ids = [...of].sort().join(" ");
-    if (together.odds === null || together.ids !== ids) together = { ids, odds: new Odds(plan, of), way: null, points: [] };
-    if (together.way !== way) together = { ...together, way, points: together.odds!.along(way) };
-    return together.points;
-  }
-  function paintMet(form: HTMLFormElement | null, found: readonly HTMLElement[]): void {
-    const table = form?.querySelector<HTMLElement>(".pl-met") ?? null;
+  function paintMet(form: HTMLFormElement, found: readonly HTMLElement[]): void {
+    const table = form.querySelector<HTMLElement>(".pl-met");
     if (table === null) return;
     table.hidden = found.length < 2;
+    const of = found.map((r) => r.dataset["id"]!), any = worked.get(together(of));
+    if (table.hidden || any === undefined || of.some((id) => points(id) === undefined)) return void (table.dataset["old"] = "");
     delete table.dataset["old"];
-    if (table.hidden) return;
-    const of = found.map((r) => r.dataset["id"]!);
     const by = seen || found.every(onSale) ? "seen" : "free";
-    const met = metBy(way, of.map((id) => points(id)!), oneOf(of, table.closest<HTMLElement>(".pl-view")!.dataset["view"]!), by);
+    const met = metBy(way, of.map((id) => points(id)!), any, by);
     table.querySelector("[data-met=mean] th")!.textContent = metSays(by);
     table.querySelectorAll("[data-met=mean] td").forEach((td, i) => (td.textContent = onAverage(met[i]!.n)));
     table.querySelectorAll("[data-met=any] td").forEach((td, i) => (td.textContent = said(met[i]!.any)));
@@ -187,27 +188,10 @@ function start(root: HTMLElement): void {
   /** The way of this name through every act; an act that has none of that name is gone through the usual way. */
   const named = (name: string): Way => plan.acts.map((a) => [...(a.ways.find((w) => w.name === name) ?? a.ways[0])!.stops]);
 
-  let asked = 0;
   function go(next: Way): void {
     way = next;
     worked = known();
-    past();
-    keep();
-    paintMap();
-    soon();
-  }
-  function soon(): void {
-    if (strip !== null) strip.dataset["old"] = "";
-    // The ring goes to the stop he pressed before the chances of the new way are worked out, which holds the page while a
-    // plan that keeps places counts its runs. Regression (2026-12-23): Pelagic's map stood still for 0.6 seconds.
-    const mine = ++asked;
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        if (mine !== asked) return;
-        paintStrip();
-        paintLists();
-      }),
-    );
+    paint();
   }
   root.addEventListener("click", (e) => {
     const at = e.target as HTMLElement;
@@ -236,7 +220,6 @@ function start(root: HTMLElement): void {
     const count = at.closest<HTMLButtonElement>("[data-count]");
     if (count !== null) {
       seen = count.dataset["count"] === "seen";
-      past();
       return paint();
     }
     const row = at.closest<HTMLElement>(".pl-row[data-id]");
@@ -254,7 +237,7 @@ function start(root: HTMLElement): void {
     if (group(id) !== undefined) {
       pick = id;
       keep();
-      paintStrip();
+      paintPick();
     }
     all<HTMLElement>(".pl-row[data-open]").forEach((r) => r.removeAttribute("data-open"));
     if (row !== null && shut) row.dataset["open"] = "";
@@ -268,7 +251,7 @@ function start(root: HTMLElement): void {
     } catch {
       // A page opened from disk may not be let to.
     }
-    paintLists();
+    showLists();
   }
   /** Of the page's parts, the one whose tab he has open is there to see. */
   function turn(): void {
@@ -302,10 +285,7 @@ function start(root: HTMLElement): void {
     if (form === null || !whole) return;
     find(form);
     sort();
-    past();
-    // How many of them a run meets follows once he has stopped typing for a moment.
-    clearTimeout(typing);
-    typing = setTimeout(paintLists, 200);
+    showLists();
   });
   const type = one<HTMLInputElement>(".pl-type");
   type?.addEventListener("change", () => {
@@ -321,10 +301,8 @@ function start(root: HTMLElement): void {
     root.dataset["seen"] = String(seen);
     keep();
     paintMap();
-    // What the build has worked out stands at once; a way of his own waits for the page to be drawn.
-    if (!onUsual() && worked.size === 0) return soon();
-    paintStrip();
-    paintLists();
+    paintPick();
+    showLists();
   }
   if (new URLSearchParams(location.search).has("in")) inside();
   // The address says what to open: a view by its name, a part of one by its own, or a thing by its id, on its own list
@@ -399,5 +377,9 @@ function inside(): void {
   }
 }
 
-const at = document.getElementById("plan");
-if (at !== null) start(at);
+// In a worker of the page (reckon.ts) this same script only works out what it is asked.
+if (typeof document === "undefined") serve();
+else {
+  const at = document.getElementById("plan");
+  if (at !== null) start(at, document.currentScript?.textContent ?? "");
+}

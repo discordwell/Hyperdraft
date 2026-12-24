@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Manifest } from "@yard/core";
 import { chances } from "../src/plan/chance.ts";
 import { changed } from "../src/plan/changed.ts";
@@ -16,6 +16,8 @@ import { paidAlong, paidSays, said } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
 import type { Offer, RunPlan, Stop } from "../src/plan/plan.ts";
 import { planFaults, usualRoute } from "../src/plan/plan.ts";
+import type { Job } from "../src/plan/reckon.ts";
+import { beside } from "../src/plan/reckon.ts";
 import type { Usual } from "../src/plan/strip.ts";
 import { barSays, got, sent } from "../src/plan/strip.ts";
 
@@ -299,6 +301,40 @@ describe("the page a run is planned from", () => {
     expect(script).not.toMatch(/^\s*(?:import|export)\b/m);
     // A page without the plan on it: the script finds nothing to do, and throws nothing.
     expect(() => runInNewContext(script, { document: { getElementById: () => null } })).not.toThrow();
+  });
+});
+
+describe("the chances worked out beside the page", () => {
+  type Told = { onmessage: ((e: { data: unknown }) => void) | null };
+
+  it("are those the page was written with, from the same script run in a worker, where there is no page", () => {
+    const back: unknown[] = [], self: Told & { postMessage: (x: unknown) => void } = { onmessage: null, postMessage: (x) => back.push(x) };
+    runInNewContext(planScript(), { self });
+    self.onmessage!({ data: JSON.stringify(plan) });
+    for (const id of ["c:push", "c:heave", "r:bell"]) self.onmessage!({ data: { of: [id], way: usualRoute(plan) } });
+    const own = ["c:push", "c:heave", "r:bell"].map((id) => chances(plan).get(id)!.along.map(({ free, seen }) => ({ free, seen })));
+    expect(JSON.parse(JSON.stringify(back))).toEqual(own);
+  });
+
+  // Regression (2026-12-24, Delve!): each press on the map had every chance there is worked out, on the page itself, which
+  // moved by jerks for 14 to 23 seconds; a second press meanwhile waited behind the first one's.
+  it("are asked for one at a time, and what he has gone on from is never begun", () => {
+    const asked: unknown[] = [];
+    let worker: Told | null = null;
+    vi.stubGlobal("Worker", class implements Told { onmessage = null; constructor() { worker = this; } postMessage(x: unknown): void { asked.push(x); } });
+    const job = (id: string): Job => ({ of: [id], way: [] }), [first, second, later] = [job("a"), job("b"), job("c")] as const;
+    let wants: readonly Job[] = [first, second];
+    const done: Job[] = [], wake = beside("the script", "the plan", () => wants[0] ?? null, (of) => { done.push(of); wants = wants.filter((j) => j !== of); });
+    wake();
+    wake();
+    expect(asked).toEqual(["the plan", first]);
+    wants = [later];
+    wake();
+    worker!.onmessage!({ data: [] });
+    expect([asked.slice(2), done]).toEqual([[later], [first]]);
+    worker!.onmessage!({ data: [] });
+    expect([asked.length, done]).toEqual([3, [first, later]]);
+    vi.unstubAllGlobals();
   });
 });
 
