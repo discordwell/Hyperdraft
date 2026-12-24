@@ -3128,7 +3128,7 @@ export class Stage {
     for (const q of fresh) this.lines.set(key(q), this.now); if (fresh.length > 0) this.voice({ t: "strung", n: fresh.length });
     for (const k of [...this.lines.keys()]) if (k.includes("~") && !on.some((q) => key(q) === k)) this.lines.delete(k);
     return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.ties(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))]
-      .flatMap((q) => (this.pos.has(q.hand) && this.pos.has(q.to) ? [{ hand: this.p(q.hand), round: q.to === q.ship ? null : q.to, since: q.since }] : []));
+      .flatMap((q) => (this.pos.has(q.hand) && this.pos.has(q.to) ? [{ hand: this.arms.ends?.(q.hand)?.hand ?? this.p(q.hand), round: q.to === q.ship ? null : q.to, since: q.since }] : []));
   }
   /** What it takes to catch a ship, or that it is caught, or cannot be, and beside that what becomes of it. */
   private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; /** The board it is said of: with what is in the air let go of. */ readonly as: Fight; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; /** What her hands have on it next turn with those that wait until then. */ readonly rises: { readonly grip: number; readonly pull: number; readonly says: string } | null; readonly only: boolean }): void {

@@ -215,7 +215,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "c:inTow": [
     { id: "tow-loose", q: "Why do my hands take their places again next turn?", a: `Either ${tow} slipped, for it tires like any hand, or nothing stands by your tail any more: a ship came loose there, or a container broke.`, also: [`why did ${tow} not work`, `why did I get no new hands with ${tow}`, "the ship by my tail came loose"] },
-    { id: "tow-uncaught", q: `Does ${tow} work on a ship that can't be caught?`, a: "Yes. Put a container or a wreck in front of the bay nearest your tail, and no hand on that ship takes a place.", also: [`can I tow ${nameOf("sentence")}`, `${tow} on a ship that isn't caught`, "how do I get more hands on a ship I can't catch"] },
+    { id: "tow-uncaught", q: `Does ${tow} work on a ship that can't be caught?`, a: "Yes. Put a container or a wreck in front of the bay nearest your tail, and no hand on that ship takes a place.", also: [`can I tow a ship I can't catch`, `${tow} on a ship that isn't caught`, "how do I get more hands on a ship I can't catch"] },
     { id: "tow-when", q: `Do I get new hands at once with ${tow}?`, a: "No. The places are free at once, and new hands come into them as the next turn begins.", also: [`when do the new hands come with ${tow}`, `${tow} and no new hands this turn`] },
     { id: "tow-other-hand", q: `Does ${tow} have to hold that ship itself?`, a: "Yes. Hands on a ship that it doesn't hold take their places as always. What stands by your tail can be anything.", also: [`where do I put ${tow}`, `can ${tow} hold a container`] },
   ],
