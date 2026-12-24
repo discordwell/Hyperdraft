@@ -72,7 +72,7 @@ MANUAL = (
         ("Why can I act only once?", "You yourself do one thing a turn: mine one lane, or strike once. Your mobs each do one thing too.",
          "why can i only dig once", "dig twice", "mine again this turn", "can i mine and attack in the same turn", "i cant strike any more", "how many things can i do in one turn", "strike more than once a turn", "can i strike twice", "how often can i strike", "why only one strike per turn", "can the same mob strike again", "how many attacks do i have", "one attack per turn"),
         ("Why was I hit though I have walls?", "Where you mined or struck you stand until your next turn. With no guard of yours in that lane they can hit you there, past your walls.",
-         "i got hit and i have walls", "they hit me past my walls", "why am i standing in the lane", "how do i get home"),
+         "i got hit and i have walls", "they hit me past my walls", "why am i standing in the lane", "how do i get home", "why can he hit me when i am at home", "he hits me at home"),
         ("How do I go to another lane?", "Pick your own figure up and put it down there: on the ground, and you mine; on something of theirs, and you strike it. You do it once a turn, and "
          "stand there until your next one.",
          "how do i move my guy", "how do i go down to the cave", "move my player", "walk to the cave", "how do i move", "move to the forest"),
@@ -85,12 +85,12 @@ MANUAL = (
     ), (
         ("Does a worker dig deeper?", "No. It mines as deep as you have dug, and brings a little more of its own.", "do workers dig for me", "does my villager make the hole deeper", "does the tunnel get deeper by workers"),
         ("Can I mine where enemy mobs stand?", "Yes. They can strike you there, if no mob of yours guards you.", "mine next to enemy mobs", "can i dig when there are enemies in the lane", "is it safe to mine with enemies there"),
-        ("Does the enemy get more where I have dug?", "No. Each side digs its own.", "can they use my hole", "does my digging help the other side", "is the depth for both players"),
+        ("Does the enemy get more where I have dug?", "No. Each side digs its own.", "can they use my hole", "does my digging help the other side", "is the depth for both players", "does he use my deep mine"),
         ("Do I need light to mine?", "You do not. Folk do.", "can i mine in the dark", "do i need a torch to dig", "torch in the cave"),
         ("Where do I get wood?", "{MINED_WOOD} It gives {FOREST_FIRST}, then {FOREST_THEN}, and from then on {FOREST_DEEP}.",
          "get more wood", "need more wood every turn", "i have no wood", "find wood", "not enough wood and stone", "i never have enough wood and stone", "need more wood and stone", "where does wood and stone come from", "why do i have so little wood and stone", "out of wood and stone", "how to get wood and stone faster", "too little wood and stone"),
         ("What are the materials for?", "They pay for your cards, and for the Torch, the Wall and the Iron Sword that you can always make.",
-         "what is wood good for", "what do i do with stone", "what is iron for", "what is redstone for", "what are the five boxes at the bottom left"),
+         "what is wood good for", "what do i do with stone", "what is iron for", "what is redstone for", "what are the five boxes at the bottom left", "how do i use diamonds", "what are diamonds good for", "what do i do with redstone"),
         ("Where do I get stone?", "{MINED_STONE} The hills give {HILLS_FIRST}, then {HILLS_THEN}, and from then on {HILLS_DEEP}.",
          "get more stone", "i have no stone", "find stone", "where is stone"),
         ("Where do I get iron?", "{MINED_IRON}",
@@ -103,7 +103,7 @@ MANUAL = (
          "little pictures over the rocks", "pictures over the tree stump", "pictures over the cave", "the small blocks over the forest"),
         ("Why do I get more there the next time?", "You dug one deeper. Every lane gives more the second time you mine it yourself, and most from the third time on. The pictures over it show what it"
          " gives now.",
-         "why is there more wood now", "there were 2 logs and now there are more", "does mining get better"),
+         "why is there more wood now", "there were 2 logs and now there are more", "does mining get better", "how deep should i dig", "is it worth digging deeper", "what does digging deeper bring"),
     ), "test_mining_as_the_wiki_tells_it"),
     ("mobs", "Mobs", (
         "From the turn after it comes, a mob does one thing a turn. It strikes down its lane, it mines if it is a worker, or it steps to the "
@@ -173,7 +173,7 @@ MANUAL = (
         ("Why can't I put this mob there?", "Folk need a lit lane, monsters a dark one. By day only the cave is dark, and at night everything is, except where a torch shines.",
          "why cant i play this monster", "why cant i put it there", "cant put my zombie in the forest", "cant put my villager in the cave",
          "monster does not go into the lane", "wont let me place it",
-         "cant put my skeleton on the grass", "cant put my monster outside", "my monster wont go anywhere by day", "folk in the cave", "why can i only put him in the cave"),
+         "cant put my skeleton on the grass", "cant put my monster outside", "my monster wont go anywhere by day", "folk in the cave", "why can i only put him in the cave", "can monsters go into the forest", "monsters in the forest by day"),
         ("Why can't I put a monster into their base?", "It must be night, and the square empty and dark. A torch lights its own square and those beside it.",
          "cant put a monster in their base", "how do i get into their base", "monster in the enemy base"),
         ("Can they come into my base at night?", "Yes, monsters can come onto every empty square of it that is dark. Light it, or put something on it.",
@@ -194,7 +194,7 @@ MANUAL = (
         "A monster inside your base is past all that. It strikes you, or something beside it.",
     ), (
         ("How do I get rid of a monster in my base?", "Strike it yourself, on any square, or with a mob in the lane before its column.",
-         "how do i get rid of it", "monster in my base what now", "kill the monster in my base"),
+         "how do i get rid of it", "monster in my base what now", "kill the monster in my base", "zombies are in my base help", "monsters in my base help", "they are inside my base"),
         ("Can a monster in my base strike in the turn it comes?", "No, unless it is quick or a card says so.", "can it act in the turn it comes", "does a monster in my base hit at once", "does the creeper explode at once"),
         ("Does a monster leave my base at daybreak?", "No, it stays until it is destroyed. Only a Zombie burns then, and a Phantom flies back to the cave.",
          "what happens to monsters in my base when it is day again", "do monsters go away by day"),
@@ -206,7 +206,7 @@ MANUAL = (
     ), (
         ("How often can I craft in a turn?", "As often as you can pay.", "how many walls can i build", "two torches in one turn", "craft several things", "is there a limit to crafting"),
         ("Where does a torch go?", "Onto an empty square of your base, or into a lane that has none, whoever stands there.",
-         "can i put a torch in a lane where they stand", "can i play two torches", "where can i put a torch"),
+         "can i put a torch in a lane where they stand", "can i play two torches", "where can i put a torch", "can i put two torches in one lane", "second torch in a lane"),
         ("Can I wear two weapons?", "No. You wear one weapon, one armor and one tool. A new one takes the old one's place.",
          "can i use the pickaxe and the sword together", "sword and armor together"),
         ("How do I make a torch, a wall or a sword?", "They stand beside your hand in every turn, with their price over them. Drag a torch or a wall to where it should stand. The sword you wear at once.",
@@ -233,7 +233,7 @@ MANUAL = (
          "what does the bed do"),
         ("How do I break their Bed?", "Strike down the hills: it stands on the back square there, behind any guard and whatever is built in front. Or put a monster beside it at night.",
          "how come i cant hit their bed", "destroy the bed", "hit their bed", "where is the bed", "attack the bed",
-         "why wont my archer shoot their bed", "my mob does not hit the bed", "how do i break the bed", "how do i destroy the bed"),
+         "why wont my archer shoot their bed", "my mob does not hit the bed", "how do i break the bed", "how do i destroy the bed", "can i attack the bed directly"),
         ("How do I heal?", "Only through cards that say so. And the Bed gives you all your health again, once.",
          "get health back", "how to heal", "heal myself", "how do i heal", "can i heal", "i am low on health what can i do", "restore health", "get my health up again", "is there any healing", "how to recover health"),
         ("How do I win?", "Strike until they have no health left. The first time they wake up in their Bed with {HEALTH} health again, unless you have broken it. The next "

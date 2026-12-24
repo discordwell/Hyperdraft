@@ -28,7 +28,7 @@ class Level:
 
 
 LEVELS = {"regular": Level(Effort(beam=2, ends=2, worlds=1, steps=6, wins=80), 1.0),
-          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=6000, sight=3000), 3.0)}
+          "hard": Level(Effort(beam=8, ends=12, worlds=3, steps=10, lines=6, tries=90, ahead=3, wins=6000, sight=3000, bared=0.08), 3.0)}
 
 
 class Bot:

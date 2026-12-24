@@ -79,10 +79,10 @@ MANUAL = (
          "most heat", "how much heat can a card have", "is there a limit to heat", "can i heat a card forever"),
         ("Why put heat on a lie?", "Every heat on it burns one card more.", "should i heat a lie", "does heat on a lie do anything", "heat on a card that is no monster"),
         ("Can I take a card out of a cell again?", "Only with a card that says so.", "take back a laid card", "remove a card from a cell", "can i pick up a card i laid", "swap a card in a cell"),
-        ("How do I lock up a monster?", "Put as much heat on it as it needs. From your next turn on one action locks it up, and you have its points.",
-         "lock up my monster", "score a monster", "how do i use the lock", "get points as the guards", "guards got points and i never even saw the monster"),
+        ("How do I lock up a monster?", "Put as much heat on it as it needs: the flame on it shows what it has and what it needs. From your next turn on one action locks it up, and you have its points.",
+         "lock up my monster", "where do i see how much heat a monster needs", "score a monster", "how do i use the lock", "get points as the guards", "guards got points and i never even saw the monster"),
         ("Why can't I lock it up?", "It needs its heat first, and it cannot be locked up in the turn it was laid.",
-         "why cant i lock up my monster", "lock up does not work", "my monster has enough heat but i cant lock it up", "it is hot enough and wont lock"),
+         "why cant i lock up my monster", "lock up does not work", "my monster has enough heat but i cant lock it up", "it is hot enough and wont lock", "can i lay a monster and lock it up in the same turn", "lock up at once", "lock it up the turn i laid it"),
         ("How do I put heat on a card?", "One action puts {ONE} heat on a laid card. An alarm the thieves walk through and some cards add more.",
          "make a cell hotter", "add heat", "heat a monster", "raise the fire number"),
         ("Why can't I play this card?", "Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money. The cards you "
@@ -169,7 +169,7 @@ MANUAL = (
         ("Can the thieves steal from my hand?", "Yes, monsters, by breaking into the office. They see one card there at random.",
          "can they steal cards from my hand", "they stole a monster out of my hand", "protect my hand"),
         ("Where did the monster go?", "The guards locked it up and have its points, or the thieves stole it.",
-         "monster was behind the curtain and now its gone", "the monster is gone", "the cell is empty now"),
+         "monster was behind the curtain and now its gone", "the monster is gone", "the cell is empty now", "why did my card vanish from the cell", "the card in my cell is gone", "my laid card disappeared"),
     ), "test_behind_the_curtain"),
     ("end", "The end of a turn", (
         "You may keep {HAND} cards. If you have more, you throw some away. Money stays with you, and actions do not.",

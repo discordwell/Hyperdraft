@@ -93,7 +93,10 @@
     "in what order should i weld",
     "what order should i put parts on",
     "guns or armour first",
-    "what is armour good for"
+    "what is armour good for",
+    "which part should be on the outside",
+    "which part goes outside",
+    "armour inside or outside"
    ]
   },
   {
@@ -112,7 +115,9 @@
     "should i wait with the attack",
     "is it a good time to attack",
     "how do i know if i should attack",
-    "when is it safe to attack"
+    "when is it safe to attack",
+    "should i keep a cheap robot at home",
+    "should somebody stay at home"
    ]
   },
   {

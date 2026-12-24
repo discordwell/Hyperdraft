@@ -10,7 +10,7 @@ import re
 from src.ai.mtg import registry
 from src.cards import ALL_CARDS
 from src.table.games.mtg import DECKS
-from src.wiki.about import Row, listed
+from src.wiki.about import Row, in_general, listed
 from src.wiki.magic_asks import played_when, price
 
 OUTLAWS = ("Assassin", "Mercenary", "Pirate", "Rogue", "Warlock")
@@ -45,7 +45,7 @@ def _burn(name: str) -> Row:
     whom = {"any target": "Yes. It may hit a player, a creature or a planeswalker.", "target creature or planeswalker": "No, only a creature or a planeswalker.",
             "target creature": "No, only a creature."}[burnt(name)]
     return (name, f"Can I aim {name} at the player?", f"{whom} {_BURNS[name]}", f"{name} on the player", f"can {name} hit a creature",
-            f"what can {name} hit", f"how much damage does {name} do", f"{name} now or keep it")
+            f"what can {name} hit", f"how much damage does {name} do", f"{name} now or keep it", f"when should i use {name}")
 
 
 _COUNTERS = {
@@ -127,13 +127,78 @@ def outlaws() -> list[str]:
     return [n for n in _ALL if _subtypes(n) & set(OUTLAWS)]
 
 
+# --------------------------------------------------------------------------------------- what takes each of them away
+
+#: The least burn that brings down so much toughness.
+ENOUGH = {1: "Shock", 2: "Shock", 3: "Lightning Strike", 4: "Sear"}
+#: What there is to mind about a creature besides its size.
+_MIND = {
+    "Hexing Squelcher": "Aiming at it costs you 2 life, and at each other creature of theirs too, so it goes first.",
+    "The Unagi of Kyoshi Island": "Aiming at it costs you 4 mana more, or your spell is countered. Day of Judgment and Ultima aim at nobody.",
+    "Ouroboroid": "Kill it at once: at each attack of theirs it makes all their creatures bigger, and those counters stay.",
+    "Badgermole Cub": "Kill it early: it gives them mana. The land it woke stays.", "Llanowar Elves": "Kill it in the first turns or not at all: later the mana it gives matters little.",
+    "Bristly Bill, Spine Sower": "Kill it early: with each land of theirs a creature grows.", "Sazh's Chocobo": "Kill it early: it grows with each land of theirs, and that stays.",
+    "Deep-Cavern Bat": "When it is gone, you get back the card it took.",
+    "Nova Hellkite": "Cast with warp it leaves by itself at the end of the turn, so spend nothing on it then.",
+    "Quantum Riddler": "Cast with warp it leaves by itself at the end of the turn, so spend nothing on it then.",
+    "Mightform Harmonizer": "Cast with warp it leaves by itself at the end of the turn. Otherwise kill it before their next land doubles something.",
+    "Craterhoof Behemoth": "What it gave the others stays to the end of that turn all the same. So kill the small ones before it comes, for it counts them.",
+    "Qarsi Revenant": "In their graveyard it can still make another creature strong, so The End, which exiles it, is best.",
+    "Doomsday Excruciator": "It gives them a card more each turn, so do not wait.",
+    "Demon Wall": "Without a counter on it it cannot attack, so you can leave it alone.",
+    "Keen-Eyed Curator": "With four kinds of cards exiled it is a 7/7, so kill it early.",
+}
+
+
+def creatures() -> list[str]:
+    return [n for n in _ALL if any(t.name == "CREATURE" for t in ALL_CARDS[n].characteristics.types)]
+
+
+def takes(name: str) -> list[str]:
+    """The spells that take one creature away, whatever its toughness, and may be aimed at this one."""
+    small = sum(int(s) if s.isdigit() else 1 for s in re.findall(r"\{(.+?)\}", ALL_CARDS[name].mana_cost)) <= 2
+    return ["Bitter Triumph", "Get Lost", *(["Requiting Hex"] if small else []), *(["Shoot the Sheriff"] if name not in outlaws() else [])]
+
+
+def _beat(name: str) -> Row:
+    c, text = ALL_CARDS[name].characteristics, ALL_CARDS[name].text or ""
+    first = text.split("\n")[0].lower()
+    says = [f"It is a {c.power}/{c.toughness}" + (f": {ENOUGH[c.toughness]} is enough for it, and so {'are' if len(takes(name)) > 1 else 'is'} {listed(takes(name))}." if c.toughness in ENOUGH else
+                                                  f", too large for most burn. Use {listed(takes(name), 'or')}.")]
+    if name in outlaws():
+        says.append("Shoot the Sheriff does not get it, because it is an outlaw.")
+    if any(t.name == "ARTIFACT" for t in c.types):
+        says.append("Vivien Reid destroys it too, because it is an artifact.")
+    if re.match(r"flying", first):
+        says.append("Vivien Reid destroys it too, because it flies, and only a creature with flying or reach can block it.")
+    elif re.search(r"^menace", text, re.I | re.M):
+        says.append("It takes two creatures to block it.")
+    elif c.toughness >= 4 and name not in _MIND:
+        says.append("Or block it with two together.")
+    if name in _MIND:
+        says.append(_MIND[name])
+    return (name, f"How do I beat {name}?", " ".join(says), f"how do i get rid of {name}", f"what kills {name}", f"how do i kill {name}", f"what removes {name}", f"how do i stop {name}", f"how do i block {name}")
+
+
+def _rid(name: str) -> Row:
+    """Of an enchantment."""
+    small = len(re.findall(r"\{[WUBRG]\}", ALL_CARDS[name].mana_cost)) == 1 and "{2}" not in ALL_CARDS[name].mana_cost
+    by = ["Get Lost", "Maelstrom Pulse", "Aang's Iceberg", "Vivien Reid", *(["Seam Rip"] if small else [])]
+    back = " What it took comes back then." if "until this enchantment leaves" in ALL_CARDS[name].text else " The Treefolk that are there stay." if name == "Sapling Nursery" else ""
+    return (name, f"How do I get rid of {name}?", f"With {listed([n for n in by if n != name], 'or')}. Marang River Regent sends it back to their hand, and Negate stops it while it is cast. What kills creatures does nothing to it.{back}",
+            f"what destroys {name}", f"how do i beat {name}", f"how do i stop {name}")
+
+
 # ------------------------------------------------------------------------------------------------ and by hand
 
 def about() -> list[Row]:
-    return [
+    return in_general([
         *(_play(n) for n in spells()), *(_burn(n) for n in _BURNS), *(_counter(n) for n in _COUNTERS), *(_verge(n) for n in _ALL if n.endswith(" Verge")),
         *(_paid(n) for n in _ALL if "you may pay 2 life" in (ALL_CARDS[n].text or "") and _subtypes(n)),
         *(_early(n) for n in _ALL if "unless you control two or fewer other lands" in (ALL_CARDS[n].text or "")),
+        *(_beat(n) for n in creatures()), *(_rid(n) for n in _ALL if any(t.name == "ENCHANTMENT" for t in ALL_CARDS[n].characteristics.types)),
+        ("Vivien Reid", "How do I get rid of Vivien Reid?", "Attack her: each point of damage takes 1 of her loyalty, and at 0 she is gone. Sear takes 4 at once. Bitter Triumph, Get Lost, The End and Maelstrom Pulse take her away whole.",
+         "how do i beat vivien reid", "what stops vivien reid", "what kills vivien reid"),
 
         # red
         ("Hired Claw", "Does Hired Claw deal its damage when it stays home?", "Yes. As soon as one Lizard of yours attacks, each Hired Claw deals 1 damage to the opponent, whether it attacks itself or not. When they have lost life this turn, "
@@ -170,6 +235,8 @@ def about() -> list[Row]:
          "get lost on a land", "get lost now or keep it", "why did they get two maps"),
         ("Seam Rip", "What can Seam Rip take?", "Anything of theirs that costs 2 or less, but no land. A token costs nothing, so it can take one. What counts is the cost printed on the card: Quantum Riddler counts 5, also when they cast it for 2 with warp. When Seam Rip is destroyed, the card comes back.",
          "he warped the riddler for 2 can seam rip take it", "seam rip on a warped creature", "seam rip on a token", "how do i get my card back from seam rip", "does warp change the mana value"),
+        ("Stock Up", "When should I cast Stock Up?", "In a turn when nothing of theirs needs an answer. It costs 3 mana and can be cast only in your own turn, so you may lack that mana for a counterspell in theirs. A hand of nothing but lands is mended by it.",
+         "stock up now or a creature", "stock up on turn three"),
         ("Stock Up", "Does Stock Up count as drawing cards?", "No. You look at the top five, take two into your hand and put the rest under your library. So The Unagi of Kyoshi Island gives them nothing for it, and Quantum Riddler gives you no third one. With a nearly empty library leave it: it takes two cards more.",
          "stock up", "stock up which cards"),
         ("No More Lies", "How do I play around No More Lies?", "Keep 3 mana more than your spell costs. When No More Lies takes effect you are asked for 3, and if you pay, your spell happens. If you do not, it is exiled. Hexing Squelcher makes all your spells safe from it.",
@@ -258,7 +325,7 @@ def about() -> list[Row]:
         ("Nature's Rhythm", "How much should I pay for X in Nature's Rhythm?", "As much as the creature costs that you want: 4 for Ouroboroid, 8 for Craterhoof Behemoth. It comes straight onto the table. From your graveyard you can cast it once more with four green signs, and a creature you tap for it pays as much as its power.",
          "natures rhythm x", "natures rhythm from the graveyard", "natures rhythm harmonize"),
         ("Ouroboroid", "When do the counters of Ouroboroid come?", "At the start of your attack in each of your turns, also in the turn it came. Each creature of yours gets as many +1/+1 counters as Ouroboroid has power: 1, next turn 2, then 4. The counters stay when it dies. So kill it before their attack.",
-         "ouroboroid counters", "ouroboroid makes everything huge", "how do i beat ouroboroid", "cast ouroboroid before the attack"),
+         "ouroboroid counters", "ouroboroid makes everything huge", "cast ouroboroid before the attack"),
         ("Spider Manifestation", "When does Spider Manifestation untap?", "Whenever you cast a spell that costs 4 or more. So tap it for that spell, and it gives mana once more in the same turn, or stands ready to block. It blocks what flies.",
          "spider manifestation mana twice",),
         ("Sentinel of the Nameless City", "When does Sentinel of the Nameless City bring a Map?", "As it comes, and again with each attack. It has vigilance, so it attacks and can still block in their turn. With a Map you make it stronger, or find a land: pay 1 in your main phase.",
@@ -272,7 +339,7 @@ def about() -> list[Row]:
         ("Ultima", "What does Ultima do besides destroying?", "It ends your turn on the spot, so attack and lay your land before. All artifacts and creatures are destroyed. Enchantments, planeswalkers and lands stay, unless they are creatures.",
          "ultima ends the turn", "ultima my turn is over"),
         ("Ugin, Eye of the Storms", "How do I get rid of Ugin, Eye of the Storms?", "Get Lost, Maelstrom Pulse, Bitter Triumph or The End is enough. Or attack him: he begins with 7 loyalty, and each damage takes 1. Countering him does not save what he exiles, for that happens as he is cast. He takes only what has a colour, so no ordinary land.",
-         "ugin exiled my card", "beat ugin", "ugin 7 loyalty", "what can ugin take"),
+         "ugin exiled my card", "beat ugin", "how do i kill ugin", "how do i beat ugin", "ugin 7 loyalty", "what can ugin take"),
 
         # lands
         ("Fabled Passage", "When does the land from Fabled Passage come ready?", "When you have four lands or more with it. Otherwise it comes tapped. For cards that count lands coming to you it counts twice.",
@@ -301,6 +368,12 @@ def about() -> list[Row]:
          "escape tunnel cant be blocked"),
 
         # about no one card
+        ("Promising Vein", "When should I use Promising Vein?", "When you have a card with landfall. Lay it, pay 1 and give it up: a basic land comes out of your library, tapped, and that counts as a second land this turn. By itself it gives no coloured mana.",
+         "does promising vein count as landfall", "promising vein now or later", "sacrifice promising vein"),
+        ("Agna Qel'a", "When should I use Agna Qel'a?", "When 3 more mana are left over, in their turn too: you draw a card and then throw one away, a land you do not need for example. It comes tapped unless you have a basic land, so lay an Island or a Mountain first.",
+         "why does agna qela enter tapped", "agna qela discard what", "draw a card with agna qela"),
+        ("#cards", "Are tokens real creatures?", "A creature token is: it attacks, blocks and dies like any other, and in the turn it comes it can attack only with haste. When it leaves the table it is gone for good, so sent back to a hand it is as good as dead.",
+         "do tokens count as creatures", "can i block with a token", "what is a token", "what happens to a token in my hand", "can a token attack"),
         ("#cards", "Which lands count for landfall?", "Every land that comes onto your side of the table: the one you lay, one a card fetches out of your library, and one that comes back after earthbend. "
          "So with Fabled Passage it happens twice in a turn. A land that goes to your hand does not count, and neither does one of theirs.",
          "what triggers landfall", "landfall twice in one turn", "does a fetched land count", "how do i get more landfall"),
@@ -316,7 +389,13 @@ def about() -> list[Row]:
         ("#cards", "Why did the Otter or the Monk grow?", "They have prowess: each spell of its owner that is no creature gives +1/+1 until the end of the turn. So attack first and cast such a spell after they have chosen "
          "their blocks.",
          "why did the otter grow", "monk got bigger", "how does prowess work", "tokens with the star sign"),
+        ("#cards", "How do I get rid of an enchantment or an artifact?", "An enchantment with Get Lost, Maelstrom Pulse, Vivien Reid or Aang's Iceberg, and one that costs 2 or less with Seam Rip. An artifact with all of these but Get Lost, "
+         "or with Ultima. While they cast it, Negate stops either.",
+         "how do i get rid of an enchantment", "destroy an enchantment", "how do i destroy an artifact", "remove an artifact", "my kill spell cannot hit the enchantment"),
+        ("#cards", "Where did this token come from?", "A Map from Sentinel of the Nameless City, Restless Anchorage, or Get Lost, which gives two to whoever lost the card. An Otter from Stormchaser's Talent, two Monks from Jeskai Revelation, "
+         "a Treefolk from Sapling Nursery with each land, the 6/6 Demon from Unholy Annex once its second door is open, and Food from Restless Cottage. Three Steps Ahead can make a copy of a creature or an artifact.",
+         "which card makes the otter", "where do the monks come from", "where does the treefolk come from", "where does the demon come from", "what made this token", "why do they have a map"),
         ("#fight", "Attack the planeswalker or the player?", "The planeswalker, when your attack brings its loyalty to 0 or close to it, because it helps them every turn. The player, when that wins this turn or the "
          "next. You may send some creatures at one and some at the other.",
          "attack ugin or his face", "attack vivien or the player", "should i attack the planeswalker", "hit the planeswalker or go for the player"),
-    ]
+    ])

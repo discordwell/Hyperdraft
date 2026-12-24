@@ -86,7 +86,9 @@
     "where should i mine",
     "which lane do i mine",
     "where do i go first",
-    "wood or stone first"
+    "wood or stone first",
+    "do i need iron in every deck",
+    "what do i need first"
    ]
   },
   {
@@ -107,7 +109,8 @@
     "where should i place torches",
     "where should i put my torches",
     "best place to put a torch",
-    "where do i put a torch"
+    "where do i put a torch",
+    "which lane is the most important to light"
    ]
   },
   {
