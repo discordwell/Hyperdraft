@@ -4,7 +4,7 @@ from __future__ import annotations
 import random
 from itertools import count
 
-from src.ai.draft import quick, registry, sure
+from src.ai.draft import combat, quick, registry, sure
 from src.ai.draft.bot import LEVELS
 from src.ai.draft.player import Player
 from src.engine import draft_core as D
@@ -35,7 +35,32 @@ def test_hard_does_not_attack_itself_into_a_deadly_answer():
                       "Gorging Vulture", "Young Pyromancer", "Solemn Simulacrum"))
     s.g.obj[s.id("Vampire Nighthawk")].tapped = True
     D.apply(s.g, D.PASS)
-    assert Player(0, "hard", random.Random(3)).move(s.g) == ("attack", (s.id("Dauthi Marauder"),))
+    move = Player(0, "hard", random.Random(3)).move(s.g)
+    assert move[0] == "attack" and s.id("Dauthi Marauder") in move[1]
+    D.apply(s.g, move)
+    while s.g.active == 0:
+        D.apply(s.g, ("block", ()) if s.g.ask.kind == "block" else D.PASS)
+    while s.g.ask.kind != "attack":
+        D.apply(s.g, D.PASS)
+    theirs = combat.units(s.g, D.can_attack(s.g, 1))
+    assert combat.best_blocks(theirs, combat.ready_blockers(s.g, 0), s.g.life[0], s.g.life[1]).through < s.g.life[0]
+
+
+def test_hard_counts_what_comes_with_a_blow_when_it_blocks():
+    """Critic 9c, 2026-12-24: it let Ninja of the Deep Hours through four turns running, a card each time, with a Midnight
+    Reaper standing there. Blocked, both die, and the Reaper's side draws."""
+    s = Scene(hand=("Mortify", "Hero of Bladehold"), colours="WB", lands=4, life=21, their_life=16, theirs=("Ninja of the Deep Hours", "Pestermite+2"),
+              mine=("Midnight Reaper", "Soul Warden", "Ayli, Eternal Pilgrim"), their_hand=("Island",) * 5)
+    for name in ("Soul Warden", "Ayli, Eternal Pilgrim"):
+        s.obj(name).tapped = True
+    s.g.active, s.g.step, s.g.ask, s.g.passed = 1, "main1", None, 0
+    D.advance(s.g)
+    D.apply(s.g, D.PASS)
+    ninja = s.id("Ninja of the Deep Hours")
+    D.apply(s.g, ("attack", (ninja, s.id("Pestermite"))))
+    while s.g.ask.kind != "block":
+        D.apply(s.g, D.PASS)
+    assert Player(0, "hard", random.Random(3)).move(s.g) == ("block", ((s.id("Midnight Reaper"), ninja),))
 
 
 def _turn(s: Scene) -> None:
