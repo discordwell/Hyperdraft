@@ -11,7 +11,7 @@ import { cardName } from "./card-name.ts";
 import { FOE_EV, foeName } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { OVER, SPARES, costs, figure, gateOf, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
+import { OVER, SPARES, costs, figure, gateOf, goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, strikes, theirs, tricksOf, wordsOnly, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
@@ -84,7 +84,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     passes: "He doesn't fall down the stairs: he hits you when you ride on.",
     name: "Down the stairs",
     thing: "helmets",
-    sign: (_, at) => figure(at === null ? 2 : Math.max(0, theirs(at.es).length - 1), [SPARES]),
+    sign: (_, at) => figure(at === null ? 2 : null, [SPARES]),
     pays: [],
     allFight: true,
     does: ({ es }, end) => {
@@ -102,7 +102,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     more: "It's the front Wright, and he loses the move he shows. He brings the pram back up, so it works every turn.",
     name: "Kick the pram",
     thing: "pram",
-    sign: (_, at) => figure(at === null || kicked(at.es, kindOf(at.es, "wright")[0]) !== null ? 1 : 0, [SPARES]),
+    sign: (_, at) => figure(at === null ? 1 : null, [SPARES]),
     pays: [],
     allFight: true,
     again: true,
@@ -134,7 +134,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "doors",
     sign: (h, at) => {
       const men = at === null ? 2 : kindOf(at.es, "trooper").length;
-      return figure(men, [OVER, { does: "gate", n: `\u2212${men * gateOf(h)}` }]);
+      return figure(at === null ? men : null, [OVER, wordsOnly({ does: "gate", n: `\u2212${men * gateOf(h)}` })]);
     },
     pays: [{ pays: "here", says: "health off whoever waits at the gate" }],
     allFight: true,
@@ -209,7 +209,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     more: "Fixed already, it gets 4 points better instead. Fell him sooner and you just have it back.",
     name: "Let him bless it",
     thing: "wheel",
-    sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [{ does: "keeps" }])),
+    sign: (_, at) => (at !== null && at.now.on.length > 1 ? figure(1, [], { card: at.now.on[0]!, awake: true }) : figure(2, [wordsOnly({ does: "keeps" })])),
     pays: [{ pays: "fix" }],
     allFight: true,
     opens: ({ es, now }) => void (now.n = kindOf(es, "wright")[0] ?? 0),
@@ -346,7 +346,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     passes: "The tram doesn't hit him.",
     name: "Here it comes",
     thing: "tram",
-    sign: (h, at) => (at !== null && second(at) ? figure(null, [strikes(tram(h)), costs(tram(h))], { awake: true }) : figure(1, [strikes(tram(h)), costs(tram(h))])),
+    sign: (h, at) => (at !== null && second(at) ? figure(null, [strikes(tram(h)), costs(tram(h))], { awake: true }) : figure(1, [wordsOnly(strikes(tram(h))), wordsOnly(costs(tram(h)))])),
     pays: [],
     place: true,
     does: (at, end) => {
@@ -443,7 +443,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     rule: "When he falls two Handfuls crawl out of the robe. While one of them stands, one spin of each landing counts for nothing.",
     name: "Two of him",
     thing: "bones",
-    sign: (_, at) => figure(at === null || at.now.n === 0 ? 2 : kindOf(at.es, "handful").length, [{ does: "forbids", kind: "spin", n: "0" }]),
+    sign: (_, at) => figure(at === null ? 2 : null, [wordsOnly({ does: "forbids", kind: "spin", n: "0" })]),
     pays: [],
     place: true,
     foes: true,
@@ -477,7 +477,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     thing: "lamp",
     sign: (_, at) => {
       const n = at === null ? 0 : Math.min(at.s.tricksThisTurn, 3);
-      return figure(`${n}/3`, [{ does: "forbids", n: "0" }], { bad: n === 2, rests: n === 3 });
+      return figure(`${n}/3`, [wordsOnly({ does: "forbids", n: "0" })], { bad: n === 2, rests: n === 3 });
     },
     pays: [],
     place: true,

@@ -422,7 +422,7 @@ describe("the replay of their turn", () => {
     for (const [key, act] of Object.entries(FIGHTS).map(([k, f]) => [k, f.act] as const)) {
       const s = edit(game, fightOf(game, fight(key), STARTER, { seed: SEED, act } as never), (es) => void (es.run.gold = 30)), o = engine.observe(tricksFor(s, [[3, "hands"]])), enc = encounterOf(o), line = mechOf(o)?.line;
       if (enc === null || line === undefined || line.next.length === 0) continue;
-      const l = layoutFor(box, enc), end = signEnd(line, null, box), { room, at } = phoneNext(line, null, box, l, false);
+      const l = layoutFor(box, enc), end = signEnd(line, box), { room, at } = phoneNext(line, box, l, false);
       const left = Number(at.left) - nextWide(line, nextShown(line, room, true), true);
       if (at.top === undefined) expect(left, key).toBeGreaterThan(end);
       else {

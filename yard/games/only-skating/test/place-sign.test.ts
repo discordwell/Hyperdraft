@@ -45,11 +45,13 @@ describe("a place's sign", () => {
   // the Lord's floor is clean as his fight opens, where the map says what one mark does, and in his Deep End she begins on
   // the first step, where the map has the next three.
   const HERS: ReadonlySet<string> = new Set(["a1-poster", "a3-famous", "a3-first-play", "a4-park", "a3-rewrite", "a3-boss", "a3-deep"]);
+  // In a fight whoever it counts stands there, or wears the number: the map has to say it, where nobody does.
+  const STANDS_THERE: ReadonlySet<string> = new Set(["a1-first-boots", "a1-first-shrine", "a1-sacks", "a1-under-robe", "a1-under-last", "a1-boss", "a2-ring", "a2-plank", "a3-collection"]);
   it("says on the map what it says as the fight opens", () => {
     for (const key of spotKeys()) {
       if (HERS.has(key)) continue;
       const opens = signIn(spotFight(key)), map = spotSign(key, true)!.figure;
-      expect([key, opens.n], key).toEqual([key, map.n]);
+      expect([key, opens.n], key).toEqual([key, STANDS_THERE.has(key) ? undefined : map.n]);
       expect([key, opens.marks.map((m) => m.does)], key).toEqual([key, map.marks.map((m) => m.does)]);
     }
   });

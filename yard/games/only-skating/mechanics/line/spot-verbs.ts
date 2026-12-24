@@ -49,8 +49,10 @@ export type Rises = { readonly yet: readonly number[]; readonly whole: number; r
 export type BadNews = { readonly bad: string };
 export const bad = (says: string): BadNews => ({ bad: says });
 
-/** Two marks many rows have: he does not hit her, and the fight is over. */
-export const SPARES: SpotMark = { does: "spares" };
+/** The same said under the pointer alone (`SpotMark.wordsOnly`). */
+export const wordsOnly = (m: SpotMark): SpotMark => ({ ...m, wordsOnly: true });
+/** Two marks many rows have: he does not hit her, which his own splash says, struck out; and the fight is over. */
+export const SPARES: SpotMark = wordsOnly({ does: "spares" });
 export const OVER: SpotMark = { does: "over" };
 /** What it costs her, with its minus where that is anything; and what it hits them for. */
 export const costs = (n: number): SpotMark => ({ does: "costs", n: n === 0 ? "0" : `\u2212${n}` });

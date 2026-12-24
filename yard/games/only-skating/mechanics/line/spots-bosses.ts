@@ -6,13 +6,13 @@ import type { EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { blowsOf, enemyByUid, enemyDef, enemyMaxHp } from "../../../../packages/core/src/index.ts";
 import { foe } from "../../content/keys.ts";
 import { REGULAR } from "../../content/level.ts";
-import type { Kind, Landing } from "../types.ts";
+import type { Kind, Landing, SpotMark } from "../types.ts";
 import { KINDS, LINE_EV } from "../types.ts";
 import { DEEP_POOL } from "./deep-pool.ts";
 import { landingOf } from "./landing.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { Falls, SpotAt, SpotEnd, SpotHeard, SpotRow } from "./spot-verbs.ts";
-import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes } from "./spot-verbs.ts";
+import { acts, costs, figure, goes, heHitsHer, isHard, kindOf, moved, placeCostsHer, placeHits, placeHitsPastBlock, showing, stepsIn, strikes, wordsOnly } from "./spot-verbs.ts";
 
 /** The health a man she stops tears off the Pay Wagon, whatever Block it has: so what he is worth is one number on every turn. A new player has little Block, so on Regular a man is worth more. */
 export const PLATE = { hard: 40, regular: 70 } as const;
@@ -262,10 +262,10 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   "a1-boss": {
     says: (hard) => `Block a man's whole hit: the Wagon loses ${plateOf(hard)} health but hits ${gunOf(hard)} harder.`,
     rule: (hard) => `Each man hits you once and goes home. If your Block stops all of his hit, he tears a plate off the Wagon first, and it loses ${plateOf(hard)} health, whatever Block it has. There is a gun behind each plate: from turn 2 the Wagon fires every turn, and hits ${gunOf(hard)} harder for each plate that is off. You can't land on the Wagon while a man stands before it, but a landing on the men goes on through them into it. When the Wagon is down it's over.`,
-    more: "Each man hits you once and goes home. What he tears off is health, whatever Block the Wagon has. A landing on the men goes on through them into the Wagon.",
+    more: "Each man hits you once and goes home. A landing on the men goes on through them into the Wagon.",
     name: "Plates off",
     thing: "doors",
-    sign: (h, at) => figure(at === null ? 2 : kindOf(at.es, "unpaid").length, [{ does: "plate", n: `${plateOf(h)}` }, { does: "harder", n: `+${gunOf(h)}` }]),
+    sign: (h, at) => figure(at === null ? 2 : null, [{ does: "plate", n: `${plateOf(h)}` }, { does: "harder", n: `+${gunOf(h)}` }]),
     pays: [],
     place: true,
     allFight: true,
@@ -394,7 +394,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "pot",
     sign: (h, at) => {
       const heat = at === null ? heatOf(0, h) : at.now.n;
-      return heat === 0 ? figure(null, [], { rests: true }) : figure(`${heat}+`, [strikes(heat), ...(splash(heat) === 0 ? [] : [costs(splash(heat))])]);
+      return heat === 0 ? figure(null, [], { rests: true }) : figure(`${heat}+`, [wordsOnly(strikes(heat)), ...(splash(heat) === 0 ? [] : [costs(splash(heat))])]);
     },
     pays: [],
     allFight: true,
@@ -465,10 +465,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     more: (hard) => `${PUNCH.whole[+hard]}, and 1 more for each ${PUNCH.each[+hard]} health he has lost or would lose if you landed now. Block stops it.`,
     name: "He hits back",
     thing: "fists",
-    sign: (h, at) => {
-      const he = at === null ? null : fighterOf(at);
-      return figure(at === null || he === null ? PUNCH.whole[+h]! : blow(at, he));
-    },
+    // What he hits her for stands over him.
+    sign: (h, at) => figure(at === null ? PUNCH.whole[+h]! : null),
     pays: [],
     place: true,
     allFight: true,
@@ -510,10 +508,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     more: "The other does nothing, and what's left of a landing never goes on into him. Block stops the blow, and with one of them down all the other has left is more.",
     name: "Level them",
     thing: "plank",
-    sign: (h, at) => {
-      const s = at === null ? null : swing(at), he = s === null ? null : enemyByUid(at!.es, s.uid as EnemyUid);
-      return figure(he === null || he === undefined ? PLANK.level[+h]! : (blowsOf(at!.es, he)[0] ?? s!.n));
-    },
+    // The blow stands over whoever strikes it.
+    sign: (h, at) => figure(at === null ? PLANK.level[+h]! : null),
     pays: [],
     place: true,
     // Never from the one into the other, nor from a Bailiff into either: only into whoever is no brother.
@@ -633,8 +629,9 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     name: "The collection",
     thing: "hung",
     sign: (h, at) => {
-      const up = at === null ? KINDS.length : piecesAt(at, UP).length;
-      return figure(up, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), { does: "strikes", n: `×${COLLECTION.counts}` }]);
+      // Which of them still hang is on the stage; what a piece does is on the sign once one stands in the pool to do it.
+      const up = at === null ? KINDS.length : piecesAt(at, UP).length, twice: SpotMark = { does: "strikes", n: `×${COLLECTION.counts}` };
+      return figure(at === null ? up : null, [...(up === 0 ? [] : [{ does: "harder" as const, n: `+${pieceHits(h)}` }]), at !== null && piecesAt(at, DOWN).length === 0 ? wordsOnly(twice) : twice]);
     },
     pays: [],
     place: true,
