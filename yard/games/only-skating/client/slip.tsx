@@ -3,9 +3,10 @@
 // shop, and is every explanation (sheet.ts draws that one over the shell's own box).
 
 import type { CSSProperties, ReactNode } from "react";
+import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { shade, useThing } from "./cost.tsx";
 import { COSTS } from "./skin/palette.ts";
-import { u } from "./unit.ts";
+import { letters, u } from "./unit.ts";
 import { wideOf } from "./way-on.tsx";
 
 /** A part's picture without its black square (the look draws each on one). */
@@ -19,7 +20,7 @@ const PAD = 0.42;
 
 /** `w` px wide (unit.ts); `f`: how large its name is written where the band has room for it, `words`: the px of what it does; `aside`: beside the name. */
 export function Slip(props: { readonly name: string; readonly w: number; readonly f: number; readonly words: number; readonly middle?: boolean; readonly aside?: ReactNode; readonly children?: ReactNode; readonly style?: CSSProperties }) {
-  const { w, f, middle } = props, pad = f * PAD, name = nameSize(props.name, w, f);
+  const { w, middle } = props, f = useTextPx()(props.f), pad = f * PAD, name = nameSize(props.name, w, f);
   return (
     <span data-slip="" style={{ position: "relative", display: "block", width: u(w), ...props.style }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: `${u(3)} 0 ${u(-2)}`, background: shade(0.5), boxShadow: `0 ${u(5)} ${u(9)} ${shade(0.55)}` }} />
@@ -28,7 +29,7 @@ export function Slip(props: { readonly name: string; readonly w: number; readonl
           <span className="display" data-part-name="" style={{ fontSize: u(name), lineHeight: 1, letterSpacing: "0.02em", whiteSpace: "nowrap" }}>{props.name}</span>
           {props.aside}
         </span>{" "}
-        <span style={{ ["--paper" as string]: COSTS.ink, display: "flex", flexDirection: "column", alignItems: middle === true ? "center" : "flex-start", gap: u(4), padding: `${u(props.words * 0.42)} ${u(pad)} ${u(props.words * 0.58)}`, fontSize: u(props.words), lineHeight: 1.24, textWrap: middle === true ? "balance" : "pretty" }}>{props.children}</span>
+        <span style={{ ["--paper" as string]: COSTS.ink, display: "flex", flexDirection: "column", alignItems: middle === true ? "center" : "flex-start", gap: u(4), padding: `${u(props.words * 0.42)} ${u(pad)} ${u(props.words * 0.58)}`, fontSize: letters(props.words), lineHeight: 1.24, textWrap: middle === true ? "balance" : "pretty" }}>{props.children}</span>
       </span>
     </span>
   );

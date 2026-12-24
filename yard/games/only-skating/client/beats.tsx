@@ -710,6 +710,10 @@ function lastCardSlug(at: At): string | null {
   return null;
 }
 
+/** Velvet, where the landing among these found her at 1: there is no health of hers for it to take, so the rules log no hit, and what it met says so itself. Null for any other. */
+const metAtOne = (entries: readonly (GameEvent | Block<GameEvent>)[], at: At): number | null =>
+  entries.some((x) => !isBlock(x) && isMech(x, LINE, LINE_EV.receiver)) && !entries.some((x) => !isBlock(x) && isFoeHit(x)) ? velvetIn(at) : null;
+
 /**
  * A landing, at its turn end's start (the block holds the line's `landed`, wherever the landing's hits stand in it), or at
  * a card's own `landed` in the middle of a turn; `entries`, what the log says of it: the
@@ -719,7 +723,8 @@ function lastCardSlug(at: At): string | null {
  * holds: a landing on nobody has only its own time.
  */
 function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed: Mech, at: At): readonly Beat[] {
-  const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
+  const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid)), met = metAtOne(entries, at);
+  if (met !== null) hits.push(FIG.foe(met));
   // From the last of them she rides home, further off him where she spun on her way there.
   const blowIn = (pose: string): readonly Beat[] => (hits.length === 0 ? [] : [{ beat: "attack", who: HERO, at: [...new Set(hits)], hits: hits.length, swing: "blow", weight: HERO_WEIGHT, ...(endsWith(entries, at) ? { past: true } : { rides: leavesBy(trickFor(pose)) }) }]);
   const landing = cardLanding(landed)?.landing ?? landingOn(at.before, landedOn(entries));
@@ -1264,7 +1269,10 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const tips = (x: GameEvent): boolean => isMech(x, LINE, LINE_EV.spotDone);
   if (i < blow) return tips(cue.event) ? [{ beat: "sound", ...TRICK }, hold(TIPS.down, at.level)] : [];
   const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) || tips(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
-  return [...ownBeats(cue, at), ...before];
+  // The blow on her at 1, by the first that comes of it.
+  const met = i === of.from + (own === null ? 0 : 1) ? metAtOne(of.entries, at) : null, deals = met === null ? undefined : (own?.landing ?? landingOn(at.before, landedOn(of.entries)))?.deals;
+  const blowOnHer: readonly Beat[] = met === null || deals === undefined ? [] : [{ force: forceOf(deals), jolt: joltOf(forceOf(deals), 1), beat: "hit", who: FIG.foe(met), amount: deals, blocked: false, by: null }];
+  return [...blowOnHer, ...ownBeats(cue, at), ...before];
 }
 
 /** How long after her wheel begins to turn the first card comes, and one point after it that a fall costs her, ms at Normal. */
