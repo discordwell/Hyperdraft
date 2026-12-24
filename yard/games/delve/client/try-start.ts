@@ -6,12 +6,11 @@ import { NEW_PROFILE, cardId, newRun, seed } from "../../../packages/core/src/in
 import { game } from "../content/index.ts";
 import type { DelveState } from "./shape.tsx";
 
-const EIGHT = ["digin", "counterweight", "drawedge", "counting", "foot", "kit", "hurdle", "weakspot"] as const;
-const BESIDE = ["pick", "pick", "hammer", "mattock", "chisel", "brace", "brace", "wall", "cairn"] as const;
+const PACK = ["digin", "counterweight", "drawedge", "counting", "foot", "kit", "hurdle", "weakspot", "pick", "pick", "hammer", "mattock", "chisel", "brace", "brace", "wall", "cairn"] as const;
 
 export const TRY_STARTS: Readonly<Record<string, (n: number) => DelveState>> = {
   "where-it-lies": (n) => ({
-    inner: newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck: [...EIGHT.map((k) => ({ k, tier: 0 })), ...BESIDE.map((k) => ({ k, tier: game.content.tuning.starterTier ?? 0 }))].map(({ k, tier }) => ({ card: cardId(`delve_${k}`), upgraded: false, tier })), relics: [], flags: [] }),
+    inner: newRun(game, { seed: seed(n >>> 0), difficulty: "hard", profile: NEW_PROFILE, deck: PACK.map((k) => ({ card: cardId(`delve_${k}`), upgraded: false })), relics: [], flags: [] }),
     row: [],
   }),
 };
