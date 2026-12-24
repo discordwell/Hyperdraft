@@ -86,15 +86,13 @@ const HANGS: Readonly<Record<string, Omit<Hung, 'picture'>>> = { 'arm-sling': { 
 const hungOf = (name: string): string => `hang-${name.slice('arm-'.length)}`;
 /** The pictures a fight needs of the hand that is this part. */
 export const ownPictures = (part: string): readonly string[] => { const own = ownOf(part), name = partOf(part); return own === null || name === null ? [] : [own, ...(HANGS[name] === undefined ? [] : [hungOf(name)])]; };
-/** And here its forearm is its own down to there, where it is half as broad: without its muscle this was one of three open hands. */
-const FOREARM: Readonly<Record<string, { readonly heel: number; readonly half: number }>> = { 'arm-relay-muscle': { heel: 545, half: 46 } };
 /** That place, in dots of its picture as it stands at a dock: a flat hand has the ship lying on it, Handover has it between its two hands, and only the tip of Finger touches it. */
 const OVER: Readonly<Record<string, At>> = {
-  'arm-sling': [450, 95], 'arm-offering-hand': [320, 85], 'arm-growth-gland': [290, 165], 'arm-wound-lifter': [150, 255], 'arm-cradle': [215, 250], 'arm-great-arm': [190, 175], 'arm-mimic-bud': [268, 190], 'arm-finger': [316, 160], 'arm-lash': [130, 200], 'arm-handover': [120, 415], 'arm-linked-shoulder': [166, 330],
+  'arm-sling': [450, 95], 'arm-offering-hand': [320, 85], 'arm-growth-gland': [290, 165], 'arm-wound-lifter': [150, 255], 'arm-cradle': [215, 250], 'arm-great-arm': [190, 175], 'arm-mimic-bud': [268, 190], 'arm-finger': [316, 160], 'arm-lash': [130, 200], 'arm-relay-muscle': [260, 250], 'arm-handover': [120, 415], 'arm-linked-shoulder': [166, 330],
   'arm-bleeding-bud': [207, 180], 'arm-storing-tendon': [175, 215], 'arm-budding-palm': [235, 200], 'arm-nerve-block': [255, 190], 'arm-constrictor': [279, 115], 'arm-bone-plate': [250, 110], 'arm-shed-limb': [140, 120], 'arm-shared-tendon': [294, 290], 'arm-feeder-artery': [165, 150], 'arm-pain-reflex': [123, 160], 'arm-spasm': [150, 220], 'arm-slender-hand': [96, 110],
 };
 export const ownIn = cutOnce(async (part): Promise<{ readonly picture: HTMLCanvasElement; readonly held: Own }> => {
-  const name = partOf(part)!, { hand } = partIn(part)!, hangs = HANGS[name], hung = hangs === undefined ? null : { ...hangs, picture: await picture(hungOf(name)), from: turned(hand, ...hangs.from) }, at = OVER[name], up = HIGHER[name] ?? 0, h = hand.h + up, { heel: low, half } = FOREARM[name] ?? hand, { knuckles } = hand, wrist = { x: hand.wrist.x, y: hand.wrist.y + up }, heel = low + up, { ends, whole } = cutOf({ wrist, heel });
+  const name = partOf(part)!, { hand } = partIn(part)!, hangs = HANGS[name], hung = hangs === undefined ? null : { ...hangs, picture: await picture(hungOf(name)), from: turned(hand, ...hangs.from) }, at = OVER[name], up = HIGHER[name] ?? 0, h = hand.h + up, { heel: low, half, knuckles } = hand, wrist = { x: hand.wrist.x, y: hand.wrist.y + up }, heel = low + up, { ends, whole } = cutOf({ wrist, heel });
   return laidFlat<Own>(await picture(ownOf(part)!), { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: [h - Math.min(heel, whole - 10), wrist.x], knuckles, ...(at === undefined ? {} : { over: turned({ ...hand, h }, at[0], at[1] + up) }), ...(hand.set === true ? { set: true } : {}), ...(hung === null ? {} : { hung }) });
 });
 /** On a phone a hand that holds is so much larger than one at rest (`arms.ts`). */
