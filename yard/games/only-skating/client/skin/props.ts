@@ -74,52 +74,6 @@ function shaft(p: Object3D, a: number, b: number, r = 1.6) {
   rod(p, P.brass, [0, a-1, 0], [0, a+3, 0], r*1.32, r*1.13);
   rod(p, P.nickel, [0, a-6, 0], [0, a, 0], .06, r*1.32);
 }
-export function glaive(p: Object3D) {
-  shaft(p, -36, 28, 1.41);
-  const feed=group(p);
-  feed.name='future:blade-conduit';
-  cord(feed,P.deep,[[0,-31,1.1],[.3,-23,1.51],[0,8,1.6],[.3,24,2.4],[0,30,2.2]],.76);
-  rod(feed,P.fissure,[0,-28,2.23],[0,27,3.03],.48);
-  rod(feed,P.ion,[0,23,3.08],[0,29,3.26],.4);
-  for(const y of [-27,-11,9,24]) box(feed,P.steel,0,y,2.1,2.1,1.2,2);
-  for (const y of [-31, -26, -21, -12, 9, 16, 21]) {
-    ring(p, P.bronze, 0, y, 0, 1.64, .45, true);
-    ring(p, P.brass, 0, y+.82, 0, 1.54, .23, true);
-  }
-  rod(p, P.steel, [0, 18, 0], [0, 29, 0], 1.88, 2.29, 8);
-  for (let i = 0; i<3; i++) ring(p, P.brass, 0, 23+i*2, 0, 2.33, .46, true);
-  const blade = group(p, 0, -4.82);
-  blade.scale.y = 1.18;
-  // The hooked back and luminous fuller run almost to the spear point.
-  plate(blade, P.bronze, [[-2, 26], [-5, 37], [-6, 52], [-4, 63], [1, 77], [4, 53], [7, 38], [11, 47], [9, 32], [3, 26]], -1.29, 2.58);
-  plate(blade, P.edge, [[-2, 28], [-7, 39], [-7.3, 51], [-4.5, 63], [1, 78], [-1, 59], [-1, 34]], 1.3, .35);
-  for (const s of both) {
-    plate(blade, P.ion, [[-1, 27], [-5.6, 42], [-5, 54], [.88, 76], [1.21, 56], [4, 38], [1, 27]], s*1.84, .38);
-    plate(blade, P.ice, [[0, 28], [-4.3, 43], [-4, 51], [.72, 73], [0, 55], [2.73, 39]], s*2.28, .44);
-    rod(p, P.ice, [0, 14, s*1.89], [0, 22, s*2.26], .4);
-  }
-}
-// An empty gilt frame, carried by one side, with somebody's trick in mind for it.
-export function pictureFrame(p: Object3D) {
-  const f=group(p,-17,6,1); f.rotation.z=.07;
-  for(const s of both) {
-    box(f,P.bronze,s*17,0,-1,7,58,3.4,.9);
-    box(f,P.brass,s*17,0,1,4.4,54,2.6,.9);
-    box(f,P.bronze,0,s*26,-1,41,7,3.4,.9);
-    box(f,P.brass,0,s*26,1,37,4.4,2.6,.9);
-    rod(f,P.wax,[s*14.4,-23,2.2],[s*14.4,23,2.2],.5);
-    rod(f,P.wax,[-14,s*23.4,2.2],[14,s*23.4,2.2],.5);
-    for(const u of both) {
-      egg(f,P.brass,s*17,u*26,2,5.4,5.4,2.4);
-      egg(f,P.wax,s*17,u*26,3.8,2.3,2.3,1.2);
-      egg(f,P.brass,s*17,u*9,2.4,2.5,4,1.4);
-      egg(f,P.brass,s*7,u*26,2.4,4,2.5,1.4);
-    }
-  }
-  // The wire it hangs by, and the ticket already written.
-  cord(f,P.linen,[[-14,27,0],[0,39,0],[14,27,0]],.42,false);
-  box(f,P.linen,0,-26,3,10,3.6,.7);
-}
 export function hammer(p: Object3D) {
   shaft(p, -36, 44, 1.9);
   for (let j = 0; j<7; j++) ring(p, P.iron, 0, -27+2*j, 0, 2.06, .45, true);
@@ -132,14 +86,6 @@ export function hammer(p: Object3D) {
   egg(head, P.steel, 0, 20, 0, 6.4, 3, 6.4);
   for (const s of both) for (let i = 0; i<4; i++) egg(p, P.brass, s*4.53, 37+i*4, 7.09, .69);
 }
-/** What a man takes his pay with where nobody gives it him: held by the middle, its hook up. */
-export function crowbar(p: Object3D) {
-  rod(p, P.steel, [0, -12, 0], [0, 26, 0], 1.5);
-  cord(p, P.steel, [[0, 25, 0], [-.4, 29, 0], [-2.8, 32, 0], [-6, 31.6, 0], [-8, 29, 0]], 1.5);
-  plate(p, P.edge, [[-9.6, 25], [-6.7, 26], [-6.8, 30], [-9, 30]], -1.2, 2.4, .2);
-  plate(p, P.edge, [[-2.2, -18], [2.2, -18], [1.5, -11], [-1.5, -11]], -.8, 1.6, .2);
-}
-
 export function rifle(p: Object3D, hunting = false) {
   plate(p, P.bark, [[-5, -21], [-4, -4], [-2, 9], [0, 26], [2, 26], [2, -21]], -2.26, 4.52, .48);
   box(p, P.iron, 0, -21, 0, 8.51, 1.32, 5, .3);
@@ -196,26 +142,6 @@ export function cleaver(p: Object3D) {
   }
   for (let i = 0; i<7; i++) rod(p, P.steel, [-21, 20+i*4, 2.45], [-9, 26+i*4, 2.27], .24, .06);
 }
-export function hook(p: Object3D) {
-  p.name='hook';
-  shaft(p, -8, 9);
-  box(p, P.bronze, 0, 9, 0, 13, 2, 3, .51);
-  plate(p, P.horn, [[-3, 10], [-3, 28], [-7, 42], [-12, 47], [-19, 45], [-23, 39], [-24, 49], [-17, 56], [-7, 56], [1, 49], [4, 38], [3, 10]], -1.51, 3);
-  plate(p, P.silver, [[-3, 10], [-3, 28], [-7, 42], [-12, 47], [-19, 45], [-23, 39], [-20, 47], [-12, 49], [-6, 44], [-1, 31]], 1.53, .44);
-  crack(p, [[0, 11, 2], [1, 23, 2], [0, 32, 2], [1, 35, 2], [-2, 44, 2], [-9, 51, 2], [-13, 50, 2], [-17, 52, 2], [-21, 48, 2]], 1.42);
-}
-
-// A narrow double-handed sword. The split has consumed the cutting edge.
-export function blackSword(p: Object3D) {
-  shaft(p, -19, 19, 1.54);
-  egg(p, P.bronze, 0, -19, 0, 3.2);
-  plate(p, P.steel, [[-16,25],[-13,18],[0,16],[13,18],[16,25],[8,22],[-8,22]], -2, 4);
-  plate(p, P.iron, [[-6,22],[-4,76],[0,92],[5,73],[6,22]], -1.45, 2.9);
-  plate(p, P.fissure, [[-7,22],[-5.5,73],[0,92],[-1,71],[-2,22]], 1.46, .51);
-  rod(p, P.nickel, [5.8,23,1.7], [4,75,1.7], .65, .16);
-  crack(p, [[-3,23,2],[-1,35,2],[-4,41,2],[-1,57,2],[-3,63,2],[0,83,2]], .82);
-}
-
 export function whistle(p: Object3D) {
   cord(p,P.linen,[[-7,28,10],[-2,21,13],[3,17,14],[9,22,11],[7,28,8]],.38);
   const whistle=pipe(group(p,3,17,14));

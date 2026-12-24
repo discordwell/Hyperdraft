@@ -5,8 +5,8 @@
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import type { Crawl, Hangs } from "./joints.ts";
-import { crawlIn, crouchIn, hangsIn, hingeIn, joined } from "./joints.ts";
+import type { Apart, Crawl, Hangs } from "./joints.ts";
+import { apartIn, bearsIn, crawlIn, crouchIn, hangsIn, hingeIn, joined, piecesIn } from "./joints.ts";
 import type { Legs } from "./legs.ts";
 import { giveLegs } from "./legs.ts";
 
@@ -34,6 +34,10 @@ export type Figure = {
   readonly crawl: Crawl | null;
   /** What of it is on a hinge (hinge.ts). */
   readonly hinge: ReturnType<typeof hingeIn>;
+  /** The joint of the thing he bears in his other hand (joints.ts `bearsIn`), the pieces it is made of, and how each goes its own way as he falls. */
+  readonly bears: string | null;
+  readonly loose: ReturnType<typeof piecesIn>;
+  readonly apart: Readonly<Record<string, Apart>>;
 };
 /** `leg`: the leg it is part of, by its name (legs.ts), or null. */
 export type Point = { readonly mesh: string; readonly at: number; readonly leg: string | null };
@@ -119,7 +123,7 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     mixer.uncacheRoot(scene);
   }
   scene.updateMatrixWorld(true);
-  const meshes = meshesOf(scene), at = new THREE.Vector3();
+  const meshes = meshesOf(scene), at = new THREE.Vector3(), bears = bearsIn(scene);
   let low = Number.POSITIVE_INFINITY, high = Number.NEGATIVE_INFINITY, corners = 0;
   for (const mesh of meshes) {
     // Its bones carry it past the box its shape was measured in.
@@ -128,6 +132,8 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     const { count } = mesh.geometry.getAttribute("position");
     corners += count;
     for (let i = 0; i < count; i++) {
+      // The frame he stands in is over his head, and is not how tall he is.
+      if (bears !== null && holderOf(mesh, i).startsWith(bears)) continue;
       const { y } = cornerOf(mesh, i, at);
       low = Math.min(low, y);
       high = Math.max(high, y);
@@ -137,5 +143,5 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
   const own = meshes.filter((m) => !isWeapon(m) && !isHung(m)), all = own.flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) })));
   const points = [...all, ...furthest(own)].filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null })), hangs = hangsIn(scene);
   const sides = all.filter(({ on }) => hangs[on]?.door !== undefined).map(({ mesh, at }) => ({ mesh, at, leg: null }));
-  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), crawl, hinge: hingeIn(scene) };
+  return { scene, clips, tall: high - low, low, legs, points, sides, hangs, crouch: crouchIn(scene), crawl, hinge: hingeIn(scene), bears, loose: piecesIn(scene), apart: apartIn(scene) };
 }

@@ -41,9 +41,9 @@ function belt(p: Object3D, w: number, d: number) {
   }
 }
 export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) {
-  const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster', bone = lord || id === 'attendant',
-    brute = id === 'greedygut', knight = id === 'unbending', levy = id === 'levy', dealer = id === 'velvet', devil = id === 'bailiff';
-  if (knight) { cuirass(p, raw === 'oathless', rank);
+  const scuff = id === 'scuff', old = id === 'wheels', lord = id === 'alabaster',
+    brute = id === 'greedygut', knight = id === 'unbending', levy = id === 'levy', dealer = id === 'velvet';
+  if (knight) { cuirass(p, rank);
     if (raw === 'knight_captain') {
       const mantle = group(p, 0, 32, -11);
       mantle.name = 'mantle';
@@ -53,8 +53,8 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
       for(const s of both) loft(p,P.dusk,[[16,4,11,s*21],[27,8,14,s*19],[33,4,9,s*14]],.74,.055);
     }
      return; }
-  if (bone) { keeper(p, lord, raw === "crater_attendant"); return; }
-  rod(p, brute ? P.green : devil ? P.bruise : P.skin, [0, 25, 0], [0, 38, 1], 4.3, 3.15);
+  if (lord) { keeper(p); return; }
+  rod(p, brute ? P.green : P.skin, [0, 25, 0], [0, 38, 1], 4.3, 3.15);
   if (brute) {
     loft(p, P.green, [[-10, 17, 12], [2, 23, 18], [11, 25, 20], [24, 27, 18], [32, 28, 14], [37, 19, 12], [39, 9, 9]], .89, .018);
     for (const s of both) {
@@ -62,11 +62,9 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
       box(p, P.iron, s*23, 23, 16, 8, 10, 3, .5, -.24*s).userData['matte'] = true;
       for (let i = 0; i<3; i++) egg(p, P.steel, s*(16+i*4), 30, 16.97, 1.09);
     }
-    if (raw === 'cook') {
-      const bib = group(p, 0, 29, 21);
-      bib.name = 'bib';
-      apron(group(bib, 0, -29, -21), true);
-    } else apron(p, false);
+    const bib = group(p, 0, 29, 21);
+    bib.name = 'bib';
+    apron(group(bib, 0, -29, -21));
     belt(p, 24, 18);
     return;
   }
@@ -147,14 +145,14 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
   for (const s of both) {
     const tail = group(p, s*.4, 0, 0); tail.scale.x = s;
     const hem = levy ? -35 : -33;
-    loft(tail, dye, [[hem, 9, 14, 10, -4], [hem+6, 8.4, 13.6, 9.8, -3], [-6, w*.59, 11, 7, -1], [2, w*.52, 9, w*.48, 0]], .77, .082, devil ? 6.3 : levy ? 3.1 : 2.46);
-    if (devil || levy) {
+    loft(tail, dye, [[hem, 9, 14, 10, -4], [hem+6, 8.4, 13.6, 9.8, -3], [-6, w*.59, 11, 7, -1], [2, w*.52, 9, w*.48, 0]], .77, .082, levy ? 3.1 : 2.46);
+    if (levy) {
       const strip = group(tail, 10, 0, 6.21);
-      hanging(strip, dye, 5, -1, hem, 3, devil ? 9 : 4, 1.65, 1);
+      hanging(strip, dye, 5, -1, hem, 3, 4, 1.65, 1);
     }
     const lapel = levy ? P.fern : P.vein;
     plate(tail, lapel, [[2, 9], [12, 23], [9, 23], [12, 28], [7, 30]], 9, 1, .36);
-    for (let i = 0; i<5; i++) egg(tail, devil ? P.silver : P.brass, 3.2, 14-i*3.71, 9.72, .78);
+    for (let i = 0; i<5; i++) egg(tail, P.brass, 3.2, 14-i*3.71, 9.72, .78);
   }
   plate(p, P.boot, [[-6, 28], [6, 28], [0, 14]], 8.88, .56);
   if (levy) {
@@ -169,10 +167,5 @@ export function dress(p: Group, id: string, dye: number, raw: string, rank = 0) 
       ring(sack,P.hide,0,7,0,2.54,.68,true);
     }
     sash(p); belt(p, 15, 10);
-  }
-  if (devil) {
-    for (const s of both) plate(p, P.purple, [[s*5, 21], [s*21, 41], [s*12, 22]], -2, 4);
-    cord(p, P.vein, [[0, 0, -8], [21, -19, -11], [35, -25, -6], [46, -14, 1], [45, 3, 6]], 1.8);
-    plate(p, P.horn, [[45, 0], [39, 6], [43, 15], [48, 6]], 5, 2);
   }
 }
