@@ -58,9 +58,9 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("barber_surgeon", "Barber-Surgeon", {
     acts, hp: 205,
-    moves: [move("trims", "Takes one off", "knife", aside(9), does("trims", 3))],
-    put: [move("sews", "Takes one off and sews you up", "knife", aside(9), does("trims", 3), does("sews")), move("razor", "Razor", "knife", strikes(42))],
-    rules: [{ is: "barbers", heals: 3 }, { is: "sews", on: "sews" }],
+    moves: [move("trims", "Takes one off", "knife", aside(8), does("trims"))],
+    put: [move("sews", "Takes one off and sews you up", "knife", aside(8), does("trims"), does("sews")), move("razor", "Razor", "knife", strikes(42))],
+    rules: [{ is: "barbers" }, { is: "sews", on: "sews" }],
   }),
   beast("taster", "Taster", {
     acts, hp: 170,

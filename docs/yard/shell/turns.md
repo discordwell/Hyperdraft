@@ -49,7 +49,12 @@ drawing that stands in for it. A game writes nothing for this. Where nothing is 
   (`src/ui/press-fill.ts`), whatever the game draws it as. The other buttons go to half their strength, so that it is the lit one
   of its row, and the line at the page's foot goes. A control the game itself masks (`mask`) does not fill, and there the line
   stays. The pale part lets 40 hundredths of the ground behind it through. Where that is black and the button's words are dark,
-  give the button's parent a paler one: `div:has(> [data-press-fills]) { background: … }`.
+  give the button's parent a paler one: `div:has(> [data-press-fills]) { background: … }`. Where a game's own sheet holds its
+  buttons at full strength (`opacity: 1 !important`), it says itself that the others step back:
+  `:has(> [data-press-fills]) > button:not([data-press-fills]) { opacity: 0.5 !important; }`.
+- `GameClient.firstFiles` names what a run's first page needs that no `import` of the page's own script brings: a table that is a
+  script of its own in a frame, a worker that has to answer first. It gives the addresses `?worker&url` gives, the most important
+  first. They are fetched while the title stands, behind the page's own script, and the button counts them.
 - That title is no picture. It stays as it is over the page that comes, in a `<body>` of its own after the page's, until that page
   is whole; then it gives way as any page does. So a rule that begins with `body` or `html` reaches both, one that asks what stands
   on the page (`body:has(.story) .shore`) asks each for itself, and `html[data-waits]` dresses the title as well. A title that

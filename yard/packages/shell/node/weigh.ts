@@ -38,11 +38,14 @@ export function firstScripts(bundle: Rolldown.OutputBundle): readonly Rolldown.O
 /** What a file of the build weighs on the line, KB, by its address in the page: a script about as the site packs it, a picture as it is; 0 for one the build has not. */
 export function kbIn(bundle: Rolldown.OutputBundle): (url: string) => number {
   const known = new Map<string, number>();
-  const weigh = (f: Rolldown.OutputBundle[string]): number =>
-    f.type === "chunk" ? brotliCompressSync(f.code, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length : typeof f.source === "string" ? Buffer.byteLength(f.source) : f.source.length;
+  const weigh = (name: string, f: Rolldown.OutputBundle[string]): number => {
+    const held = f.type === "chunk" ? f.code : f.source;
+    // A worker's script, or a frame's, is no chunk of the page's.
+    return name.endsWith(".js") ? brotliCompressSync(held, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length : Buffer.byteLength(held);
+  };
   return (url) => {
     const name = url.replace(/^\.\//, ""), f = bundle[name];
-    if (!known.has(name)) known.set(name, f === undefined ? 0 : weigh(f) / 1024);
+    if (!known.has(name)) known.set(name, f === undefined ? 0 : weigh(name, f) / 1024);
     return known.get(name)!;
   };
 }

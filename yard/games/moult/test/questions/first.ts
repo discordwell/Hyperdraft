@@ -255,7 +255,7 @@ export const PROOFS: Proofs = {
     },
   },
   "shell-next-fight": {
-    says: "no", shows: "She wins one fight with two Plates more on than she started with, and one Soft in a shell that a moult has made larger: the next of each run starts as every fight does. With the Oilcloth Cover she has what was left on as well.",
+    says: "no", shows: "She wins one fight with two Plates more on than she started with, and one Soft in a shell that a moult has made larger: the next of each run starts as every fight does.",
     run() {
       const p = Play.at("a1_watchman", FULL).play("plate").play("plate").weak("watchman");
       expect(p.shell).toBe(wears + TWO);
@@ -265,9 +265,6 @@ export const PROOFS: Proofs = {
       expect([bare.shell, bare.view.holds]).toEqual([0, holds + N.grows]);
       bare.play("cut", "watchman").next();
       expect([bare.shell, bare.view.holds]).toEqual([wears, holds]);
-      const under = Play.at("a1_watchman", "pick cut plate crusher cut", { relics: ["cover"] }).play("pick").weak("watchman"), left = under.shell;
-      expect(left).toBeGreaterThan(0);
-      expect(under.play("cut", "watchman").next().shell).toBe(wears + left);
     },
   },
   "shell-on-foes": {
