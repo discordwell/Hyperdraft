@@ -174,12 +174,14 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
     // One as wide as the window is the frame's lines or the lockers' painting, whose parts stand in it.
     return [...all.flatMap((e) => boxesOn(e, picture, at.w)).filter((r) => r.w < 0.9 * at.w), ...(far?.him == null ? [] : [far.him])];
   };
+  const inPicture = far == null ? null : <InPicture key={far.stop} {...far} w={at.w} taken={taken} comes={comes.animation} />;
   return (
     <div ref={pane} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", zIndex: 2 }}>
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
-      {far != null && <InPicture key={far.stop} {...far} w={at.w} taken={taken} comes={comes.animation} />}
+      {props.frozen === true && inPicture}
       {!goesOn && foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
       <div data-shade="" style={{ ...over, top: 0, height: at.h, background: props.frozen === true ? black(FROZEN) : shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
+      {props.frozen !== true && inPicture}
       {props.place !== null && <PlaceAlive place={props.place} w={at.w} h={at.h} />}
     </div>
   );
@@ -193,12 +195,12 @@ function farOf(m: Model, scene: CagedScene | null, at: Rect): Far | null {
   const o = pageObs(m), seen = sightingOf(o), him = scene?.figures.find((f) => f.id === HERO);
   if (seen === null) return null;
   const stop = `${o!.run.act} ${o!.run.map?.at}`;
-  if (scene === null || him === undefined) return { seen, stop, end: { foot: PLACE_FLOOR * at.h, tall: PLACE_TALL * at.h, light: 1 }, him: null };
+  if (scene === null || him === undefined) return { seen, stop, end: { foot: PLACE_FLOOR * at.h, tall: PLACE_TALL * at.h, dim: PLACE_DIM }, him: null };
   const x = scene.rect.x + him.feet.x - at.x, y = scene.rect.y + him.feet.y - at.y, tall = him.height;
   return { seen, stop, end: farEndOf({ feet: { y }, height: tall }), him: { x: x - 0.62 * tall, y: y - tall, w: 1.24 * tall, h: tall } };
 }
-/** Where a place's floor begins, down its picture (skin/corridor.tsx), and how tall what stands at its far end is there at most, of its height. */
-const PLACE_FLOOR = 0.65, PLACE_TALL = 0.12;
+/** Where a place's floor begins, down its picture (skin/corridor.tsx), how tall what stands at its far end is there at most, of its height, and as dark as the shade there; under that shade's blur it was no more than a stain (a phone, 2026-12-24). */
+const PLACE_FLOOR = 0.65, PLACE_TALL = 0.12, PLACE_DIM = "brightness(0.38) saturate(0.7) blur(0.7px)";
 
 const BEHIND: CSSProperties = { position: "absolute", inset: 0, zIndex: 0, pointerEvents: "none" };
 

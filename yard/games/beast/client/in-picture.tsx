@@ -42,10 +42,10 @@ export function sightingOf(o: BeastObs | null): Sighting | null {
 const NEARER = 1.06, TIMES = 5;
 const sizeAt = (n: number): number => NEARER ** (Math.min(n, TIMES - 1) - (TIMES - 1));
 
-/** Where the picture's far end is: how far down it stands there, how tall it is the last time, and how much of the light by its own figure reaches it. */
-export type FarEnd = { readonly foot: number; readonly tall: number; readonly light: number };
+/** Where the picture's far end is: how far down it stands there, how tall it is the last time, and how it is drawn so far off (CSS filter). */
+export type FarEnd = { readonly foot: number; readonly tall: number; readonly dim: string };
 /** In a room just won, by where he stands in it, as in its fight (from-far.ts). */
-export const farEndOf = (him: { readonly feet: { readonly y: number }; readonly height: number }): FarEnd => ({ foot: him.feet.y - AWAY.up * him.height, tall: AWAY.tall * him.height, light: 0.6 });
+export const farEndOf = (him: { readonly feet: { readonly y: number }; readonly height: number }): FarEnd => ({ foot: him.feet.y - AWAY.up * him.height, tall: AWAY.tall * him.height, dim: "brightness(0.6) saturate(0.8)" });
 
 /** Air left on every side of it, in its own heights, and the step its places are tried at. */
 const AIR = 0.06, STEP = 4;
@@ -74,7 +74,7 @@ export function InPicture(props: { readonly seen: Sighting; readonly end: FarEnd
       {at !== null && typeof still !== "string" && (
         <div data-far={seen.n} style={{ position: "absolute", left: at.x - at.tall / 2, top: at.foot - at.tall, width: at.tall, height: at.tall, animation: late.current ? "yard-comes 5s ease-in" : props.comes }}>
           <div style={{ position: "absolute", left: "24%", width: "52%", top: "94%", height: "10%", background: "radial-gradient(closest-side, rgb(0 0 0 / 0.6), transparent)" }} />
-          <img src={still.url} alt="" draggable={false} style={{ position: "relative", display: "block", width: "100%", height: "100%", filter: `brightness(${end.light}) saturate(0.8)` }} />
+          <img src={still.url} alt="" draggable={false} style={{ position: "relative", display: "block", width: "100%", height: "100%", filter: end.dim }} />
         </div>
       )}
     </div>
