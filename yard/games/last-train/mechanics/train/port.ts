@@ -230,6 +230,13 @@ export function portOf(es: EncSim): TrainPort {
       const s = trainIn(es);
       return s === null ? [] : namesBy(es, s, foe);
     },
+    shown: (foe) => {
+      const e = enemyByUid(es, foe as EnemyUid);
+      if (e === null || e.intent === null) return null;
+      const { then } = enemyDef(es.game.content, e.enemy).pattern;
+      const at = then.kind === "cycle" ? then.order.indexOf(e.intent.action) : -1;
+      return at < 0 ? null : at;
+    },
     hand: (): readonly HandCard[] =>
       es.enc.piles.hand.map((h) => {
         const def = defOf(es.game, es.run, h.uid);

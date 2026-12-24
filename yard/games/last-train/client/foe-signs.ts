@@ -91,8 +91,16 @@ export const moveSigns = (content: Content, foe: EnemyDef, hard = false): readon
     signs: actionChips(content, hard && a.hardEffect !== undefined ? { ...a, effect: a.hardEffect } : a, mechChips, hitGlyph).map(({ part, n }) => ({ glyph: part.part === "mech" ? part.glyph : part.part === "status" ? part.status : (PART_GLYPHS[part.part] ?? "act"), n })),
   }));
 
+/** The moon behind a foe, dark, half and full: the light his hits taken count by (types.ts `FoeData.moon`). */
+export type MoonGlyph = "moon-dark" | "moon-half" | "moon-full";
+const MOONS: readonly { readonly glyph: MoonGlyph; readonly title: string }[] = [
+  { glyph: "moon-dark", title: "Dark moon" },
+  { glyph: "moon-half", title: "Half moon" },
+  { glyph: "moon-full", title: "Full moon" },
+];
+
 /** The badge of each thing a foe has of its own, on its plate for as long as it stands: its sign and its name. Its rule is the row's (foe-words/rows.ts `FoeTraitRow`). */
-export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts"; readonly title: string }>> = {
+export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-way" | "unread" | "air" | "pricks" | "twice" | "mends" | "mad" | "cows" | "arrive" | "then" | "house" | "hook" | "bursts" | MoonGlyph; readonly title: string }>> = {
   inWay: { glyph: "in-the-way", title: "In the way" },
   smoke: { glyph: "unread", title: "In the smoke" },
   air: { glyph: "air", title: "In the air" },
@@ -107,7 +115,12 @@ export const TRAIT_SIGNS: Readonly<Record<FoeTrait, { readonly glyph: "in-the-wa
   throws: { glyph: "house", title: "Throws a house" },
   keeps: { glyph: "hook", title: "Keeps carriages" },
   bursts: { glyph: "bursts", title: "Bursts" },
+  // As it is drawn off a fight; in one, the moon as it stands (`traitSign`).
+  moon: { glyph: "moon-full", title: "The moon behind him" },
 };
 
-/** The number beside the sign of a thing a foe has of its own, as it is now; null for one with none. */
-export const traitNumber = (t: FoeTrait, data: FoeData): number | null => (t === "bursts" ? data.bursts!.at : null);
+/** What stands beside the sign of a thing a foe has of its own, as it is now: its number, or what a hit counts by; null for one with none. */
+export const traitNumber = (t: FoeTrait, data: FoeData): number | string | null => (t === "bursts" ? data.bursts!.at : t === "moon" && data.moon!.now !== undefined ? `×${data.moon!.now}` : null);
+
+/** The sign of a thing a foe has of its own, as it is now: the moon's by its light. */
+export const traitSign = (t: FoeTrait, data: FoeData): (typeof TRAIT_SIGNS)[FoeTrait] => (t === "moon" && data.moon!.now !== undefined ? MOONS[data.moon!.now]! : TRAIT_SIGNS[t]);

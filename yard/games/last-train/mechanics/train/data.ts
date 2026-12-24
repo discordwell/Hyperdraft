@@ -96,6 +96,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   keeps: [(x) => typeof x === "string", "a foe"],
   mends: [(x) => x === true, "true"],
   twice: [(x) => x === true, "true"],
+  moon: [(x) => isObj(x) && Array.isArray(x["counts"]) && x["counts"].length > 0 && x["counts"].every(whole), "how many times a hit counts at each of its moves"],
   bursts: [(x) => isObj(x) && some(x["at"]) && some(x["step"]) && some(x["per"]), "how many Cinders, how many more each time, and the health each costs it, all 1 or more"],
 };
 

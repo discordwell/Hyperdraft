@@ -165,6 +165,9 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "house" | "devil" 
  * - `bursts`: each Cinder in the ash pan is 1 Strength of its for as long as it lies there. With `at` of them there or more as
  *   its turn comes it bursts in place of its move: it loses `per` health for each, and they are gone. Each time it has burst
  *   it takes `step` more (foe-words/bursts.ts; Old Bessemer).
+ * - `moon`: the moon behind it goes dark, half and full, by the move it shows: a hit on it counts `counts` times, one number
+ *   for each move of its order. While it stands, the energy and the cards she does not use are hers in the next turn. `now`:
+ *   what a hit counts at the moment, on a page (foe-words/moon.ts; the Devil in the moon).
  */
 export type FoeData = {
   readonly at: Trouble;
@@ -183,6 +186,7 @@ export type FoeData = {
   readonly twice?: true;
   readonly mends?: true;
   readonly bursts?: { readonly at: number; readonly step: number; readonly per: number };
+  readonly moon?: { readonly counts: readonly number[]; readonly now?: number };
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -678,6 +682,8 @@ export type TrainPort = {
   readonly foes: () => readonly FoeView[];
   /** The flatcars a foe's shown intent names (a hit on a car, a boarding), in train order; none where it names none, or is hidden. */
   readonly names: (foe: number) => readonly number[];
+  /** The place in its order, from 0, of the move a foe shows; null for one that shows none, or one it makes only once. */
+  readonly shown: (foe: number) => number | null;
   readonly hand: () => readonly HandCard[];
   /** How many more cards the hand can hold. */
   readonly room: () => number;
