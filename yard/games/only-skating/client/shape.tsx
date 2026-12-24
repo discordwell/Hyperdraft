@@ -159,8 +159,8 @@ export type End = {
   } | null;
   /** What `after.takes` is made of, in the order it comes; absent where that is hidden, or paid by Bail Money. */
   readonly made?: readonly Takes[];
-  /** What a ride does besides what it takes off her (the line's words), and her energy next turn where falling off costs her some. */
-  readonly rides?: { readonly more: string; readonly energy: number | null };
+  /** What a ride does besides what it takes off her (the line's words). */
+  readonly rides?: { readonly more: string };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
   readonly own?: number;
   /** Every cause by itself before her Block, as it stands on the page (bill.ts): `after.takes` is their sum less her Block. */

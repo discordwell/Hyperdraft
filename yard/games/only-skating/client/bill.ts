@@ -14,8 +14,8 @@ import type { EnemyUid } from "../../../packages/core/src/index.ts";
  * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first.
  */
 export type PartWhy = "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "asks" | "mends" | "block" | "bares";
-/** `n` of it, before her Block. `through`: her Block does not stop it. `name` and `art`: the card or the part of hers that asks; `fixed`: a fixed card, whose picture bears its +. */
-export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly name?: string; readonly art?: string; readonly fixed?: true };
+/** `n` of it, before her Block. `through`: her Block does not stop it. `energy`: what falling off takes of her next turn besides. `name` and `art`: the card or the part of hers that asks; `fixed`: a fixed card, whose picture bears its +. */
+export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly energy?: number; readonly name?: string; readonly art?: string; readonly fixed?: true };
 /** One foe's blows of the turn together, null where his move is hidden. */
 export type Blow = { readonly uid: number; readonly n: number | null };
 export type Bill = { readonly blows: readonly Blow[]; readonly parts: readonly BillPart[] };
@@ -30,11 +30,11 @@ const of = (b: Bill, what: (p: BillPart) => boolean): number => sum(b.parts.filt
 /** All that her Block meets. */
 export const metByBlock = (b: Bill): number => sum(b.blows.map((x) => x.n ?? 0)) + of(b, (p) => !GIVES.has(p.why) && !BLOCK.has(p.why) && p.through !== true);
 /** The Block that stands against it, of so much now. */
-const against = (b: Bill, block: number): number => Math.max(0, block + of(b, (p) => p.why === "block") - of(b, (p) => p.why === "bares"));
+export const stands = (b: Bill, block: number): number => Math.max(0, block + of(b, (p) => p.why === "block") - of(b, (p) => p.why === "bares"));
 /** What an end comes to with so much Block: what she loses, or below 0 what she gets back. */
-export const comesTo = (b: Bill, block: number): number => Math.max(0, metByBlock(b) - against(b, block)) + of(b, (p) => p.through === true) - of(b, (p) => p.why === "mends");
+export const comesTo = (b: Bill, block: number): number => Math.max(0, metByBlock(b) - stands(b, block)) + of(b, (p) => p.through === true) - of(b, (p) => p.why === "mends");
 /** Whether her Block holds all that it meets: those splashes lie pale then. */
-export const heldByBlock = (b: Bill, block: number): boolean => metByBlock(b) > 0 && metByBlock(b) <= against(b, block);
+export const heldByBlock = (b: Bill, block: number): boolean => metByBlock(b) > 0 && metByBlock(b) <= stands(b, block);
 
 /** A bill as the numbers of a page that a card can change (would.ts `EndNumbers`): each cause by its own name, so that two ways it could go are met cause by cause. */
 export type BillNumbers = { readonly blows: Readonly<Record<string, number | null>>; readonly parts: Readonly<Record<string, BillPart>> };
@@ -80,6 +80,12 @@ export class Counted {
 
 /** The same with the Grip a ride costs her in a wipe-out's place. */
 export const withGrip = (b: Bill, grip: number): Bill => (grip === 0 ? b : { ...b, parts: [...b.parts, { why: "grip", n: grip }] });
+
+/** The same with the energy her next turn is short of for falling off, though the fall takes no health. */
+export function withFall(b: Bill, energy: number): Bill {
+  if (energy === 0) return b;
+  return b.parts.some((p) => p.why === "falls") ? { ...b, parts: b.parts.map((p) => (p.why === "falls" ? { ...p, energy } : p)) } : { ...b, parts: [...b.parts, { why: "falls", n: 0, through: true, energy }] };
+}
 
 /** The blows of a plan's foes, by uid, in the order they act. */
 export const blowsOf = (actors: readonly { readonly uid: EnemyUid | null; readonly hits: number; readonly unknown: boolean; readonly justIn: boolean }[]): readonly Blow[] =>

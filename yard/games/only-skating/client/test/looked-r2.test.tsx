@@ -84,8 +84,8 @@ const frame = (id: string): GameState => {
 const troopers = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED });
 /** The tail as a fight's page stands it there, as she reads it. */
 function rideOn(s: GameState, of: Partial<Parameters<typeof RideOn>[0]> = {}): string {
-  const turn = turnOf(s), c = costsOf(turn, null, null, { hp: s.run.hp, block: encounterOf(engine.observe(s))?.block ?? 0 }, null);
-  return unescape(wrap(storeOf(s), createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get("endTurn:ride"), parts: c.tail, thing: null, anyway: false, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp, ...of })));
+  const turn = turnOf(s), block = encounterOf(engine.observe(s))?.block ?? 0, c = costsOf(turn, null, null, { hp: s.run.hp, block }, null);
+  return unescape(wrap(storeOf(s), createElement(RideOn, { form: "desk", turn, name: () => "him", price: c.prices.get("endTurn:ride"), parts: c.tail, thing: null, block, open: true, lead: null, offSign: null, choosing: null, asked: false, over: false, playing: false, hp: s.run.hp, ...of })));
 }
 const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
 const mech = (by: string, name: string, n = 1): GameEvent => ev({ e: "mech", by, ev: name, n });
@@ -230,10 +230,10 @@ describe("the words of the line and the turn", () => {
     const s = troopers();
     const turn = turnOf(s)!;
     const ride = turn.ends.find((e) => e.kind === "ride")!;
-    expect(ride.made!.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
+    expect(ride.bill.parts.find((x) => x.why === "closes")).toEqual({ why: "closes", n: 2 });
     const m = rideOn(s);
     expect(m).toContain(`−${ride.after!.takes}`);
-    expect(m).toContain(`Hits take ${ride.after!.takes - 2}`);
+    expect(m).toContain(`They hit you for ${ride.after!.takes - 2}`);
     expect(m).toContain("They close in for 2");
   });
 

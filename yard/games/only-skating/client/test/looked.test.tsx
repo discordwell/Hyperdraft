@@ -50,7 +50,8 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
-import { rideLines, sumWords } from "../line.tsx";
+import { rideLines } from "../bill-words.ts";
+import { sumWords } from "../line.tsx";
 import { DEBT_MEANS } from "../gods.ts";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
@@ -248,11 +249,12 @@ describe("the sticker", () => {
     expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
     expect(ride.after!.wipeOut).toBe(true);
     const t = sticker(page(s));
-    const lines = rideLines(ride, s.run.hp);
+    const lines = rideLines(ride, s.run.hp, read(game, s).enc.player.block);
     expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
     for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
     expect(t.inner).toContain(`−${ride.after!.takes}<`);
-    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(1);
+    // The price, and on the fall's own sign the energy her next turn is short of.
+    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(2);
   });
 });
 

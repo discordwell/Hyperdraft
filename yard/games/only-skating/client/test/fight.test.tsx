@@ -679,10 +679,11 @@ describe("the sticker", () => {
       const ride = turnOf(s)!.ends.find((e) => e.key === END.ride)!;
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
-      // One price, and beside it only what riding adds: the hits stand over whoever deals them.
+      // One price, and beside it only what riding adds: the hits stand over whoever deals them, with what riding makes of a landing's.
       const parts = ride.bill.parts.map((p) => p.n), blows = tagsWith(page(s), "data-blow").filter((t) => !t.tag.includes("data-pale")).map((t) => Number(t.value));
       expect(drawn.words).toBe(["Ride on", `−${ride.after!.takes}`, ...parts].join(" "));
-      expect([...blows, ...parts].reduce((a, b) => a + b, 0) - read(game, s).enc.player.block).toBe(ride.after!.takes);
+      const more = tagsWith(page(s), "data-blow-does-n").filter((t) => t.tag.includes('data-blow-does="ride"')).map((t) => Number(t.value.replace("−", "-")));
+      expect([...blows, ...more, ...parts].reduce((a, b) => a + b, 0) - read(game, s).enc.player.block).toBe(ride.after!.takes);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);
