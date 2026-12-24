@@ -17,18 +17,21 @@ import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { bringBailiff } from "../../mechanics/debt/bailiff.ts";
 import type { Kind } from "../../mechanics/types.ts";
-import { debtIn, edit, endTurn, fightOf, lineIn, read } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn, fightOf, flat, lineIn, read } from "../../test/helpers/fight.ts";
 import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
+import { volley } from "../blows.ts";
 import client from "../index.tsx";
 import { LandHarm } from "../line.tsx";
 import type { End, Shape } from "../shape.tsx";
+import { ThrownCards } from "../thrown.tsx";
 import { turnOf } from "../turn.tsx";
 
 const inFight = (s: GameState): boolean => s.screen.screen === "encounter";
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape>;
 /** What the button of this landing says it takes: a number, or null where some of it is hidden. */
+const foot = (e: End, hp: number, wide = 148): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide })));
 function drawn(e: End, hp: number): number | null {
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide: 148 })));
+  const html = foot(e, hp);
   const said = /data-land-takes="([^"]*)"/.exec(html)?.[1];
   if (said === "none" || said === undefined) return 0;
   if (!/^\d+$/.test(said)) return null;
@@ -87,6 +90,59 @@ describe("a landing's button", () => {
     const e = lands(s).find((x) => x.wins)!;
     expect(e.after?.takes).toBe(0);
     expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(7);
+  });
+
+  // Regression (2026-12-23, a stranger on Hard): the room's sign said 6, the landing took 24, and nothing said that the other
+  // 18 were their hits (his who stepped in, as the rule then was).
+  it("says the room's price and their hits apart in The Play, Again", () => {
+    const s = edit(game, lineFor(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60 } as never)), 40), (es) => void (lineIn(game, es.state).grip = 3));
+    const e = lands(s)[0]!;
+    const two = /data-land-two="(\d+)\+(\d+)"/.exec(foot(e, s.run.hp))!.slice(1).map(Number);
+    expect([two[0], two[1]! > 0, two[0]! + two[1]!]).toEqual([3, true, e.after!.takes]);
+    expect(s.run.hp - endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(e.after!.takes);
+    // Of one thing alone there is nothing to tell apart.
+    const loose = edit(game, s, (es) => void (lineIn(game, es.state).grip = 0));
+    expect(foot(lands(loose)[0]!, s.run.hp)).not.toContain("data-land-two");
+  });
+
+  // Regression (2026-12-23, a player on Hard): the Last Park's sign said "every card you have out", and that the cards in her
+  // hand hit her too was told by no number.
+  it("says with how many of the cards she lands, and how many in her hand, the Receiver hits her", () => {
+    const at = edit(game, unhurt(fightOf(game, fight("a4-park"), DECK, { difficulty: "hard", act: 4 } as never)), (es) => {
+      es.enc.enemies.splice(1);
+      es.enc.enemies[0]!.hp = 1;
+    });
+    const THREE = FOUR.slice(0, 3);
+    const s = tricksFor(at, THREE), e = lands(s)[0]!, inHand = read(game, s).enc.piles.hand.length;
+    expect(inHand).toBeGreaterThan(0);
+    expect(foot(e, s.run.hp, 218)).toContain(`data-land-two="${THREE.length}+${inHand}"`);
+    const thrown = flat(endTurn(game, s, e.key.replace("endTurn:", "")).events).find((x) => x.e === "mech" && x.ev === "thrown") as unknown as { readonly about: { readonly own: { readonly landed: readonly number[]; readonly hand: readonly number[] } } };
+    expect([thrown.about.own.landed.length, thrown.about.own.hand.length]).toEqual([THREE.length, inHand]);
+  });
+
+  // Regression (seen on film, 2026-12-23, after a player there saw one card fly): those of the landing were still on their way
+  // to their pile, where the page hides a card, and struck her unseen.
+  it("shows every card the Receiver hits her with on its way, those of the landing too", () => {
+    const s = unhurt(fightOf(game, fight("a4-park"), DECK, { difficulty: "hard", act: 4 } as never)), deck = client.engine.observe(s).run.deck;
+    const landed = deck.slice(0, 3).map((c) => c.uid as number);
+    const thrown = (t: number): string => {
+      const going = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: (...of) => ({ ...fakeReplayer(...of), progress: () => ({ replay: 1, t, factor: 1, total: 9999 }) }) });
+      going.fx.flying = (uid) => landed.includes(uid);
+      const at = { feet: { x: 1500, y: 500 }, height: 300, plate: { x: 0, y: 0, w: 0, h: 0 } };
+      const flung = { landed, hand: [], n: 3, foe: 5, replay: 1, at: 0 };
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: going as unknown as Store<GameShape> }, createElement(ThrownCards, { flung, deck, l: { hero: at, foes: [{ ...at, uid: 5, intent: at.feet, land: at.feet }] } })));
+    };
+    const cards = (m: string): readonly string[] => [...m.matchAll(/<[^>]*data-card-uid="[^"]*"[^>]*>/g)].map((x) => x[0]);
+    expect(cards(thrown(200))).toHaveLength(3);
+    expect(cards(thrown(200)).filter((c) => c.includes("visibility:hidden"))).toEqual([]);
+    // And they go one after another.
+    expect([1, 2, 3].map((n) => cards(thrown(volley(3).lands[n - 1]! + 1)).length)).toEqual([2, 1, 0]);
+  });
+
+  it("says 0 where her turn goes on, as everywhere", () => {
+    const s = lineFor(fightOf(game, fight("a1-first-boots"), DECK, { difficulty: "hard", act: 1, hp: 60, parts: ["double_set"] } as never), 5);
+    const e = lands(s)[0]!;
+    expect([e.goesOn, e.after?.takes, foot(e, 60).includes(">0<")]).toEqual([true, 0, true]);
   });
 
   // Regression (2026-12-23, a fresh player on Hard): ALL DOWN with no heart on it, and 39 health became 33.

@@ -136,7 +136,7 @@ describe("No.", () => {
     expect(lineIn(g, landed).plainPoints).toBe(ollie!.points[0]);
     expect(lineHeld(g, flip!, 0, { relics: [], spot: null, notches: {} }).d.points[0]).toBe(flip!.points[0] * NO_TIMES);
     const says = (id: string): string => (observe(g, s).screen as { readonly hand: readonly { readonly card: string; readonly text: string }[] }).hand.find((c) => c.card === id)!.text;
-    expect([says("kickflip"), says("ollie")]).toEqual([expect.stringContaining(`+${lineIn(g, landed).trickPoints} to the line`), expect.stringContaining(`+${lineIn(g, landed).plainPoints} to the line`)]);
+    expect([says("kickflip"), says("ollie")]).toEqual([expect.stringContaining(`+${lineIn(g, landed).trickPoints} to the line`), expect.stringContaining(`+${lineIn(g, landed).plainPoints} damage`)]);
     expect(view(g, s).board).toMatchObject({ on: "no", refused: null });
   });
 

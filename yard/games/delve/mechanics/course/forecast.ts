@@ -40,6 +40,9 @@ export const startsFire = (ev: string): boolean => ev === "fired" || ev === "act
  */
 export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number };
 
+/** The tiers `by` gives `to` in the Work: Temper, a Cairn, an Anvil, a Chisel. */
+export type Lift = { readonly by: number; readonly to: number; readonly n: number };
+
 /**
  * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
  * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
@@ -65,6 +68,10 @@ export type Counted = Readonly<Partial<Record<Count | FoeKind, number>>>;
 export type Preview = {
   readonly fires: readonly Fire[];
   readonly dealt: readonly Dealt[];
+  /** Each hit a foe let do nothing, for what it would have dealt (2026-12-23: the Risen Stone keeps the first card that strikes it). */
+  readonly stopped: readonly Dealt[];
+  /** The tiers each card or thing gives another in it (2026-12-23), one entry a pair. */
+  readonly lifts: readonly Lift[];
   readonly dug: readonly Dug[];
   /**
    * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
@@ -97,7 +104,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const row = rowOf(payload);
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
-  const dealt: Dealt[] = [];
+  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: { by: number; to: number; n: number }[] = [];
   const signs: FoeSign[] = [];
   let striking: { readonly card: number; readonly foe: number; readonly fire: number } | null = null;
   const log = createLog(said);
@@ -124,6 +131,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const guards: { card: number; fire: number; n: number }[] = [];
   const counts: Record<number, Partial<Record<Count | FoeKind, number>>> = {};
   const data = dataFn(es.game);
+  /** The fire a hit of `card` is dealt in: the one being made, where that is its own. */
+  const fireOf = (card: number): number => (fires.at(-1)?.uid === card ? fires.length - 1 : -1);
   const settle = (): void => {
     const fire = fires.length - 1;
     if (fire >= 0 && c.dug > mark) dug.push({ card: fires[fire]!.uid, fire, n: c.dug - mark });
@@ -140,9 +149,14 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
         settle();
         fires.push({ at, uid, tier, times, after: true });
       },
+      lifts: (by, to, n) => {
+        const has = lifts.find((l) => l.by === by && l.to === to);
+        if (has === undefined) lifts.push({ by, to, n });
+        else has.n += n;
+      },
+      stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
       hitting: (card, foe, deal) => {
-        const fire = fires.length - 1;
-        striking = { card, foe, fire: fire >= 0 && fires[fire]!.uid === card ? fire : -1 };
+        striking = { card, foe, fire: fireOf(card) };
         try {
           deal();
         } finally {
@@ -169,7 +183,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, lifts, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**

@@ -278,7 +278,7 @@ test("S2 encounter-staged", async ({ page }) =>
     check(id, "The hand shows Jab, Jab and Duck, and an empty dashed outline in each staged card's place", JSON.stringify(handNames.map((n) => n.trim().toUpperCase())) === '["JAB","JAB","DUCK"]' && JSON.stringify(await page.locator("[data-ghost-uid]").evaluateAll((els) => els.map((g) => g.getAttribute("data-ghost-uid")))) === JSON.stringify([String(rye), String(file)]), handNames.join(", "));
     const ghosts = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((s) => [s.querySelectorAll("[data-pip=ghost]").length, (s as HTMLElement).dataset["ghostDone"] === "true"]));
     check(id, "WHO SENT YOU and THE LOOSE FLOORBOARD show every pip a ghost and are marked filled by the spend; the stairs' tile nothing", JSON.stringify(ghosts) === "[[1,true],[2,true],[0,false]]", JSON.stringify(ghosts));
-    check(id, "No Hunch wild, no Floor, nothing held or lost", (await page.locator("[data-hunch], [data-floor], [data-held], [data-lost]").count()) === 0);
+    check(id, "No Hunch wild, no Floor, nothing held or lost", (await page.locator("[data-hunch], [data-floor], [data-held], [data-struck-symbol]").count()) === 0);
     // The heart tag is the plan after the staged spend (core's endTurnPlan): the case stays open, so the hook still lands.
     check(id, "The heart tag still reads −5: the spend leaves the case open and the hook still lands", (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1);
     check(id, "Nothing stands under END TURN; its forecast says what the end of the turn does to the hand", (await page.locator("[data-region=end-turn-line]").count()) === 0);
@@ -562,8 +562,9 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     errors = await open(page, WIDE, { example: "study", at: exampleAt("study", (x) => x.screen.view === "study") });
     o = await obs(page);
     const left = o.screen.view === "study" ? o.screen.left : -1;
-    // Read by eye (screen R4): each card once, its upgraded face with the changes marked; the upgrades left as pips.
-    const marked = o.screen.view === "study" ? (await Promise.all(o.screen.upgrades.map(async (u) => (await page.locator(`.study-slot[data-card-uid="${u.uid}"] [data-up]`).count()) > 0))).filter(Boolean).length : 0;
+    // Read by eye (screen R4): each card once, equal ones together with their count, its upgraded face with the changes
+    // marked; the upgrades left as pips.
+    const marked = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") === null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
     check("S17 1440", "Each card shows once, upgraded, with what the upgrade changes marked on it, and the pips equal left", o.screen.view === "study" && marked === o.screen.upgrades.length && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${marked} marked`);
     await shoot(page, "S17-study");
     check("console", "No console error", errors.length === 0, errors.join("; "));

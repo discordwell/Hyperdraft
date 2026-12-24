@@ -2,7 +2,7 @@
 
 import type { Foe } from "./foe.ts";
 
-/** The move it opens on where a fight says so (content/act2/fights.ts `turnOne`), by name. */
+/** The move it opens on where a fight says so (content/act2/fights.ts `turnOne` and `hardOpens`), by name. */
 const CLIMBS = "Climb Out";
 
 export const climber: Foe = {
@@ -10,7 +10,7 @@ export const climber: Foe = {
   more: [
     "When anything of yours has hit it this Work, its Guard included, it Scratches, and your walls meet that. When nothing has, it Grabs.",
     "Cracks are no hit.",
-    `The first two ${CLIMBS} as the fight opens, whether you hit them or not. Their arms reach you from the next turn on.`,
+    `In some fights it makes ${CLIMBS} first, whether you hit it or not. Its arm reaches you from the next turn on.`,
   ],
   puts: { move: "Scratch", says: "It Scratches in a turn when anything of yours has hit it." },
   turns: true,

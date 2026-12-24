@@ -10,6 +10,8 @@ import { skin } from "../../src/shared/theme/skin.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
 import { MIX, PATCHES, take } from "./draw.ts";
 import type { SoundId } from "./draw.ts";
+import type { Ebur } from "./ebur.ts";
+import { parseEbur } from "./ebur.ts";
 import { measure } from "./loudness.ts";
 import type { Measure } from "./loudness.ts";
 import { MUSIC_DIR } from "./paths.ts";
@@ -39,27 +41,12 @@ export async function measureSfx(): Promise<Row[]> {
   return rows;
 }
 
-export type Ebur = { readonly integrated: number; readonly truePeak: number; readonly seconds: number };
-
 /** ffmpeg's EBU R128 reading of a file: integrated loudness, true peak and length. */
 export function ebur128(path: string): Ebur {
   // ffmpeg prints the summary on stderr.
   const r = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true:framelog=quiet", "-f", "null", "-"], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`ffmpeg ebur128 ${path}: ${r.stderr.slice(-300)}`);
   return parseEbur(r.stderr);
-}
-
-export function parseEbur(text: string): Ebur {
-  const summary = text.slice(text.lastIndexOf("Summary:"));
-  const num = (re: RegExp) => {
-    const m = re.exec(summary);
-    if (m === null) throw new Error(`ebur128: no ${re} in ${summary.slice(0, 400)}`);
-    return Number(m[1]);
-  };
-  const time = /time:\s*([\d.]+)/g;
-  let seconds = 0;
-  for (const m of text.matchAll(time)) seconds = Math.max(seconds, Number(m[1]));
-  return { integrated: num(/I:\s+(-?[\d.]+) LUFS/), truePeak: num(/Peak:\s+(-?[\d.]+|-inf) dBFS/), seconds };
 }
 
 /** Length by ffprobe, which reads the container rather than decoding. */
@@ -98,7 +85,7 @@ function table(title: string, unit: string, rows: readonly Row[]): string {
   return lines.join("\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   const sfx = await measureSfx();
   const beds = measureBeds();
   console.log(table("Effects: sample peak dBFS, max momentary LUFS, seconds", "LUFS(M)", sfx));

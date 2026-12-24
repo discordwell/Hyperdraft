@@ -135,7 +135,7 @@ async function main(argv: readonly string[]): Promise<void> {
   }
 }
 
-if (import.meta.filename === process.argv[1])
+if (import.meta.main)
   await main(process.argv.slice(2)).catch((e: unknown) => {
     if (!(e instanceof ManifestError)) throw e;
     console.error(e.message);

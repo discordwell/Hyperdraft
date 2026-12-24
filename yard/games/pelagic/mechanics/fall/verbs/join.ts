@@ -44,6 +44,8 @@ export type JoinOpts = {
   readonly growth?: number;
   /** Aboard this follower: a guest, which takes no place. */
   readonly host?: number;
+  /** Whose place it takes where the floor is full. */
+  readonly place?: number;
   readonly until?: number;
   /** What she named as she let the card go, for its own joining lines. */
   readonly named?: Named;
@@ -129,7 +131,7 @@ export function join(es: EncSim, s: FallState, who: Newcomer, o: JoinOpts): Foll
   if (o.quick === true) f.quick = true;
   if (o.like !== undefined) f.guests = guestsLike(s, o.like.of, o.like.grown, o.until ?? null);
   if (o.until !== undefined) f.until = o.until;
-  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named, keepsake);
+  stand(es, s, f, o.cause, o.host === undefined ? null : byId(s, o.host), o.named, keepsake, o.place);
   return f;
 }
 
@@ -139,13 +141,13 @@ function takesPlace(s: FallState, f: Follower): void {
   Object.assign(f, { joined: s.joins });
 }
 /** The body stands, aboard its host or in a place of its own, and has joined. */
-function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named, keepsake?: ToldOf["keepsake"]): void {
+function stand(es: EncSim, s: FallState, f: Follower, cause: Cause, host: Follower | null = null, named?: Named, keepsake?: ToldOf["keepsake"], place?: number): void {
   takesPlace(s, f);
   if (host === null) s.followers.push(f);
   else host.guests.push(f);
   hadKeywords(es, s, f);
   hasJoined(es, s, f, cause, named, keepsake);
-  if (host === null) makeRoom(s);
+  if (host === null) makeRoom(s, place);
 }
 /** Siphonophore, practised, has every keyword that stood this fight. */
 function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
@@ -485,10 +487,13 @@ function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): 
 
 // ---- a full floor -------------------------------------------------------------------------------------------------------
 
-/** Who makes room on a floor as it stands: the smallest, of two the same a fry, and of those the last to join. Null while there is room. */
-export function whoMakesRoom(es: EncSim, s: FallState): Follower | null {
+/**
+ * Who makes room on a floor as it stands: the one whose place she gave away (`place`), while it still stands there; else the
+ * smallest, of two the same a fry, and of those the last to join. Null while there is room.
+ */
+export function whoMakesRoom(es: EncSim, s: FallState, place: number | null = null): Follower | null {
   if (s.followers.length <= floorNow(es, s)) return null;
-  return firstToGo(es, s);
+  return s.followers.find((f) => f.id === place) ?? firstToGo(es, s);
 }
 /** Whether one that has just joined goes before another. */
 const goesBefore = (a: { readonly key: string; readonly size: number }, b: { readonly key: string; readonly size: number }): boolean =>

@@ -48,8 +48,9 @@ function Tile(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; rea
         <Glyph name={kindGlyph(kind)} size={props.low ? 24 : p ? 40 : 84} />
         {capitalize(name.many)}
       </span>
-      <span style={{ fontSize: p ? "var(--fs-sm)" : "var(--fs-md)" }}>
-        {crowdCards(tricks)} in your deck
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)" }}>
+        <Glyph name="deck" size={p ? 14 : 22} />
+        {tricks}
       </span>
     </ActionButton>
   );
@@ -99,7 +100,10 @@ export function CrowdSign(props: { readonly crowd: CrowdView; readonly style: CS
         <Glyph name="crowd" size={(p ? 16 : 22) + Math.round(loud * (p ? 1 : 2))} />
         <Glyph name={kindGlyph(called)} size={p ? 20 : 30} />
         {lit && <span style={{ fontSize: p ? "var(--fs-md)" : "var(--fs-xl)", color: "var(--game-spin)" }}>+{figure(adds)}</span>}
-        <span style={{ fontSize: "var(--fs-sm)", opacity: 0.75 }}>next +{figure(next)}</span>
+        {/* What the next card of it adds, faint until it is there. */}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "var(--fs-sm)", opacity: 0.6 }}>
+          {lit && <Glyph name={kindGlyph(called)} size={p ? 12 : 16} />}+{figure(next)}
+        </span>
       </div>
     </div>
   );

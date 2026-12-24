@@ -11,8 +11,8 @@ export type Seat = { readonly x: number; readonly y: number; readonly w: number;
 /** The part of the day-one painting that is his cell: from its door to past his camera. */
 export const HIS = { x: 26, y: 0, w: 1540, h: 941 } as const;
 
-/** The least his cell is wide for its height, with all that must stay in it: from the hand on its door to his hand with the chalk (framing.ts). */
-const LEAST = 1.43;
+/** The least his cell is wide for its height, with all that must stay in it: from the hand on its door to the lens on its wall (framing.ts). */
+const LEAST = 1.46;
 
 /**
  * Where `n` cells stand round his, in a picture of a size: rows of them, his across the middle of the upper ones, as few

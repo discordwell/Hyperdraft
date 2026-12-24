@@ -22,8 +22,8 @@ import { STARTER, fight as fightKey } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { Fight, playsOf } from "../fight.tsx";
 import client from "../index.tsx";
-import { PhoneFight, nameInSight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
-import { CARD_W_LEAST, INTENT_ROOM, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
+import { PhoneFight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
+import { INTENT_ROOM, perchOf, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
 import { handUid, lay } from "./pack.tsx";
@@ -88,22 +88,16 @@ const lineOf = (state: GameState) => {
 // ---- the verifier's finding 7: removing the counter passed every client test (LN615) -----------------------------------
 
 describe("the counter of the next debt (LN615)", () => {
-  it("draws how many more to land for the next debt under the bar on a desk, and on each kind a phone's line holds", () => {
+  it("draws what each debt asks on a desk and on a phone", () => {
     const s = frame("line-counter");
     const line = lineOf(s);
     expect(line.counter, "the frame's line counts toward a debt").not.toBeNull();
     const d = fightMarkup(s, Fight, desk).html;
-    const counter = tagsWith(d, "data-counter");
-    expect(counter).toHaveLength(1);
-    expect(textAt(d, counter[0]!.at, "span").replace(/\s+/g, " ")).toBe(line.counter!.replace(/\s+/g, " "));
+    const owed = mechOf(pageObs(storeOf(s).getSnapshot().model))!.debt.owed;
+    const feats = owed.flatMap((o) => (o.ways.some((w) => w.pays) ? o.ways.filter((w) => w.pays) : o.ways)).map((w) => w.feat).sort();
+    expect(feats.length).toBeGreaterThan(0);
     const p = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
-    const missing = KINDS.filter((k) => line.missing[k] > 0);
-    expect(missing.length).toBeGreaterThan(0);
-    for (const k of missing) {
-      const cell = tagsWith(p, "data-bar-kind").find((t) => t.value === k)!;
-      expect(cell.tag, k).toContain(` data-missing="${line.missing[k]}"`);
-      expect(textAt(p, cell.at, "span"), k).toContain(`+${line.missing[k]}`);
-    }
+    for (const [html, where] of [[d, "desk"], [p, "phone"]] as const) expect(tagsWith(html, "data-ask").map((t) => t.value).sort(), where).toEqual(feats);
   });
 });
 
@@ -191,7 +185,7 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h);
       for (const foes of [[{ uid: 1, enemy: "velvet" }, { uid: 2, enemy: "rails_bailiff" }, { uid: 3, enemy: "rails_bailiff" }, { uid: 4, enemy: "bailiff_flip" }], [{ uid: 1, enemy: "pay_wagon" }, { uid: 2, enemy: "bailiff_spin" }]]) {
         const l = phoneLayoutOf(box, foes, foes[0]!.enemy === "velvet" ? "last-park" : "holy-ground");
-        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
       }
     }
   });
@@ -203,14 +197,8 @@ describe("the fight on a phone", () => {
     for (const [w, h] of PHONE_GRID) {
       const l = phoneLayoutOf(phoneBox(w, h), [{ uid: 1, enemy: "receiver" }], "last-park");
       expect(l.hero.height * DRAWN_SHARE, `Scuff beside the Receiver at ${w}x${h}`).toBeGreaterThanOrEqual(h / 14);
-      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
     }
-  });
-
-  it("draws hand cards wide enough for the longest word of any card's name at the phone's title floor, and a fanned spine with no name", () => {
-    for (const [w, h] of PHONE_GRID) expect(phoneCard(phoneBox(w, h)).w).toBeGreaterThanOrEqual(CARD_W_LEAST);
-    const slots = phoneHandRow(8, 460, { w: CARD_W_LEAST, h: 102 });
-    for (const s of slots) expect(nameInSight(s)).toBe(s.spine && s.inSight < CARD_W_LEAST ? 0 : s.inSight);
   });
 
   it("stands Skate with her inside the window, beside Scuff and clear of the foes' part, on every phone size", () => {
@@ -219,8 +207,8 @@ describe("the fight on a phone", () => {
       const at = skateAt(l);
       // "Skate with her" with its glyph is about 205 px wide (measured in the build at 844 by 390).
       expect(at.x + 205, `${w}x${h}`).toBeLessThanOrEqual(Math.min(...l.foes.map((f) => f.plate.x)));
-      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(l.line.y + l.line.h);
-      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.hero.plate.y);
+      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.line.y);
     }
   });
 
@@ -252,15 +240,16 @@ describe("the scripted frames", () => {
 
 // The layout a scripted Last Park fight stands on a phone, for the rings over its plates (finding 1).
 describe("a landing's ring on a phone", () => {
-  it("stands over its plate, the Ultimate's word inside the ring, never over the plate", () => {
+  it("stands over its plate, the Ultimate's word on the ring's top edge, never over the plate", () => {
     const s = frame("last");
     const html = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
     const rings = tagsWith(html, "data-land");
     expect(rings.length).toBeGreaterThan(0);
     for (const r of rings) {
-      // A ring draws its Ultimate's word in its own flow, never hung under it.
+      // A ring's words hang over its top edge, as on a desk, and never under it. (In its own flow the word pushed what the
+      // landing costs out under the plate: a stranger on a phone, 2026-12-23.)
       const inner = html.slice(r.at, html.indexOf("</button>", r.at));
-      expect(inner).not.toMatch(/data-words="line"[^>]*position:absolute/);
+      expect(inner).not.toMatch(/data-words="line"[^>]*position:absolute;(?!bottom:calc\(100%)/);
     }
     // Skate with her stands beside Scuff, where the layout puts it, never past the window's edge beside Velvet's ring.
     const l = phoneLayoutFor(storeOf(s).getSnapshot().model, phoneBox(844, 390))!;

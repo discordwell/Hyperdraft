@@ -74,8 +74,12 @@ describe("what the foes have on the course", () => {
     expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 12 }]).map((t) => t[0])).toEqual(["crawler", "crawler"]);
   });
 
-  it("has a Miner's pick behind the wall he digs under, so the wall's health is read over it", () => {
-    expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: 5 }]))).toEqual([["pick", 1, "behind"]]);
+  // 2026-12-23, as asked: "the player must see BEFORE the blow that the Hound goes in after the Miner": behind the wall both were under its chips.
+  it("has a hole at the foot of the wall a Miner digs under, with his pick in it until it strikes and the head of the Hound that goes in after him", () => {
+    const c = course([{ uid: 8, ask: "household", at: 1, mines: 5 }, { uid: 7, ask: "hound", at: 1, mines: 5 }]);
+    expect(seen(c)).toEqual([["hole", 1, "front"], ["pick-under", 1, "front"], ["hound", 1, "front"]]);
+    expect(seen(c, none, [{ foe: 8, kind: "pick", on: { block: 1 }, n: 18 }, { foe: 7, kind: "bite", on: { block: 1 }, n: 28 }])).toEqual([["hole", 1, "front"], ["hound-bites", 1, "front"]]);
+    expect([...headsOver(c)]).toEqual([]);
     expect(seen(course([{ uid: 8, ask: "household", at: 1, mines: "next" }]))).toEqual([["pick", 1, "front"]]);
   });
 
@@ -347,6 +351,9 @@ describe("what a foe holds or does on the stage", () => {
     expect(goesBy(doneTo([{ foe: 7, kind: "sticks", on: { card: 5 } }]), 5, 60)?.opacity).toBe(0);
     expect(does({ ask: "stone", n: 1 }, { done: [sign("sticks")] })).toBe("stuck-2");
     expect(does({ ask: "stone", n: 2 }, { done: [sign("sticks"), sign("splits")] })).toBe("split");
+    // As asked on 2026-12-23: before the press "the card is seen sticking in him".
+    expect([does({ ask: "stone" }, {}), does({ ask: "stone" }, { will: [sign("sticks")] }), does({ ask: "stone", n: 2 }, { will: [sign("sticks"), sign("splits")] })]).toEqual([null, "stuck-0-comes", "stuck-2-comes"]);
+    expect(does({ ask: "stone", n: 1 }, { will: [sign("sticks")], done: [sign("sticks")] })).toBe("stuck-2");
   });
 
   it("turns the shield as its bearer does, and has it for no other foe", () => {

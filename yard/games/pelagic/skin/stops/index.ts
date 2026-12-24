@@ -1,11 +1,12 @@
-import { calmer, living } from '../alive.ts'
-import type { Act } from '../palette.ts'
-import { inked } from '../scenes/kit.ts'
-import { fallenArt } from './fallen.ts'
+import { calmer, image, living } from '../alive.ts'
+import { coats } from '../profile.ts'
+import { sequence, type Act } from '../palette.ts'
+import { blob, coat, inked, shape, stroke, type At } from '../scenes/kit.ts'
+import { asSheIs } from '../unknowns/kit.ts'
 import { frame } from './frame.ts'
 import { restArt, restPieces, type Part } from './rest.ts'
 import { shopArt, shopPieces } from './shop.ts'
-import { bound, hoop } from './things.ts'
+import { bound, hoop, stones } from './things.ts'
 import { treasureArt, treasurePieces } from './treasure.ts'
 
 const acts: readonly Act[] = ['blue','sparks','bottom']
@@ -18,18 +19,15 @@ const filled = ({ w, h }: Size): Size => { const high = h < 480 ? 700 : 1000; re
 const filling = (size: Size, art: (w: number, h: number) => string): Drawing => { const f = filled(size); return { ...f, body: art(f.w,f.h) } }
 
 /**
- * The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`, `rest-1-empty`; `shop-1`, `treasure-1`; or
- * `fallen-` and the key of a hunt, for where its hunter went down (a key of no hunt still has its act's), with `-aside` where
- * cards stand between the two of them; none for any other.
+ * The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`, `rest-1-out`; `shop-1`, `treasure-1`;
+ * none for any other.
  */
 export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
-  const rest = /^rest-([123])(-full)?(?:-(sleep|practise|asleep|empty))?$/.exec(name)
+  const rest = /^rest-([123])(-full)?(?:-(sleep|practise|asleep|out))?$/.exec(name)
   if (rest) {
     const body = restArt(acts[Number(rest[1])-1]!,(rest[3] ?? 'whole') as Part,rest[2] !== undefined)
     return () => ({ ...frame, body })
   }
-  const [, hunt, depth, aside] = /^fallen-((?:a|boss-)([123]).*?)(-aside)?$/.exec(name) ?? []
-  if (hunt) return size => filling(size,(w,h) => fallenArt(hunt,acts[Number(depth)-1]!,w,h,aside !== undefined))
   const [, kind, act] = /^(shop|treasure)-([123])$/.exec(name) ?? []
   const wide = kind && { shop: shopArt, treasure: treasureArt }[kind]
   if (wide) return size => filling(size,(w,h) => wide(acts[Number(act)-1]!,w,h))
@@ -40,14 +38,14 @@ export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
 const made = new Map<string, string>(), KEPT = 4
 /**
  * The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing.
- * Lively, it goes as it is drawn; else slower and less far.
+ * Lively, it goes as it is drawn; else slower and less far. `lost`: how much of her arms is without strength (skin/arms.ts `lostOf`).
  */
-export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 'lively'): (Size & { readonly html: string }) | null {
+export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 'lively', lost = 0): (Size & { readonly html: string }) | null {
   const [, kind, act, full] = /^(shop|rest|treasure)-([123])(-full)?$/.exec(name) ?? []
   if (!kind) return null
-  const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level}`, depth = acts[Number(act)-1]!
+  const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level} ${lost}`, depth = acts[Number(act)-1]!
   if (!made.has(of)) {
-    const all = kind === 'rest' ? restPieces(depth,full !== undefined) : (kind === 'shop' ? shopPieces : treasurePieces)(depth,f.w,f.h)
+    const all = asSheIs(lost,() => kind === 'rest' ? restPieces(depth,full !== undefined) : (kind === 'shop' ? shopPieces : treasurePieces)(depth,f.w,f.h))
     for (const old of [...made.keys()].slice(0,1-KEPT)) made.delete(old)
     made.set(of,living(name,level === 'light' ? calmer(all) : all,f.w,f.h))
   }
@@ -59,3 +57,25 @@ export function hoopArt(act: number, rx: number, ry: number, near: boolean, room
   const depth = acts[act-1] ?? 'blue'
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-rx-room} ${-ry-room} ${2*(rx+room)} ${2*(ry+room)}">${inked(depth,() => hoop(0,0,rx,ry,near,bound[depth]))}</svg>`
 }
+
+/** The stones of each act's yard, back and belly. */
+const lies = { blue: [['#7c9a72','#c5d79a'],['#8aa35f','#d3dd98'],['#5f8a78','#a9cfa8']], sparks: [['#6f63a0','#b9aee0'],['#8a7ab4','#d3c8ee'],['#5a4f8e','#a094d0']], bottom: [['#8d8399','#d8d0dc'],['#a79db2','#efe8ee'],['#746a84','#bdb3c6']] } as const
+/** Laid flat: they are lain on. */
+const lain = (depth: Act, x: number, size: number, y: number, seed: number) => `<g transform="translate(${x} ${y}) scale(1 .6)">${stones([[0,0],[1,0]],1,size,[lies[depth][seed%3]!],seed)}</g>`
+const STONES_HIGH = 64
+const lying = (w: number, body: string) => image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${STONES_HIGH}" width="${w}" height="${STONES_HIGH}">${coats(body)}</svg>`)
+
+/** The broad stones a card's words are written on, back and belly of their top, and their side. Light, for they are read. */
+const slabs = { blue: ['#eef2d2','#cfdda6','#7f9a5f'], sparks: ['#efe9fa','#cdc1e6','#7f70ad'], bottom: ['#f4eef1','#d6cbd6','#8d8199'] } as const
+/** A broad flat stone, `w` by `h`, that one lies on with its card's words beside it (client/slab.tsx), as a picture's address. No two of one page have the same edge (`seed`). */
+export function slabArt(act: number, w: number, h: number, seed: number): string {
+  const depth = acts[act-1] ?? 'blue', [back,belly,side] = slabs[depth], r = sequence(seed), pad = 4, deep = 7
+  const [a,b] = [w/2-pad,(h-deep)/2-pad]
+  // An oval that has almost become a rectangle, so that the words have its corners.
+  const edge = (y: number) => blob(all.map(([u,v]): At => [Math.round(w/2+u),Math.round(pad+b+v+y)]))
+  const all = Array.from({ length: 22 },(_,i): At => { const t = i*Math.PI/11+.07, [c,s] = [Math.cos(t),Math.sin(t)], q = 1.02-.045*r(); return [a*q*Math.sign(c)*Math.abs(c)**.3,b*q*Math.sign(s)*Math.abs(s)**.34] })
+  const art = () => shape(edge(deep),side,4) + shape(edge(0),coat(back,belly),4) + stroke(`M${Math.round(w*.1)} ${pad+9}Q${Math.round(w*.3)} ${pad+5} ${Math.round(w*.5)} ${pad+8}`,'#fff',4,.7)
+  return image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" stroke-linejoin="round">${coats(inked(depth,art))}</svg>`)
+}
+/** The stone of one kind that lies by itself, `w` wide and `STONES_HIGH` high (client/gathered.tsx): the same one wherever the kind lies. */
+export const stoneArt = (act: number, w: number, kind: number): string => { const depth = acts[act-1] ?? 'blue'; return lying(w,inked(depth,() => lain(depth,w/2,Math.min(118,w*.6),30,20+kind))) }

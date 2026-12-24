@@ -121,7 +121,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
       putIn(es, c, es.enc.enemies[0]!.uid);
       c.bars = 2;
     });
-    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half its nerve, Cornered, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
+    expect(screen(s).some((l) => /the cage bursts: 1 gets out at half the Fright it breaks at, Cornered, and each point of its hits breaks one of the 2 bars before it reaches you/.test(l))).toBe(true);
     expect(told(s, (k) => k === "endTurn:press").lines.some((l) => / breaks 2 bars getting out\.$/.test(l))).toBe(true);
   });
 
@@ -139,10 +139,10 @@ describe("T5 r8: the defects this round's lookers found", () => {
   // Looker-first-timer F7: one card's panic on one thing was told twice in the same words.
   it("F7: a second panic on one thing in one card is told with its total", () => {
     const s = ed(handOf(packFight(STARTER), ["surprise"]), (es) => void (es.enc.enemies[0]!.hp = 4));
-    const lines = playKind(s, "surprise").lines.filter((l) => /Fright past its nerve/.test(l));
+    const lines = playKind(s, "surprise").lines.filter((l) => /Fright more than it breaks at/.test(l));
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatch(/: panic 1\.$/);
-    expect(lines[1]).toMatch(/: panic 2\.$/);
+    expect(lines[0]).toMatch(/: extra push 1\.$/);
+    expect(lines[1]).toMatch(/: extra push 2\.$/);
   });
 
   // Looker-first-timer F8: Never Seen Anything Like It counted "each different status", a word no screen used. It counts

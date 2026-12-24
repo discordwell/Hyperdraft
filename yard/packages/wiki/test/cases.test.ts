@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, CaseTier, Game, PatternDef } from "@yard/core";
-import { actionId, enemyId, enemyMaxHp, goldText, observe, stepKey } from "@yard/core";
+import { actionId, enemyId, enemyMaxHp, dollars, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
@@ -39,7 +39,7 @@ describe("Scene sentences", () => {
     const arrive = { id: actionId("second_buzzard"), name: "Another Buzzard", effect: [{ op: "summon" as const, enemy: enemyId("jungle_buzzard"), count: 1, upTo: null }] };
     const quiet = { id: actionId("quiet"), name: "Quiet", effect: [] };
     const swapping: PatternDef = { actions: [arrive, quiet], opener: [arrive.id], then: { kind: "cycle", order: [quiet.id] }, swaps: [{ when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: arrive.id, to: quiet.id }] };
-    expect(describeScene(noir, swapping).sentences.map(plainSentence)).toContain("Once the step “Not a bull” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
+    expect(describeScene(noir, swapping).sentences.map(plainSentence)).toContain("Once the step “Not a cop” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
   });
 
   // Review R37: a Scene's pick goes through the same odds as an enemy's, so its first pick is given apart too.
@@ -155,10 +155,10 @@ describe("on-fill sentences", () => {
 
   it("are the screen's, swaps included", () => {
     // The steps and moves by the words table's names (2026-12-09).
-    expect(steps("the_ledger_cage").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(steps("the_ledger_cage").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
     expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
-    expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
     expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Fire does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
@@ -191,6 +191,15 @@ describe("case facts", () => {
       "“Mr. Ashworth's Letter”, a follow-up lead, which joins the board when you close Down in the Wine Cellar, by its route “The Ashworth Study” (the other route closes, rule 147): open 2 days on Regular, and if it goes cold: The butler burns the letter.",
       "Its lead can come as Quiet Job or Evidence, which says what it pays, risks and changes (the manual, “Kinds of lead”).",
     ]);
+  });
+});
+
+describe("a boss's page in a game with a map", () => {
+  it("says that a run meets one of several, where its act has several, and nothing of it where the act has one", () => {
+    const [first, second] = delve.content.acts, reached = (g: Game, id: CaseId): readonly string[] => caseFacts(g).find((c) => c.def.id === id)!.reachedBy;
+    const [, ...later] = delve.content.acts, two: Game = { ...delve, content: { ...delve.content, acts: [{ ...first!, others: { ...first!.others, bosses: [second!.boss] } }, ...later] } };
+    expect(reached(delve, first!.boss.fallback).join(" ")).not.toContain("a run meets one of them");
+    expect(reached(two, first!.boss.fallback).join(" ")).toContain("every path ends there. The act has 2, and a run meets one of them: one you have not met yet, or the one you met longest ago.");
   });
 });
 
@@ -245,7 +254,7 @@ describe("what a case pays", () => {
     const bosses = facts.filter((c) => c.def.tier === "boss" && c.def.act < last);
     expect(new Set(bosses.map((c) => c.def.act))).toEqual(new Set([1, 2]));
     for (const c of bosses) {
-      expect(c.pays, c.def.name).toBe(`${goldText(eco.gold.boss)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
+      expect(c.pays, c.def.name).toBe(`${dollars(eco.gold.boss)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 boss relics; 1 of 3 rare cards; then ${eco.bossHealMissing.regular / 100}% of your missing HP between the acts (Hard ${eco.bossHealMissing.hard / 100}%) (rules 100, 101 and 186)`);
     }
   });
 
@@ -257,18 +266,18 @@ describe("what a case pays", () => {
     expect(new Set(elites.map((c) => c.def.act))).toEqual(new Set([1, 2, 3]));
     const normal = facts.find((c) => c.def.tier === "normal")!;
     // Acts 2 and 3 pay their own gold (content ActDef `gold`).
-    const elite = (act: number) => `${goldText(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
+    const elite = (act: number) => `${dollars(noir.content.acts.find((a) => a.act === act)?.gold?.elite ?? eco.gold.elite)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); a choice of ${eco.eliteRelicOffer} relics`;
     for (const c of elites) expect(c.pays, c.def.name).toBe(`${elite(c.def.act)}; its take, 1 of 5 cards (a power, a rare and 3 at elite odds), or skip (rules 96 and 100)`);
-    expect(normal.pays).toBe(`${goldText(eco.gold.normal)} gold; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
+    expect(normal.pays).toBe(`${dollars(eco.gold.normal)}; heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard}); 1 of 3 cards, or skip (rules 96 and 100)`);
   });
 
   // LN540 (BRIEF 5.56): a tier's gold may be a range (core content `Gold`); the page says it as one, never as an object.
   it("says a tier's gold range as a range", () => {
     const ranged: Game = { ...noir, content: { ...noir.content, economy: { ...eco, gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } } } } };
     const at = (tier: CaseTier) => paysText(ranged, Object.values(noir.content.cases).find((c) => c.tier === tier && c.act === 1)!);
-    expect(at("normal")).toMatch(/^10 to 20 gold; /);
-    expect(at("elite")).toMatch(/^25 to 35 gold; /);
-    expect(at("boss")).toMatch(/^95 to 105 gold; /);
+    expect(at("normal")).toMatch(/^\$10 to \$20; /);
+    expect(at("elite")).toMatch(/^\$25 to \$35; /);
+    expect(at("boss")).toMatch(/^\$95 to \$105; /);
   });
 
   // Regression (the fourth game's W1, 2026-12-21): a Hard fight that offers one keepsake said "a choice of 1 keepsakes".

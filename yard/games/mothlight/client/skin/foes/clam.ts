@@ -49,7 +49,7 @@ export const clam: Build = (kit) => {
   lid.plume(red, 0.8, [-15, 0, 4, 0], [-7, 6, 8, 3.4], [7, 6, 8, 3.4], [15, 0, 4, 0]);
   lower.oval(silver, 22, -4, 43, 5);
   kit.moves(({ time, wind, strike, hit, move, tell }) => {
-    const open = 1 - clamp(tell("shut")), snap = move === 0 ? strike : 0, spit = move === 1 ? strike : 0, breath = 0.5 + 0.5 * sin(time * 2.1);
+    const open = 1 - clamp(tell("shut")), snap = move === 0 || move === 2 ? strike : 0, spit = move === 1 ? strike : 0, breath = 0.5 + 0.5 * sin(time * 2.1);
     const gape = (mix(0.1 + 0.03 * breath, 0.98 + 0.07 * breath, open) + wind * 0.75 + spit * 0.35) * (1 - 0.97 * snap) - hit * 0.1;
     upper.rotation.x = -Math.max(0, gape * 0.74);
     lower.rotation.x = Math.max(0, gape * 0.26);

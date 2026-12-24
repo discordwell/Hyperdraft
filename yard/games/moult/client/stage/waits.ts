@@ -4,6 +4,7 @@
 
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import type { StatusChip } from "../../../../packages/shell/src/game.ts";
+import type { BeastsView } from "../../mechanics/beasts.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
 import { ANY } from "../../mechanics/moult.ts";
 import type { ThingView } from "../../mechanics/things.ts";
@@ -24,6 +25,13 @@ export function underLeg(under: number | string | null | undefined, who: "her" |
   return on === null ? [] : [chip("scratches", 1, "Under the leg", `As it stands, the King's leg comes down on ${on}.`, true)];
 }
 
+/** Whom the Headsman cuts as the fight stands (mechanics/beasts/king.ts `worst`): the sign lies with whoever that is. */
+export const worstHurt = (cuts: BeastsView["cuts"] | undefined, who: "her" | number): StatusChip[] =>
+  cuts == null || cuts.on !== who ? [] : [chip("worst", cuts.n, "Hurt the worst", who === "her" ? `As it stands, the Headsman cuts you for ${cuts.n}, past Shell: no other foe has lost more health.` : `As it stands, the Headsman cuts this one for ${cuts.n}: it has lost more health than you.`)];
+
+/** Her back is sewn shut (mechanics/beasts/king.ts `sews`). */
+export const sewnShut = (sewn: boolean | undefined, v: MoultView | null): StatusChip[] => (sewn !== true ? [] : [chip("sewn", v?.moult.torn ?? 0, "Sewn shut", `A moult now costs you ${v?.moult.torn ?? 0} health: 1 for each Might your Shell gives.`)]);
+
 export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
   const out: StatusChip[] = [];
   if (v.due > 0) out.push(chip("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));
@@ -37,7 +45,6 @@ export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<Encounter
   if (v.decoys > 0) out.push(chip("decoy", v.decoys, "An empty shell", more(v.decoys, "The next hit that would reach you finds an empty shell.", "The next % hits that would reach you find an empty shell.")));
   if (v.better >= ANY) out.push(chip("wBetter", 1, "A limb instead", "Every hit that would get past your Shell this turn takes a limb and no health, while you have one to spare.", true));
   else if (v.better > 0) out.push(chip("wBetter", v.better, "A limb instead", more(v.better, "The next hit that would get past your Shell takes a limb and no health.", "The next % hits that would get past your Shell take a limb each and no health.")));
-  if (v.halved) out.push(chip("wHalf", 1, "Behind the hurdle", "Foes do half damage this turn, as long as you stay Soft.", true));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the cast", "Your attacks hit twice while the cast stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
   if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Hinge", HINGE[v.door], true));

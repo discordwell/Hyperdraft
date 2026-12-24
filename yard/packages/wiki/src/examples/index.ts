@@ -152,7 +152,7 @@ const exposedRounding: Example = {
  */
 const hunchAndFloor: Example = {
   id: "hunch-and-floor",
-  title: "A Hunch, the Floor, and closing a case",
+  title: "A Hunch, a bad hand, and closing a case",
   teaches: [2, 21, 22, 23, 25, 26, 27, 28, 29, 31, 33, 39, 40, 49, 66, 96, 98, 100, 139],
   setup: {
     ...regular,
