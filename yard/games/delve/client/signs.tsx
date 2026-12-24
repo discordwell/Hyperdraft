@@ -210,6 +210,12 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   // 2026-12-23, a rock of Bluesilver: on the card that has it, or on the rock where the Work loses it.
   opens: { as: "tag", glyph: "ore", title: "Its ore is yours", rank: 42, good: true, blow: true },
   crumbles: { as: "tag", glyph: "ore", title: "Its ore is lost", rank: 43 },
+  // On the card that wakes him: what each blow of his gains for good.
+  wakes: { as: "tag", glyph: "wakes", title: "Wakes him", rank: 64 },
+  // After a blow of his; digging in in place of one is his move, over his head (`digsIn`, fight.tsx).
+  beds: { as: "tag", glyph: "asleep", title: "Digs in again", rank: 40 },
+  // His turns over his back say it.
+  up: { as: "ground", glyph: "got-up", title: "Up again", rank: 3 },
   // On the King, a number for each Miner this Work fells.
   topples: { as: "tag", glyph: "topples", title: "Falls onto him", rank: 43, good: true, blow: true },
 };
@@ -329,7 +335,7 @@ export function tagWidth(sign: Sign, phone: boolean, k: number): number {
 /** A card that does nothing, by a foe or a stone: its mark is a 0. */
 const zeroed = (s: Sign): boolean => s.kind === "stops" || s.kind === "breaks";
 /** The number a mark shows: the sign's own, what a blow loses by it, or that 0. */
-const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" ? `+${s.n}` : s.n);
+const numberOf = (s: Sign): number | string | null => (zeroed(s) ? 0 : s.n === undefined ? null : s.kind === "ring" || s.kind === "crumbles" ? `−${s.n}` : s.kind === "opens" || s.kind === "wakes" ? `+${s.n}` : s.n);
 /** What a thing's mark shows where several blows of its kind land on it, two Hounds' bites on one wide card or two Eels' shock along one stretch: "2×16", as a foe's head writes it, or "16 + 18". */
 export function blowsOf(sign: Sign, on: readonly Sign[]): string | undefined {
   const ns = lookOf(sign).blow === true ? on.flatMap((s) => (s.kind === sign.kind && s.n !== undefined ? [s.n] : [])) : [];

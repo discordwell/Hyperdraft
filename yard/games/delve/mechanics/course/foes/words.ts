@@ -101,6 +101,12 @@ export function signText(s: FoeSign, foe: string, thing: (uid: number) => string
       return s.by === undefined ? `${foe}'s blow comes up through ${at} at you${for_}, past your walls and your Guard.` : `What ${thing(s.by)} can't hold of ${foe}'s blow comes up at you${for_}, past your Guard.`;
     case "holds":
       return `${s.by === undefined ? "What stands there" : thing(s.by)} holds ${s.n === undefined ? "" : `${s.n} of `}${foe}'s blow off you.`;
+    case "beds":
+      return `${foe} digs in and falls asleep.`;
+    case "up":
+      return `${foe} has slept enough and is up.`;
+    case "wakes":
+      return `${foe} is woken by ${"card" in on ? at : "the noise"}, and hits ${n} harder from now on.`;
     case "nears":
       return `${foe} runs on to ${at}.`;
     case "shakes":

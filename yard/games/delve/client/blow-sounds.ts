@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -38,10 +38,10 @@ const BODY: Readonly<Record<string, Body>> = {
   delve_shell: "shell", delve_crawler: "shell", delve_climber: "shell",
   delve_noonman: "man", delve_delver: "man", delve_delver2: "man", delve_watch: "man", delve_hod: "man", delve_foreman: "man", delve_household: "man", delve_tender: "man", delve_tender2: "man",
   delve_toll: "man", delve_hornblower: "man", delve_bearer: "man", delve_hallminer: "man",
-  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss",
+  delve_tor: "boss", delve_maren: "boss", delve_stowe: "boss", delve_badger: "boss",
 };
-/** What each boss is struck on: the Tor is a hill. */
-const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone" };
+/** What each boss is struck on, who is no man. */
+const UNDER: Readonly<Record<string, Exclude<Body, "boss">>> = { delve_tor: "stone", delve_badger: "hide" };
 export const bodyOf = (foe: string | undefined): Body | null => (foe === undefined ? null : (BODY[foe] ?? null));
 const madeOf = (foe: string | undefined): Exclude<Body, "boss"> | null => {
   const b = bodyOf(foe);
@@ -141,6 +141,8 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [ROLLS_INTO]: () => [ask("move.roll")],
   [DIGS_SEAM]: (ms) => [ask("course.dug", { after: Math.max(0, ms - 40) })],
   [GOES_UNDER]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 520) })],
+  // Three scrapes of his claws, each lower. What wakes him is heard as his Rise is.
+  [DIGS_IN]: (ms) => [1.3, 1.15, 1].map((rate, n) => ask("move.dig", { after: ms * (.14 + .24 * n), rate, gain: -4 })),
   [COMES_UP]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 560), rate: 1.15 })],
   [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
   [FREEZES]: () => [ask("wind.breath")],

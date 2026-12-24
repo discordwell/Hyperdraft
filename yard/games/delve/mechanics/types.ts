@@ -679,6 +679,8 @@ export type FoeSign = {
     | "heaves" | "holds"
     /** He sets his staff on a block, for his next move. */
     | "sets"
+    /** The Badger digs in and falls asleep; is up by himself; or this card of hers, or her noise, wakes him, and each blow of his gains `n` for good. */
+    | "beds" | "up" | "wakes"
     /** As he falls he goes over onto the foe behind him. */
     | "topples"
     /** What is in it is hers as it falls, for this card of hers; or it is lost. */
@@ -734,6 +736,8 @@ export type FoeState = {
   gas?: readonly number[];
   /** Its gas goes off by itself in its next turn (1), or in the one after (2). */
   due?: 1 | 2;
+  /** It is dug in and asleep: what it heals each turn, the turns until it is up by itself, and what it strikes for if this Work wakes it. */
+  asleep?: { readonly heals: number; readonly turns: number; readonly woken: number };
   /** What it alone reads, never shown. */
   own?: { readonly [key: string]: Json };
 };

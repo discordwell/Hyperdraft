@@ -5,7 +5,7 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 
-type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds" | "gas">;
+type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
 export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
@@ -69,6 +69,12 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
       const n = Math.min((f.n ?? 0) + said(told.done, "sticks"), 3), comes = said(told.will, "sticks") > said(told.done, "sticks") && n < 3;
       return n === 0 && !comes ? null : `stuck-${n}${comes ? "-comes" : ""}`;
     }
+    // Asleep in his hole; and up, his hackles higher and his mouth wider open for each time she has woken him.
+    case "badger": {
+      const woke = said(told.done, "wakes"), n = (f.n ?? 0) + woke;
+      if (said(told.done, "beds") > 0 || (f.asleep !== undefined && woke + said(told.done, "up") === 0)) return SLEEPS;
+      return n === 0 ? null : `woken-${n}`;
+    }
     // It gets up as it hears her: a step for each blow past its first.
     case "bear": return told.blows > 1 ? `hears-${Math.min(HEARS, told.blows - 1)}` : null;
     // The Den Mother crouches with her teeth bared while a blow of the row is still to come that she will snap at.
@@ -114,6 +120,11 @@ export function menOn(course: Pick<CourseView, "foes">, signs: readonly FoeSign[
 /** A figure's art key with what it does. */
 export const doingArt = (art: string, doing: string | null): string => (doing === null ? art : `${art}+${doing}`);
 
+/** The Badger dug in and asleep, as his art says it (skin/badger.ts). */
+export const SLEEPS = "sleeps";
+/** His own moves: he digs himself in, and lies there; and up out of it, woken. */
+export const DIGS_IN = "digs-in";
+export const WOKEN_UP = "woken-up";
 /** What a foe's art says while a Mender stands beside it: as it falls it lies there, and is not gone (art.tsx `stage.looks`). It changes nothing else of the figure. */
 export const LIES = "lies";
 /** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */
