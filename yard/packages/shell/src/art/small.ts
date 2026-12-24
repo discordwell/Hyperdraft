@@ -65,7 +65,7 @@ export function keepSmall(small?: Small): void {
 
 /** The build's own list. One that does not come is not asked for again: every painting comes without it too. */
 async function fetchList(url: string): Promise<void> {
-  const over = askFor(url);
+  const over = askFor(url, false);
   try {
     const got = await fetch(url);
     if (!got.ok) return;
@@ -102,7 +102,7 @@ function get(url: string, sheet: number): void {
   // A canvas gives nothing back of a picture from another place than the page that was asked for without this.
   img.crossOrigin = "anonymous";
   if (sheet === 0) img.fetchPriority = "high";
-  const over = askFor(url);
+  const over = askFor(url, false);
   img.onload = () => {
     over();
     here.set(sheet, img);
