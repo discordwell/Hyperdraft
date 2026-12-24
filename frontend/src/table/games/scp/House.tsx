@@ -18,7 +18,7 @@ import { useLeaving } from './useLeaving';
 import { Pool, useStirs } from './Water';
 import { SAYS, spanOf } from './words';
 import { laidWidth } from './ahead';
-import { breaksIn, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
+import { breaksIn, cellOf, known, placeName, placesOf, sideOf, type Card, type Cell, type Scp, type SideName } from './types';
 
 /** The canvas behind the board that light is put on. */
 /** `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`; `Glow` takes it away). */
@@ -123,7 +123,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
   const guards = board.you.side === 'guards', id = cell.card, card = id === null ? undefined : board.cards[id], sees = known(card);
   const r = s.house.places[place], c = corridorOf(s, place), who = sideOf(board, 'guards'), office = place === 0;
   const meant = !hold && (aim === `place:${cell.place}` || aimed?.placement === cell.place) && !(aimed && aimed.placement !== cell.place);
-  const breaks = (m: Move) => m.placement === cell.place && (m.kind === 'run' || /\bbreak in\b/i.test(play.card(m.source ?? '')?.text ?? ''));
+  const breaks = (m: Move) => cellOf(board, m) === cell.place && (m.kind === 'run' || /\bbreak in\b/i.test(play.card(m.source ?? '')?.text ?? ''));
   const breaking = !guards && (aimed ? breaks(aimed) : meant && table.moves.some((m) => m.kind === 'run' && breaks(m) && m.why_not === null));
   const lock = table.moves.find((m) => m.kind === 'lock' && m.placement === `lock/${place}` && m.why_not === null);
   const why = !hold ? refusedAt(table.moves, 'run', cell.place) : undefined;
@@ -155,7 +155,7 @@ function Room({ cell, place, s, seen, flight, looked }: { cell: Cell; place: num
         {lock && !hold && <span className="scp-lock" data-move={lock.id}><MoveButton move={lock} twice className="scp-tape"><Sign is="lock" />Lock up</MoveButton></span>}
       </Place>
       <Place name={cell.corridor} theirs={cell.corridor} className="scp-shaft" style={box(c)} label={`The way to ${office ? 'the office' : `cell ${place}`}`} data-say={SAYS.way}>
-        {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking} />)}
+        {cell.doors.map((d, i) => <DoorSlab key={d} id={d} place={place} i={i} s={s} mine={guards} aimed={breaking && !aimed?.targets.includes(d)} />)}
         {guards && breaksIn({ ...table, board }) === cell.place && <Struck />}
       </Place>
       <div className="scp-info" style={s.phone ? spot(r[0], r[1], { width: unit(r[2] - r[0]), height: unit(r[3] - r[1]) }) : spot(c[2] + 16, c[1] + 12)} data-hot={cell.heat ? '' : undefined} aria-hidden={false}>
