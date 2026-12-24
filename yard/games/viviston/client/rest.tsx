@@ -31,7 +31,7 @@ import type { Props } from "./parts.tsx";
 import { isPhone } from "./parts.tsx";
 
 export { Over } from "./her-page.tsx";
-export { comesNext, needsAt } from "../look/needs-behind.ts";
+export { comesNext, nearest, needsAt } from "../look/needs-behind.ts";
 
 /** What is fetched and drawn ahead for as long as a page stands. */
 export function Soon({ model: { obs, newest } }: Props) {

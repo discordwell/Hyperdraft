@@ -5,6 +5,7 @@ import type { Fights, Rest } from "./behind.ts";
 import { useSyncExternalStore } from "react";
 import { FIGHTS, bookComes, fights, fightsCome, rest, restComes, useFights, useRest } from "./behind.ts";
 import type { DesignBox, GlyphSet, Rect, View } from "../../../packages/shell/src/game.ts";
+import { ahead } from "../../../packages/shell/src/art/ahead.ts";
 import { awaited, quiet } from "../../../packages/shell/src/art/coming.ts";
 import { type Small, keepSmall } from "../../../packages/shell/src/art/small.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
@@ -58,8 +59,8 @@ function dress(): void {
   answers(sound);
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23). The title's own come right after them, for whoever presses anywhere else first (reported 2026-12-24).
   void begin(["chart.1.opens", "title"]);
-  // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
+  // Her hands come first of what waits for her, and the wiki after what the next stops of the run are seen by (asked for so, 2026-12-24).
+  afterHer(() => setTimeout(() => { if (!wanted) fetchAhead(); void fightsCome().then(() => quiet()).then(restComes).then(settled).then(() => ahead.first(() => rest()?.nearest() ?? [])).then(bookComes).then(({ readAhead }) => spare(readAhead())); }, 1500));
 }
 /** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
