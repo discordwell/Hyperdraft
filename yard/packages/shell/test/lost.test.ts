@@ -1,9 +1,9 @@
 // A page whose script does not come (src/app/lost.ts).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AGAIN_MS, ANSWER_MS, QUIET_MS, WAITS, watchScript } from "../src/app/lost.ts";
+import { AGAIN_MS, ANSWER_MS, QUIET_MS, SILENT, WAITS, watchScript } from "../src/app/lost.ts";
 
-type Entry = { readonly initiatorType: string };
+type Entry = { readonly initiatorType: string; readonly name: string };
 
 /** A page that waits for its script. `reloaded`: it was loaded anew already. `server`: what it says when it is asked, null for no answer. */
 function page(o: { reloaded?: boolean; server: () => boolean | null }) {
@@ -54,7 +54,7 @@ function page(o: { reloaded?: boolean; server: () => boolean | null }) {
     stop,
     said: () => (words === null ? null : words.map((w) => (typeof w === "string" ? w : (w as { textContent: string }).textContent)).join(" ")),
     press: () => press(),
-    came: (initiatorType = "script") => files([{ initiatorType }]),
+    came: (initiatorType = "script") => files([{ initiatorType, name: "https://a.example/game/assets/a.js" }]),
     script: (event: "load" | "error") => script.dispatchEvent(new Event(event)),
   };
 }
@@ -112,6 +112,15 @@ describe("a page whose script does not come", () => {
     p.script("load");
     await vi.advanceTimersByTimeAsync(QUIET_MS * 10);
     expect([p.stop.mock.calls.length, p.reload.mock.calls.length, p.said()]).toEqual([0, 0, null]);
+  });
+
+  it("asks a line on which some of the script has come more than once before it takes its silence for an end", async () => {
+    const p = page({ server: () => null });
+    p.came();
+    await vi.advanceTimersByTimeAsync((QUIET_MS + ANSWER_MS) * SILENT - 1);
+    expect(p.stop).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(p.stop).toHaveBeenCalledTimes(1);
   });
 
   it("does not wait for good though the server answers", async () => {
