@@ -72,6 +72,16 @@ export function asLetGo(now: ScreenPlan, then: Then): ScreenPlan {
   return { plan: felled.length === 0 ? then.plan : { ...then.plan, actors: [...actors.slice(0, -1), ...felled, ...actors.slice(-1)] }, staged: then.spend.length > 0 || felled.length > 0 };
 }
 
+/**
+ * What hangs over each head while a card is held over a man's box: his own move as it is, to be struck out there
+ * (IntentChips.tsx), and everybody else's as it will be. Regression (Mrs. Abernathy Goes In, 2026-12-24): with Stumpy Regan
+ * stopped, his hatchet stood in red as coming to you while END TURN had left it out already.
+ */
+export function overHisBox(now: ScreenPlan, then: ScreenPlan, uid: number): ScreenPlan {
+  const own = boardActor(now.plan, uid);
+  return own === null ? then : { ...then, plan: { ...then.plan, actors: then.plan.actors.map((a) => (a.uid === uid && a.arrival === null ? own : a)) } };
+}
+
 /** The plan's actor for an enemy on the board now. */
 export function boardActor(plan: EndTurnPlan, uid: number): PlanActor | null {
   return plan.actors.find((a) => a.uid === uid && a.arrival === null) ?? null;
