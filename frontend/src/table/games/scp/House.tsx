@@ -25,7 +25,7 @@ import { breaksIn, cellOf, known, placeName, placesOf, sideOf, type Card, type C
 /** The canvas behind the board that light is put on. */
 /** `awaited`: the page is not turned to it before it is painted (the frame reads `data-arriving`; `Glow` takes it away). */
 export function Light({ make, lit, s, on, awaited, ready }: { make: (canvas: HTMLCanvasElement) => Glow; lit: Lit; s: Site; on: boolean; awaited?: boolean; ready?: (glow: Glow | null) => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), key = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
+  const canvas = useRef<HTMLCanvasElement>(null), glow = useRef<Glow | null>(null), { key } = useCanvasKey(canvas, s.phone ? 'phone' : 'desk');
   useEffect(() => {
     const own = glow.current = make(canvas.current!);
     own.load().then(() => glow.current === own && ready?.(own), () => canvas.current?.removeAttribute('data-arriving')); // the page's own colours stay

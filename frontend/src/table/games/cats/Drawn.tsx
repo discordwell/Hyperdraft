@@ -1,5 +1,5 @@
 /** Painted things on the page: a sheet, a sign, a number, and a cat put together from its sheets so that it can move. */
-import { memo, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { createContext, memo, useContext, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { still } from '../../kit/motion';
 import { moves } from './act';
 import { FIRST, STEPS, useBaked, type Baked, type Job } from './bake';
@@ -57,9 +57,12 @@ export function Sheet({ of, late, stirs, awaited, className, style }: { of: Pict
   return <canvas ref={own} className={className} data-may-stir={stirs && of ? '' : undefined} data-arriving={awaited && !of ? '' : undefined} style={{ pointerEvents: 'none', ...style }} aria-hidden />;
 }
 
-/** The painter was not ready when it was first wanted: then it comes in, and does not jump there. */
+/** Nobody sees it yet (the door, until all who live there are painted). */
+export const Unseen = createContext(false);
+/** The painter was not ready when it was first wanted: then it comes in, and does not jump there. What was painted unseen is simply there. */
 function useCame(there: boolean): boolean {
-  const waited = useRef(!there);
+  const waited = useRef(!there), unseen = useContext(Unseen);
+  if (unseen) waited.current = false;
   return there && waited.current;
 }
 

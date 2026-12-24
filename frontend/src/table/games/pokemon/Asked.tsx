@@ -51,7 +51,10 @@ function Spread(is: { ask: Question; stop?: Move }) {
     if (pile?.width && r?.width) own.current!.style.setProperty('--pile', `translate(${pile.left + pile.width / 2 - r.left - r.width / 2}px, ${pile.top + pile.height / 2 - r.top - r.height / 2}px) scale(${pile.width / r.width})`);
   }, [ask.where, gives, el]);
   const cards = useRef<HTMLDivElement>(null), [more, setMore] = useState(false);
-  const beyond = () => { const c = cards.current; setMore(!!c && c.scrollLeft + c.clientWidth < c.scrollWidth - 8); };
+  const beyond = () => { // by where each lies, not by `scrollWidth`: they are still on their way from the hand, far outside
+    const c = cards.current;
+    setMore(!!c && [...c.children].some((e) => (e as HTMLElement).offsetLeft + (e as HTMLElement).offsetWidth > c.scrollLeft + c.clientWidth + 8));
+  };
   useLayoutEffect(beyond, [ids, aside]);
   const groups = GROUPS.map(([name, fits]) => [name, ids.filter((id) => card(id) && fits(card(id)!))] as const).filter(([, g]) => g.length);
   const by = Object.keys(board.cards).find((id) => board.cards[id].name === ask.source); // it is told by its name

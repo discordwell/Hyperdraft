@@ -47,6 +47,7 @@ export function Fx() {
   useLayoutEffect(() => {
     if (!coming || !beat) return;
     if (beat.kind === 'counters' && beat.by && left.current > 0) { left.current--; return; }
+    if (beat.kind === 'nothing' && beat.seat === 'foe' && beats.some((b) => b.kind === 'find')) return; // half of what Arven looks for: what was found has just been seen, and the line above says the rest
     const key = `${coming.n}.${beats.length}`;
     const one = beatMs / (beat.lasts ?? 1);
     const told = beat as unknown as PkBeat, seen = told.kind === 'strike' ? { ...told, by: striker(steps ?? [], coming, told) } : told;

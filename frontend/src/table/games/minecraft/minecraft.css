@@ -14,6 +14,7 @@
 .mc-painted { position: absolute; max-width: none; pointer-events: none; transition: opacity .3s .5s; }
 .mc[data-time=night] .mc-painted { filter: brightness(.36) saturate(.8) hue-rotate(-12deg); }
 .mc[data-ready] .mc-painted { opacity: 0; }
+.mc:not([data-ready]) .mc-painted { transition: none; } /* the drawing is lost: it is there at once */
 /* the last blow: everything comes a little closer to who falls */
 .mc :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform-origin: var(--last, 50% 50%); }
 @media (prefers-reduced-motion: no-preference) { .mc[data-last] :is(.mc-sky, .mc-world, .mc-banks, .mc-over-world) { transform: scale(1.12); transition: transform 1.9s cubic-bezier(.12, .7, .2, 1) .17s; } }
@@ -23,7 +24,8 @@
 :is(.mc[data-over] .mc-gives, .mc-body[data-out] .mc-plate) { visibility: hidden; } /* they would lie over who comes to the front */
 @media (prefers-reduced-motion: reduce) { .mc[data-over] :is(.mc-world, .mc-banks, .mc-over-world) { transition: none; } }
 .mc-over-world { position: absolute; inset: 0; z-index: 0; opacity: 0; transition: opacity .3s .3s; }
-.mc[data-standing] .mc-over-world { opacity: 1; }
+.mc:is([data-standing], [data-away]) .mc-over-world { opacity: 1; }
+.mc-flat { position: absolute; inset: -12% -20% 0; width: 140%; height: 112%; max-width: none; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
 
 /* ---- what can be touched lies over the scene and is not seen: the scene marks the ground */
 .mc .mc-spot, .mc .mc-body { position: absolute; border-radius: 0; }
@@ -268,6 +270,8 @@
 /* ---- what letting go does */
 .mc-says { position: absolute; z-index: 8; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; animation: t-in .1s; }
 .mc-says > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 6px; background: var(--ink); color: var(--bone); font-size: 22px; line-height: 1.05; white-space: nowrap; box-shadow: 0 0 0 2px var(--bone); }
+.mc-asked[data-away] { pointer-events: none; animation: mc-fades .4s 9s forwards; }
+@keyframes mc-fades { to { opacity: 0; visibility: hidden; } }
 .mc-asked { position: absolute; z-index: 3; top: 48px; left: 50%; padding: 8px 14px; transform: translateX(-50%); background: var(--ink); font-size: 22px; box-shadow: 0 0 0 2px var(--bone); }
 .t-table:has(.mc) .t-float { font: 400 36px/1 Blockhand, monospace; }
 

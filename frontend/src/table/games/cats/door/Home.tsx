@@ -14,7 +14,7 @@ import { FIRST, LATER, SHOWN, bake, type Job } from '../bake';
 import { wordOf } from '../Blow';
 import { Butterfly, catsAhead, makeAhead, useLayoutOf } from '../Board';
 import { decksOf, introAhead } from '../Door';
-import { Cat, Drawing, Head, Painted, bodyOf, catJob, dense, pxFor } from '../Drawn';
+import { Cat, Drawing, Head, Painted, Unseen, bodyOf, catJob, dense, pxFor } from '../Drawn';
 import type { Layout } from '../layout';
 import { frameOf, type Face } from '../paint/cat';
 import { coatOf } from '../paint/coats';
@@ -49,9 +49,9 @@ export function DoorPicture({ you, foe, going = false, decks = [] }: { you: stri
     const ends = [lives(cast, box.current, at, (a) => chosen.current[a.who]), follows(cast, box.current, at)];
     return () => ends.forEach((end) => end());
   }, [cast, at, leaves]);
-  const arrives = useArriving(at, you, foe, decks);
+  const { arrives, unseen } = useArriving(at, you, foe, decks);
   useAhead(at, you, foe, decks);
-  return (
+  return <Unseen.Provider value={unseen}>
     <div ref={box} className="cats cats-home" data-phone={at.phone ? '' : undefined} data-arriving={arrives ? '' : undefined} style={{ '--k': at.s } as CSSProperties}>
       <PlainRoom at={at} />
       <Painted rank={FIRST} job={{ what: 'room', at, px }} className="cats-room" style={{ left: 0, top: 0, width: at.W, height: at.H }} />
@@ -64,7 +64,7 @@ export function DoorPicture({ you, foe, going = false, decks = [] }: { you: stri
       <Painted rank={FIRST} job={{ what: 'lap', at, px }} className="cats-lap" style={{ left: 0, top: at.lap.y - 60, width: at.W, height: at.H - at.lap.y + 60, zIndex: 26 }} />
       {decks.map((d, i) => <Basket key={d.id} deck={d.id} spot={basketAt(at, i, decks.length)} at={at} chosen={d.id === you} leaves={leaves} cast={cast} />)}
     </div>
-  );
+  </Unseen.Provider>;
 }
 
 /** A match has been asked for: they run, and the page may turn once they are away, or as soon as somebody presses. `going` ends a moment before the page turns; when it does not turn, they come out again. */
@@ -105,9 +105,9 @@ function useLeaving(going: boolean, box: React.RefObject<HTMLElement>): { leaves
   return { leaves, again };
 }
 
-/** Whoever is at home when the door opens, and what stands about there: they come into sight together, once all of them are painted (`data-arriving`, which a page is not turned to either). */
-function useArriving(at: Layout, you: string, foe: string, decks: readonly Deck[]): boolean {
-  const [arrives, set] = useState(true);
+/** Whoever is at home when the door opens comes into sight with all the others, once everybody is painted (`data-arriving`: a page that is turned to waits for it too). */
+function useArriving(at: Layout, you: string, foe: string, decks: readonly Deck[]): { arrives: boolean; unseen: boolean } {
+  const [arrives, set] = useState(true), [unseen, seen] = useState(true);
   useEffect(() => {
     if (!arrives) return;
     let live = true;
@@ -116,7 +116,10 @@ function useArriving(at: Layout, you: string, foe: string, decks: readonly Deck[
       live = false;
     };
   }, [arrives, at, you, foe, decks]);
-  return arrives;
+  useEffect(() => { // a moment after: the last picture may hang in the same drawing in which they are shown
+    if (!arrives) seen(false);
+  }, [arrives]);
+  return { arrives, unseen };
 }
 const allIn = (at: Layout, you: string, foe: string, decks: readonly Deck[]): Job[] => {
   const px = dense(), n = decks.length, basket = pxFor(basketAt(at, 0, Math.max(1, n)).u);
