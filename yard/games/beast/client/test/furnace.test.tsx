@@ -19,10 +19,11 @@ import { edit, read } from "../../test/helpers/cage-fixture.ts";
 import { GATES } from "../../content/act3/index.ts";
 import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { game as pack } from "../../content/index.ts";
+import { TheFurnace } from "../furnace.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { layoutOf } from "../table.tsx";
+import { cageOf, layoutOf } from "../table.tsx";
 
 const HIT = ACT_THREE_THINGS.gate_fire.moves[1]!.hit;
 const deck = ["duck", "duck", "hello", "hello", "surprise"].map((k) => ({ card: `beast_${k}`, upgraded: false, tier: 0 as const }));
@@ -51,11 +52,15 @@ const played = (s: GameState, uid: number): GameState => {
 };
 
 const SIZES = [[1728, 934], [844, 390]] as const;
-function shown(s: GameState, held: number | null, [w, h]: readonly [number, number]): { readonly html: string; readonly l: FightLayout } {
+function storeOf(s: GameState): Store<Shape> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s as Shape["state"]);
   store.settleNow();
+  return store;
+}
+function shown(s: GameState, held: number | null, [w, h]: readonly [number, number]): { readonly html: string; readonly l: FightLayout } {
+  const store = storeOf(s);
   if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: held } });
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
@@ -67,19 +72,32 @@ describe("the Doorman's furnace", () => {
   it.each(SIZES)("holds up the card that burns, and hangs what he hits for over its arch, at %i by %i", (...size) => {
     const hello = hand(back).find((c) => c.card === "beast_hello")!, duck = hand(back).find((c) => c.card === "beast_duck")!;
     // None played: the biggest number of the hand. One held: that one, before it is played.
-    expect(lit(shown(back, null, size).html).slice(0, 2)).toEqual([String(hand(back).find((c) => c.card === "beast_surprise" || c.card === "beast_duck")!.uid), expect.any(String)]);
-    expect(lit(shown(back, hello.uid, size).html)).toEqual([String(hello.uid), "2", " data-preview"]);
+    expect(lit(shown(back, null, size).html).slice(0, 2)).toEqual([String(hand(back).find((c) => c.card === "beast_surprise")!.uid), "6"]);
+    expect(lit(shown(back, hello.uid, size).html)).toEqual([String(hello.uid), "4", " data-preview"]);
     const now = played(back, hello.uid);
-    expect(lit(shown(now, null, size).html)).toEqual([String(hello.uid), "2", undefined]);
+    expect(lit(shown(now, null, size).html)).toEqual([String(hello.uid), "4", undefined]);
     expect(lit(shown(now, duck.uid, size).html)).toEqual([String(duck.uid), "5", " data-preview"]);
     const { html, l } = shown(now, null, size);
     expect(html).toContain(`data-region="furnace" data-shut="false" data-fed="0"`);
-    expect(html).toContain(String(HIT + 2));
+    expect(html).toContain(String(HIT + 4));
     const him = l.things.find((t) => t.stand === "loose")!, arch = l.furnace!;
     expect(arch.x).toBeGreaterThanOrEqual(l.cage.x + l.cage.w);
     expect(him.box.x).toBeGreaterThanOrEqual(arch.x + arch.w);
     expect(him.box.x + him.box.w).toBeLessThanOrEqual(l.window.x + l.window.w);
     if (size[0] > 1000) expect(l.stands.get(him.figure)!.intent).toMatchObject({ x: arch.x + arch.w / 2 });
+  });
+
+  // On a phone the card stood whole in his hand after it had burned, until the next one was lit (seen on film, 2026-12-24).
+  it("has the flame alone in his hand once the card has burned", () => {
+    const store = storeOf(played(back, hand(back).find((c) => c.card === "beast_hello")!.uid)), { model } = store.getSnapshot(), uid = hand(back).find((c) => c.card === "beast_hello")!.uid;
+    const drawn = (exhausted: readonly number[]): string => {
+      const now = [{ kind: "feeds", foe: 1, on: { card: uid }, n: 2 }] as unknown as Parameters<typeof TheFurnace>[0]["now"];
+      const furnace = createElement(TheFurnace, { m: { ...model, view: { ...model.view, encounter: { ...model.view!.encounter, exhausted } } } as unknown as typeof model, at: { x: 0, y: 0, w: 234, h: 300 }, cage: cageOf(model.obs!), now, then: [], played: [uid], small: () => ({ name: "Hello, Everybody!", w: 40, h: 55, drawn: createElement("i", null, "its face") }), u: 1 });
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, furnace));
+    };
+    expect(drawn([])).toContain("its face");
+    expect(lit(drawn([uid]))).toEqual([String(uid), "2", undefined]);
+    expect(drawn([uid])).not.toContain("its face");
   });
 
   it.each(SIZES)("shuts as he is shut in, at %i by %i, and stands in no other fight of his", (...size) => {

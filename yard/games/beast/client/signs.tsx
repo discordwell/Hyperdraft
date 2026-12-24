@@ -1031,6 +1031,12 @@ export const slipRed = (n: number): string => (n > 0 ? PALETTE.greaseRed : `colo
 const STAMPED = "@keyframes beast-stamped { from { transform: scale(2.4) rotate(9deg); } }";
 const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
 
+/** What the slip under a card says when pointed at: what the card costs him if it is left in his hand, or, `brings`, as he plays it. */
+function slipWords(n: number, brings: boolean): TipWords {
+  if (brings) return { title: `It hits you for ${n} as you play this`, line: n > 0 ? "This card brings it the last step, and then it is right behind you." : "This card brings it right behind you, and your Block takes all of the hit." };
+  return n > 0 ? { title: `Left in your hand: ${n}`, line: `The Clerk cuts you for ${n} if this card is still here as your turn ends.` } : { title: "Left in your hand: 0", line: "With the Clerk in the cage, nobody cuts you for this card." };
+}
+
 /**
  * What the Clerk cuts him for a card if it is left in his hand: a red slip under the card's foot, clear of its words, and
  * a card played takes its slip along; at 0 it is pale (`clerksIn`). `was`: he cuts him for it now, and his stamp
@@ -1038,6 +1044,7 @@ const COMES_DOWN = { ms: 130, after: FOE_LEAD - 100 } as const;
  */
 export function CutStamp(props: { readonly n: number; readonly w: number; readonly h: number; readonly spine: boolean; readonly was?: "comes" | "lies"; /** It is what the card itself brings down on him (from-far.ts `blowOf`), and not what is cut for one left in his hand. */ readonly brings?: boolean }) {
   const { was } = props;
+  const tip = useTip(slipWords(props.n, props.brings === true), { focusable: false, acts: true });
   const moves: CSSProperties = was === "comes" ? { animation: `beast-stamped ${COMES_DOWN.ms}ms ease-in ${COMES_DOWN.after}ms backwards` } : {};
   const slip = slipRed(props.n);
   const small = props.spine || props.w < 110;
@@ -1047,7 +1054,7 @@ export function CutStamp(props: { readonly n: number; readonly w: number; readon
       ? { w: 72, h: 34, px: 22, top: props.h - 11, turn: -3 }
       : { w: 92, h: 50, px: 32, top: props.h * 0.39 - 25, turn: -11 };
   return (
-    <span {...(was === undefined ? { [props.brings === true ? "data-brings" : "data-cut"]: String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top, width: w, height: h, boxSizing: "border-box", padding: small || was !== undefined ? 3 : 2, borderRadius: 6, border: `3px solid ${slip}`, background: was === undefined ? "var(--chip)" : "color-mix(in srgb, var(--chip) 88%, transparent)", color: slip, transition: "color var(--t-fast), border-color var(--t-fast)", transform: `rotate(${turn}deg)`, pointerEvents: "none", ...moves }}>
+    <span {...(was === undefined ? { ...tip, [props.brings === true ? "data-brings" : "data-cut"]: String(props.n), "data-preview": "" } : { "data-was-cut": String(props.n) })} aria-hidden="true" className="display" style={{ position: "absolute", left: small ? 2 : (props.w - w) / 2, top, width: w, height: h, boxSizing: "border-box", padding: small || was !== undefined ? 3 : 2, borderRadius: 6, border: `3px solid ${slip}`, background: was === undefined ? "var(--chip)" : "color-mix(in srgb, var(--chip) 88%, transparent)", color: slip, transition: "color var(--t-fast), border-color var(--t-fast)", transform: `rotate(${turn}deg)`, ...(was === undefined ? {} : { pointerEvents: "none" }), ...moves }}>
       {was === "comes" && <style>{STAMPED}</style>}
       <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: small ? 1 : 4, width: "100%", height: "100%", boxSizing: "border-box", border: `1.5px solid ${slip}`, borderRadius: 3, fontSize: px, lineHeight: 1 }}>
         <Glyph name="hit" size={px} />

@@ -148,7 +148,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.loud (promise 2) ---------------------------------------------------------------------------------------
   {
     id: "loud-everything",
-    title: "A card's Loud number lands on every thing not shut in, its own target and the thing in the cage too, and a quiet card makes no noise",
+    title: "A card's Loud number lands on every thing not shut in, the thing in the cage too, what the card frightens has it in its number, and a quiet card makes no noise",
     teaches: [],
     setup: fight(LAB, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], FOUR_SPECIMENS),
     script: [

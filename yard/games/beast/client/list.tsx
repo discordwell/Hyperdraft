@@ -10,6 +10,7 @@ import { CardList, listLay } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Copies } from "./fight.tsx";
 import { Card } from "./pictured.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { raisedOf } from "./raised.tsx";
 import { TAG_ABOVE } from "./skin.tsx";
 import { lineH, wrap } from "./phone/rect.tsx";
@@ -70,7 +71,7 @@ export function DrawerList(props: { readonly groups: Groups; readonly o: Observa
           const now = faceOf(c, c.uid, o), up = props.better === true ? raisedOf(c, c.uid, o) : null, here = forThisFight(o, c.uid);
           const face = up?.face ?? now;
           return (
-            <span role="img" tabIndex={0} aria-label={[`${face.title}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
+            <span role="img" tabIndex={0} aria-label={[`${titleOf(face)}. ${face.text}`, here?.line].filter((x) => x !== undefined).join(" ")} {...(up === null ? {} : { "data-raised-shown": "" })} style={{ display: "block" }}>
               <ListFace face={face} n={n} at={lay.card} zone={props.zone} selected={c === on} fight={here?.tag ?? null} />
             </span>
           );

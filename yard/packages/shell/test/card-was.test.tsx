@@ -5,7 +5,7 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
-import { newIn } from "../src/ui/card/diff.ts";
+import { movedIn, newIn } from "../src/ui/card/diff.ts";
 import { render, testStore } from "./helpers.ts";
 
 const face: CardFace = { uid: 1, title: "Beam", text: "Deal 9 damage. Draw a card.", kind: "attack", rarity: "common", art: null, glyph: null, cost: 1, upgraded: true };
@@ -47,5 +47,21 @@ describe("a text read against what it was", () => {
   it("says the whole of the text, whatever changed", () => {
     for (const [before, after] of [["", "Draw 2."], ["Draw 2.", ""], ["{glyph:a}1", "{glyph:b}1"], ["a-1 b", "a-2 b"], ["x", "{glyph:a}\u22122/3+4 {"]] as const)
       expect(newIn(before, after).map((run) => run.map((p) => p.text).join("")).join(" ")).toBe(after);
+  });
+});
+
+describe("a card whose numbers are others now than those it prints", () => {
+  const said = (before: string, after: string) => movedIn(before, after).map((p) => (p.by === null ? p.text : `${p.by === "more" ? "+" : "-"}[${p.text}]`)).join("").replaceAll("\u00a0", " ");
+
+  it("tells each number that is more from one that is less, and leaves the words round it alone", () => {
+    expect(said("Deal 6 damage. Draw 2.", "Deal 9 damage. Draw 1.")).toBe("Deal +[9] damage. Draw -[1].");
+    expect(said("Deal 6 damage.", "Deal 6 damage.")).toBe("Deal 6 damage.");
+  });
+
+  it("draws them in place on the card, which marks nothing as new", () => {
+    const html = drawn({ ...face, was: { text: "Deal 6 damage. Draw a card.", cost: 1, now: true } });
+    expect(html).toMatch(/<span class="card-now" data-by="more"[^>]*>9<\/span>/);
+    expect([marked(html), html.includes("data-new")]).toEqual([[], false]);
+    expect(html.replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ")).toContain("Deal 9 damage. Draw a card.");
   });
 });

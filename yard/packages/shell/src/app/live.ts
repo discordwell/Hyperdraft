@@ -15,7 +15,7 @@ function say(text: string): void {
   const p = document.createElement("button");
   p.id = "yard-live";
   p.textContent = `${text} (Press to close.)`;
-  p.style.cssText = "position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:99999;max-width:80vw;padding:8px 14px;border:0;border-radius:6px;background:CanvasText;color:Canvas;font:15px/1.4 system-ui,sans-serif;text-align:left;text-transform:none;letter-spacing:normal;cursor:pointer";
+  p.style.cssText = "position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:99999;max-width:80vw;padding:8px 14px;border:0;border-radius:6px;background:CanvasText;color:Canvas;font:15px/1.4 var(--font-body,system-ui,sans-serif);text-align:left;text-transform:none;letter-spacing:normal;cursor:pointer";
   p.onclick = () => p.remove();
   document.body.append(p);
 }

@@ -181,7 +181,9 @@ export function cageCounts(): readonly CountDef[] {
       on: "fight",
       read: (_es, s) => stateOf(s).bars,
       set: (_es, s, n) => void (stateOf(s).bars = whole(n)),
-      says: "If they cover the push as my turn ends, the door shuts on everything in my cage. If not, each bar missing costs me health, or the cage bursts.",
+      // That they stay, and what is left goes with the door (as asked, 2026-12-24: a player with bars up and nobody in
+      // could not tell whether they stay). What missing bars cost, the sign of the missing ones says.
+      says: "They stay up from turn to turn until the door shuts, and what is left of them then goes. It shuts as my turn ends, if they cover the push.",
       // Lowered by Rattle the Bars and a door in the middle of a turn (cards), and by the turn's end (a
       // door, a burst) and a guard's cut. Taken away, a cage they held bursts, and what was in it stays in the fight and
       // hits him; a door he holds costs more.

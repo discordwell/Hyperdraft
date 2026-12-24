@@ -14,7 +14,9 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { edit, read } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight, FoeFightOpts } from "../../test/helpers/foe-fight.ts";
 import { foeFight, playIn, press } from "../../test/helpers/foe-fight.ts";
+import { follows } from "../../audio/cues.ts";
 import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
+import { audio } from "../audio.ts";
 import { HEAD } from "../corners.ts";
 import { SKULL } from "../from-far.ts";
 import client from "../index.tsx";
@@ -126,6 +128,22 @@ describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
       expect(([[skull, sign], [skull, page], [sign, page], ...(card === null ? [] : [[sign, card]])] as [Rect, Rect][]).filter(meet), `${steps} steps`).toEqual([]);
     }
   });
+});
+
+// Asked for 2026-12-24: each step is heard nearer than the one before, the last right behind him, and then silence, as it is far away again.
+it("is heard to take each step as it is seen to, and not as it stands there, as a step is taken back or as it has struck", () => {
+  const model = (f: FoeFight) => storeOf(f).getSnapshot().model;
+  const heard = (a: FoeFight, b: FoeFight) => audio.model!(model(a), model(b));
+  for (let steps = FAR; steps > 1; steps--) {
+    const f = from(steps);
+    for (const next of [playIn(f, 0), press(f).after]) {
+      expect(heard(f, next), `${steps}`).toEqual(follows(steps - 1));
+      expect(heard(next, f), `${steps} taken back`).toBeNull();
+    }
+    expect(heard(f, f)).toBeNull();
+  }
+  const last = from(1);
+  for (const struck of [playIn(last, 0), press(last).after]) for (const [a, b] of [[last, struck], [struck, last]] as const) expect(heard(a, b)).toBeNull();
 });
 
 describe("SCP-1471 in the cage", () => {

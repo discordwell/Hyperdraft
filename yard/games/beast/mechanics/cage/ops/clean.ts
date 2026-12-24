@@ -132,7 +132,7 @@ const at: Points = {
   },
   room: ({ s, card, th, room, noise }) => {
     if (peek(s)?.edge !== undefined) return Math.min(room, th.left - 1);
-    // 2026-12-24: a card that sends its spare Fright on still makes its noise, which lands on its own target too.
+    // 2026-12-24: a card that sends its spare Fright on still makes its noise, which lands on the thing it frightens too.
     return says(card, "stopAtNerve") || (noise !== true && says(card, "passOver")) ? Math.min(room, th.left) : room;
   },
   frightened: (p) => {

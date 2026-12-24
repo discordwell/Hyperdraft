@@ -39,6 +39,8 @@ const keyOf = (file: string): string => Object.keys(lying([file]))[0]!;
 const DESK: Size = { w: 1705, h: 661 }, PHONE: Size = { w: 488, h: 340 }, ROW: Size = { w: 72, h: 44 };
 const drawn = (art: ArtTable, key: string, size: Size = DESK): string => art.standIn(key)(size);
 const OLD = /data-who-painted="player"/;
+/** The page whose own painting a page is drawn on, itself where it has one. */
+const under = (key: string): string => (DRAWN_ON[key] === undefined ? key : under(DRAWN_ON[key]!.page));
 
 const none = artWith({});
 /** Every page as it is with none of the files there. */
@@ -56,7 +58,7 @@ describe("a story's page painted whole", () => {
 
   it("is ordered for every page with the old painted Beast on it that isn't another's painting drawn on", () => {
     const ordered = JOBS.map((j) => keyOf(j.file));
-    expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(BEFORE.get(key)!) && !ordered.includes(DRAWN_ON[key]?.page ?? key))).toEqual([]);
+    expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(BEFORE.get(key)!) && !ordered.includes(under(key)))).toEqual([]);
   });
 
   it("keeps in its frame what the order says must stay in it", () => {
@@ -82,7 +84,7 @@ describe("a story's page painted whole", () => {
       expect(filesOf(one, key), key).toEqual([`/${nameOf(file)}.webp`]);
       // A paper or a page the painter leaves empty has its words; the lesson's tag is its page's own (lesson-end.tsx).
       if (key !== ART.together) expect(/<path/.test(wholeOf(key, lying([file]), PLATE)!), `${key}: ${words}`).toBe(words !== null);
-      for (const other of PAGES) if (other !== key && other !== DAY_ONE) expect(drawn(one, other) === BEFORE.get(other), `${other} beside ${key}`).toBe(DRAWN_ON[other]?.page !== key);
+      for (const other of PAGES) if (other !== key && other !== DAY_ONE) expect(drawn(one, other) === BEFORE.get(other), `${other} beside ${key}`).toBe(under(other) !== key);
     }
   });
 

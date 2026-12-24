@@ -16,7 +16,7 @@ import { GAP, HELD_PX, READ_FACE_LEAST, READ_FACE_MOST, cornerOf, heldFace, phon
 import type { Page, Part } from "./rect.tsx";
 import type { PlanGeometry } from "../plan-lies.ts";
 import { PLAN_COLS, columnsOf } from "../plan-lies.ts";
-import { BAR_H, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
+import { BAR_H, ENDING_BUTTON_PX, FOOT, SAID_TAB, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import { takeInLocker } from "../in-locker.ts";
 import { lockersInside } from "../low-security.tsx";
 import { restBays } from "../rest-room.tsx";
@@ -95,7 +95,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   tabs.slots.forEach((r, i) => {
     const at = { x: l.hand.x + r.x, y: l.hand.y + r.y, w: r.w, h: r.h };
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.
-    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabName(need.hand[i]!, r.w, r.h).px }));
+    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabName(need.hand[i]!, r.w).px }));
   });
   if (need.picked) parts.push(part("card picked", "control", heldFace(l), { layer: 2, px: HELD_PX, rules: true }));
   if (need.raised) parts.push(...sheetParts(phoneCardSheet({ x: 0, y: 0, w: size.w, h: size.h }), 3));
@@ -272,7 +272,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   // No headline (end-screen.tsx), but where more than one of them is his: the page cannot be read without that.
   const more = need.more === true;
   const head = more ? 32 : 0;
-  if (more) parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: head }, { px: 18 }));
+  if (more) parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: head }, { px: 24 }));
   const cellH = need.cell === true && need.cards > 0 ? REWARD_CELL_H : 0;
   const under = c.y + head + (cellH === 0 ? GAP : cellH + 2);
   const room: Rect = { x: c.x, y: under, w: c.w, h: c.y + c.h - under };
@@ -323,7 +323,7 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts, part("machine", "area", m)];
   for (const [k, r] of at.hatches.entries()) parts.push(part(`tray ${k + 1}`, "control", on(r), { in: "machine", px: 12 }));
   parts.push(part("take out", "control", on(at.chute), { in: "machine", px: 12 }));
-  parts.push(part("heading", "words", { x: c.x, y: ways.top, w: HEADING_SHOP_W, h: TAP }, { px: 18 }));
+  parts.push(part("heading", "words", { x: c.x, y: ways.top, w: HEADING_SHOP_W, h: TAP }, { px: 24 }));
   return { size, parts, thing: { w: Math.floor((hatch.w - 2 * TRAY.pad - TRAY.gap) / 2), h: hatch.h - 2 * TRAY.pad - TRAY.tag } };
 }
 
@@ -378,7 +378,7 @@ export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; rea
     if (h >= TAP) parts.push(part("reading", "explain", { x: col.x, y: col.y, w: col.w, h }));
   }
   const c = content(size, true);
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 18 }));
+  parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 24 }));
   const body: Rect = { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP };
   parts.push(part("cards", "area", body));
   const { tabs, h: tall } = saidTabs(need.cards, body.w);
@@ -432,8 +432,8 @@ export function phoneRestedLayout(size: Size, need: { readonly bar: BarNeeds }):
   };
 }
 
-/** A button of the ending's at its least: "TITLE SCREEN" at 13 px in the display face and its padding. */
-export const ENDING_BUTTON_W = Math.ceil(textW(12, 13, "display") + 16);
+/** One of the ending's buttons at its least: "TITLE SCREEN" and its padding. */
+export const ENDING_BUTTON_W = Math.ceil(textW("TITLE SCREEN", ENDING_BUTTON_PX, "display") + 16);
 
 /**
  * The ending (views.tsx `Ending`): the run bar; its picture at the left as a scene's stands, its page of lines at the
@@ -452,12 +452,12 @@ export function phoneEndingLayout(size: Size, need: { readonly bar: BarNeeds; re
   if (across && need.buttons > 0) {
     y -= TAP;
     const bw = (right.w - (need.buttons - 1) * GAP) / need.buttons;
-    for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: Math.round(right.x + k * (bw + GAP)), y, w: Math.floor(bw), h: TAP }, { px: 13 }));
+    for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: Math.round(right.x + k * (bw + GAP)), y, w: Math.floor(bw), h: TAP }, { px: ENDING_BUTTON_PX }));
     y -= GAP;
   } else
     for (let k = need.buttons - 1; k >= 0; k--) {
       y -= TAP;
-      parts.push(part(`button ${k + 1}`, "control", { x: right.x, y, w: right.w, h: TAP }, { px: 13 }));
+      parts.push(part(`button ${k + 1}`, "control", { x: right.x, y, w: right.w, h: TAP }, { px: ENDING_BUTTON_PX }));
       y -= GAP;
     }
   if (!need.last) {
@@ -502,14 +502,14 @@ export const STANDS_PX = 13;
  * under them says where it stands (`stands`): the disc's column is too narrow for it. Where that line or a save that was not
  * loaded (`refusedChars`) is on the card too, the shortest phone has no room for both, and his runs give theirs (`ran` false).
  */
-export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly titleChars: number; readonly hookChars: number; readonly refusedChars?: number; readonly stands?: boolean }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
+export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly ran: boolean; readonly title: string; readonly hookChars: number; readonly refusedChars?: number; readonly stands?: boolean }): Page & { readonly titlePx: number; readonly cols: number; readonly ran: boolean } {
   const room = size.h - 2 * FOOT;
   const refused = need.refusedChars ?? 0;
   const shape = (cols: number, ran = need.ran) => {
     const cardW = Math.min(size.w - 2 * SIDE, Math.max(COVER_DISC + cols * COVER_BUTTON.w + cols * GAP + 6 + 2 * 16, Math.round(size.w * 0.56)));
     const inner = cardW - 2 * 16;
     // The title on one line, as the desk's cover sets it: as large as TITLE_PX, smaller where its letters need it.
-    const titlePx = Math.min(TITLE_PX, Math.floor(inner / Math.max(1, textW(need.titleChars, 1, "display"))));
+    const titlePx = Math.min(TITLE_PX, Math.floor(inner / Math.max(1, textW(need.title, 1, "display"))));
     const hookH = need.hookChars === 0 ? 0 : linesOf(need.hookChars, 13, inner) * lineH(13);
     const rows = Math.ceil(need.buttons / cols);
     const playH = Math.max(COVER_DISC, rows * TAP + (rows - 1) * GAP);

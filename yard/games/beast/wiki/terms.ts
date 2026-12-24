@@ -567,6 +567,7 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_scp_049": ["SCP 049", "049"],
   "e:beast_a2_scp_106": ["SCP 106", "106"],
   "e:beast_a2_scp_1471": ["SCP 1471", "1471", "photo"],
+  "e:beast_a2_scp_3199": ["SCP 3199", "3199", "egg", "eggs", "hatch"],
 };
 
 export const terms: GameTerms = {
@@ -584,7 +585,7 @@ export const terms: GameTerms = {
       page: [
         "It runs in once the card that broke it is done.",
         "Nothing is killed: a thing leaves the fight only through a shut door.",
-        "A card that frightens a thing gives it that much Fright, and a card's Loud gives everything not shut in that much Fright.",
+        "A card that frightens a thing gives it that much Fright, and its Loud gives everything else not shut in that much Fright.",
         "Fright that lands exactly on that number brings no extra push, and each point past it is extra push.",
         // W1 r1, looker-rules F6: a thing's own move takes Fright off too (SCP-3125's), and so does a rule (the Quiet Thing's).
         "Fright falls when the cage is calmed or bursts, when a thing gets out some other way, and when a thing's own rule or move takes it off.",
@@ -719,9 +720,9 @@ export const terms: GameTerms = {
       name: "Loud",
       kind: "keyword",
       forms: ["Loud"],
-      short: "After the card, everything loose and everything in the cage takes this much Fright.",
+      short: "After the card, everything else, loose or in the cage, takes this much Fright.",
       page: [
-        "The card's own target takes it too.",
+        "What the card itself frightens has it in its number already. A card that frightens more than once, or only by a count, adds it on top.",
         "Some things do not hear it, and it says when on them.",
         "A loud card makes the cage harder to hold: its Loud is extra push on what is in there, and each point needs one more bar.",
         "Added up, the Loud numbers of the cards you play in a turn are this turn's Loud, which some cards count. It is gone when the turn ends.",
