@@ -4,9 +4,9 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, LOWEST, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, tell, turnOver } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, add, back, clone, crack, go, health, heldBy, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, tell, turnOver, wantIn } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
-import { KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
+import { CAGE, KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
 
 export type { Fight, Shown } from "./beam.ts";
 
@@ -180,6 +180,8 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     draw: (n) => drawCards(f, n),
     tips: (n) => (levels(f, log), void (f.tips += n)),
   };
+  // With the last square lit, or the last one gone, the rest of the key is not played any more.
+  for (const [what, does] of Object.entries(hands) as [keyof Piano, (...x: never[]) => void][]) Object.assign(hands, { [what]: (...x: never[]) => (over(f) === null ? does(...x) : undefined) });
   words.run(hands as Parameters<typeof words.run>[0], faceOf(f, uid).does);
 }
 
@@ -221,6 +223,9 @@ function fills(f: Fight): number {
   return v;
 }
 
+/** How near the cage's sign is to its last square; and whoever wants it less is the sooner gone, and leaves her end light. */
+const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 9 * f.cage!.lit - people(f).reduce((n, w) => n + 5 + w.want * 0.12, 0));
+
 /**
  * How many times what is written on them they want it on this floor: nearly four times as much on the twelfth as on the first. The lift's people are their own measure.
  * Set so that on Hard a player who thinks each turn through wins 23 of 100 whole runs with the first ten, 56 with keys taken by chance and 73 with the keys he picks (12-24).
@@ -233,11 +238,11 @@ export const door: FightDoor<Fight> = {
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
       dice, rules, cards: deck, healthMax, turn: 0, tips: 1, breath: [0, 0], h: [START, START], reach, arms: [0, 0], hold: [0, 0], shut: [false, false],
-      lean: 0, made: { swing: 0, crate: 0, music: 0, rung: 0 }, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], waits: [], crowd: 0, lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, down: null,
+      lean: 0, made: { swing: 0, crate: 0, music: 0, rung: 0 }, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, stood: {}, owe: [0, 0], winded: 0, prop: [0, 0], times: {}, who: [], waits: [], crowd: 0, lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, ...(foes.includes("cage") && { cage: { lit: 0, n: 0, out: 0 } }), lid: artifacts.map((a) => a.id), skate: rules["skate"]! > 0 ? 1 : null, next: 1, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
-    const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = rules.foeHits * wants(mine?.floor ?? 0);
-    foes.filter((id) => id !== "lift").forEach((id, i) => add(f, id, ((first + i) % 2) as End, Math.round(KINDS[id]!.want * (foes.includes("lift") ? 1 : more))));
+    const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = f.cage !== undefined ? wantIn(f) : rules.foeHits * wants(mine?.floor ?? 0);
+    foes.filter((id) => KINDS[id]!.way !== "lift").forEach((id, i) => add(f, id, ((first + i) % 2) as End, Math.round(KINDS[id]!.want * (foes.includes("lift") ? 1 : more))));
     // After noon everybody is home: one more of them on every floor.
     if (mine?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(40 * more));
     // Everybody is on it already, each at his own end: there is something to do in the first turn.
@@ -252,7 +257,7 @@ export const door: FightDoor<Fight> = {
   },
   legal(f) {
     // Either end is pulled down as far as one likes, and back up while nobody has moved. The number is how high it hangs then.
-    const lifts = f.tips < 1 ? [] : ENDS.flatMap((e) => Array.from({ length: START - LOWEST + 1 }, (_, i) => START - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
+    const lifts = f.tips < 1 ? [] : ENDS.flatMap((e) => Array.from({ length: START - lowest(f, e) + 1 }, (_, i) => START - i).filter((h) => h !== f.h[e]).map((h): FightAct => ({ key: `lift:${e}=${h}`, kind: "lift", moves: true, text: `${e === 0 ? "His" : "Her"} end to ${h}` })));
     const plays = f.hand.flatMap((uid): FightAct[] => {
       if (whyNot(f, uid) !== null) return [];
       const a = (key: string): FightAct => ({ key, kind: "play", moves: true, text: `${words.name(cardOf(f, uid).id)}${"+".repeat(cardOf(f, uid).level)}` });
@@ -285,7 +290,7 @@ export const door: FightDoor<Fight> = {
     return then;
   },
   over,
-  health: (f) => ({ you: health(f), youMax: f.healthMax, ...(f.lift === null ? { foes: [...people(f), ...f.waits].reduce((n, w) => n + w.want, 0), foesMax: [...people(f).map((w) => w.max), ...f.waits.map((w) => w.want)].reduce((n, w) => n + w, 0) } : { foes: TRIPS.length - f.lift.gone, foesMax: TRIPS.length }) }),
+  health: (f) => ({ you: health(f), youMax: f.healthMax, ...(f.cage !== undefined ? { foes: CAGE.squares - f.cage.lit, foesMax: CAGE.squares } : f.lift === null ? { foes: [...people(f), ...f.waits].reduce((n, w) => n + w.want, 0), foesMax: [...people(f).map((w) => w.max), ...f.waits.map((w) => w.want)].reduce((n, w) => n + w, 0) } : { foes: TRIPS.length - f.lift.gone, foesMax: TRIPS.length }) }),
   value(f) {
     if (f.down !== null) return -1000;
     let v = 5 * health(f);
@@ -295,6 +300,7 @@ export const door: FightDoor<Fight> = {
     fresh(next);
     for (const e of ENDS) v += 0.8 * (heldBy(next, e) - loadOf(next)[e]);
     if (f.lift !== null) v += fills(f);
+    else if (f.cage !== undefined) v += climbed(f);
     else {
       for (const w of f.who) v -= isThing(w) ? 0.5 : 5 + w.want * 0.32;
       for (const w of f.waits) v -= 5 + w.want * 0.32;
@@ -305,7 +311,7 @@ export const door: FightDoor<Fight> = {
     const reads = readers(f);
     for (const c of Object.keys(reads) as Count[]) v += AHEAD * reads[c] * f.made[c];
     // What pays by the numbers over heads is worth as much as there is left of them, and nothing by the lift, where only weight counts.
-    const left = f.lift !== null ? 0 : Math.min(1, [...f.who, ...f.waits].reduce((n, w) => n + w.want, 0) / 220);
+    const left = f.lift !== null ? 0 : f.cage !== undefined ? 0.6 : Math.min(1, [...f.who, ...f.waits].reduce((n, w) => n + w.want, 0) / 220);
     return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what] * (what === "straps" || what === "round" ? 1 : left), 0);
   },
   guess: (f, seed) => ({ ...clone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),

@@ -1,16 +1,16 @@
-// The lift as it stands on the landing: a tower of iron behind her end and to the right of it, a cabin as high as a door in it, whoever stands in the cabin
+// The lift as it stands on the landing, by the one of its two ways or the other (at the foot of this page). Full Up: a tower of iron behind her end and to the right of it, a cabin as high as a door in it, whoever stands in the cabin
 // (board.tsx draws them, between the two layers here), its doors, and over them the sign that says how full it is. How it moves is
 // ../client/moving.ts.
 
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { whole } from "../client/art.tsx";
+import { figureOf, whole } from "../client/art.tsx";
 import { IDLE, cabinAt, doorAt } from "../client/moving.ts";
 import { INK } from "../client/skin.tsx";
 import { type Fit, TAP } from "../client/phone.ts";
-import { type Ev, type Fight, type Lift, lit, risesOf, signOf } from "./beam.ts";
-import { TRIPS } from "./foes.ts";
-import { CABIN, type Lay, cabinIn } from "./moves.ts";
+import { type Cage, type Ev, type Fight, type Lift, START, comesOut, lit, risesOf, signOf, stopAt } from "./beam.ts";
+import { CAGE, KINDS, TRIPS } from "./foes.ts";
+import { CABIN, type Lay, LEGS, cabinIn } from "./moves.ts";
 
 const FRAME = 12;
 /** Only what is over the landing's floor is seen of it: what goes down goes behind that. `under`: and only what is under the bar. */
@@ -91,6 +91,83 @@ export function Doors({ l, f, now, end, was, ev, fit, under = 0 }: { readonly un
           <Glyph name="next" size={24} /><span style={{ fontSize: 24, lineHeight: 1 }}>1</span>
         </div>
       )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The other way (beam.ts `Cage`): the frame and its sign stand on the landing, and the cabin hangs behind it where its brake let go, its floor so many rungs
+// under her end. From that floor a plate of iron comes out under the end, and there the end comes to rest. All of it goes on to the next stop by itself.
+
+const MOVES = "transform .55s cubic-bezier(.5, 0, .3, 1)";
+/** How high over the landing the cage's floor is: where the piano's feet come to when her end is pulled down to it. With the last square lit there is no step any more. */
+const floorAt = (l: Lay, cage: Cage): number => (cage.lit >= CAGE.squares ? 0 : (START - stopAt(cage)) * l.u);
+/** How thick the plate is. */
+const PLATE = 15;
+
+/** Behind the people. `still`: the tower alone. */
+export function Hung({ l, f, under = 0, still = false, glides = false }: { readonly l: Lay; readonly f: Fight; readonly under?: number; readonly still?: boolean; readonly glides?: boolean }) {
+  const cage = f.cage!, { x, w } = cabinIn(l), wide = w + 2 * FRAME, up = floorAt(l, cage), go = { transform: `translateY(${-up}px)`, transition: glides ? MOVES : undefined } as const;
+  const next = comesOut(f)!, who = figureOf(next.id, "stands"), from = l.x[1] - (1 - LEGS[2]) * (l.x[1] - l.x[0]) - 52, long = x + 26 - from;
+  return (
+    <>
+      <div aria-hidden="true" style={shaft(l, under)}>
+        <div style={{ position: "absolute", inset: 0, background: `${part("lift.shaft")} left bottom / ${wide}px auto repeat-y` }} />
+        {!still && <div style={{ position: "absolute", left: FRAME, bottom: 0, width: w, height: CABIN.h, overflow: "hidden", background: `linear-gradient(${INK.lacquer}, ${INK.hole})` }}>
+          <div style={{ position: "absolute", inset: 0, ...go }}>
+            <img src={whole("lift.cabin") ?? undefined} alt="" draggable={false} style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h }} />
+            {/* Who gets out next stands in it, in the half light. */}
+            {who !== null && cage.lit < CAGE.squares && <img src={who.url} alt="" draggable={false} style={{ position: "absolute", left: w * 0.62 - who.w * 0.41, bottom: 8, width: who.w * 0.82, height: who.h * 0.82, filter: "brightness(.62) saturate(.8)" }} />}
+            <div style={{ position: "absolute", left: 0, right: 0, top: "100%", height: 12, background: INK.slate, borderBottom: `4px solid ${INK.lacquer}` }} />
+          </div>
+        </div>}
+      </div>
+      {!still && (
+        <svg aria-hidden="true" data-step={stopAt(cage)} width={long} height={PLATE} style={{ position: "absolute", left: from, top: l.floor, overflow: "visible", pointerEvents: "none", ...go }}>
+          <defs><pattern id="pid-step" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><rect width="22" height="22" fill={INK.ochre} /><rect width="11" height="22" fill={INK.lacquer} /></pattern></defs>
+          {/* What holds it: two arms from under the cabin. */}
+          <path d={`M${long - 8} ${PLATE + 46}L${long - 116} ${PLATE - 3}M${long + 4} ${PLATE + 22}L${long - 60} ${PLATE - 3}`} stroke={INK.lacquer} strokeWidth={9} strokeLinecap="round" opacity={up < 40 ? 0 : 1} />
+          <path d={`M4 0H${long}V${PLATE}H4q-4 0 -4 -4V4q0 -4 4 -4Z`} fill="url(#pid-step)" stroke={INK.lacquer} strokeWidth={3} strokeLinejoin="round" />
+          <path d={`M5 0H${long}`} stroke={INK.ivory} strokeWidth={3} opacity={0.85} />
+        </svg>
+      )}
+    </>
+  );
+}
+
+/** What the sign says of who gets out next, in so many turns. */
+const Next = ({ id, turns, size }: { readonly id: string; readonly turns: number; readonly size: number }) => ((p) => (
+  <span data-gets-out={`${id}-${turns}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+    {p !== null && <span style={{ position: "relative", width: size * 1.05, height: size, overflow: "hidden" }}><img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: "50%", top: 1, height: size * 2.3, width: (p.w / p.h) * size * 2.3, maxWidth: "none", transform: "translateX(-50%)" }} /></span>}
+    <Glyph name="next" size={18} /><span>{turns}</span>
+  </span>
+))(figureOf(id, "stands"));
+
+/** Its frame and the sign: how far down it stops now and next, who gets out, and the squares. Those that would light as the turn ends are pale. */
+export function StepSign({ l, f, end, fit, under = 0 }: { readonly under?: number; readonly l: Lay; readonly f: Fight; readonly end: Fight; readonly fit: Fit }) {
+  const cage = f.cage!, { w } = cabinIn(l), now = stopAt(cage), then = stopAt(cage, 1), all = CAGE.squares, on = Math.min(all, cage.lit), soon = Math.min(all, end.cage!.lit), next = comesOut(f)!;
+  const row = Math.ceil(all / Math.ceil(all / 12)), size = Math.min(15, Math.floor((w - 24) / row) - 4), left = all - on;
+  const tip = useTip({ title: KINDS["cage"]!.name, line: `It hangs ${now} ${now === 1 ? "rung" : "rungs"} under her end, next turn ${then}. Her end goes down no further than that. When it is level again it was the lift that took it up: she carries nothing for it, and each rung lights a square. ${left === 1 ? "1 more, and the piano goes in" : `${left} more, and the piano goes in`}. Nothing else wins here. Every ${risesOf(f)} turns one more of them gets out, and at once when nobody is left up here. Next comes ${((name) => `${name.charAt(0).toLowerCase()}${name.slice(1)}`)(KINDS[next.id]!.name)}, ${next.in === 1 ? "when this turn ends" : `in ${next.in} turns`}.` }, { page: "e:cage" });
+  /** As the fight begins its squares light up one after the other, as those of the other way do. */
+  const opens = f.turn === 1 && on === 0;
+  return (
+    <>
+      {opens && <style>{`@keyframes pid-square { 0%, 45%, 100% { box-shadow: none; } 12%, 30% { background: ${INK.lamp}; border-color: ${INK.ivory}; box-shadow: 0 0 14px 3px ${INK.lamp}; transform: scale(1.22); } }
+.${IDLE.on} .pid-square { animation: pid-square 1.3s ease-out 3 backwards; }`}</style>}
+      <div style={{ ...shaft(l, under), zIndex: 1 }}>
+        <div style={{ position: "absolute", left: FRAME, top: l.floor - CABIN.h - CABIN.sign, width: w, height: CABIN.h + CABIN.sign }}>
+          <div aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: w, height: CABIN.h + CABIN.sign + ROOF, background: `${part("lift.front")} center / 100% 100%` }} />
+          <div {...tip} data-cage={`${on}/${all}`} data-soon={soon} data-tip-clear="" role="img" aria-label={`The cage hangs ${now} rungs down, next turn ${then}. ${on} of ${all} squares lit, ${soon} when the turn ends.`} style={{ position: "absolute", left: 0, top: 0, width: w, height: CABIN.sign, boxSizing: "border-box", color: INK.ivory, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, pointerEvents: "auto" }}>
+            <span className="display" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, height: 28, fontSize: 19, lineHeight: 1 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 3, padding: "1px 8px 1px 4px", borderRadius: 5, background: INK.lamp, color: INK.lacquer, fontSize: 25 }}><Glyph name="down" size={22} />{now}</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}><Glyph name="next" size={18} /><Glyph name="down" size={16} />{then}</span>
+              <Next id={next.id} turns={next.in} size={28} />
+            </span>
+            <span style={{ display: "grid", gridTemplateColumns: `repeat(${row}, ${size}px)`, gap: 4 }}>{Array.from({ length: all }, (_, i) => <span key={i} data-square={i < on ? "lit" : i < soon ? "soon" : ""} className={opens ? "pid-square" : undefined} style={{ ...(opens ? { animationDelay: `${500 + i * 60}ms` } : {}), width: size, height: size, boxSizing: "border-box", borderRadius: 3, background: i < on ? INK.lamp : i < soon ? INK.haze : INK.seam, border: `2px solid ${i < on ? INK.ivory : i < soon ? INK.lamp : INK.dust}`, boxShadow: i < on ? `0 0 7px ${INK.lamp}` : undefined }} />)}</span>
+            {fit.k < 1 && <span aria-hidden="true" style={{ position: "absolute", inset: `${-Math.max(0, (TAP / fit.k - CABIN.sign) / 2)}px 0` }} />}
+          </div>
+        </div>
+      </div>
     </>
   );
 }

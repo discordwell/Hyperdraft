@@ -7,7 +7,7 @@ import type { Group } from "../../../packages/run/src/index.ts";
  * also when she gets on again. `play`: plays, and everybody else wants it more. `jump`: runs to the other end in one turn and jumps there in the next; fallen
  * off he runs round, and gets on at the other end. `tug`: hangs from the end he is nearer to, his heels on the floor, and pulls. `rope`: he has a rope round him, and holds on where
  * it slopes more than 4 (beam.ts `CLINGS`). `sleep`: goes to the middle and sleeps there, a wall: whoever runs into him takes from him and does not wake him. `lift`: it is no body on the
- * board, it stands at her end (beam.ts `Lift`).
+ * board, it stands at her end, and is fought in one of two ways (beam.ts `Lift`, `Cage`).
  */
 export type Way = "settle" | "put" | "play" | "jump" | "tug" | "rope" | "sleep" | "lift" | "none";
 export type Kind = {
@@ -29,6 +29,7 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   sailor: { name: "The sailor", want: 78, weight: 3, grip: 3, way: "rope" },
   night: { name: "The man off the night shift", want: 80, weight: 3, grip: 4, way: "sleep" },
   lift: { name: "The lift", want: 0, weight: 0, grip: 9, way: "lift" },
+  cage: { name: "The cage", want: 0, weight: 0, grip: 9, way: "lift" },
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
 
@@ -52,7 +53,9 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   night: { act: 1, rank: "hard", foes: ["night", "keeper", "aunt"] }, // 8.3, 22.4 (18% won)
   party: { act: 1, rank: "hard", foes: ["sailor", "sitter", "aunt"] }, // 5.8, 23.1 (8% won)
   meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "widow"] }, // 5.3, 22.6 (15% won)
+  // The lift, one way or the other: a run meets one of the two.
   lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 3.1, 3.1
+  step: { act: 1, rank: "boss", foes: ["cage", "sitter", "boy", "widow"] },
 };
 
 /**
@@ -78,6 +81,12 @@ export const TRIPS: readonly Trip[] = [
   { takes: 8, lets: ["sitter", "boy"], then: ["widow", "boy"] },
   { takes: 8, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
 ];
+/**
+ * Mind the Step, the lift's other way: its brake has failed, and the cage hangs under her end, so many rungs down (`stops`, one after the other and then again
+ * from the first). Her end goes down no further, and is taken up again by the lift, a square for each rung; with `squares` of them it is won. `then`: who is still in it, and gets out one after the other.
+ * `want`: how many times what is written on them they want it, as `wants` in door.ts says it of the floors.
+ */
+export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 18, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 2 } as const;
 /** After so many turns each time one more gets out: on Hard, and on Regular. */
 export const RISES = { hard: 2, regular: 3 } as const;
 /** So many of them it lets out at most. */
