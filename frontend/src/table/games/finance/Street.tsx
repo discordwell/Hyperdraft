@@ -5,7 +5,7 @@ import { still } from '../../kit/motion';
 import { Pile, Stat, Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import { fly } from './bits';
-import { BREATH, holdsBack } from './blow';
+import { BREATH, OPENS_MS, holdsBack } from './blow';
 import type { Layout } from './layout';
 import { billSays, fightSays, flagSays, leftSays, slipSays, stoppable, sum, type Blocked } from './says';
 import { Coin, Crate, Fitted, Scraps, Slip, Star, Weather, minus } from './signs';
@@ -137,15 +137,22 @@ export function Capital({ who, lay }: { who: Who; lay: Layout }) {
   );
 }
 
-/** A card that stays beside the floor: a machine on a plank, or an order in its envelope. */
+/** A card that stays beside the floor: a machine on a plank, or an order in its envelope. What never sprang of theirs comes out of it when the match is over. */
 export function Kept({ id, ghost, order = false }: { id: string; ghost: boolean; order?: boolean }) {
-  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id));
+  const { card: find, table: { beat } } = usePlay<FinanceBoard>(), card = drawn(find(id)), inside = useRef<HTMLSpanElement>(null), hid = useRef(!!card?.face_down);
+  const known = order && !!card && !card.face_down, out = known && card.side === 'foe';
+  useLayoutEffect(() => {
+    const was = hid.current, it = inside.current;
+    hid.current = !!card?.face_down;
+    if (!was || !out || !it || still() || typeof it.animate !== 'function') return;
+    it.previousElementSibling?.animate([{ scale: '1 1', easing: 'cubic-bezier(.3,.4,.6,1)' }, { scale: '.05 1.06', offset: 0.45, easing: 'cubic-bezier(.4,0,.9,.6)' }, { scale: '1 1' }], { duration: OPENS_MS });
+    it.animate([{ translate: '0 60%', scale: '.2', opacity: 0 }, { translate: '0 40%', scale: '.4', opacity: 1, offset: 0.1 }, { translate: '0 -8%', scale: '1.12', offset: 0.65 }, { translate: '0 0', scale: '1' }], { duration: OPENS_MS, delay: OPENS_MS * 0.45, fill: 'backwards', easing: 'ease-out' });
+  }, [card?.face_down, out]);
   if (!card) return null;
-  const known = order && !card.face_down;
   return (
-    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-does={list(beat?.doers).includes(id) ? '' : undefined} data-used={card.used_this_turn ? '' : undefined}>
+    <Thing id={id} ghost={ghost} className={order ? 'fi-kept fi-order' : 'fi-kept'} data-out={out ? '' : undefined} data-does={list(beat?.doers).includes(id) ? '' : undefined} data-used={card.used_this_turn ? '' : undefined}>
       <Fitted name={order ? 'face-down' : card.draw} />
-      {known && <span className="fi-inside"><Fitted name={card.draw} /></span>}
+      {known && <span ref={inside} className="fi-inside"><Fitted name={card.draw} /></span>}
       {!!card.holds_cash && <Coin><Stat of={`${id}.holds_cash`} /></Coin>}
       <span className="fi-name">{card.name}</span>
     </Thing>

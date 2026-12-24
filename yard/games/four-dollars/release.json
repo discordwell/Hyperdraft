@@ -1,14 +1,14 @@
 {
- "commit": "dd47efc1058f589d19f6e463e545f8b93489fe19",
+ "commit": "b709c81dcaa24efdf22f26090c588f3af34bc803",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T13:48:50Z",
+ "moved": "2026-12-24T14:31:49Z",
  "news": {
-  "said": "The plan of a run reads clearly",
-  "at": "2026-12-24T13:48:50Z"
+  "said": "UNDO outlives a new version",
+  "at": "2026-12-24T14:31:49Z"
  }
 }

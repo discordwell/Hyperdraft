@@ -442,12 +442,12 @@ def flag_on(r: Robot, key: str) -> bool:
     return key in r.card.on or any(key in p.card.on for p in r.parts)
 
 
-def _cuts(s: State, i: int) -> list[tuple[Callable, Optional[Robot]]]:
-    """What changes a seat's prices, and the robot it is on."""
-    out = [(c.on["prices"], r) for c, r, _ in sources(s, i) if "prices" in c.on]
+def _cuts(s: State, i: int) -> list[tuple[Callable, Optional[Robot], Card]]:
+    """What changes a seat's prices, the robot it is on, and the card that says so."""
+    out = [(c.on["prices"], r, c) for c, r, _ in sources(s, i) if "prices" in c.on]
     for r in s.seats[1 - i].floor:
         if r.ready and "their_prices" in r.card.on:
-            out.append((r.card.on["their_prices"], r))
+            out.append((r.card.on["their_prices"], r, r.card))
             break  # the second one adds nothing
     return out
 
@@ -460,9 +460,14 @@ def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = 
     own = c.on.get("price")
     if own and not yard:
         n += own(s, i)
-    for cut, holder in _cuts(s, i) if cuts is None else cuts:
+    for cut, holder, _ in _cuts(s, i) if cuts is None else cuts:
         n += cut(s, i, holder, c, r, yard)
     return n if n > 0 else 0
+
+
+def price_by(s: State, i: int, c: Card) -> list[tuple[Card, int]]:
+    """The cards that change what one in the hand costs now, each with how much."""
+    return [(by, n) for cut, holder, by in _cuts(s, i) if (n := cut(s, i, holder, c, None, False))]
 
 
 # ---------------------------------------------------------------- what cards do
@@ -934,7 +939,7 @@ def start_turn(s: State) -> None:
     for m in seat.machines:
         m.used = False
     seat.compute = compute_on(s.turn) + seat.bonus
-    seat.bonus = seat.programs = seat.built = seat.welded = 0
+    seat.bonus = 0
     note(s, "turn", seat=SEATS[i], turn=s.turn)
     if s.turn >= OVERTIME:
         hurt(s, i, overtime(s.turn), "overtime")
@@ -960,6 +965,8 @@ def end_turn(s: State) -> None:
 def _pass(s: State) -> None:
     for _, r in robots(s):
         r.turn = 0
+    seat = s.seats[s.active]
+    seat.programs = seat.built = seat.welded = 0  # what its cards cost is told in the other's turn too
     s.phase = "main"
     start_turn(s)
 

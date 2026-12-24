@@ -20,7 +20,7 @@ from src.table.sides import across
 
 #: what of the board follows from the rest: an AI is not told when it changes
 UNSAID = frozenset({
-    "cost_on", "cost_alone", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
+    "cost_on", "cost_alone", "cost_by", "turns_begun", "this_turn", "library", "workshop_if_they_all_strike_back", "called", "on", "layer", "outermost",
     "mounts", "parts", "chassis_power", "chassis_body", "chassis_full_body", "power_from_others", "power_this_turn_only", "may_attack",
     "why_it_may_not_attack", "may_attack_next_turn", "may_block", "built_this_turn", "sent", "can_do", "paid", "cost_again", "number_now", "did_most"})
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
@@ -95,6 +95,8 @@ class Clankers(TableGame):
         def in_hand(x: str, i: int) -> str:
             c = s.names[x]
             told = printed(c, i) | {"cost": C.price(s, i, c)}
+            if by := C.price_by(s, i, c):
+                told["cost_by"] = [[card.name, side_of[1 - i if "their_prices" in card.on else i], n] for card, n in by]
             if c.kind in (C.CHASSIS, *C.PARTS):
                 told |= {"power": c.power, "body": c.body}
             if c.kind in C.PARTS:  # what it costs on each robot it can go on

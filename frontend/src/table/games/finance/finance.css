@@ -172,6 +172,8 @@
 .fi-orders { display: flex; gap: calc(4 * var(--u)); }
 .fi .fi-order { width: calc(62 * var(--u)); height: calc(52 * var(--u)); }
 .fi-inside { position: absolute; inset: 12% 22% 26%; filter: drop-shadow(0 1px 2px rgb(20 10 40 / .5)); }
+.fi-order[data-out] > .fi-inside { inset: -58% 2% 30%; }
+.fi-orders:has([data-out]) { scale: 1.45; transform-origin: 100% 0; transition: scale .5s cubic-bezier(.3,1.4,.5,1); } /* their banner has fallen, or they need it no more: there is room */
 .fi-their { position: absolute; z-index: 14; right: calc(206 * var(--u)); width: calc(200 * var(--u)); height: calc(100 * var(--u)); } /* how low it hangs: `counts` in layout.ts */
 .fi-bunch { position: absolute; left: 50%; top: 0; }
 .fi-bunch span { position: absolute; width: calc(38 * var(--u)); height: calc(48 * var(--u)); left: calc(var(--at) * 19 * var(--u) - 19 * var(--u)); top: calc(var(--up) * var(--up) * 1.5 * var(--u)); transform-origin: 50% calc(108 * var(--u)); transform: rotate(calc(var(--at) * 4deg)); }
@@ -504,6 +506,8 @@ button.fi-pin { cursor: pointer; }
   .fi-plank { flex-direction: column; border-bottom-width: 4px; padding: 0; }
   .fi .fi-kept { width: calc(38 * var(--u)); height: calc(34 * var(--u)); } .fi-kept .fi-coin { font-size: calc(12 * var(--u)); }
   .fi-orders { flex-direction: column; gap: 2px; } .fi .fi-order { width: calc(38 * var(--u)); height: calc(30 * var(--u)); }
+  .fi-orders:has([data-out]) { flex-direction: row; scale: 1.3; }
+  .fi[data-out=won] .fi-side[data-who=foe] { top: calc(338 * var(--u)); width: auto; } /* between the letters and whoever has won it */
   .fi-their { right: calc(56 * var(--u)); width: calc(108 * var(--u)); height: calc(34 * var(--u)); }
   .fi-bunch { left: 34%; } .fi-bunch span { width: calc(17 * var(--u)); height: calc(21 * var(--u)); left: calc(var(--at) * 8 * var(--u) - 8 * var(--u)); top: 0; } .fi-bunch i { height: calc(14 * var(--u)); }
   .fi-their-cash { left: auto; right: 0; bottom: calc(10 * var(--u)); width: calc(22 * var(--u)); font-size: calc(13 * var(--u)); }

@@ -145,7 +145,7 @@ class Finance(TableGame):
         def side(i: int) -> dict[str, Any]:
             s, own = f.seats[i], i == me
             return {"id": SEATS[i], "cash": s.cash, "cash_each_turn": s.cash_most,
-                    "cash_next_turn": min(C.CASH_MOST, s.cash_most + 1), **self._purse(f, i),
+                    "cash_next_turn": C.next_cash(f, i), **self._purse(f, i),
                     "due_if_all_die": f.due(i),
                     "rate_paid_so_far": s.paid, "attack_in_all": sum(f.attack(p) for p in s.floor),
                     "orders_this_turn": s.orders,
@@ -162,6 +162,13 @@ class Finance(TableGame):
                 "swapping": list(f.sent) if f.phase == "deal" and f.active == me else [],
                 "ask": {"words": ask.words, "options": [shown(cid, c) for cid, c in ask.options]} if ask else None,
                 "cards": cards}
+
+    def at_end(self, game: Floor, seat: str) -> dict[str, Any]:
+        """The orders of theirs that never sprang are seen for what they were."""
+        board = self.board(game, seat)
+        for h in game.seats[1 - SEATS.index(seat)].hidden:
+            board["cards"][h.id] = _printed(h.card, False) | {"called": f"their {h.card.name}", "side": "foe"}
+        return board
 
     @staticmethod
     def _purse(f: Floor, i: int) -> dict[str, Any]:
