@@ -58,6 +58,11 @@ function strikes(c: CanvasRenderingContext2D, { way, twigs }: Stroke, wide: numb
   }
 }
 
+/** Lightning goes across the table: from its card, or, where that one was let go of right over whom it strikes, from the side of whoever cast it. */
+export function springs(from: Point, to: Point, by: 'you' | 'foe', { width, height }: { width: number; height: number }): Point {
+  return Math.hypot(to.x - from.x, to.y - from.y) > Math.max(240, height * 0.32) ? from : { x: to.x + (width / 2 - to.x) * 0.55, y: by === 'you' ? height * 0.82 : 0 };
+}
+
 export interface Bolt {
   /** From where, and whom it strikes, one after the other: it leaps on from the first to the second. */
   from: Point;

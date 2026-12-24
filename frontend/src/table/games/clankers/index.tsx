@@ -100,6 +100,7 @@ export default defineGame<Clankers>({
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,
   }),
   wiki: true,
+  heads: (zone) => (zone === 'yard' ? 'The yard' : !zone.endsWith('.programs_run') ? undefined : zone.startsWith('you') ? 'Programs you ran' : 'Programs they ran'),
   calmDeck: true,
   intro: [
     { title: 'Build robots out of parts', text: 'Each turn you get compute to pay for parts. A part you weld onto a robot adds its power and body at once, and the last one on is hit first. A new robot can attack from your next turn on.', picture: <WeldScreen /> },

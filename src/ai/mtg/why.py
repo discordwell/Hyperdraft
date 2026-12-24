@@ -15,8 +15,9 @@ from src.ai.core import needs as N
 from src.ai.core.port import Action
 from src.engine.casting_costs import CastCostContext
 from src.engine.cost_query import get_effective_activation_cost, get_effective_mana_cost
-from src.engine.mana import ManaCost, ManaType
+from src.engine.mana import ManaCost, ManaType, summoning_sick
 from src.engine.priority import _ability_identity
+from src.engine.queries import has_ability, is_creature
 from src.engine.rooms import second_door
 from src.engine.spree import get_spree_minmax, get_spree_modes, is_spree_card, spree_mode_targets, total_with_modes
 from src.engine.turn import Phase
@@ -40,6 +41,19 @@ def refused(game: Any, seat: str, kind: str, made: Iterable[Action]) -> list[Act
         why = _no_land(game, seat) if land else _no_cast(game, seat, kind, card, sight)
         out.append(Action(f"{'land' if land else 'cast'}:{oid}", f"{'Play' if land else 'Cast'} {card.name}", "land" if land else "cast",
                           source=oid, disabled_reason=why or "Not now"))
+    return out
+
+
+def kept_home(game: Any, seat: str) -> list[Action]:
+    """The creatures of ``seat`` that cannot attack now, where it could be said who does: each with the reason that stays the longest."""
+    state, able, out = game.state, set(game.combat_manager._get_legal_attackers(seat)), []
+    for oid in state.zones["battlefield"].objects:
+        o = state.objects[oid]
+        if o.controller != seat or oid in able or not is_creature(o, state):
+            continue
+        stays = has_ability(o, "defender", state) and not getattr(o.state, "can_attack_despite_defender", False)
+        why = N.DEFENDS if stays else N.TAPPED if o.state.tapped else N.CAME if summoning_sick(o, state) else N.FORBIDDEN
+        out.append(Action(f"send:{oid}", f"Attack with {o.name}", "send", source=oid, placement="front", disabled_reason=why))
     return out
 
 

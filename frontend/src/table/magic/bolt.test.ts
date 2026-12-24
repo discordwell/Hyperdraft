@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { isLightning, jagged } from './bolt';
+import { isLightning, jagged, springs } from './bolt';
 import type { Card } from './shape';
 
 const card = (name: string, line = 'Instant'): Card => ({ name, line, types: [line], text: '' }) as unknown as Card;
@@ -16,4 +16,10 @@ it('a stroke begins at the card, ends at whom it strikes, and has corners on the
   expect(way.length).toBeGreaterThan(5);
   const turn = (i: number) => Math.sign((way[i].x - way[i - 1].x) * (way[i + 1].y - way[i].y) - (way[i].y - way[i - 1].y) * (way[i + 1].x - way[i].x)), turns = way.slice(1, -1).map((_, i) => turn(i + 1));
   expect(new Set(turns).size).toBe(2); // to one side and to the other
+});
+it('lightning goes across the table also where its card was let go of right over whom it strikes', () => {
+  const table = { width: 390, height: 844 };
+  expect(springs({ x: 200, y: 600 }, { x: 60, y: 60 }, 'you', table)).toEqual({ x: 200, y: 600 });
+  expect(springs({ x: 300, y: 300 }, { x: 290, y: 220 }, 'you', table).y).toBeGreaterThan(600);
+  expect(springs({ x: 300, y: 300 }, { x: 290, y: 420 }, 'foe', table).y).toBe(0);
 });
