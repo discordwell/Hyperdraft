@@ -163,8 +163,6 @@ export type HandCardView = CardView & {
   readonly health?: number;
   /** Rule 81: a Drink card, and your Drunk is at the cap, so you refuse it. */
   readonly refused: boolean;
-  /** It costs nothing and stays in the hand until it is used (HandCard.free). */
-  readonly free?: true;
   readonly playable: boolean;
   /** Why it cannot be played now ("it costs 2 energy and you have 1 (rule 15)"), or null when it can (engine/encounter.ts cannotPlay). */
   readonly why: string | null;
@@ -546,10 +544,6 @@ export type EncounterView = {
   readonly window: readonly CardView[];
   readonly unseenCount: number;
   readonly discard: readonly CardView[];
-  /** The last card of the deck you played here: the one that comes along if the case closes now (content `lastComesAlong`). Absent: none yet, or a game without it. */
-  readonly lastPlayed?: CardUid;
-  /** The card that came along from the case before (content `lastComesAlong`), wherever it is now. Absent when none did. */
-  readonly along?: CardUid;
   readonly exhausted: readonly CardView[];
   /**
    * Of the exhausted pile, the cards a module says stand on its board, not spent (mechanic.ts `standing`); absent for a
@@ -984,8 +978,6 @@ export type RunView = {
   readonly flags: readonly FlagId[];
   /** How many ordinary cases the run has closed with its fists (RunState `byFists`); absent for none. */
   readonly byFists?: number;
-  /** The card of the deck that comes along to the next case, free until you use it (content `lastComesAlong`); absent when none does. */
-  readonly along?: CardUid;
   /** What was promised for an answer at the office, kept or still open, in order (run/callers.ts); absent when nothing was. */
   readonly promises?: readonly PromiseView[];
   /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
@@ -1328,6 +1320,11 @@ function ifClearedView(es: EncSim): IfClearedView | null {
     defeatEnemies(sim, [e.uid], "killed");
     drive(sim);
   }
+  // It is a card of yours that fells the last of them, and with the first card you play goes down what a relic brought to
+  // the case's start. Regression (Pruitt Against the Ashworth Trust, 2026-12-24): the Mayor's Rates in Print swore Nell in
+  // behind the blow, a Masked Guest came for it, and the page had said that nobody would.
+  es.game.rules.goals.layWaiting(sim);
+  drive(sim);
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
   const cleared = clearedBy(es.game, events);
   if (cleared !== null && cleared.then === "passed") {
@@ -1755,7 +1752,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         ...(miss === "misses" || face === null ? {} : enc.turnState.nextPlayTwice === true ? { twice: "next" as const } : landsTwice(es, h.uid) ? { twice: "deal" as const } : {}),
         deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
         refused: face !== null && mechRefusal(es, h.uid, face) !== null,
-        ...(h.free === true ? { free: true as const } : {}),
         playable: playable.has(h.uid),
         why: cannotPlay(es, h.uid),
       };
@@ -1769,8 +1765,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     window: enc.piles.window.map(cview),
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
-    ...(enc.lastPlayed === undefined ? {} : { lastPlayed: enc.lastPlayed }),
-    ...(enc.along === undefined ? {} : { along: enc.along }),
     exhausted: enc.piles.exhausted.map(cview),
     ...((standing) => (standing === null ? {} : { standing }))(mechStanding(es)),
     habits: enc.piles.habits.map((uid) => ({ ...combatCardView(es, uid, "habits"), ...(enc.habitsTwice?.includes(uid) === true ? { twice: true as const } : {}) })),
@@ -2084,7 +2078,6 @@ export function observe(game: Game, state: GameState): Observation {
       deck: deckOnScreen(state).map((c) => deckCardView(game, run, c.uid, wilds, under)),
       flags: [...run.flags],
       ...(run.byFists === undefined ? {} : { byFists: run.byFists }),
-      ...(run.along === undefined ? {} : { along: run.along }),
       ...((): { readonly promises?: readonly PromiseView[] } => {
         const promises = promisesOf(game, run);
         return promises.length === 0 ? {} : { promises };

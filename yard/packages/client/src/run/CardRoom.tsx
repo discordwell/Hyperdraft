@@ -14,8 +14,8 @@ import { skin } from "../shared/theme/skin.ts";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 
-/** A card of a list, once for `n` equal ones; `up`, what it becomes where the list is of upgrades; `more`, what is said of it after its own words. */
-export type Listed<F extends CardFaceView = CardFaceView> = { readonly id: string; readonly now: F; readonly up?: F | undefined; readonly n: number; readonly more?: string | undefined };
+/** A card of a list, once for `n` equal ones; `up`, what it becomes where the list is of upgrades. */
+export type Listed<F extends CardFaceView = CardFaceView> = { readonly id: string; readonly now: F; readonly up?: F | undefined; readonly n: number };
 
 /** How large a face of a list is drawn on the desk, against the hand's: the smallest words of any card are then read at 15 px and more. */
 const LIST_K = 1.28;
@@ -81,7 +81,7 @@ export function CardRoom(props: { readonly cards: readonly Listed[]; readonly ac
           <div role="group" aria-label={props.label} data-region={held === null ? undefined : "picked-up"} data-shows={shown.id} className="beside-in">
             <div className="row" style={{ ["--face-k" as string]: k, justifyContent: "center", alignItems: "center", flexWrap: "nowrap", gap: 0 }}>
               <div data-in-hand={held === null ? undefined : ""} data-flies={held === null ? undefined : `card:${shown.now.card}`}>
-                <ScaledCard face={shown.now} act={props.act} more={shown.more} />
+                <ScaledCard face={shown.now} act={props.act} />
               </div>
               {shown.up !== undefined && (
                 <>

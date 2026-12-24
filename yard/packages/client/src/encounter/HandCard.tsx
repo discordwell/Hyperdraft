@@ -17,7 +17,7 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { Card, wordsStand } from "../shared/ui/card/Card.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { aimedFace, cardName } from "../shared/ui/card/words.ts";
+import { aimedFace, cardName, cardNow, cardWords } from "../shared/ui/card/words.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { pickingOf } from "./asked.ts";
@@ -30,7 +30,6 @@ import type { HandTag } from "./Holds.tsx";
 import { HandTagMark } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
-import { handWords } from "./ComesAlong.tsx";
 import { at } from "./place.ts";
 import { slideIn } from "./slide.ts";
 import { aimOf, playControl } from "./targeting.ts";
@@ -98,7 +97,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const raw = aimedFace(m.faceOf(uid), snap.aiming === uid ? aimOf(uid, snap.aimAt, options, m.pv.enemies).focus : null);
   const face = raw !== null && "playable" in raw ? raw : null;
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
-  const tip = useTip(raw === null ? { title: "", line: "" } : handWords(m.enc, raw, slot.paired));
+  const tip = useTip(raw === null ? { title: "", line: "" } : cardWords(raw, cardNow(raw, slot.paired)));
   // Taken back out of the clip, it comes home from there.
   const el = useRef<HTMLDivElement>(null);
   const inClip = useRef(slot.staged);
@@ -136,7 +135,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
     // Out of the pile it comes as large as it lies there, and is turned over on its way.
     const k = PILED + (1 - PILED) * ease(p);
     faceDown = arrival.faceDown && p < TURNS / 2;
-    if (arrival.lies !== true) comes = `${arrival.faceDown ? k * Math.max(0.04, Math.abs(Math.cos((Math.PI * Math.min(p, TURNS)) / TURNS))) : k} ${k}`;
+    comes = `${arrival.faceDown ? k * Math.max(0.04, Math.abs(Math.cos((Math.PI * Math.min(p, TURNS)) / TURNS))) : k} ${k}`;
   }
   const control = playControl(options);
   const playable = face?.playable ?? control.kind !== "none";
