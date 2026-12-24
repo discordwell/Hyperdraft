@@ -76,6 +76,8 @@ export function done(game: Game, before: GameState, payload: string) {
   const by = { damage: 0, block: encOf(before)!.player.block };
   let theirs = false;
   let lit = 0;
+  /** The cards that came up from her next turn's start on, and whether a full hand ended a draw there. */
+  let drew: { readonly n: number; readonly full: boolean } | null = null;
   /** Whether a foe bursts or a bet of hers is met, its loss told next. */
   let bursting = false;
   for (const e of fightEvents) {
@@ -93,6 +95,9 @@ export function done(game: Game, before: GameState, payload: string) {
       if (row.length > 0) acted.add(row.shift()!);
       continue;
     }
+    if (e.e === "turnStarted") drew = { n: 0, full: false };
+    if (drew !== null && e.e === "handFull") drew = { ...drew, full: true };
+    if (drew !== null && e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen")) drew = { ...drew, n: drew.n + 1 };
     if (e.e === "hp" && e.unit.unit === "player") daisy = Math.max(0, e.after);
     if (e.e === "mech" && e.ev === "standsUp") stands = e.n;
     // What it loses as it bursts, her Cinders do; and what a met bet costs it, the damage that met it.
@@ -111,7 +116,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const after = encOf(r.state);
   const ended = all[end];
   const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, by, damage, lit, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, by, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */
@@ -154,6 +159,12 @@ export function hold(where: string, a: TurnAhead, d: ReturnType<typeof done>): b
   else expect(d.daisy, `${where}: Daisy at most ${a.daisy.n}`).toBeLessThanOrEqual(a.daisy.n);
   expect(`${where}: falls ${d.falls}`).toBe(`${where}: falls ${a.daisy.sure ? a.daisy.falls : d.falls}`);
   if (a.daisy.sure) expect(`${where}: won ${d.won}`).toBe(`${where}: won ${a.won || (d.won && !sure)}`);
+  // What comes up to a hand that is kept.
+  const { drawn } = a.next;
+  if (drawn !== null && d.drew !== null && !d.won && !d.falls) {
+    if (drawn.sure) expect(`${where}: draws ${d.drew.n}, full ${d.drew.full}`).toBe(`${where}: draws ${drawn.n}, full ${drawn.full}`);
+    else expect(d.drew.n, `${where}: draws at least ${drawn.n}`).toBeGreaterThanOrEqual(drawn.n);
+  }
   if (d.heat !== null && !d.won) {
     if (a.heat.sure) expect(`${where}: heat ${d.heat}`).toBe(`${where}: heat ${a.heat.n}`);
     if (sure) expect(`${where}: loses ${d.lost}`).toBe(`${where}: loses ${a.acts.flatMap((x) => x.loses)}`);
@@ -210,6 +221,8 @@ export function holdNow(where: string, now: PlayNow, before: GameState, events: 
     if (e.e === "hp" && e.unit.unit === "enemy") left.set(String(e.unit.uid), Math.max(0, e.after));
     if (e.e === "block" && e.unit.unit === "player") block = e.after;
   }
+  // Who is hit, for something or for nothing, has a number.
+  for (const e of flat(events)) if (e.e === "hit" && e.target.unit === "enemy") expect(Object.keys(now.foes), `${where}: hit`).toContain(String(e.target.uid));
   for (const [uid, n] of left) {
     const f = now.foes[uid];
     if (f === undefined) expect(n, `${where}: foe ${uid} is not hit`).toBe(hp.get(uid));
