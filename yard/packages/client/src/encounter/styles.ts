@@ -150,7 +150,7 @@ button.enc-block { --tick: 1.05; }
 .enc-slip { --in: translateY(calc(-100% - 8px)); position: absolute; z-index: -1; transform-origin: 0 0; clip-path: inset(0 -12px -12px -12px); pointer-events: none; }
 .enc-says { display: block; padding: 0 0.7em 0.5em; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); color: var(--on-spot); font-family: var(--font-body); font-weight: 700; line-height: 1.22; text-wrap: pretty; white-space: normal; box-shadow: var(--shadow-hard); transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }
 .enc-slip[data-beside] { --in: translateX(calc(-100% - 8px)); clip-path: inset(-12px -12px -12px 0); }
-.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.7em 0.5em 0.9em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
+.enc-slip[data-beside] > .enc-says { padding: 0.5em 0.6em 0.5em 0.8em; background: linear-gradient(to right, color-mix(in srgb, var(--ink) 55%, transparent), transparent 0.5em) var(--spot); }
 .enc-slip[data-out] > .enc-says { transform: none; visibility: visible; transition: transform calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 /* It is back under the file before the file comes out into the middle, as the case ends. */
 :is([data-ends], [data-comes="laid"]) .enc-slip > .enc-says { transform: var(--in); visibility: hidden; transition: transform calc(107ms * var(--pace)) cubic-bezier(0.6, 0, 0.9, 0.5), visibility 0s calc(107ms * var(--pace)); }

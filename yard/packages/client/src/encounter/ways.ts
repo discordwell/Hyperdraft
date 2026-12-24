@@ -320,6 +320,10 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   if (!free) for (const c of enemies) if (c.from < x + 2 * half && c.to > x - 2 * half) foot = Math.min(foot, c.foot - CHIP_H * u - GAP * u);
   if (under(l.augie.feet.x - l.augie.height * 0.2, l.augie.height * 0.4)) foot = Math.min(foot, l.augie.feet.y - l.augie.height - GAP * u);
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
+  // Above the calling cards of whoever owes him one, where its foot would stand among them. Regression (2026-12-24, on a desk): what
+  // Rosa's counter does lay on Kid Donnelly's card, and in the rats' cellar who comes in on Mrs. Abernathy's.
+  const cards = l.favors.filter((r) => under(r.x, r.w) && foot - CHIP_H * u < r.y + r.h && foot > r.y);
+  if (cards.length > 0) foot = Math.min(foot, ...l.favors.map((r) => r.y - GAP * u), (l.favorsHead?.y ?? Infinity) - GAP * u);
   // Above every row placed before it that it would overlap (the drain's arrivals and the wave's tell, both at the drain).
   for (const p of before) if (p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half) foot = Math.min(foot, p.foot - CHIP_H * u - GAP * u);
   // Under the buttons of the run bar and the case's file, and on a desk under the names of the Habits in play; the room's chips under the

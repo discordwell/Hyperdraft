@@ -7,7 +7,7 @@ import { chipBox, faceBox } from "../../src/encounter/LineBubble.tsx";
 import { besideBand, keptFrom } from "../../src/encounter/Found.tsx";
 import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { headLetters } from "../../src/encounter/RuleSign.tsx";
+import { ruleWords } from "../../src/encounter/RuleSign.tsx";
 import { onHimNow, slipAt, slipRect, UnderFile } from "../../src/encounter/Says.tsx";
 import { nameSize, namesAt } from "../../src/encounter/Standers.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
@@ -36,12 +36,12 @@ it.each(["the_other_mr_sloane", "the_toll_on_hill_road", "the_eleventh_day_of_th
   clock.advance(400);
   const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!;
   const { layout } = m;
-  const letters = (noir.content.cases[id as CaseId]!.mech!["case"] as CaseRoom).says!.line.length;
+  const words = (noir.content.cases[id as CaseId]!.mech!["case"] as CaseRoom).says!.line;
   const [size, top] = [SLIP.size * layout.u, PAYS.tabs * layout.u];
   // A file of two steps and the last, as the page measures it.
   const does = waysAt(m, noir.content, { plan: store.currentSession()!.plan([], false)!, staged: false }, [{ x: layout.band.x, y: layout.band.y, w: 653, h: 100 }]);
-  const at = slipAt(m, does, letters, [size], { w: 653, h: 100 }, top);
-  const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
+  const at = slipAt(m, does, words, [size], { w: 653, h: 100 }, top);
+  const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(words, at.w, size, at.beside ? SLIP.foot * size : top) };
   const heads = [faceBox(layout.augie.feet.x, layout.augie.feet.y - layout.augie.height, layout.augie.height), ...layout.enemyFeet.map((f, i) => faceBox(f.x, layout.floor - layout.enemyDrawn[i]!, layout.enemyDrawn[i]!))];
   const tune = tuneBox(m);
   expect(does).toHaveLength(id === "the_undertaker" ? 1 : id === "down_number_nine" ? 2 : 0);
@@ -55,10 +55,10 @@ it("nor under a man's move on a phone, where the band's sign leaves it no room",
   clock.advance(400);
   const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
   const { layout } = m;
-  const letters = (noir.content.cases["the_eleventh_day_of_the_dance" as CaseId]!.mech!["case"] as CaseRoom).says!.line.length;
+  const words = (noir.content.cases["the_eleventh_day_of_the_dance" as CaseId]!.mech!["case"] as CaseRoom).says!.line;
   const top = 1.6 * PAYS.bare * layout.u;
-  const at = slipAt(m, [], letters, [SLIP.phone], { w: 566, h: 80 }, top);
-  const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, top) };
+  const at = slipAt(m, [], words, [SLIP.phone], { w: 566, h: 80 }, top);
+  const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(words, at.w, SLIP.phone, top) };
   expect(layout.chips.map((c) => chipBox(c, layout.u)).filter((c) => overlaps(slip, c))).toEqual([]);
 });
 
@@ -198,8 +198,8 @@ it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under
     store.setSettings({ text });
     store.load(firstTurnSession(noir, id, {}));
     clock.advance(400);
-    const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
-    if (letters === undefined) continue;
+    const line = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line;
+    if (line === undefined) continue;
     const plan = store.currentSession()!.plan([], false)!;
     // A short file and a long one, as the page measures them.
     for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 353, 82], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
@@ -207,8 +207,8 @@ it.each(["normal", "large", "largest"] as const)("the odd rule's slip lies under
       const { band, u } = m.layout;
       const [sizes, top] = form === "phone" ? [sizesDown(SLIP.phone, textPx(SLIP.phone, text)), PAYS.tabs * u] : [sizesDown(SLIP.size, textPx(SLIP.size, text)).map((px) => px * u), 1.6 * PAYS.bare * u];
       const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
-      const at = slipAt(m, ways, letters, sizes, { w, h }, top);
-      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, at.top) };
+      const at = slipAt(m, ways, line, sizes, { w, h }, top);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(line, at.w, at.size, at.top) };
       // Where the Mayor's four fill a phone's strip, the room's sign stands on the slip's blank head, its words under it.
       const words = at.top > top ? { ...slip, y: slip.y + at.top, h: slip.h - at.top } : slip;
       // A room that acts at no place of its own has its sign in the lane: the clock in the Ragman's Vault.
@@ -237,16 +237,16 @@ it.each(["normal", "largest"] as const)("on a phone his health keeps its place f
     if (JSON.stringify(second.layout.health) !== JSON.stringify(health)) bad.push(`${id}: it goes`);
     // The band's sign on a phone hangs from the stage's top, 38 px tall.
     if (overlaps(health, { x: 0, y: first.layout.stage.y, w: tuneEnd(first), h: 38 })) bad.push(`${id}: on the tune`);
-    const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
-    if (letters === undefined) continue;
+    const words = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line;
+    if (words === undefined) continue;
     slips++;
     const { band, u } = first.layout;
     // A file of one step, as at Ring the Bell, and longer ones.
     for (const [w, h, top] of [[180, 66, 1.6 * PAYS.bare * u], [245, 66, 1.6 * PAYS.bare * u], [420, 76, PAYS.tabs * u]] as const) {
-      const at = slipAt(first, [], letters, sizesDown(SLIP.phone, textPx(SLIP.phone, text)), { w, h }, top);
-      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, at.size, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
+      const at = slipAt(first, [], words, sizesDown(SLIP.phone, textPx(SLIP.phone, text)), { w, h }, top);
+      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(words, at.w, at.size, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
       // Larger words never bring its foot down on the bar of his health.
-      if (at.size > SLIP.phone && band.y + at.y + slipTall(letters, at.w, at.size, at.top) > first.layout.playerPlate.y) bad.push(`${id}: on his health's bar from a file ${w} wide`);
+      if (at.size > SLIP.phone && band.y + at.y + slipTall(words, at.w, at.size, at.top) > first.layout.playerPlate.y) bad.push(`${id}: on his health's bar from a file ${w} wide`);
     }
   }
   expect(bad).toEqual([]);
@@ -291,9 +291,9 @@ it.each([[844, 390], [932, 430]])("nor on a phone on the detective's head, with 
     const m = encounterModel(store.getSnapshot(), phoneFrame(w, h), noir.content)!;
     const { band, augie, u, chips } = m.layout;
     for (const file of [250, 350, 450]) {
-      const [n, top] = [onHimNow(6).length, 1.6 * PAYS.bare * u];
-      const at = slipAt(m, [], n, [SLIP.phone], { w: file, h: 72 }, top);
-      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(n, at.w, SLIP.phone, top) };
+      const [words, top] = [onHimNow(6), 1.6 * PAYS.bare * u];
+      const at = slipAt(m, [], words, [SLIP.phone], { w: file, h: 72 }, top);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(words, at.w, SLIP.phone, top) };
       expect([faceBox(augie.feet.x, augie.feet.y - augie.height, augie.height), ...chips.map((c) => chipBox(c, u))].filter((r) => overlaps(slip, r)), id).toEqual([]);
     }
   }
@@ -317,11 +317,23 @@ it.each([[1728, 934], [1440, 900]])("the line said as a man's own step opens lie
       const { layout } = m;
       const [size, top] = [SLIP.size * layout.u, 1.6 * PAYS.bare * layout.u];
       const file = { w: 458 * layout.u, h: 100 * layout.u };
-      const lies = slipAt(m, [], line.length, [size], file, top);
-      const slip = { x: layout.band.x + lies.x, y: layout.band.y + lies.y + (lies.beside ? 0 : lies.top), w: lies.w, h: slipTall(line.length, lies.w, size, 0) };
+      const lies = slipAt(m, [], line, [size], file, top);
+      const slip = { x: layout.band.x + lies.x, y: layout.band.y + lies.y + (lies.beside ? 0 : lies.top), w: lies.w, h: slipTall(line, lies.w, size, 0) };
       expect(habitsAt(m).filter((r) => overlaps(slip, r)), `${id}, ${n}`).toEqual([]);
     }
   }
+});
+
+// Regression (seen on a phone, 2026-12-24): reckoned by the count of its letters, the slip beside the Mayor's file came out a row
+// taller on the page, and his men's next moves lay on it. The heights are the page's own.
+it.each([["the_mayors_special", 187, 13, 79], ["the_wake_for_augie_sloane", 107, 12, 82]] as const)("the slip is reckoned no lower than the page draws it: %s", (id, w, size, h) => {
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, id, {}));
+  clock.advance(400);
+  const room = (encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!.enc.mech as { readonly case: Parameters<typeof ruleWords>[0] }).case;
+  const tall = slipTall(ruleWords(room, (noir.content.cases[id as CaseId]!.mech!["case"] as CaseRoom).says!.line), w, size, SLIP.foot * size);
+  expect(tall).toBeGreaterThanOrEqual(h - 1);
+  expect(tall).toBeLessThan(h + 1.3 * size);
 });
 
 /** The form of a page, and files as long as the page measures them there, with nothing hanging from their steps and with tabs. */
@@ -331,8 +343,8 @@ const PAGES = {
   small: { frame: () => phoneFrame(667, 375), files: [[180, 60], [245, 60], [390, 66]] },
 } as const;
 
-/** Every place the odd rule's slip takes in a room's first turn on such a page, and its fight; `first`: the letters of a line that stands on it before the rule. */
-function slipsIn(id: string, page: keyof typeof PAGES, owed: number, first = 0, files: readonly (readonly [number, number])[] = PAGES[page].files) {
+/** Every place the odd rule's slip takes in a room's first turn on such a page, and its fight; `first`: a line that stands on it before the rule. */
+function slipsIn(id: string, page: keyof typeof PAGES, owed: number, first: string | null = null, files: readonly (readonly [number, number])[] = PAGES[page].files) {
   const says = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says;
   if (says === undefined) return [];
   const { store, clock } = testStore();
@@ -341,12 +353,12 @@ function slipsIn(id: string, page: keyof typeof PAGES, owed: number, first = 0, 
   const plan = store.currentSession()!.plan([], false)!;
   const m = encounterModel(store.getSnapshot(), PAGES[page].frame(), noir.content)!;
   const { band, u } = m.layout;
-  const letters = says.line.length + headLetters((m.enc.mech as { readonly case: Parameters<typeof headLetters>[0] }).case);
+  const text = `${first === null ? "" : `${first}\n`}${ruleWords((m.enc.mech as { readonly case: Parameters<typeof ruleWords>[0] }).case, says.line)}`;
   return files.flatMap(([w, h]) => [1.6 * PAYS.bare * u, PAYS.tabs * u].map((top) => {
     const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
     const names = namesAt(m, nameSize(m));
-    const at = slipAt(m, ways, letters, [page === "desk" ? SLIP.size * u : SLIP.phone], { w, h }, top, names, first);
-    const paper = slipRect(m, at, letters, first);
+    const at = slipAt(m, ways, text, [page === "desk" ? SLIP.size * u : SLIP.phone], { w, h }, top, names);
+    const paper = slipRect(m, at, text);
     return { m, ways, paper, words: { ...paper, y: paper.y + at.top, h: paper.h - at.top } };
   }));
 }
@@ -371,7 +383,7 @@ it.each([["desk", 4], ["phone", 0], ["phone", 2], ["phone", 4], ["small", 0]] as
 // Regression (a first player's very first turn on a phone, 2026-12-24): with the step's own line before it the rule had three
 // rows there, and they lay over the detective's hat and face. Each with its own file, as the page measures it.
 it.each([["night_court", 234, 66], ["mrs_toths_furniture", 399, 73], ["fulton_street_at_dawn", 326, 66], ["he_cant_talk", 259, 66], ["ring_the_bell", 245, 66], ["box_forty_one", 564, 76]] as const)("on a phone it leaves the detective's face free in a first fight, the step's own line on it: %s", (id, w, h) => {
-  const on = slipsIn(id, "phone", 0, STEP_LINE.length, [[w, h]]).filter(({ m, paper }) => {
+  const on = slipsIn(id, "phone", 0, STEP_LINE, [[w, h]]).filter(({ m, paper }) => {
     const { feet, height } = m.layout.augie;
     return overlaps(paper, faceBox(feet.x, feet.y - height, height));
   });
