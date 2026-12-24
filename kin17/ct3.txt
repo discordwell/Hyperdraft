@@ -1,0 +1,7 @@
+far: three heavy things run on machine 1, yours waits for a place
+   × keeps the cards on the left of one that is played where they lie, while the turn runs 17ms
+ FAIL  src/table/kit/Hand.test.tsx > keeps the cards on the left of one that is played where they lie, while the turn runs
+ Test Files  1 failed | 38 passed (39)
+      Tests  1 failed | 281 passed (282)
+   Duration  63.81s (transform 14.32s, setup 6.66s, collect 15.64s, tests 149.00s, environment 12.85s, prepare 4.65s)
+done

@@ -1,0 +1,379 @@
+== mtg phone
+On the page
+
+Turn 5
+## Your hand 2
+   Mountain Basic Land — Mountain (↷: Add .) ×2
+## Theirs 6
+   Spirebluff Canal This land enters tapped unless you control two or fewer other lands. / ↷: Add or .
+   Stormchaser's Talent×2 (Gain the next level as a sorcery to add its ability.) / When this Class enters, create a 1/1 blue and red 
+   Steam Vents (↷: Add or .) / As this land enters, you may pay 2 life. If you don't, it enters tapped.
+   Mountain (↷: Add .)
+   Tersa Lightshatter Haste / When Tersa Lightshatter enters, discard up to two cards, then draw that many cards. / Whenever Tersa Li
+## Yours 4
+   Mountain×4 (↷: Add .)
+## Your graveyard 5
+   Burnout Bashtronaut×2 Menace / Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns 
+   Burst Lightning×2 Kicker 4 (You may pay an additional 4 as you cast this spell.) / Burst Lightning deals 2 damage to any target. I
+   Shock Shock deals 2 damage to any target.
+## Your exiled cards 1
+   Nova Hellkite Flying, haste / When this creature enters, it deals 1 damage to target creature an opponent controls. / Warp 2 (You 
+## Their graveyard 3
+   Iroh's Demonstration Choose one — / • Iroh's Demonstration deals 1 damage to each creature your opponents control. / • Iroh's Demo
+   Combustion Technique Combustion Technique deals damage equal to 2 plus the number of Lesson cards in your graveyard to target crea
+   Burnout Bashtronaut Menace / Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns wh
+## Their exiled cards 2
+   Nova Hellkite Flying, haste / When this creature enters, it deals 1 damage to target creature an opponent controls. / Warp 2 (You 
+   Quantum Riddler Flying / When this creature enters, draw a card. / As long as you have one or fewer cards in hand, if you would dr
+== hearthstone phone
+On the page
+
+Turn 4
+## Your hand 8
+   Ashborn Falconer 3 Minion When this dies, it becomes a stone in your hearth. Attack 3 Health 2
+   Master of the Forge 5 Minion Cards you melt go to your hand. Attack 4 Health 5 ×2
+   The Wounded General 8 Minion Charge. Has +6 Attack while hurt. Attack 4 Health 9
+   Stone Breaker 4 Minion When played: Melt a stone in the enemy's hearth. Attack 4 Health 3
+   Hearth Keeper 4 Minion You may burn a second card each turn. Attack 3 Health 5
+   Red Mask 3 Minion Whenever a minion is hurt, gain +1 Attack. Attack 2 Health 4
+   Shield Rush 1 Spell Lose all your Armor. Deal as much damage to any target. Ember: Gain 3 Armor.
+## Theirs 9
+   Kuro Nightblade Kuro Nightblade. Take burned cards back into your hand. Play several cards in one turn: the later ones are stronge
+   Out of the Fire Take a card back from your hearth. You may burn one more card this turn.
+   Smoke Bomb Return an enemy minion to its owner's hand. / Ember: Equip a 1/2 Dagger.
+   Red Cut Deal 2 damage to any target, or 4 if you played another card this turn.
+   Red Sky Dragon When played: Deal 3 damage to all other minions. / Ember: Deal 2 damage to any target.
+   The Grandmaster When played: Take up to two cards back from your hearth. They cost 3 less.
+   Ashborn Falconer When this dies, it becomes a stone in your hearth.
+   Roof Runner Stealth. After this attacks, draw a card.
+   Night Smuggler Cards you take back cost 2 less.
+## Yours 5
+   Ashborn Falconer When this dies, it becomes a stone in your hearth.
+   Red Sky Dragon When played: Deal 3 damage to all other minions. / Ember: Deal 2 damage to any target.
+   Stone Breaker When played: Melt a stone in the enemy's hearth.
+   Tetsu the Smith Tetsu the Smith. Melt cards you have burned to gain Armor and deal damage: as much as the card costs.
+   Plate Up Gain 3 Armor. If you melted a stone this turn, burn the top card of your deck.
+## Your graveyard 3
+   Ember Blade When played: +1 Attack for each stone you have melted this match.
+   The Old River Taunt. Gets 2 cheaper with each turn in your hearth, not 1.
+   Shield Rush Lose all your Armor. Deal as much damage to any target. / Ember: Gain 3 Armor.
+## Their graveyard 2
+   Roof Runner Stealth. After this attacks, draw a card.
+   Dagger
+why can't I attack => Why can’t my creature attack? It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that it cannot. See it
+== draft phone
+On the page
+
+Turn 7
+## Your hand 2
+   Overrun 2 Sorcery Creatures you control get +3/+3 and gain trample until end of turn. (Each of those creatures can deal excess com
+   Good-Fortune Unicorn 1 Creature — Unicorn Whenever another creature you control enters, put a +1/+1 counter on that creature. Powe
+## Theirs 11
+   Thopter1 / 1×4 Flying
+   Brago, King Eternal2 / 4 Flying / Whenever Brago deals combat damage to a player, exile any number of target nonland permanents yo
+   Inspiring Overseer2 / 1 Flying / When this creature enters, you gain 1 life and draw a card.
+   Thraben Inspector1 / 2 When this creature enters, investigate. (Create a Clue token. It's an artifact with "2, Sacrifice this toke
+   Whirler Rogue2 / 2 When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying. / Tap two unt
+   Man-o'-War2 / 2 When this creature enters, return target creature to its owner's hand.
+   Journey to Nowhere When this enchantment enters, exile target creature. / When this enchantment leaves the battlefield, return the
+   Clue 2, Sacrifice this token: Draw a card.
+## Yours 7
+   Kithkin Soldier1 / 1×6
+   Cloudgoat Ranger3 / 3 When this creature enters, create three 1/1 white Kithkin Soldier creature tokens. / Tap three untapped Kith
+## Your graveyard 2
+   Blade Splicer When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token. / Golems you control have
+   Swords to Plowshares Exile target creature. Its controller gains life equal to its power.
+## Your exiled cards 1
+   Charming Prince When this creature enters, choose one — / • Scry 2. / • You gain 3 life. / • Exile another target creature you own
+## Their exiled cards 1
+   Cloudkin Seer Flying / When this creature enters, draw a card.
+why can't I play this card => Why can’t I play this card? You have too few lands that are not used yet, or none of the right colour. Or it is not your turn: then only instants and cards with flash can be cast. The cards you can play now have a bright edge. See it
+why can't I attack => Why can’t my creature attack? Now It came this turn. It came this turn: it can attack in your next one, or at once if it has haste. Or it is tapped, or its card says that it cannot. See it
+why can't my minion attack => Why can't my minion attack? Now Ashborn Falconer arrived this turn. Tetsu the Smith: Your hero has no Attack. It came this turn, it has attacked already, it is frozen, or it has no Attack. One with Rush or Charge can attack in the turn it comes. See it
+what does the snail mean => What does the snail mean? It came this turn and cannot attack yet. It can in your next turn. See it
+why can't I play this card => Why can’t I play this card? Now Overrun: Needs 4 more mana. Good-Fortune Unicorn: Needs 2 more mana. You have too few lands that are not used yet, or none of the right colour. Or it is not your turn: then only instants and cards with flash can be cast. The cards you can play now have a bright edge. See it
+why can't I play this card => Why can't I play this card? It costs more mana than you have left, your side is full, or a spell has nothing to aim at. A Trap is never played: burn it. The cards you can play now are bright, the others dull. See it
+what does the sun mean => How do I beat Burning Sun's Avatar? It is a 6/6, so a damage spell is hardly ever enough: destroy it, exile it, or send it back to the hand. Or block it with two together. Burning Sun's Avatar 3 See it
+what does the crossed swords mean => What does the sword on a card mean? The card gives so much Attack. See it
+== clankers phone
+On the page
+
+Turn 4
+## Your hand 3
+   Ironclad Foreman 4 Chassis · 2 mounts The first part you weld each turn costs 2 less. Power 2 Body 8
+   Apex Hulk 6 Chassis · 3 mounts It may attack the turn you build it. Power 5 Body 9
+   Heavy Assembly 5 Chassis · 5 mounts When you build it, it may take over every part of one robot of yours, and then attack at once.
+## Theirs 6
+   MIRTHBOT-1 Build many small robots that make each other stronger, and attack with all of them at once.
+   Mass-Production Line When you set it up, and at the start of each turn of yours, build a Tinkerling, with a part from the yard on 
+   Sparkbot When you build it, another robot of yours is ready again.
+   Whirring Initiate When you build it, draw a card if you have another robot.
+   Skitterswarm When you build it, build two Tinkerlings.
+   Magenta Buzzer Only a robot with no parts can block it.
+## The yard 2
+   Anvil Drone Each time its robot attacks, +2 power for good.
+   Lugnut Cradle Its robot has two more mounts.
+## Yours 6
+   FORGE-Δ Weld every part onto one big robot: from the third on they cost less. Then attack with it every turn.
+   Ironclad Foreman The first part you weld each turn costs 2 less.
+   Salvager-7 Parts from the yard cost you nothing.
+   Tungsten Carapace Their programs do nothing to its robot.
+   Modular Railgun×2 Once a turn: move it to another robot of yours.
+## Programs you ran 1
+   Forge Stoke Melt a part in the yard: 2 more compute this turn.
+== finance phone
+On the page
+## Your hand 6
+   Bull Calf 2 Trader Each Debt on it is +1 Health too. Attack 1 Health 3 Credit 2
+   Buyout 4 Order Take one of their Traders. It gets Debt equal to its cost.
+   Unicorn 5 Trader Attack 2 Health 6 Credit 8
+   Bailout 2 Order Wipe out all your Debt.
+   Night Owl 3 Trader When it comes, draw a card. Attack 2 Health 3 Credit 2
+   Dove 2 Trader Your Rate is 1 lower. Attack 2 Health 3 Credit 1
+## Theirs 5
+   Vulture98 Whenever another Trader dies, it gets +1/+1.
+   Magpie32×2 Once a turn: another Trader of yours dies and you draw a card.
+   Estate Sale The first time each turn that a Trader of yours dies, draw a card.
+   Cockroach11 When it dies, a Baby Roach 1/1 takes its place.
+## Yours 3
+   Too Big to Fail While you have 8 Debt or more, your Rate is 0 and none of it falls due.
+   Groundhog33 When it comes, you may make tomorrow's Rate the same as today's.
+   Golden Parachute When its wearer dies, you do not pay its Debt and you draw 2 cards.
+## Your discard 1
+   Umbrella
+## Their discard 9
+   Night Owl When it comes, draw a card.
+   Dead Cat Bounce×2 A dead Trader of yours comes back, Fast. It dies when your turn ends.
+   Day Trader
+   Lemmings Three Lemmings 1/1 come to your floor.
+   Zombie Company When it dies, they pay its Debt.
+   Default A Trader of yours dies. They pay its Debt, and 2 more.
+   Hyena Whenever another Trader of yours dies, they lose 2 Capital.
+   Chapter Eleven A Trader of yours starts over, as if it just came. Its Debt is gone. Draw a card.
+== scp phone
+On the page
+## Your hand 3
+   The Getaway Tunnel 2 Gear Every break-in starts with 2 money that can only pay for its doors.
+   The Volunteer Bell 1 Job Draw 3 cards. If it burns instead, draw 2.
+   The Counterfeit Oracle 0 Job Break into a cell. If it holds a lie, nothing burns and its heat is yours as money.
+## Theirs 2
+   Director Ana Vale When the thieves open a lie, gain 2 money. When they only look at one, draw a card.
+   The Night-Shift Archivist Once a turn, for 1 action: trade a laid card for one in your hand. The heat stays.
+## Their office 1
+   The Front Desk4 It cannot be wrecked.
+## Yours 5
+   Felicity Graves When you steal a monster, gain 3 money.
+   Chief Sato3×2
+   Marshal Rane Cross4
+   The Crowded Safehouse Lies burn 1 card less. You may keep 2 cards more.
+## Your thrown-away cards 7
+   Chief Sato
+   The Cold Trail Take all the heat off a laid card. Gain 1 money for each.
+   The Borrowed Lock Throw it away to walk past one closed door.
+   The Broken Curfew Break in. The guards can close no more doors this time.
+   The Press Conference Point at a laid card. The guards show it to you, or pay you 4 money.
+   The Defector in Blue Breaks every kind of door.
+   The Crowded Safehouse Lies burn 1 card less. You may keep 2 cards more.
+## Stolen 1
+   Rain Inside the Elevator Carrying it out costs the thieves all their money.
+## Their thrown-away cards 1
+   The Amnestic Broadcast Burn 1 of the thieves' cards, and 1 more for each break-in last turn, up to 3.
+## Locked up 1
+   The Helpful Knife Whoever gets it, the thieves lose 2 cards.
+why can't my robot attack => Why can’t my robot attack? Now You have attacked this turn. It was built this turn, or it is exhausted and its number is grey. Or you have attacked already: there is one attack a turn, with all of them together. See it
+why can't my trader attack => Why can’t my Trader attack? It came this turn: it can attack from the next, unless it is Fast. Or you have attacked already: there is one attack a turn, with all of them together. See it
+why can't I play this card => Why can’t I play this card? It costs more compute than the large dial has left, and its price is red. Or it is a part, and no robot has a mount for it. Or it finds nothing to do. The small clock is white on every card you can pay for. See it
+why can't I break in => Why can't I break into this cell? There is no card in it, or you have no action left. The office can be broken into once a turn. See it
+why can't I play this card => Why can’t I play this card? Now Unicorn: 1 Cash short. Bailout: You have no Debt. It costs more Cash than you have: borrow for it, or wait. Or your side is full: eight Traders, four fixtures, three face-down orders. The coin is bright under every card you can pay for. See it
+what does the wrench mean => What does the wrench mean? It is repaired: some damage is taken off. See it
+why can't I play this card => Why can't I play this card? Now The Getaway Tunnel: This costs 2, and you have 1. Monsters and traps are laid face down in an empty cell, and a door goes before a cell or the office. Or you do not have the money. The cards you can play now are white, the others grey. See it
+what does the red flag mean => Why did I lose Capital at the end of my turn? You paid today’s Rate for every Debt you have. The red end of your banner shows it before. See it
+what does the key mean => Nothing by that name. Try a word from the card, a number, or what the thing looks like.
+== depths phone
+On the page
+## Your hand 2
+   Hammerhead 4 Boat · Surface to Deep Power 4 Hull 5
+   Coastal Raider 2 Boat · Surface to Periscope +2 power at the Surface. Power 2 Hull 3
+## Yours 3
+   Flagship Fenris122
+   Wolf Cub21×2
+## Theirs 4
+   Stalker13
+   Snorkel Boat161
+   Phantom17 At the end of your turn, if it is dark, it gains 1 power for good.
+   Flagship Umbra2221 Your other boats have +2 power while they are dark.
+## Your wrecks 6
+   Wolf Cub
+   Sea Scout When launched, find a dark boat.
+   Coastal Raider +2 power at the Surface.
+   Saturation Strike This turn nobody can guard against your shots.
+   Wolf Admiral When launched, load all your other boats.
+   Periscope Sweep Find a dark boat. Draw a card.
+## Their wrecks 2
+   Whisper Below All your boats go dark.
+   Rubber Decoy When it is found, it is gone: the enemy loses 2 Sonar and you draw a card.
+== pokemon phone
+On the page
+
+Turn 2
+## Your hand 4
+   Night Stretcher Item Put a Pokémon or a Basic Energy card from your discard pile into your hand.
+   Nest Ball Item Search your deck for a Basic Pokémon and put it onto your Bench. Then, shuffle your deck.
+   Lightning Energy Energy ×2
+## In play
+   Battle Cage Prevent all damage counters from being placed on Benched Pokémon (both yours and your opponent's) by effects of attack
+## Theirs 7
+   Dreepy70 Petty Grudge (1 Psychic): 10 damage. / Bite (1 Fire, 1 Psychic): 40 damage.
+   Drakloak90×3 Recon Directive (Ability): Once during your turn, you may look at the top 2 cards of your deck and put 1 of them into
+   Manaphy70 Wave Veil (Ability): Prevent all damage done to your Benched Pokémon by attacks from your opponent's Pokémon. / Rain Spl
+   Fire Energy
+   Psychic Energy
+## Yours 11
+   Iron Hands ex×2 Arm Press (2 Lightning, 1 Colorless): 160 damage. / Amp You Very Much (1 Lightning, 3 Colorless): 120 damage. If y
+   Miraidon ex220×3 Tandem Unit (Ability): Once during your turn, you may search your deck for up to 2 Basic Lightning Pokémon and pu
+   Raikou160 Electro Fall (2 Lightning): 30+ damage. If you have at least 4 Lightning Energy in play, this attack does 90 more damage
+   Bravery Charm×3 The Basic Pokémon this card is attached to gets +50 HP.
+   Lightning Energy×2
+## Your discard pile 6
+   Arven Search your deck for an Item card and a Pokémon Tool card, reveal them, and put them into your hand. Then, shuffle your deck
+   Prime Catcher Switch in 1 of your opponent's Benched Pokémon to the Active Spot. If you do, switch your Active Pokémon with 1 of y
+   Energy Switch Move a Basic Energy from 1 of your Pokémon to another of your Pokémon.
+   Switch Switch your Active Pokémon with 1 of your Benched Pokémon.
+   Iono Each player shuffles their hand and puts it on the bottom of their deck. If either player put any cards on the bottom of thei
+   Nest Ball Search your deck for a Basic Pokémon and put it onto your Bench. Then, shuffle your deck.
+## Their discard pile 7
+   Iono Each player shuffles their hand and puts it on the bottom of their deck. If either player put any cards on the bottom of thei
+   Boss's Orders Switch in 1 of your opponent's Benched Pokémon to the Active Spot.
+   Artazon×2 Once during each player's turn, that player may search their deck for a Basic Pokémon that doesn't have a Rule Box and p
+   Ultra Ball You can use this card only if you discard 2 other cards from your hand. Search your deck for a Pokémon, reveal it, and 
+   Buddy-Buddy Poffin Search your deck for up to 2 Basic Pokémon with 70 HP or less and put them onto your Bench. Then, shuffle your 
+   Nest Ball Search your deck for a Basic Pokémon and put it onto your Bench. Then, shuffle your deck.
+## Your Prize cards 6
+   Arven Search your deck for an Item card and a Pokémon Tool card, reveal them, and put them into your hand. Then, shuffle your deck
+   Electric Generator Look at the top 5 cards of your deck and attach up to 2 Basic Lightning Energy cards you find there to your Ben
+   Iron Thorns ex Initialization (Ability): As long as this Pokémon is in the Active Spot, Pokémon with a Rule Box in play (both your
+   Lightning Energy
+   Professor's Research×2 Discard your hand and draw 7 cards.
+== yugioh phone
+On the page
+## Your hand 1
+   Sakuretsu Armor Trap When they attack: destroy the attacker.
+## Theirs 3
+   Goblin Attack Force0 After it attacks it turns to defence, and stays so through your next turn.
+   Blue-Eyes White Dragon3000
+   Masked Dragon1400 When battle destroys it: you may summon a Dragon with 1500 ATK or less from your deck, in attack.
+## Yours 1
+   The A. Forces Your Warriors have +200 ATK for each Warrior you have.
+## Your graveyard 7
+   Marauding Captain When you Normal Summon it, summon a level 4 or lower monster from your hand. Your other Warriors cannot be attac
+   Call of the Haunted Summon 1 monster from your graveyard in attack. If this card goes, so does the monster, and the other way roun
+   Elemental HERO Stratos When summoned: take a HERO from your deck, or destroy 1 spell or trap for each other HERO you have.
+   Reinforcement of the Army×2 Take a level 4 or lower Warrior from your deck.
+   Bottomless Trap Hole When they summon a monster with 1500 ATK or more: banish it.
+   Book of Moon Turn 1 face-up monster face-down in defence.
+## Their graveyard 7
+   Trade-In Discard a level 8 monster: draw 2 cards.
+   Blue-Eyes White Dragon
+   Ancient Rules Summon a monster of level 5 or higher that has no effect from your hand.
+   Monster Reborn Summon 1 monster from either graveyard, in attack or defence.
+   Lightning Vortex Discard 1 card: destroy all their face-up monsters.
+   The White Stone of Legend×2 When it goes to the graveyard, from wherever it was: take Blue-Eyes White Dragon from your deck.
+## Their banished cards 1
+   Spear Dragon Pierces defence. After it attacks, it turns to defence.
+why can't I fire => Why can’t I fire at it? You do not see it: find it with Sonar first. Or your boat was launched this turn or has fired. Or the distance takes all of its power, so move closer. See it
+why can't it attack => Why can’t my monster attack? It attacked already, or it lies in defence. Or you summoned or laid a card after your first attack: that ends your attacks for this turn. Or a card holds it back. On the first turn of the match nobody attacks. See it
+why can't I attack => Why can’t I attack? Now Arm Press: Needs 2 Lightning and 1 more Energy. Amp You Very Much: Needs Lightning and 3 more Energy. The Pokémon in front lacks Energy for it: the dashed circles show what is missing, and a coloured sign needs its own kind. Or it is Asleep or Paralyzed. Whoever goes first cannot attack in the first turn.
+why can't I play this card => Why can’t I play this card? You have summoned a monster already this turn, or this one is too strong to come without giving up others. Or a spell has nothing to do now. A trap is laid face-down first, and works from the next turn on. The cards you can play now have a gold edge. See it
+why can't I play this card => Why can’t I play this card? Now Hammerhead: Costs 4 Torpedoes. You have 3 Torpedoes and 3 Sonar. It costs more Torpedoes or Sonar than you have, or there is no room at its depths, or it finds nothing to do now. The cards you can play now are bright, the others dark. See it
+why can't I play this card => Why can’t I play this card? You have played your Supporter or your Stadium for this turn, or your Bench is full, or the card finds nothing to do. Rest the mouse on it, or a finger, and it says why. The cards you can play now have a gold edge. See it
+what does the star mean => What does the black star with spikes mean? This card answers a card that would remove it. See it
+what does the ear mean => Is Nightfall wasted while the light is at the Surface? No. It cannot go higher, but it stays there three rounds longer, and you draw a card. Nightfall 1 See it
+what does the drop mean => What does the blue circle with a drop mean? Water Energy. See it
+== cats phone
+On the page
+## Your hand 5
+   Empress Pomf When she wins, 1 point for each cat already lying there. Number 8
+   Toby the Tubster Counts as two cats. Number 1
+   Sergeant Snuggles The bowl he eats at holds 2 more. Number 6
+   The Cat Burglar When she wins, take one cat from their house. Number 3
+   The Prima Donna When she wins, you lead the next round too. Number 7
+## Theirs 8
+   Duchess Velvet When she wins, you may move one of your cats to another place.
+   Mister Whiskers×2 When he wins, you pick the place.
+   The Landlord For each cat on their couch you get 1 point.
+   Jealous Delilah While she is in your house, their couch helps nobody.
+   The Magnificent Bartholomew When he wins, the next cat of your deck comes to lie down beside him.
+   Cinnamon Bun At the bowl he is worth 5, sick or not.
+   Loud Kevin When he lies down, the others there run on to the next place.
+## Yours 4
+   Crumpet Win or lose, she sits on your couch.
+   Ottoman On the couch he makes your cats 3 better, not 1.
+   Eclipse The sunbeam she lies in is worth 1 less a cat.
+   Mittens McSophisticated While she is on the couch, every cat on it is worth 2 points.
+can my cats attack => Can my cats attack? No, and nobody is hurt here. Play a cat for a place, and they answer with one. The bigger number wins, and the winner takes both cats home. See it
+== kindling phone
+On the page
+
+Turn 4
+## Your hand 2
+   Dawn Glass Crystal
+   Downy Small When it comes to the front: each of your creatures heals 1. Peck (free): 2 damage. Grows into Helmbeak with or into Su
+## In play
+   Floating Workshop Each side may feed 1 more card a turn.
+## Theirs 4
+   The Clockwright37 Rewind (4 lights): 7 damage. Take a card from your used pile back into your hand. Haunt: Drift.
+   Windup40×2 Unwind (free): 1 damage for each light it holds. Grows into Cogbubble with . Haunt: Drift.
+   Cogbubble73 Once a turn: one of your creatures gives its newest light to another of your creatures. Steam (2 lights): 3 damage. Th
+## Yours 4
+   Ghost of Musketeer Whoever attacks it takes 2 damage. Riposte (free): 2 damage. Haunt: Glow.
+   Downy42 When it comes to the front: each of your creatures heals 1. Peck (free): 2 damage. Grows into Helmbeak with or into Sunplu
+   Sunplume74 Your creatures step back for free, and nothing holds them. Fan the Fire (2 lights): 4 damage. Grows into Twinblade with
+   Gryphon Rider41 When it comes to the front: 2 damage to the enemy in front. Dive (free): 1 damage. Haunt: Glow.
+## Their used cards 6
+   Firecracker 2 damage to an enemy.
+   Index Owl When you lay it: look at the top 3 cards of your deck and take one; the rest go under it. Peck (free): 1 damage. Haunt: 
+   Prism The newest light of one of your creatures becomes another light you choose, and draw a card.
+   Deep Breath Draw until you hold 4 cards.
+   Slip Away A creature on your bench comes to the front, and draw a card.
+   Floating Workshop Each side may feed 1 more card a turn.
+## Your used cards 10
+   The Archive Look at the top 4 cards of your deck and take one; the rest go under it.
+   Emberchick×2 When it falls, its card comes back to your hand and it leaves no ghost. Flare (free): 2 damage. Grows into Helmbeak w
+   Dawn Glass
+   Changing of the Guard×2 Your creature in front heals 2, and a creature on your bench comes to the front.
+   Mending One of your creatures that is hurt heals all its damage, and it sleeps: this turn it cannot attack or step back.
+   Relight One of your ghosts goes out for good, and one of your candles burns again.
+   Hold Fast Until your next turn, attacks do 5 less damage to your creature in front, and it sleeps: this turn it cannot attack or s
+   Firecracker 2 damage to an enemy.
+== minecraft phone
+On the page
+
+Turn 3
+## Your hand 8
+   Zombie 1 Monster When its strike destroys a mob and it survives, a Zombie Child 2/1 rises beside it. Attack 2 Health 3 ×2
+   Spider 1 1 Monster May strike after a step. Attack 2 Health 3
+   Creeper Ambush 1 1 Event A Hidden Creeper 6/1 comes onto any empty square of the other base, lit or not.
+   Skeleton Archer 1 1 Monster May strike any mob in its lane, guard or no guard. Attack 3 Health 2
+   Creeper 2 Monster Blows itself up as it strikes: every other enemy mob in its lane takes 2. Attack 6 Health 1
+   TNT Blast 1 1 Event 4 damage to an enemy mob or building, or destroy an enemy block.
+   Ravager 2 1 Monster +1/+1 for good each time something of the other player's is destroyed. Attack 4 Health 4
+## Theirs 2
+   Bed6
+   Phyrexian Crusader23 Folk cannot guard against it. The other player's events cannot be aimed at it.
+## Yours 4
+   Compleated Villager12 Works in light or dark. When it is destroyed, the other player gets 1 oil.
+   Phyrexian Crusader23 Folk cannot guard against it. The other player's events cannot be aimed at it.
+   Bed6
+   Wall4
+## Craft 3
+   Torch One hit puts it out.
+   Wall
+   Iron Sword Your strike deals 3.
+which cat can I play => Which cat can I play? Any cat of your hand. It costs nothing, and each of you plays one in every round. See it
+why can't it attack => Why can't I attack? Only the one in front attacks, and only with the lights its attack asks for. Nobody attacks in the first turn of the match, or while asleep. See it
+what does the paw mean => What does the pink house with a paw mean? It stays with its owner, whoever wins. See it
+why can't I play this card => Why can't I play this card? Now Dawn Glass: Only to be fed. It would do nothing now, such as a charm that heals while nobody is hurt. Or it is a creature and your bench is full. You can still feed it. See it
+why can't it attack => Why can't my mob attack? It came this turn, or it is tired: it has struck, mined or stepped already. Each mob does one thing a turn. See it
+what does the bell mean => What does the golden bell mean? It ends your turn. See it
+why can't I play this card => Why can't I play this card? What is grey in its price you do not have yet: touch the card, and the lane that gives it lights up. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The cards you can play now have a gold edge. See it
+what does the heart mean => What does the cracked heart mean? No Bed wakes this player any more. At no health they have lost. See it

@@ -1,0 +1,12 @@
+far: three heavy things run on machine 1, yours waits for a place
+DOMException [AbortError]: The operation was aborted.
+DOMException [NetworkError]: Failed to execute "fetch()" on "Window" with URL "https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;1,500&family=Young+Serif&display=swap": The operation was aborted.
+    at Fetch.onError (file://~/Hyperdraft/frontend/node_modules/happy-dom/src/fetch/Fetch.ts:495:4)
+    at emitErrorEvent (node:_http_client:115:11)
+    at TLSSocket.socketErrorListener (node:_http_client:792:5)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+ Test Files  39 passed (39)
+      Tests  283 passed (283)
+   Duration  80.46s (transform 14.42s, setup 5.39s, collect 12.17s, tests 167.49s, environment 12.71s, prepare 3.62s)
+done

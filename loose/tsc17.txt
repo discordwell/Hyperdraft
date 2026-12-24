@@ -1,1 +1,1 @@
-MEMORY ALERT. At 15:28Z this Boat machine ran out of memory and the kernel killed 7 processes: 1 x python in ~/wt/mtg; and 6 smaller ones. Work of yours among them is not whole, and may have ended with no error: run it again, with fewer at once.
+done 0

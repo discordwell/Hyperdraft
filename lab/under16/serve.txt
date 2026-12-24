@@ -1,0 +1,4 @@
+✓ built in 18.04s
+StreamableHTTP session manager started
+left running on worker4 for three hours at most, log /tmp/far-wiki-frame.log there
+exit 0

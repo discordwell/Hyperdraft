@@ -1,0 +1,5 @@
+far: three heavy things run on machine 1, yours waits for a place
+ Test Files  14 passed (14)
+      Tests  119 passed (119)
+   Duration  82.73s (transform 14.15s, setup 1.65s, collect 8.67s, tests 171.22s, environment 3.97s, prepare 1.16s)
+done
