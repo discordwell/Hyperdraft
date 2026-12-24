@@ -511,7 +511,7 @@ def _skin_ask(w: World, m: Piece) -> list[str]:
     return [*others, m.id] if others else []  # its own id: it stays what it is
 
 
-_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob that was played as a card.", ask=_skin_ask,
+_add("Skinwalker", MONSTER, "1i1r", 2, 2, "", "As it comes, it may become a copy of any mob that was played as a card, but does not do what that one does as it comes.", ask=_skin_ask,
      chosen=lambda w, m, t: t != m.id and C.become(w, m, w.pieces[t].card))
 _add("Fog Roll", EVENT, "1r", text="Until your next turn it is dark everywhere: no sun, no torch. Draw a card.", does=lambda w, seat, _: (C.fog(w), C.draw(w, seat)))
 _add("Drag to the Dark", EVENT, "1i1r", text="Destroy an enemy mob that stands in the dark.",

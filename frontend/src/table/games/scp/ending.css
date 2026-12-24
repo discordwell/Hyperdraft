@@ -61,7 +61,7 @@
 .scp-end-ways > .t-end-again:focus-visible { outline: 0; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .scp-end-ways > :is(.t-end-decks, .t-end-back) { padding: 0 6px; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 5px; }
 .scp-end-ways > :is(.t-end-decks, .t-end-back):hover { text-decoration-color: currentColor; }
-.scp-end .t-record { font-size: calc(16 * var(--u)); letter-spacing: 0; opacity: .8; justify-content: center; }
+.scp-end .t-record { font-size: calc(16 * var(--u)); letter-spacing: 0; justify-content: center; }
 
 /* The curtain, gathered at each side: half the width of the cell, drawn together. */
 .scp-end-cloth { position: absolute; top: 0; bottom: 0; width: 50.500%; pointer-events: none; filter: drop-shadow(0 0 calc(14 * var(--u)) rgb(20 0 8 / .7)); transform: scaleX(.2); }
