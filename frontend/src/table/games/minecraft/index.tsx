@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
+import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
 import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
 import { beat, goesOn, tell } from './beats';
@@ -117,7 +118,7 @@ export default defineGame<McBoard>({
   signs: withSigns,
   uses: ({ name }) => usesOf(name),
   about: (card) => ({
-    text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''),
+    text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
       ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
