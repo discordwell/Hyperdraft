@@ -55,9 +55,9 @@ import { readWiki } from "./wiki-open.ts";
 import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAction, revisionOf, sizeOf, startRun } from "./whole.ts";
 
 const SEEDS = 20;
-/** The most actions of a run: past it the page has shown what it can. */
 /** The corner of a run's page (docs/yard/HIS-WORDS.md): each control's name, and what it is called. */
 const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "wiki", "menu"];
+/** The most actions of a run: past it the page has shown what it can. */
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
 const WAIT_MS = 120_000;
@@ -214,13 +214,15 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   const corner = async (): Promise<void> => {
     const kind = await kindOf(page);
     if (kind === "ending" || amiss.has(kind)) return;
-    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
+    // A game with a page of its own (Ponderous) has these in that page's frame, which fills the window; M is that page's too, and opens its own map.
+    const own = await page.locator('iframe[data-region="play"]').count() > 0;
+    const at = await page.evaluate((all) => all.map((c) => [document, document.querySelector<HTMLIFrameElement>('iframe[data-region="play"]')?.contentDocument].flatMap((d) => [...(d?.querySelectorAll(`[data-control="${c}"]`) ?? [])]).map((x) => ({ r: x.getBoundingClientRect(), pressed: x.getAttribute("aria-pressed") === "true" })).filter(({ r }) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2).map(({ r, pressed }) => ({ x: r.left, y: r.top, pressed }))[0] ?? null), CORNER);
     const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((c) => c !== null);
     // Side by side, or one under the other.
     amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((c, i) => i > 0 && c.x <= row[i - 1]!.x && !(Math.abs(c.x - row[i - 1]!.x) < 2 && c.y > row[i - 1]!.y)) ? `another order on ${kind}` : "");
     // On the map's own page its sign stands pressed, and M does nothing there.
     const sign = at[CORNER.indexOf("map")];
-    if (tried || sign == null || sign.pressed) return;
+    if (tried || own || sign == null || sign.pressed) return;
     tried = true;
     const map = page.locator('[data-region="drawer-map"]'), press = async (): Promise<number> => (await page.keyboard.press("m"), await still(page, WAIT_MS), await map.count());
     const [opens, stays] = [await press(), await press()];
