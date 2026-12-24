@@ -10,6 +10,7 @@ import type { CardFaceView, Observation } from "../../../packages/core/src/index
 import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { plusesOf, titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import type { Row } from "../../../packages/shell/src/ui/hand/row.ts";
@@ -178,6 +179,24 @@ export type HandItem = {
 type Pressed = (e: PointerEvent<HTMLElement>, uid: number) => void;
 
 /**
+ * Whether another face comes up `wide` px wide than stands in the row, with no room kept for the next one's notches: a card that
+ * stands clear of the next one, as wide as its words need, comes up as it is.
+ */
+export const upAnew = (stand: Stand, wide: number): boolean => stand.seen < stand.place.w || wide !== handFull(stand.place).w;
+
+/** How a card of the hand is drawn from its place there: as it stands in the row, and once it has come up `wide` px wide, its letters at what its hand is read at (`handReads`). The page before a fight sets its first hand's faces by the same (faces.ts). */
+export function handFace(face: CardFace, stand: Stand, wide: number, reads: Reads): { readonly rest: FaceAhead; readonly up: FaceAhead } {
+  const full = handFull(stand.place), h = full.h, kindWord = false, strip = drawnAt(stand);
+  // Where cards lie one over another, their words keep clear of the notches.
+  const wordsClear = stand.seen < stand.place.w ? ([NOTCHED.own, NOTCHED.over] as const) : undefined;
+  const up: FaceAhead = { face, w: wide, h, kindWord, reads, tips: "learned" };
+  if (!isCovered(stand)) return { rest: { ...up, w: full.w, wordsClear }, up };
+  // All its words where they stand there whole, else the first thing it does alone, as on a strip with no room for a line of them.
+  const alone = strip < WORDED;
+  return { rest: { face: alone ? { ...face, text: "", ...(face.first === undefined ? {} : { first: stacked(face.first) }) } : face, w: strip, h, kindWord, reads, short: "first", windowMost: alone ? strip : undefined, wordsClear }, up };
+}
+
+/**
  * A hand card, drawn with its peek (peek.tsx `Peekable`; G2): a right-click or a long press shows it raised a level.
  *
  * As asked, 2026-12-23: no note opens over a card of the hand that can be laid. It says its words once, on its own face
@@ -193,34 +212,30 @@ function HandCard(props: { readonly item: HandItem; readonly o: Observation; rea
   const down = useRef(props.onDown);
   down.current = props.onDown;
   const lifts = props.onDown !== undefined;
-  // One that stands clear of the next in the row, as wide as its words need, comes up as it is; of any other another face comes
-  // up, with no room kept for the next one's notches.
-  const other = under || wide !== full.w;
+  const other = upAnew(stand, wide);
   // A face that has come up stays on the page, hidden: taken from under the pointer, it would leave no word that the pointer
   // is off the card, whose tooltip then opened as the pointer left the hand.
   const came = useRef(false);
   came.current ||= other && raised;
   // The pointer going along the hand draws no face anew but the one that comes up whole.
   const face = useMemo(() => {
-    const drawn = { face: faced.face, h: full.h, reads: props.reads, kindWord: false, playable: item.can, selected, onPointerDown: lifts ? (e: PointerEvent<HTMLElement>) => down.current?.(e, uid) : undefined } as const;
-    // Where cards lie one over another, their words keep clear of the notches.
-    const wordsClear = under ? ([NOTCHED.own, NOTCHED.over] as const) : undefined;
+    const drawn = { playable: item.can, selected, onPointerDown: lifts ? (e: PointerEvent<HTMLElement>) => down.current?.(e, uid) : undefined } as const;
+    const { rest, up } = handFace(faced.face, stand, wide, props.reads);
     return (
       <Peekable card={item.card} uid={uid} o={props.o} w={raised ? wide : full.w} h={full.h} face={{ w: wide, h: full.h }} side="above">
         {covered && (
           <div style={raised ? { visibility: "hidden" } : undefined}>
-            {/* All its words where they stand there whole, else the first thing it does alone, as on a strip with no room for a line of them. */}
-            <Card {...drawn} face={strip < WORDED ? { ...faced.face, text: "", ...(faced.face.first === undefined ? {} : { first: stacked(faced.face.first) }) } : faced.face} w={strip} zone={ZONE.hand} short="first" windowMost={strip < WORDED ? strip : undefined} wordsClear={wordsClear} />
+            <Card {...drawn} {...rest} zone={ZONE.hand} />
           </div>
         )}
         {!covered && (
           <div style={raised && other ? { visibility: "hidden" } : undefined}>
-            <Card key={`${under}`} {...drawn} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} w={full.w} zone={ZONE.hand} wordsClear={wordsClear} tips="learned" />
+            <Card key={`${under}`} {...drawn} {...rest} {...(item.ahead === undefined ? {} : { ahead: item.ahead })} zone={ZONE.hand} />
           </div>
         )}
         {other && came.current && (
           <div style={{ position: "absolute", inset: 0, ...(raised ? {} : { visibility: "hidden" }) }}>
-            <Card {...drawn} w={wide} zone="peek" tips="learned" />
+            <Card {...drawn} {...up} zone="peek" />
           </div>
         )}
       </Peekable>

@@ -18,6 +18,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Nugget, oreInks } from "./bar.tsx";
 import { Card } from "./card.tsx";
+import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
@@ -503,6 +504,12 @@ export function laidBox(cell: Pick<Rect, "w" | "h">): { readonly w: number; read
   return { w: Math.round(cell.w / k), h: Math.round(cell.h / k), k: Math.round(k * 1000) / 1000 };
 }
 
+/** How a card's face is drawn laid on its blocks. 2026-12-23, as asked: nothing on a laid card is under 16 px at 1728 wide; where its whole text does not stand at that, its first thing alone. */
+export function laidFace(face: CardFace, cell: Pick<Rect, "w" | "h">): FaceAhead {
+  const { w, h } = laidBox(cell);
+  return { face, w, h, kindWord: false, short: "first" };
+}
+
 /** How much of a marked card grows with the tier it fires at. */
 function growsBy(o: DelveObs, mark: FireMark): Grows {
   const played = playedGame(o.inner), card = o.inner.run.deck.find((x) => (x.uid as unknown as number) === mark.uid);
@@ -638,8 +645,7 @@ function LaidCard(props: { readonly laid: Laid; /** What a foe has done to it in
       <span data-stopped={stopped} data-stopped-line={hitLine(faced.face, stopped ?? null)} style={{ display: "block", width: box.w, height: box.h, ...LAID_WINDOW, ...STOPPED_INK, ...(box.k === 1 ? {} : { transform: `scale(${box.k})`, transformOrigin: "0 0" }) }}>
         {/* With its peek (peek.tsx; G2): a right-click shows it raised above the course, and lifts nothing. */}
         <Peekable card={c} uid={laid.uid} o={o.inner} w={box.w} h={box.h} side="above" frame={false}>
-          {/* 2026-12-23, as asked: nothing on a laid card is under 16 px at 1728 wide; where its whole text does not stand at that, its first thing alone. */}
-          <Card face={faced.face} w={box.w} h={box.h} zone={ZONE.block(laid.at)} kindWord={false} short="first" />
+          <Card {...laidFace(faced.face, r)} zone={ZONE.block(laid.at)} />
         </Peekable>
       </span>
     </ActionButton>

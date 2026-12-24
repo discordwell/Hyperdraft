@@ -4,7 +4,7 @@
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
-import { FAMILIES, loadType } from "./faces.ts";
+import { FAMILIES, loadType } from "./typefaces.ts";
 
 // LN9 (retained by LN48). The large fills come from stone, water and
 // reflected sky. Coal and heated metal are confined to details.

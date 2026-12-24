@@ -251,6 +251,9 @@ function NightChoice(props: { readonly on: "sleep" | NightWork; readonly nights:
 /** The night's choices, as their rooms stand from the left. */
 const NIGHTS = ["sleep", "sit", "burn"] as const;
 
+/** Those no card can be spent in, by their number. */
+export const darkOf = (nights: Nights): readonly number[] => NIGHTS.flatMap((on, i) => (on !== "sleep" && nights.cards[on].length === 0 ? [i] : []));
+
 /** The bunk behind a page `page` large, its rooms over the words of the choices (`Bunkhouse`'s shares). */
 export const roomsOn = (page: Size, r: NightRooms): Rooms => ({ left: r.x / page.w, pitch: (r.w + r.gap) / page.w, foot: (page.h - r.y - r.h + r.words + 4) / page.h });
 
@@ -261,10 +264,10 @@ export function NightsOpen(props: { readonly nights: Nights; readonly model: Mod
   const place = placeOfAct(o.inner.run.act);
   const shares = roomsOn(page, rooms);
   const [up, setUp] = useState<number | null>(null);
-  const out = NIGHTS.flatMap((on, i) => (on !== "sleep" && nights.cards[on].length === 0 ? [i] : []));
+  const out = darkOf(nights);
   // As the night begins, only the forge or the fire she sits up at goes on burning up, where it did.
   const burning = up === null || out.includes(up) || (passes !== null && (passes === "sleep" || NIGHTS[up] !== passes)) ? null : up;
-  useNightAhead(passes ?? m.night ?? "sleep", place, shares, page.w, page.h);
+  useNightAhead(passes ?? m.night ?? "sleep", place, shares, page.w, page.h, out);
   const spent: Spent | null = m.spent ?? null;
   return (
     <>
@@ -387,6 +390,8 @@ export function choicesAt(room: Size, from: number, clear: number): NightRooms {
   return { x: Math.round(from + (free - wide * pitch) / 2 + EAVES.left * pitch), y, w: pitch - CHOICE.gap, h: room.h - y - CHOICE.under, gap: CHOICE.gap, words: CHOICE.words };
 }
 
+export const deskBunk = (box: Props["box"]): NightRooms => choicesAt(overBelt(box.size, "desk"), besideHer(box).from, runForge(box).clear);
+
 export function Rest(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -395,7 +400,7 @@ export function Rest(props: Props) {
   const room = overBelt(props.box.size, "desk"), { from, to } = besideHer(props.box);
   const f = runForge(props.box);
   const mid = (from + room.w - f.clear) / 2;
-  const at = choicesAt(room, from, f.clear);
+  const at = deskBunk(props.box);
   const open = nights === null ? null : (m.night ?? null);
   const under = open !== null && nights!.cards[open].length > 0;
   const passes = m.passes ?? null;

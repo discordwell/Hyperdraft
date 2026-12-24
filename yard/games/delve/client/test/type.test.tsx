@@ -48,6 +48,6 @@ describe("the typefaces", () => {
     expect(families.filter((f) => !f.startsWith("var(--font-") && !f.startsWith(`"${NAMES}"`) && !f.startsWith(`"${WORDS}"`))).toEqual([]);
     // Nor in a rule or a style of the game's own, or a picture it draws words into.
     const third = /\b(?:Georgia|Arial|Helvetica|Menlo|Consolas|monospace|system-ui|Avenir)\b|(?<!sans-)\bserif\b/;
-    expect(read(DELVE).flatMap(({ f, lines }) => (f.endsWith("client/faces.ts") ? [] : lines.flatMap((line, i) => (/font/i.test(line) && third.test(line) ? [`${f}:${i + 1}`] : []))))).toEqual([]);
+    expect(read(DELVE).flatMap(({ f, lines }) => (f.endsWith("client/typefaces.ts") ? [] : lines.flatMap((line, i) => (/font/i.test(line) && third.test(line) ? [`${f}:${i + 1}`] : []))))).toEqual([]);
   });
 });

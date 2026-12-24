@@ -25,7 +25,7 @@ import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
 import { PLUS_CSS } from "./card.tsx";
-import { TYPE_CSS } from "./faces.ts";
+import { TYPE_CSS } from "./typefaces.ts";
 import { Descent, lanternCss } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
