@@ -466,26 +466,28 @@ export function leapsNow(o: SkateObs): Leaps {
 }
 /**
  * The cards of the hand that wear a star (leap.tsx): each that would bring a kind to its four now; and while she looks at
- * one that can be played (`uid`, over `over`), each that would after that one, which wears its own. While the page plays
- * out what she did, the stars stay as they were.
+ * one that can be played (`uid`, over `over`), each that would once that one is played. While the page plays out what she
+ * did, the stars stay as they were.
  */
 export function useLeaps(m: Model, uid: number | null, over: string | null): Leaps {
   const o = m.obs, still = o !== null && pageObs(m) === o && m.shell.replayKind === null, kept = useRef<Leaps>(NONE);
   const key = !still || uid === null ? null : playLooked(o, uid, foeAt(o, over));
-  const wear = (): Leaps => {
+  /** Without what she looks at: a card not worked out yet wears what it wore. */
+  const own = (): Leaps => {
     if (!still) return kept.current;
-    const now = leapsNow(o), after = key === null ? null : (ahead.after(o, key) ?? null);
-    const all = new Map([...[...kept.current].filter(([x]) => !now.has(x) && playsOf(o, x).length > 0), ...now]);
-    return after === null ? all : new Map([...after, ...(all.has(uid!) ? [[uid!, all.get(uid!)!] as const] : [])]);
+    const now = leapsNow(o);
+    return new Map([...[...kept.current].filter(([x]) => !now.has(x) && playsOf(o, x).length > 0), ...now]);
+  };
+  const wear = (): Leaps => {
+    const all = new Map(own());
+    if (still) for (const [x, kinds] of (key === null ? null : ahead.after(o, key)) ?? []) all.set(x, KINDS.filter((k) => kinds.includes(k) || all.get(x)?.includes(k) === true));
+    return all;
   };
   // The page is drawn again only when a star comes or goes, and not for each card worked out.
   const said = () => JSON.stringify([...wear()].filter(([, k]) => k.length > 0).sort(([a], [b]) => a - b));
   useSyncExternalStore(ahead.subscribe, said, said);
-  const wears = wear();
-  useEffect(() => {
-    if (key === null) kept.current = wears;
-  });
-  return wears;
+  useEffect(() => void (kept.current = own()));
+  return wear();
 }
 const NONE: Leaps = new Map();
 

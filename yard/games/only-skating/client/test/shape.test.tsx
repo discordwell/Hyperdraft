@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { game } from "../../content/index.ts";
 import { BLESSINGS } from "../../mechanics/types.ts";
 import type { SpotShape } from "../shape.tsx";
-import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, countryOf, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub, ultimatesOn } from "../shape.tsx";
+import { ART, END, GLYPHS, HUB, KINDS, PARTY_FACES, PLACES, PLATE, SET, TERM, countryOf, foeOfFigure, FIG, godGlyph, heroArt, heroGodsOf, kindGlyph, partyOfMark, placeOfFight, readEnd, readHub } from "../shape.tsx";
 import { PARK } from "../../content/park.ts";
 import { fight } from "../../content/keys.ts";
 import { look } from "../art.tsx";
