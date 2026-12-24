@@ -23,8 +23,8 @@ import { fill } from "../rules/fill.ts";
 import { hitsIn } from "../rules/reckon.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Difficulty } from "../rules/types.ts";
-import { book, homeOf, nameOf } from "./source.ts";
-import { WHICH_HAND, words } from "./words.ts";
+import { ACT_NAMES, actsOf, besideLast, book, homeOf, nameOf } from "./source.ts";
+import { inside, list, WHICH_HAND, words } from "./words.ts";
 
 const { start, port, relights } = NUMBERS;
 const word = (x: number): string => fill("{x:word}", { x }).toLowerCase();
@@ -63,6 +63,8 @@ export const DARKER = { foe: "greaser", lights: 20 } as const;
 const blow = Math.round(ship(DARKER.foe, "hit") * hitsIn(book, homeOf(DARKER.foe), "hard"));
 /** The great ships that can stand at the end of the last act. */
 export const LAST: readonly string[] = Object.values(book.groups).filter((g) => g.rank === "boss" && g.act === NUMBERS.acts).map((g) => g.foes[0] as string);
+/** The ships whose own blows are blunt, by the act they are met in. The last ship's way of striking is a surprise, and is not told here (asked for so, 2026-12-24). */
+export const BLUNT: readonly (readonly string[])[] = ACT_NAMES.map((_, i) => Object.keys(KINDS).filter((id) => KINDS[id]!.blunt === true && !LAST.includes(id) && !besideLast(id) && actsOf(id).includes(i + 1)));
 /** The lights that one relay mirror lights. */
 export const MIRROR: number = SALVAGE.beacon.does[0].n;
 
@@ -235,6 +237,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "gullet-prisoner", q: `If ${gullet} swallows a prison ship, is whoever was in it lost?`, a: "No. They ask to come aboard once the fight is won. Only the wreck is lost, with its parts.", also: [`do I still get the person if I use ${gullet}`, "what do I lose when a ship is swallowed"] },
   ],
   "c:softSpot": [
+    { id: "thin-ships", q: `Which ships strike blunt blows, so that ${thin} is worth taking?`, a: `${BLUNT.map((ids, i) => `In ${inside(ACT_NAMES[i]!)}: ${list(ids.map(amid))}.`).join(" ")}`, also: [`when is ${thin} good`, `should I take ${thin}`, "which ships are blunt", "where do I meet blunt blows"] },
     { id: "thin-when", q: `Does a wound from ${thin} bleed on the turn it opens?`, a: "No. Your wounds have bled before the blows come. You have the whole next turn to close it or to use it, and what is left bleeds as that turn ends.", also: ["how long do I have to close the new wound", `does ${thin} only put the damage off`] },
     { id: "thin-empty", q: `Does ${thin} work if what it holds is gone by the end of the turn?`, a: "No. Your hands squeeze before the blows come. If its wound closes by that, it holds nothing any more, and a blunt blow takes blood. Put it on something that stays: a ship, a container or a larger wound.", also: [`why did ${thin} not work`, `what should ${thin} hold`, "the wound it held closed and I lost blood"] },
     { id: "thin-cuts", q: `Does ${thin} make a cut smaller, too?`, a: "No. A cut opens a wound as large as what gets through, with it or without it. Only a blunt blow is halved.", also: [`does ${thin} work on every ship`, "does it halve wounds"] },
