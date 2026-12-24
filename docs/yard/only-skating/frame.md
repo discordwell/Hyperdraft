@@ -107,6 +107,8 @@ side, the switches in one row, the keys along its foot.
   every card's foot, whatever the card says. The room under it is the same on all, for the longest rule there is
   (`client/stickers.ts` `oneLine`); the picture has the rest. A card without words has its strip there too, and its picture goes on under it.
 - **White and gold are the number's alone**: gold is multiplied by the line, white is added after. The name is grey, and the pointer says which is which.
+- A card that lays two signs or more has them on a small plate in its picture's corner. Where the plate would lie on more than a seventh of the
+  picture, as in a hand of ten, and the words show the same signs, it is gone (`client/signs.tsx`).
 - **A card with no room for its words** says what it does by a sign and a number: before a colon what it waits for or counts,
   after it what comes of it (`client/deeds.ts`).
 - The band: y 694 to 934, dark asphalt, 40 px more than today. Lifting, dragging and playing stay as they are.
