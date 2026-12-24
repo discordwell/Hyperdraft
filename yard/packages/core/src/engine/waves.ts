@@ -13,7 +13,7 @@
 
 import type { EnemyId, EnemyOrigin } from "../ids.ts";
 import type { CaseDef, EnemySlot } from "../content.ts";
-import type { Effect } from "../ops.ts";
+import type { Effect, Op } from "../ops.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
 import type { EffectSource, EncounterState, WaveState } from "../state.ts";

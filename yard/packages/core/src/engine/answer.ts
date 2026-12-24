@@ -12,6 +12,7 @@ import type { Answer } from "../content.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EnemyState } from "../state.ts";
+import type { CardSymbol } from "../symbols.ts";
 import { hesitate } from "../ops/changeIntent.ts";
 import { runFoeAnswered } from "../mechanic.ts";
 import { actionDef, intentHidden, nextOf, patternOf } from "./intents.ts";
