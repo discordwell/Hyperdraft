@@ -6,3 +6,18 @@ kindling {'id': '4b2df1256f714b09', 'made': 4, 'slowest_s': 0.5, 'last': 20, 'tu
 1477
 put up 05:48
 waits for: You see the cards that are destroyed face-down
+live 06:06
+cats {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+hearthstone {'last': (8, 8), 'same moves': True, 'goes on': True, 'over': False}
+mtg {'http': 410, 'said': '{"detail":"The game has changed too much for this match to go on."}'}
+yugioh {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+draft {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+depths {'last': (13, 13), 'same moves': True, 'goes on': True, 'over': False}
+scp {'last': (16, 16), 'same moves': True, 'goes on': True, 'over': False}
+clankers {'last': (5, 5), 'same moves': True, 'goes on': True, 'over': False}
+pokemon {'last': (7, 7), 'same moves': True, 'goes on': True, 'over': False}
+finance {'last': (6, 6), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'last': (10, 10), 'same moves': True, 'goes on': True, 'over': False}
+kindling {'last': (20, 20), 'same moves': True, 'goes on': True, 'over': False}
+minecraft {'id': '5bb1056f42894411', 'made': 4, 'slowest_s': 0.1, 'last': 10, 'turn': 'you', 'over': None, 'http': None, 'said': None} 16
+kindling {'id': '7df2c3bc1d814419', 'made': 4, 'slowest_s': 0.3, 'last': 20, 'turn': 'you', 'over': None, 'http': None, 'said': None} 21
