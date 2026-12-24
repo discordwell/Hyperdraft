@@ -39,6 +39,8 @@ export interface Mood {
   /** The curtain that is drawn aside for a moment: they look behind it. */
   aside?: number | null;
   flame?: { x: number; y: number } | null;
+  /** Doors that are being wrecked: what is left of them falls (`DoorSlab`). */
+  wrecked?: readonly string[];
   /** Who has won, once that is seen: the house turns red behind the thieves, and goes dark over them. */
   won?: 'thieves' | 'guards' | null;
   /** The guards have won, and the last lamp has gone out (`Fallen`). */
@@ -84,7 +86,7 @@ export function houseLights(board: Scp, mood: Mood = {}): Lit {
   }
   const doors: [number, number][] = places.flatMap((cell) => Array.from({ length: 3 }, (_, i): [number, number] => {
     const id = cell.doors[i];
-    if (id === undefined) return [0, 0];
+    if (id === undefined || mood.wrecked?.includes(id)) return [0, 0];
     return board.cards[id]?.shut ? [1, 0] : [0, 1];
   }));
   return { lamps, doors, curtains, spill, flame: mood.flame ?? null, strips: [0, 2, lamps.length - 1], shift: mood.won === 'guards' ? mood.won : board.active, struck: mood.won === 'thieves' };
