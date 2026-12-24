@@ -456,7 +456,7 @@ first step and what of it gets past Block, the step from which he stays down, an
     and nobody else, and so would more health.
 
 ## 3c. The Collection (`a3-collection`), a way he fights: built
-> **The first trick of a kind drops 20 on you. Then that kind counts double.**
+> **The first trick of a kind drops 25 on you. Then that kind counts double.**
 
 Another way he fights, built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where its numbers are (`COLLECTION`). The
 scene before it, the reward and the story are the ones of every way; his first line there is "Now you're standing under it."
@@ -464,7 +464,7 @@ scene before it, the reward and the story are the ones of every way; his first l
   under the dome, each in its kind's paint: a bowl for spins, a rail for grinds, six stairs for hand tricks and a halfpipe
   for flips. Each wears its kind's sign and what it hits for (`client/skin/spots/hung.ts`, `client/hung.tsx`).
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
-  ridden, it falls on her for 20, less her Block, and goes on over the edge into the pool. From her next turn it stands
+  ridden, it falls on her for 25, less her Block, and goes on over the edge into the pool. From her next turn it stands
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
   symbol, none.
 - **He gets up once.** When he falls, chains come down for the pieces that stand in the pool and haul them up again, and he
@@ -474,13 +474,13 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
   own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
   the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
-- **What she sees as she plays:** a card of a kind that still hangs says +20 in her hand, and under the pointer the piece
+- **What she sees as she plays:** a card of a kind that still hangs says +25 in her hand, and under the pointer the piece
   turns red and his number says what it would be.
 - **Why:** he took the park apart because people wore it out. Whatever she skates, he drops on her, and then it is hers to
   skate again.
 - **It asks a small deck** to bring them down one a turn, behind Block for one piece and for him, and to use each before
   the next.
-- **It asks a big deck** whether to take 40 or 60 at once on the first turn, when he does nothing himself, for a second turn
+- **It asks a big deck** whether to take 50 or 75 at once on the first turn, when he does nothing himself, for a second turn
   that counts double throughout.
 - **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing, with only those
   kinds doubled whose pieces fell in that turn. A deck whose turn goes on after it lands can do both in one.
@@ -506,7 +506,8 @@ pieces over her head went back up as well, so the landing that felled him was fr
 3.0 turns, nine of them 6 or less. With the loose ones falling, 9.5 in 2.9. All that was with 4,500 health and then 2,000: the
 first life outlasted a strong deck's second turn and the second fell to one fresh line before he had done anything. So the
 small one comes first now: he is down and up again by her second or third turn, and the larger one wants a line that needs his
-pieces again.
+pieces again. With 20 a piece still, thirteen other decks paid 9.1 in 3.0 turns, and it ended one that came in with 24 health; so a
+piece hits for 25, which every deck feels, and he stays so.
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by
