@@ -7,7 +7,7 @@ import type { Game, GameState, RowScene } from "../../src/index.ts";
 import { legalActions, newRun, observe, seed, step } from "../../src/index.ts";
 import { BY, STOP_RULES, stopsGame, yardOf } from "./stops.ts";
 
-const MEETS: RowScene = { id: "meets", act: 1, row: 1, panels: [], does: { id: BY, payload: "scene" } };
+const MEETS: RowScene = { id: "meets", act: 1, row: 1, panels: [[{ when: [], panel: "panel.meets", says: [] }]], does: { id: BY, payload: "scene" } };
 const withChoice = (scene?: string): Game => {
   const base = stopsGame({ rules: { ...STOP_RULES, scenes: [MEETS] } });
   return { ...base, content: { ...base.content, firstChoice: { at: "firstFight", cards: Object.values(base.content.cards).filter((c) => c.type !== "junk").slice(0, 2).map((c) => c.id), ...(scene === undefined ? {} : { scene }) } } } as Game;
