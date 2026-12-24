@@ -73,6 +73,9 @@ MANUAL = (
          "why can i only dig once", "dig twice", "mine again this turn", "can i mine and attack in the same turn", "i cant strike any more"),
         ("Why was I hit though I have walls?", "Where you mined or struck you stand until your next turn. With no guard of yours in that lane they can hit you there, past your walls.",
          "i got hit and i have walls", "they hit me past my walls", "why am i standing in the lane", "how do i get home"),
+        ("How do I go to another lane?", "Pick your own figure up and put it down there: on the ground, and you mine; on something of theirs, and you strike it. You do it once a turn, and "
+         "stand there until your next one.",
+         "how do i move my guy", "how do i go down to the cave", "move my player", "walk to the cave", "how do i move", "move to the forest"),
     ), "test_you_as_the_wiki_tells_it"),
     ("mining", "Mining", (
         "Where you mine yourself you dig one deeper, and the next time there is more.",
@@ -166,7 +169,8 @@ MANUAL = (
         ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it. Some monsters put it out as they come, guard or no guard."),
         ("Why can't I put this mob there?", "Folk need a lit lane, monsters a dark one. By day only the cave is dark, and at night everything is, except where a torch shines.",
          "why cant i play this monster", "why cant i put it there", "cant put my zombie in the forest", "cant put my villager in the cave",
-         "monster does not go into the lane", "wont let me place it"),
+         "monster does not go into the lane", "wont let me place it",
+         "cant put my skeleton on the grass", "cant put my monster outside"),
         ("Why can't I put a monster into their base?", "It must be night, and the square empty and dark. A torch lights its own square and those beside it.",
          "cant put a monster in their base", "how do i get into their base", "monster in the enemy base"),
         ("Can they come into my base at night?", "Yes, monsters can come onto every empty square of it that is dark. Light it, or put something on it.",
@@ -221,7 +225,8 @@ MANUAL = (
          "why did they come back to life", "he was at 0 and now has 20 again", "they did not die", "i killed him and he is alive", "what is the bed for",
          "what does the bed do"),
         ("How do I break their Bed?", "Strike down the hills: it stands on the back square there, behind any guard and whatever is built in front. Or put a monster beside it at night.",
-         "how come i cant hit their bed", "destroy the bed", "hit their bed", "where is the bed", "attack the bed"),
+         "how come i cant hit their bed", "destroy the bed", "hit their bed", "where is the bed", "attack the bed",
+         "why wont my archer shoot their bed", "my mob does not hit the bed"),
         ("How do I heal?", "Only through cards that say so. And the Bed gives you all your health again, once.",
          "get health back", "how to heal", "heal myself"),
         ("How do I win?", "Strike until they have no health left. The first time they wake up in their Bed with {HEALTH} health again, unless you have broken it. The next "
@@ -236,7 +241,7 @@ MANUAL = (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
         ("How do I get more cards?", "You draw one at the start of each turn. More come only from cards that say so, such as a Chest.",
          "draw more cards", "no cards left in my hand", "how to get more cards"),
-        ("Why can't I play this card?", "What is grey in its price you do not have yet. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
+        ("Why can't I play this card?", "What is grey in its price you do not have yet: touch the card, and the lane that gives it lights up. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
          "cards you can play now have a gold edge.",
          "cant play a card", "my card is grey", "card does not work", "not enough materials"),
     ), "test_a_turn_as_the_wiki_tells_it"),
