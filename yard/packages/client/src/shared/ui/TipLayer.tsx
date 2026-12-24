@@ -516,7 +516,10 @@ export function TipLayer(props: { readonly height: number }) {
           out.push({ id: o.id, box: { ...placeInRoom(rel(beside.getBoundingClientRect()), rel(large.getBoundingClientRect()), size, room), ...size } });
           continue;
         }
-        out.push({ id: o.id, box: { ...placeTip(rel(over.getBoundingClientRect()), size, room, { beside: root.words.side === true || (root.words.card !== undefined && root.el.closest?.(IN_HAND) != null) }), ...size } });
+        const own = rel(over.getBoundingClientRect());
+        const column = root.words.side === undefined ? [] : [...document.querySelectorAll(root.words.side)].map((el) => rel(el.getBoundingClientRect()));
+        const anchor = { ...own, w: Math.max(own.w, ...column.map((c) => c.x + c.w - own.x)) };
+        out.push({ id: o.id, box: { ...placeTip(anchor, size, room, { beside: root.words.side !== undefined || (root.words.card !== undefined && root.el.closest?.(IN_HAND) != null) }), ...size } });
         continue;
       }
       // The word, inside the one before, where that one stands now.

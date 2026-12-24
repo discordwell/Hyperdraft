@@ -265,7 +265,7 @@ export function TitleMenu(props: TitleFacts) {
   });
   const tip = (d: Difficulty, line: string): TipWords | undefined => {
     const row = streakWords(past.streaks[d], d);
-    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, side: true };
+    return line === "" && row === null ? undefined : { page: d === "hard" ? "t:hard" : null, title: DIFFICULTY_NAME[d], line: line === "" ? row! : line, math: line === "" ? null : row, side: "[data-region=title] .front-choice" };
   };
   return (
     <nav aria-label="Title menu" {...(phone ? { className: "col", style: { gap: TITLE_PHONE.gap, marginTop: "auto", maxWidth: 400, paddingTop: TITLE_PHONE.gap, flex: "none" } } : { className: "front-menu" })}>

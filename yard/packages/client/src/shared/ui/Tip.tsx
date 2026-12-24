@@ -65,8 +65,8 @@ export type TipWords = {
    * Absent, that press does nothing else.
    */
   readonly through?: boolean;
-  /** Opens at its anchor's side, for one of a column of choices: above or below, it lay over the choice beside it (HARD's over REGULAR, the 4d look). */
-  readonly side?: boolean;
+  /** For one of a column of choices, which this selector finds: opens level with its anchor at the side of them all, over none (HARD's lay over REGULAR, the 4d look, and over TUTORIAL, 2026-12-24). */
+  readonly side?: string;
 };
 
 /**

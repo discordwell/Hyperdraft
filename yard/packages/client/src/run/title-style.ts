@@ -22,7 +22,7 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
 .front-records { margin: 0; font-size: var(--fs-sm); }
 /* Under the small row, in the strip the menu leaves at the page's foot: with it or without, every button stands where it stood. */
-.front-menu > .front-records { position: absolute; top: calc(100% + 5px * var(--k)); left: 0; right: 0; max-width: none; font-size: max(13px, calc(16px * var(--k))) !important; line-height: 1.25; }
+.front-menu > .front-records { position: absolute; top: calc(100% + 5px * var(--k)); left: 0; max-width: none; white-space: nowrap; font-size: max(13px, calc(16px * var(--k))) !important; line-height: 1.25; }
 [data-form="phone"] .front-records { min-height: ${TITLE_PHONE.row}px; line-height: 1.3; }
 .front-menu > .tellers-ask { font-size: max(15px, calc(17px * var(--k))); }
 .front-menu > .folder { padding-block: calc(4px * var(--k)) calc(12px * var(--k)); }
