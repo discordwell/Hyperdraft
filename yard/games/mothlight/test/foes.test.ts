@@ -1174,7 +1174,7 @@ describe("a second wave", () => {
     expect(foes(end(bled))[0]!.block).toBe(0);
   });
 
-  // A guest's Floodgates came again as a turn began and felled the Gargoyle; what came could not be hurt and did
+  // A guest's Open the Sluice came again as a turn began and felled the Gargoyle; what came could not be hurt and did
   // not move all that turn, and there was nothing to do but end it (2026-12-22).
   it("can be hurt that turn where the first fell as your turn began, and moves at its end", () => {
     const s = down(fight("2_shore", ["ripples", ...FILL.slice(1), ...FILL.map(() => "flash")]));

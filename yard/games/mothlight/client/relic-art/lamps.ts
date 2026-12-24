@@ -5,7 +5,7 @@ import { fires, stuff } from "../skin-sprites.ts";
 import type { Pen } from "./kit.ts";
 import { oval, slab } from "./kit.ts";
 
-const { brass, iron, wood, rope, paper, coral, pearl, slate, sea, wax, plum, leaf, hole, rim } = stuff;
+const { brass, iron, wood, rope, paper, coral, pearl, slate, sea, night, wax, plum, leaf, hole, rim } = stuff;
 
 const fee = (p: Pen): string => {
   const purse = "M66 82C38 104 22 132 28 158C34 182 62 187 92 187S150 182 156 158C162 132 146 104 118 82Z", coin = (x: number, y: number, r: number) => p.solid(oval(x, y, r), brass, { lit: 3, shade: 6 }) + p.line(oval(x, y, r * 0.72), brass.dark, 3, 0.6) + p.at(x + 1, y + r * 0.5, p.fill("M0 0C-27-2-32-29-19-47C-13-56-10-62-11-73C-4-69 1-64 3-57C8-66 8-83 0-100C21-87 34-61 30-36C28-13 17 0 0 0Z", brass.dark, 0.8), { size: r * 0.0108 });
@@ -28,6 +28,15 @@ const ashpan = (p: Pen): string => {
   const heap = "M30 126C34 108 50 110 58 92C68 72 84 74 92 84C102 70 122 80 126 98C140 98 150 112 152 126Z", at = (x: number, y: number) => p.fill(oval(x, y, 5.500), fires.coal.edge) + p.fill(oval(x, y, 3), fires.coal.heart);
   return p.bar("M150 138C176 132 160 92 186 70", iron, 13) + p.bar("M174 92C175 84 179 77 186 70", wood, 17) + p.solid(heap, pearl, { lit: 3, shade: 14 }) + p.inside(heap, p.line("M44 118C58 108 62 114 74 102M92 108C102 96 110 104 122 94", pearl.dark, 5, 0.6) + at(76, 112) + at(116, 112) + at(94, 94)) +
     p.line("M78 60C70 48 88 42 80 28M106 60C98 50 114 42 108 32", rim, 5, 0.35) + p.solid("M14 122H168L150 172Q146 184 132 184H50Q36 184 32 172Z", iron, { shade: 14 }) + p.solid(slab(8, 116, 166, 14, 6), iron) + p.fill(oval(56, 154, 5) + oval(91, 158, 5) + oval(126, 154, 5), hole);
+};
+
+/** A peg on the washing line, and the one card it keeps. */
+const peg = (p: Pen): string => {
+  const leg = (side: 1 | -1) => p.solid(side === 1 ? "M64 10Q62 4 68 3L82 1Q87 1 88 5L107 66L106 122Q106 128 100 128H92Q86 128 85 122L83 76Z" : "M136 10Q138 4 132 3L118 1Q113 1 112 5L93 66L94 122Q94 128 100 128H108Q114 128 115 122L117 76Z", side === 1 ? { light: rope.light, base: rope.base, dark: wood.base } : { light: rope.base, base: wood.light, dark: wood.dark }, { lit: 3, shade: 6 });
+  return (
+    p.bar("M2 84Q100 112 198 80", rope, 9) + p.at(100, 146, p.solid(slab(-64, -44, 128, 88, 9), paper, { lit: 4, shade: 8 }) + p.fill(slab(-52, -30, 104, 44, 5), night.base) + p.glow(28, -12, 26, fires.warm.light, 1) + p.fill(oval(28, -12, 9), fires.warm.heart) + p.line("M-42 28H42", paper.dark, 7), { turn: -5 }) +
+    leg(-1) + leg(1) + p.line(oval(100, 66, 12), iron.dark, 9) + p.line(oval(99, 65, 12), iron.base, 6) + p.line("M91 58A12 12 0 0 1 102 54", rim, 3)
+  );
 };
 
 /** The lamp over a front door: a tin shade on its bent arm. */
@@ -93,4 +102,4 @@ const candle = (p: Pen): string => {
     p.line("M100 88C100 80 97 78 99 70", iron.light, 6) + p.flame(99, 80, 76, "coal") + p.solid("M28 156Q100 176 172 156Q170 186 134 187H66Q30 186 28 156Z", iron) + p.bar("M168 160C194 154 192 184 162 178", iron, 7) + p.line("M44 172Q100 184 150 174", iron.dark, 4, 0.7);
 };
 
-export const lamps: Readonly<Record<string, (p: Pen) => string>> = { fee, owl, stone, ashpan, porch, honey, trimmer, lens, warmnest, lamp, doublewick, reading, fireflyjar, candle };
+export const lamps: Readonly<Record<string, (p: Pen) => string>> = { fee, owl, stone, ashpan, hook: peg, porch, honey, trimmer, lens, warmnest, lamp, doublewick, reading, fireflyjar, candle };

@@ -1,4 +1,4 @@
-// Every relic by its id, but the lanterns (lanterns.ts). The rest are in lamps.ts, shore.ts, beacon.ts and named.ts: a new one goes there, one
+// Every relic by its id, but the lanterns (lanterns.ts). The rest are in lamps.ts, shore.ts and beacon.ts: a new one goes there, one
 // shape big enough to know at 24 px, from the kit's parts, standing on y 186 or hung in the middle.
 
 import { fires, stuff } from "../skin-sprites.ts";
@@ -6,10 +6,9 @@ import type { Pen, Tone } from "./kit.ts";
 import { drawn, oval, slab } from "./kit.ts";
 import { beacon } from "./beacon.ts";
 import { lamps } from "./lamps.ts";
-import { named } from "./named.ts";
 import { shore } from "./shore.ts";
 
-const { brass, wood, rope, paper, coral, shell, pearl, slate, sea, hole, rim } = stuff;
+const { brass, wood, rope, paper, coral, shell, pearl, slate, sea, night, hole, rim } = stuff;
 
 const spark = (x: number, y: number, r: number): string => `M${x} ${y - r}Q${x + r * 0.14} ${y - r * 0.14} ${x + r} ${y}Q${x + r * 0.14} ${y + r * 0.14} ${x} ${y + r}Q${x - r * 0.14} ${y + r * 0.14} ${x - r} ${y}Q${x - r * 0.14} ${y - r * 0.14} ${x} ${y - r}Z`;
 
@@ -86,6 +85,54 @@ const northStar = (p: Pen): string => {
   );
 };
 
+const coralCrown = (p: Pen): string => {
+  const prong = (x: number, tall: number, lean: number, twig: 1 | -1): string => `M${x} 150C${x + lean * 0.3} ${150 - tall * 0.4} ${x + lean * 0.6} ${150 - tall * 0.7} ${x + lean} ${150 - tall}M${x + lean * 0.35} ${150 - tall * 0.42}q${twig * 15} ${-tall * 0.1} ${twig * 17} ${-tall * 0.34}M${x + lean * 0.65} ${150 - tall * 0.7}q${twig * -11} ${-tall * 0.05} ${twig * -14} ${-tall * 0.24}`;
+  const limbs = [prong(48, 88, -20, 1), prong(152, 88, 20, -1), prong(74, 108, -8, -1), prong(126, 108, 8, 1), prong(100, 128, 0, 1)];
+  return (
+    limbs.map((d) => p.bar(d, coral, 12)).join("") +
+    p.solid("M30 134Q100 162 170 134L164 172Q100 198 36 172Z", coral) +
+    p.line("M34 142Q100 169 166 142", brass.light, 5) + p.line("M38 168Q100 192 162 168", brass.base, 5) +
+    p.solid(oval(100, 170, 11), pearl, { lit: 2, shade: 4 }) + p.solid(oval(66, 164, 7.5), pearl, { lit: 2, shade: 3 }) + p.solid(oval(134, 164, 7.5), pearl, { lit: 2, shade: 3 }) +
+    [[28, 60], [172, 60], [66, 40], [134, 40], [100, 21]].map(([x, y]) => p.solid(oval(x!, y!, 6.5), pearl, { lit: 2, shade: 3 })).join("")
+  );
+};
+
+/** A storm glass: a sealed glass that grows frost before the weather turns. */
+const stormGlass = (p: Pen): string => {
+  const tube = "M72 34Q72 24 82 24H118Q128 24 128 34V158H72Z";
+  const fern = (x: number, tall: number, lean: number): string => {
+    let d = `M${x} 160L${x + lean} ${160 - tall}`;
+    for (let i = 1; i < 5; i++) {
+      const t = i / 5, y = 160 - tall * t, at = x + lean * t, long = 15 * (1.15 - t);
+      d += `M${at} ${y}l${-long} ${-long * 0.9}M${at} ${y}l${long} ${-long * 0.9}`;
+    }
+    return d;
+  };
+  return (
+    p.glow(100, 120, 80, fires.cold.light, 0.42) +
+    p.fill(tube, hole, 0.6) +
+    p.inside(tube, p.fill("M60 74Q100 68 140 74V170H60Z", night.base, 0.9) + p.fill("M60 74Q100 68 140 74V80Q100 74 60 80Z", fires.cold.edge) + p.line(fern(100, 74, 2), rim, 3.6) + p.line(fern(80, 46, -2) + fern(121, 52, 3), fires.cold.body, 3) + p.fill(spark(86, 98, 9) + spark(114, 90, 7), rim)) +
+    p.glass(tube, { tint: fires.cold.body, fill: 0.06, shine: "M80 32H89V150H80Z" }) +
+    p.solid("M66 22Q66 12 76 12H124Q134 12 134 22V32H66Z", brass) +
+    p.bar("M54 164V26Q54 14 66 16M146 164V26Q146 14 134 16", brass, 6) +
+    p.solid(slab(46, 156, 108, 13, 4), brass) + p.solid("M40 168H160L168 186H32Z", wood)
+  );
+};
+
+const starChart = (p: Pen): string => {
+  const sheet = "M42 44Q100 34 158 44V152Q100 142 42 152Z";
+  const stars = [[60, 70], [82, 92], [112, 82], [140, 62], [126, 112], [98, 126], [66, 122]] as const;
+  return (
+    p.solid(sheet, night, { lit: 4, shade: 10 }) +
+    p.line("M50 54Q100 45 150 54V141Q100 132 50 141Z", stuff.glass, 2, 0.45) + p.line(oval(100, 97, 38), stuff.glass, 2, 0.25) +
+    p.line("M60 70L82 92L112 82L140 62M112 82L126 112L98 126L66 122L82 92", brass.light, 3, 0.85) +
+    stars.map(([x, y], i) => p.fill(spark(x, y, i === 2 ? 15 : 10), i === 2 ? fires.warm.body : rim)).join("") +
+    p.solid(slab(30, 30, 140, 18, 9), paper) + p.solid(slab(30, 146, 140, 18, 9), paper) +
+    p.solid(slab(18, 33, 16, 12, 5) + slab(166, 33, 16, 12, 5), brass, { lit: 2, shade: 3 }) + p.solid(slab(18, 149, 16, 12, 5) + slab(166, 149, 16, 12, 5), brass, { lit: 2, shade: 3 }) +
+    p.bar("M150 158C160 174 148 178 156 190", coral, 6)
+  );
+};
+
 export const relics: Readonly<Record<string, () => string>> = {
   moth_shell: () => drawn(limpet),
   moth_kite: () => drawn(kite),
@@ -93,5 +140,8 @@ export const relics: Readonly<Record<string, () => string>> = {
   moth_flame: () => drawn(blueFlame),
   moth_tide: () => drawn(float),
   moth_star: () => drawn(northStar),
-  ...Object.fromEntries(Object.entries({ ...lamps, ...shore, ...beacon, ...named }).map(([key, paint]) => [`moth_${key}`, () => drawn(paint)])),
+  moth_crown: () => drawn(coralCrown),
+  moth_coat: () => drawn(stormGlass),
+  moth_chart: () => drawn(starChart),
+  ...Object.fromEntries(Object.entries({ ...lamps, ...shore, ...beacon }).map(([key, paint]) => [`moth_${key}`, () => drawn(paint)])),
 };
