@@ -34,6 +34,8 @@ import { waySaid } from "../mechanics/fall/gang.ts";
 import { terms } from "../wiki/terms.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { Won } from "./later.tsx";
+import type { Answers } from "./answers.ts";
+import { answers, useHeard, useWaits } from "./answers.ts";
 import { RunBar, lostNow } from "./bar.tsx";
 import { faceOf } from "./cards.tsx";
 import { ComesWith, comesSaid, comesWith } from "./deck.tsx";
@@ -44,13 +46,14 @@ import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { useCardTip } from "./meant.ts";
 import { Pass } from "./pass.tsx";
+import { Figure, footTaken } from "./stays.tsx";
 import { WAY_WORDS, WaySign } from "./way-sign.tsx";
 import { YardPage, learners, leavers } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
+import { leaves } from "./route.ts";
 import { backSays } from "./shelf.ts";
-import { footTaken } from "./stays.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -136,8 +139,8 @@ const WIDE = 1500;
 /** Whether this box is a wide desk's. */
 export const isWide = (box: DesignBox): boolean => box.form !== "phone" && box.size.w >= WIDE;
 
-/** What of `r` on a phone's page is under the run's signs. */
-const under = (r: Rect): Rect => ({ ...r, y: Math.max(r.y, cornerRoom(true).foot), h: r.y + r.h - Math.max(r.y, cornerRoom(true).foot) });
+/** What of `r` is under the run's signs, on a phone's page or a desk's. */
+const under = (r: Rect, phone = true): Rect => ({ ...r, y: Math.max(r.y, cornerRoom(phone).foot), h: r.y + r.h - Math.max(r.y, cornerRoom(phone).foot) });
 
 const sized = (h: number): Size => ({ w: Math.round((h * CARD.w) / CARD.h), h: Math.round(h) });
 
@@ -188,7 +191,7 @@ export const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, wid
  * The act's own water behind a page between fights (the lead, 2026-12-22: at 1728 by 934 these pages were a small island
  * on a flat ground): the place she has just fought in, dim, with no one in it. The picture is the stage's own flat one.
  */
-function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly behind: Behind | undefined }) {
+export function Water(props: { readonly m: Model; readonly o: Observation | null; readonly box: DesignBox; readonly behind: Behind | undefined }) {
   if (props.o === null) return null;
   const { w, h } = props.box.size;
   return (
@@ -202,10 +205,22 @@ function Water(props: { readonly m: Model; readonly o: Observation | null; reado
 export type Behind = { readonly art: string; readonly lit?: boolean };
 
 /** The picture of the story a page tells, by its art key, and where it and the page's words stand. */
-type Met = MetLayout & { readonly art: string; readonly piece: string; /** Cards stand before it, and it steps back. */ readonly dim?: boolean };
+type Met = MetLayout & { readonly art: string; readonly piece: string; /** Cards stand before it, and it steps back. */ readonly dim?: boolean; /** The way it answers. */ readonly took?: Answers | null; /** It answers first, and what stands before it is still to come. */ readonly waits?: boolean; /** What of its size it keeps while she stands farther off, for larger cards beside her. */ readonly far?: number };
 
-/** Where Maren is in an Unknown's picture, and what a choice there takes from or gives to: nothing is drawn there (homing.tsx finds them). */
-function Spots(props: { readonly piece: string; readonly w: number; readonly h: number }) {
+/** An Unknown's picture on its page, and over the slope while it answers the way that ended it (answer.tsx). */
+export function MetHere({ m, met, took }: { readonly m: Model; readonly met: Met; readonly took: Answers | null }) {
+  const { w, h } = met.picture, dim = met.dim === true && met.waits !== true;
+  return (
+    <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden", transformOrigin: "0 50%", ...(met.far === undefined ? {} : { transform: `scale(${met.far})` }), transition: "transform 260ms cubic-bezier(.2,.9,.3,1)" }}>
+      <Place art={met.art} w={w} h={h} level={levelOf(m.shell.settings.motion)} lit lost={took?.took.lost ?? lostNow(m)} deed={took?.took.way} pace={took?.pace ?? 1} />
+      <Spots piece={met.piece} w={w} h={h} left={took?.took.left} />
+      <i data-dim={dim ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: dim ? 0.42 : 0, transition: "opacity 260ms ease-out" }} />
+    </div>
+  );
+}
+
+/** Where Maren is in an Unknown's picture, and what a choice there takes from or gives to: homing.tsx finds them, and one of hers that she leaves there is seen to swim in. */
+function Spots(props: { readonly piece: string; readonly w: number; readonly h: number; /** The card she has left behind there. */ readonly left: string | undefined }) {
   const all = spots[props.piece];
   if (all === undefined) return null;
   const k = Math.max(props.w / frame.w, props.h / frame.h);
@@ -214,12 +229,13 @@ function Spots(props: { readonly piece: string; readonly w: number; readonly h: 
     <>
       <i data-she="" style={lies(all.her)} />
       <i data-it="" style={lies(all.it)} />
+      {props.left !== undefined && <span data-left="" style={{ ...lies(all.left ?? all.it), display: "grid", placeItems: "center", overflow: "visible" }}><Figure card={props.left} w={190 * k} h={130 * k} /></span>}
     </>
   );
 }
 
 /** Under her in an Unknown's picture, for her plate. */
-function underHer(piece: string, { w, h }: Rect): Point | undefined {
+export function underHer(piece: string, { w, h }: Rect): Point | undefined {
   const all = spots[piece];
   if (all === undefined) return undefined;
   const k = Math.max(w / frame.w, h / frame.h), [x, y, , high] = all.her;
@@ -231,6 +247,9 @@ const MORE_ACROSS = `[data-scroll-more] { margin-left: -${PHONE_LINE_W}px; paddi
 /** On a phone the arrow to what lies below stands left of the sand and not under it. */
 const MORE_BY_SAND = `[data-scroll-more] { justify-content: flex-start !important; padding-left: ${PHONE_LINE_W + 22}px; }`;
 
+/** What stands before a picture that answers first (answers.ts) is not there till then, and comes up at once. */
+const AFTER = `[data-after="waits"] { visibility: hidden; } [data-after="comes"] { animation: pelagic-after 240ms cubic-bezier(.2,.85,.3,1) backwards; } @keyframes pelagic-after { from { opacity: 0; transform: translateY(26px); } }`;
+
 /**
  * A stop's page: the bar, the act's water, the body that scrolls (its title, what the page offers), and the foot. A page
  * with a story to tell (`met`) shows its picture and keeps the body to the words' own place.
@@ -239,29 +258,24 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.m);
   const l = stopLayout(props.box, props.foot !== null);
-  const met = props.met;
+  const met = props.met, plate = met?.over === true && met.took === undefined;
   // On a phone what the page holds can be scrolled out from behind the sand at its foot (stays.tsx).
   const phone = props.box.form === "phone";
   const sand = phone ? Math.max(0, footTaken(props.m, props.box) - (props.box.size.h - l.body.y - l.body.h)) : 0;
   return (
     <>
       <Water m={props.m} o={o} box={props.box} behind={props.behind} />
-      {met !== undefined && (
-        <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
-          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} lost={lostNow(props.m)} />
-          <Spots piece={met.piece} w={met.picture.w} h={met.picture.h} />
-          <i data-dim={met.dim === true ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: met.dim === true ? 0.72 : 0, transition: "opacity 260ms ease-out" }} />
-        </div>
-      )}
-      <RunBar m={props.m} box={props.box} send={props.send} her={met === undefined || met.dim === true ? undefined : underHer(met.piece, met.picture)} />
-      <div data-region={props.region} className="col" style={{ ...at(met === undefined ? l.list : phone ? under(met.words) : met.words), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
-        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, paddingBottom: l.pad + sand, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
+      {met !== undefined && <MetHere m={props.m} met={met} took={met.took ?? null} />}
+      <RunBar m={props.m} box={props.box} send={props.send} her={met === undefined || (met.dim === true && met.waits !== true) ? undefined : underHer(met.piece, met.picture)} />
+      <div data-region={props.region} className="col" {...(met?.waits === undefined ? {} : { "data-after": met.waits ? "waits" : "comes" })} style={{ ...at(met === undefined ? l.list : phone ? under(met.words) : met.words), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
+        <div ref={list} data-scroll={props.region} className={plate ? "plate col" : "col"} style={{ flex: plate ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, paddingBottom: l.pad + sand, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : met.took === undefined ? {} : { padding: EDGE, paddingBottom: EDGE + sand }) }}>
           {/* Centred where it is short, from its top where it scrolls. */}
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
             {props.head}
             {props.children}
           </div>
         </div>
+        {met?.waits !== undefined && <style>{AFTER}</style>}
         {phone && <style>{MORE_ACROSS + (sand > 0 ? MORE_BY_SAND : "")}</style>}
         <ScrollMore list={list} name={props.region} />
       </div>
@@ -586,6 +600,32 @@ export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
   return { picture: { x, y: y + Math.round((h - high) / 2), w: wide, h: high }, words: { x: x + wide, y, w: w - wide, h }, over: false };
 }
 
+/** The picture of a piece and where it stands in this box, with the words beside it. */
+export function metOf(box: DesignBox, piece: string, foot = false): Met {
+  const l = stopLayout(box, foot);
+  return { art: ART.met(piece), piece, ...metLayout(box, l.body, l.pad) };
+}
+
+/** Letters that lie on the open water of a picture stand on this shadow of its ink. */
+const ON_WATER = ["0 0 3px", "0 0 6px", "0 1px 12px", "0 2px 20px"].map((x) => `${x} var(--ink)`).join(", ");
+/** What a card stands in from the edge of the words' place, for the line round the one under the pointer. */
+const EDGE = 6;
+/** What the line that says what is asked takes under a title. */
+const ASKS = 30;
+/** What a phone's picture keeps of its size beside three cards: at its own the cards were 90 px wide, and their words cut. */
+const FAR = 0.72;
+/** What stands under a card on a phone (`OfferedCard`): the marks of what comes with it. */
+const MARKS = 25;
+/** The faces of `n` cards that stand where the ways stood, under the title, `under` px below each for its marks: in one row or in two, whichever has them larger. */
+function besideHer(words: Rect, n: number, l: StopLayout, under: number): Size {
+  const high = (across: number): number => {
+    const down = Math.ceil(n / across);
+    const w = Math.floor((words.w - 2 * EDGE - (across - 1) * l.gap) / across), h = (words.h - 2 * EDGE - l.head - ASKS - down * l.gap) / down - under;
+    return Math.min(h, (w * CARD.h) / CARD.w);
+  };
+  return sized(Math.floor(Math.min(LARGE_H + 8, Math.max(high(n), high(Math.ceil(n / 2))))));
+}
+
 /**
  * An Unknown (screens.json "Event"): its picture, and two or three ways, each saying on its button
  * what it costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows
@@ -594,9 +634,13 @@ export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
 export function Unknown(props: Props) {
   const m = props.model;
   const store = useStore();
-  const o = pageObs(m);
+  const o = pageObs(m), now = o === null ? null : unknownNow(o);
+  // The page that goes holds what it answered.
+  const kept = useRef<Answers | null>(null);
+  if (!leaves(m)) kept.current = now?.step === "take" || now?.step === "practise" ? answers(m) : null;
+  const took = kept.current, waits = useWaits(now?.step === "practise" ? took : null);
+  useHeard(took);
   if (o === null) return null;
-  const now = unknownNow(o);
   const drawn = new Set<string>([...(now?.ways ?? []).map((w) => w.key as string), ...(now?.cards ?? []).map((c) => c.key as string)]);
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, others.length > 0);
@@ -605,9 +649,20 @@ export function Unknown(props: Props) {
   const piece = now?.piece ?? null;
   // Pointed at it says what an Unknown is, and its name leads to its own page.
   const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={piece === null ? THING.term(TERM.unknown) : THING.rule(piece)} line={termShortOr(TERM.unknown) ?? ""} box={props.box} />;
+  if (now?.step === "take" && piece !== null) {
+    // The cards stand beside her, where the ways stood, and she is seen to do what brought them.
+    const at = metOf(props.box, piece, others.length > 0);
+    const met = phone ? { ...at, far: FAR, words: { ...at.words, x: at.words.x - (1 - FAR) * at.picture.w, w: at.words.w + (1 - FAR) * at.picture.w, h: at.words.h - 24 } } : { ...at, words: under(at.words, false) };
+    const size = besideHer(phone ? under(met.words) : met.words, now.cards.length, l, phone ? MARKS : 0);
+    return (
+      <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={<div className="col" style={{ alignItems: "center", gap: 0, flex: "none", textShadow: ON_WATER }}>{title}<Asks {...STOP_WORDS.step["take"]!} /></div>} met={{ ...met, took }}>
+        <Offered zone="unknown" size={size} gap={l.gap} cards={now.cards.map((c) => ({ face: c.face, uid: c.uid, key: c.key }))} />
+      </StopPage>
+    );
+  }
   if (now?.step === null && piece !== null) {
     return (
-      <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(piece), piece, ...metLayout(props.box, l.body, l.pad) }}>
+      <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={metOf(props.box, piece, others.length > 0)}>
         {now.ways.map((w) => (
           <WayButton key={w.key} w={w} tap={l.tap} phone={phone} taken={o !== m.obs && store.lastStep()?.key === w.key} />
         ))}
@@ -622,7 +677,7 @@ export function Unknown(props: Props) {
       {now !== null && now.step !== null && STOP_WORDS.step[now.step] !== undefined && <Asks {...STOP_WORDS.step[now.step]!} />}
     </div>
   );
-  const met = piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true } };
+  const met = piece === null ? {} : { met: { art: ART.met(piece), piece, picture: l.body, words: l.body, over: false, dim: true, ...(took === null ? {} : { took, waits }) } };
   // One of hers is asked for: all of them are read at once on the yard's stones, one of each kind (yard.tsx).
   const hers = now?.step === "practise" ? learners(now.cards) : now?.step === "give" || now?.step === "out" ? leavers(now.cards) : null;
   if (hers !== null) return <YardPage m={m} box={props.box} send={props.send} region="unknown" zone="unknown" all={hers} title={head} under={24 + l.gap} foot={foot} {...met} />;

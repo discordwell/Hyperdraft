@@ -46,7 +46,7 @@ export function route(m: Pick<Model, "obs" | "shown"> & Partial<Pick<Model, "loc
       return { view: "ending" };
     case "board": {
       const at = choosing(o);
-      return at === "either" ? { view: "rest" } : at === "prize" ? { view: "service", service: SERVICE.unknown, ...(stepOf(o) === null ? {} : { part: YARD }) } : { view: "run" };
+      return at === "either" ? { view: "rest" } : at === "prize" ? { view: "service", service: SERVICE.unknown, ...([null, "take"].includes(stepOf(o)) ? {} : { part: YARD }) } : { view: "run" };
     }
   }
 }
