@@ -134,9 +134,9 @@ const OPENS_MS = 1500;
 
 /**
  * The press that opened what has just come over the page: the last one heard, if it was made a moment ago. Regression
- * (Ponderous, 2026-12-24): its fight is a window of its own in the page, and no press in there is heard here. A drawer
- * opened from it took its own first quick press for the second of the last one heard, minutes old and made at the same
- * place, and the button under it did nothing.
+ * (2026-12-24, a game whose fight is a window of its own in the page, where no press is heard here): a drawer opened from
+ * it took its own first quick press for the second of the last one heard, minutes old and made at the same place, and the
+ * button under it did nothing.
  */
 export const openedBy = (last: PressAt | null, now: number): PressAt | null => (last !== null && now - last.at < OPENS_MS ? last : null);
 
