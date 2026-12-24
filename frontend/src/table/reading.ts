@@ -5,6 +5,7 @@
 import { useEffect, type MutableRefObject } from 'react';
 import type { Grip, Look } from './here';
 import { TABLE, type Spot } from './kit/acting';
+import { goesTo } from './kit/read';
 import { toldAt, boxOf, hushed, signOn, within, type Asked } from './kit/signs';
 
 const REST_MS = 24; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
@@ -76,6 +77,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     let press: ReturnType<typeof setTimeout> | undefined;
     let pressed = false; // the click that ends a long press is not one
     let next: string | null = null; // the card a hover is about to open
+    let from = 0; // where the mouse was when the one that is open came up
     let waits = 0;
     const stop = () => {
       clearTimeout(hover);
@@ -100,6 +102,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         const it = card.at.matches('.t-hand-card') ? null : asked(at.x, at.y, false);
         if (it && ('sign' in it || it.id !== card.id)) return show(it); // that lies over it
         on = null;
+        from = at.x;
         setLooking({ ...card, pinned: false });
       };
       if (card && !s.hold && s.looking?.id === card.id) return stop();
@@ -114,6 +117,13 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         })), REST_MS);
       };
       rests(at.x, at.y);
+    };
+    /** The mouse goes on along the hand, over the card that has come up out of it: whose place it is over by now. */
+    const along = (up: HTMLElement) => {
+      const hand = up.closest<HTMLElement>('[data-hand]'), cards = [...hand?.querySelectorAll<HTMLElement>('.t-hand-card[data-lies]:not([data-ghost])') ?? []], r = hand?.getBoundingClientRect();
+      if (!r || !cards.includes(up)) return;
+      const middle = r.left + r.width / 2;
+      soon(readable(cards[goesTo({ lies: cards.map((c) => Number(c.dataset.lies)), card: up.offsetWidth, up: cards.indexOf(up), x: at.x - middle, from: from - middle })]));
     };
     // A board that changes under a mouse lying still is not a mouse that points at something.
     const at = { x: NaN, y: NaN };
@@ -134,6 +144,8 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
         const card = cardAt(e.target);
         if (card?.at.matches('.t-hand-card')) soon(card);
       }
+      const up = s.looking?.at;
+      if (e.pointerType === 'mouse' && e.target instanceof Element && !e.buttons && !s.hold && !s.looking?.pinned && up?.matches('.t-hand-card') && up.contains(e.target)) along(up);
     };
     const changed = () => {
       clearTimeout(asks);
