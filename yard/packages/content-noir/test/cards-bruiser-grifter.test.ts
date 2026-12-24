@@ -59,7 +59,7 @@ type Entry = string | { card: string; upgraded: boolean };
 function begin(kase: string, first: Entry[], opts: { relics?: string[] } = {}): GameState {
   return start(G, { case: kase, deck: [...first, ...FILLER], relics: opts.relics ?? [] });
 }
-const at = (card: string, upgraded: boolean): Entry => ({ card, upgraded });
+const at = (card: string, upgraded = false): Entry => ({ card, upgraded });
 
 const hp = (s: GameState, uid: number) => enc(s).enemies.find((e) => e.uid === uid)?.hp;
 const status = (s: GameState, uid: number, st: "exposed" | "shaken" | "bleeding" | "grit") => enc(s).enemies.find((e) => e.uid === uid)!.statuses[st];
@@ -114,7 +114,7 @@ const table: Row[] = [
   { id: "the_long_con", rarity: "uncommon", cost: 1, type: "habit", symbols: ["lips", "key"], text: "At the start of your turn, apply 4 Bleeding to all enemies.", upgraded: "Costs 0. At the start of your turn, apply 4 Bleeding to all enemies." },
   { id: "everybody_freeze", rarity: "rare", cost: 1, type: "skill", symbols: ["lips", "book"], text: "Make every enemy Hesitate. Exhaust.", upgraded: "Costs 0. Make every enemy Hesitate. Exhaust." },
   // The doubled pool's (2026-12-19), written from cardText and upgradeText as they print (T4).
-  { id: "the_old_one_two", rarity: "common", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 6 damage. You may spend the card on either side of this, on top of your spend limit.", upgraded: "Deal 6 damage. You may spend the card on each side of this, on top of your spend limit." },
+  { id: "the_old_one_two", rarity: "common", cost: 1, type: "attack", symbols: ["boot"], text: "Deal 8 damage. You may spend the card on either side of this, on top of your spend limit.", upgraded: "Deal 8 damage. You may spend the card on each side of this, on top of your spend limit." },
   { id: "stare_down", rarity: "common", cost: 1, type: "skill", symbols: ["boot", "lips"], text: "Apply Shaken equal to your Grit.", upgraded: "Apply Shaken to all enemies equal to your Grit." },
   { id: "lead_with_your_chin", rarity: "common", cost: 0, type: "skill", symbols: ["boot"], text: "Gain 3 Grit. Gain 2 Exposed.", upgraded: "Gain 3 Grit. Gain 2 Exposed. Apply 2 Exposed to all enemies." },
   { id: "stiff_arm", rarity: "common", cost: 1, type: "attack", symbols: ["key"], text: "Deal damage equal to your Block.", upgraded: "Gain 4 Block. Deal damage equal to your Block." },
@@ -219,9 +219,9 @@ describe("Bruiser", () => {
     /** uids: 1 the card, 2 boot and lens, 3 lips and key, 4 a boot, 5 a key; in the hand in this order. */
     const dealt = (kase: string, order: number[], up = false) => setHand(begin(kase, [at("the_old_one_two", up), "bl_a", "lk_a", "boot_a", "key_a"]), order);
 
-    it("hits for 6, then the card on either side of it, one of the two, may go on the case at once, over the limit, and counts for the Hunch at the turn's end", () => {
+    it("hits for 8, then the card on either side of it, one of the two, may go on the case at once, over the limit, and counts for the Hunch at the turn's end", () => {
       const hit = play(G, dealt("bg_arena", [2, 1, 3, 4, 5]), 1, 1);
-      expect([hp(hit, 1), asks(hit)]).toEqual([194, [2, 3]]);
+      expect([hp(hit, 1), asks(hit)]).toEqual([192, [2, 3]]);
       const s = choose(hit, 3);
       expect([caseShape(s), enc(s).pending, where(s, 1), where(s, 3), enc(s).spent]).toEqual([["2/40"], null, "discard", "discard", 1]);
       expect(observe(G, s).screen).toMatchObject({ spendLimit: 2 });
@@ -265,7 +265,7 @@ describe("Bruiser", () => {
         enc(c).progress.beats[0]!.steps[0]!.placed = 4;
       });
       const hit = play(G, s, 1, 1);
-      expect(hp(hit, 2) - hp(choose(hit, 2), 2)).toBe(14);
+      expect(hp(hit, 2)! - hp(choose(hit, 2), 2)!).toBe(14);
     });
   });
 

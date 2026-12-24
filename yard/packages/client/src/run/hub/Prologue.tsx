@@ -1,20 +1,22 @@
 // The run's opening (office-and-city.md §1.2, story v3 7.1): the lamp comes up on the cold open, a press camera flashes,
-// and the picture it took stands grey, the shock; then black with Augie's one line, the hook, every run; then the four
-// painted panels, each a sheet laid over the last, while the profile has not seen this intro (`INTRO_VERSION`) and Act 1's
-// card after them; then the lamp comes up on turn 1 with the case's name over it and the hand is dealt (no case card,
-// BUILD-WORDS W3). A click moves to the next beat; Esc takes the freeze to black, and black, a panel or the act card to
-// the fight. The intro counts as seen once its last panel shows. The owner, 2026-12-08 (BRIEF 5.17): black opens every
+// and the picture it took stands grey, the shock; then the four painted panels over the black, each a sheet laid over the
+// last, while the profile has not seen this intro (`INTRO_VERSION`); then black with Augie's one line, the hook, every run,
+// and over it how hard the run is and who tells it; then Act 1's card; then the lamp comes up on turn 1 with the case's name over it and the hand is dealt (no case card,
+// BUILD-WORDS W3). A click moves to the next beat; Esc takes the freeze or a panel to black, and black or the act card to the
+// fight. The intro counts as seen once its last panel shows. The owner, 2026-12-08 (BRIEF 5.17): black opens every
 // run; the words build (W3, 2026-12-09) took its line, a voice from a man the player never sees.
 // The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken. Black carries it,
-// Augie's line beside his face (`noirStory.opening`).
+// Augie's line beside his face (`noirStory.opening`); a run begun from the end of the last has no opening, and he says it
+// over its first case (encounter/hook.ts).
 
-import { noirStory } from "@yard/content-noir";
+import { noirStory, witnessOf } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
 import { useState } from "react";
 import { sound } from "../../audio/door.ts";
 import { usePace } from "../../shared/app/pace.ts";
 import { beatKeys, filesOf } from "../../shared/assets/next.ts";
 import { STORY_PATIENCE_MS, useStanding } from "../../shared/assets/ready.ts";
+import { DIFFICULTY_NAME } from "../../shared/session/past.ts";
 import { ACT_CARD_MS } from "../../shared/timeline/durations.ts";
 import { ActCard } from "../ActCard.tsx";
 import type { Prologue as PrologueState } from "../../shared/app/store.ts";
@@ -49,7 +51,9 @@ export function Prologue(props: { readonly p: PrologueState }) {
   // (hub look, defect 14: the line showed twice).
   const bubble = (snap.stage !== null ? snap.stage.line : (enc?.stage.line ?? null))?.says ?? null;
   const caption = opening !== null && bubble !== opening.says ? opening : null;
-  const act = snap.obs?.run.act ?? 1;
+  const run = snap.obs?.run;
+  const act = run?.act ?? 1;
+  const teller = witnessOf(run?.tuning?.name);
   // Act 1's card, as the cards between acts stand (ActCard: the act's number alone).
   const act1 = p.phase === "act" ? store.game.content.acts[0] : undefined;
   // The first panel comes in over the black, not over the fight. Regression (a first half hour, 2026-12-24): the fight's room showed for a moment between the two.
@@ -69,6 +73,12 @@ export function Prologue(props: { readonly p: PrologueState }) {
       )}
       {p.phase === "black" && (
         <div className="panel-lines" data-region="hook">
+          {run !== undefined && (
+            <h2 className="hook-run" data-region="hook-run">
+              {DIFFICULTY_NAME[run.difficulty]}
+              {teller !== null && `, as ${teller.name} tells it`}
+            </h2>
+          )}
           <PanelSaid by={noirStory.opening.by} line={noirStory.opening.line} />
         </div>
       )}
@@ -89,7 +99,7 @@ function Panels(props: { readonly at: number; readonly act: number; readonly sli
     if (panel === undefined) return null;
     const under = n !== props.at;
     return (
-      <div key={n} className="panel-sheet dark" data-comes={props.slides && !under ? "true" : undefined} inert={under} aria-hidden={under || undefined} onAnimationEnd={(e) => e.target === e.currentTarget && setThere(n)}>
+      <div key={n} className="panel-sheet dark" data-first={n === 0 || undefined} data-comes={props.slides && !under ? "true" : undefined} inert={under} aria-hidden={under || undefined} onAnimationEnd={(e) => e.target === e.currentTarget && setThere(n)}>
         <div className="pic-room">
           <div className="panel-pic" data-panel-pic={panel.panel}>
             <Art assetKey={panel.panel} act={props.act} fit="cover" />

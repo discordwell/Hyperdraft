@@ -17,6 +17,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CardSymbol } from "@yard/core";
 import { useStore } from "../../app/context.tsx";
 import { skin } from "../../theme/skin.ts";
+import { sizesDown, useTextPx } from "../../theme/text.ts";
 import { PHONE } from "../../layout/phone.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
@@ -81,6 +82,8 @@ export type CardProps = {
   readonly was?: CardFaceView | undefined;
   /** False leaves the card's explanation to its holder (the hand's card, whose press also drags) or to nothing (a face inside one). */
   readonly tip?: boolean | undefined;
+  /** Said under the pointer after its own words: what is so of this card of the list and of no equal one. */
+  readonly more?: string | undefined;
 };
 
 /** The upgraded text with the old words struck and the new marked (Study, screen R4). */
@@ -221,15 +224,16 @@ type NameStep = { readonly px: number; readonly wrap: boolean };
  * tidy look, 2026-12-06): in Study an upgrade whose cost changes draws two cost discs, and with the rarity's corner its
  * name stepped down on one line to 11 px (The Long Con+), 12 (Crime Scene+) and 14 (Rumor Mill+) against 18.
  */
-function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number, wordless: boolean, turned: boolean): readonly NameStep[] {
+function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number, wordless: boolean, turned: boolean, his: (px: number) => number): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
+  const down = (px: number) => sizesDown(px, his(px));
   if (turned) return [...one([18, 17, 16, 15, 14, 13]), ...(words ? [] : one([12, 11])), ...two([12, 11])];
-  if (wordless) return two([16, 15, 14, 13, 12, 11]);
+  if (wordless) return two([...down(16), 15, 14, 13, 12, 11]);
   // Where there is height for it, two lines at the least size read come before anything smaller, on a face not seen larger than it is drawn.
   const read = tall && words && 15 * scale < READ ? two([READ]) : [];
-  if (narrow) return [...one([16]), ...read, ...one([15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
-  return [...one([18, 16]), ...read, ...one([15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
+  if (narrow) return [...one(down(16)), ...read, ...one([15, 14, 13]), ...(words ? two([14, 13]) : []), ...one([12, 11]), ...two([12, 11])];
+  return [...one([...down(18), 16]), ...read, ...one([15, 14]), ...(words ? two([15, 14]) : []), ...one([13, 12, 11]), ...two([13, 12, 11])];
 }
 /** How many lines a name may take: one more where it has the room of the words. */
 const nameLines = (wordless: boolean): number => (wordless ? 3 : 2);
@@ -277,14 +281,17 @@ type TextStep = { readonly px: number; readonly art: number };
 /**
  * The rules' sizes and the picture's heights in the order tried; `grown`, how many heights stand before the strip's own.
  * A face with room to be read gives its whole picture for words of `READ` as it is seen (`scale` times as large as it is
- * drawn), and only then sets them smaller; a small face sets them at 12 before the picture gives anything.
+ * drawn), and only then sets them smaller; a small face sets them at 12 before the picture gives anything. Where he has
+ * the words larger (`his`), each size over that is tried first, down to the largest that fits, and the picture gives what it has.
  */
-function textSteps(narrow: boolean, tall: boolean, scale: number, floor: number, grown: number): readonly TextStep[] {
+function textSteps(narrow: boolean, tall: boolean, scale: number, floor: number, grown: number, his: (px: number) => number): readonly TextStep[] {
   const small: readonly number[] = TEXT_SIZES[narrow ? "narrow" : "wide"];
   const read = tall ? [16, 15, 14, 13].map((px) => px / scale).filter((px) => px > small[0]!) : [];
   const sizes = [...read, ...small].filter((px, i) => i === 0 || px >= floor);
   const last = grown + ART_STEPS.length - 1;
-  const steps: TextStep[] = Array.from({ length: grown + 1 }, (_, art) => ({ px: sizes[0]!, art }));
+  const most = sizes[0]! * scale;
+  const larger = sizesDown(most, his(most)).slice(0, -1).flatMap((px) => Array.from({ length: last + 1 }, (_, art) => ({ px: px / scale, art })));
+  const steps: TextStep[] = [...larger, ...Array.from({ length: grown + 1 }, (_, art) => ({ px: sizes[0]!, art }))];
   sizes.forEach((px, i) => {
     const next = sizes[i + 1];
     const at = steps.at(-1)!;
@@ -320,7 +327,8 @@ export function Card(props: CardProps) {
   const store = useStore();
   // The owner, 2026-12-06: "when I right-click on a card, I should be able to see the upgraded version".
   // A face drawn as its upgrade (Study's) explains the card it is now. Its holder, where it has one, is Tab's stop.
-  const { tabIndex: _, ...tip } = useTip(cardWords(props.was ?? f, { miss: doesMiss(props.marks?.miss ?? null), dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true }));
+  const said = cardWords(props.was ?? f, { miss: doesMiss(props.marks?.miss ?? null), dead: (props.marks?.dead.length ?? 0) > 0, refused: props.marks?.refused === true, paired: props.paired === true });
+  const { tabIndex: _, ...tip } = useTip(props.more === undefined ? said : { ...said, line: `${said.line} ${props.more}`.trim() });
   const way = props.tips === true ? "tip" : "mark";
   const { w, h } = props;
   const narrow = narrowAt(w);
@@ -336,7 +344,8 @@ export function Card(props: CardProps) {
   const scale = props.scale ?? 1;
   const wordless = props.wordless === true;
   const turned = wordless && w < TURNED;
-  const names = nameSteps(narrow, nameWords.length > 1, tall, scale, wordless, turned);
+  const his = useTextPx();
+  const names = nameSteps(narrow, nameWords.length > 1, tall, scale, wordless, turned, his);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: { name: 0, text: 0 } });
   const fonts = useFontsIn();
   const paired = props.paired === true;
@@ -348,8 +357,8 @@ export function Card(props: CardProps) {
   const arts: readonly number[] = bar && narrow && strip < TALL_ART * h ? [(TALL_ART * h) / strip, ...ART_STEPS] : ART_STEPS;
   /** The steps before the strip's own height: a picture grown into spare room, the first thing a text takes back. */
   const grown = arts.length - ART_STEPS.length;
-  const texts = textSteps(narrow, tall, scale, props.textFloor ?? 0, grown);
-  const fitKey = `${cardName(f)}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}|${wordless}`;
+  const texts = textSteps(narrow, tall, scale, props.textFloor ?? 0, grown, his);
+  const fitKey = `${cardName(f)}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}|${wordless}|${his(16)}`;
   const now = fit.key === fitKey ? fit.fit : (FITTED.get(fitKey) ?? { name: 0, text: 0 });
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -374,7 +383,11 @@ export function Card(props: CardProps) {
   /** How many of its symbols, those struck and the mark of dead ones too, stand side by side: on a turned card what fits, the rest under them. */
   const marksOnBand = props.marks !== undefined && props.marks.dead.length > 0 ? props.marks.dead.length + 1 : f.symbols.length + (f.struck?.length ?? 0);
   // A row of them is as small as it takes to stand whole: a favor's three on a phone's scry, 70 wide.
-  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
+  const rowSize = Math.min(narrow ? 18 : 20, Math.max(10, Math.floor((w - 20) / Math.max(1, marksOnBand)) - 2));
+  /** Those on yellow (style.ts `.sym-lit`) take 6 more each, and where the row has no room for that, 2. */
+  const litOnBand = f.symbols.filter((s) => props.lit?.has(s) === true).length;
+  const tight = !turned && litOnBand > 0 && marksOnBand * (rowSize + 2) + 6 * litOnBand > w - 20;
+  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : tight ? Math.max(10, Math.min(rowSize, Math.floor((w - 20 - 2 * litOnBand) / marksOnBand) - 2)) : rowSize;
   const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
   const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
   const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
@@ -510,7 +523,7 @@ export function Card(props: CardProps) {
       </div>
       {paired && pictured && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
       {!junk && (
-        <div className="enc-band" data-turned={turned ? "true" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
+        <div className="enc-band" data-turned={turned ? "true" : undefined} data-tight={tight ? "" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
           {dead ? <DeadSymbols marks={marks!} size={symbolSize} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={symbolSize} />}
         </div>
       )}
@@ -547,7 +560,7 @@ function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly tip?: boolean; readonly textFloor?: number | undefined; readonly more?: string | undefined }) {
   const { w, h } = skin.card.wide;
   const el = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
@@ -558,7 +571,7 @@ export function ScaledCard(props: { readonly face: CardFaceView; readonly act: n
   return (
     <div ref={el} style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} tip={props.tip} was={props.was} textFloor={props.textFloor} scale={scale} more={props.more} />
       </div>
     </div>
   );

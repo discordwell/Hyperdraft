@@ -111,6 +111,15 @@ export const BITES = {
     rasp(s, 0.05, 0.2, 620, 300, 3, 21, 1.4);
     for (let i = 0; i < 3; i++) bubble(s, 0.12 + 0.07 * i, s.between(210, 330), 0.4);
   }),
+  // Tallow by the bucket, hot: it slaps, and hisses in the sea.
+  "bite.tallow": bite(640, -1, (s) => {
+    thud(s, 0, 84, 0.24, 0.9);
+    s.burst({ at: 0, dur: 0.2, type: "lowpass", freq: 620, to: 180, q: 1.2, attack: 0.004, peak: 1.5 });
+    s.burst({ at: 0.06, dur: 0.5, type: "bandpass", freq: 3300, to: 1500, q: 0.8, attack: 0.05, peak: 0.24 });
+    embers(s, 0.1, 0.42, 9, 0.3);
+    rasp(s, 0.03, 0.22, 430, 210, 3, 17, 1.3);
+    for (let i = 0; i < 4; i++) bubble(s, 0.16 + 0.08 * i, s.between(140, 240), 0.4);
+  }),
   // A staff's foot on stone.
   "bite.staff": bite(420, 1, (s) =>
     room(s, 0.35, 1900, -11, (d) => {
@@ -200,7 +209,7 @@ const BY_FOE: Readonly<Record<string, Bitten>> = {
   moth_2_crab: as("claw", 0.95), moth_2_jelly: as("chime"), moth_2_gull: as("bill", 0.86), moth_2_wax: as("wax"), moth_2_leech: as("teeth", 0.75), moth_2_beadle: as("staff"), moth_2_stone: as("stone"), moth_2_effigy: as("stone", 0.8),
   moth_2_chorister: as("sung"), moth_2_ray: as("pipe", 0.75), moth_2_pane: as("glass", 1.2), moth_2_window: as("glass", 0.85), moth_2_cantor: as("staff", 1.3), moth_2_verger: as("iron", 1.2), moth_2_boss: as("bell"), moth_2_bell: as("bell", 0.75),
   moth_2_organist: as("pipe"), moth_2_organ: as("pipe", 0.75), moth_2_pipe: as("pipe", 1.5), moth_2_ebb: as("sung", 0.75), moth_2_flow: as("sung", 1.12), moth_2_abbot: as("staff", 0.8),
-  moth_2_candle: as("wax", 0.72),
+  moth_2_candle: as("tallow"),
   moth_2_sexton: as("earth"),
   moth_3_drop: as("slap", 1.5), moth_3_crab: as("claw", 0.75), moth_3_gull: as("bill", 0.72), moth_3_angler: as("teeth", 0.66), moth_3_gloam: as("dark", 1.2), moth_3_urchin: as("quills"), moth_3_weight: as("iron", 0.75), moth_3_lamprey: as("teeth", 0.85),
   moth_3_ray: as("slap", 0.66), moth_3_dial: as("iron", 1.5), moth_3_mourner: as("sung", 0.67), moth_3_nautilus: as("shell", 0.72), moth_3_fallen: as("stone", 0.62), moth_3_jelly: as("star"), moth_3_last: as("dark", 0.8), moth_3_boss: as("dark", 0.9), moth_3_ring: as("star", 0.84),

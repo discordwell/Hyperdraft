@@ -18,6 +18,8 @@ export type FxRequest =
   | { readonly fx: "squared"; readonly n: number }
   /** A drawn card slides into the hand from the draw pile (face down) or the window. */
   | { readonly fx: "draw"; readonly uid: CardUid; readonly from: "unseen" | "window" }
+  /** The card that came along from the case before lies in the hand as the table comes up. */
+  | { readonly fx: "lies"; readonly uid: CardUid }
   /** Somebody takes a card out of the hand, or it comes back from him (core engine/taken.ts). */
   | { readonly fx: "taken" | "back"; readonly uid: CardUid; readonly by: EnemyUid }
   /** The staged cards lift from the clip and their symbols fly to the lit step. */
@@ -25,9 +27,9 @@ export type FxRequest =
   /** A spent card, its symbols gone, leaves the clip for the discard pile. */
   | { readonly fx: "spentLeaves"; readonly uid: CardUid }
   /** Wilds the spend is given (rules 26 and 29): a stamp in the clip, and wild tokens join the pool. */
-  | { readonly fx: "wilds"; readonly label: string; readonly n: number }
-  /** Tokens leave the pool for a step's rings. */
-  | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
+  | { readonly fx: "wilds"; readonly label: string; readonly n: number; /** Out of whom you pinned it on, as he falls. */ readonly from?: EnemyUid }
+  /** Tokens leave the pool for a step's rings: these, as the rules laid them there. */
+  | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number; readonly symbols: readonly CardSymbol[] }
   /** What the case could not take drops off and crumbles. */
   | { readonly fx: "lost"; readonly n: number }
   /**
@@ -57,6 +59,7 @@ const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; r
 export const encounterCues: EventCueTable<FxRequest | null> = {
   cardMoved: (e, d) => {
     if (e.by !== undefined && (e.to === "taken" || e.to === "hand")) return { fx: e.to === "taken" ? "taken" : "back", uid: e.card, by: e.by };
+    if (e.along === true) return { fx: "lies", uid: e.card };
     if (e.from === "hand" && e.to === "resolving") return { fx: "play", uid: e.card };
     if (e.from === "resolving" && (e.to === "discard" || e.to === "habits" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "leave", uid: e.card, to: e.to };
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { fx: "draw", uid: e.card, from: e.from };
@@ -102,10 +105,14 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
         : null,
   intent: null,
   spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
-  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : "ANSWERED", dir: "up" }),
+  pinned: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: "PINNED ON HIM", dir: "up" }),
+  sleepsOn: null,
+  countsTwice: () => ({ fx: "pop", target: "[data-region=clip]", text: "COUNTS TWICE", dir: "up" }),
+  pinPaid: (e) => ({ fx: "wilds", label: `+${e.n} WILD`, n: e.n, from: e.enemy }),
+  answered: (e) => ({ fx: "pop", target: `[data-enemy-uid="${e.enemy}"]`, text: e.card === null ? "PAID" : e.bribe === true ? "PAID OFF" : "ANSWERED", dir: "up" }),
   hunch: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
   floor: (e) => ({ fx: "wilds", label: `+${e.wilds} WILD`, n: e.wilds }),
-  placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
+  placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after, symbols: [...(e.symbols ?? []), ...Array.from({ length: e.wilds ?? 0 }, () => "wild" as const)] }),
   unplaced: null,
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
   held: (e) => ({ fx: "held", added: e.added }),

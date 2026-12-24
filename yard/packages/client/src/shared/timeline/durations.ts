@@ -58,6 +58,12 @@ export const coinsHome = (gold: number): number => COIN.fly + COIN.apart * (coin
 
 /** From the contact that ends a fight to the quiet: the stop and the fall, or as long after the last step's stamp. */
 export const LAST_CONTACT = 540;
+/**
+ * Whoever comes in because one has fallen in your play comes no sooner than this after the fall begins: first he
+ * is seen lying there. It holds up no card (timeline.ts `comeOn`). Regression (2026-12-24): the next man was in
+ * the picture as the first one's back touched the floor.
+ */
+export const LIES_SEEN = FALL_LANDS_MS + 620;
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue
@@ -123,6 +129,8 @@ const turnOver = (c: TimingCtx): boolean => c.within.at(-1) === "endTurn";
 
 export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   cardMoved: (e, c) => {
+    // It lies there as the case begins, and nothing waits for it.
+    if (e.along === true) return { dur: 160, gap: 0 };
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { dur: 160, gap: 90 };
     if (e.from === "hand" && e.to === "resolving") return fixed(CARD_TO_HAND);
     if (e.to === "exhausted") return fixed(300);
@@ -167,6 +175,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   energy: (e, c) => (turnOver(c) ? { dur: 150, gap: 0, runsOn: true } : c.within.includes("turnStart") || (e.delta < 0 && c.prev?.e === "cardMoved" && c.prev.to === "resolving") ? { dur: 150, gap: 0, attach: true } : fixed(150)),
   drunk: () => fixed(250),
   spendLimit: () => fixed(300),
+  sleepsOn: () => fixed(300),
+  countsTwice: () => fixed(300),
   // As a fight opens those who stand in it come in close together, and its boss last of all is waited for (`BOSS`).
   arrived: (e, c) => (!c.within.includes("encounterStart") ? fixed(350) : c.weight?.(e.enemy) === "boss" ? fixed(BOSS.light + BOSS.comes + BOSS.name) : { dur: 350, gap: 140 }),
   waveIn: () => fixed(0),
@@ -205,6 +215,8 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // A closed case pays in coins, one after another; the page waits till the last is home.
   gold: (e, c) => (e.delta > 0 && c.within.includes("reward") ? { dur: coinsHome(e.delta), gap: 0 } : fixed(300)),
   answered: () => fixed(400),
+  pinned: () => fixed(400),
+  pinPaid: () => ({ dur: 400, gap: 160, runsOn: true }),
   // "900, not blocking": the casebook line types itself while the replay goes on.
   flag: () => ({ dur: 900, gap: 0, runsOn: true }),
   relic: () => fixed(600),

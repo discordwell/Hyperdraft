@@ -193,6 +193,8 @@ export type RelicDef = {
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
   readonly against?: CaseTier;
+  /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
+  readonly apart?: string;
 };
 
 /**
@@ -648,6 +650,9 @@ export type RivalDef = {
 export type CastRef =
   | { readonly cast: "fixed"; readonly name: string }
   | { readonly cast: "fromClosed"; readonly choices: readonly { readonly case: CaseId; readonly name: string }[]; readonly fallback: string };
+
+/** The name content gives him, where no roll decides it. */
+export const fixedCast = (cast: CastRef | null | undefined): string | null => (cast?.cast === "fixed" ? cast.name : null);
 
 export type EnemySlot = {
   readonly enemy: EnemyId;
@@ -1187,6 +1192,8 @@ export type Economy = {
    * (`RunState.leftBehind`). Absent: it is drawn as any other.
    */
   readonly leftLast?: true;
+  /** The same for a rare card offered and left (a game whose `RunState.leftBehind` keeps cards). Absent: it is drawn as any other. */
+  readonly raresLeftLast?: true;
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**
@@ -1869,6 +1876,12 @@ export type Content = {
    * (engine/down.ts). `CaseDef.goesOn` leaves a case out. Absent: every step has to fill.
    */
   readonly fallEndsCase?: true;
+  /**
+   * The last card of the deck you play before a case closes comes along: it is in your hand as the next case begins,
+   * beside the cards you draw, and costs nothing until you use it (engine/encounter.ts `bringAlong`, RunState `along`).
+   * Absent: a case begins with the draw alone.
+   */
+  readonly lastComesAlong?: true;
   /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).

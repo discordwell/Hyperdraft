@@ -281,8 +281,15 @@ export function effectWorth(effect: Effect): number {
       case "thisTurn":
         v += op.rule === "both" ? 8 : op.rule === "wild" ? 5 : 3;
         break;
+      case "sleepOn":
+        v += op.all === true ? 6 : 4;
+        break;
       case "goad":
         v += 2;
+        break;
+      case "pin":
+        // Three or four wilds, for the man you then have to beat.
+        v += 6;
         break;
       case "call":
         // A man in the room sooner than he was due.
@@ -963,6 +970,7 @@ function fightValue(es: EncSim, w: EvalWeights, ctx: LeafContext): number {
   if (enc.outcome === "victory") return w.win + w.hp * hp + mech + wished(es, w) - paid - (enc.unpaid === true || paysNothing(es) ? UNPAID : 0) - (hounded(es) ? HOUNDED : 0);
   let v = w.hp * hp + caseValue(es, w) + mech - paid;
   const pace = paceOf(es, w);
+  if (enc.sleptOn !== undefined) v += w.stepProgress * sleptWorth(enc.progress, SLEPT[enc.sleptOn]);
   const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
     const target = named.some((t) => defeats(t, e));
@@ -1020,6 +1028,14 @@ function blowSet(es: EncSim, line: DelayedEffect, w: EvalWeights): number {
   const uid = line.target === undefined ? null : standingOr(es, line.target);
   const him = es.enc.enemies.find((e) => e.uid === uid);
   return him === undefined ? 0 : w.enemyHp * 0.9 * Math.min(him.hp, damageOf(line.effect, 1) * (line.turns ?? 1));
+}
+
+/** Symbols a turn on which they count twice puts on the case beyond another: about as many as two cards bring that fit. */
+const SLEPT = { symbols: 2, all: 2.5 } as const;
+/** So many symbols to come, as part of the open step they will stand on: what they would count for there now. */
+function sleptWorth(progress: EncSim["enc"]["progress"], n: number): number {
+  const open = progress.beats[openBeatIndex(progress.beats)]?.steps.flatMap((s) => { const g = s.filled ? null : stepGoalCount(s.def).symbols; return g === null || g <= 0 ? [] : [g]; }) ?? [];
+  return open.length === 0 ? 0 : Math.min(1, n / Math.min(...open));
 }
 
 /** What somebody who owes you one is worth unasked, in health: he is asked only for more than that. */

@@ -310,6 +310,10 @@ export type SpreadOp = { readonly op: "spread" };
 export type TurnAroundOp = { readonly op: "turnAround"; readonly target: SelOf<"chosen"> };
 /** Every enemy about to do something else attacks you instead, with the next blow of his own order; one who has none, is just in or Hesitates keeps what he shows. The `goaded` count is how many did. */
 export type GoadOp = { readonly op: "goad" };
+/** The next time the target is defeated, or you make it flee, the case gets a wild for each `per` health it has now. Only one with that much can be named. */
+export type PinOp = { readonly op: "pin"; readonly target: SelOf<"chosen">; readonly per: number };
+/** If this turn ends with none of its spend limit used, each symbol you spend next turn counts twice; `all`: and every wild that goes on the case. */
+export type SleepOnOp = { readonly op: "sleepOn"; readonly all?: true };
 /** Draws one card at a time until your hand shows this many different symbols (the `differentSymbols` count), is full, or there is nothing to draw. */
 export type DrawUntilOp = { readonly op: "drawUntil"; readonly symbols: number };
 /** The card this is on comes back as its play finishes, or once it has been pitched, in place of lying in the discard pile. */
@@ -409,7 +413,7 @@ export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonl
 /** Rules 44-45, 142. */
 /** `to`: the step put in its place (rule 44), or what a growth makes of it (StepGrowth). */
 export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef | StepGrowth };
-/** The open step that asks the most symbols takes any symbol from here on. */
+/** The step you marked to go first, else the open step that asks the most symbols, takes any symbol from here on. */
 export type AnySymbolOp = { readonly op: "anySymbol" };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
@@ -431,8 +435,8 @@ export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonl
 export type SetFlagOp = { readonly op: "setFlag"; readonly flag: FlagId };
 export type RewardOp = { readonly op: "reward"; readonly grant: RewardGrant };
 export type HealOp = { readonly op: "heal"; readonly amount: Amount };
-/** Rule 139. */
-export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
+/** Rule 139. `says`: what comes of it, as a clause, where the names of the two moves tell nothing to whoever has not seen them. */
+export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId; readonly says?: string };
 /**
  * Rules 138, 176: the next wave still to come comes in now; nothing when none is left. With `upTo`, wave after wave comes
  * in until that many enemies stand in the room: a car that holds three (Harrow's Going Up). With `waves`, so many of them
@@ -476,6 +480,8 @@ export type Op =
   | SpreadOp
   | TurnAroundOp
   | GoadOp
+  | PinOp
+  | SleepOnOp
   | DrawUntilOp
   | HunchOp
   | TurnUpOp
@@ -552,7 +558,7 @@ const INTENT = [
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
-    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "call", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "goad", "pin", "sleepOn", "call", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
     "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "spendBeside", "takeSymbols", "putSymbolsBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
@@ -709,6 +715,8 @@ export type StaticMod =
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** What a turn left of its spend limit is there on the next one, on top of that turn's own; kept again, it adds up. */
   | { readonly mod: "roomCarry" }
+  /** So many times for each enemy, any card spent on him makes him Hesitate (engine/answer.ts); more of them add up. */
+  | { readonly mod: "bribe"; readonly times: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */
   | { readonly mod: "hideIntents" }
   /**

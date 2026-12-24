@@ -884,6 +884,9 @@ export type Replayer<G extends GameShape> = {
   readonly errors: readonly string[];
 };
 
+/** What a page cannot be seen without (`GameClient.needs`): pictures by their addresses, the most important first, and a promise for what the game fetches in a way of its own. */
+export type Needs = readonly (string | Promise<unknown> | null)[] | Promise<unknown> | null;
+
 /** What the replay needs: the clock, the game's fold and cue table, the newest observation and the motion setting. */
 export type ReplayerDeps<G extends GameShape> = {
   readonly clock: Clock;
@@ -958,8 +961,10 @@ export type Beat =
    * `with`: what it strikes with, a word of the game's own for the figure that draws it (cinema/scene.tsx `Cast`, `Told.swing`).
    * `pulls`: it takes hold of whom it strikes: one that answers with its own body is not thrown back but held, pulled to it
    * and let go (`Told.struck` `pulled`). `shakes`: it shakes them first, twice, for as long as it has them.
+   * `rides`: it goes home on wheels: from its last blow it kicks off whom it struck, comes down on the ground `rides` of its
+   * own heights this side of him, rolls home along it and hops up on to its place. Its body is told of that way (`Told.home`).
    */
-  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true; readonly shakes?: true }
+  | { readonly beat: "attack"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly weight: Weight; readonly stays?: boolean; readonly past?: boolean; readonly flies?: number; readonly own?: true; readonly sends?: string; readonly raises?: number; readonly overlaps?: true; readonly holds?: number; readonly there?: true; readonly home?: number; readonly with?: string; readonly pulls?: true; readonly shakes?: true; readonly rides?: number }
   /**
    * A hit lands: a knock, a flash and a shake, held longer for a heavy blow. `blocked`: Block took all of it. `force`: a
    * blow the game built up to, 0 to 1 for how much of one: the stage shakes, flashes and stops for it as far as that says.
@@ -985,10 +990,9 @@ export type Beat =
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /**
    * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
-   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin; `after`:
-   * how far into their cue the first of them goes, ms at Normal, which takes no time of its own.
+   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
    */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number; readonly after?: number }
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly ms?: number; readonly by?: FigureId; readonly pieces?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body, or, with `by`, by a move of its own; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut; readonly by?: OwnMove }
   /**
@@ -1197,6 +1201,11 @@ export type StageFigure = {
    * Absent: every pose stands on the feet.
    */
   readonly lifts?: Readonly<Record<string, number>>;
+  /**
+   * How high its drawings stand, in its own height, for one whose pictures show more than itself: somebody who stands on
+   * it, whom a stage of the game's own (`Theatre`) puts there. Absent: they are as high as it is.
+   */
+  readonly drawn?: number;
   /** How it lies on the ground where it fell, for one that is `down` and has no drawing of itself lying. Its `feet` are where it lies. */
   readonly lies?: Lies;
   /**
@@ -1440,9 +1449,13 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null };
-/** A figure's feet as they are drawn, in the scene's px, how wide it is, how far to the right of its place it is drawn (stage/director.ts `strays`) and how far a blow has thrown it off that (`thrown`), where a stage can say. */
-export type DrawnAt = { readonly x: number; readonly y: number; readonly w: number; readonly strays?: number; readonly thrown?: number };
+export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null; /** Where a figure was drawn last, the moves of its own too; null for one it does not draw. A stage that cannot say leaves the numbers where they fell. */ drawnAt?(who: FigureId): DrawnAt | null; /** Where the end is of what a figure strikes with, in the scene's px, from its blow until that is at its side again; null at any other time. What it takes with a blow is there. */ endOf?(who: FigureId): Point | null; /** Calls `does` as each picture is drawn, until what comes back is called: what the page lays on a figure goes along with it there, where a page drawn first is a picture behind. */ drawn?(does: () => void): () => void };
+/**
+ * A figure's feet as they are drawn, in the scene's px, how wide it is, how far to the right of its place it is drawn
+ * (stage/director.ts `strays`), how far a blow has thrown it off that (`thrown`) and how far from it he ends who comes to
+ * stand over one his blow has ended (`comes`), where a stage can say. The last two are said whole as soon as it sets out.
+ */
+export type DrawnAt = { readonly x: number; readonly y: number; readonly w: number; readonly strays?: number; readonly thrown?: number; readonly comes?: number };
 
 /** How far the picture has gone along with whoever ended the fight: `x` px of the design box to the right, and drawn `nearer` times its size, from its top left corner `from`. What lies on its figures goes with it (stage/fx/FxLayer.tsx). */
 export type Travelled = { readonly x: number; readonly nearer: number; readonly from: Point };
@@ -2267,13 +2280,14 @@ export type GameAudio<G extends GameShape = GameShape> = {
   heard?(page: PageKind, at: BedAt): HeardAs | null;
   /**
    * The drawn beds the pages ahead will want from here: drawn beforehand, one at a time, once the page's own play, so a
-   * boss's music is there as he is. Absent: each is drawn as it is wanted.
+   * boss's music is there as he is. In a game that has file beds too they come after the pictures of the pages ahead, as
+   * `fetches` do, since a `draw` may fetch a file. Absent: each is drawn as it is wanted.
    */
   soon?(page: PageKind, at: BedAt): readonly string[];
   /**
-   * The file beds whose files the page fetches before they are wanted: once its own beds have come far enough to play
-   * through and its pictures are in, so a fight's music is there as the fight is. Asked before a run too. Absent: each file
-   * comes as its bed is wanted, or on the unlocking press (`loads`).
+   * The file beds whose files the page fetches before they are wanted, one at a time: once its own are heard and wholly
+   * here and none of the pictures of the pages ahead is still to come, so a fight's music is there as the fight is. Asked
+   * before a run too. Absent: each file comes as its bed is wanted, after the page's pictures.
    */
   fetches?(page: PageKind, at: BedAt): readonly string[];
   /**
@@ -2326,7 +2340,7 @@ export type GameAudio<G extends GameShape = GameShape> = {
   /**
    * Makes the page's audio context, asleep until the first press, and draws the interface's sounds, the page's drawn beds
    * and then every other sound before that press, once the page waits for none of its pictures, so that press neither stalls
-   * nor waits. Absent: all is made and drawn from the first press on.
+   * nor waits. Every game has it; `false`: all is made and drawn from the first press on.
    */
   readonly early?: boolean;
   /**
@@ -2420,12 +2434,18 @@ export type GameClient<G extends GameShape> = {
    */
   readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
   /**
-   * What the page he goes to is drawn with and is not here yet, while it is on its way: by the page's name, as `turn` has it,
-   * and what the run shows there; null where nothing is missed. Until it has come or was given up on, the page he goes from stands as it did
-   * (app/turn.ts). It is asked for the topmost of what stands alone: under an introduction or a panel a fight comes meanwhile. Absent: a page comes at once, and a fight
-   * still on its way says so.
+   * What the page he goes to cannot be seen without, asked before it is drawn: by the page's name as `turn` has it (`run`,
+   * `fight`, `reward`, `service:shop`, `intro`, `over:scene`: the topmost of what comes), and what the run shows there. The
+   * addresses of its pictures, the most important first: those that are here cost nothing, the others are fetched in that
+   * order before anything else, a few at a time. A promise for what the game fetches in a way of its own; both may stand in
+   * one list. Null where nothing is missed. The page he goes from stands until all of it is here, for five seconds at the
+   * most (app/turn.ts).
+   *
+   * A page waits for the pictures it shows by itself, once it is drawn (app/whole.ts). This is for what cannot be read off
+   * it: what is painted into a canvas or stands in a sheet, an opening that begins to play, and which of them comes first.
+   * Absent: every page is drawn at once, and waits for what it shows.
    */
-  readonly needs?: (page: string, obs: ObsOf<G> | null) => Promise<unknown> | null;
+  readonly needs?: (page: string, obs: ObsOf<G> | null) => Needs;
   /**
    * A run that begins in a fight comes to it as the way over the map comes to any other (`Engine.begins`): its foes come in
    * and its cards are dealt once the page is seen. Absent: they stand there, but after the lesson of a game that has `coached`.

@@ -18,6 +18,7 @@ import { stepsOf } from "./beats.ts";
 import { countFirst } from "./chips.ts";
 import type { Wants } from "./Holds.tsx";
 import type { Then } from "./places.ts";
+import { twiceWords } from "./twice.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
 export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
@@ -88,7 +89,8 @@ export function fireAsEnds(enc: EncounterView, plan: EndTurnPlan): EncounterView
  */
 export function asLetGo(now: ScreenPlan, then: Then): ScreenPlan {
   const gone = (a: PlanActor): PlanActor => ({ ...a, acts: false, hits: 0 });
-  if (then.over) return { plan: { ...now.plan, lost: 0, falls: false, closes: true, total: 0, afterBlock: 0, bleedNext: 0, unknown: [], actors: now.plan.actors.map(gone) }, staged: true };
+  const { along: _, ...rest } = now.plan;
+  if (then.over) return { plan: { ...rest, ...(then.along === undefined ? {} : { along: then.along }), lost: 0, falls: false, closes: true, total: 0, afterBlock: 0, bleedNext: 0, unknown: [], actors: now.plan.actors.map(gone) }, staged: true };
   if (then.plan === null) return now;
   const { actors } = then.plan;
   const stays = new Set(actors.flatMap((a) => (a.uid === null || a.arrival !== null ? [] : [a.uid])));
@@ -117,7 +119,7 @@ export function sceneActor(plan: EndTurnPlan): PlanActor {
 }
 
 /** "A, B and C". */
-const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+export const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** What cannot be known, in words, for the heart tag's tooltip and the forecast. */
 export function unknownLine(u: PlanUnknown): string {
@@ -273,11 +275,15 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${stepName(enc, p.step)}: ${p.adds}${l.filled.some((f) => f.step === p.step) ? ", fills" : ""}`).join("; ");
   const rows: (readonly [string, string])[] = [
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
-    ["CASE", plan.closesThen === true ? `${placed}. The case closes before your next turn.` : !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
+    ["CASE", plan.closesThen === true ? `${placed}. The case closes before your next turn.` : !plan.closes ? placed : lastBlows(plan) ? `${placed}. On Hard these still land, and then the case closes.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
   if (l.hunch + l.floor > 0) rows.push(["WILD", `+${l.hunch + l.floor}`]);
+  if (enc.sleepsOn !== undefined && !plan.closes) rows.push(["SLEEP", staged.length > 0 ? "a card is spent, so nothing counts twice next turn" : `next turn ${twiceWords(enc.sleepsOn)}`]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
-  if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
+  // The case closes, and what its optional step would have paid is lost with it.
+  const left = plan.closes && enc.optional !== null && !enc.optional.filled && !l.filled.some((f) => f.optional) ? [`${enc.optional.name} is not filled, and the case closes without it.`] : [];
+  const lost = [...(l.lost.symbols.length + l.lost.wilds > 0 ? [`${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`] : []), ...left];
+  if (lost.length > 0) rows.push(["LOST", lost.join(" ")]);
   if (plan.closes && !lastBlows(plan)) return rows;
   const h = hand(plan, enc, staged);
   // In a deal where what is thrown away is out of the deck for good, that is what the row says (the panel's "The hatchet takes 1").

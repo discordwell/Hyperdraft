@@ -20,7 +20,6 @@ import { poolGrows } from "./ops/index.ts";
 export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   scareByHype: "your Hype",
   barsByHype: "your Hype",
-  reveal: "your Hype",
   cooldown: "your Hype",
   megaphone: "your Hype",
   doubleHype: "your Hype",

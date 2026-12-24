@@ -11,7 +11,7 @@
 // The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
 
 import type { ChipSlot, EncounterCounts, EncounterLayout } from "./encounter.ts";
-import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
+import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, firstPlate, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
 import { PHONE } from "./phone.ts";
 import type { Frame, Rect } from "./screens.ts";
 import { hisPlaces } from "./his.ts";
@@ -74,6 +74,8 @@ export const PHONE_PILES = {
 } as const;
 
 const GAP = 4;
+/** The card that comes along lies on the cleared table as a whole card, this much of a raised one: larger than the tab it is in the next hand, so it is known. */
+const ALONG_K = 0.75;
 /**
  * How far a head reaches ahead of its feet on a phone, where whatever a man will do stands beside it: enough for the strongman at the bell, chin up
  * (0.12). Regression (a first half hour, 2026-12-24): his fist lay on his face.
@@ -238,7 +240,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ruling) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear, c.near).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
+  const shares = enemyCentres(c.heights.length, clear, c.near, c.floor).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s, i) => ({ x: s * W_, y: seats[i]?.y ?? feetY }));
@@ -284,8 +286,9 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
 
   // Augie's plate under his feet, clear of the left column and of the first enemy's plate.
-  const pw = Math.min(AUGIE_PLATE.w * u, (enemyPlates[0]?.x ?? W_) - 2 * GAP - (E.edge + leftColumnW + 2 * GAP));
-  const plateTo = (enemyPlates[0]?.x ?? W_) - 2 * GAP - pw;
+  const firstAt = firstPlate(enemyPlates, plateW, W_, clear, c.floor);
+  const pw = Math.min(AUGIE_PLATE.w * u, firstAt - 2 * GAP - (E.edge + leftColumnW + 2 * GAP));
+  const plateTo = firstAt - 2 * GAP - pw;
   const playerPlate = rect(Math.max(E.edge + leftColumnW + 2 * GAP, Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The left column: the piles over the energy, from the bottom row's foot up.
   const columnH = Math.min(tableTop - below, 3 * (PHONE.tap + GAP) + E.row + 8, H_ - E.edge - (below + 2 + HEALTH.h + PHONE.tap + 2 * GAP));
@@ -358,6 +361,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     leftColumn,
     hand,
     handCards,
+    along: rect(handX, H_ - E.edge - card.h * ALONG_K, card.w * ALONG_K, card.h * ALONG_K),
     raisedTop: handY - E.stands,
     raisedW: card.w,
     card,

@@ -163,7 +163,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
 
   // Looker-screen S4: the reason the line gave did not add up to the pay.
   it("S4: the line of a pay says how it came to that", () => {
-    // The Drain: two Drain Hands and a third thing, one cell of three.
+    // The Drain: two Fox Shield and a third thing, one cell of three.
     const s = ed(packFight(STARTER, { fight: "drain" }), (es, c) => {
       for (const e of es.enc.enemies) putIn(es, c, e.uid);
       c.bars = 60;

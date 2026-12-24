@@ -60,6 +60,8 @@ export type EncSim = Sim & {
    * what several questions need is worked out once and kept here. Absent wherever anything may change.
    */
   still?: Still | undefined;
+  /** The card taken from a list before the card that asks was played, and what was laid out there, until its word asks (engine/pick.ts). */
+  picked?: { readonly card: CardUid; readonly laid: readonly CardUid[] } | undefined;
 };
 
 /** What is kept of a fight while it is only asked about: what is in force (engine/in-force.ts), and whom a hand can reach (engine/lookup.ts). */
@@ -135,6 +137,8 @@ export type OpModule<K extends OpKind> = {
   readonly execute: (op: OpOf<K>, ctx: EffectCtx, es: EncSim) => void;
   /** One clause, lower case, no final period: "deal 6 damage", "scry 3". The card renderer joins clauses. */
   readonly text: (op: OpOf<K>, tc: TextCtx) => string;
+  /** Why a card in your hand does less of it now than is printed on it, one plain sentence for whoever points at the card; null while it does it all. */
+  readonly less?: (op: OpOf<K>, tc: TextCtx) => string | null;
 };
 
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };

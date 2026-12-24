@@ -35,7 +35,9 @@ const OP_TERMS: Readonly<Record<string, Says>> = {
   drink: { makes: ["drink", "drunk"] },
   setDrunk: { reads: ["drunk"] },
   changeIntent: { makes: ["hesitate"], reads: ["intent"] },
+  pin: { makes: ["fill"], reads: ["flee"] },
   goad: { reads: ["intent"] },
+  sleepOn: { reads: ["spend-limit", "spend"] },
   fill: { makes: ["fill"] },
   spendLimit: { makes: ["spend-limit"] },
   setPaired: { makes: ["paired"] },
@@ -70,6 +72,7 @@ const MOD_TERMS: Readonly<Record<string, Says>> = {
   energyPerTurn: { makes: ["energy"] },
   energyCarry: { reads: ["energy"] },
   roomCarry: { reads: ["spend-limit"] },
+  bribe: { makes: ["hesitate"], reads: ["spend"] },
   spendLimitAlways: { makes: ["spend-limit"] },
   firstDrinkFree: { reads: ["drink"] },
   floorRule: { reads: ["floor"] },
@@ -186,7 +189,7 @@ export const terms: GameTerms = {
       text: [
         "Win a run on Hard and Lt. Strand calls the next witness. Each of them tells the case another way, and a run begun with one goes their way to its end.",
         "They're always on Hard, and they count for your wins in a row. Augie can always tell it himself.",
-        "Whoever you win with signs the statement. The new-run page keeps them all, and anybody who's been called can tell it again.",
+        "Whoever you win with signs the statement. They're on the title, under Hard, and anybody you've played as can tell it again.",
         ...Object.values(WITNESSES).map((w) => `${w.name}: ${w.deal.face} ${w.exactly}`),
       ].join("\n"),
       asks: ["witness", "witnesses", "next witness", "after I win", "after I win on Hard", "won on Hard", "what do I do after winning", "the way she tells it", "how do I unlock more", ...Object.values(WITNESSES).map((w) => w.name)],
@@ -407,7 +410,7 @@ export const terms: GameTerms = {
       kind: "term",
       glyph: "deck",
       forms: ["decks?"],
-      short: "All the cards you have. The whole of it is shuffled into your draw pile as a case starts.",
+      short: "All the cards you have. All of it but the card that comes along is shuffled into your draw pile as a case starts.",
       page: [`You start with ${noir.content.starterDeck.length} cards.`, "When a case closes you may add one. The shop sells more.", "The shop also takes one out, for money.", "Click it on the bar to see every card in it."],
     }),
     row({
@@ -478,8 +481,9 @@ export const terms: GameTerms = {
       name: "Your turn",
       kind: "term",
       forms: ["(?<=(?:start|end) of )your turn", "your turn (?:starts|ends)"],
-      short: `Your turn starts with ${eco.energy} energy and ${tune.draw} cards. You play what you like, then press End turn.`,
+      short: "Your energy comes back and you draw a new hand. You play what you like, then press End turn.",
       page: [
+        `You start with ${eco.energy} energy and ${tune.draw} cards, unless a card or relic changes that.`,
         "As it starts, in this order: your Block goes, Bleeding hurts you, your Drunk is read and drops by 1, your energy is set, and you draw.",
         "Play cards in any order while you can pay for them.",
         "When you press End turn, the cards in your spend slots go onto the case, then the rest of your hand is discarded.",
@@ -511,8 +515,8 @@ export const terms: GameTerms = {
     }),
     row({
       id: "energy",
-      short: `Pays for the cards you play. You have ${eco.energy} each turn.`,
-      page: ["A card's cost is the number on its corner.", "What you don't use is lost when your turn ends, unless a relic keeps it.", "Spending a card costs no energy."],
+      short: "Pays for the cards you play, and comes back each turn.",
+      page: [`You have ${eco.energy} each turn unless a card or relic changes that.`, "A card's cost is the number on its corner.", "What you don't use is lost when your turn ends, unless a relic keeps it.", "Spending a card costs no energy."],
     }),
     row({
       id: "hand",
@@ -543,7 +547,7 @@ export const terms: GameTerms = {
         "Drag a card you won't play into one of the slots. It costs no energy.",
         `You have ${tune.spendLimit} slots a turn unless a card or relic changes that.`,
         "Spending a card does none of its text, except what it says after Spent:.",
-        "The symbols go where they finish the most steps. The order you pick the cards in makes no difference.",
+        "Let a card go on a step and its symbols go there. Press a step and everything goes there first, until it is full or you press it again. The rest goes where it finishes the most steps.",
         "Symbols that no open step can use go to the optional step if it takes them, and are lost if not. They are saved only when all that is left in the open steps is somebody to beat.",
       ],
       rules: ["22", "23", "25", "27", "10"],
@@ -556,7 +560,7 @@ export const terms: GameTerms = {
     }),
     row({
       id: "hunch",
-      short: `Spend cards showing ${tune.hunch.threshold} different symbols in one turn and you get ${wilds(tune.hunch.wilds)}. Show all five and you get ${tune.hunch.allFive}.`,
+      short: `Spend cards showing ${tune.hunch.threshold} different symbols in one turn and you get ${wilds(tune.hunch.wilds)}. Show all five and you get ${tune.hunch.allFive}. Wilds don't count.`,
       page: ["The wilds go onto the case with the symbols you spent.", "Cards you played with Both count too.", "The same symbol twice counts once.", "A wild doesn't count as a different symbol."],
     }),
     row({
@@ -574,7 +578,7 @@ export const terms: GameTerms = {
       short: "Every fight is a case. Fill its steps with symbols to close it.",
       page: [
         "The case is the row of steps along the top. Spend cards to put their symbols on it.",
-        "It closes the moment the last step fills, even with enemies still standing. On Hard, in an ordinary case from Act 2 on, whoever shows a blow lands it first.",
+        "It closes the moment the last step fills, even with enemies still standing. On Hard, in most ordinary cases from Act 2 on, whoever shows a blow lands it first.",
         "You can also close an ordinary case by beating everyone in it.",
         `In ${CASES_GROW.acts} the enemies of an ordinary case have more HP each day until day ${CASES_GROW.until}.`,
         `Closing it pays money and a card: ${pays("normal")} for an ordinary case, ${pays("elite")} for a hard one.`,
@@ -617,7 +621,7 @@ export const terms: GameTerms = {
       short: "A step beside the case. You don't have to fill it, but it pays something when you do.",
       page: [
         "It takes any symbols the case has no use for.",
-        "Press it first and your symbols go there before the case this turn. What it can't use goes to the case as usual.",
+        "Press it, as you can any step, and your symbols go there first. What it can't use goes to the case as usual.",
         "A few take nothing until you press them, because they change the fight itself.",
         "It pays when it fills. A card it gives comes when the case closes.",
         "Anything of yours that happens whenever a step fills happens for this one too.",
@@ -656,7 +660,7 @@ export const terms: GameTerms = {
       short: "A rule that only this fight has. It is written under the steps as the fight begins, and your first press folds it into a small picture beside them.",
       page: ["It holds until the case ends.", "Hover over the picture, or tap it, to read the rule again.", "A number on it counts what the rule goes by now.", "Most cases have none."],
     }),
-    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, in most ordinary cases from Act 2 on, whoever shows a blow lands it first.", `You heal ${eco.healAfterCase.regular} HP, or ${eco.healAfterCase.hard} on Hard, take the money, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
+    row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", "On Hard, from Act 2 on, closing an ordinary case doesn't stop a swing that's coming: it lands first. Closing a hard case or a boss's stops them all, and so do a few ordinary ones. The last step says which when you point at it.", `You heal ${eco.healAfterCase.regular} HP, or ${eco.healAfterCase.hard} on Hard, take the money, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
 
     // ---- the enemies and the room -----------------------------------------------------------------------------------------
     row({
@@ -760,8 +764,8 @@ export const terms: GameTerms = {
       id: "off-duty",
       name: "Day off",
       forms: ["days? off", "off.duty"],
-      short: `A day of Rest, Study or the shop instead of a lead. You have ${eco.offDutyPerAct} in each act.`,
-      page: ["You can't take one before you have followed a lead in the act.", "You can't take two days running.", "Days off you don't use are gone when the act ends.", "Looking at one costs nothing. The day is used when you rest, upgrade or buy."],
+      short: `A day of Rest, Study or the shop instead of a lead. You have ${eco.offDutyPerAct} in each act: none before the act's first lead, and never two days running.`,
+      page: ["Days off you don't use are gone when the act ends.", "Looking at one costs nothing. The day is used when you rest, upgrade or buy."],
     }),
     row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP.`, page: [`With ${eco.maxHp} HP in all that is ${REST_HP}.`, "You never go above your full HP.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({ id: "study", short: `A day off that upgrades ${eco.studyUpgrades} cards.`, page: ["You choose which. Each card can be upgraded once.", "You can upgrade fewer and stop.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
@@ -850,9 +854,9 @@ export const terms: GameTerms = {
       page: [
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} hard cases, and you must follow the first.`,
         "Waves come a turn sooner.",
-        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and in Act 3 so has almost everybody.`,
+        `In Act 1 hard cases and bosses have ${HARD_HP} more HP. From Act 2 on most of them have more than that, and almost everybody else has more too.`,
         "From Act 2 on enemies hit harder, and most steps ask for more symbols.",
-        `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's already coming.`,
+        `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's coming. Closing a hard case or a boss's does.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
         "A Hangover starts in your deck.",
         "Undo stops where you have seen something new. On Regular it goes back as far as the last boss.",

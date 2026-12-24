@@ -1,10 +1,13 @@
 import { POOL } from '../../mechanics/line/cards.ts';
-import { SLAM_LANDS, guardOf, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
+import { SLAM_LANDS, guardOf, leavesBy, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
 
-export { SLAM_LANDS };
+export { SLAM_LANDS, leavesBy };
 
 /** A boss stands in the angle of the blow, sinks by two knocks and lies: when each is, and how long until the page goes on, ms at Normal. */
 export const BOSS_GOES = { knocks: [700, 1100], ms: 1500 } as const;
+
+/** One that is a thing goes over: how long all of it takes, ms at Normal, and from when it goes and when it lies, as shares of that. */
+export const TURNS_OVER = { from: .4, lies: .686, ms: 1400 } as const;
 
 /** Anybody else who goes down into a wreck of his own drawn (theatre.tsx `sinking`), from when the blow lets go of him, ms: on his knees, and down on his hands. */
 export const WRECKED = { knocks: [230, 460] } as const;

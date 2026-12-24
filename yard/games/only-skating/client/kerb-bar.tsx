@@ -24,6 +24,7 @@ import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
 import { PartHeld } from "./pops.tsx";
 import type { Model, Shape, SkateObs } from "./shape.tsx";
 import { FIG, VALUE, pageObs } from "./shape.tsx";
+import { pictureStands } from "./over.tsx";
 import { TakeBack, undoRoom } from "./take-back.tsx";
 import { Takings } from "./takings.tsx";
 import { unit, unitOf } from "./unit.ts";
@@ -210,7 +211,7 @@ export function KerbBar(props: ViewProps<Shape>) {
           <span data-next-part="" aria-hidden="true" style={{ width: 0, height: at.parts.px * k, transform: `translateX(${(at.parts.px / 2 + (n === 0 ? 0 : 8)) * k}px)` }} />
         </span>
       </KerbRow>
-      <TakeBack />
+      {!pictureStands(props.model) && <TakeBack />}
     </div>
   );
 }

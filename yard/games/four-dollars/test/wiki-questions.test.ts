@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, BoardLead, CaseDef, CaseStepDef, Difficulty, GameState, RunExample } from "../../../packages/core/src/index.ts";
-import { buildRunExampleState, dealtAct, enemiesOfCase, enemyMaxHp, leadId, legalActions, newRun, observe, relicId, runRunExample, seed, spendAction, step } from "../../../packages/core/src/index.ts";
+import { buildRunExampleState, caseId, dealtAct, enemiesOfCase, enemyMaxHp, leadId, legalActions, newRun, observe, relicId, runRunExample, seed, spendAction, step } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 import type { InCase } from "../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, expect as check, play } from "../../../packages/wiki/src/examples/dsl.ts";
@@ -52,6 +52,14 @@ const wine = (deck: InCase["deck"], more: Partial<InCase> = {}): Play["setup"] =
 const dawn: Play["setup"] = inCase("fulton_street_at_dawn", { deck: [card("Haymaker", "haymaker", true), ...jabs(4)], shuffles: again(["Haymaker", "J1", "J2", "J3", "J4"]), enemies: { Pickpocket: 1, Mugger: 2 } });
 /** The Ashworth study: the butler's bell brings a second Goon on turn 1, and he feeds the fire on turns 2 and 4. */
 const study = (deck: InCase["deck"]): Play["setup"] => inCase("ashworth_study", { deck, shuffles: again(deck.map((d) => d.label), 5), enemies: { Butler: 1, Goon: 2, Second: 3 } });
+/** The wine cellar, closed by a Cross Reference and an Index Cards, and the way on to a second case, whose cards are drawn as `next` says. */
+const onToTheTower = (first: readonly string[], next: readonly string[], ...after: readonly (readonly string[])[]): Play["setup"] => {
+  const ids: Readonly<Record<string, string>> = { Filing: "filing_system", Haymaker: "haymaker", CrossRef: "cross_reference", IndexCards: "index_cards", Jab: "jab", Duck: "duck" };
+  const cellar = inCase("wine_cellar", { day: 5, deck: first.map((l) => card(l, ids[l]!)), shuffles: [first], enemies: { R1: 1, R2: 2, R3: 3, Goon: 4 } });
+  return { ...cellar, encounters: [...cellar.encounters!, { case: caseId("chalk_on_the_water_tower"), day: null, shuffles: [next, ...after], picks: [], coins: [], enemies: { Mugger: 1 } }], board: [open("a1_3_chalk_on_the_water_tower", 8)] };
+};
+const toTheTower: RunExample["script"] = [endTurn("CrossRef", "IndexCards"), act({ do: "skipCard" }), act({ do: "follow", lead: leadId("a1_3_chalk_on_the_water_tower") })];
+const haymakerLast = onToTheTower(["Haymaker", "CrossRef", "IndexCards", "Duck", "Jab"], ["CrossRef", "IndexCards", "Duck", "Jab", "Haymaker"], ["CrossRef", "IndexCards", "Duck", "Jab"]);
 const ducks = ["D1", "D2", "D3"].map((d) => play(d));
 /** Big hits for a hard case: 20 each, and the energy to play four of them. */
 const bridges = (c: string, enemies: Readonly<Record<string, number>>): Play["setup"] => inCase(c, { relics: [relicId("brass_knuckles")], deck: [card("Bourbon", "bourbon"), ...[1, 2, 3, 4].map((n) => card(`B${n}`, "burned_bridges"))], shuffles: [["Bourbon", "B1", "B2", "B3", "B4"]], enemies });
@@ -256,15 +264,37 @@ const RULES: Proofs = {
   },
   "habit-next": {
     says: "no",
-    shows: "Filing System in play in the wine cellar; on the water tower nothing is in play and it is a card to draw.",
+    shows: "Filing System in play in the wine cellar, and a Duck played after it; on the water tower nothing is in play, and Filing System is a card to draw. Played last, it is in the hand there.",
     plays: [
       {
-        setup: { ...inCase("wine_cellar", { day: 5, deck: [card("Filing", "filing_system"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck")], shuffles: [["Filing", "CrossRef", "IndexCards", "Jab", "Duck"]], enemies: { R1: 1, R2: 2, R3: 3 } }), board: [open("a1_3_chalk_on_the_water_tower", 8)] },
-        script: [play("Filing"), check({ check: "pile", pile: "habits", is: ["Filing"] }), endTurn("CrossRef", "IndexCards"), act({ do: "skipCard" }), act({ do: "follow", lead: leadId("a1_3_chalk_on_the_water_tower") }), check({ check: "pile", pile: "habits", is: [] }, { check: "card", card: "Filing", inDeck: true }, { check: "canPlay", card: "Filing", is: true })],
+        setup: onToTheTower(["Filing", "CrossRef", "IndexCards", "Jab", "Duck"], ["CrossRef", "IndexCards", "Jab", "Filing", "Duck"]),
+        script: [play("Filing"), play("Duck"), check({ check: "pile", pile: "habits", is: ["Filing"] }), ...toTheTower, check({ check: "pile", pile: "habits", is: [] }, { check: "card", card: "Filing", inDeck: true }, { check: "canPlay", card: "Filing", is: true })],
+      },
+      {
+        setup: onToTheTower(["Filing", "CrossRef", "IndexCards", "Jab", "Duck"], ["CrossRef", "IndexCards", "Jab", "Filing", "Duck"]),
+        script: [play("Duck"), play("Filing"), ...toTheTower, check({ check: "pile", pile: "habits", is: [] }, { check: "hand", is: ["Filing", "CrossRef", "IndexCards", "Jab", "Duck"] })],
       },
     ],
   },
-  "energy-save": { says: "no", shows: "A turn ended with all its energy left starts the next with the same.", plays: [{ setup: ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] }), script: [check({ check: "energy", is: eco.energy }), endTurn(), check({ check: "turn", is: 2 }, { check: "energy", is: eco.energy })] }] },
+  "energy-save": {
+    says: "no",
+    shows: "A turn ended with all its energy left starts the next with the same. A Haymaker played last as the wine cellar closes is in the next case's hand and takes no energy there.",
+    plays: [
+      { setup: ninth([...jabs(5)], { shuffles: [["J1", "J2", "J3", "J4", "J5"], ["J1", "J2", "J3", "J4", "J5"]] }), script: [check({ check: "energy", is: eco.energy }), endTurn(), check({ check: "turn", is: 2 }, { check: "energy", is: eco.energy })] },
+      { setup: haymakerLast, script: [play("Haymaker", "Goon"), ...toTheTower, play("Haymaker", "Mugger"), check({ check: "energy", is: eco.energy })] },
+    ],
+  },
+  "came-along": {
+    says: "fact",
+    shows: "A Haymaker, played last in the wine cellar, lies in the first hand on the water tower beside the cards drawn, is still there a turn later, and takes no energy. One played before a Duck does not come.",
+    plays: [
+      {
+        setup: haymakerLast,
+        script: [play("Haymaker", "Goon"), ...toTheTower, check({ check: "hand", is: ["Haymaker", "CrossRef", "IndexCards", "Duck", "Jab"] }), endTurn(), check({ check: "turn", is: 2 }, { check: "canPlay", card: "Haymaker", is: true }), play("Haymaker", "Mugger"), check({ check: "energy", is: eco.energy })],
+      },
+      { setup: haymakerLast, script: [play("Haymaker", "Goon"), play("Duck"), ...toTheTower, play("Haymaker", "Mugger"), check({ check: "energy", is: eco.energy - 2 })] },
+    ],
+  },
   "block-fire": {
     says: "yes",
     shows: "Tar Street's fire is 4: a Duck's 5 Block takes it all.",
@@ -577,7 +607,7 @@ const RULES: Proofs = {
         setup: ninth(jabs(5), { shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }),
         ...bothWays((d) => [
           ...(d === "hard" ? [] : [endTurn()]), check({ check: "turn", is: d === "hard" ? 1 : 2 }, { check: "tell", is: null }),
-          endTurn(), check({ check: "turn", is: d === "hard" ? 2 : 3 }, { check: "tell", is: "1 Mack and 1 Mugger come in" }, { check: "enemies", are: ["Mugger", "Pickpocket"] }),
+          endTurn(), check({ check: "turn", is: d === "hard" ? 2 : 3 }, { check: "tell", is: "The collector and 1 Mugger come in" }, { check: "enemies", are: ["Mugger", "Pickpocket"] }),
           endTurn(), after({ check: "enemies", are: ["Mugger", "Pickpocket", "Mack", "Second"] }),
         ]),
       },
@@ -673,7 +703,7 @@ const RULES: Proofs = {
         const hard = difficulty === "hard";
         const both: readonly Play[] = [
           { setup: inCase("the_ledger_cage", { difficulty, day: 12, deck: jabs(5), shuffles: [JS], enemies: { Debtor: 1, Ragman: 2 } }), script: [check({ check: "enemyHp", enemy: "Ragman", is: hard ? 264 : 240 })] },
-          { setup: ninth(jabs(5), { difficulty, shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [endTurn(), check({ check: "tell", is: hard ? "1 Mack and 1 Mugger come in" : null })] },
+          { setup: ninth(jabs(5), { difficulty, shuffles: again(JS), enemies: { ...FOES, Mack: 3, Second: 4 } }), script: [endTurn(), check({ check: "tell", is: hard ? "The collector and 1 Mugger come in" : null })] },
           { setup: { difficulty, seed: 6, start: { at: "morning", day: 2 } }, script: [check({ check: "lead", lead: leadId("a1_8_sorkin_writes_everything_down"), lastDay: hard ? 4 : 5 }, { check: "deck", size: hard ? 11 : 10 })] },
           { setup: wine([...solved, ...jabs(3)], { difficulty, hp: 40 }), script: [endTurn("CrossRef", "IndexCards"), check({ check: "hp", is: 40 + eco.healAfterCase[difficulty] })] },
           { setup: { ...vera, difficulty }, script: [check({ check: "intent", actor: "Torpedo", is: `Spray: ${SPRAY[difficulty]} damage 3 times and gains 1 Grit` }, { check: "case", steps: [[0, hard ? 5 : 3], "open", "open"] })] },
@@ -685,6 +715,15 @@ const RULES: Proofs = {
       expect(eco.healAfterCase.hard).toBeLessThan(eco.healAfterCase.regular);
       expect(eco.bossHealMissing.hard).toBeLessThan(eco.bossHealMissing.regular);
       expect(eco.hard.elites).toBeGreaterThan(2);
+      // The first hard case of an act: on Hard it stays past its last day, and there is a day with no other way on.
+      for (const difficulty of ["regular", "hard"] as const) {
+        const act = dealtAct(noir.content.acts[0]!, newRun(noir, { seed: seed(1), difficulty }).run), first = String(act.elites[0]);
+        const on = [3, 4, 5, 6, 7, 8, 9, 10].map((day) => buildRunExampleState(noir, { difficulty, seed: 1, start: { at: "board", day }, board: [open(first, 11), open("a1_7_tar_street", 11)] }).state);
+        const only = on.filter((s) => legalActions(noir, s).every(({ action }) => action.t !== "offDuty" && (action.t !== "follow" || String(action.lead) === first)));
+        const { screen } = observe(noir, on[0]!);
+        if (screen.view !== "board") throw new Error("no map");
+        expect([only.length > 0, screen.leads.find((l) => String(l.lead) === first)!.cold === "never goes cold"], difficulty).toEqual(difficulty === "hard" ? [true, true] : [false, false]);
+      }
       const men = cases.flatMap((c) => [...enemiesOfCase(noir.content, c)].map((id) => {
         const e = noir.content.enemies[id]!, hp = (difficulty: Difficulty): number => enemyMaxHp(noir, { difficulty, day: c.act === 1 ? 1 : 2 }, e, c);
         const hits = (effect: unknown): number[] => [...JSON.stringify(effect).matchAll(/"op":"attack","amount":(\d+)/g)].map((m) => Number(m[1]));
@@ -697,8 +736,8 @@ const RULES: Proofs = {
       // Rounded, so that a man of 8 has 9.
       expect(his.filter((m) => m.act === 1 && (m.more < tenth - 0.02 || m.more > tenth + 0.1))).toEqual([]);
       most(his.filter((m) => m.act > 1), (m) => m.more > tenth + 0.01);
-      expect(men.filter((m) => !m.own && (m.act === 1 || (m.act === 2 && m.tier === "normal")) && m.more !== 1)).toEqual([]);
-      most(men.filter((m) => m.act === 3), (m) => m.more > 1, 0.85);
+      expect(men.filter((m) => !m.own && m.act === 1 && m.more !== 1)).toEqual([]);
+      for (const act of [2, 3]) most(men.filter((m) => m.act === act), (m) => m.more > 1, 0.85);
       const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
       expect(men.filter((m) => m.act === 1).flatMap((m) => m.hits).filter(([a, b]) => sum(a) !== sum(b))).toEqual([]);
       most(men.filter((m) => m.act > 1).flatMap((m) => m.hits), ([a, b]) => sum(b) > sum(a), 0.8);

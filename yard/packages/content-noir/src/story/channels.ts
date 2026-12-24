@@ -22,13 +22,16 @@ export const channels: readonly Channel[] = [
 
 // The owner, 2026-12-20: the hook is told every run in one line, and 1931 is the only year spoken.
 // He had skipped the panels on every run and never met the 1921 note. Augie says it on black, the one beat every run
-// shows (Esc on the freeze lands there too): one plain past-tense sentence beside his face (VOICE.md rules 1 and 3).
+// from the title shows (Esc on the freeze or a panel lands there too): one plain past-tense sentence beside his face (VOICE.md rules 1
+// and 3). A run that plays the panels has it after them: the last of them turns on what it tells.
+// A run begun from the end of the last has no black: there he says it over the first case (client encounter/hook.ts).
 export const opening = { by: "bust/augie", line: "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness." } as const;
 
 // The owner, 2026-12-08 (BRIEF 5.14, 5.17: the old hook "just doesn't fit", "pretty weak"): the hook is Ida's
 // paper, the 1921 note that put Dot on account, and its witness is Augie. The words are the words table's
 // (docs/yard/noir/words/words.json, BUILD-WORDS W1 and W3, 2026-12-09): Ida speaks panels 2 to 4; panel 1's painting
-// (Harrow from the lake, Hale on the billboard) carries itself, and black before the panels has no line.
+// (Harrow from the lake, Hale on the billboard) carries itself, and black before the panels has no line; the hook comes
+// after them (`opening`).
 export const intro: readonly IntroPanel[] = [
   { panel: "panel/intro/city" },
   { panel: "panel/intro/desk", by: "bust/ida", line: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },

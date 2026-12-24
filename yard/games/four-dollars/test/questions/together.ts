@@ -4,7 +4,7 @@
 
 import { expect } from "vitest";
 import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
-import { leadId, relicId, runRunExample, stepKey } from "../../../../packages/core/src/index.ts";
+import { enemyMaxHp, leadId, relicId, runRunExample, stepKey } from "../../../../packages/core/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, endTurnOptionalFirst, expect as check, play, scry } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { eco, noir, tune } from "../../wiki/numbers.ts";
@@ -17,7 +17,9 @@ const hpOf = (id: string): number => {
   const e = Object.values(noir.content.enemies).find((x) => x.id === id)!;
   return typeof e.hp === "number" ? e.hp : (e.hp as { regular: number }).regular;
 };
-const [MUGGER, PICKPOCKET, TORPEDO, RAGPICKER] = [hpOf("mugger"), hpOf("pickpocket"), 35, hpOf("ragpicker")];
+const [MUGGER, PICKPOCKET, RAGPICKER] = [hpOf("mugger"), hpOf("pickpocket"), hpOf("ragpicker")];
+/** The Torpedo of The Other Detective on day 5: people of Act 2 have more health on Hard (content-noir/src/level.ts). */
+const torpedo = (difficulty: "regular" | "hard"): number => enemyMaxHp(noir, { difficulty, day: 5 }, Object.values(noir.content.enemies).find((x) => x.id === "torpedo")!, Object.values(noir.content.cases).find((x) => x.id === "the_other_detective")!);
 /** What the two on Ninth Street do on turn 1: a Swing and a Jostle. */
 const [SWING, JOSTLE] = [4, 6];
 const HP = 70;
@@ -167,13 +169,13 @@ export const TOGETHER: Proofs = {
   },
   "shift-habit": {
     says: "fact",
-    shows: "Hothead after Double Shift gains its Grit twice and hits for each, and once only for the Grit of the next card. Bad Temper after Double Shift gives its Grit once as turn 2 starts.",
+    shows: "Hothead after Double Shift gains its Grit twice, and hits twice for each. Bad Temper after Double Shift gives its Grit twice as turn 2 starts.",
     plays: [
       {
-        setup: ninth([card("Shift", "double_shift", true), card("Hothead", "short_fuse"), card("Chin", "lead_with_your_chin"), ...jabs(2)]),
-        script: [play("Shift"), play("Hothead"), check(grit(2 * says("short_fuse", "gainGrit").base), mugger(MUGGER - 2 * HOT)), play("Chin"), check(mugger(MUGGER - 3 * HOT))],
+        setup: ninth([card("Shift", "double_shift", true), card("Hothead", "short_fuse"), ...jabs(3)]),
+        script: [play("Shift"), play("Hothead"), check(grit(2 * says("short_fuse", "gainGrit").base), mugger(MUGGER - 4 * HOT))],
       },
-      { setup: ninth([card("Shift", "double_shift", true), card("Temper", "bad_temper"), ...jabs(8)]), script: [play("Shift"), play("Temper"), check(grit(0)), endTurn(), check({ check: "turn", is: 2 }, grit(says("bad_temper", "gainGrit").base))] },
+      { setup: ninth([card("Shift", "double_shift", true), card("Temper", "bad_temper"), ...jabs(8)]), script: [play("Shift"), play("Temper"), check(grit(0)), endTurn(), check({ check: "turn", is: 2 }, grit(2 * says("bad_temper", "gainGrit").base))] },
     ],
   },
   "shift-one-drink": {
@@ -305,7 +307,7 @@ export const TOGETHER: Proofs = {
     shows: "A Torpedo's three hits of 4 all land, and he takes one hit back.",
     plays: ((): Play[] => {
       const deck = [card("Alley", "back_alley_rules"), ...jabs(9)];
-      return [{ setup: inCase("the_other_detective", { act: 2, day: 5, deck, shuffles: [order(deck)], enemies: { Vera: 1, Torpedo: 2 } }), ...bothWays((d) => [check({ check: "enemyHp", enemy: "Torpedo", is: TORPEDO }), play("Alley"), endTurn(), after(hp(HP - 3 * SPRAY[d]), { check: "enemyHp", enemy: "Torpedo", is: TORPEDO - BACK })]) }];
+      return [{ setup: inCase("the_other_detective", { act: 2, day: 5, deck, shuffles: [order(deck)], enemies: { Vera: 1, Torpedo: 2 } }), ...bothWays((d) => [check({ check: "enemyHp", enemy: "Torpedo", is: torpedo(d) }), play("Alley"), endTurn(), after(hp(HP - 3 * SPRAY[d]), { check: "enemyHp", enemy: "Torpedo", is: torpedo(d) - BACK })]) }];
     })(),
   },
   "alley-block": {
@@ -393,6 +395,60 @@ export const TOGETHER: Proofs = {
     says: "fact",
     shows: "On Ninth Street one wave is left on the first days. The first Come On In brings it in; the second cannot be played, and can be spent.",
     plays: [{ setup: ninth([card("Door", "come_on_in"), card("Again", "come_on_in"), ...jabs(3)]), script: [check({ check: "canPlay", card: "Again", is: true }), play("Door"), check({ check: "canPlay", card: "Again", is: false }, { check: "canSpend", card: "Again", is: true })] }],
+  },
+  "sleep-both": {
+    says: "yes",
+    shows: "On Ninth Street after Sleep on It: a Fill and a Smoking Gun put symbols on the case and the next turn still counts twice. One Jab spent, and it does not.",
+    plays: [],
+    pack: () => {
+      const night = (...then: Play["script"]) => eventsOf({ setup: ninth([card("Sleep", "sleep_on_it"), card("Gun", "smoking_gun"), card("Fill", "snap_judgment"), ...jabs(4)]), script: [play("Sleep"), ...then] });
+      const slept = (events: readonly GameEvent[]) => events.some((e) => e.e === "countsTwice");
+      expect(slept(night(play("Gun", "Mugger"), play("Fill"), endTurn()))).toBe(true);
+      expect(slept(night(endTurn("J1")))).toBe(false);
+    },
+  },
+  "sleep-two": {
+    says: "no",
+    shows: "Two Sleep on It in one turn: the Loose Thread spent on the next shows its three symbols twice, six in all.",
+    plays: [],
+    pack: () => {
+      const deck = [card("S1", "sleep_on_it"), card("S2", "sleep_on_it"), ...jabs(3), card("Thread", "loose_thread"), ...jabs(4, 4)];
+      const spent = eventsOf({ setup: ninth(deck), script: [play("S1"), play("S2"), endTurn(), endTurn("Thread")] }).flatMap((e) => (e.e === "spent" ? [e.symbols.length] : []));
+      expect(spent).toEqual([6]);
+    },
+  },
+  "sleep-fill": {
+    says: "fact",
+    shows: "The turn after Sleep on It, plain and upgraded, a Deduce: 1 wild, or 2.",
+    plays: [],
+    pack: () => {
+      const next = (up: boolean) => (last: Play["script"][number]) => eventsOf({ setup: ninth([card("Sleep", "sleep_on_it", up), ...jabs(4), card("Deduce", "deduce"), ...jabs(5, 5)]), script: [play("Sleep"), endTurn(), last] });
+      const placed = (events: readonly GameEvent[]) => events.reduce((n, e) => n + (e.e === "placed" ? e.n : 0), 0);
+      const hunch = (events: readonly GameEvent[]) => events.flatMap((e) => (e.e === "hunch" ? [e.wilds] : []));
+      expect([false, true].map((up) => [placed(next(up)(play("Deduce"))), hunch(next(up)(play("Deduce")))])).toEqual([[1, [1]], [2, [2]]]);
+    },
+  },
+  "pin-when": {
+    says: "yes",
+    shows: "The Mugger on Ninth Street with Pin It on Him before a Jab and after two: a wild less, though he falls no later.",
+    plays: [],
+    pack: () => {
+      const worth = (first: readonly string[]) => eventsOf({ setup: ninth([card("Pin", "pin_it_on_him"), ...jabs(4)]), script: [...first.map((j) => play(j, "Mugger")), play("Pin", "Mugger")] }).flatMap((e) => (e.e === "pinned" ? [e.n] : []));
+      expect([worth([]), worth(["J1", "J2"])]).toEqual([[3], [2]]);
+    },
+  },
+  "pin-leaves": {
+    says: "no",
+    shows: "In the jungle the road kid is pinned, and two Sweet Talks send him off: nothing lies on the next steps. Beaten instead, he pays.",
+    plays: [],
+    pack: () => {
+      const jungle = (deck: Deck) => inCase("the_jungle_under_the_viaduct", { deck, shuffles: [order(deck)], enemies: { Buzzard: 1, Kid: 2 } });
+      const pays = (p: Play) => eventsOf(p).some((e) => e.e === "pinPaid");
+      const talk = jungle([card("Pin", "pin_it_on_him"), card("T1", "sweet_talk"), card("T2", "sweet_talk"), ...jabs(2)]);
+      const beat = jungle([card("Pin", "pin_it_on_him"), card("Hard", "haymaker", true), ...jabs(3)]);
+      expect(pays({ setup: talk, script: [play("Pin", "Kid"), endTurn("T1", "T2")] })).toBe(false);
+      expect(pays({ setup: beat, script: [play("Pin", "Kid"), play("Hard", "Kid")] })).toBe(true);
+    },
   },
   "crack-who": {
     says: "fact",
@@ -552,10 +608,10 @@ export const TOGETHER: Proofs = {
   },
   "next-turn-lost": {
     says: "no",
-    shows: "Midnight Oil and an upgraded Duck on the turn that closes the wine cellar: turns 1 and 2 on the water tower start with 5 cards and 3 energy. In a case that goes on, the next turn starts with 7 cards and 4 energy.",
+    shows: "Midnight Oil and an upgraded Duck on the turn that closes the wine cellar: turns 1 and 2 on the water tower start with 3 energy and 5 cards, beside the one that came along (rule 198). In a case that goes on, the next turn starts with 7 cards and 4 energy.",
     plays: [TAILED.closes, TAILED.goesOn],
     pack: () => {
-      expect(handsOf(TAILED.closes).slice(-2), "the next case's turns 1 and 2").toEqual([tune.draw, tune.draw]);
+      expect(handsOf(TAILED.closes).slice(-2), "the next case's turns 1 and 2").toEqual([tune.draw + 1, tune.draw + 1]);
       expect(handsOf(TAILED.goesOn).at(-1), "turn 2 of the same case").toBe(tune.draw + says("midnight_oil", "draw").base);
     },
   },

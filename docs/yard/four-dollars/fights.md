@@ -51,6 +51,7 @@ So **the asks stay the same size in every act** (about 6 to 9 in an ordinary cas
 12. **No fight is forced after a boss.** The game already opens Acts 2 and 3 on the board. Two of the three leads that day are openings, joined by a line: follow one and the other is gone.
 
 13. **A hard case gets ready while you leave it.** The four that Act 1 deals have 30% of their health up to day 3 (Victor 50%) and all of it from day 9, and the men they send for come only from day 9. The lead says how many are in there today, how hard their first turn hits, and what its man has today and will have tomorrow. So early is a small man for a small deck, and late is a whole one for a grown deck, and which is a choice you read off the board. Before it, on Hard, days 2 and 3 cost a person's habits 65 health and nine runs in ten at three of the four. After it (20 fights a cell, the four averaged): days 2 and 3 cost him 23, days 4 to 7 23, days 8 to 11 18; careful play 10, 10 and 9. A case says it with `grows: { days: [from, to], healthBps: [least, most] }`.
+14. **The last card you play comes along.** Five cards are drawn each turn, and energy you don't use is lost. In the turn that closes a case there was often energy left and nothing to want with it. Now the last card of your deck that you play before a case closes lies in your hand as the next case begins, beside the five you draw. It costs nothing, and it stays until you use it. Spending a card is not playing it, and a favor does not count. So the last energy of a case asks one question: what do you want tomorrow? While the button says CLOSE THE CASE, that card lies face up on the loose pile with a 0 on it. As the case closes it goes to the left end of the hand, and there it lies as the next case begins. (`lastComesAlong` in the content; `bringAlong` in `packages/core/src/engine/encounter.ts`.)
 
 **How to read an entry.** Every number of Act 1 is what a player on Hard reads. Write its data so that Hard comes out as printed: an elite's or boss's health divided by 1.1; a wave with a turn one turn later (never before turn 2). In Acts 2 and 3 an entry's health, hits and symbols are where the fight starts: on Hard the act's table raises all three (`packages/content-noir/src/level.ts`), and a number that a rule says in its line is the rule's own, with Hard's beside it in the fight's file (`saysOnHard`, `onHard`). On Hard the man of a hard case also hits with a move that only gets him ready (`MEANWHILE`), so nobody has a free turn there. *T3* means in the room on your turn 3, and swinging as it ends. *9 twice* is two hits of 9. *Answer: lips* beside a swing means: pitch a lips at that man and not at the case, and he does not do it. *Just in* is how arrivals come: they do nothing on the turn they appear. *Lens or book 4* is a step that asks four symbols, each a lens or a book; a pitched card gives every symbol it shows. People already in the game (Goon, Mugger, Torpedo and the rest) fight as they do now unless a number is given. *Cost* is what I expect a strong player to lose. *Comes as* names the kinds of lead it suits (section 7). *Needs* names parts from section 11; "own rule" is a rule only that fight has.
 
@@ -105,7 +106,7 @@ The Fourth Precinct, two in the morning · a room of its own, `case/captain_royc
 
 Royce is the captain Augie testified against three years ago, and he walked, out of this same room. Tonight he has shot Fenn, put the Ragman's book in his own drawer, and he has Dot at the rail until the Hill sends a car.
 
-- **Says:** "Every other turn he hands you a paper. Sign It, and he holds back one blow. What you sign stays in your deck, and it's read out at the end."
+- **Says:** "Every other turn he hands you Sign It. Play it and he holds back one blow, but the paper stays in your deck."
 - **Who:** Captain Royce, 187. T1 "Sit down, Augie. You signed for me every Friday." T2 the blackjack, 8. T3 *Sign or Bleed*, 20. Then the two in turn, and 2 Grit a turn from T6. On the turns he shows *Sign or Bleed* you hold **Sign It** (0: he holds back one blow this turn, and a Signed Statement goes into your deck; or pitch it unsigned, a book). A Patrolman, 24, stands by from the start: 8 a turn.
 - **Signed Statement:** Junk. It stays until the run ends or the shop takes it out. Each one still in your deck at the last boss makes his biggest step ask 1 more.
 - **Asks:** together *The captain's drawer*, lens or book 3: the Patrolman sees the Ragman's book, and goes home; and *The keys to the cells*, key or boot 3. Then *Read him his testimony*, book or lips 3 (he has 3 Exposed, and from his next move on he shows *Sign or Bleed* every turn, 14 twice, with a paper each time), and beat Royce: once the testimony is read any symbol goes on him too (rule 4), and he is a race. Signed, 14 lands once.
@@ -164,7 +165,7 @@ The carnival's winter quarters · a room of its own, `case/three_minutes_with_vi
 
 *He is a bear, and he squeezes whatever pushes back.*
 
-- **Says:** "The hug: 6, and twice your Block."
+- **Says:** "Block his paw, not his hug: the hug hits 2 harder for each Block."
 - **Who:** Victor, 127. T1 he stands up, and you both think it over. Then in turn: a paw, 14; a hug, 6 and twice your Block, after which he has 2 Exposed. From T6 the paw lands twice, 9 each. Colonel Bixby, his trainer, is asleep on a bale.
 - **Asks:** beat Victor (he sits down; nobody hurts the bear, and while his straw is unread he gets up again in two turns with half his health), and *What's under his straw*, lens or key 4: with that done any symbol goes on him too (rule 4). Optional *The honey cake*, lips or key 3: he stops what he was about to do this turn, paw or hug, and there is a third relic to choose from. He was sleeping on it.
 - **Pays:** an elite's prize.
@@ -637,7 +638,7 @@ The Savings Bank, Lantern Row · plate `case/the_hill_account`
 
 *He keeps the clerk in front of him for as long as he's calm.*
 
-- **Says:** "Your hit on him lands on Agnes, and shakes him. While he's Shaken, your hits land on him."
+- **Says:** "Until he's Shaken, your hit on him lands on Agnes, and shakes him."
 - **Who:** Lonnie Pike, 132 (172 on Hard by day 2, 344 from day 9). Agnes Bloor, bank clerk, 20. T2 22, *answer: lips*. T3 he shoots the ceiling for 18, and his driver comes in, a Torpedo. T4 28, *answer: lips*. Round again. A card of three blows puts one on her and two on him. A card that hits everybody hits her twice, once for him, and then he is Shaken. What a relic does by itself is no hit he can hide from: she takes hers and he takes his.
 - **Asks:** together *Her way out*, key or boot 4 (she runs, and nobody stands in front of him), *Get him talking*, lips or book 4 (2 Shaken on him), and beat Pike. Pike down does all three. Hard asks 5 and 5.
 - **Pays:** an elite's prize. If Agnes goes down, the gold and no relic.
@@ -1557,7 +1558,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 | Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
 | Local 12 | Bread over the Wall | 20 Block, and 20 more at the start of your next turn | boot |
 | Emil Ostrow | Glass Plates | Flash powder: nobody acts this turn | lens |
-| Judge Birdsall | The Judge's Private Bottle | The step that asks the most takes any symbol for the rest of the fight | book |
+| Judge Birdsall | The Judge's Private Bottle | A step takes any symbol for the rest of the fight: the one you put first, else the one that asks the most | book |
 | Mrs. Sabo | The Wrong Husband | Heals 20 | lips |
 | Madame Zofia | Five at Table | Any card from your discard pile, or an Exhausted one, to your hand, free | lips |
 | Caspar Lund | The Client Wants to Go | Pays for one thing at the Fence, any price | book |

@@ -3,11 +3,12 @@
 
 import { useState } from "react";
 import { AskLayer, DesignBox, useFrame } from "../shared/app/frame.tsx";
-import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY } from "../shared/session/keys.ts";
+import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY, isLeft } from "../shared/session/keys.ts";
 import { recordsRuns, runlogAt } from "../shared/session/records.ts";
+import { tellersOf } from "../shared/session/called.ts";
 import { firstPast } from "../shared/session/past.ts";
 import type { TitleRun } from "./starts.ts";
-import { givesUpOf, neverPlayed } from "./starts.ts";
+import { givesUpOf, neverPlayed, tellerIn } from "./starts.ts";
 import type { Press, TitleFacts } from "./TitlePage.tsx";
 import { TitleStill, TitlePage } from "./TitlePage.tsx";
 
@@ -15,11 +16,41 @@ import { TitleStill, TitlePage } from "./TitlePage.tsx";
 export function savedRun(raw: string | null): TitleRun | null {
   try {
     const s = (JSON.parse(raw ?? "null") as { state?: { run?: Record<string, unknown>; screen?: { screen?: unknown; result?: unknown } } } | null)?.state;
-    const { act, day, hp, maxHp, difficulty } = s?.run ?? {};
+    const { act, day, hp, maxHp, difficulty, tuning } = s?.run ?? {};
     if (typeof act !== "number" || typeof day !== "number" || typeof hp !== "number" || typeof maxHp !== "number") return null;
-    return { act, day, hp, maxHp, hard: difficulty === "hard", over: s?.screen?.screen !== "over" ? null : s.screen.result === "won" ? "won" : "lost" };
+    return { act, day, hp, maxHp, hard: difficulty === "hard", teller: tellerIn(tuning), over: s?.screen?.screen !== "over" ? null : s.screen.result === "won" ? "won" : "lost" };
   } catch {
     return null;
+  }
+}
+
+/** The profile a save holds, read without the game. */
+function savedProfile(raw: string | null): unknown {
+  try {
+    return (JSON.parse(raw ?? "null") as { profile?: unknown } | null)?.profile ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The slot, or null where it holds no run: he has given up the last. */
+function runKept(raw: string | null): string | null {
+  try {
+    return isLeft(JSON.parse(raw ?? "null")) ? null : raw;
+  } catch {
+    return raw;
+  }
+}
+
+type Kept = { readonly lessons?: unknown; readonly record?: unknown; readonly text?: unknown };
+
+/** His settings as the browser keeps them, read without the game: what the page needs of them before it has come. */
+export function keptSettings(storage: Storage | null): Kept {
+  try {
+    return (JSON.parse(storage?.getItem(SETTINGS_KEY) ?? "null") as Kept | null) ?? {};
+  } catch {
+    // Unreadable settings are the game's own (save.ts `readSettings`).
+    return {};
   }
 }
 
@@ -32,21 +63,17 @@ export function storedFacts(storage: Storage | null, address: URLSearchParams): 
       return null;
     }
   };
-  const saved = read(SAVE_KEY);
+  const saved = runKept(read(SAVE_KEY));
   const run = savedRun(saved);
   const past = firstPast(storage);
-  let kept: { readonly lessons?: unknown; readonly record?: unknown } = {};
-  try {
-    kept = (JSON.parse(read(SETTINGS_KEY) ?? "null") as typeof kept | null) ?? {};
-  } catch {
-    // Unreadable settings are the game's own (save.ts `readSettings`).
-  }
+  const kept = keptSettings(storage);
   const difficulty = run?.hard === true ? "hard" : "regular";
   return {
     run,
     past,
     fresh: neverPlayed({ saved: saved !== null, past, lessons: typeof kept.lessons === "string" ? kept.lessons : "none" }),
     givesUp: saved === null || (run !== null && run.over !== null) ? null : givesUpOf(run === null ? null : { act: run.act, difficulty }, address.has("hooks") ? 0 : past.streaks[difficulty].now),
+    tellers: tellersOf(savedProfile(read(SAVE_KEY)), past.streaks.hard.wins),
     records: recordsRuns(address) && runlogAt() !== null && kept.record !== false && read(PLAYER_KEY) === null,
   };
 }

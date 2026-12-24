@@ -11,7 +11,7 @@ import { onHimself } from "./query.ts";
 import type { EventBlock, GameEvent, LogEntry, TrackBeat, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
 import type { Sym } from "./symbols.ts";
-import { deckCards } from "./engine/lookup.ts";
+import { deckOnScreen } from "./engine/lookup.ts";
 import type { CaseProgress, GameState } from "./state.ts";
 
 export type View = {
@@ -63,7 +63,7 @@ export function meterView(progress: CaseProgress): number | null {
 
 export function projectView(state: GameState): View {
   const run = state.run;
-  const deck = deckCards(run).map((c) => c.uid);
+  const deck = deckOnScreen(state).map((c) => c.uid);
   if (state.screen.screen !== "encounter") return { hp: run.hp, gold: run.gold, deck, encounter: null };
   const enc = state.screen.enc;
   const p = enc.piles;

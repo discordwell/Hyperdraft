@@ -151,6 +151,7 @@ const onHim = (u: UnitRef): boolean => u.unit === "player";
 
 export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = {
   cardMoved: (e, c) => {
+    if (e.along === true) return one("card.tap");
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return one("card.draw", { detune: 40 * Math.min(e.index, 9) });
     if (e.from === "hand" && e.to === "resolving") return one("card.play");
     if (e.to === "exhausted") return one("card.exhaust", { delay: EACH * c.nth });
@@ -228,6 +229,11 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   placed: "silent",
   // What comes off a step is torn off it.
   unplaced: (_, c) => (c.nth === 0 ? one("paper.tear") : none),
+  // His name goes up on the wall; what he pays is heard as it goes home.
+  pinned: () => one("card.clip"),
+  pinPaid: "silent",
+  sleepsOn: () => one("card.clip"),
+  countsTwice: () => one("ui.drawer"),
   // Gold has its own event and its coins.
   answered: (e) => (e.card === null ? none : one("card.clip")),
   hunch: () => one("case.hunch", { note: 0, duck: { db: -6, holdMs: 300 } }),

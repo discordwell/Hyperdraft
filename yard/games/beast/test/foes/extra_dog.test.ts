@@ -13,7 +13,7 @@ describe("the Extra Dog", () => {
     const turn = asShown(f);
     const without = asShown(foeFight(["monitor"]));
     expect([moveOf(f, 0), kinds(turn), turn.lost]).toEqual(["Sit and Stare 0", ["sits"], without.lost]);
-    expect(turn.said).toEqual(["The Extra Dog sits and stares, and does nothing."]);
+    expect(turn.said).toEqual(["SCP-023 sits and stares, and does nothing."]);
   });
 
   it.each([[false, 8], [true, 9]] as const)("alone it hits 8 three times, 9 on Hard (hard %s)", (hard, n) => {

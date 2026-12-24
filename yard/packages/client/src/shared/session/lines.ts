@@ -62,7 +62,7 @@ function partsOf(steps: readonly Entry[]): readonly Part[] {
   return parts;
 }
 
-/** The lines, the newest first. He stands before the step numbered `at`, on `day`. */
+/** The lines, the newest first. He stands before the step numbered `at`; the way has come to `day`, which may be one its last step began. */
 export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: number; readonly day: number; readonly begins: keyof typeof ENDS }): WayList {
   const { steps, at } = way;
   const marks: { readonly at: number; readonly says: string; readonly took?: readonly Took[]; readonly day: number }[] = [];
@@ -74,7 +74,7 @@ export function wayOf(way: { readonly steps: readonly Entry[]; readonly at: numb
     if (!his) marks.push({ at: p.from, says: p.name === REWARD && took.length === 0 ? `${REWARD}: nothing taken` : p.name, took, day: p.day });
     else for (let i = p.from; i <= p.to; i++) if (i === p.from || steps[i]!.turn !== steps[i - 1]!.turn) marks.push({ at: i, says: i === p.from ? `${p.name}: turn ${steps[i]!.turn}` : `Turn ${steps[i]!.turn}`, day: p.day });
   }
-  marks.push({ at: steps.length, says: at === steps.length ? "Now" : "Where you were", day: at === steps.length ? way.day : steps.at(-1)!.day });
+  marks.push({ at: steps.length, says: at === steps.length ? "Now" : "Where you were", day: way.day });
   // He stands in the part that began last before here.
   const here = marks.findLastIndex((m) => m.at <= at);
   const lines = marks.map((m, i): Line => ({ at: m.at, says: m.says, took: m.took ?? [], day: i === marks.length - 1 || marks[i + 1]!.day !== m.day ? m.day : null, where: i > here ? "ahead" : i === here ? "here" : "behind" }));

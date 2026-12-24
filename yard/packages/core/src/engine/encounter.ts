@@ -27,15 +27,17 @@ import { fireHook, staticTotal } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { closesAfterBlows } from "./enemy-turn.ts";
-import { startPlayerTurn } from "./turn.ts";
+import { spentNone, startPlayerTurn } from "./turn.ts";
+import { opensFirst } from "./pick.ts";
 import { meterView, trackBeats } from "../view.ts";
 import { NO_STEP } from "../stage.ts";
 import { hitsNobody, missSweeps, playCost, willMiss } from "./drunk.ts";
 import { changeEnergy, paysGold } from "./energy.ts";
 import { checkCleared, initWaves, nobodyToCall, wayOf } from "./waves.ts";
-import { progressSteps, slotComes } from "../query.ts";
+import { comesAlong, progressSteps, slotComes } from "../query.ts";
 import { layDown, lying, staysDown, takeAway } from "./down.ts";
 import { giveBack, handOn, heldBy } from "./taken.ts";
+import { comesDue, pinnable } from "./pins.ts";
 import { sentTo, withMore } from "../run/jobs.ts";
 import { ruleCited, wordsOf } from "../text/words.ts";
 import { kitHolds } from "../run/kit.ts";
@@ -196,6 +198,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   if (sent !== null) newEnemy(es, sent, { origin: "sent" as EnemyOrigin, cast: null, ownStep: null, from: null });
   lendCaseCards(es);
   formDrawPile(es);
+  bringAlong(es);
   turnUp(es);
   setRack(es);
   initEncMech(es);
@@ -215,6 +218,27 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
 }
 
 /**
+ * The card that comes along from the case before (content `lastComesAlong`) lies in your hand before you draw, and is free
+ * until you use it. In a case that deals only so many cards of the deck it is one of them. Gone from the deck since: nothing comes.
+ */
+function bringAlong(es: EncSim): void {
+  const { run, enc } = es;
+  const uid = run.along;
+  if (uid === undefined) return;
+  delete run.along;
+  const { piles } = enc;
+  if (enc.undealt?.includes(uid) === true) {
+    enc.undealt = [...enc.undealt.filter((u) => u !== uid), ...piles.unseen.splice(-1)];
+    piles.unseen.push(uid);
+  }
+  if (!piles.unseen.includes(uid)) return;
+  piles.unseen = piles.unseen.filter((u) => u !== uid);
+  piles.hand.push({ uid, paired: false, free: true });
+  enc.along = uid;
+  es.log.emit({ e: "cardMoved", card: uid, from: "unseen", to: "hand", index: 0, along: true });
+}
+
+/**
  * Called by `step` once `enc.outcome` is set. Rule 97: Exhausted cards and
  * Habits return, Drunk, Block and statuses clear, `encounter`-lifetime cards
  * leave the deck. Records `run.lastEncounter`. Each module's run state closes
@@ -227,7 +251,8 @@ export function finishEncounter(es: EncSim): void {
   if (result === null) throw new Error("finishEncounter before the encounter ended");
   const way = wayOf(enc);
   log.open("encounterEnd", result);
-  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
+  const along = result === "victory" ? comesAlong(run, enc) : null;
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn, ...(along === null ? {} : { along }) });
   run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
@@ -249,6 +274,7 @@ export function finishEncounter(es: EncSim): void {
   if (result === "victory") {
     // Ask T3-contract 4: a module's run state, and what it adds to the rewards, before the case closes and pays.
     runFightClose(closed);
+    if (along !== null) run.along = along;
     closeCase(es);
     // Counted once it has paid: the men it put on the floor are the next case's trouble (`Grudges`).
     // It is the last of them that closed it: one who walked out (a cup for him in the Jungle) was not put there.
@@ -299,9 +325,11 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
     if (enc.enemies.length === 0) return `it targets an enemy and none is on the board${cite(71)}`;
     if (favor) return "there is nobody here he can take";
     // The game's own reason first: "No foe has any Block." says more than that nobody can be aimed at (mothlight's Moth-Eaten, 2026-12-24).
+    if (face.effect.some((op) => op.op === "pin") && aimable(es, uid).length > 0) return "nobody here has enough health to pin it on";
     return mechRefusal(es, uid, face) ?? "it needs a target, and none can be aimed at now";
   }
   if (nobodyToCall(es, face.effect)) return "nobody is left to come in";
+  if (face.effect.some((op) => op.op === "sleepOn") && !spentNone(es)) return (enc.turnState.answered ?? 0) > 0 ? "you have used some of your spend limit this turn" : "you can spend nothing this turn anyway";
   if (favor && enc.tier === "boss" && face.effect.some((op) => op.op === "getOut")) return "nobody can get you out of this one";
   return mechRefusal(es, uid, face);
 }
@@ -349,10 +377,17 @@ export const landsTwice = (es: EncSim, uid: CardUid): boolean => dealRule(es.gam
  * moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
+  if (!opensFirst(es, uid, target, how)) playNow(es, uid, target, how);
+}
+
+/** `playCard` past the page a card opens before it is played (pick.ts). */
+export function playNow(es: EncSim, uid: CardUid, target: EnemyUid | null, how?: string): void {
   const twice = es.enc.turnState.nextPlayTwice === true;
   if (twice) {
     const { nextPlayTwice: _twice, ...rest } = es.enc.turnState;
     es.enc.turnState = rest;
+    // A Habit goes on happening twice for as long as it is in play. Regression (a player on Hard, 2026-12-24): only what it did as it was played did.
+    if (!isFavor(es.run, uid) && defOf(es.game, es.run, uid).type === "habit") es.enc.habitsTwice = [...(es.enc.habitsTwice ?? []), uid];
   }
   const { face, ctx, cost } = startCardPlay(es, uid, target, how);
   // What the module did as it was played may have ended the fight, before the card's own words.
@@ -397,6 +432,7 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
     runCardPlayed(es, uid, null);
     return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
+  if (es.game.content.lastComesAlong === true && es.run.deck[uid]?.lifetime === "run") enc.lastPlayed = uid;
   const def = defOf(es.game, es.run, uid);
   const at = enc.piles.hand.findIndex((h) => h.uid === uid);
   const held = enc.piles.hand[at];
@@ -581,12 +617,13 @@ function fleeWithBoss(es: EncSim): EnemyUid[] {
 
 /**
  * Rule 58: removes the enemy now; fleeing and a module's cage count as defeated (ask T3-caged). Emits `defeated`. Does
- * not settle. Nothing for an enemy no longer on the board.
+ * not settle. Nothing for an enemy no longer on the board. `yours`: he fell, or something of yours sent him off.
  */
-export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow): void {
+export function defeatEnemy(es: EncSim, uid: EnemyUid, how: DefeatHow, yours = how === "killed"): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
   const [gone] = es.enc.enemies.splice(at, 1);
+  if (yours) comesDue(es, gone!);
   const heir = heldBy(es, uid).length === 0 ? null : mechHeir(es, uid);
   if (heir === null) giveBack(es, uid);
   else handOn(es, uid, heir);
@@ -656,9 +693,9 @@ export function aimable(es: EncSim, card: CardUid): EnemyState[] {
   return staysAtZero(es.game) ? open.filter((e) => e.hp > 0) : open;
 }
 
-/** The people this card can be thrown at now: whoever it may take away (engine/favors.ts), or anyone a card can aim at. */
+/** The people this card can be thrown at now: whoever it may take away (engine/favors.ts) or is worth pinning it on (engine/pins.ts), or anyone a card can aim at. */
 export function targetsOf(es: EncSim, card: CardUid, face: CardFace): readonly EnemyUid[] {
-  return takeAwayTargets(es, face.effect) ?? aimable(es, card).map((e) => e.uid);
+  return takeAwayTargets(es, face.effect) ?? pinnable(aimable(es, card), face.effect) ?? aimable(es, card).map((e) => e.uid);
 }
 
 /**

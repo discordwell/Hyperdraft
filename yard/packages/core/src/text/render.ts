@@ -470,6 +470,9 @@ function opText(tc: TextCtx, op: Op): string {
   return keyword ? capitalize(text) : text;
 }
 
+/** Why an operation does less now than is printed, from its own module (`OpModule.less`). */
+export const opLess = (tc: TextCtx, op: Op): string | null => (tc.game.rules.ops[op.op] as { readonly less?: (op: Op, tc: TextCtx) => string | null }).less?.(op, tc) ?? null;
+
 /** "Start each encounter with 1 Grit." / "Whenever you scry, scry 1 more." */
 export function passivesText(tc: TextCtx, passives: Passives): string {
   // Rule 29: at a limit of 1 one card is enough, so what lowers the limit and waits for that says so.
@@ -640,11 +643,13 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
     case "enemyStatusesStay":
       return `${andList(statusKit(statusTableOf(tc.game)).sideEnd.map((d) => d.name))} on enemies do not drop.`;
     case "deadSpendWild":
-      return "Cards with dead symbols can be spent, and each shows 1 wild.";
+      return "A card that lost its symbols can be spent, and shows 1 wild.";
     case "missPaid":
-      return `Attack cards that will miss cost ${mod.extraCost} more energy and hit.`;
+      return `When Drunk would make an Attack miss, it costs ${mod.extraCost} more energy and hits instead.`;
     case "drunkSweep":
       return `Whenever an Attack card misses, it hits all enemies${mod.times === 1 ? "" : ` ${times(mod.times)}`} instead.`;
+    case "bribe":
+      return `${capitalize(times(mod.times))} for each enemy, you may spend any card on it to make it Hesitate.`;
     case "roomCarry":
       return "Your unused spend limit carries over to your next turn.";
     case "energyCarry":

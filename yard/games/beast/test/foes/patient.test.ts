@@ -1,10 +1,10 @@
-// A Cured Patient (mechanics/cage/foes/patient.ts): it steps in front of SCP-049, and in the cage it pushes only with its panic.
+// SCP-049-2 (mechanics/cage/foes/patient.ts): it steps in front of SCP-049, and in the cage it pushes only with its panic.
 
 import { describe, expect, it } from "vitest";
 import { cageIn } from "../helpers/cage-fixture.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
-describe("a Cured Patient", () => {
+describe("SCP-049-2", () => {
   it("a card aimed at SCP-049 lands on it while it is loose, and past its nerve that is panic; from the cage it steps in front of nobody", () => {
     const f = foeFight(["scp_049", { key: "patient", fright: 15 }], ["surprise", "surprise"]);
     const g = playIn(f, 0, 0);

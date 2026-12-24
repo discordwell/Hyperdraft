@@ -42,7 +42,7 @@ export type GameEvent =
   // Cards
   /** `index` is the position in the destination zone after the move. */
   /** `by`: who takes it, or who had it (zone "taken"). */
-  | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number; readonly by?: EnemyUid }
+  | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number; readonly by?: EnemyUid; /** It came along from the case before (content `lastComesAlong`): it lies in the hand as the case begins, and nobody draws it. */ readonly along?: true }
   /** Rule 19: the discard pile became the draw pile in this order, top first. */
   /** `from`: the whole deck as the encounter starts (rule 95), or the discard pile (rule 19). */
   | { readonly e: "shuffled"; readonly from: "deck" | "discard"; readonly order: readonly CardUid[] }
@@ -78,15 +78,16 @@ export type GameEvent =
   /**
    * `by`: what made a loss that is no hit (core `loseHp`), where its caller names it: a module's card (the third game's
    * press takes a foe's nerve) is credited to that card, not to Bleeding (HS-a; HQ's not-built 3). Absent otherwise.
+   * `most`: the most you can have went down by so much, and your health came down to it (run/most-health.ts).
    */
-  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal"; readonly by?: EffectSource }
+  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal"; readonly by?: EffectSource; readonly most?: number }
   /** `from`: who put it up, or had it, where that is somebody else: your Block covering another (Walk Tuesday Home), and coming back. `to`, on what is lost: who has it from now on. */
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly from?: UnitRef; readonly to?: UnitRef }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
   /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. `ahead`: for the move he makes next turn, and it follows then. */
-  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true }
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true; /** He asked nothing, or not for this card: he is held by the `bribe` rule. */ readonly bribe?: true }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
@@ -130,12 +131,23 @@ export type GameEvent =
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
   /** One the player has seen: `again`, a move it had lost this turn and has back (changeIntent.ts `resume`); `second`, the one that stood beside the first (engine/second.ts); `goaded`, the next blow of his own order, which his pattern shows (ops/goad.ts); these two unless his moves are hidden. */
   | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true; readonly goaded?: true }
+  /** Pin It on Him: `n` wilds go to the case when it falls or you make it flee, `total` with what was on it already. */
+  | { readonly e: "pinned"; readonly enemy: EnemyUid; readonly n: number; readonly total: number }
+  /** You mean to sleep on it: end the turn with none of its spend limit used, and next turn counts twice what you spend, or `all` that goes on the case. */
+  | { readonly e: "sleepsOn"; readonly all: boolean }
+  /** You slept on it: it counts twice from here to the end of the turn. */
+  | { readonly e: "countsTwice"; readonly all: boolean }
+  /** It is gone, and its wilds go to the case now: the `placed` after it. */
+  | { readonly e: "pinPaid"; readonly enemy: EnemyUid; readonly n: number }
   // The case (rules 21-45, 60-62)
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }
   | { readonly e: "floor"; readonly wilds: number }
-  /** Symbols or wilds going onto a step. `optional` marks the optional step. */
-  | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
+  /**
+   * Symbols or wilds going onto a step. `optional` marks the optional step. `symbols` and `wilds`: which they are, where
+   * they come out of a pool; `own`: how many of them are those of the cards put on this step by hand, the wilds these made with them.
+   */
+  | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number; readonly symbols?: readonly Sym[]; readonly wilds?: number; readonly own?: number }
   /** A room took `n` of what was on a step off it again (Harrow's tide): no progress, and the room says it in its own words. */
   | { readonly e: "unplaced"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** Rule 28: what no step took and no later step needs, `n` of them: the real symbols in rule 1's order, and wilds. */
@@ -173,7 +185,7 @@ export type GameEvent =
   | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null; readonly energy?: number; readonly drunk?: number }
   | { readonly e: "turnStarted"; readonly turn: number }
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
-  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }
+  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number; /** The card that comes along to the next case (content `lastComesAlong`). Absent for none. */ readonly along?: CardUid }
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }

@@ -39,6 +39,8 @@ import { topdeck } from "./topdeck.ts";
 import { exhaustFromHand } from "./exhaustFromHand.ts";
 import { giveBoth } from "./giveBoth.ts";
 import { goad } from "./goad.ts";
+import { sleepOn } from "./sleepOn.ts";
+import { pin } from "./pin.ts";
 import { turnAround } from "./turnAround.ts";
 import { trade } from "./trade.ts";
 import { twice } from "./twice.ts";
@@ -94,6 +96,8 @@ export const coreOps: CoreOps = {
   twice,
   spread,
   goad,
+  sleepOn,
+  pin,
   turnAround,
   drawUntil,
   mech,
