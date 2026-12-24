@@ -57,7 +57,8 @@ export function fits(sizes: readonly [Size, ...Size[]], press: (what: Locator) =
         const before = await stands();
         await press(button);
         await expect(button).toHaveAttribute("data-asking", "");
-        expect(await stands(), `${way} asks at ${size.width} by ${size.height}`).toEqual(before);
+        // The button comes up again from the press by itself.
+        await expect.poll(stands, { message: `${way} asks at ${size.width} by ${size.height}` }).toEqual(before);
         expect(await cutNow(), `${way} asks at ${size.width} by ${size.height}`).toEqual([]);
         await page.keyboard.press("Escape");
         await expect(button).not.toHaveAttribute("data-asking", "");

@@ -23,8 +23,10 @@ test("the page that goes is seen over the one that comes, which takes a press at
     page.evaluate(() => {
       const root = document.documentElement;
       const { turnFrom, turnTo } = root.dataset;
-      // How far the page that goes has got on its way, whichever way that is: a fade, or what the game's sheet makes of it.
-      const goes = document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+      // How far the page that goes has got on its way, whichever way that is: a fade, or what the game's sheet makes of it,
+      // for the whole page or for the parts of it that go by themselves (the one that goes longest).
+      const long = (a: Animation) => Number(a.effect!.getComputedTiming().endTime);
+      const goes = document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition-old(")).sort((a, b) => long(b) - long(a))[0];
       return { kind: document.body.getAttribute("data-page-kind"), turn: turnFrom === undefined ? null : `${turnFrom} > ${turnTo}`, gone: goes === undefined ? null : (goes.effect!.getComputedTiming().progress ?? 0), idle: (window as unknown as Win).__yard.idle() };
     });
   const press = async (what: string) => {
@@ -60,7 +62,8 @@ test("the page that goes fades whole over one that is slow to draw", async ({ pa
   const left = await page.evaluate(async (first) => {
     const root = document.documentElement;
     const frame = () => new Promise((then) => requestAnimationFrame(then));
-    const fade = () => document.getAnimations().find((a) => (a.effect as KeyframeEffect).pseudoElement === "::view-transition-old(root)");
+    const long = (a: Animation) => Number(a.effect!.getComputedTiming().endTime);
+    const fade = () => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition-old(")).sort((a, b) => long(b) - long(a))[0];
     root.style.setProperty("--turn-ms", "300ms", "important");
     document.querySelector<HTMLElement>(first)!.click();
     while (document.body.getAttribute("data-page-kind") === "title") await frame();
@@ -106,9 +109,12 @@ test("what a turn moves on the page that comes leaves the page that goes alone, 
 
 // A press made while the page that goes is still on the glass (src/ui/kept-press.ts). Asked by a game's lead, 2026-12-23:
 // a quick player's press on START, made before the page with START on it was there, was lost. The browser is made slow to
-// take its picture, which is when that page stands there; the page that comes is the game's own.
+// take its picture, which is when that page stands there; the page that comes is the game's own: its introduction, or the
+// new-run page of one that still has it.
 test("a press made while the page turns is a press of the page that comes, and the second of two quick ones is not", async ({ page, browserName }) => {
   await page.addInitScript(() => {
+    // Every title here is a new browser's, with no run to ask about.
+    if (location.protocol.startsWith("http")) localStorage.clear();
     if (typeof document.startViewTransition !== "function") return;
     const begin = document.startViewTransition.bind(document) as (change: () => void) => ViewTransition;
     document.startViewTransition = ((change: () => void) => {
@@ -124,15 +130,19 @@ test("a press made while the page turns is a press of the page that comes, and t
     await page.evaluate(() => (window as unknown as Win).__yard.settled());
   };
   const kind = () => page.evaluate(() => document.body.getAttribute("data-page-kind"));
-  const middle = async (control: string) => ((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))((await page.locator(`[data-control="${control}"]`).first().boundingBox())!);
+  const middle = async (what: string) => ((r) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 }))((await page.locator(what).first().boundingBox())!);
+  /** What a press on the page that comes changes. */
+  const stands = () => page.evaluate(() => [document.body.getAttribute("data-page-kind"), document.querySelector("[data-region=intro]")?.getAttribute("data-intro-screen") ?? null].join());
   await title();
   test.skip(await page.evaluate(() => typeof document.startViewTransition !== "function"), "this browser has no such thing, and cuts");
   const f = await finger(page, browserName);
-  const goes = await middle("new-run");
+  const goes = await middle(FIRST_PRESS);
   await tap(f, goes);
-  await expect.poll(kind).toBe("newRun");
+  await expect.poll(kind).not.toBe("title");
   await page.evaluate(() => (window as unknown as Win).__yard.settled());
-  const start = await middle("start");
+  const on = page.locator('[data-control="start"], [data-region="intro"] [data-move-on]');
+  test.skip((await on.count()) === 0, "the page that comes has no way on that a quick player knows");
+  const came = await stands(), start = await middle('[data-control="start"], [data-region="intro"] [data-move-on]');
   await title();
   test.skip(Math.hypot(start.x - goes.x, start.y - goes.y) <= 24, "START comes to stand where the press that turns the page is made");
   // What stands there on the title is put out of sight, or the press would be that control's.
@@ -150,14 +160,14 @@ test("a press made while the page turns is a press of the page that comes, and t
   await tap(f, goes);
   await tap(f, { x: goes.x + 6, y: goes.y + 4 });
   expect(await kind()).toBe("title");
-  await expect.poll(kind).toBe("newRun");
+  await expect.poll(kind).not.toBe("title");
   await page.evaluate(() => (window as unknown as Win).__yard.settled());
-  expect(await kind(), "the second of two").toBe("newRun");
+  expect(await stands(), "the second of two").toBe(came);
   await title();
   await bare();
   await slow(500);
   await tap(f, goes);
   await tap(f, start);
   expect(await kind(), "made on the page that goes").toBe("title");
-  await expect.poll(kind, { message: "START has it", timeout: 20_000 }).not.toMatch(/title|newRun/);
+  await expect.poll(async () => ((now) => !now.startsWith("title") && now !== came)(await stands()), { message: "the way on has it", timeout: 20_000 }).toBe(true);
 });
