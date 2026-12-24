@@ -10,6 +10,7 @@ import { ACT1_FOES } from "../../content/foes/act1.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
 import { STARTER, card, fight } from "../../content/keys.ts";
+import { changesAt } from "../../mechanics/train/foe-words/bets.ts";
 import type { TrainView } from "../../mechanics/train/view.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
@@ -37,7 +38,8 @@ describe("Act 1's foes", () => {
     milk_train: { at: "ahead", hard: ["66", "drag 1, hit 6, +1", "hit 6, block 4, +1", "hit 20, +1"], regular: ["56", "drag 1, hit 5, +1", "hit 5, block 4, +1", "hit 19, +1"] },
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
     hook_car: { at: "alongside", hard: ["32", "hook:rear", "hit 6"], regular: ["27", "hook:rear", "hit 5"] },
-    riverboat_queen: { at: "alongside", hard: ["200", "bet 10"], regular: ["170", "bet 9"] },
+    riverboat_queen: { at: "alongside", hard: ["210", "bet 10"], regular: ["179", "bet 9"] },
+    medicine_show: { at: "alongside", hard: ["180", "hit 12, drinks 1", "hit 3x3, drinks 1", "cure 16, drinks 1"], regular: ["153", "hit 11, drinks 1", "hit 2x3, drinks 1", "cure 16, drinks 1"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {
@@ -89,7 +91,7 @@ describe("Act 1's foes", () => {
             const foe = moves[i]!;
             // A bet the turn's end itself meets lands nothing (test/foes/queen.test.ts holds what the page says of that end).
             const met = flat([b]).some((e) => e.e === "mech" && e.by === TRAIN && e.ev === "betMet");
-            const says = met ? [] : foe.intent!.parts.flatMap((p) => (p.part === "hit" && p.perHit > 0 ? [p.perHit] : []));
+            const says = met ? [] : foe.intent!.parts.flatMap((p) => (p.part === "hit" && p.perHit > 0 ? Array.from({ length: p.hits }, () => p.perHit) : []));
             const does = flat([b]).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
             expect(`${where}, ${foe.name}, ${foe.intent!.name}: ${does.join(" ")}`).toBe(`${where}, ${foe.name}, ${foe.intent!.name}: ${says.join(" ")}`);
             hits += does.length;
@@ -188,9 +190,14 @@ const ASKS: readonly Asks[] = [
     not: { lays: ["headbutt@1", "headbutt@2", "trip_hammer@4", "trip_hammer@3"], aTurn: 2, plays: HITS, at: first("hangman") },
   },
   {
-    fight: "a1_queen", asks: "She bets on your damage, and from half her health on your Block: have you kept some for then?", deck: MIXED,
-    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: (foes) => (foes[0]!.hp > HARD.riverboat_queen.hp / 2 ? HITS : ["brace", "headbutt"]) },
+    fight: "a1_queen", asks: "She bets on your damage, and from two thirds of her health on your Block: have you kept some for then?", deck: MIXED,
+    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: (foes) => (foes[0]!.hp > changesAt(HARD.riverboat_queen.hp) ? HITS : ["brace", "headbutt"]) },
     not: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: HITS },
+  },
+  {
+    fight: "a1_show", asks: "What you drink he does again, and what you leave makes him stronger: which bottles do you drink?", deck: MIXED,
+    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "headbutt@3"], aTurn: 1, plays: HITS, drinks: (_foes, turn) => turn === 1 },
+    not: { lays: ["trip_hammer@1", "trip_hammer@2", "headbutt@3"], aTurn: 1, plays: HITS, drinks: () => true },
   },
 ];
 

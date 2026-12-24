@@ -25,7 +25,7 @@ const ACT3 = { flatcars: 7, fittings: ["cab_lantern", "old_flatcar", "long_sidin
 const core = (six: readonly Named[], adds: readonly Named[]): Core => ({ act2: { deck: [...NINE, ...six], ...ACT2 }, act3: { deck: [...EIGHT, ...six, ...adds], ...ACT3 }, adds });
 
 export const CORES = {
-  plain: core(["slag_shot+", "moving_violation", "cowcatcher+", "full_freight", "buffer_stop", "buffalo_wings"], ["buffalo_gun+", "rattle_the_rails+", "get_off_my_train", "sacred_cow", "milk_run+", "semaphore"]),
+  plain: core(["slag_shot+", "moving_violation", "cowcatcher+", "full_freight", "buffer_stop", "buffalo_wings"], ["buffalo_gun+", "deja_moo+", "get_off_my_train", "sacred_cow", "milk_run+", "semaphore"]),
   firebox: core(["coal_shovel+", "bellows", "steam_hammer+", "hot_box", "well_done", "firebox_blast"], ["condenser", "coal_shovel", "friction+", "steam_curtain+", "firebox_blast", "runaway_boiler"]),
   works: core(["trip_hammer+", "ratchet", "double_shift+", "flywheel", "moove_over", "coupling_rod"], ["governor", "friction", "open_her_up", "overtime", "steam_hammer+", "crankshaft"]),
   dining: core(["mail_car+", "milk_run", "salvage_crew+", "whistle_stop", "porter", "graze"], ["dining_car", "kitchen_car+", "mail_car", "ticket_punch", "whistle_stop", "baggage_car"]),

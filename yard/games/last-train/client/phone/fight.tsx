@@ -772,6 +772,11 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
         for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
           if (w >= PHONE_CAPTION.least && captionNeed(says, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px, lines: says };
   }
+  return phoneBarRoom(l, said, fittings);
+}
+
+/** The same on the run bar, or in the sky under it where the bar has no room. */
+function phoneBarRoom(l: PhoneTrainLayout, said: readonly Said[], fittings = 0): CaptionRoom {
   const barFrom = (x: number): Rect => ({ x, y: 3, w: Math.min(PHONE_CAPTION.most + 60, l.bar.w - x - BAR_PARTS.right - fittings * BAR_PARTS.fitting), h: l.bar.h - 4 });
   const bar = barFrom(BAR_PARTS.left);
   // The day's room too, where the line needs it: the page draws no day beside it then.
@@ -782,6 +787,17 @@ export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[], fi
   const fit = [bar, long, ...(open ? [sky] : [])].flatMap((r) => [PHONE_CAPTION.px, PHONE_CAPTION.small].map((px) => ({ ...r, px, lines: said }))).find((r) => r.w >= PHONE_CAPTION.least && captionNeed(said, r.w, r.px) <= r.h);
   // The longest of them, on the narrowest phones, hang a line under the bar.
   return fit ?? { ...(long.w >= PHONE_CAPTION.least ? long : sky), px: PHONE_CAPTION.small, lines: said };
+}
+
+/**
+ * Where a phone says why the card in the air would do nothing: on the bar beside the fittings held, or in their room
+ * (`alone`) where it does not fit beside them. Never in the sky, which the card is carried through.
+ */
+export function phoneIdleRoom(l: PhoneTrainLayout, why: string, fittings: number): CaptionRoom & { readonly alone: boolean } {
+  const said: readonly Said[] = [{ by: null, text: why }];
+  const beside = phoneBarRoom(l, said, fittings);
+  const fits = beside.y < l.bar.h && captionNeed(said, beside.w, beside.px) <= beside.h;
+  return fits ? { ...beside, alone: false } : { ...phoneBarRoom(l, said), alone: true };
 }
 
 // ---- the hand: a row of small tickets ----------------------------------------------------------------------------------

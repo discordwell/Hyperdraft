@@ -13,15 +13,18 @@ import type { ActOf, By, Drew, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS, at, countOf } from "../../types.ts";
 import type { Doing } from "../acts.ts";
 import { amount, cowsOf, doAll } from "../acts.ts";
-import { couple, settleIn } from "../couple.ts";
+import { costsLessNow, couple, settleIn, stand } from "../couple.ts";
 import { counted, inner, withCows } from "../face.ts";
+import { isBottle } from "../foe-words/bottles.ts";
 import { happens, hear, tallied } from "../hear.ts";
 import { isBack, laysCounted } from "../lays.ts";
 import { emptyPlaces } from "../places.ts";
 import type { Family, Part } from "../rows.ts";
 import { nextCinder } from "./load.ts";
 import type { Chain } from "../run.ts";
-import { giveEnergy, startChain } from "../run.ts";
+import { giveEnergy, leave, startChain } from "../run.ts";
+import { isBoxcar } from "../side.ts";
+import { coupledFlatcars, flatcarOf } from "../who.ts";
 import { LASTS, alone, cards, clause, numberWord, ordinal, times } from "../say.ts";
 import { MEANS, ONE_MORE, PRICE, TURNS } from "../worth.ts";
 
@@ -142,8 +145,40 @@ function couples(ctx: TrainCtx, a: ActOf<"couple">, d: Doing): void {
   }
   const inHand = (): readonly number[] => port.hand().map((c) => c.uid);
   const there = (card: number): boolean => (a.from === "hand" ? inHand().includes(card) : a.from === "discard" ? port.discarded().includes(card) : inHand().includes(card) || inPile(ctx, card));
-  const all = a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter(there);
+  const all = (a.from === "hand" ? inHand() : a.from === "discard" ? [...port.discarded()].reverse() : [...new Set([...s.fight.gone].reverse())].filter(there)).filter((card) => !isBottle(ctx, card));
   for (const card of a.n === "all" ? all : all.slice(0, a.n)) if (there(card) && !one(card)) return;
+}
+
+/**
+ * The act `change`. Which cards of the hand and which carriages is settled as it begins, so what a carriage draws as it goes
+ * is no part of it, and none that comes to the hand couples again. As the turn ends what comes off is promised to the next
+ * one's hand: with this one's it would go.
+ */
+function changes(ctx: TrainCtx, a: ActOf<"change">, d: Doing): void {
+  const { s, port, t } = ctx;
+  laysCounted(ctx);
+  const held = port.hand().map((c) => c.uid);
+  const train = coupledFlatcars(ctx).map((f) => s.cars[at(f)]!).filter((uid) => !isBoxcar(ctx, uid));
+  for (const uid of held) port.couple(uid);
+  const got: number[] = [];
+  for (const uid of train) {
+    const f = port.over() ? null : flatcarOf(ctx, uid);
+    if (f !== null && leave(ctx, f, "hand", d.chain) !== null) got.push(uid);
+  }
+  const ending = s.turn.ending !== null && s.turn.lineup === null;
+  for (const uid of got) if (port.hand().some((c) => c.uid === uid)) {
+    if (!ending) costsLessNow(ctx, uid, a.less ?? 0);
+    else if (!s.next.hand.includes(uid)) s.next.hand.push(uid);
+  }
+  for (const uid of held) {
+    const flatcar = port.over() ? null : firstEmpty(ctx);
+    if (flatcar === null) {
+      port.toHand(uid);
+      continue;
+    }
+    stand(ctx, { card: uid, flatcar });
+    settleIn(ctx, uid, t.firesAtCoupling ? 1 : 0, d.chain);
+  }
 }
 
 /** This card, or the one heard, comes back from the discard pile: to the hand, or to its place on the train as the next turn starts. One the Hangman's hook holds stays there. */
@@ -158,6 +193,11 @@ function comesBack(ctx: TrainCtx, a: ActOf<"return">, d: Doing): void {
     // Two that bring back one card bring it once, to where it stood last.
     if (flatcar !== null) s.next.back = [...s.next.back.filter((b) => b.card !== card), { card, flatcar }];
     return;
+  }
+  const { free } = a;
+  if (free !== undefined) {
+    const on = s.turn.ending === null ? s.turn : s.next;
+    on.free = { ...on.free, [String(card)]: on.free?.[String(card)] === "both" ? "both" : free };
   }
   // The hand is about to go: it is in the next one's.
   if (s.turn.ending !== null && s.turn.lineup === null) {
@@ -175,8 +215,12 @@ const LATER = { draw: "later", energy: "laterEnergy", block: "laterBlock" } as c
 
 function promises(ctx: TrainCtx, a: ActOf<"next">, d: Doing): void {
   const { next, turn } = ctx.s;
-  if (a.what === "noPass") {
-    next.noPass = true;
+  if (a.what === "noPass" || a.what === "noHand") {
+    next[a.what] = true;
+    return;
+  }
+  if (a.what === "passes") {
+    next.passes = Math.max(next.passes ?? 1, amount(ctx, d, a));
     return;
   }
   const n = amount(ctx, d, a, a.what === "block" ? cowsOf(ctx, d) : 0);
@@ -202,12 +246,14 @@ function coupleSays(a: ActOf<"couple">): Part {
 /** The cards a `couple` finds room for in a typical fight, and those still in the hand as one is played. */
 const ROOM = 2;
 const HELD = 3;
+/** What a turn's hand is worth to a train that has something else to do with the turn: the five cards drawn, less what the energy would buy of them all the same. */
+const HAND_WORTH = 4 * PRICE.draw;
 
 export const HAND: Family<
-  "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "return" | "next",
+  "draw" | "energy" | "loseHealth" | "heal" | "scrip" | "discard" | "drawTo" | "shuffle" | "couple" | "change" | "return" | "next",
   "drawn" | "drawnPast" | "hand" | "energy" | "scrip" | "health",
   "drawn" | "drawnPast" | "cinderDrawn" | "shuffled" | "fight" | "won",
-  "moreDraw" | "keepHand" | "handBack" | "moreEnergy"
+  "moreDraw" | "keepHand" | "handBack" | "moreEnergy" | "noHand"
 > = {
   acts: {
     draw: {
@@ -272,21 +318,34 @@ export const HAND: Family<
       // Each is a card laid for nothing: an activation or more now, and one in each pass to come.
       worth: (a) => Math.min(a.n === "all" ? ROOM : a.n, ROOM) * ONE_MORE * (1 + (a.times ?? 1)),
     },
+    change: {
+      does: changes,
+      says: (a) => alone("your hand and your train change places", ...(a.less === undefined ? [] : [`the cards you get cost ${a.less} less to play this turn`])),
+      // The hand couples and activates once, and the energy left plays the best of what the train was.
+      worth: (a) => (HELD * ONE_MORE + PRICE.energy) + (a.less ?? 0) * 2 * PRICE.energy,
+    },
     return: {
       does: comesBack,
-      says: (a) => clause(`${a.who === "heard" ? "it" : "this card"} ${a.to === "hand" ? "comes back to your hand" : "couples again as your next turn starts"}`),
-      worth: (a) => (a.to === "hand" ? PRICE.draw : 2 * ONE_MORE),
+      says: (a, _w, prev) => {
+        const free = a.free === undefined ? "" : `, free to couple${a.free === "both" ? " or play" : ""} that turn`;
+        // Said of the card, once something has been done to it: "its card comes back upgraded for this fight".
+        if (a.who === "heard" && prev?.do === "tune") return clause(`its card comes back upgraded for this fight${free}`);
+        return clause(`${a.who === "heard" ? "it" : "this card"} ${a.to === "hand" ? `comes back to your hand${free}` : "couples again as your next turn starts"}`);
+      },
+      worth: (a) => (a.to === "hand" ? PRICE.draw + (a.free === undefined ? 0 : a.free === "both" ? 1.5 * PRICE.energy : PRICE.energy) : 2 * ONE_MORE),
     },
     next: {
       does: promises,
       says: (a, w) => {
         if (a.what === "noPass") return alone("your train doesn't activate as your next turn starts");
+        if (a.what === "noHand") return alone("next turn you draw no hand");
+        if (a.what === "passes") return alone(`next turn your train makes ${numberWord(a.n)} passes`);
         const { what } = a;
         const said = counted(what === "block" ? withCows(a, w) : a, w, (n) => (what === "draw" ? `draw ${n} more ${n === 1 ? "card" : "cards"} next turn` : `gain ${n} more ${what === "block" ? "Block" : "energy"} next turn`));
         return said.alone ? said : alone(said.clause);
       },
       // Tomorrow's is worth a little less than today's. A pass missed is one activation of each carriage.
-      worth: (a, v) => (a.what === "noPass" ? -3 * ONE_MORE : 0.9 * v.count(a) * PRICE[a.what]),
+      worth: (a, v) => (a.what === "noPass" ? -3 * ONE_MORE : a.what === "noHand" ? -HAND_WORTH : a.what === "passes" ? 3 * ONE_MORE * (v.count(a) - 1) : 0.9 * v.count(a) * PRICE[a.what]),
     },
   },
   tallies: {
@@ -362,6 +421,7 @@ export const HAND: Family<
       says: (a) => alone(`draw ${Math.abs(a.n)} ${a.n > 0 ? "more" : "fewer"} ${Math.abs(a.n) === 1 ? "card" : "cards"} each turn${a.from === undefined ? "" : ` from turn ${a.from} on`}`),
       worth: (a) => (a.n * PRICE.draw * (TURNS + 1 - (a.from ?? 1))) / TURNS,
     },
+    noHand: { stack: "any", says: () => alone("you draw no hand"), worth: () => -HAND_WORTH },
     keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
     handBack: {
       stack: "add",

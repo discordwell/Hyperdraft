@@ -105,7 +105,7 @@ export const terms: GameTerms = {
       page: [
         `You start a run with ${START} empty carriages, and Buck brings one more at the first switch. Each Pick-up adds one, up to ${MOST}. Point at your train to see how many it has.`,
         "At the start of each turn, after you draw, the train makes its pass: every loaded carriage activates, from front to back, unless a foe stands on it or Drag holds it.",
-        "Every fight starts with empty carriages. The cards you coupled go back into your deck when a fight ends.",
+        `Every fight starts with empty carriages. The cards you coupled go back into your deck when a fight ends, but for those ${card("carry_on")} keeps coupled.`,
       ],
       rules: ["train.cars", "train.run", "train.coupled"],
     }),
@@ -533,7 +533,8 @@ export const terms: GameTerms = {
       page: [
         "A card can be upgraded once. It stays so for the rest of the run.",
         "The engine shed at a station upgrades a card, and so do some of the people you meet by the line. Some cards are upgraded already when you are offered them.",
-        `A carriage that works as if upgraded does what its upgraded card would. ${card("tune_up")} makes one do so, and its card goes back to what it was when the fight ends.`,
+        `${card("tune_up")} and ${card("twice_cooked")} upgrade a card for one fight. It is marked + until the fight ends, and then it is what it was.`,
+        "A carriage that works as if upgraded does what its upgraded card would, for as long as whatever makes it do so rides the train.",
       ],
       rules: [],
     }),
@@ -1085,6 +1086,7 @@ export const terms: GameTerms = {
     "e:brand_inspector": ["inspector", "the inspector"],
     "e:hangman": ["hangman"],
     "e:riverboat_queen": ["queen", "the queen", "riverboat", "steamboat", "boat"],
+    "e:medicine_show": ["doctor", "the doctor", "sulfur", "quack", "medicine show", "bottle", "bottles"],
     "e:company_town": ["the town"],
     "e:bessemer": ["bessemer", "furnace"],
     "e:copy_works": ["copies", "the copies", "copy", "iron copy"],

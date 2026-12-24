@@ -5,12 +5,12 @@
 // data.ts asks this of every card and every relic of the game as it loads.
 
 import type { Act, ActKind, Hears, Standing, StandingName, Tally, WhoName } from "../types.ts";
-import { FROM_A_PLACE, MAY_ACTIVATE, hearsOf } from "../types.ts";
+import { FROM_A_PLACE, MAY_ACTIVATE, flatActs, hearsOf } from "../types.ts";
 
 /** Whose acts they are: a card's Play side or Couple side, or a fitting's (a rider's, a debt's) rules. */
 export type Said = "played" | "coupled" | "bolted";
-/** Where an act stands: whose it is, what the `on` it is under hears (null under none), whether it is an act of the side itself and not inside another, and whether an act before it took something. */
-type Where = { readonly face: Said; readonly under: readonly Hears[] | null; readonly top: boolean; readonly taken: boolean };
+/** Where an act stands: whose it is, what the `on` it is under hears (null under none), whether it is an act of the side itself and not inside another, whether an act before it took something, and whether it is done as a hit fells a foe. */
+type Where = { readonly face: Said; readonly under: readonly Hears[] | null; readonly top: boolean; readonly taken: boolean; readonly felled?: boolean };
 
 /** What a field may hold: why what it holds is wrong, as the end of a sentence, or null. A list of acts gives its own whole sentence (`inside`). */
 type Field = { readonly optional?: true; readonly inside?: true; readonly bad: (x: unknown, w: Where, act: string) => string | null };
@@ -43,7 +43,7 @@ const TALLIES: Readonly<Record<Tally, Reads>> = {
   cows: "any", cowCars: "any", ownCows: "place", cowsThere: "cows", named: "any", flagged: "any", goesForTrain: "any",
   heat: "any", block: "any", blockLeft: "any", energy: "any", health: "any", scrip: "any",
   worked: "place", ownRepeats: "place", frontRepeats: "any", itsFires: "heard",
-  took: "taken", heard: "heard",
+  took: "taken", heard: "heard", blow: "any",
 };
 const WHOS: Readonly<Record<WhoName, true>> = { ahead: true, behind: true, rear: true, front: true, self: true, heard: true, sides: true, all: true, others: true, allAhead: true, heaters: true, cowed: true };
 const HEARS: Readonly<Record<Hears, true>> = {
@@ -115,7 +115,9 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   activate: { who: who(), times: opt(SOME) },
   swap: { which: oneOf("ends", "sides"), activate: opt(YES), again: opt(YES) },
   destroy: { who: who(), to: opt(oneOf("hand")), then: opt(ACTS) },
-  playLine: { who: oneOf("heard", "gone"), times: opt(SOME) },
+  playLine: { who: oneOf("heard", "gone", "played"), n: opt(SOME), times: opt(SOME) },
+  again: { n: SOME },
+  hire: {},
   sitOut: { who: who() },
   highball: { per: opt(TALLY), clean: opt(YES) },
   cows: { ...COUNT, who: who("cab") },
@@ -123,17 +125,19 @@ const ACT: { readonly [K in Exclude<ActKind, "while">]: Fields<FieldsOf<Act, "do
   light: { who: who() },
   putOut: {},
   tune: { who: who() },
+  carry: { who: who() },
   copy: { who: who(), n: SOME },
   throw: { n: SOME, to: opt(oneOf("hand")) },
   drawTo: { n: SOME },
   shuffle: {},
   couple: { from: oneOf("draw", "discard", "lost", "hand"), n: must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1)), times: opt(SOME) },
-  return: { who: oneOf("self", "heard"), to: oneOf("hand", "train") },
-  next: { ...COUNT, what: oneOf("draw", "energy", "block") },
+  change: { less: opt(SOME) },
+  return: { who: oneOf("self", "heard"), to: oneOf("hand", "train"), free: opt(oneOf("couple", "both")) },
+  next: { ...COUNT, what: oneOf("draw", "energy", "block", "passes") },
   drag: { n: must("none or a whole number", (x) => x === "none" || (typeof x === "number" && Number.isInteger(x))) },
   if: { when: COND, then: ACTS, else: opt(ACTS) },
   on: {
-    hears: HEARD, then: ACTS, who: opt(oneOf("self", "others", "ahead")), atLeast: opt(SOME), when: opt(COND), first: opt(SOME), nth: opt(NTH), every: opt(EVERY), inFight: opt(YES),
+    hears: HEARD, then: ACTS, who: opt(oneOf("self", "others", "ahead")), by: opt(oneOf("fire")), atLeast: opt(SOME), when: opt(COND), first: opt(SOME), nth: opt(NTH), every: opt(EVERY), inFight: opt(YES),
     till: opt(TILL), uses: opt(SOME),
   },
 };
@@ -149,8 +153,8 @@ const HOLD: { readonly [W in StandingName]: Fields<FieldsOf<Standing, "what", W>
   softer: N, holds: N, carHolds: N,
   takesAll: { to: opt(oneOf("hand")) }, saves: { rest: opt(YES) },
   safe: WHO, tuned: WHO, twice: WHO, fireproof: WHO,
-  keepHand: NONE, sharedHerd: NONE, swingLay: NONE, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, moves: { activate: opt(YES) },
-  handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
+  keepHand: NONE, sharedHerd: NONE, swingLay: { less: opt(must("all or a whole number of 1 or more", (x) => x === "all" || atLeast(x, 1))) }, carriesOn: { who: oneOf("ahead", "allAhead") }, noWideOpen: NONE, seeTwo: NONE, noSmoke: NONE, freeLays: NONE, freeBack: NONE, noHand: NONE, moves: { activate: opt(YES) },
+  handBack: N, oweHealth: N, playCinders: N, cheaper: N, comesBack: { n: NUM }, laidTimes: N, bothLines: N, alightTimes: N, burnLate: N, spareFires: N, startPasses: { n: EVERY }, morePasses: N, mirror: N, hitsMore: N, cowsCount: N, dragSlips: N,
   moreCars: { n: SIGNED }, boxcars: N, highballCost: { n: NUM }, fewerCinders: N, softCinders: { n: NUM },
   moreDraw: { n: SIGNED, from: opt(SOME) }, moreEnergy: { n: SIGNED, from: opt(SOME) },
   lastStand: N, restUpgrades: N, pickMore: N,
@@ -166,8 +170,8 @@ function fieldsOf(a: Readonly<Record<string, unknown>>): Readonly<Record<string,
     return typeof what === "string" && Object.hasOwn(HOLD, what) ? { ...COMMON, ...HOLD[what as StandingName], what: YES } : `a while of ${JSON.stringify(what)}, nothing that holds on the train`;
   }
   if (typeof kind !== "string" || !Object.hasOwn(ACT, kind)) return `an unknown act ${JSON.stringify(kind)}`;
-  // "The train makes no pass" is the one promise with no number.
-  if (kind === "next" && a["what"] === "noPass") return { what: oneOf("noPass") };
+  // "The train makes no pass" and "you draw no hand" are the two promises with no number.
+  if (kind === "next" && (a["what"] === "noPass" || a["what"] === "noHand")) return { what: oneOf("noPass", "noHand") };
   return ACT[kind as Exclude<ActKind, "while">] as unknown as Readonly<Record<string, Field>>;
 }
 
@@ -201,7 +205,7 @@ function actProblem(a: unknown, w: Where): string | null {
       return `its ${named} says no ${field}`;
     }
     // What a listener does and asks is said under it; whom it is about is said of itself.
-    const why = bad(a[field], inside === true || field === "when" ? heard : w, kind);
+    const why = bad(a[field], field === "fells" ? { ...within, felled: true } : inside === true || field === "when" ? heard : w, kind);
     if (why !== null) return inside === true ? why : `its ${named}'s ${field} ${why}`;
   }
   const more = Object.keys(a).find((k) => k !== "do" && !Object.hasOwn(fields, k));
@@ -215,10 +219,19 @@ function misplaced(a: Act, w: Where): string | null {
   const activates = a.do === "activate" || a.do === "highball" || a.do === "playLine" || (a.do === "swap" && a.activate === true);
   // What a carriage or a fitting does as it hears activates nothing (language.ts, a listener): its own hit or Heat would set it off for ever.
   if ((activates || a.do === "couple") && w.under !== null && !w.under.every((h) => MAY_ACTIVATE.includes(h) || (a.do === "couple" && h === "turnStart"))) return `a ${a.do} under an on that hears ${w.under.join(" or ")}: an answer activates carriages only as it hears ${MAY_ACTIVATE.join(", ")}`;
+  if (a.do === "change" && w.face !== "played") return `a change on ${w.face === "coupled" ? "a Couple side" : "a fitting"}: the train would come off with each pass`;
+  if (a.do === "change" && w.under !== null) return "a change under an on: the train comes off as the card is played, and by no answer";
+  if (a.do === "on" && a.by !== undefined && !hearsOf(a).every((h) => h === "lost")) return `an on that hears ${hearsOf(a).join(" or ")} by ${a.by}: only a carriage lost is lost by something`;
+  if (a.do === "return" && a.free !== undefined && a.to !== "hand") return "a return to the train that is free: nobody couples it";
+  if (a.do === "while" && a.what === "carriesOn" && (w.face !== "coupled" || !w.top)) return "a carriesOn that is no Couple side's own: it is read of the carriages that stand as the fight is won";
+  if (a.do === "burn" && a.n === "all" && flatActs(a.each).some((x) => x.do === "throw" && x.n > 1)) return "a burn of every Cinder that throws 2 for each: they double with every carriage that does it, without end";
   if (a.do === "highball" && w.face === "coupled") return "a highball on a Couple side: a pass starts no pass";
   if (a.do === "swap" && a.which === "sides" && w.face !== "coupled") return "a swap of the sides on a Play side: a card played stands on no carriage";
   if (a.do === "playLine" && a.who === "heard" && w.under === null) return "a playLine of the carriage it heard, and it hears nothing";
   if (a.do === "playLine" && a.who === "gone" && !w.taken) return "a playLine of what it destroyed, and it destroys nothing before it";
+  if (a.do === "playLine" && a.who === "played" && w.face !== "coupled") return "a playLine of the last cards played, and no carriage does it: only a carriage repeats what was played";
+  if (a.do === "playLine" && a.n !== undefined && a.who !== "played") return "a playLine of so many cards, and only the last cards played are so many";
+  if (a.do === "hire" && !w.felled && !(w.under?.includes("felled") ?? false)) return "a hire with no foe that fell: it stands under a hit's fells, or an on that hears felled";
   if (a.do === "return" && a.who === "heard" && w.under === null) return "a return of what it heard, and it hears nothing";
   if (a.do !== "on" && a.do !== "while") return null;
   if (w.face !== "played" && w.top) return a.till === undefined && a.uses === undefined ? null : `its ${a.do} says how long it lasts, and it lasts as long as it rides the train`;

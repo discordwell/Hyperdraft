@@ -41,6 +41,10 @@ describe("the Works' cards", () => {
     friction: { says: "Play: Deal # damage. Generate # Heat for each repeat this turn. Couple: Deal # damage. Whenever a carriage repeats, generate # Heat.", grows: [SCALE_COUNTS.repeats] },
     crankshaft: { says: "Play: Deal # damage. Double it for each time your front carriage has repeated this turn. Couple: Deal # damage. Double it for each time it has repeated this turn.", grows: [SCALE_COUNTS.repeats] },
     double_header: { says: "Play: Every carriage activates twice. Couple: Every carriage ahead of it activates again." },
+    look_no_hooves: {
+      says: "Play: Next turn you draw no hand, and your train activates four times. Couple: You draw no hand. As each turn starts, your train activates three times.",
+      plus: "Play: Next turn you draw no hand, and your train activates six times. Couple: You draw no hand. As each turn starts, your train activates four times.",
+    },
     asleep_at_the_switch: {
       says: "Play: For two turns, every carriage activates as your turn ends. Couple: Every carriage activates as your turn ends, unless you've played a card.",
       plus: "Play: For three turns, every carriage activates as your turn ends. Couple: Every carriage activates as your turn ends, unless you've played two cards.",

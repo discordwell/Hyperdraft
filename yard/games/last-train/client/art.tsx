@@ -24,11 +24,12 @@ import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
 import type { SmallSheet } from "../../../packages/shell/src/art/small.ts";
 import { game } from "../content/index.ts";
-import { drawnAs } from "../content/keys.ts";
+import { HIRED, drawnAs } from "../content/keys.ts";
 import type { CardData, FoeData, Paint } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { Aspect } from "./shape.tsx";
 import { ART, isHouse } from "./shape.tsx";
+import { CAP, CAP_AT, CAP_URL } from "./hired.ts";
 import { CUT_OUTS, cutOutUrl } from "./cutouts.ts";
 import { folk, folkAspect, isFolk } from "./folk.tsx";
 import MIDDLES from "./middles.json" with { type: "json" };
@@ -140,6 +141,7 @@ export const figureSheet = (id: string, pose: string): FinalSize | null => SIZES
  * figure has no final at all: the stage then draws its stand-in.
  */
 export function figureUrl(key: string, pose: string): string | null {
+  if (key === CAP) return CAP_URL;
   const id = paintedId(key);
   if (id === null) return null;
   if (id === ART.flat) return FLAT_CAR ?? null;
@@ -186,8 +188,8 @@ export function sentShare(key: string, pose: string, w: number): number {
 /** The rail's row in every act's painted place, as a share of its height (packet section 3). */
 export const RAIL_ROW = 0.39;
 
-/** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact, and `fall`, a boss as he goes). */
-const POSES = ["idle", "attack", "hit", "contact", "burst", "cast", "fall", "hangs", "sits"] as const;
+/** The poses the style paints, in the order the stage reads them, idle first (style/poses.json `painted`, then a boss's contact, `drink`, Doctor Sulfur with what is left him, and `fall`, a boss as he goes). */
+const POSES = ["idle", "attack", "hit", "contact", "burst", "cast", "drink", "fall", "hangs", "sits"] as const;
 
 // ---- the drawing kit ------------------------------------------------------------------------------------------------
 
@@ -440,18 +442,21 @@ export const pagePicture = (name: string): string | undefined => BESIDE[`page/${
 /** The sheets of the small copies (packages/shell/node/small.ts), where a build made them. */
 const SHEETS = Object.values(import.meta.glob<unknown>("./small.ts", { eager: true, query: "?sheets", import: "default" })).flatMap((made) => (Array.isArray(made) ? (made as readonly SmallSheet[]) : []));
 
+/** The final a key's picture is in: a hired foe's card has the picture of the card that hired it. */
+const pictureOf = (key: string): string => (key === `card/${HIRED}` ? "card.youre_hired" : key.replaceAll("/", "."));
+
 export const art: ArtTable = {
   ...(SHEETS.length === 0 ? {} : { small: { sheets: SHEETS, address: (name: string) => BESIDE[name] ?? finalUrl(name) } }),
-  picture: (key) => FILES[key.replaceAll("/", ".")] ?? BESIDE[key] ?? null,
-  middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[key.replaceAll("/", ".")] ?? null,
+  picture: (key) => FILES[pictureOf(key)] ?? BESIDE[key] ?? null,
+  middle: (key) => (MIDDLES as unknown as Readonly<Record<string, readonly [number, number]>>)[pictureOf(key)] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   painted: (key) => figureSheet(paintedId(key) ?? "", "idle"),
   // A foe ahead of the train stands on either side of Daisy (layout.tsx `NEAR`), and is drawn facing her from there. Any
   // other is always on the right of her, as it is painted. Regression (2026-12-22): the Yard Bull swung with his back to the
   // train; (2026-12-23) the second Gandy Dancer did.
-  drawnFacing: (key, pose) => (AHEAD.has(figureId(key) ?? "") ? paintedFacing(figureId(key)!, pose) : null),
-  footAt: (key, pose) => footOf(figureId(key) ?? "", pose) ?? struckFoot(figureId(key) ?? "", pose),
+  drawnFacing: (key, pose) => (key === CAP ? "left" : AHEAD.has(figureId(key) ?? "") ? paintedFacing(figureId(key)!, pose) : null),
+  footAt: (key, pose) => key === CAP ? CAP_AT : footOf(figureId(key) ?? "", pose) ?? struckFoot(figureId(key) ?? "", pose),
   standIn: (key) => {
     const char = /^char\/([a-z0-9_]+)\/[a-z0-9_]+$/.exec(key);
     const id = char !== null ? char[1]! : figureId(key);

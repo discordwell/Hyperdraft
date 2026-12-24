@@ -11,6 +11,7 @@ import { METRICS, skinCss } from "../src/theme/css.ts";
 import { CARD_CSS } from "../src/ui/card/style.ts";
 import { HpNumbers } from "../src/ui/plate/PlateParts.tsx";
 import { tinySkin } from "./fixture/game.tsx";
+import { testStore } from "./helpers.ts";
 
 /** The window the films are made in, and a phone held sideways. */
 const box = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
@@ -20,7 +21,7 @@ const box = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
 };
 const DESK = box(1728, 934, "desk");
 const BOXES = { desk: DESK, phone: box(844, 390, "phone") } as const;
-const small = (css: string, name: string): number => Number(new RegExp(`${name}: ([\\d.]+)px`).exec(css)![1]);
+const small = (css: string, name: string): number => Number(new RegExp(`${name}: (?:calc\\()?([\\d.]+)px`).exec(css)![1]);
 
 describe("the letters of a desk's page", () => {
   it("are 16 px or more in a window 1728 wide, down to the smallest that is read", () => {
@@ -42,7 +43,7 @@ describe("the letters of a desk's page", () => {
   it("keep a plate's second number readable on a desk, and a phone's or a skin's own as it was", () => {
     const most = (form: "desk" | "phone", least?: number): number => {
       const skin = { ...tinySkin, tokens: { ...tinySkin.tokens, plate: { ...tinySkin.tokens.plate, ...(least === undefined ? {} : { least }) } } };
-      const html = renderToStaticMarkup(<StoreContext.Provider value={{ skin } as never}><BoxContext.Provider value={BOXES[form]}><HpNumbers figure="hero" hp={7} max={70} u={0.8} /></BoxContext.Provider></StoreContext.Provider>);
+      const html = renderToStaticMarkup(<StoreContext.Provider value={Object.assign(testStore().store, { skin }) as never}><BoxContext.Provider value={BOXES[form]}><HpNumbers figure="hero" hp={7} max={70} u={0.8} /></BoxContext.Provider></StoreContext.Provider>);
       return Number(/hero\.maxHp"[^>]*font-size:([\d.]+)px/.exec(html)![1]);
     };
     expect(most("desk")).toBe(METRICS.deskSize.xs);

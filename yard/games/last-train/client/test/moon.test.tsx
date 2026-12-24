@@ -1,10 +1,16 @@
 // The Devil in the moon on the page: the moon behind him has the light his sign says a hit counts by, and takes its next one as
-// he shows his next move, before the turn's end is over; what he throws goes to what he bites; he hangs from his cord as he
-// says his last words, and her train goes over the moon engine first; and he stands over her carriages with all of it in sight.
+// he shows his next move, before the turn's end is over; what he throws goes to what he bites, with one more behind it each time the
+// moon has come round; what the page says of a hand and an energy that are kept, and of a Highball in the dark, is what
+// comes; he hangs from his cord as he says his last words, and her train goes over the moon engine first; and he stands over
+// her carriages with all of it in sight.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
-import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { card, fight } from "../../content/keys.ts";
@@ -14,6 +20,7 @@ import { fightStart } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
 import { aspectOf } from "../art.tsx";
 import { cues } from "../beats.tsx";
+import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { plateRow, trainLayout } from "../layout.tsx";
 import { intentPress, isPhoneLayout, phoneTrainLayout } from "../phone/fight.tsx";
@@ -24,6 +31,7 @@ import { sceneOf } from "../scene.tsx";
 import type { LtState, Model, Shape } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import { badgeOf, layoutInputOf } from "../table.tsx";
+import { elements } from "./elements.ts";
 import { boxAt } from "./page-at.tsx";
 
 const DESK = boxAt({ w: 1728, h: 934 }, "desk");
@@ -47,10 +55,17 @@ function step(s: LtState, key: string) {
   if (!r.ok) throw new Error(`${key}: ${r.reason}`);
   return r;
 }
-function modelOf(s: LtState): Model {
+function storeOf(s: LtState): Store<Shape> {
   const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
   store.loadFixture(s);
-  return store.getSnapshot().model as Model;
+  return store;
+}
+const modelOf = (s: LtState): Model => storeOf(s).getSnapshot().model as Model;
+/** The marks of his fight's page on a desk. */
+function marksOf(s: LtState) {
+  const store = storeOf(s);
+  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: DESK, model: store.getSnapshot().model as Model, send: sendOf(store) })));
+  return { markup, els: elements(markup) };
 }
 const lampOf = (m: Model): LampUp => JSON.parse((sceneOf(m, DESK, aspectOf)!.scenery as { readonly moon?: string }).moon!) as LampUp;
 /** The number his sign has: what a hit on him counts by. */
@@ -87,7 +102,50 @@ describe("the moon behind him", () => {
 
   it("is what the shadow he throws is by, and that goes to what he bites: the back carriage in the dark, and then the engine", () => {
     const shades = [0, 1, 2].map((n) => sceneries(played(night(n), "endTurn:").laid, (c) => c.startsWith("shade:")).map((b) => [b.cue, b.n]));
-    expect(shades).toEqual([[["shade:0", 2]], [["shade:1", 0]], [["shade:2", 0]]]);
+    expect(shades).toEqual([[["shade:0:1", 2]], [["shade:1:1", 0]], [["shade:2:1", 0]]]);
+  });
+
+  it("one more of them runs with that shadow each time the moon has come round, to three, and is heard", () => {
+    const dogs = [2, 3, 5, 6, 8, 9].map((n) => {
+      const { laid } = played(night(n), "endTurn:");
+      const [shade] = sceneries(laid, (c) => c.startsWith("shade:"));
+      return [Number(shade!.cue.split(":")[2]), laid.flatMap((c) => c.beats).filter((b) => b.beat === "sound" && b.sound === "voice.hound").length];
+    });
+    expect(dogs).toEqual([[1, 0], [2, 1], [2, 1], [3, 2], [3, 2], [3, 2]]);
+  });
+});
+
+describe("what she keeps, on the page", () => {
+  /** His fight with so many Headbutts in her hand. */
+  const holding = (n: number): LtState => {
+    const s = night(0);
+    return { ...s, inner: edit(s.inner, (es) => {
+      const { window } = es.enc.piles;
+      Object.assign(es.enc.piles, { hand: window.slice(0, n).map((uid) => ({ uid, paired: false })), window: window.slice(n) });
+    }, game) };
+  };
+  const inHand = (s: LtState): number => (s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.length : 0);
+
+  // Regression (a player's look, 2026-12-24): she kept nine cards and drew one, and nothing on the page had said so.
+  it("by the draw pile stands how many cards come up next turn, hot where her full hand ends the draw", () => {
+    for (const [n, come, full] of [[3, 5, false], [5, 5, false], [7, 3, true], [10, 0, true]] as const) {
+      const s = holding(n);
+      const sign = marksOf(s).els.find((e) => e.attrs["data-next-turn"] === "draw")!;
+      expect([sign.attrs["data-drawn"], "data-full" in sign.attrs, sign.attrs["aria-label"]], `${n} kept`).toEqual([String(come), full, `Next turn you draw ${come === 0 ? "no cards" : `${come} cards`}`]);
+      expect(inHand(step(s, "endTurn:").state)).toBe(n + come);
+    }
+    expect(marksOf(holding(0)).els.some((e) => e.attrs["data-next-turn"] === "draw")).toBe(false);
+  });
+
+  // Regression (the same look): beside a sign that says ×0 the Highball said 48 damage, which End turn dealt too, and 4 energy,
+  // which were hers.
+  it("in the dark a pull says no damage and none of the energy she keeps, and in the light what it deals", () => {
+    const gives = (turns: number): readonly (readonly [string, string])[] => {
+      const face = marksOf(night(turns, ["headbutt", "headbutt", "headbutt", "headbutt"])).markup.split('<g class="notch"').find((x) => x.startsWith(' data-notch="highball"'))!.split("</button>")[0]!;
+      return [...face.matchAll(/class="gives" data-gives="([^"]*)" data-n="([^"]*)"/g)].map((m) => [m[1]!, m[2]!] as const);
+    };
+    expect(gives(0)).toEqual([["hit", "0"]]);
+    expect([gives(1), gives(2)]).toEqual([[["hit", "24"]], [["hit", "16"]]]);
   });
 });
 
@@ -97,7 +155,8 @@ describe("his fall", () => {
     const [hangs] = sceneries(laid, (c) => c === "hangs");
     const falls = laid.find((c) => c.beats.some((b) => b.beat === "defeat"))!;
     expect(falls.at - hangs!.at).toBeGreaterThan(HANGS.there + 600);
-    expect(falls.dur).toBeGreaterThanOrEqual(LEAPS.up);
+    // And a second longer, for the second print in the moon and him beside the line.
+    expect(falls.dur).toBeGreaterThanOrEqual(LEAPS.up + 1000);
   });
 
   it("a vehicle is up for as long as the moon is under it, and on the rail before and after", () => {

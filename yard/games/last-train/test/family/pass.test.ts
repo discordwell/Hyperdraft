@@ -174,7 +174,7 @@ describe("Tune-Up", () => {
   it("played: your front carriage works as if upgraded for this fight, and it stays so when it couples again", () => {
     const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "tune", who: "front" }, { do: "draw", n: 1 }] } });
     const { s, hand, cars: on } = stood(game, { hand: ["coal_shovel", "coal_shovel"], cars: ["headbutt", "headbutt"] });
-    expect(words(game, s, hand[0]!)).toContain("Play: Your front carriage works as if upgraded for this fight. Draw a card.");
+    expect(words(game, s, hand[0]!)).toContain("Play: Upgrade your front carriage for this fight and draw a card.");
     const tuned = playsAsSaid(game, s, `play:${hand[0]!}`);
     expect([chip(game, tuned, 1), chip(game, tuned, 2)]).toEqual(["Deal 3 damage.", "Deal 2 damage."]);
     expect(told(play(s, hand[0]!, null, game).events, "tuned")).toHaveLength(1);
@@ -449,7 +449,7 @@ describe("a turn starts and ends", () => {
     const { s } = stood(game, { hand: [], cars: ["salvage_crew", "steam_hammer"], drag: 2 });
     const { said, state } = ends(game, s);
     expect(said.cars.map((c) => [c.when, c.flatcar])).toEqual([["end", 1]]);
-    expect([said.next, encOf(game, state).player.energy, handOf(game, state).length]).toEqual([{ draw: 1, energy: 1, block: 0, back: 0 }, 4, 6]);
+    expect([said.next, encOf(game, state).player.energy, handOf(game, state).length]).toEqual([{ draw: 1, energy: 1, block: 0, back: 0, drawn: null }, 4, 6]);
   });
 
   it("two Overtimes each have the one ahead, and a turn's end inside it goes round no more", () => {

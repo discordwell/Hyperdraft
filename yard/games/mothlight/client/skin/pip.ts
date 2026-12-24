@@ -159,11 +159,16 @@ function sculpt(parent: THREE.Group, material: THREE.Material, draw: (tools: {
 export type Joints = Readonly<Record<"flight" | "body" | "head" | "eyes" | "scarf" | "arm" | "hand" | "lantern", THREE.Group>> & { readonly wings: readonly THREE.Group[]; readonly feet: readonly THREE.Group[] };
 
 /** `lamp`: where the lantern's flame burns. `light`: how bright it is, and how much of it falls on Pip; 0 is out. */
-export type Pip = { root: THREE.Group; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** 0 as in the fights; 1: turned to what he looks at far off, his lantern held up to it. */ lift(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
+/** Another lantern than Pip's own: one unit high, its middle at 0, and where its fire is from there. */
+export type Other = { readonly root: THREE.Object3D; readonly fire: readonly [across: number, up: number]; burns(time: number, light: number): void };
+export type Pip = { root: THREE.Group; /** Hangs another lantern on the ring in the place of Pip's own: the one the run began with. Null: its own. */ hold(other: Other | null): void; lamp: THREE.Object3D; joints: Joints; light(burn: number): void; /** How far the lantern swings on its ring, in radians, beside what its arm does. */ swing(by: number): void; /** 0 as in the fights; 1: turned to what he looks at far off, his lantern held up to it. */ lift(by: number): void; /** How worn Pip is by the health lost: 0 well, 1 a little, 2 hurt (tells.ts `wornBy`). `eased`: 0 to 1, some of it has just come back. `fails`: what its wings do about it (falter.ts). */ worn(by: number, eased?: number, fails?: Faltering): void; animate(time: number, attack: number, hit: number): void };
 
 const REST: Faltering = { up: 0, sags: 0 };
 /** How far he turns to what he lifts his lantern to, and his head after it, how high his arm goes and how far out from him, in radians. */
 const LIFTS = { turn: .62, looks: .32, nod: .12, up: .95, reach: -.75 };
+
+/** How tall another lantern is in Pip's hand, and where its middle hangs. */
+const HELD = { tall: .33, y: -.113 };
 
 export function makePip(): Pip {
   const root = new THREE.Group();
@@ -289,7 +294,18 @@ export function makePip(): Pip {
       taper(white,[0,-.164,.08],[side*.044,-.164,.078],.014,0);
     }
   });
-  const wick = joint(lamp, 0, -.164, .06);
+  const wick = joint(lamp, 0, -.164, .06), own = lamp.children.filter((x) => x !== wick);
+  let other: Other | null = null;
+  function hold(next: Other | null) {
+    if (other !== null) lamp.remove(other.root);
+    other = next;
+    for (const x of own) x.visible = next === null;
+    wick.position.set(HELD.tall*(next?.fire[0] ?? 0), next === null ? -.164 : HELD.y + HELD.tall*next.fire[1], next === null ? .06 : .1);
+    if (next === null) return;
+    next.root.position.set(0, HELD.y, .02);
+    next.root.scale.setScalar(HELD.tall);
+    lamp.add(next.root);
+  }
   let burning = 1;
   function light(burn: number) {
     burning = burn;
@@ -340,8 +356,9 @@ export function makePip(): Pip {
     head.rotation.y += LIFTS.looks*lifted;
     head.rotation.x -= LIFTS.nod*lifted;
     glass.color.setScalar((.012 + Math.min(1.25, .35 + .75*burning)*Math.min(1, burning*6))*(1+.04*beat) + 1.2*attack*Math.min(1, burning));
+    other?.burns(time, Math.min(1.3, .35 + .75*burning)*Math.min(1, burning*6) + .6*attack*Math.min(1, burning));
     cloth.emissive.setRGB(.024+.32*hit,.013+.043*hit,.023+.021*hit);
   }
   animate(0,0,0);
-  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, light, swing, lift, worn, animate};
+  return {root, lamp: wick, joints: {flight, body, head, eyes, scarf, arm, hand, lantern: lamp, wings, feet}, light, swing, lift, worn, hold, animate};
 }

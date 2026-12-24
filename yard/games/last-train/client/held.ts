@@ -22,12 +22,13 @@ const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w
 const rowOf = (l: TrainLayout, f: Pick<FoeSpot, "plate">): Rect => (isPhoneLayout(l) ? plateRow(f.plate, PLATE_ROW) : plateRow(f.plate));
 
 /**
- * Where a card with no target is let go: from the bar down to the hand. On a phone the counters stand over the tabs in a row
- * that is the hand's too, and the ground ends over them. Regression (a player's look by finger, 2026-12-24): a card pulled up
- * a little and let go beside the counters was played.
+ * Where a card with no target is let go: from the bar down to the hand, on a phone too, where the counts stand on that ground
+ * and the card hangs over the finger: it is home for as long as the finger is on the hand, or near where it took it (drag.ts).
+ * Regression (a player's look by finger, 2026-12-24): the ground ended at the top of the counts, which stand in a column as
+ * high as the field, so it was the train's strip alone, and a card let go over the grass or a foe went home.
  */
-export function stageDrop(l: Pick<TrainLayout, "bar" | "bandTop" | "stage" | "counters">): Rect {
-  return { x: l.stage.x, y: foot(l.bar), w: l.stage.w, h: Math.min(l.bandTop, l.counters.y) - foot(l.bar) };
+export function stageDrop(l: Pick<TrainLayout, "bar" | "bandTop" | "stage">): Rect {
+  return { x: l.stage.x, y: foot(l.bar), w: l.stage.w, h: l.bandTop - foot(l.bar) };
 }
 
 /**

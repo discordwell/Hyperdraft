@@ -7,6 +7,7 @@
 
 import { BEAT, FALLS_IN } from "../audio/roll.ts";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
+import { standsOf } from "../content/keys.ts";
 import type { Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Model } from "./shape.tsx";
@@ -24,8 +25,8 @@ export const SETTLES_MS = 250;
 /** From this share of its way to its line on, what casts a train as it comes is on the page, and casts: once the board has gone by. */
 export const CASTS_FROM = 0.545;
 
-/** What comes: a train on its own rails, one that goes by from its engine to its last carriage, one that casts its own train under hers as it comes, a town on wheels, a rider, a boat, or the moon and he who walks into it (rail/lamp.ts); and any foe of a hard fight. */
-export type Comer = "train" | "overtakes" | "casts" | "town" | "rides" | "boat" | "rises" | "hard";
+/** What comes: a train on its own rails, one that goes by from its engine to its last carriage, one that casts its own train under hers as it comes, a town on wheels, a rider, a boat, a wagon on the road, or the moon and he who walks into it (rail/lamp.ts); and any foe of a hard fight. */
+export type Comer = "train" | "overtakes" | "casts" | "town" | "rides" | "boat" | "wagon" | "rises" | "hard";
 
 /** Ms from the fight's page on. */
 export type Coming = {
@@ -108,7 +109,7 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   if (!BOSSES.has(caseId) || boss === undefined) return null;
   const art = ART.foe(String(boss.enemy));
   const kind = String(boss.enemy);
-  const how = inMoon(kind) ? "rises" : runsBeside(kind) ? "overtakes" : afloat(art) ? "boat" : goesUnder(kind) ? "casts" : HOWS[rigOf(art) ?? "engine"];
+  const how = inMoon(kind) ? "rises" : runsBeside(kind) ? "overtakes" : afloat(art) ? "boat" : goesUnder(kind) ? "casts" : rigOf(art) === null && standsOf(kind)?.on === "road" ? "wagon" : HOWS[rigOf(art) ?? "engine"];
   if (levelOf(settings.motion) === "off") return { how, ...OFF };
   if (settings.speed === "instant") return { how, ...OFF };
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };

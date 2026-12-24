@@ -3,6 +3,7 @@
 
 import type { FoeCar, FoeData, TrainCtx } from "../../types.ts";
 import { BET_WORDS } from "./bets.ts";
+import { BOTTLE_WORDS } from "./bottles.ts";
 import { isFoeCar } from "./cars.ts";
 import { BESIDE_TRAITS, BESIDE_WORDS } from "./beside.ts";
 import { BURST_TRAITS, BURST_WORDS } from "./bursts.ts";
@@ -26,11 +27,12 @@ const families = () => ({
   copy: { foe: COPY_WORDS },
   beside: { foe: BESIDE_WORDS, trait: BESIDE_TRAITS },
   bets: { foe: BET_WORDS },
+  bottles: { foe: BOTTLE_WORDS },
   moon: { trait: MOON_TRAITS },
 });
 
 let joined: { readonly words: Readonly<Record<FoeWord, FoeWordRow>>; readonly traits: Readonly<Record<FoeTrait, FoeTraitRow>> } | null = null;
-const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS } });
+const table = () => (joined ??= { words: { ...FIRST_WORDS, ...MOVE_WORDS, ...TOLL_WORDS, ...WRECK_WORDS, ...BURST_WORDS, ...COPY_WORDS, ...BESIDE_WORDS, ...BET_WORDS, ...BOTTLE_WORDS }, traits: { ...FIRST_TRAITS, ...HURT_TRAITS, ...WRECK_TRAITS, ...BURST_TRAITS, ...BESIDE_TRAITS, ...MOON_TRAITS } });
 
 export const foeWordRow = (word: FoeWord): FoeWordRow => table().words[word];
 
