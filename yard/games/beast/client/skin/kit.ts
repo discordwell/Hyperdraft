@@ -164,6 +164,8 @@ export type Mood = {
   /** How far it is through laying an egg, and through coming out of one, 0 to 1, or null while it does neither (SCP-3199). */
   readonly lays: number | null;
   readonly hatches: number | null;
+  /** How far it is through throwing a lock (lock-throw.ts), or null while it throws none (the Doorman). */
+  readonly throws: number | null;
 };
 
 /**

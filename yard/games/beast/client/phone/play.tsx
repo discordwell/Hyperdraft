@@ -92,6 +92,7 @@ import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
 import { ChainedBody, Chains, cageBow, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
+import { ThrownLock } from "../thrown.tsx";
 import type { Tally } from "../pay.tsx";
 import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
@@ -457,6 +458,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         </div>
       )}
       {b.theatre && <InFront stage={l.stage} lamps={hisLamps(m)} />}
+      {chained !== null && <ThrownLock x={chained} cage={l.cage} bow={cageBow(b.tight, b.burst)} theatre={b.theatre} stands={l.stands} />}
       <HisLights m={m} l={l} />
       {/* Under every number of the page. */}
       {aiming !== null && aimsFrom.current !== null && b.preview?.back === true && <WayHome cage={l.cage} card={aimsFrom.current} stage={l.stage} u={0.6} />}

@@ -28,7 +28,7 @@ describe("the kinds of body", () => {
 });
 
 describe("taking a blow", () => {
-  const at = (k: BodyKind, ms: number, hard = 0.4): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, seeks: 0, comes: 0, lays: 0, hatches: 0, ...flinchOf(k, ms, hard) });
+  const at = (k: BodyKind, ms: number, hard = 0.4): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, seeks: 0, comes: 0, lays: 0, hatches: 0, throws: 0, ...flinchOf(k, ms, hard) });
   /** How far its body is from how it stands: its place, its lean and its shape, in its own heights and radians. */
   const off = (p: Required<FoePose>): number => Math.abs(p.across) + Math.abs(p.up) + Math.abs(p.tip) + Math.abs(p.tall - 1) + Math.abs(p.wide - 1);
 
@@ -59,7 +59,7 @@ describe("taking a blow", () => {
 });
 
 describe("out of a cage that bursts", () => {
-  const at = (k: BodyKind, t: number, of = 600): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, seeks: 0, comes: 0, lays: 0, hatches: 0, ...BODIES[k].bursts(t, of) });
+  const at = (k: BodyKind, t: number, of = 600): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, seeks: 0, comes: 0, lays: 0, hatches: 0, throws: 0, ...BODIES[k].bursts(t, of) });
   const way = (p: Required<FoePose>): string => [p.up, p.tip, p.tall, p.wide, p.spin].map((x) => x.toFixed(2)).join(" ");
 
   it("each kind of body is packed against the bars until they give, comes out in its own way, and stands still soon after", () => {
@@ -89,7 +89,7 @@ describe("out of a cage that bursts", () => {
 
 describe("running into the cage", () => {
   const OF = 600;
-  const at = (k: BodyKind, t: number): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, seeks: 0, comes: 0, lays: 0, hatches: 0, ...BODIES[k].runs(t, OF) });
+  const at = (k: BodyKind, t: number): Required<FoePose> => ({ attack: 0, across: 0, up: 0, spin: 0, tip: 0, tall: 1, wide: 1, eyes: 1, down: 0, hit: 0, flees: 0, seeks: 0, comes: 0, lays: 0, hatches: 0, throws: 0, ...BODIES[k].runs(t, OF) });
   const way = (p: Required<FoePose>): string => [p.up, p.tip, p.tall, p.wide, p.spin].map((x) => x.toFixed(2)).join(" ");
 
   it("each kind of body goes in its own way, frightened to the end, up against the bars, and stands still soon after", () => {
