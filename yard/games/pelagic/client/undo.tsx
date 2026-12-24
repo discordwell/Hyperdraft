@@ -89,7 +89,7 @@ export function undoFace(key: string, name: string, /** Where the press leads. *
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
   if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
-  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
+  return { who: said.replace(/^(?:Play|Spend) /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
 }
 
 /** What was chosen at a stop, by its key: a step that is no thing's by a word of its own, any other by the name of the card or the keepsake it was about. */

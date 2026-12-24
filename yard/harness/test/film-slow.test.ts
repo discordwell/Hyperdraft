@@ -8,14 +8,52 @@ import { browserBeside } from "../film/needs.ts";
 const { chromium } = createRequire(new URL("../../packages/shell/package.json", import.meta.url))("@playwright/test") as typeof import("../../packages/shell/node_modules/@playwright/test/index.js");
 type Held = { readonly __filmClock: { state(): { readonly stood: number }; hold(at: number): void; to(at: number): Promise<number>; wake(behind: number): void } };
 
+const filmed = async (page: import("../../packages/shell/node_modules/@playwright/test/index.js").Page, html: string): Promise<void> => {
+  await page.addInitScript({ path: fileURLToPath(new URL("../film/slow.js", import.meta.url)) });
+  await page.goto(`data:text/html,${html}`);
+};
+
+// Regression (Mothlight's films, 2026-12-24): what a hand began ran on by itself while the next picture was taken, and stood at its end in that one.
+test("what a press, a pointer or an answer sets moving between two pictures waits for the next", async () => {
+  const executablePath = browserBeside(chromium.executablePath());
+  const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath });
+  try {
+    const page = await browser.newPage();
+    await filmed(page, "<style>i{display:inline-block;width:50px;height:50px;opacity:0;transition:opacity 100ms linear}i:hover,i.on{opacity:1}</style><i id=a></i><i id=b></i><i id=c></i><i id=d></i>");
+    const start = await page.evaluate(() => {
+      const clock = (window as unknown as Held).__filmClock, el = (id: string) => document.getElementById(id)!;
+      // As React draws after a press, and as an answer from elsewhere comes.
+      const { port1, port2 } = new MessageChannel();
+      port1.onmessage = () => { el("c").classList.add("on"); void fetch("data:,").then(() => el("d").animate({ opacity: [0, 1] }, { duration: 100, fill: "forwards" })); };
+      el("b").addEventListener("pointerdown", () => { el("b").classList.add("on"); port2.postMessage(0); });
+      clock.hold(0);
+      return clock.state().stood;
+    });
+    const to = (ms: number) => page.evaluate((at) => (window as unknown as Held).__filmClock.to(at), start + ms);
+    const look = () => page.evaluate(() => ["a", "b", "c", "d"].map((id) => Math.round(Number(getComputedStyle(document.getElementById(id)!).opacity) * 100)));
+    await to(33);
+    const [a, b] = await Promise.all(["#a", "#b"].map(async (id) => (await page.locator(id).boundingBox())!));
+    await page.mouse.move(b!.x + 9, b!.y + 9);
+    await page.mouse.down();
+    await page.mouse.move(a!.x + 9, a!.y + 9);
+    await page.waitForTimeout(400);
+    expect(await look()).toEqual([0, 0, 0, 0]);
+    await to(83);
+    expect(await look()).toEqual([50, 50, 50, 50]);
+    await to(183);
+    expect(await look()).toEqual([100, 100, 100, 100]);
+  } finally {
+    await browser.close();
+  }
+}, 60_000);
+
 // Regression (Mothlight's films, 2026-12-24): on a page with slow frames a movement stood at its beginning again for a picture or two, after it had ended.
 test("what moves goes on with the pictures and by nothing else, and what has ended stays so", async () => {
   const executablePath = browserBeside(chromium.executablePath());
   const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath });
   try {
     const page = await browser.newPage();
-    await page.addInitScript({ path: fileURLToPath(new URL("../film/slow.js", import.meta.url)) });
-    await page.goto("data:text/html,<style>@keyframes in{from{opacity:0}}@keyframes on{to{opacity:.5}}</style><i id=a>a</i><i id=b>b</i>");
+    await filmed(page, "<style>@keyframes in{from{opacity:0}}@keyframes on{to{opacity:.5}}</style><i id=a>a</i><i id=b>b</i>");
     const start = await page.evaluate(() => {
       const clock = (window as unknown as Held).__filmClock;
       clock.hold(0);

@@ -21,7 +21,7 @@ import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { UP_AGAIN_MS } from "./arrival.ts";
 import type { Size } from "./blow.ts";
-import { LAYS_MS, PLATE_SITS_MS, sizeOf, sizeTold } from "./blow.ts";
+import { LAYS_MS, PLATE_SITS_MS, TEARS_MS, sizeOf, sizeTold } from "./blow.ts";
 import { GAIN_MS } from "./gains.tsx";
 import { COAL } from "./thrown.tsx";
 import { gaitOf } from "./rail/ride.ts";
@@ -218,12 +218,10 @@ const isTorn = (cue: Told, beats: readonly Beat[]): boolean =>
 /** How much of each sound is left on a carriage's second turn of the train, and on every one after: they go by at twice the pace, and at four times. */
 const QUIETER = (pace: number): number => (pace >= 4 ? -6 : pace >= 2 ? -3 : 0);
 
-/** What is left of a blow lands so long after Block has begun to give, ms at any speed: iron tears, then the wound; and the plates knock about for as long as they fly. */
-const TEARS_MS = 70;
 /** Her last blow: from it on there is no music, and her wheels are heard no more (audio.ts `hush`). */
 const HER_LAST = { dip: 40, alone: 3000 } as const;
 
-/** The blows of a cue: one body for each thing struck, the first whole and any other a moment after it, under it. */
+/** The blows of a cue: one body for each thing struck, the first whole and any other a moment after it, under it. Where Block gives, iron tears, then the wound. */
 function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
   const out: SoundBeat[] = [];
   const heard = new Set<Stuff>();
