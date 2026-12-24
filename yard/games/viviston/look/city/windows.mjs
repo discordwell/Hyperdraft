@@ -3,13 +3,13 @@ import { execFileSync } from 'node:child_process'; import { writeFileSync } from
 
 /** By the number of the light: where its great window is painted near by and from the middle, more that are certainly its own, and where its one light hangs from far off, where no windows are painted. In the dots of each picture. All other windows go to the quarter whose great one is nearest. */
 const LIGHTS = {
-  // The harbour, the top of the tallest tower, and the four other great ones: along the lowest ring to the left and to the right of the gate, and on the highest ring in the middle and to the right.
+  // Each of the great ones has one large window and no more, for with few left they are counted. The harbour, the top of the tallest tower, and the four others: along the lowest ring to the left and to the right of the gate, and on the highest ring in the middle and to the right.
   0: [[[827, 748]], [[870, 786]], [760, 762]],
   26: [[[686, 44]], [[824, 57]], [706, 291]],
-  38: [[[369, 808]], [[379, 810], [574, 824]], [470, 788]],
-  28: [[[1301, 807]], [[1361, 808], [1207, 822]], [985, 789]],
+  38: [[[369, 808]], [[379, 810]], [470, 788]],
+  28: [[[1301, 807]], [[1361, 808]], [985, 789]],
   34: [[[892, 315]], [[925, 476]], [800, 576]],
-  12: [[[1427, 391]], [[1203, 466], [1281, 458]], [1000, 562]],
+  12: [[[1427, 391]], [[1203, 466]], [1000, 562]],
   // The rest of the tallest tower.
   1: [[[590, 80]], [[709, 92]], [668, 324]], 2: [[[676, 105]], [[792, 131]], [744, 327]], 3: [[[538, 162]], [[728, 191], [630, 180]], [630, 369]], 4: [[[687, 185]], [[833, 221]], [728, 376]],
   // The tower on the left.
@@ -29,7 +29,7 @@ const LIGHTS = {
   // The lowest.
   32: [[[97, 847]], [[98, 752]], [258, 750]], 33: [[[199, 828]], [[214, 783]], [345, 775]], 35: [[[299, 652], [213, 652], [165, 656], [354, 572], [472, 667]], [[348, 733], [316, 731]], [420, 722]], 36: [[[1471, 827]], [[1569, 779], [1468, 796]], [1140, 776]], 37: [[[1571, 847]], [[1680, 753]], [1280, 746]], 39: [[[1452, 643], [1393, 646], [1517, 643], [1209, 612], [1170, 609]], [[1350, 744], [1321, 744]], [1150, 722]],
 };
-const OF = 40;
+const OF = 40, GREAT = [0, 26, 38, 28, 34, 12];
 /** The small lights: how far they are from each other at least, and how many a quarter has at most. */
 const SPARK = { apart: { near: 13, middle: 11, far: 13 }, most: { near: 13, middle: 12, far: 5 } };
 
@@ -56,7 +56,7 @@ const all = {}, sparks = {}, boxes = {};
     for (const [x, y] of LIGHTS[q][column]) { const best = found.reduce((a, b) => (Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a)); if (Math.hypot(best.x - x, best.y - y) > 5 || taken.has(best)) throw new Error(`${near}: no window of its own for light ${q} at ${x}, ${y}`); taken.add(best); mine[q].push(best); }
   }
   const nearest = (x, y) => { let best = 1, far = Infinity; for (let q = 1; q < OF; q++) { const c = mine[q][0], d = Math.hypot(c.x - x, (c.y - y) * 1.5); if (d < far) [best, far] = [q, d]; } return [best, far * unit]; };
-  let left = 0; if (near !== 'far') for (const f of found) { if (taken.has(f)) continue; if (f.wall < 0.6 || f.fill < 0.72 || f.rx * unit > 14 || f.rx > 4 * f.ry) { left++; continue; } mine[nearest(f.x, f.y)[0]].push(f); }
+  let left = 0; if (near !== 'far') for (const f of found) { if (taken.has(f)) continue; if (f.wall < 0.6 || f.fill < 0.72 || f.rx * unit > 14 || f.rx > 4 * f.ry) { left++; continue; } const q = nearest(f.x, f.y)[0]; if (GREAT.includes(q) && f.rx * unit > 8) { left++; continue; } mine[q].push(f); }
   // The small lights among the trees and at the houses: from the painted green, and from far off, where there is none, on the rings and discs.
   const small = Array.from({ length: OF }, () => []), put = []; let r = 7; const dice = () => (r = (r * 48271) % 2147483647) / 2147483647;
   for (let k = 0; k < 400000; k++) {
