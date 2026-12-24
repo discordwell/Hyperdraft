@@ -10,8 +10,8 @@ import { cornerOf, holderOf } from "../../../../packages/shell/src/cinema/figure
 import { POOL } from "../../mechanics/line/cards.ts";
 import { makeCast } from "../skin/cast.ts";
 import { FINE, OPEN, STONE, crackNet } from "../skin/cracks.ts";
+import { stoneOf } from "../skin/crust.ts";
 import { given } from "../skin/given.ts";
-import { goldenHand } from "../skin/golden.ts";
 import { slam, trickFor } from "../skin/plays.ts";
 import { ROLL, type Stance, comesIn, stanceOf, under, worn } from "../skin/tricks.ts";
 import { KINDS } from "../shape.tsx";
@@ -208,12 +208,20 @@ describe("Scuff in the body out of her file", () => {
     }
   });
 
-  // Regression (2026-12-24): the golden hand's skins were taken for hers, and no fight with the god of spins' or grinds' mark on her had a stage.
-  it("has what a god changes on her put on her own skins, and on none of the golden hand that stands with her", () => {
-    const { root } = her(), golden = goldenHand().root, count = (): number => { let n = 0; golden.traverse(() => void n++); return n; }, was = count();
-    root.add(golden);
-    given(root, KINDS);
-    expect(count()).toBe(was);
+  // Regression (24 December 2026): the stone asked her cloth how it is drawn when it was drawn itself. A picture's light had been laid on
+  // both by then, so the stone had it twice, and the card drew none of it.
+  it("has the light of a picture once in the stone, though it is laid on her cloth as well", () => {
+    const cloth = new T.MeshStandardMaterial(), stone = stoneOf(cloth), lit = "// lit";
+    for (const surface of [cloth, stone]) {
+      const before = surface.onBeforeCompile.bind(surface);
+      surface.onBeforeCompile = (shader, renderer) => {
+        before(shader, renderer);
+        shader.fragmentShader += lit;
+      };
+    }
+    const shader = { uniforms: {}, vertexShader: "", fragmentShader: "" };
+    stone.onBeforeCompile(shader as never, null as never);
+    expect(shader.fragmentShader.split(lit).length - 1).toBe(1);
   });
 
   // The owner's side, 24 December 2026 (ADDENDUM-424): a cut lengthwise on an arm reads as somebody who has hurt herself.

@@ -609,8 +609,8 @@ export const GLYPHS = [
   "unreached", "kept",
   // the same trick again in one line
   "stale",
-  // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
-  "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
+  // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten
+  "up_late", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
   "worm", "put_by", "stamped", "chip",
   // a boss's: the biggest landing he has seen, which the next has to outdo, the hot fat that spits back at one, the health he gets back up with, and the tricks she may still play before each one hits her
