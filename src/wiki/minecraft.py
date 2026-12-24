@@ -118,7 +118,7 @@ MANUAL = (
         ("Why can't my mob attack?", "It came this turn, or it is tired: it has struck, mined or stepped already. Each mob does one thing a turn.",
          "new monster wont attack", "my mob does nothing", "why cant my guy attack again", "moved my guy and now he cant attack", "it cannot strike",
          "why cant i attack", "my creature cant attack", "cant attack with the guy i just played",
-         "i just put him there and he does nothing", "my skeleton wont shoot"),
+         "i just put him there and he does nothing", "my skeleton wont shoot", "my <monster|folk> wont attack"),
         ("What is the difference between folk and monsters?", "Folk come into lit lanes, monsters into dark ones, unless their card says they come in both. At night monsters can also come into the enemy's base.",
          "folk or monster", "who is a monster", "why are some cards purple", "kinds of mobs"),
         ("What are the three rows in the middle?", "The three lanes: the forest, the hills and the cave. Each leads from your base to theirs. Mobs strike along them, and there you mine.",
@@ -151,7 +151,7 @@ MANUAL = (
         ("How do I strike their base?", "Strike down a lane in which no mob of theirs is on guard. The hit goes into the squares behind it from front to back, and then into the player.",
          "attack the enemy base", "hit the base", "how do i attack", "attack the player", "how do i hurt the other player"),
         ("Why did my mob die when it attacked?", "What it strikes hits back by its attack. Only a mob with Ranged takes no hit back, and a Cave Dweller when it kills.",
-         "i attacked and my guy died", "my mob lost health when it attacked", "they hit back", "where did my mob go", "my mob is gone", "what killed my mob", "my mob disappeared", "why was my mob destroyed", "what happened to my mob", "why did my mob die", "my mob died when it hit something"),
+         "i attacked and my guy died", "my mob lost health when it attacked", "they hit back", "where did my mob go", "my mob is gone", "what killed my mob", "my mob disappeared", "why was my mob destroyed", "what happened to my mob", "why did my mob die", "my mob died when it hit something", "why did my <monster|folk> die"),
         ("How do I attack?", "Drag a mob onto what it should strike in its lane. A mob of theirs on guard comes first. If there is none, it can strike their base, and what is "
          "left of the strike goes through to the player. Once a turn you can strike yourself too.",
          "how do i strike", "make my mob fight", "how do i fight"),

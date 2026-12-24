@@ -99,7 +99,7 @@ RULES: tuple[Row, ...] = (
     ("Zombie Company", "Do they pay twice with Zombie Company and Default?", "No, once. [Default] takes its Debt off and makes them pay it and 2 more. Then it dies without Debt. If it dies any other way, they pay the Debt alone.", "zombie company and default", "zombie plus default double",
      "default on zombie company"),
     ("Zombie Company", "Who pays the Debt of a Zombie Company that I kill?", "You do, if it is theirs: 1 Capital for each Debt. So block it with a small Trader that does not kill it, or send it back with [Riptide]: then they pay.", "i killed the zombie and lost capital", "what do i do about the zombie",
-     "should i kill zombie company"),
+     "should i kill zombie company", "what happens when the zombie dies", "what happens when zombie company dies"),
     ("Dead Cat Bounce", "Can I keep the Trader that Dead Cat Bounce brings back?", "Yes: play [Chapter Eleven] on it in the same turn. It starts over, does not die when the turn ends, and you draw a card. Let it attack first. An [Umbrella] keeps it for one turn more only.", "keep the one the dead cat brings back",
      "dead cat bounce and chapter eleven", "stop it from dying at the end of the turn", "hourglass how do i keep it"),
     ("Dead Cat Bounce", "Does “when it comes” count again with Dead Cat Bounce or Chapter Eleven?", "Yes for [Night Owl], [Black Swan], [Whale] and [Anglerfish]. No for those that need a target or a choice: [Weasel], [Bloodhound] and [Groundhog] do nothing then.", "night owl draws again",

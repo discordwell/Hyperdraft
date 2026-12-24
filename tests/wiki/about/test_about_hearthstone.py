@@ -788,6 +788,25 @@ def test_cards_drawn_and_cards_lost():
     assert lost == {"": DRAWS, KEY["Pyre Tender"]: DRAWS + 1} and (30 - OPENING[0]) / DRAWS == 13
 
 
+@plays("hearthstone", "Can the Priest bring back a minion that I killed?", "How many minions are too many against the Priest?")
+def test_what_the_priest_brings_back_and_clears():
+    star, back, heart = KEY["Morning Star"], KEY["Call Them Back"], KEY["Open Heart"]
+    for side, their_side in ((star, "treant"), ("treant", star)):  # it died on either side
+        t = At("Priest", "Paladin", hand=back, side=side, their_side=their_side)
+        t.see(star).hp = 0
+        t.g.settle()
+        assert star not in t.mine() + t.yours()
+        t.do("play", back)
+        if t.g.ask:
+            t.g.do(t.g.legal()[0])
+        risen = next(m for m in t.s.board if m.key == star)
+        assert risen.hp == CARDS[star].hp and CARDS[back].cost == 5
+    for n, cost in ((1, 5), (3, 3), (4, 2)):
+        t = At("Priest", "Paladin", hand=heart, their_side=" ".join(["retainer"] * n))
+        t.do("play", heart)
+        assert t.s.mana == 10 - cost and not t.t.board
+
+
 @plays("hearthstone", "Can a minion attack in the turn it comes out of the hearth?", "What if I have no stone left in the hearth?", "Can I burn a minion that is on the table?", "Does a burned card come back by itself?",
        "Can I use my hero power twice in a turn?")
 def test_what_the_hearth_does_not_do():

@@ -182,6 +182,15 @@
     "is guessing worth it",
     "when should i guess"
    ]
+  },
+  {
+   "ask": "Which of two monsters should I summon first?",
+   "answer": "The one with more ATK than anything they have. If neither has that, lay the one with more DEF face-down. One that does something as it is summoned can wait until it has a target.",
+   "also": [
+    "<level> or <level> first",
+    "which monster first",
+    "which one do i play first"
+   ]
   }
  ]
 }

@@ -1019,6 +1019,23 @@ def test_what_is_made_and_where_it_stands():
     assert not [act for act in C.legal(a.w, every=True) if a.mine[0].id in act]
 
 
+@plays("minecraft", "Do I still wake up with a monster beside my Bed?", "Does a torch keep Creeper Ambush away?")
+def test_what_comes_in_beside_the_bed():
+    bed = At()
+    square = next(m.sq for m in bed.w.pieces.values() if m.card.name == "Bed" and m.owner == FOE)
+    for name, woken in (("Zombie", True), ("Creeper", True), ("Sleep-Stealer", False)):
+        a = At(f"{name} foe{square - 1}")
+        a.w.seats[FOE].hp = 0
+        C._settle(a.w)
+        assert (a.w.over is None) == woken and (a.w.seats[FOE].hp == HEALTH) == woken, name
+    dark, lit = At(hand="Creeper Ambush"), At(hand="Creeper Ambush", theirs=("Torch sq4",))
+    assert lit.places("Creeper Ambush") == dark.places("Creeper Ambush") - {place for place in dark.places("Creeper Ambush") if str(place).endswith("4")}
+    assert len(lit.places("Creeper Ambush")) == 7, "every square but the Bed's and the torch's"
+    lit.play("Creeper Ambush", next(iter(lit.places("Creeper Ambush"))))
+    creeper = next(m for m in lit.w.pieces.values() if m.card.name == "Hidden Creeper")
+    assert not [act for act in C.legal(lit.w, every=True) if act[:2] == ("strike", creeper.id)]
+
+
 @plays("minecraft", "Can I sleep in my Bed?", "How much health does a Bed have?", "Where do I stand?", "Does my sword work when they strike me?")
 def test_the_bed_and_where_i_stand():
     a = At("Zombie lane1", theirs=("Zombie lane0",))

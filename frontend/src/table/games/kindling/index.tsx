@@ -56,6 +56,9 @@ export default defineGame<KinBoard>({
   modeName,
   // Whoever stands in front is the front: one of the bench that is let go anywhere on it changes places with it.
   leads: (spot, spots, board) => (spot === `thing:${board.you.front}` && spots.has('place:front') ? 'place:front' : null),
+  // Whoever a blow strikes takes it, also on the bench: the second one Forked Lightning hits, and each that Downpour falls on. It is the same move.
+  moves: (all, board) => all.flatMap((m) => (m.kind !== 'attack' || m.why_not !== null || m.placement !== null ? [m]
+    : [m, ...[...m.targets.slice(1), ...(board.cards[m.source ?? '']?.attacks?.[m.modes[0] ?? 0]?.also ?? [])].filter((id) => board.foe.bench.includes(id)).map((id) => ({ ...m, targets: [id] }))])),
   sole: () => true, // with one creature there to be lit, Lamplighter lights that one: it was a pull and two taps (2026-12-24)
   pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.kind === 'attack' ? 'Attack' : m.label),
   endsToo: (m) => m.kind === 'attack',
