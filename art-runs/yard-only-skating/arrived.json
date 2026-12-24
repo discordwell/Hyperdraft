@@ -31,5 +31,11 @@
  "scene.a1-close": "f05d48d6f84de61b",
  "scene.a1-close-any": "8e88b1d2fb9f2173",
  "scene.a1-home": "b232218bffbb0c1e",
- "scene.a1-late": "b9948335983e9554"
+ "scene.a1-late": "b9948335983e9554",
+ "scene.a2-close-any": "d603ed3887967ece",
+ "scene.a2-home": "6165082635acdaf7",
+ "scene.a2-late": "68341373ab4613c7",
+ "scene.a2-mid": "742ba4440bfcabae",
+ "scene.a2-mid-any": "204aa1332bde8bc1",
+ "scene.a2-open": "ae1c99dc89d01abf"
 }
