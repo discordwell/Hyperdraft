@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Piece, coat, gloss, sides } from './kit.ts';
 import { ARCH, HAND, type Fire457, fireNow } from './fire-now.ts';
 import type { Giant } from './scp_2317.ts';
+import { FURNACE_COMES, FURNACE_OPENS } from '../unlocks.ts';
 
 // SCP-457 in the Doorman's furnace (2026-12-24, after the painter's six pictures of him): a man for whom down is up. His
 // hair, his tie and the tails of his coat fall upwards, brighter the further they go, and what he has burned is what he is
@@ -212,8 +213,8 @@ function pool(): THREE.BufferGeometry {
   return g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
 }
 
-/** How long the door takes to swing open and to fall shut, how long he sits before it does, how long he takes to swell, and his blow, in seconds. */
-const OPENS = { after: .18, takes: .46 } as const, SHUTS = { after: .85, takes: .42 } as const, SWELLS = .6, STRIKES = 1.0;
+/** When it comes up and its door swings open, how long the door takes to fall shut, how long he sits before it does, how long he takes to swell, and his blow, in seconds. */
+const inSeconds = (x: { readonly after: number; readonly ms: number }) => ({ after: x.after / 1000, takes: x.ms / 1000 }), RISES = inSeconds(FURNACE_COMES), OPENS = inSeconds(FURNACE_OPENS), SHUTS = { after: .85, takes: .42 } as const, SWELLS = .6, STRIKES = 1.0;
 
 /** He and his furnace, as `now` says he is there. */
 export function makeFire(key: string, now: () => Fire457 | null = fireNow): Giant {
@@ -294,7 +295,13 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
 
   const seen = motionOf();
   const animate = (time: number): void | readonly [number, number] => {
-    const { big, out, leans, opens, glows } = seen(time, now() ?? HUNGRY);
+    // The stage keeps who leaves it a moment longer: with the fight over it is nowhere.
+    const is = now();
+    all.visible = is !== null;
+    if (is === null) return;
+    const { big, out, leans, comes, opens, glows } = seen(time, is);
+    all.visible = comes > 0;
+    all.scale.y = all.scale.x * max(.01, comes);
     const it = out <= 0 ? wayOf(big) : mix<Way & Mixed>(wayOf(big) as Way & Mixed, OUT as Way & Mixed, out), x = it.x, flies = 1 - out;
     const put = (p: V3): V3 => [p[0] + x, p[1], p[2]];
     back.set(glows);
@@ -398,10 +405,9 @@ export function makeFire(key: string, now: () => Fire457 | null = fireNow): Gian
 const SKIN = tint(skin), INK = tint(ink);
 
 /** Before the fight has said how he is. */
-const HUNGRY: Fire457 = { fed: 0, strikes: false, shut: false };
 
 /** What he does from moment to moment, out of what the fight says of him. */
-type Moves = { /** How big he is, 0 to 1 and a little over it as he swells. */ readonly big: number; /** How far he has gone out. */ readonly out: number; readonly leans: number; /** How far the door is open. */ readonly opens: number; /** How bright the furnace is behind him. */ readonly glows: number };
+type Moves = { /** How big he is, 0 to 1 and a little over it as he swells. */ readonly big: number; /** How far he has gone out. */ readonly out: number; readonly leans: number; /** How far the arch has come up. */ readonly comes: number; /** How far the door is open. */ readonly opens: number; /** How bright the furnace is behind him. */ readonly glows: number };
 function motionOf(): (time: number, it: Fire457) => Moves {
   let last: number | null = null, from = 0, to = 0, since = -10, struck: number | null = null, shut: number | null = null, came: number | null = null;
   const shown = { big: 0 };
@@ -410,7 +416,7 @@ function motionOf(): (time: number, it: Fire457) => Moves {
     if (first) {
       from = to = sized(it.fed);
       since = -10;
-      came = still || it.shut || it.fed > 0 ? null : time;
+      came = still || !it.opens ? null : time;
       struck = it.strikes ? (still ? -.4 * STRIKES : time) : null;
       shut = it.shut ? -10 : null;
     }
@@ -427,7 +433,8 @@ function motionOf(): (time: number, it: Fire457) => Moves {
     const t = shut === null ? 0 : time - shut, h = struck === null ? 9 : time - struck, leans = h >= STRIKES ? 0 : step(.02, .24, h) * (1 - step(.62, STRIKES, h));
     const out = shut === null ? 0 : step(0, .34, t), closes = shut === null ? 0 : step(SHUTS.after, SHUTS.after + SHUTS.takes, t) ** 1.6;
     const opens = came === null ? 1 : step(OPENS.after, OPENS.after + OPENS.takes, time - came);
+    const comes = came === null ? 1 : step(RISES.after, RISES.after + RISES.takes, time - came);
     const fire = to <= 0 && from <= 0 ? .0 : .55 + .45 * min(1, max(0, big)), flare = .25 * exp(-max(0, time - since) * 5) * Number(since > -5);
-    return { big, out, leans, opens: min(opens, 1 - closes), glows: min(1, max(.02, (fire + flare) * min(1, big / FIRST) * (1 + .03 * sin(time * 7) + .02 * sin(time * 11.3))) * (1 - out)) };
+    return { big, out, leans, comes, opens: min(opens, 1 - closes), glows: min(1, max(.02, (fire + flare) * min(1, big / FIRST) * (1 + .03 * sin(time * 7) + .02 * sin(time * 11.3))) * (1 - out)) };
   };
 }

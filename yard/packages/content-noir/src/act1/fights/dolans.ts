@@ -39,7 +39,7 @@ export const dolans: Fight = {
   case: {
     id: CASE, name: "The Dolan Brothers", act: 1, tier: "elite", street: false,
     grows: GETS_READY,
-    mech: says(`Hit one and not the other, and the other gets mad: ${MAD} Grit. The last one standing swings twice.`, "Hit both, or one gets mad", { rule: { id: "brothers", grit: MAD } }),
+    mech: says(`Hit one and not the other, and the other gets mad: ${MAD} Grit. The last one standing swings twice.`, "Hit both, or one gets mad", { pic: "grit", n: `+${MAD}` }, { rule: { id: "brothers", grit: MAD } }),
     place: { plate: "bg/case/the_dolan_brothers", mirror: false, ways: [] },
     opening: null,
     people: [],

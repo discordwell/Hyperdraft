@@ -9,7 +9,7 @@ import type { BeastTuning, CageTuning } from "../types.ts";
 export const CAGE_TUNING: CageTuning = {
   // 2026-12-12, LN7 (example, loose): "lock this guy in a cage for 100 days": A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days chalked on its door. Round 5 moved its condition from "a loose thing at half its nerve" to "in the cage" (run/changes.tsv).
   hundred: 100,
-  // 2.6 and 19, decision 8: the harder arm; 1 a bar is Spare Key and fork door-price's second arm.
+  // 2.6 and 19, decision 8: the harder arm; 1 a bar is Doorstop and fork door-price's second arm.
   doorPrice: 2,
   door: "held",
   cellBars: "every",

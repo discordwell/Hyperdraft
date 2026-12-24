@@ -1,38 +1,48 @@
-// Cards of yours that somebody holds (core engine/taken.ts), face up by his plate, and the words a room's rule hangs on
-// the cards in your hand: whose hand is on one as things stand (mechanics case/rooms/act1/light-fingers.ts: the first in
+// Cards of yours that somebody holds (core engine/taken.ts), face up by his plate, and the mark a room's rule hangs on
+// the cards in your hand, the picture on the rule's own sign (RuleSign.tsx): whose hand is on one as things stand (mechanics case/rooms/act1/light-fingers.ts: the first in
 // his order that is not on its way to the pitch), and which it has marked (act3/on-the-air.ts).
 
 import type { CardFaceView, CardUid } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
+import { Drawing } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import { BAR } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
+import { ruleDrawing } from "./rule-things.ts";
 
-/** The rule's own words for it: who, your hand in the order he would take it, and what is said on the card where he does something else than take it. */
-type Wants = { readonly by: number; readonly cards: readonly CardUid[]; readonly says?: string; readonly small?: string };
-/** Cards of your hand the rule has marked, and the word it hangs on them. */
+/** The rule's own words for it: who, your hand in the order he would take it, and what is said of the card where he does something else than take it. */
+type Wants = { readonly by: number; readonly cards: readonly CardUid[]; readonly says?: string };
+/** Cards of your hand the rule has marked, and what it says of them. */
 type Marked = { readonly cards: readonly CardUid[]; readonly says: string };
 
-/** A word hung on a card of your hand: whose doing it is, where it is somebody's, and the word on a desk and on a phone. */
-export type HandTag = { readonly by: number | null; readonly words: string; readonly small: string };
+/** A mark on a card of your hand: whose doing it is, where it is somebody's; the rule's picture, or a number; and what it says, under the pointer. */
+export type HandTag = { readonly by: number | null; readonly pic: string | null; readonly n?: string; readonly words: TipWords };
 
 /** What the room's rule hangs on the cards of your hand as things stand: on the one somebody takes if the turn ends with this pitch, and on those it has marked. */
 export function handTags(m: EncounterModel): ReadonlyMap<CardUid, HandTag> {
   const out = new Map<CardUid, HandTag>();
-  const now = m.live ? (m.enc.mech?.["case"] as { readonly now?: { readonly wants?: Wants | null; readonly marked?: Marked | null } } | null | undefined)?.now : undefined;
+  const view = m.live ? (m.enc.mech?.["case"] as CaseView | null | undefined) : undefined;
+  const now = view?.now as { readonly wants?: Wants | null; readonly marked?: Marked | null } | null | undefined;
+  const pic = view?.says?.sign.pic ?? null;
+  const said = (title: string): TipWords => ({ page: "t:odd-rule", title, line: view?.says?.line ?? "" });
   const wanted = now?.wants?.cards.find((uid) => m.hand.some((h) => h.uid === uid && !h.staged));
-  if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, words: now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`, small: now.wants.small ?? "He takes it" });
+  if (now?.wants != null && wanted !== undefined) out.set(wanted, { by: now.wants.by, pic, words: said(now.wants.says ?? `${m.enemyName(now.wants.by)} takes this`) });
   // An attack a deal has land twice says so on its face, so what a miss beside it costs is seen before either is played.
-  if (m.live) for (const c of m.enc.hand) if (c.twice === true) out.set(c.uid, { by: null, words: "Twice", small: "Twice" });
-  for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, words: now!.marked!.says, small: now!.marked!.says });
+  if (m.live) for (const c of m.enc.hand) if (c.twice === true) out.set(c.uid, { by: null, pic: null, n: "\u00d72", words: { page: "t:deals", title: "Lands twice", line: "This attack hits a second time, by the deal you play under." } });
+  for (const uid of now?.marked?.cards ?? []) out.set(uid, { by: null, pic, words: said(now!.marked!.says) });
   return out;
 }
 
-export function HandTagWords(props: { readonly tag: HandTag; readonly small?: boolean }) {
+/** The mark itself, over the card's head. `looked`: on a card that is only looked at, so that a tap on the mark explains it. */
+export function HandTagMark(props: { readonly tag: HandTag; readonly small?: boolean; readonly looked?: boolean }) {
   const { tag, small } = props;
+  const tip = useTip(tag.words, props.looked === true ? {} : { acts: true, focusable: false });
+  const size = small === true ? 15 : 24;
   return (
-    <span data-hand-tag={tag.by ?? "room"} className="enc-wanted" style={{ fontSize: small === true ? 11 : 18 }}>
-      {small === true ? tag.small : tag.words}
+    <span {...tip} data-hand-tag={tag.by ?? "room"} role="img" aria-label={`${tag.words.title}. ${tag.words.line}`} className="enc-wanted" style={{ fontSize: size }}>
+      {tag.pic === null ? tag.n : <Drawing svg={ruleDrawing(tag.pic)} size={size} name={tag.pic} />}
     </span>
   );
 }

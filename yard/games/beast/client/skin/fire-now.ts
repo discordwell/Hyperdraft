@@ -8,6 +8,8 @@ export type Fire457 = {
   readonly strikes: boolean;
   /** The door is shut on him. */
   readonly shut: boolean;
+  /** The Doorman comes back with it just now: it comes up where he stood, and its door swings open. */
+  readonly opens: boolean;
 };
 
 /** The arch as it is drawn in: how wide and how high, in its own measure. */

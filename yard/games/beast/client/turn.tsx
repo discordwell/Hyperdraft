@@ -16,6 +16,7 @@ import { fieldAhead, fieldNow } from "../mechanics/cage/field.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { doorsAhead, hearDoors } from "../mechanics/cage/gate.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
+import { frightIn } from "../mechanics/cage/lands.ts";
 import type { CageThing, CageTurn, CageView, DareView, EndOffer, EndPayload, FoeSign, PlayPreview, ThingAfter, TurnOf } from "./shape.tsx";
 import { dueOf, END_PAYLOADS, handUp, isPairing, lostBy, worksOf } from "./shape.tsx";
 
@@ -25,7 +26,7 @@ export function waits(state: GameState): boolean {
   return s.screen === "encounter" && s.enc.outcome === null && s.enc.pending === null && s.enc.phase === "player";
 }
 
-/** How many of each stacking mark a thing holds, by the mark's id: Spooked and the cards' own marks. */
+/** How many of each stacking mark a thing holds, by the mark's id: Jumpy and the cards' own marks. */
 export const stacksOn = (x: CageThing): Readonly<Record<string, number>> => Object.fromEntries([...x.marks.flatMap((m) => (m.id === "spooked" ? [[m.id, m.n ?? 1] as const] : [])), ...x.family.map((m) => [m.id, m.n] as const)]);
 
 const NO_DARE: DareView = { open: [], due: [], mat: null };
@@ -180,13 +181,6 @@ function triedOn(game: Game, state: GameState, card: number, cage: CageView | un
 /** What ending the turn now plays, as core's forecast plays it on a copy: each thing's next move and its statuses as its intent reads them (a move the cage hides is left out), every sign of the things' own rules, the Fright a noise typed again gives each thing (`CageTurn.typed`), and what it does to the Doorman (`CageTurn.doors`). */
 type Ahead = { readonly moves: ReadonlyMap<number, Omit<NonNullable<ThingAfter["move"]>, "lost">>; readonly signs: readonly FoeSign[]; readonly typed: Readonly<Record<string, number>>; readonly kept: readonly number[]; readonly doors: DoorsDo | null };
 
-/** The Fright an event gives a thing, its nerve's or the panic past it (rules.ts `frighten`), or null. */
-function frightIn(e: GameEvent): { readonly on: number; readonly n: number } | null {
-  if (e.e === "hp" && e.cause === "bleeding" && e.delta < 0 && e.unit.unit === "enemy") return { on: e.unit.uid as unknown as number, n: -e.delta };
-  if (e.e !== "mech" || e.by !== CAGE || e.ev !== "panicked" || e.n <= 0) return null;
-  const on = e.about?.foe as unknown;
-  return typeof on === "number" ? { on, n: e.n } : null;
-}
 function aheadOf(game: Game, state: GameState): Ahead {
   const es = encSim({ game, state, log: createLog(false) });
   const signs: FoeSign[] = [];

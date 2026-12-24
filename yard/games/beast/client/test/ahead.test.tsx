@@ -74,7 +74,7 @@ function renderPage(state: GameState, w: number, h: number): string {
   store.loadFixture(bare as BeastState);
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, panel: null, inert: false }))));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }), createElement(CornerLayer, { box: b.box, fight: false, panel: null, inert: false }))));
 }
 
 /** A store with no run in it, for a part of the page drawn alone. */

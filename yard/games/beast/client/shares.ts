@@ -1,5 +1,5 @@
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import type { LayoutInput, Stand } from "./table.tsx";
+import type { FigureSize, LayoutInput, Stand } from "./table.tsx";
 import { roomDoorAt } from "./room-door.ts";
 import { thingFigure } from "./shape.tsx";
 
@@ -213,6 +213,10 @@ export function gapStand(i: Pick<LayoutInput, "stands" | "pairs" | "gap">, cage:
   return { uid, stand: { id: thingFigure(uid), feet: { x, y: cage.y + cage.h * 0.76 }, height: Math.min(tall(uid), cage.h * 0.62), intent: { x, y: cage.y - 6 } } };
 }
 
+/** The least the cage stands beside the Beast; and while one is on the board that lies in there with its ears out over the top (SCP-939), all fight. */
+const CAGE_LEAST = 0.5, CAGE_LOW = 0.32;
+export const cageLeast = (roster: readonly number[], size: (uid: number) => Pick<FigureSize, "lies">): number => (roster.some((uid) => size(uid).lies !== undefined) ? CAGE_LOW : CAGE_LEAST);
+
 /**
  * The things in the cage in the order they stand, the measure they are all shrunk by, and how far from the cage's inside
  * the middle of each is: one huddle in board order, or, where they pair off, each pair a huddle of its own in the order
@@ -244,4 +248,22 @@ export function cagedSpots(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | 
   const { x, at } = laid(loose <= room ? HUDDLE : tight >= room ? CRUSH : HUDDLE + ((CRUSH - HUDDLE) * (loose - room)) / (loose - tight));
   const fit = at <= room ? 1 : room / at;
   return { inCage: groups.flatMap((g) => g.of), fit, x: new Map([...x].map(([uid, m]) => [uid, (room - at * fit) / 2 + m * fit])) };
+}
+
+/** As many of SCP-3199's smallest stand side by side in the cage, and how far up those behind them stand, in their own heights. */
+const IN_ONE_LINE = 4, BEHIND_UP = 0.5;
+
+/**
+ * Everybody in the cage as `cagedSpots` stands them, those drawn first at the front of the list. More than four of
+ * SCP-3199's smallest (`small`) stand in two lines, the first half of them behind the other and `up` the floor from it
+ * (2026-12-24): eight in one line were a quarter as tall as the cage.
+ */
+export function cagedLines(i: Pick<LayoutInput, "roster" | "stands" | "pairs" | "gap">, room: number, wide: (uid: number) => number, small: (uid: number) => boolean): readonly { readonly uid: number; readonly fit: number; readonly x: number; readonly up: number }[] {
+  const caged = i.roster.filter((uid) => i.stands.get(uid) === "cage");
+  const behind = caged.length > IN_ONE_LINE && caged.every(small) ? caged.slice(0, caged.length / 2) : [];
+  const line = (roster: readonly number[], up: number) => {
+    const { inCage, fit, x } = cagedSpots({ ...i, roster }, room, wide);
+    return inCage.map((uid) => ({ uid, fit, x: x.get(uid)!, up }));
+  };
+  return [...line(behind, BEHIND_UP), ...line(caged.filter((uid) => !behind.includes(uid)), 0)];
 }

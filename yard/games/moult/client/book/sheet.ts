@@ -44,7 +44,7 @@ export function bookCss(b: Book): string {
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
   /** The one way on of a page. */
-  const MAIN = ".m-way.m-main, .m-take.m-take:not(:disabled)";
+  const MAIN = ".m-way.m-main, .m-take.m-take:not(:disabled), .m-start[data-lit] > .m-start-name";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
@@ -96,7 +96,7 @@ button[data-control="end-turn"]::first-letter, button[data-control="undo"] > spa
 button[data-control="undo"] > span { display: block; }
 /* Where it says why not it is plain, also while their turn is told and hers is there to be played already. */
 button[data-control="moult"]:is(:disabled, [data-why]) { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
-button[data-control="moult"] { text-transform: none; }
+button[data-control="moult"], button[data-control="give"] { text-transform: none; }
 /* Her own control has the outline of a plate with two corners struck off, and End turn, when nothing is left to play, a gold edge: neither is taken for the other in passing. */
 button[data-control="moult"]:not(:disabled, [data-why]) { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); background: linear-gradient(135deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, linear-gradient(315deg, ${ink} 11.5px, ${INK.flake} 11.5px 13px, transparent 13px) 0 0, ${b.initial.skill}; }
 button[data-control="moult"]:focus-visible { outline-offset: -6px; }
@@ -142,7 +142,7 @@ ${kinds}
 [data-region="band"] > .col.plate { flex-direction: row; align-items: center; padding: 0 !important; }
 /* What a foe means to do: a small painted panel over its head. A blow is red. */
 [data-intent-of] [data-chip-glyph] > .display, [data-intent-joined] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
-[data-intent-joined] > .display { gap: 9px !important; } [data-intent-joined] [data-chip-glyph="hit"] { color: ${b.initial.attack}; font-weight: 700; }
+[data-intent-joined] > .display { gap: 9px !important; } [data-intent-joined] [data-chip-glyph="hit"], [data-region="on-the-way"] [data-blow] { color: ${b.initial.attack}; font-weight: 700; }
 [data-intent-joined]:has([data-chip-glyph="hit"][data-chip-n]) > .display { border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
 [data-intent-of] [data-chip-glyph] svg { width: 26px; height: 26px; }
 [data-region="answers"] > b { color: ${b.initial.attack}; font-weight: 700; }

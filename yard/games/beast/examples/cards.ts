@@ -275,7 +275,7 @@ const R = (n: number): DeckEntry => card(`Shot${n}`, "reaction_shot");
 
 const hypeHolds: ModuleExample = {
   id: "hype-holds",
-  title: `Two Reaction Shots make Hype ${2 * SHOT}: Surprise! still frightens 5, and the Hype is still ${2 * SHOT} after two of the guards' turns`,
+  title: `Two Reaction Shots make Hype ${2 * SHOT}: Surprise! still frightens 6, and the Hype is still ${2 * SHOT} after two of the guards' turns`,
   teaches: [],
   setup: room("guards", [R(1), R(2), S(1), B(1), D(1), S(2), S(3), B(2), D(2), card("Unboxing", "unboxing")], { G1: 1, G2: 2 }),
   script: [
@@ -299,17 +299,17 @@ const hypeHolds: ModuleExample = {
 
 const megaphoneTurn: ModuleExample = {
   id: "megaphone-turn",
-  title: `Megaphone at Hype ${SHOT}: Surprise! on a guard frightens it ${SHOT} more and Put Up Bars nothing more; next turn Surprise! is 5 again, and Megaphone is in the discard pile, not used up`,
+  title: `Star Power at Hype ${SHOT}: Surprise! on a guard frightens it ${SHOT} more and Put Up Bars nothing more; next turn Surprise! is 6 again, and Star Power is in the discard pile, not used up`,
   teaches: [],
-  // A3 r1: Megaphone draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
-  setup: room("guards", [R(1), R(2), card("Megaphone", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
-    shuffles: [order("Shot1", "Shot2", "Megaphone", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Shot1", "Shot2", "Megaphone", "Surprise1", "Duck1")],
+  // A3 r1: Star Power draws a card (its floor, the fixer's F2), Bars1; the discard's shuffle into the next hand stated.
+  setup: room("guards", [R(1), R(2), card("Star Power", "megaphone"), S(1), D(1), B(1), S(2), D(2), B(2), S(3)], { G1: 1, G2: 2 }, {
+    shuffles: [order("Shot1", "Shot2", "Star Power", "Surprise1", "Duck1", "Bars1", "Surprise2", "Duck2", "Bars2", "Surprise3"), order("Bars1", "Shot1", "Shot2", "Star Power", "Surprise1", "Duck1")],
   }),
   script: [
     // One of the two: with both, Surprise! runs the guard in and shows no nerve left.
     play("Shot1"),
     // Its Loud lands on both guards.
-    play("Megaphone"),
+    play("Star Power"),
     expect(shown("turn", ["cards you aim frighten 1 more for each Hype"]), left("G1", 14 - loudOf("megaphone")), left("G2", 14 - loudOf("megaphone"))),
     // Its Hype, then Surprise!'s 5, then its Loud 1.
     play("Surprise1", "G1"),
@@ -318,7 +318,7 @@ const megaphoneTurn: ModuleExample = {
     expect(left("G1", 14 - loudOf("megaphone") - SHOT - 6), left("G2", 13 - loudOf("megaphone")), shown("bars", 6)),
     end(),
     expect({ check: "turn", is: 2 }, shown("turn", []), shown("hype", SHOT), pile("exhausted"), hand("Surprise2", "Duck2", "Bars2", "Surprise3", "Bars1")),
-    // No Megaphone this turn: Surprise! is 5 and its Loud 1.
+    // No Star Power this turn: Surprise! is 5 and its Loud 1.
     play("Surprise3", "G2"),
     expect(left("G2", 13 - loudOf("megaphone") - 6), left("G1", Math.max(0, 14 - loudOf("megaphone") - SHOT - 6 - 1))),
   ],
@@ -360,7 +360,7 @@ const BUILDER = ACT_ONE_THINGS.scp_1048.nerve, LITTLE = ACT_ONE_THINGS.bear.nerv
 
 const unboxingFloor: ModuleExample = {
   id: "unboxing-floor",
-  title: `The Unboxing at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare")}; at Hype ${SHOT} it frightens it ${n("unboxing", "scare") + SHOT * n("unboxing", "scareByHype")}, and the Hype stays ${SHOT}`,
+  title: `Worth the Hype at Hype 0 still frightens SCP-1048 ${n("unboxing", "scare") + loudOf("unboxing")}; at Hype ${SHOT} it frightens it ${n("unboxing", "scare") + loudOf("unboxing") + SHOT * n("unboxing", "scareByHype")}, and the Hype stays ${SHOT}`,
   teaches: [],
   setup: room("room_1048", [card("Unboxing1", "unboxing"), R(1), card("Unboxing2", "unboxing"), B(1), S(1), R(2), S(2), D(1), D(2), B(2)], { Builder: 1, Bear: 2 }),
   script: [
@@ -703,7 +703,7 @@ const workedExample: ModuleExample = {
     expect(hand("Unboxing", "TurnItUp", "Duck2", "Bars1", "FoundYou"), { check: "hp", is: 69 }, shown("bars", 2 * STEEL + 6), { check: "intent", actor: "K", is: "Slip Past 9" }),
     // Hype 3 draws nothing (a card for every 4).
     play("TurnItUp"),
-    // The Unboxing reads Hype 3: 6, and 3 for each, and its Loud 1. The field takes Found You!.
+    // Worth the Hype reads Hype 3: 6, and 3 for each, and its Loud 1. The field takes Found You!.
     play("Unboxing", "K"),
     expect(said("field:1/FoundYou"), hand("Duck2", "Bars1"), left("K", 45)),
     play("Duck2"),
@@ -721,7 +721,7 @@ const workedExample: ModuleExample = {
     expect(left("K", 29)),
     // 24 bars already hold his 23, so Put Up Bars stays in hand. Grey Hands 6 twice, with no Block.
     end(),
-    // Turn 4. Hype 6: Turn It Up draws a card, Steel Bars.
+    // Turn 4. Hype 6: Trending draws a card, Steel Bars.
     expect({ check: "hp", is: 53 }, hand("Bars1", "TurnItUp", "Bars2", "FoundYou", "Duck1"), { check: "intent", actor: "K", is: "Wipe It Clean 17" }),
     play("TurnItUp"),
     expect(shown("hype", 6), hand("Bars1", "Bars2", "FoundYou", "Duck1", "Steel")),
@@ -731,7 +731,7 @@ const workedExample: ModuleExample = {
     play("Duck1"),
     // Wipe It Clean 17 into 5 Block.
     end(),
-    // Turn 5. The Unboxing reads Hype 6, 24, and its Loud 1: he runs in 17 past his nerve, and pushes 40 against 24 bars.
+    // Turn 5. Worth the Hype reads Hype 6, 24, and its Loud 1: he runs in 17 past his nerve, and pushes 40 against 24 bars.
     expect({ check: "hp", is: 41 }, hand("Surprise4", "Unboxing", "Duck2", "Steel", "Duck1"), shown("bars", 2 * STEEL + 12), { check: "intent", actor: "K", is: "Don't Mind Me 10" }),
     play("Unboxing", "K"),
     expect(shown("things.0.inCage", true), shown("push", 40)),

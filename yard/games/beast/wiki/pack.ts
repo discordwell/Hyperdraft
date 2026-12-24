@@ -9,6 +9,7 @@ import { pieceCaseId } from "../content/fights.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
+import { caseDataOf } from "../mechanics/cage/data.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
@@ -88,7 +89,8 @@ const nerveMore = Math.max(0, ...Object.values(content.enemies).map((e) => Math.
 export const hardMore: readonly string[] = (() => {
   const cases = Object.values(content.cases);
   const acts = (of: readonly CaseDef[]): string => { const all = [...new Set(of.map((c) => c.act))].sort(); return `${all.length === 1 ? "Act" : "Acts"} ${listedAnd(all.map(String))}`; };
-  const pushes = [...new Set(cases.map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
+  // What a room adds of its own is on the page of who stands there.
+  const pushes = [...new Set(cases.filter((c) => caseDataOf(game, c.id).push === undefined).map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
   const blowIn = (c: CaseDef): number => hardBlowIn(game, c, c.enemies[0]!.enemy, 1, 2);
   const harder = cases.filter((c) => blowIn(c) > 0);
   const blows = [...new Set(harder.map(blowIn))].sort((a, b) => a - b).map(String);
@@ -117,7 +119,7 @@ export const bossesBefore = numberWord(content.acts.length - 1);
 export const actsNamed: readonly string[] = content.acts.slice(0, -1).map((a) => a.name.replace(/^The /, "the "));
 
 const kinds = content.map!.kinds;
-/** How many Hard fights an act's map has, and how many trophies a Stores room offers. */
+/** How many Hard fights an act's map has, and how many trophies a Lockers room offers. */
 export const hardAnAct = numberWord(content.map!.counts!["hard"]!.most!);
 export const storesOffer = numberWord((kinds["stores"]!.does as { readonly relics: number }).relics);
 

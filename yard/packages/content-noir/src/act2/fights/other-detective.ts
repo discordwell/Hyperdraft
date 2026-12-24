@@ -28,7 +28,7 @@ const people: readonly EnemyDef[] = [
 export const otherDetective: Fight = {
   kase: {
     id: OTHER_DETECTIVE, name: "The Other Detective", act: 2, tier: "normal", street: false,
-    mech: says(`Four boxes, and the case is hers. $${PRICE.gold} and she sits a turn out, $${PRICE.more} more each time.`, "Four boxes, and it is hers"),
+    mech: says(`Four boxes, and the case is hers. $${PRICE.gold} and she sits a turn out, $${PRICE.more} more each time.`, "Four boxes, and it is hers", { pic: "meter" }),
     place: { plate: "bg/case/the_other_detective", mirror: false, ways: [] },
     opening: null,
     people: [],

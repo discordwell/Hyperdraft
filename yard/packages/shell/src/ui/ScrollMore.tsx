@@ -12,10 +12,15 @@ import { useForm } from "../app/box.ts";
 import { PHONE } from "../theme/css.ts";
 import { useTip } from "./Tip.tsx";
 
-/** Whether `el` has more below what shows. */
-function moreBelow(el: HTMLElement): boolean {
-  return el.scrollHeight - el.scrollTop - el.clientHeight > 4;
-}
+/** What a list is read by, whether it scrolls down or, a row of cards, across. */
+const AXES = {
+  down: { from: "top", to: "bottom", at: "scrollTop", room: "clientHeight", holds: "scrollHeight", tall: "offsetHeight", long: "height", edge: "clientTop", margin: "scrollMarginTop", inset: (a: number, z: number) => `inset(${a}px 0 ${z}px)`, snap: "y mandatory", way: "M6 9l6 6 6-6" },
+  across: { from: "left", to: "right", at: "scrollLeft", room: "clientWidth", holds: "scrollWidth", tall: "offsetWidth", long: "width", edge: "clientLeft", margin: "scrollMarginLeft", inset: (a: number, z: number) => `inset(0 ${z}px 0 ${a}px)`, snap: "x mandatory", way: "M9 6l6 6-6 6" },
+} as const;
+type Axis = (typeof AXES)[keyof typeof AXES];
+
+/** Whether `el` has more past what shows. */
+const moreBelow = (el: HTMLElement, ax: Axis): boolean => el[ax.holds] - el[ax.at] - el[ax.room] > 4;
 
 /** The strip's height on the desk. */
 const STRIP = 44;
@@ -27,56 +32,76 @@ const STRIP = 44;
  */
 export const PHONE_STRIP = PHONE.tap + 4;
 
-/** By how much a list overflows with no strip under it; or how much more it did as the strip came, with `given` px of room over it then. */
-export type StripTook = { readonly bare: number } | { readonly took: number; readonly given: number };
+/** By how much more a list overflows for the strip under it, with `given` px of room over the strip as that was read; null while none is drawn. */
+export type StripTook = { readonly took: number; readonly given: number } | null;
+
+const overflow = (el: Pick<HTMLElement, "scrollHeight" | "clientHeight">): number => el.scrollHeight - el.clientHeight;
+/** A list's height, or the width of one that scrolls across, as `stripStands` reads it. */
+const reads = (el: HTMLElement, ax: Axis): Pick<HTMLElement, "scrollHeight" | "clientHeight"> => ({ scrollHeight: el[ax.holds], clientHeight: el[ax.room] });
 
 /**
  * Whether a list overflows the room it has without the strip, which is what draws the strip (`strip`: it is drawn now,
  * `given` px of room over it), and what the strip was found to take of the list, for the next read (`was`: the last one's).
+ * `bare`: by how much it overflows in this very moment with the strip out of the way, asked once as the strip has come. A
+ * read from before the strip came is of another moment, and a thing that moves through the list is elsewhere by then.
  * Regression (a game's sale list, 2026-12-23): the strip was counted at its own height, though a list no taller than what it
  * holds, with a price hung out of its last row, gives none of that up; one that overflowed by 5 to 44 px drew the strip
  * and took it away on every render until React stopped the page (error 185, a blank page).
  */
-export function stripStands(el: Pick<HTMLElement, "scrollHeight" | "clientHeight">, strip: boolean, given: number, was: StripTook): readonly [boolean, StripTook] {
-  const over = el.scrollHeight - el.clientHeight;
-  if (!strip) return [over > 4, { bare: over }];
-  const tells = "took" in was ? was : { took: over - was.bare, given };
+export function stripStands(el: Pick<HTMLElement, "scrollHeight" | "clientHeight">, strip: boolean, given: number, was: StripTook, bare: () => number): readonly [boolean, StripTook] {
+  const over = overflow(el);
+  if (!strip) return [over > 4, null];
+  const tells = was ?? { took: over - bare(), given };
   return [over - tells.took - (tells.took > 0 ? given - tells.given : 0) > 4, tells];
 }
+
+/** What tells of a film's end; each bubbles from the thing that moved. */
+const ENDS = ["animationend", "animationcancel", "transitionend"] as const;
 
 /** What a finger presses in a list. */
 const PRESSED = 'button, a[href], input, select, textarea, [role="button"], [data-control], [data-tip]';
 
+/** The share of its room a list shows at least, where what it shows is never cut: one that would show less is cut like any other. */
+const SHOWS = 0.7;
+
 /**
- * On a phone, the room the list `el` gives up at its foot, at rest (scrolled to its top), so that no control stands cut
- * there with less than a tap of it in sight: from the foot it has with none given up (`given` now) to the top of the
- * first control it would cut, which then stands wholly below the fold. Regression (shell-mend, 2026-12-20; the phone
- * verifiers): the settings' Names buttons showed 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at
- * 750x340, each pressed there only on that part until the list was scrolled.
+ * The room the list `el` gives up at its foot where it stands, or `by` px further on, so that nothing is cut there: from
+ * the foot it has with none given up (`given` now) to the top of the first thing it would cut, which then stands wholly
+ * below the fold. `whole`: what is never cut, by its selector; without it every control on a phone, which may be cut as long as a
+ * tap of it is in sight. Regression (shell-mend, 2026-12-20; the phone verifiers): the settings' Names buttons showed
+ * 33 to 37 px above the strip at 932x430, Motion's last 10 to 14 px at 750x340, each pressed there only on that part
+ * until the list was scrolled.
  *
- * A place is read in px of the window and the room is given in the page's own, which a phone narrower than its form
- * draws smaller (`scale`). Regression (2026-12-24): the one was added to the other as it was, so at 667 by 331 the foot
- * lay a few px lower on every other read; a card that ended within those was cut and then not, and the room went round
- * until React stopped the page (error 185, a blank page: the deck's drawer in a fight).
+ * The room is in the page's own pixels, and a rectangle in the window's, where a small phone's page is drawn smaller
+ * (`k`). Regression (a settings list at 667x375, 2026-12-23): the two were added as one, so the foot moved with the
+ * room given and the room went round until React stopped the page (error 185, a blank page).
+ *
+ * Each is read as it is laid out, from its middle: a control may be drawn flatter as the list opens. Regression (a
+ * settings list at 800x360, 2026-12-23): its flaps were read while they opened, and 5 px of the next stood at the foot.
  */
-function footRoom(el: HTMLElement, given: number): number {
+function footRoom(el: HTMLElement, given: number, whole?: string, by = 0): number {
   const box = el.getBoundingClientRect();
-  const scale = el.offsetHeight > 0 ? box.height / el.offsetHeight : 1;
-  const full = box.bottom + given * scale;
+  if (box.height === 0) return 0;
+  const k = box.height / el.offsetHeight;
+  const full = box.bottom + given * k;
+  const most = whole === undefined ? box.height : full - box.top;
   let foot = full;
   for (let pass = 0; pass < 4; pass++) {
     let next = foot;
-    for (const c of el.querySelectorAll<HTMLElement>(PRESSED)) {
+    for (const c of el.querySelectorAll<HTMLElement>(whole ?? PRESSED)) {
       const r = c.getBoundingClientRect();
-      if (r.height < 1 || r.height > box.height) continue;
-      if (r.top < next && r.bottom > next + 0.5 && next - r.top < Math.min(PHONE.tap * scale, r.height) - 0.5) next = r.top;
+      const laid = c.offsetHeight * k; // a whole number of the page's px, so no measure where it is drawn as it is laid out
+      const h = laid > r.height + 1 ? laid : r.height;
+      const [top, bottom] = [(r.top + r.bottom - h) / 2 - by * k, (r.top + r.bottom + h) / 2 - by * k];
+      if (r.height < 1 || h > most) continue;
+      if (top < next && bottom > next && next - top < (whole === undefined ? Math.min(PHONE.tap * k, h) : h) - 0.5) next = top;
     }
     if (next === foot) break;
     foot = next;
   }
-  // A scaled place is no whole number: the same foot read a hair off is the same foot.
-  const room = Math.max(0, Math.ceil((full - foot) / scale));
-  return given > 0 && Math.abs(room - given) <= 1 ? given : room;
+  if (whole !== undefined && foot - box.top < SHOWS * most) return 0;
+  // Less than a layout's step (1/64 px) over a whole number is the drawing's rounding, not a pixel more.
+  return Math.max(0, Math.ceil((full - foot) / k - 1 / 128));
 }
 
 /**
@@ -86,8 +111,62 @@ function footRoom(el: HTMLElement, given: number): number {
  * room no page drew, measured from there again on the next render, and the room went round 20, 40, 0 until React stopped
  * the page (error 185, a blank page: the deck's drawer in a fight at 932x430 with Names on).
  */
-export function footGiven(el: HTMLElement, given: number, strip: boolean): number {
-  return strip ? footRoom(el, given) : 0;
+export function footGiven(el: HTMLElement, given: number, strip: boolean, whole?: string): number {
+  return strip ? footRoom(el, given, whole) : 0;
+}
+
+/** Where a press on the cue leads in a list of what is never cut (`whole`): on to the first that does not show whole, or by most of what shows where that is nearer. `room`: what the list gives up at its foot there. */
+export function onToWhole(el: HTMLElement, given: number, whole: string): { readonly to: number; readonly room: number } {
+  const box = el.getBoundingClientRect();
+  const k = box.height / el.offsetHeight;
+  const next = [...el.querySelectorAll<HTMLElement>(whole)].map((c) => c.getBoundingClientRect()).find((r) => r.top > box.top + 0.5 && r.bottom > box.bottom + 0.5);
+  const most = el.clientHeight + given;
+  const near = next === undefined ? 0 : Math.min(most, (next.top - box.top) / k);
+  const by = near < SHOWS * most ? most * 0.8 : near;
+  const end = el.scrollHeight - most;
+  return el.scrollTop + by < end ? { to: el.scrollTop + by, room: footRoom(el, given, whole, by) } : { to: end, room: 0 };
+}
+
+/** Where a piece of a list lies, or a row of them side by side: in the list's own px, from the top of all it holds (its left, for a list that scrolls across). */
+export type Lies = { readonly top: number; readonly foot: number };
+
+/**
+ * A list at rest whose pieces are seen whole or not at all, `at` px down with `room` px in sight: how much is left empty at
+ * its top and at its foot, where a piece would stand cut, and the top of the first piece below that is not whole in sight.
+ * One taller than the room is seen as far as it goes.
+ */
+export function seenWhole(lies: readonly Lies[], at: number, room: number): { readonly top: number; readonly foot: number; readonly next: number | null } {
+  const end = at + room, over = lies.find((l) => l.top < at - 1 && l.foot > at + 1), under = lies.find((l) => l.foot > end + 1);
+  const whole = lies.some((l) => l.top >= at - 1 && l.foot <= end + 1);
+  const below = under !== undefined && under.top > at + 1 ? under.top : null;
+  return { top: over !== undefined && whole ? over.foot - at : 0, foot: below !== null && below < end ? end - below : 0, next: below };
+}
+
+/** The pieces of the list `el` that `pieces` finds, row by row, and where each row lies. */
+function piecesIn(el: HTMLElement, pieces: string, ax: Axis): readonly (Lies & { readonly of: readonly HTMLElement[] })[] {
+  const box = el.getBoundingClientRect(), scale = el[ax.tall] > 0 && box[ax.long] > 0 ? box[ax.long] / el[ax.tall] : 1;
+  const place = (v: number): number => (v - box[ax.from]) / scale - el[ax.edge] + el[ax.at];
+  return [...el.querySelectorAll<HTMLElement>(pieces)].reduce<{ top: number; foot: number; of: HTMLElement[] }[]>((rows, e) => {
+    const r = e.getBoundingClientRect(), last = rows.at(-1), top = place(r[ax.from]), foot = place(r[ax.to]);
+    if (r[ax.long] < 1) return rows;
+    if (last === undefined || top > last.foot - 1) return [...rows, { top, foot, of: [e] }];
+    last.foot = Math.max(last.foot, foot);
+    last.of.push(e);
+    return rows;
+  }, []);
+}
+
+/** How long after its last move a list is at rest, in ms. */
+const RESTS = 140;
+
+/** The list `el` as it stands at rest: no piece of it cut at either end, and wherever it is let go it stops at the start of one. */
+function standWhole(el: HTMLElement, pieces: string, ax: Axis): void {
+  const rows = piecesIn(el, pieces, ax), { top, foot } = seenWhole(rows, el[ax.at], el[ax.room]);
+  el.style.scrollSnapType = ax.snap;
+  // What stands over the first piece is in sight with it.
+  for (const [i, row] of rows.entries()) for (const e of row.of) Object.assign(e.style, { scrollSnapAlign: "start", [ax.margin]: i === 0 ? `${Math.max(0, row.top)}px` : "" });
+  // A hair more, since a place that is no whole number left a line of the piece in sight.
+  el.style.clipPath = top + foot > 0 ? ax.inset(top > 0 ? top + 1 : 0, foot > 0 ? foot + 1 : 0) : "";
 }
 
 /**
@@ -96,63 +175,134 @@ export function footGiven(el: HTMLElement, given: number, strip: boolean): numbe
  * every list asks it: a picture with words that it hides wholly below the fold is read as clipped by the desk's
  * clipping verdict (gfx/facts.ts reads a picture before it reads a scroller), as the bench's
  * fence price was at 750x340. `bare`: the strip has no ground of its own, for a list as narrow as what it holds, where it
- * was a dark box round the button (the deck a card is taken out of, on a phone).
+ * was a dark box round the button (the deck a card is taken out of, on a phone). `whole`: what of the list is never cut at
+ * its foot, by its selector (a row of a list of words), at its top and where a press leads; while it is scrolled by hand its
+ * rows go under the strip's edge as they come. `pieces`: what finds the list's pieces (its cards), each of which is seen
+ * whole or not at all wherever the list rests, by hand too, and a press goes to the next; a list has one of the two.
+ * Regression (a stall by finger, 2026-12-24, at 667 by 331): the list of her cards ended in the middle of a card's sentence.
+ * `across`: the list is a row that scrolls to its right, and the cue stands at its right end; `whole` and `foot` are for one
+ * that scrolls down.
  */
-export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean }) {
+export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>; readonly name: string; readonly foot?: boolean; readonly bare?: boolean; readonly whole?: string; readonly pieces?: string; readonly across?: boolean }) {
+  const { whole, pieces } = props;
+  const across = props.across === true, ax = AXES[across ? "across" : "down"];
   const [more, setMore] = useState(false);
   const [strip, setStrip] = useState(false);
-  // The room given up at the list's foot on a phone (`footRoom`), held while the list is scrolled.
+  // The room given up at the list's foot (`footRoom`), held while the list is scrolled; in a list of what is never cut, while a press takes it on.
   const [given, setGiven] = useState(0);
-  const tip = useTip({ title: "More below", line: "Scroll, or press here." });
+  // Where the last press on the cue leads, and whether the list is on its way there.
+  const led = useRef({ to: 0, goes: false });
+  const tip = useTip({ title: across ? "More to the right" : "More below", line: "Scroll, or press here." });
   // On a phone the press is a tap's size: the strip's whole height.
   const phone = useForm() === "phone";
   const h = phone ? PHONE_STRIP : STRIP;
-  const took = useRef<StripTook>({ bare: 0 });
-  // Read on every render (the list's content may have changed), and on each scroll and resize.
+  const gives = whole !== undefined || (phone && props.foot === true);
+  const took = useRef<StripTook>(null);
+  const drawn = useRef<HTMLDivElement>(null);
+  const bare = (el: HTMLElement): number => {
+    const style = drawn.current?.style;
+    if (style === undefined) return overflow(reads(el, ax));
+    const { display } = style;
+    style.display = "none";
+    const over = overflow(reads(el, ax));
+    style.display = display;
+    return over;
+  };
+  // Read on every render (the list's content may have changed), on each scroll and resize, and as a film in it ends (`landed`).
   const read = (el: HTMLElement) => {
-    setMore(moreBelow(el));
-    const [stands, now] = stripStands(el, strip, phone && props.foot === true ? given : 0, took.current);
+    setMore(moreBelow(el, ax));
+    const [stands, now] = stripStands(reads(el, ax), strip, gives ? given : 0, took.current, () => bare(el));
     took.current = now;
     setStrip(stands);
-    if (phone && props.foot === true && el.scrollTop === 0) setGiven((g) => footGiven(el, g, strip));
+    if (whole === undefined) {
+      if (gives && el.scrollTop === 0) setGiven((g) => footGiven(el, g, strip));
+      return;
+    }
+    const there = Math.abs(el.scrollTop - led.current.to) < 1;
+    if (there) led.current.goes = false;
+    if (led.current.goes) return;
+    setGiven(there || el.scrollTop === 0 ? (g) => footGiven(el, g, strip, whole) : 0);
   };
-  const latest = useRef(read);
+  // A thing carried past the list's foot is more below only until it has landed, so a strip that stands is read again when
+  // a film in the list is over. The end of one never raises the strip: a card that grows under the pointer in the last row
+  // would raise it, be moved away by it, and have it gone again. Regression (a game's shop, 2026-12-24): a card put back
+  // hung under the foot for 300 ms, and "More below" stayed on a page with nothing below.
+  const landed = (el: HTMLElement) => void (strip && read(el));
+  const latest = useRef({ read, landed });
+  // The wait for a list of pieces to come to rest, while it moves.
+  const moves = useRef<ReturnType<typeof setTimeout> | null>(null);
   useLayoutEffect(() => {
-    latest.current = read;
+    latest.current = { read, landed };
     const el = props.list.current;
-    if (el !== null) read(el);
+    if (el === null) return;
+    read(el);
+    if (pieces !== undefined && moves.current === null) standWhole(el, pieces, ax);
   });
   useEffect(() => {
     const el = props.list.current;
     if (el === null) return;
-    const onRead = () => latest.current(el);
-    el.addEventListener("scroll", onRead, { passive: true });
-    const ro = new ResizeObserver(onRead);
+    const rests = () => {
+      moves.current = null;
+      if (pieces !== undefined) standWhole(el, pieces, ax);
+    };
+    const onScroll = () => {
+      latest.current.read(el);
+      if (pieces === undefined) return;
+      el.style.clipPath = "";
+      if (moves.current !== null) clearTimeout(moves.current);
+      moves.current = setTimeout(rests, RESTS);
+    };
+    const onSize = () => {
+      latest.current.read(el);
+      if (moves.current === null) rests();
+    };
+    const onLanded = () => latest.current.landed(el);
+    const onEnd = () => {
+      led.current.goes = false;
+      latest.current.read(el);
+    };
+    el.addEventListener("scroll", onScroll, { passive: true });
+    el.addEventListener("scrollend", onEnd);
+    for (const end of ENDS) el.addEventListener(end, onLanded);
+    const ro = new ResizeObserver(onSize);
     ro.observe(el);
     return () => {
-      el.removeEventListener("scroll", onRead);
+      el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("scrollend", onEnd);
+      for (const end of ENDS) el.removeEventListener(end, onLanded);
       ro.disconnect();
+      if (moves.current !== null) clearTimeout(moves.current);
+      moves.current = null;
     };
-  }, [props.list]);
+  }, [props.list, pieces, ax]);
   if (!strip) return null;
-  const room = phone && props.foot === true && given > 0 ? { marginTop: given } : {};
-  if (!more) return <div data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", height: h, ...room }} />;
+  const room = gives && given > 0 ? { marginTop: given } : {};
+  const size = across ? { width: h } : { height: h };
+  if (!more) return <div ref={drawn} data-scroll-end={props.name} aria-hidden="true" style={{ flex: "none", ...size, ...room }} />;
   return (
-    <div data-scroll-more={props.name} style={{ flex: "none", height: h, ...room, display: "flex", alignItems: "center", justifyContent: "center", ...(props.bare === true ? {} : { background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }) }}>
+    <div ref={drawn} data-scroll-more={props.name} style={{ flex: "none", ...size, ...room, display: "flex", alignItems: "center", justifyContent: "center", ...(props.bare === true ? {} : { background: "color-mix(in srgb, var(--ink) 82%, transparent)", borderTop: "var(--stroke-hair) dashed var(--paper)" }) }}>
       <button
         type="button"
         {...tip}
         tabIndex={-1}
-        aria-label="More below"
+        aria-label={across ? "More to the right" : "More below"}
         data-control="scroll-more"
         onClick={() => {
           const el = props.list.current;
-          el?.scrollBy({ top: el.clientHeight * 0.8, behavior: "smooth" });
+          if (el === null) return;
+          if (whole === undefined) {
+            const next = pieces === undefined ? null : seenWhole(piecesIn(el, pieces, ax), el[ax.at], el[ax.room]).next;
+            return el.scrollBy({ [ax.from]: next === null ? el[ax.room] * 0.8 : next - el[ax.at], behavior: "smooth" });
+          }
+          const { to, room } = onToWhole(el, given, whole);
+          led.current = { to, goes: true };
+          setGiven(room);
+          el.scrollTo({ top: to, behavior: "smooth" });
         }}
-        style={{ minHeight: 0, minWidth: 0, width: phone ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17 }}
+        style={{ minHeight: 0, minWidth: 0, width: phone && !across ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17 }}
       >
         <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 9l6 6 6-6" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }} />
+          <path d={ax.way} style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }} />
         </svg>
       </button>
     </div>

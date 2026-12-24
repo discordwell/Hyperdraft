@@ -125,6 +125,31 @@ describe("dragging a card", () => {
     expect(hitTest(idle, idle.playsOf(duck), center(m.layout.enemySlots[crale]!).x, center(m.layout.enemySlots[crale]!).y, duck as CardUid)).toEqual({ zone: "play", target: null });
   });
 
+  // The slot of a move he shows for next turn takes the card in the turn he shows it (2026-12-23): on the slot, and for a
+  // card aimed at nobody on the man himself.
+  it("answers a man a turn early: in his gray slot, or a card aimed at nobody on him; a blow on him is a blow", () => {
+    const { store } = testStore();
+    store.load(firstTurnSession(noir, "the_raid_wagon_act2" as never, { cards: Array<string>(24).fill("").map((_, i) => (i % 2 === 0 ? "low_blow" : "shot_of_rye")) }));
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    const i = enc(store).enemies.findIndex((e) => e.answerAhead?.symbol === "lips");
+    const he = enc(store).enemies[i]!.uid;
+    const [blow, rye] = [uidOf(store, "Low Blow"), uidOf(store, "Shot of Rye")] as CardUid[];
+    const p = center(m.layout.enemySlots[i]!);
+    const on = (uid: CardUid) => hitTest(m, m.playsOf(uid), p.x, p.y, uid);
+    const slot = (uid: CardUid, answerLater?: string) => placeTakes(m, uid, { answerOf: String(he), answerLater });
+    expect([on(rye!), slot(rye!, "true"), slot(blow!, "true")]).toEqual(Array(3).fill({ zone: "ahead", target: he }));
+    expect(on(blow!)).toEqual({ zone: "play", target: he });
+    // Nothing of his stops this turn: he is just in.
+    expect(slot(rye!)).toEqual({ zone: null, target: null });
+    expect(drop(store, m, { uid: blow!, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, k: 1, ...slot(blow!, "true") })).toBe("played");
+    store.timeline.finish();
+    const now = enc(store).enemies[i]!;
+    expect([now.hp, now.answerAhead, now.intent?.answered]).toEqual([now.maxHp, undefined, true]);
+    store.undo();
+    store.timeline.finish();
+    expect(enc(store).enemies[i]!.answerAhead?.open).toBe(true);
+  });
+
   it("asks for a target when the card has several and none is under it", () => {
     const { store } = cellar();
     const m = encounterModel(store.getSnapshot(), frameAt(1024, 768), store.game.content)!;

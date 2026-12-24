@@ -62,6 +62,7 @@ import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
 import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
+import { wordsExplained } from "../wiki.tsx";
 import {
   OPEN_TAKE_OUT,
   OWN_SHELF,
@@ -684,13 +685,15 @@ describe("a room a tip has named", () => {
     const own = room("own", 354, 131);
     expect(toldAt("The Meeting", own, [own, room("below", 354, 180)], sheet).y).toBe(159);
     const leans = toldAt("The Moth Catcher", own, [own, room("a", 412, 106), room("b", 412, 155)], sheet);
-    expect(leans).toMatchObject({ x: 354 + 36 - 119, y: 159 });
+    expect(leans).toMatchObject({ x: 354 + 36 - leans.w, y: 159 });
     // With one on each side, it lies across its own.
-    expect(toldAt("The Moth Catcher", own, [own, room("b", 412, 155), room("c", 296, 155)], sheet).y).toBe(137);
+    const across = toldAt("The Moth Catcher", own, [own, room("b", 412, 155), room("c", 296, 155)], sheet);
+    expect(across.y).toBe(own.cy - across.h / 2);
     expect(toldAt("The Night Shift's Lockers", room("edge", 68, 131), [], sheet).x).toBe(68);
     // The room where the course narrows stands across the way it would lie: it leans the other way, on the sheet.
     const top = room("top", 183, 8);
-    expect(toldAt("The Night Shift's Lockers", top, [top, { ...room("wide", 298, 56), box: { x: 298, y: 0, w: 36, h: 140 } }], sheet)).toMatchObject({ x: 201 - 90.5, y: 36 });
+    const other = toldAt("The Night Shift's Lockers", top, [top, { ...room("wide", 298, 56), box: { x: 298, y: 0, w: 36, h: 140 } }], sheet);
+    expect(other).toMatchObject({ x: 201 - other.w / 2, y: 36 });
   });
 });
 
@@ -720,11 +723,11 @@ describe("the storeroom and the machine", () => {
     expect(markup).toContain(`aria-label="${words}"`);
     expect(markup).not.toContain(`>${words}<`);
     expect(markup).not.toContain("data-story-line");
-    expect(rewardHeading(page("prizeRelic"))?.words).toMatch(/^The Stores/);
+    expect(rewardHeading(page("prizeRelic"))?.words).toMatch(/^The Lockers/);
   });
 
-  it("stands every trophy that is offered in lockers under the sign of their place: the Stores', a Hard fight's", () => {
-    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE STORES"], ["eliteRelic", "HIGH SECURITY"]] as const) {
+  it("stands every trophy that is offered in lockers under the sign of their place: the Lockers', a Hard fight's", () => {
+    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE LOCKERS"], ["eliteRelic", "HIGH SECURITY"]] as const) {
       const o = page(p);
       expect(lockerSign(o), p).toBe(sign);
       expect(renderPage(PAGES.get(p)!).split("data-locker=").length - 1, p).toBe(rewardParts(modelOf(o)).trophies.length);
@@ -958,7 +961,7 @@ describe("the pages between fights", () => {
     expect(overOf({ ...m, rest: { heal: 21, by: "rest" as const } })).toBe("rested");
   });
 
-  it("gives every legal action of a reward with a trophy a control, a Hard fight's, a Stores room's and the opening's three things", () => {
+  it("gives every legal action of a reward with a trophy a control, a Hard fight's, a Lockers room's and the opening's three things", () => {
     for (const p of ["eliteRelic", "prizeRelic", "opening"] as const) {
       const m = modelOf(page(p));
       const parts = rewardParts(m);
@@ -966,7 +969,7 @@ describe("the pages between fights", () => {
       for (const t of parts.trophies) expect(t.k, t.name).not.toBeNull();
       each(parts.trophies.map((t) => t.k), parts.plain, m);
     }
-    // A Stores room's trophy may be left: its leave is the one plain button.
+    // A Lockers room's trophy may be left: its leave is the one plain button.
     expect(rewardParts(modelOf(page("prizeRelic"))).plain.map((l) => l.action.t)).toEqual(["leaveRelic"]);
   });
 
@@ -995,18 +998,40 @@ describe("the pages between fights", () => {
     expect(n).toBeGreaterThan(0);
     // And her take-out offer, out of reach (LN539).
     expect(markup).toContain('data-take-out="short"');
-    expect([...markup.matchAll(/data-not-now=""/g)].length).toBe(n + 1);
-    const after = markup.split('data-not-now=""')[1]!;
-    expect(after.slice(0, after.indexOf("</button>"))).toMatch(/filter:grayscale/);
-    // Regression (the looker-rules and the first-timer, T7 r6, 2026-12-12): the shell opens the innermost tooltip under
-    // the pointer, and the button inside said only "Not enough prize money.": what each thing does is said there too.
-    const buttons = markup.split('data-not-now=""').slice(1).map((x) => x.slice(x.indexOf("<button"), x.indexOf(">", x.indexOf("<button")) + 1));
-    const lineOf = (b: string): string => html2text(/data-tip-line="([^"]*)"/.exec(b)?.[1] ?? "");
-    expect(buttons.map(lineOf).filter((l) => l === "")).toEqual([]);
-    for (const t of parts.trays) for (const x of t.things) if (x.on === "trophy") expect(markup, x.name).toContain(`data-tip-line="${html(`It costs ${t.price} prize money, and you have 0. ${x.text}`)}"`);
+    expect([...markup.matchAll(/data-not-now=""/g)].length).toBe(1);
+    const drawn = markup.split(" data-tray=").slice(1);
+    expect(drawn.filter((x) => x.slice(0, x.indexOf("<button")).includes('data-short=""')).length).toBe(n);
+    for (const x of drawn.slice(0, n)) expect(x.slice(0, x.indexOf("</button>"))).toMatch(/filter:grayscale/);
+    // Regression (the looker-rules and the first-timer, T7 r6, 2026-12-12): what a thing does is said on one he cannot pay
+    // for too; why he cannot is its tag's to say.
+    for (const t of parts.trays) expect(markup, trayName(t)).toContain(`data-tip="${t.price} short" data-tip-line="${html(`It costs ${t.price} prize money, and you have 0.`)}"`);
     const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
     rich.run.gold = 999;
     expect(renderPage(rich)).not.toContain('data-not-now=""');
+    expect(renderPage(rich)).not.toMatch(/data-tray="[^"]*"[^>]*data-short/);
+  });
+
+  // Regression (a stranger's run, 2026-12-24): pointing at Hype, Chills or Starstruck in the Shop said "Buy Broken Heater
+  // with Going Live, for 15". A thing explains the words on it, its price is the tag's, and the sentence is a reader's alone.
+  it("explains the words of each thing on a tray where it is pointed at, whether or not he can pay, and never says to buy it", () => {
+    for (const gold of [0, 999]) {
+      const at = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
+      at.run.gold = gold;
+      const markup = renderPage(at), o = obsOf(at);
+      let told = 0;
+      for (const t of shopParts(modelOf(o)).trays)
+        for (const x of t.things) {
+          const words = wordsExplained(x.on === "card" ? faceOf(x.card, x.uid, o).text : x.text);
+          if (words !== "") told++;
+          expect(markup, thingName(x)).toContain(`data-tip="${html(thingName(x))}" data-tip-line="${html(words === "" ? (x.on === "card" ? faceOf(x.card, x.uid, o).text : x.text) : words)}"`);
+        }
+      expect(told).toBeGreaterThan(5);
+      expect(markup).not.toMatch(/data-tip="Buy /);
+      if (gold > 0) expect(markup).toMatch(/aria-label="Buy [^"]* for \d+/);
+    }
+    expect(wordsExplained("Give every loose thing 2 Chills. Loud 1.")).toMatch(/^Chills: .+\nLoud: .+$/);
+    expect(wordsExplained("Put up 6 bars. Quiet."), "with none but the first fight's words, those").toMatch(/^Bars: .+\nQuiet: .+$/);
+    expect(wordsExplained("After each fight you win, heal 4 health.")).toBe("");
   });
 
   // Regression (the cold read, T7 r10, 2026-12-15): a trophy's name ran into its price in the words a reader takes from
@@ -1078,9 +1103,9 @@ describe("the pages between fights", () => {
     for (const c of own) expect(fights.has(c.card.card as string), c.card.name).toBe(false);
     const markup = renderPage(rich);
     // What only the machine has, its price says when pointed at; no words stand beside it (2026-12-24).
-    const tags = [...markup.matchAll(/<span data-tag=""[^>]*data-own-shelf=""[^>]*>/g)].map((m) => m[0]);
-    expect(tags.length).toBe(2);
-    for (const tag of tags) expect(tag).toContain(html(OWN_SHELF.title));
+    const tags = [...markup.matchAll(/<span data-tag=""[^>]*>/g)].map((m) => m[0]);
+    expect(tags.map((tag) => tag.includes(`data-tip="${html(OWN_SHELF.title)}" data-tip-line="${html(OWN_SHELF.line)}"`))).toEqual(trays.map((t) => t.things.some((x) => x.on === "card" && x.own)));
+    for (const [i, t] of trays.entries()) if (!t.things.some((x) => x.on === "card" && x.own)) expect(tags[i]).toContain(`data-tip="${t.price} prize money" data-tip-line="It buys both things on the tray${t.full === undefined ? "" : ", at half price"}."`);
     expect(markup).not.toContain(`>${html(OWN_SHELF.title)}<`);
     const drawn = markup.split(" data-tray=").slice(1);
     expect(drawn.length).toBe(5);
@@ -1132,8 +1157,7 @@ describe("the pages between fights", () => {
       expect(drawn[i]!.includes("grayscale"), trayName(t)).toBe(t.price > gold);
       if (t.price <= gold) continue;
       const short = `It costs ${t.price} prize money, and you have ${gold}.`;
-      expect(markup, trayName(t)).toContain(`data-tip="${html(trayName(t))}" data-tip-line="${html(short)}"`);
-      for (const x of t.things) if (x.on === "trophy") expect(markup, x.name).toContain(`data-tip-line="${html(`${short} ${x.text}`)}"`);
+      expect(drawn[i], trayName(t)).toContain(`data-tip="${t.price - gold} short" data-tip-line="${html(short)}"`);
     }
     expect(trays.some((t) => t.k === null)).toBe(true);
   });
@@ -1305,16 +1329,16 @@ describe("the pages between fights", () => {
   });
 
   // Regression (the lookers, T7 r2, 2026-12-11): Ruth's page drew each card only as it would be, with no heading and no
-  // "was"; the reward pages had no heading; the Stores read as the last fight's bonus.
+  // "was"; the reward pages had no heading; the Lockers read as the last fight's bonus.
   it("heads each page between fights by what it offers, and says on Ruth's page what each card is now", () => {
     expect(rewardHeading(page("card"))?.words).toBe("Pick a card");
     expect(rewardHeading(page("eliteRelic"))?.words).toBe("Pick a trophy");
     const stores = page("prizeRelic");
     const offered = stores.screen.view === "reward" ? stores.screen.choice.options.length : 0;
-    expect(rewardHeading(stores)?.words).toBe(offered === 1 ? "The Stores: a trophy" : "The Stores: pick a trophy");
-    // Regression (the looker-rules, T7 r4, 2026-12-12): "The Stores: pick a trophy" over one trophy.
+    expect(rewardHeading(stores)?.words).toBe(offered === 1 ? "The Lockers: a trophy" : "The Lockers: pick a trophy");
+    // Regression (the looker-rules, T7 r4, 2026-12-12): "The Lockers: pick a trophy" over one trophy.
     const one = { ...stores, screen: { ...stores.screen, choice: { choice: "prizeRelic", options: [{ relic: "x", name: "x", text: "" }] } } } as never;
-    expect(rewardHeading(one)?.words).toBe("The Stores: a trophy");
+    expect(rewardHeading(one)?.words).toBe("The Lockers: a trophy");
     const two = { ...stores, screen: { ...stores.screen, choice: { choice: "eliteRelic", options: [{ relic: "x", name: "x", text: "" }, { relic: "y", name: "y", text: "" }] } } } as never;
     expect(rewardHeading(two)?.words).toBe("Pick a trophy");
     const study = PAGES.get("study")!;

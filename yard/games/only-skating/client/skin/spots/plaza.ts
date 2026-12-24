@@ -9,7 +9,7 @@ import { across, card, flat, footAt, letters, mixed, plain, ropes, shine, writte
 import { halo, sheet } from '../front-parts.ts';
 import { P } from '../palette.ts';
 import { masonry, type Tones } from '../stone.ts';
-import type { SpotSet } from '../spot.ts';
+import { follows, type SpotSet } from '../spot.ts';
 
 const set: SpotSet = {
   ground: 'street',
@@ -80,8 +80,9 @@ const set: SpotSet = {
     for (const p of k.perches) { const c = x(p.x), up = y(p.y)-walk; box(deck, P.deep, c, walk+6, -16, 400, 12, 24); const s = masonry(deck, air); for (const q of [-1, 0, 1]) s.block(c+q*146, walk+10, -14, 144, up-10, 26, tones(.2+.1*q), .9); s.lay(); studs(deck, c, y(p.y)-3, 0, 430, 215); }
 
     // ---- her scratch, and what has been done about it ----
-    const posts = late ? k.part(k.pin(.7, floor, 2.96)) : null;
-    if (posts) {
+    // At the back a rope for each who has still to step in: it comes down as he does.
+    const hung = late ? [.6, .47].map((u) => k.part(k.pin(u, floor, 2.3))) : [];
+    if (late) {
       const f = k.pin(.262, .5-(walk+h*.5)/1000, 3.22);
       for (const [a, b] of [[0, 43], [0, -43]] as const) box(f, P.brass, a, b, 3, 142, 13, 10);
       for (const s of [-1, 1]) { box(f, P.brass, s*65, 0, 3, 13, 92, 10); box(f, P.bronze, s*65, 0, 9, 4, 74, 4); }
@@ -89,7 +90,7 @@ const set: SpotSet = {
       written(f, 74, 26, [118, -18, 8], card(74, 26, 'UNTITLED'));
       const feet = [[.196, 16], [.332, 16]] as const;
       ropes(k.pin(.262, floor, 3.24), feet.map(([u, g]) => [(u-.262)*2300, 0, g]), 92, P.lip, 22);
-      ropes(posts, [[-150, 0, 50], [150, 0, 50], [132, 8, -90], [-132, 8, -90]], 158, plain(0xa83246), 40, true);
+      for (const posts of hung) ropes(posts, [[-150, 0, 50], [150, 0, 50], [132, 8, -90], [-132, 8, -90]], 158, plain(0xa83246), 40, true);
     }
     // ---- the sky over the roof: noon's, with clouds as high as the war goes; and what is left of the sun ----
     const sky = k.back(-74);
@@ -109,11 +110,10 @@ const set: SpotSet = {
 
     const show = (t: number) => { glows.forEach((g, i) => { g.visible = t*6>i+.001; }); if (warm) { warm.visible = t>.01; warm.material.uniforms['push']!.value = t; } };
     show(0);
-    const rise = (t: number) => { if (posts) { const e = 1-(1-t)**3; posts.visible = t>0; posts.position.y = -200*(1-e); } };
-    rise(0);
+    const stood = hung.map((posts) => follows(1.6, (t) => { posts.visible = t>0; posts.position.y = -200*(1-t)**3; }));
     return {
-      play: late ? { rope(t, where) { if (where) k.move(posts!.parent as T.Group, where); rise(t); } } : { ledges: show },
-      idle(time) { clock.value = time; },
+      play: late ? { rope: stood[0]!.to, rope2: stood[1]!.to } : { ledges: show },
+      idle(time) { clock.value = time; for (const s of stood) s.idle(time); },
     };
   },
 };

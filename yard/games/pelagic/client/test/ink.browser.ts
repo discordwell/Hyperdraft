@@ -123,6 +123,16 @@ if (o.only !== "stones") {
     await page.waitForTimeout(500);
     await see("two-one-in");
     if ((await page.locator(`[data-in-arm="${uid}"]`).count()) !== 1) fault("the first card stands in no arm");
+    // Regression (a stranger's play, 2026-12-23): pressed while she waited for the second card, Maren opened the rules.
+    const her = await mid('[data-region="ink"] > span');
+    await page.mouse.move(her.x, her.y, { steps: 4 });
+    await page.mouse.down();
+    await page.mouse.up();
+    const risen = await page.evaluate(() => document.getAnimations().filter((a) => a.effect instanceof KeyframeEffect && a.effect.target instanceof HTMLElement && a.effect.target.dataset["handCard"] !== undefined && a.effect.getKeyframes().some((k) => "translate" in k || "filter" in k)).length);
+    if (risen !== hand(s).length - 1) fault("a press on her while the ink waits calls", risen, "cards of", hand(s).length - 1);
+    await page.waitForTimeout(400);
+    await see("two-called");
+    if ((await page.locator('[role="dialog"]').count()) > 0) fault("a press on her while the ink waits opens a page");
     await press(`[data-in-arm="${uid}"]`);
     if ((await page.locator(`[data-hand-card="${uid}"]`).count()) !== 1) fault("a press on a card in an arm does not bring it back");
     await carry(uid, "maren");

@@ -22,7 +22,7 @@ const BEDS = { sea: loop(6), calm: loop(8), music: loop(6), drums: { ...loop(6),
 const table = (more: Partial<GameAudio<TinyShape>> = {}): GameAudio<TinyShape> => ({ sounds: SOUNDS, beds: BEDS, bed: () => null, ...more });
 
 const flush = async () => {
-  for (let i = 0; i < 20; i++) await Promise.resolve();
+  for (let i = 0; i < 30; i++) await Promise.resolve();
 };
 
 /** The fixture's cues, with a sound beat wherever a hit lands. */
@@ -377,6 +377,49 @@ describe("the beds a page plays", () => {
     expect(it!.from ?? 0).toBe(0);
   });
 
+  // Regression (a film, 2026-12-23): with the music at nothing a train's wheels were gone too.
+  it("are moved by the volume of the sounds, and not by the music's, where they say they are no music", async () => {
+    const wheels: DrawnBed = { ...loop(6), bus: "effects" };
+    const p = page(table({ beds: { ...BEDS, wheels }, bed: () => ["wheels", "music"] }));
+    p.press();
+    await flush();
+    const whole = p.world.bedLevel(wheels);
+    p.store.setSettings({ music: 0 });
+    await flush();
+    expect([p.world.bedLevel(wheels), p.world.bedLevel(BEDS.music)]).toEqual([whole, 0]);
+    p.store.setSettings({ music: 1, effects: 0 });
+    await flush();
+    expect(p.world.bedLevel(wheels)).toBe(0);
+    expect(p.world.bedLevel(BEDS.music)).toBeGreaterThan(0);
+  });
+
+  it("begin elsewhere in themselves each time they are wanted, where they say so, with a layer of theirs in step", async () => {
+    let on: readonly string[] = ["sea"];
+    const own: DrawnBed = { ...loop(6), layerOf: "sea", enters: 0.5, begins: [0, 4, 2] };
+    const over: DrawnBed = { ...loop(6), layerOf: "own", enters: 2 };
+    const p = page(table({ beds: { ...BEDS, own, over }, bed: () => on }));
+    p.press();
+    await flush();
+    const wants = async (ids: readonly string[]) => {
+      on = ids;
+      p.world.now += 10;
+      p.store.newRun("regular");
+      await flush();
+    };
+    for (let i = 0; i < 4; i++) {
+      await wants(["sea", "own"]);
+      await wants(["sea"]);
+    }
+    expect(beds(p.world, own).map((s) => s.from)).toEqual([0, 4, 2, 0]);
+    await wants(["sea", "own"]);
+    await wants(["sea", "own", "over"]);
+    const [it, layer] = [beds(p.world, own).at(-1)!, beds(p.world, over)[0]!];
+    expect(it.from).toBe(4);
+    // Its own clock where the layer comes in: a whole number of the layer's beats from its start.
+    expect(((layer.at - it.at + 4) / 2) % 1).toBeCloseTo(0, 5);
+    expect(layer.from).toBe(0);
+  });
+
   it("wait, a layer drawn first, for the loop it lies on", async () => {
     let done: (() => void) | null = null;
     class Slow extends RecordingWorld {
@@ -519,7 +562,7 @@ describe("the beds a page plays", () => {
     expect(beds(p.world, BEDS.sea)).toHaveLength(1);
   });
 
-  it("are drawn before the first press for a game that asks so, once no picture is awaited, and make no context", async () => {
+  it("are drawn before the first press for a game that asks so, once no picture is awaited, with the one context they are then heard through", async () => {
     let still: () => void = () => undefined;
     const drawn: DrawnBed[] = [];
     class Busy extends RecordingWorld {
@@ -537,11 +580,33 @@ describe("the beds a page plays", () => {
       still();
       await flush();
       expect(drawn).toEqual(early ? [BEDS.sea, BEDS.music] : []);
-      expect([p.world.takes.length, p.world.contexts, p.world.started.length], "and every sound").toEqual([early ? 3 : 0, 0, 0]);
+      expect([p.world.takes.length, p.world.contexts, p.world.started.length], "and every sound").toEqual([early ? 3 : 0, early ? 1 : 0, 0]);
       p.press();
       await flush();
       expect(drawn).toEqual([BEDS.sea, BEDS.music]);
       expect(p.world.bedsHeard()).toEqual([BEDS.sea, BEDS.music]);
+      expect(p.world.contexts).toBe(1);
+    }
+  });
+
+  // Regression (a game's lead, 2026-12-23): what the first press did froze for 41 to 47 ms while the machine was asked for its sound.
+  it("wait with their context asleep until the first press wakes it, and one a browser would warn of is made on that press", async () => {
+    for (const waits of [true, false]) {
+      const made: AudioContext[] = [];
+      class Asleep extends RecordingWorld {
+        waits = () => waits;
+        override context() {
+          made.push(super.context());
+          return made.at(-1)!;
+        }
+      }
+      const p = page(table({ bed: () => ["sea"], early: true }), tiny.cues, new Asleep());
+      await flush();
+      expect(made.map((c) => c.state)).toEqual(waits ? ["suspended"] : []);
+      p.press();
+      expect(made.map((c) => c.state), "awake within the press").toEqual(["running"]);
+      await flush();
+      expect(p.world.bedsHeard()).toEqual([BEDS.sea]);
     }
   });
 

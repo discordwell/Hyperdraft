@@ -253,7 +253,7 @@ describe("the cover on a phone", () => {
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
       const card = tagsWith(markup, { "data-region": "cover" });
       expect(card.length, at(s)).toBe(1);
-      const l = phoneTitleLayout(s, { buttons: 2, ran: false, titleChars: client.words.title.length, hookChars: client.words.hook?.length ?? 0 });
+      const l = phoneTitleLayout(s, { buttons: 2, ran: false, title: client.words.title, hookChars: client.words.hook?.length ?? 0 });
       const want = l.parts.find((p) => p.name === "card")!.r;
       expect(card[0], at(s)).toContain(`width:${want.w}px`);
       expect(card[0], at(s)).toContain(`max-height:${s.h - 2 * FOOT}px`);
@@ -339,8 +339,8 @@ describe("the words for the hand that plays", () => {
     expect(sayFor("keys", PILE_OPENS)).toBe(PILE_OPENS);
     expect(sayFor("touch", PILE_OPENS)).toBe("Tap it to see its cards.");
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(MOUSE_WORDS);
-    // No false hits: the Clicker trophy keeps its name, and no card's or trophy's words change, at any tier.
-    expect(sayFor("touch", "Clicker: Cards that count things in the cage count 2 more.")).toBe("Clicker: Cards that count things in the cage count 2 more.");
+    // No false hits: the Tally Counter trophy keeps its name, and no card's or trophy's words change, at any tier.
+    expect(sayFor("touch", "Tally Counter: Cards that count things in the cage count 2 more.")).toBe("Tally Counter: Cards that count things in the cage count 2 more.");
     const ctx = { game, combat: null };
     for (const c of Object.values(game.content.cards)) for (let tier = 0; tier <= topTier(game); tier++) expect(sayFor("touch", cardTextAt(ctx, c, tier))).toBe(cardTextAt(ctx, c, tier));
     for (const r of Object.values(game.content.relics)) {

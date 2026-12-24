@@ -35,10 +35,10 @@ import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
 import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
+import { CAGE_BODY, HAND_ON, HUDDLE, backToFront, cageLeast, cagedLines, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
-import { nameIn, setName } from "../names.ts";
-import type { NameSet } from "../names.ts";
+import { nameIn, nameSize } from "../reads.ts";
+import type { NameSet } from "../reads.ts";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -79,7 +79,6 @@ export const CROWD_SHARE = LINE.least + LINE_GAP;
 /** The desk's figure measures (table.tsx), kept: a box at least 0.3 of the height each side, the cage's huddle (shares.ts). */
 const BOX_HALF = 0.3;
 const THING_SCALE = 0.9;
-const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
 const CAGE_PAD = 8;
 /**
@@ -146,7 +145,7 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const { w: W, h: H } = i.box.size;
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
+  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H }, { first, health } = rightCorner(W);
   // The picture goes to the top edge, behind what stands in its corners (corners.ts).
   const win: Rect = { x: 0, y: 0, w: W, h: H };
 
@@ -319,16 +318,17 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const tall = (uid: number): number => Math.min(styled(uid), cageMost - 2 * CAGE_PAD);
   // Each as wide as the box it stands in (`boxOf`: at least BOX_HALF of its height each side), so a figure drawn narrower
   // than that (the Director) is not huddled past the bars.
-  const { inCage, fit, x: middle } = cagedSpots(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
-  let high = Math.min(cageMost, heroH * CAGE_LEAST);
-  inCage.forEach((uid) => {
-    const at = cageFrom + CAGE_PAD + middle.get(uid)!;
+  const caged = cagedLines(i, cageRoom, (uid) => 2 * Math.max(BOX_HALF, size(uid).lies?.reach ?? size(uid).reach) * tall(uid), (uid) => size(uid).small === true);
+  const inCage = caged.map((x) => x.uid);
+  let high = Math.min(cageMost, heroH * cageLeast(i.roster, size));
+  caged.forEach(({ uid, fit, x, up }) => {
+    const at = cageFrom + CAGE_PAD + x;
     const home = homeStands.get(uid)!;
     const height = tall(uid) * fit;
-    const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
-    high = Math.max(high, Math.min(cageMost, s.height + 2 * CAGE_PAD));
+    const s: Stand = { id: thingFigure(uid), feet: { x: at, y: ground - up * height }, height, intent: crowded ? home.intent : { x: at, y: ground - height * (1 + (size(uid).air ?? 0)) - 4 } };
+    high = Math.max(high, Math.min(cageMost, height * ((size(uid).lies?.low ?? 1) + up) + 2 * CAGE_PAD));
     stands.set(s.id, s);
-    things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: "cage" });
+    things.push({ figure: s.id, box: boxOf(s, size(uid).lies?.reach ?? size(uid).reach), uid, stand: "cage" });
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
@@ -403,13 +403,13 @@ export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
     notes: dares,
     hand,
     ends,
-    undo: rightCorner(W).first,
+    undo: first,
     // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
     // the hand is its choices; DONE stands over the ends' place, never on it (table.tsx `done`: the click that ended a turn).
     choice: caption,
     done: { x: endsX, y: plateTop - GAP - TAP, w: endsW, h: TAP },
     exhausted: discard,
-    battery: rightCorner(W).health,
+    after: { x: health.x + health.w - 70, y: BAR_H + 2, w: 70, h: 48 },
     piles: { draw, discard, played: discard },
     camera,
     slots: (count) => equalTabs(count, hand),
@@ -434,16 +434,19 @@ const equalTabs = (count: number, hand: Rect): readonly HandSpot[] => phoneHandS
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 
 /**
- * A tab's name in the display face, 12 px high or 11, the least a phone's text is, and how high a line of it is. A word
- * too wide for that is smaller, so that it is not broken and the whole hand stays in sight (2026-12-23).
+ * A tab's name stands on one line (as asked, 2026-12-24): all of a row at one size, picked by the tabs' width between
+ * these two; at the lower its capitals are as high as those of a phone's least text. A name too long for it comes closer
+ * and then smaller by itself, down to `TAB_NAME_LEAST`; one that needs more has wider tabs. And how high its line is.
  */
-const TAB_NAME_PX = [12, 11.5, TEXT_LEAST, 10.5, 10, 9.5, 9, 8.5, 8] as const;
+const TAB_NAME = { most: 13, least: 10 } as const;
 export const TAB_NAME_LEAST = 8;
 export const TAB_LINE = 1.06;
 /** The room inside a tab's border, and at its top, where its name stands clear of the clip over it. */
 export const TAB_PAD = 1, TAB_TOP = 3;
 /** What a tab's border and padding take of its width. */
 export const TAB_IN = 2 * (TAB_PAD + 2);
+/** What of its width a tab has for its name, which may stand half a px into the padding at each side: so the starter's ten cards stand at once on the shortest phone. */
+export const tabNameRoom = (w: number): number => w - TAB_IN + 1;
 /** Between two tabs. */
 export const TAB_GAP = 4;
 /** The row of a tab's marks at its foot, 11 px high. */
@@ -452,10 +455,9 @@ const TAB_MARKS_H = 13;
 const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
-const tabRows = (h: number) => (px: number): number => Math.floor((h - 4 - TAB_TOP - TAB_PAD - TAB_MARKS_H) / (px * TAB_LINE));
-/** A card's name on its tab: whole over its marks, and no word of it broken. */
-export const tabName = (name: string, w: number, h: number): NameSet => nameIn(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST);
-const holdsName = (name: string, w: number, h: number): boolean => setName(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST) !== null;
+/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. */
+export const tabNamePx = (w: number): number => Math.max(TAB_NAME.least, nameSize(tabNameRoom(w), TAB_NAME.most));
+export const tabName = (name: string, w: number): NameSet => nameIn(name, tabNameRoom(w), tabNamePx(w));
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
@@ -470,7 +472,7 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
   const { w: room, h } = l.hand;
   if (names.length === 0) return { slots: [], scrolls: false, span: 0 };
   let w = Math.max(TAP, Math.min(TAB_WIDE, Math.floor((room + TAB_GAP) / laid.n) - TAB_GAP));
-  while (w < TAB_WIDE && laid.names.some((x) => !holdsName(x, w, h))) w++;
+  while (w < TAB_WIDE && laid.names.some((x) => tabName(x, w).px < TAB_NAME_LEAST)) w++;
   const wide = (count: number): number => count * (w + TAB_GAP) - TAB_GAP;
   const x0 = Math.max(0, Math.round((room - wide(laid.n)) / 2));
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };
@@ -553,13 +555,13 @@ export function sheetNote(s: CardSheet): Rect {
 export const END_ROW = { gap: 5, glyph: 12 } as const;
 /**
  * The row of what an end costs, in `w`: its letters' size, and whether the bars that break stand in it (`broken`: how many,
- * 0 for none). The health (`price`, its letters; 0 for none) and the rare marks (`rare` of them) always do. Regression (a
+ * 0 for none). The health (`price`, its words; "" for none) and the rare marks (`rare` of them) always do. Regression (a
  * fight by finger, 2026-12-23): with three in a short cage "−14 −28 HEALTH" and what stood before it ran past both of
  * END TURN's edges. The bars lost are in the button's own words too.
  */
-export function endRow(w: number, of: { readonly broken: number; readonly price: number; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
+export function endRow(w: number, of: { readonly broken: number; readonly price: string; readonly rare: number }): { readonly px: number; readonly bars: boolean } {
   const wide = (px: number, bars: boolean): number => {
-    const parts = [...(bars ? [END_ROW.glyph + textW(1 + String(of.broken).length, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW(1, px, "display")), ...(of.price > 0 ? [textW(of.price, px, "display")] : [])];
+    const parts = [...(bars ? [END_ROW.glyph + textW(`−${of.broken}`, px, "display")] : []), ...Array.from({ length: of.rare }, () => END_ROW.glyph + textW("2", px, "display")), ...(of.price !== "" ? [textW(of.price, px, "display")] : [])];
     return parts.reduce((n, x) => n + x, 0) + END_ROW.gap * Math.max(0, parts.length - 1);
   };
   for (const bars of of.broken > 0 ? [true, false] : [false]) for (const px of [CAPTION_PX - 1, TEXT_LEAST]) if (wide(px, bars) <= w) return { px, bars };

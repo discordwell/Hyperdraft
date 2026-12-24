@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { placeTip } from "../src/ui/Tip.tsx";
-import { guidePlace, mayStay, waitsFor } from "../src/wiki/Tutorial.tsx";
+import { guidePlace, mayStay, seenIn, waitsFor } from "../src/wiki/Tutorial.tsx";
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -117,5 +117,12 @@ describe("the guide's place", () => {
     }
     expect(w).not.toBeNull();
     expect(waitsFor(w, { x: 143, y: 808 }, 700)).toBeNull();
+  });
+
+  it("knows what it points at is out of the picture for a moment, and does not take it for something in the corner", () => {
+    const at = (left: number, top: number, width: number, height: number) => ({ offsetWidth: width, getBoundingClientRect: () => ({ left, top, width, height }) }) as unknown as HTMLElement;
+    const box = at(10, 10, 864, 467);
+    expect(seenIn(box, at(110, 60, 20, 10))).toEqual({ x: 100, y: 50, w: 20, h: 10 });
+    expect(seenIn(box, at(0, 0, 0, 0))).toBeNull();
   });
 });

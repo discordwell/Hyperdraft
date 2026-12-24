@@ -28,6 +28,7 @@ import { foeMark } from "../../mechanics/fall/floor.ts";
 import { join as joins } from "../../mechanics/fall/verbs/join.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { WIKI_PAGES, hiddenFoe } from "./wiki-pages.ts";
 import { headOf } from "../cards.tsx";
 import { engine } from "../engine.tsx";
@@ -38,10 +39,11 @@ import { Fight } from "../fight.tsx";
 import { phonePeek, playsIn } from "../hand.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
-import type { Model, PgObs, Shape } from "../shape.tsx";
+import type { InkCard, Model, PgObs, Shape } from "../shape.tsx";
 import { CONTROL, DROP, FIG, KEY, THING, VALUE, ZONE, mechOf, readKey } from "../shape.tsx";
 import { foeIntent, foesInOrder, isHunter, layoutFor } from "../table.tsx";
-import { afterInks, overLimit } from "./held.ts";
+import { NO_DRAFT } from "../turn.tsx";
+import { afterInks, handOf, overLimit } from "./held.ts";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
 
 type State = Shape["state"];
@@ -387,7 +389,7 @@ describe("the hand's presses and the piles (the slice's fixer, 2026-12-20)", () 
       const [w, h] = sizes[0]!;
       const { html } = drawn(joined, boxOf(w, h, form));
       expect(html, form).not.toMatch(/New\. New|Rested\. Rested|New: New/);
-      expect(html, form).toMatch(/It joined this turn, so it may not strike or eat\./);
+      expect(html, form).toMatch(/It joined this turn, so it can only guard\./);
       expect(html, form).toMatch(/aria-label="\d+ cards? still to draw[",]/);
       expect(html, form).toMatch(/aria-label="(?:[^"]*, )?\d+ cards? in the spent pile[",]/);
     }
@@ -495,6 +497,58 @@ describe("the slice's p1 fixes: what the lookers met (2026-12-20)", () => {
 
 });
 
+describe("a trick that takes a source of hers", () => {
+  it("is told on the page to its end, every moment of it drawn", () => {
+    // Regression (2026-12-23): the places were counted from the state the play was made in and the tokens from what was told,
+    // so the page fell as the token left.
+    const clock = new ManualClock();
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: fakeReplayer });
+    store.loadFixture({ inner: new Water({ hunt: "a1-shark", hand: ["quake"], sources: ["source-glow", "source-heat"] }).state, draft: NO_DRAFT, spending: false });
+    store.settleNow();
+    const [card] = mechOf(store.getSnapshot().model.obs)!.fall.hand;
+    const key = engine.legal(store.getSnapshot().model.obs!).find((l) => (l.key as string).startsWith(`play:${card!.card}>s`))?.key;
+    expect(key, "a play of the trick on a source").toBeDefined();
+    expect(store.press(key!)).toBeNull();
+    const box = boxOf(1440, 900, "desk");
+    for (let ms = 0; ms < 6000; ms += 50) {
+      clock.advance(50);
+      expect(() => drawnWith(store, box), `${ms} ms in`).not.toThrow();
+    }
+  });
+});
+
+describe("the empty places over her cup (a stranger laid nothing and did not know why, 2026-12-23)", () => {
+  const laysOne = (s: State): ActionKey | undefined => engine.legal(engine.observe(s)).find((l) => (l.key as string).startsWith("play:"))?.key;
+  it("are as many as the engine still lets her lay, on every turn, and a source that finds none says why", () => {
+    const most: number[][] = [];
+    for (const keepsakes of [[], ["cairn"]]) {
+      let s: State = { inner: new Water({ hunt: "a1-shark", first: "dealt", keepsakes }).state, draft: NO_DRAFT, spending: false };
+      const each: number[] = [];
+      for (let turn = 1; turn <= 4; turn++) {
+        // Nothing but sources in her hand, more than any turn takes: each play is one laid, until the engine takes no more.
+        const row = [handOf(s, ["source-glow", "source-drift", "source-heat", "source-glow", "source-drift"].map(idOf))];
+        for (let key = laysOne(row[0]!); key !== undefined; key = laysOne(row.at(-1)!)) row.push(stepped(row.at(-1)!, key));
+        const n = row.length - 1;
+        each.push(n);
+        for (const [laid, now] of row.entries())
+          for (const box of [boxOf(1440, 900, "desk"), boxOf(844, 390, "phone")]) {
+            const at = `turn ${turn}, ${laid} laid, ${box.form}, ${keepsakes.join()}`;
+            const { html } = drawn(now, box, true);
+            expect([...html.matchAll(/data-source-room=/g)].length, at).toBe(n - laid);
+            const cards = html.split('data-hand-card="').slice(1);
+            expect(cards.length, at).toBe(5 - laid);
+            for (const c of cards) expect(c.includes("You have laid this turn&#x27;s."), at).toBe(laid === n);
+          }
+        // Every other turn ends with none laid.
+        const from = turn % 2 === 0 ? s : row.at(-1)!;
+        s = stepped(from, engine.observe(from).turn!.end.key);
+      }
+      most.push(each);
+    }
+    expect(most).toEqual([[2, 1, 1, 1], [3, 2, 2, 2]]);
+  });
+});
+
 describe("what the page says of a card it will not play, and of the page's own words (Pelagic's screen, 2026-12-22)", () => {
   const start = firstFight();
   const spending = stepped(overLimit(engine, start), KEY.spendOpen);
@@ -546,5 +600,40 @@ describe("what the page says of a card it will not play, and of the page's own w
     const done = structuredClone(afterInks(start, 1).inner) as unknown as { screen: { enc: { mech: { fall: { ledger: { turn: { inked: number } } } } } } };
     done.screen.enc.mech.fall.ledger.turn.inked = 1;
     expect(ink({ ...start, inner: done as unknown as State["inner"] })).toContain("she has inked this turn");
+  });
+
+  it("says how many cards an ink takes and the next one will, before a card is given and while it waits", () => {
+    // Regression (a stranger's play, 2026-12-23): one card given and Heat pressed, "nothing happened": it wanted two, and nothing said that it still waited.
+    const count = (html: string): string | null => /data-ink-count="([^"]*)"/.exec(html)?.[1] ?? null;
+    const region = (html: string): string => /<div[^>]*data-region="ink"[^>]*>/.exec(html)?.[0] ?? "";
+    // Regression (a newcomer, 2026-12-24: "one card, then two, then three: I took it for growing power"): what the next ink takes was seen only once this one was made.
+    const next = (html: string): string | null => /data-ink-next="([^"]*)"/.exec(html)?.[1] ?? null;
+    for (const box of [boxOf(1728, 934, "desk"), boxOf(844, 390, "phone")]) {
+      const first = drawn(afterInks(start, 0), box).html;
+      expect([count(first), next(first)]).toEqual(["0/1", "2"]);
+      const s = afterInks(start, 1);
+      const second = drawn(s, box).html;
+      expect([count(second), next(second)]).toEqual(["0/2", "3"]);
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "arms", arms: [{ card: mechOf(engine.observe(s))!.fall.hand[0]!.card }] } });
+      const html = drawnWith(store, box);
+      expect(count(html)).toBe("1/2");
+      expect(region(html)).toMatch(/data-ink="waits"[^>]*role="button"[^>]*Ink: 1 of 2 cards/);
+    }
+  });
+
+  it("shows on each card in her arms what that one gives, and asks only one that has no colour", () => {
+    const s: State = { ...start, inner: new Water({ hunt: "a1-shark", hand: ["krill", "nip", "moray"], fight: { inks: 1 } }).state };
+    const hand = mechOf(engine.observe(s))!.fall.hand;
+    const [krill, nip] = ["Krill", "Nip"].map((name) => hand.find((c) => c.name === name)!.card);
+    const shown = (arms: readonly InkCard[]): readonly (readonly string[])[] => {
+      const store = storeOf(s);
+      store.send({ kind: "local", msg: { t: "arms", arms } });
+      const html = drawnWith(store, boxOf(1728, 934, "desk"));
+      return [/data-gives="([^"]*)"/g, /data-control="(pearl:[^"]*)"/g].map((what) => [...html.matchAll(what)].map((m) => m[1]!));
+    };
+    expect(shown([{ card: krill! }])).toEqual([[`${krill}:glow`], []]);
+    expect(shown([{ card: nip! }])).toEqual([[], ["glow", "drift", "heat"].map((c) => `pearl:${c}:${nip}`)]);
+    expect(shown([{ card: nip!, colour: "heat" }])).toEqual([[`${nip}:heat`], []]);
   });
 });

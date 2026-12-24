@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import type { KitRow } from "../src/kit-row.ts";
 import type { RunFacts } from "../src/run-facts.ts";
-import { runPage, timeText } from "../src/run-page.ts";
+import { ownPage, runPage, timeText, turnNumbers } from "../src/run-page.ts";
+import type { TurnFacts } from "../src/run-turns.ts";
 
 type Fight = KitRow["fights"][number];
 const fight = (name: string, day: number, hpIn: number, hpOut: number, more: Partial<Fight> = {}): Fight => ({ act: 1, day, case: name.toLowerCase(), name, tier: "normal", hpIn, hpOut, maxHp: 70, turns: 4, won: true, ...more });
@@ -117,6 +118,17 @@ describe("the page about one run", () => {
     expect(page({}, other)).not.toContain("not from the same start");
   });
 
+  it("says how many turns of a fight won came after the last health was lost, for the person and for a test player, and of an older row nothing", () => {
+    const row: KitRow = { ...facts.row, v: 1, game: "toy", commit: "abcdef12", player: "strongest", seed: 5, difficulty: "hard", salt: 0, seconds: 1, fights: [fight("Rats", 1, 70, 67, { turns: 3, lastHurt: 2 })], plays: "x", kit: "k" };
+    const mine = [fight("Rats", 1, 70, 60, { turns: 8, lastHurt: 3 }), fight("Bats", 2, 60, 60, { turns: 4, lastHurt: 0 }), fight("Ogre", 4, 30, 0, { won: false, lastHurt: 4 })];
+    const text = page({ row: { ...facts.row, fights: mine }, fightMs: [1000, 1000, 1000] }, [{ name: "the strongest player", row }]);
+    expect(text).toContain("| 70 to 60 of 70 | 8, 5 quiet | 1 s | 3 (3 turns, 1 quiet) |");
+    expect(text).toContain("| 60 to 60 of 70 | 4, 4 quiet |");
+    expect(text).toContain("| 30 to 0 of 70, lost | 4 | 1 s |");
+    expect(text).toContain("Quiet: the turns of a fight won that came after the last health was lost in it.");
+    expect(page()).not.toContain("uiet");
+  });
+
   it("sets a fight met a second time beside the other player's second", () => {
     const twice = (a: number, b: number): Fight[] => [fight("Rats", 1, 70, 70 - a), fight("Rats", 3, 60, 60 - b)];
     const row: KitRow = { ...facts.row, v: 1, game: "toy", commit: "abcdef12", player: "strongest", seed: 5, difficulty: "hard", salt: 0, seconds: 1, fights: twice(11, 22), plays: "x", kit: "k" };
@@ -129,6 +141,41 @@ describe("the page about one run", () => {
     expect(text).toContain("The log is not whole: action 5 is missing.");
     expect(text).not.toContain("of play");
     expect(text).not.toContain("longest pauses");
+  });
+
+  describe("turn by turn", () => {
+    const turn = (n: number, more: Partial<TurnFacts> = {}): TurnFacts => ({ act: 1, fight: "Rats", nth: 1, turn: n, ms: 10_000, back: 0, left: 0, moved: true, ...more });
+    const at = { act: 1, fight: "Rats", nth: 1, turn: 2 };
+    const read = { turns: [turn(1), turn(2, { back: 5, ms: 40_000 }), turn(3, { left: 2 }), turn(4, { moved: false, left: 1 }), turn(5)], again: [{ what: "Play Rope", how: "taken back", times: 5, at }, { what: "Weak", how: "looked at", times: 4, at }] } as const;
+    const section = (text: string): string[] => text.split("## Turn by turn\n\n")[1]!.split("\n\n")[0]!.trimEnd().split("\n");
+
+    it("says the five things, and where", () => {
+      expect(section(page({ turns: read }))).toEqual([
+        "- 5 turns, half of them longer than 10 s.",
+        "- Moves taken back: 5, in 1 turn. Most in Act 1, Rats, turn 2 (5).",
+        "- Three times as long as that or more: 1 turn. Act 1, Rats, turn 2 (40 s).",
+        "- Ended with a card in hand that could still be played: 2 turns. Act 1, Rats, turn 3 (2); Act 1, Rats, turn 4 (1).",
+        "- Nothing they could do changed anything for a foe: 1 turn. Act 1, Rats, turn 4.",
+        "- The same move taken back more than 3 times in a turn: Play Rope, 5 times, in Act 1, Rats, turn 2.",
+        "- Looked at more than 3 times in a turn: Weak (in 1 turn).",
+      ]);
+      expect(turnNumbers(read)).toEqual({ turns: 5, usualMs: 10_000, back: 5, long: 1, left: 2, unmoved: 1, again: 1 });
+      expect(page()).not.toContain("Turn by turn");
+    });
+    it("says only what the log alone tells where the run was not played again", () => {
+      const alone = { turns: [turn(1, { act: null, fight: null, nth: 0, left: null, moved: null, back: 1 })], again: [] };
+      const lines = section(page({ turns: alone }));
+      expect(lines[0]).toMatch(/Told from the log alone/);
+      expect(lines[1]).toBe("- Moves taken back: 1, in 1 turn. Most in turn 1 of the run (1).");
+      expect(lines.join("\n")).not.toMatch(/still be played|for a foe/);
+      expect(turnNumbers(alone)).toMatchObject({ left: null, unmoved: null });
+    });
+    it("is the page of a game with rules of its own, after how it ended", () => {
+      const { run, game, title, commit, seed, difficulty, tuning, startedAt, actions, playedMs, undos, problems } = facts;
+      const text = ownPage({ run, game, title, commit, seed, difficulty, tuning, startedAt, actions, playedMs, undos, problems, result: "abandoned", turns: read }, AT);
+      expect(text.split("\n")[0]).toBe("# A Toy, Hard: given up");
+      expect(section(text)).toHaveLength(7);
+    });
   });
 
   it("writes a time as a person says it", () => {

@@ -104,7 +104,7 @@ export async function clientFrames(force = false): Promise<{ readonly built: boo
   return { built: true, frames: frames.length };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.main) {
   const t0 = performance.now();
   const r = await clientFrames(process.argv.includes("--force"));
   console.log(`client frames: ${r.frames} ${r.built ? "built" : "unchanged"} in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${CLIENT_FRAMES}`);

@@ -3,13 +3,14 @@
 // and so does a press: the shell's own row (ui/InPlay.tsx) opens the rules at the card's page, over the fight.
 
 import type { CSSProperties } from "react";
-import type { CardFace } from "../../../packages/shell/src/game.ts";
+import type { CardFace, Rect } from "../../../packages/shell/src/game.ts";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { plaquesOf } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { MoultView } from "../mechanics/moult.ts";
+import type { Measure } from "./hand/lay.ts";
 
 const H = 30, W = 34;
 const LIT = "@keyframes m-tag { from { opacity: 1; transform: scale(1.18); } 40% { opacity: 1; } to { opacity: 0; transform: scale(1); } }";
@@ -24,7 +25,7 @@ function Tag(props: { readonly face: CardFace; readonly uids: readonly number[];
     <span {...tip} onClick={tip.onContextMenu} data-in-play="" data-card-uid={uids[0]} data-card-zone="inPlay" role="img" aria-label={`${name}, in play: ${face.text}`} style={{ display: "inline-flex", pointerEvents: "auto", ...(phone ? { ...pressRoom({ w: W, h: H }), flex: "0 1 auto", minWidth: W } : {}) }}>
       <span className="display" style={{ ...FRAME, ...(phone ? { gap: 4, minWidth: W, padding: signs ? "0 4px" : "0 6px 0 4px", fontSize: PHONE.text, letterSpacing: 0 } : { gap: 6, padding: "0 10px 0 6px", fontSize: "var(--fs-md)" }) }}>
         {face.glyph !== null && <Glyph name={face.glyph} size={phone && !signs ? 16 : 20} />}
-        {!signs && <span style={{ minWidth: 0, overflow: "hidden" }}>{name}</span>}
+        {!signs && <span style={{ display: "inline-flex", minWidth: 0 }}><span style={{ minWidth: 0, overflow: "hidden" }}>{face.title}</span>{face.upgraded && <i className="m-plus">+</i>}</span>}
         {uids.length > 1 && <span>×{uids.length}</span>}
         {n !== null && <span data-now="" style={{ flex: "none", fontSize: phone ? 17 : "var(--fs-xl)" }}>{n}</span>}
         {fired !== null && uids.includes(fired.uid) && <span key={fired.n} data-lit="" aria-hidden="true" style={{ position: "absolute", inset: -4, border: "3px solid var(--hot)", opacity: 0, animation: "m-tag .7s ease-out", pointerEvents: "none" }} />}
@@ -35,6 +36,12 @@ function Tag(props: { readonly face: CardFace; readonly uids: readonly number[];
 
 /** How far down they reach from their place: a column on the desk, one row on a phone. */
 export const tagsTo = (faces: readonly CardFace[], phone: boolean): number => (faces.length === 0 ? 0 : phone ? H + 9 : plaquesOf(faces).length * (H + 6));
+
+/** What they take of the page, from their place on. */
+export function tagsIn(faces: readonly CardFace[], at: { readonly x: number; readonly y: number }, phone: boolean, measure: Measure): readonly Rect[] {
+  const tags = plaquesOf(faces), signs = phone && tags.length > 2, wide = tags.map(({ face, uids }) => 40 + (signs ? 0 : measure(`${face.title}+`, 18, "pen")) + (uids.length > 1 ? 26 : 0));
+  return tags.length === 0 ? [] : [{ ...at, w: phone ? wide.reduce((n, w) => n + w + 6, 0) : Math.max(...wide), h: tagsTo(faces, phone) }];
+}
 
 export function Tags(props: { readonly faces: readonly CardFace[]; readonly most: MoultView["most"]; readonly fired: Fired | null; readonly phone: boolean; readonly style: CSSProperties }) {
   const { phone, fired, most } = props, tags = plaquesOf(props.faces);

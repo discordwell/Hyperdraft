@@ -9,10 +9,12 @@ import { dollars, goldBounds } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { HisThings } from "../shared/ui/His.tsx";
-import { artManifest } from "../shared/assets/resolve.ts";
+import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
+import type { Frame } from "../shared/layout/screens.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { motionLevel, systemReduced } from "../stage/level.ts";
+import { PlaceAfter } from "../stage/SoftPlace.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
@@ -51,18 +53,41 @@ export function Fact(props: {
   );
 }
 
-/** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. */
-export function PayCoin(props: { readonly pay: LeadPay; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
+/** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. `line`: when it is his, where that is not as the case closes. */
+export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
   const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
   if (max === 0) return null;
-  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
+  return <Fact sym="coin" n={min === max ? min : `${min}-${max}`} tip={{ title: dollars({ min, max }), line: props.line ?? "" }} {...(props.size === undefined ? {} : { size: props.size })} {...(props.focusable === undefined ? {} : { focusable: props.focusable })} {...(props.data === undefined ? {} : { data: props.data })} />;
 }
 
-/** The kind of lead, stamped on its picture, in its words' own ink. */
-export function JobStamp(props: { readonly job: JobView }) {
+/** What else a case gives, by core's own words for it (ops/reward.ts `grantText`): its picture, and its number where it has one. */
+const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?])[] = [
+  [/^\$(\d+)/, "coin", (t) => /\d+/.exec(t)![0]],
+  [/max health/, "heart", (t) => `+${/\d+/.exec(t)![0]}`],
+  [/made better|upgrade/, "upgrade", (t) => /^\d+/.exec(t)?.[0] ?? ""],
+  [/thrown out/, "remove", (t) => /^\d+/.exec(t)?.[0] ?? ""],
+  [/favor|owes? you/, "owed"],
+  [/\bcards?\b/, "gift", (t) => /^\d+/.exec(t)?.[0] ?? ""],
+];
+
+export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
+
+/** One of those things as its picture; whatever has none of its own is a thing you keep. */
+export function Given(props: { readonly said: string; readonly size: number }) {
+  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, "relic" as const, undefined];
+  const count = n?.(props.said) ?? "";
+  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ ...(sym === "heart" ? { page: "t:hp" as const } : {}), title: sentence(props.said), line: "Yours as the case closes." }} />;
+}
+
+/** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */
+export function JobStamp(props: { readonly job: JobView; readonly tips?: boolean }) {
+  const tip = useTip({ page: null, title: props.job.name, line: props.job.says }, { focusable: props.tips === true });
+  const pad = useTapPad(true);
+  const says = props.tips === true && props.job.says !== "";
   return (
-    <span className="job-stamp" data-job={props.job.id}>
+    <span {...(says ? tip : {})} className="job-stamp" data-job={props.job.id}>
       {props.job.name}
+      {says && pad.node}
     </span>
   );
 }
@@ -106,17 +131,30 @@ export function useAnim(): boolean {
   return motionLevel(s.motion, reduced) !== "off" && s.speed !== "instant";
 }
 
+/** Where a page stands: a painting; `after`: as the fight there left it, seen as it was fought in. */
+export type Room = { readonly art: string; readonly act: number; readonly after?: { readonly frame: Frame; readonly mirror: boolean } };
+
+/** The place of the fight just finished, or of whoever gives him something. */
+export function useRoom(frame: Frame): Room | undefined {
+  const { room, encounter, stage, obs } = useSnap();
+  const act = obs?.run.act ?? 1;
+  if (room === null) return undefined;
+  if (encounter === null || room !== plateKeyOf(encounter.case.id, act)) return { art: room, act };
+  const { plate, mirror } = stage?.place ?? encounter.stage.place;
+  return { art: plateOf(plate, encounter.case.id, act), act, after: { frame, mirror } };
+}
+
 /**
  * A run screen: his things at its edges (ui/His.tsx) and a body that fills the rest, on a flat sheet, in the painted place
  * `room`, its lights down, or before a picture of its own (`behind`). `over`: the run is over, and its page tells it all.
  */
-export function RunScreen(props: { readonly region: string; readonly over?: boolean; readonly behind?: ReactNode; readonly room?: { readonly art: string; readonly act: number } | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
+export function RunScreen(props: { readonly region: string; readonly over?: boolean; readonly behind?: ReactNode; readonly room?: Room | undefined; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const anim = useAnim();
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={props.style}>
       {props.room !== undefined && (
         <div className="run-room" data-room={props.room.art} aria-hidden="true">
-          <Art assetKey={props.room.art} act={props.room.act} fit="cover" />
+          {props.room.after === undefined ? <Art assetKey={props.room.art} act={props.room.act} fit="cover" /> : <PlaceAfter {...props.room.after} plateKey={props.room.art} act={props.room.act} />}
         </div>
       )}
       {props.behind}
@@ -228,23 +266,3 @@ export const FACE_RAMP_TO = 1280;
 /** The card reward's offers, and Study's cards: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;
 export const STUDY_K = { narrow: 1.05, wide: 1.3 } as const;
-/** The smallest a face of the deck's grid is drawn to keep every card in sight; past it the grid scrolls. */
-export const STUDY_LEAST = 1;
-/** `.study-grid`'s gap and padding, and what a tile adds to its face (style.ts). */
-const STUDY_GRID = { gap: 14, pad: 16, tile: 12 } as const;
-
-/**
- * The largest scale, from `most` down to `least`, at which `n` faces stand in a grid `room` big with none out of sight. A
- * list that scrolled hid the card a player meant under the fold (the lead, 2026-12-22: "all the cards stand on the page
- * without scrolling up to about 24 at 1728 by 934").
- */
-export function fitFaces(n: number, room: { readonly w: number; readonly h: number }, most: number, least: number): number {
-  const { gap, pad, tile } = STUDY_GRID;
-  const { w, h } = skin.card.wide;
-  for (let k = most; k > least; k -= 0.01) {
-    const columns = Math.max(1, Math.floor((room.w - 2 * pad + gap) / (w * k + tile + gap)));
-    const rows = Math.ceil(n / columns);
-    if (rows * (h * k + tile) + (rows - 1) * gap + 2 * pad <= room.h) return Math.round(k * 100) / 100;
-  }
-  return least;
-}

@@ -2,7 +2,7 @@
 // `dial`). No order of moves holds for one, so its page says its rule in its own words, with the moves the rule names,
 // in place of the order the wiki reads from a pattern (packages/wiki/src/own.ts `OwnPart.place`).
 
-import type { ActionId, CaseId, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
+import type { ActionId, CaseDef, CaseId, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
 import { actionText, enemyDef, enemyMaxHp, withVoice } from "../../../packages/core/src/index.ts";
 import { hardMove } from "../../../packages/wiki/src/behaviour.ts";
 import type { OwnPart } from "../../../packages/wiki/src/own.ts";
@@ -70,7 +70,9 @@ const thenOf = (room: Room): readonly (readonly EnemyId[])[] => (room.then ?? []
 /** Who comes into a fight once those who stand in it have fallen. */
 export function caseParts(id: string): readonly OwnPart[] {
   const fight = game.content.cases[id as CaseId], waves = thenOf((fight?.mech?.["foes"] as unknown as Room | undefined) ?? { dark: 0 });
-  if (fight === undefined || waves.length === 0) return [];
+  if (fight === undefined) return [];
+  const later = growsLater(fight);
+  if (waves.length === 0) return later;
   const health = (foe: EnemyId): string => {
     const [regular, hard] = (["regular", "hard"] as const).map((difficulty) => enemyMaxHp(game, { difficulty, day: 1 }, enemyDef(game.content, foe), fight));
     return `${regular} health, ${hard} on Hard`;
@@ -78,13 +80,20 @@ export function caseParts(id: string): readonly OwnPart[] {
   const lines = waves.map((wave) => {
     const said = [...new Set(wave)].map((foe) => {
       const n = wave.filter((x) => x === foe).length, more = fight.enemies.some((e) => e.enemy === foe), { name } = enemyDef(game.content, foe);
-      return n === 1 ? `${more ? "another" : "the"} ${name} (${health(foe)})` : `${n} ${more ? "more " : ""}${name}s (each ${health(foe)})`;
+      return n === 1 ? `${more ? "another" : "the"} ${name.replace(/^The /, "")} (${health(foe)})` : `${n} ${more ? "more " : ""}${name}s (each ${health(foe)})`;
     });
     const many = wave.length > 1;
     return `Once every foe here has fallen, ${said.join(" and ")} ${many ? "come" : "comes"}${fight.tier === "normal" ? ` with Block for three quarters of ${many ? "their" : "its"} health, or with none if ${bareWords((fight.mech?.["foes"] as unknown as Room).bare)}` : ""}. ${fight.tier === "normal" ? `You can strike ${many ? "them" : "it"} at once, and ${many ? "they make" : "it makes"} no move that turn` : `Only Bleeding hurts ${many ? "them" : "it"} until your next hand, and ${many ? "they strike" : "it strikes"} at once if the last of them fell on your turn`}.`;
   });
-  return [{ title: "More to come", lines }];
+  return [{ title: "More to come", lines }, ...later];
 }
+
+/** How much tougher a fight is late in its act (content/coasts.ts `LATE`). */
+function growsLater({ grows }: CaseDef): readonly OwnPart[] {
+  const more = grows === undefined ? 0 : Math.round((100 * grows.healthBps[1]) / grows.healthBps[0]) - 100;
+  return more === 0 ? [] : [{ title: "Late in the act", lines: [`From the act's ${ordinal(grows!.days[0])} stop to its ${ordinal(grows!.days[1])} its foes grow. From there on they have ${more}% more health.`] }];
+}
+const ordinal = (n: number): string => `${n}${["th", "st", "nd", "rd"][n] ?? "th"}`;
 
 export function enemyParts(id: string): readonly OwnPart[] {
   const foe = (game.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];

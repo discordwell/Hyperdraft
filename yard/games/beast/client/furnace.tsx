@@ -20,7 +20,7 @@ import type { SignsProps } from "./signs.tsx";
 import { ARCH, HAND, eaten } from "./skin/fire-now.ts";
 import { PALETTE } from "./skin/palette.ts";
 import { furnaceNow, lineOf } from "./table.tsx";
-import { FURNACE_OPENS } from "./unlocks.ts";
+import { FURNACE_COMES, FURNACE_OPENS } from "./unlocks.ts";
 
 /** The arch's box as it is drawn in, and how wide it is for its height (shares.ts lays it out by this). */
 const BOX = ARCH;
@@ -120,6 +120,8 @@ type FurnaceProps = {
   readonly then: FoeSign | null;
   /** The cards played this turn, by uid. */
   readonly played: readonly number[];
+  /** The cards gone for this fight as the page tells it now, by uid: the one he held is among them once it has burned. */
+  readonly burned: readonly number[];
   readonly small: SignsProps["small"];
   readonly u: number;
   readonly still: boolean;
@@ -141,7 +143,7 @@ export function burnsTip(name: string, n: number, played: boolean): TipWords {
   return { title: `${name} burns as your turn ends`, line: `${played ? "It is the last card you played: play another and that one burns." : "You have played none, so he takes the one with the biggest number from your hand."} ${does}` };
 }
 
-function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
+function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readonly played: boolean; /** It has burned, and he has only the flame of it until the next is lit. */ readonly gone: boolean; readonly at: { readonly x: number; readonly y: number; readonly w: number }; readonly small: SignsProps["small"]; readonly u: number }): ReactNode {
   const { sign, faint, at, u } = props, n = sign.n ?? 0;
   const uid = "card" in sign.on ? sign.on.card : null;
   const card = uid === null ? null : props.small(uid, { w: Math.round(at.w) });
@@ -153,7 +155,7 @@ function InHand(props: { readonly sign: FoeSign; readonly faint: boolean; readon
         <path d="M14 142V92Q4 70 20 52Q20 66 30 64Q26 38 46 22Q44 40 56 42Q56 16 78 0Q74 24 92 36Q100 30 98 16Q118 34 116 58Q126 58 128 46Q144 66 136 92V142Z" fill={ORANGE} stroke={PALETTE.ink} strokeWidth={2.5} strokeLinejoin="round" />
         <path d="M24 142V98Q22 82 34 74Q38 82 46 76Q44 56 60 46Q62 60 74 56Q76 40 84 32Q90 52 104 62Q110 72 120 70Q130 84 126 98V142Z" fill={PALETTE.lemon} />
       </svg>
-      <span aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", borderRadius: 5, ...(faint ? { outline: `2px dashed ${PALETTE.pink}`, outlineOffset: 2 } : {}) }}>{card.drawn}</span>
+      <span aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", borderRadius: 5, ...(faint ? { outline: `2px dashed ${PALETTE.pink}`, outlineOffset: 2 } : {}) }}>{!props.gone && card.drawn}</span>
       <span aria-hidden="true" className="display" style={{ position: "absolute", left: "50%", bottom: -15 * u, transform: `translateX(-50%) rotate(${-TURNED}deg)`, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 26 * u, padding: `0 ${8 * u}px`, borderRadius: 4, whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: faint ? `2px dashed ${PALETTE.pink}` : `2px solid ${PALETTE.ink}`, fontSize: 19 * u }}>
         <Glyph name="hit" size={17 * u} />+{n}
       </span>
@@ -169,13 +171,13 @@ function Furnace(props: FurnaceProps) {
   const faint = sign !== null && (props.now === null || !("card" in props.now.on) || props.now.on.card !== uid || props.now.n !== sign.n);
   const hand = { x: at.w * HAND.x, y: at.h * HAND.y, w: at.w * CARD };
   return (
-    <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: "yard-comes 400ms ease-out" }) }}>
+    <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: props.opens ? `yard-comes ${FURNACE_COMES.ms}ms ease-out ${FURNACE_COMES.after}ms backwards` : "yard-comes 400ms ease-out" }) }}>
       {!still && props.drawn && <style>{LICKS}</style>}
       <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} style={{ position: "absolute", inset: 0 }}>
         {props.drawn && <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />}
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
-      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} at={hand} small={props.small} u={u} />}
+      {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} gone={props.burned.includes(uid)} at={hand} small={props.small} u={u} />}
     </div>
   );
 }
@@ -187,7 +189,7 @@ export function TheFurnace(props: { readonly m: Model; readonly at: Rect | undef
   if (at === undefined || stands === null || m.told?.gate === "changes") return null;
   const burns = (signs: readonly FoeSign[]): FoeSign | null => signs.find((s) => s.kind === "feeds") ?? null;
   const fire = stands.of === null ? null : (lineOf(props.cage, stands.of)?.foe?.fire ?? NOT_YET);
-  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} drawn={!theatre} />;
+  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} burned={(m.view?.encounter?.exhausted ?? []) as readonly unknown[] as readonly number[]} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} drawn={!theatre} />;
 }
 /** The fire before the fight has said what is in it. */
 const NOT_YET: Fire = { fed: 0, last: null, hand: [] };

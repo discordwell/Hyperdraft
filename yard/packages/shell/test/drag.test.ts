@@ -8,6 +8,7 @@ import type { CardFace } from "../src/game.ts";
 import type { DropTarget } from "../src/ui/drag.ts";
 import { DragStore, SLOP, dropUnder, refit } from "../src/ui/drag.ts";
 import { DragLayer, ghostTop } from "../src/ui/DragLayer.tsx";
+import { flat } from "../src/ui/card/flat.ts";
 import { sendHome, undoneMs } from "../src/ui/hand/undone.ts";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
@@ -42,6 +43,24 @@ describe("a drop", () => {
     expect(d.getBack()).toMatchObject({ uid: 3, from: "hand", x: 380, y: 270, w: 120, h: 170 });
     await new Promise((r) => setTimeout(r, 260));
     expect(d.getBack()).toBeNull();
+  });
+
+  // Regression (Put It Down's builder, 2026-12-24): a key drawn small over the board sprang up to a hand card's size under
+  // the pointer as it was let go, before it went to its pile.
+  it("leaves from where it was let go at the size it was drawn at there", () => {
+    const d = new DragStore();
+    const held = { uid: 3, from: "hand", x: 400, y: 300, grab: { x: 60, y: 85 }, w: 120, h: 170, over: "board" };
+    const small = { w: 60, h: 40 };
+    expect(d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 340, y: 215, w: 120, h: 170 }), "taken"))).toBe("taken");
+    d.sizeAt = (s) => (s.over === "board" ? small : null);
+    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 370, y: 280, ...small }), "taken"));
+    d.drop({ ...held, over: null }, () => (expect(d.letGo(3)).toEqual({ x: 340, y: 215, w: 120, h: 170 }), "taken"));
+    d.sizeAt = () => ({ ...small, above: 12 });
+    d.drop(held, () => (expect(d.letGo(3)).toEqual({ x: 370, y: 248, ...small }), "taken"));
+    // Nothing takes it: it grows from there to its place's size, about the middle of where it was drawn.
+    d.sizeAt = () => small;
+    d.springBack(held);
+    expect(d.getBack()).toMatchObject({ x: 340, y: 215, w: 120, h: 170, begins: 0.5 });
   });
 
   // Regression (the Beast's hand looked at frame by frame, 2026-12-23): a card nothing took was drawn with no opacity from
@@ -134,6 +153,24 @@ describe("a drop", () => {
     };
     expect(ghostAt(250, 170)).toEqual([[250, 170]]);
     expect(ghostAt(120, 170)).toEqual([[120, 170]]);
+  });
+
+  // Regression (the live build of block world, 2026-12-24): the card in the air is drawn a little turned, and a turned line
+  // reaches past its box, so a face with a long line fitted at no size: a white sheet, no picture, its words at 9 px.
+  it("is measured as it lies flat, and stands as it stood after", () => {
+    const d = new DragStore();
+    d.set({ uid: 5, from: "hand", x: 500, y: 400, grab: { x: 10, y: 10 }, w: 112, h: 146, over: null });
+    const face: CardFace = { uid: 5, title: "Brace", text: "", kind: "skill", rarity: "common", art: null, glyph: null, cost: null, upgraded: false };
+    const [ghost] = tagsWith(render(testStore().store, createElement(DragLayer, { faceOf: () => face, store: d })), { "data-drag-ghost": "5" });
+    expect(ghost).toContain("rotate(-3deg)");
+    expect(ghost).toContain("data-turned");
+    const turned = { style: { transform: "rotate(-3deg)" } };
+    const words = (inAir: boolean) => ({ closest: (what: string) => (inAir && what === "[data-turned]" ? turned : null) }) as unknown as HTMLElement;
+    expect(flat(words(true), () => turned.style.transform)).toBe("none");
+    expect(turned.style.transform).toBe("rotate(-3deg)");
+    expect(() => flat(words(true), () => { throw new Error("no page"); })).toThrow("no page");
+    expect(turned.style.transform).toBe("rotate(-3deg)");
+    expect(flat(words(false), () => turned.style.transform)).toBe("rotate(-3deg)");
   });
 });
 

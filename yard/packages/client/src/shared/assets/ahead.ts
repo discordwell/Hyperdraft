@@ -5,6 +5,9 @@
 //
 // A picture is held once it has come, so the browser keeps it and the screen that wants it draws it at once.
 
+import type { How } from "./retry.ts";
+import { bytes, picture } from "./retry.ts";
+
 /** One thing to fetch: a name it is asked for once by, and how. `alone`: it has the whole line until it has come. */
 export type Errand = { readonly name: string; readonly go: () => Promise<unknown>; readonly alone?: boolean };
 
@@ -119,22 +122,8 @@ const held = new Map<string, HTMLImageElement>();
 
 /** A picture (or a body's mesh, which the browser keeps) to fetch ahead, held once it has come. */
 export function pictureErrand(url: string): Errand {
-  if (url.endsWith(".bin")) return { name: url, go: () => fetch(url, { priority: "low" }).then((r) => r.arrayBuffer()) };
-  return {
-    name: url,
-    go: () =>
-      new Promise<void>((done) => {
-        const img = new Image();
-        held.set(url, img);
-        img.fetchPriority = "low";
-        // The stage's 3D library asks for its pictures this way: asked for otherwise, the browser reads and unpacks them again.
-        if (/\/(?:bodies|relief)\//.test(url)) img.crossOrigin = "anonymous";
-        img.onload = () => done();
-        img.onerror = () => {
-          held.delete(url);
-          done();
-        };
-        img.src = url;
-      }),
-  };
+  if (url.endsWith(".bin")) return { name: url, go: () => bytes(url, { priority: "low" }) };
+  // The stage's 3D library asks for its pictures this way: asked for otherwise, the browser reads and unpacks them again.
+  const how: How = { fetchPriority: "low", ...(/\/(?:bodies|relief)\//.test(url) ? { crossOrigin: "anonymous" } : {}) };
+  return { name: url, go: () => picture(url, how).then((img) => void held.set(url, img)) };
 }

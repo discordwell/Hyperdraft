@@ -48,7 +48,7 @@ import type { PlanGeometry } from "./plan-lies.ts";
 import { corridorsOf, deskPlanGeometry, rowsOf, sheetOf } from "./plan-lies.ts";
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
-import { PALETTE } from "./skin.tsx";
+import { HOLDS, PALETTE } from "./skin.tsx";
 import { stills } from "./skin/site.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
@@ -356,7 +356,7 @@ const lastPicture = (v: PastVideo): string => (v.result === "won" ? ART.endCard 
 function VideoRow(props: { readonly video: PastVideo; readonly at: number; readonly send: ViewProps<Shape>["send"] }) {
   const v = props.video;
   const deal = dealOf(v);
-  const row: CSSProperties = { display: "flex", alignItems: "center", gap: 10, width: COLUMN, padding: 6, boxSizing: "border-box", textAlign: "left", textTransform: "none", minHeight: 0 };
+  const row: CSSProperties = { display: "flex", alignItems: "center", gap: 10, width: COLUMN, padding: 6, boxSizing: "border-box", textAlign: "left", ...HOLDS, minHeight: 0 };
   return (
     <Press words={HISTORY_TIPS.video(v)} control={CONTROL.video} attrs={{ "data-video": String(v.n) }} onClick={() => props.send({ kind: "local", msg: { t: "video", n: props.at } })} style={row}>
       <span aria-hidden="true" style={{ position: "relative", width: 72, height: 44, flex: "none", borderRadius: 4, overflow: "hidden", border: "var(--stroke-hair) solid var(--paper)" }}>
