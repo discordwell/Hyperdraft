@@ -10,7 +10,7 @@ import type { Action } from "@yard/core";
 import { parseSpendPayload } from "@yard/core";
 import type { Finger, Point } from "../gfx/input/finger.ts";
 import { finger } from "../gfx/input/finger.ts";
-import { dragPlay } from "./drag-play.ts";
+import { dragPlay, openGround } from "./drag-play.ts";
 
 /** The pages worked by a finger (`byFinger`): no key and no pointer there, so whatever Esc or a letter does is a press on the page. */
 const fingers = new WeakMap<Page, Finger>();
@@ -20,7 +20,27 @@ export async function byFinger(page: Page): Promise<void> {
   fingers.set(page, await finger(page, "chromium"));
 }
 
-const press = (page: Page, what: Locator, position?: Point): Promise<void> => (fingers.has(page) ? what.tap(position === undefined ? {} : { position }) : what.click(position === undefined ? {} : { position }));
+const once = (page: Page, what: Locator, position?: Point): Promise<void> => (fingers.has(page) ? what.tap(position === undefined ? {} : { position }) : what.click(position === undefined ? {} : { position }));
+
+/**
+ * Presses a control, and again if the page did not let the press through. What has just come up takes none until it stands
+ * (client shared/ui/aim.ts), and on a slow page it slides on after it was waited for, a frame later than the wait could
+ * see: BUY at the office door (2026-12-24). A person presses again.
+ */
+export async function press(page: Page, what: Locator): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    const heard = await what.evaluateHandle((el) => {
+      const h = { click: false };
+      el.addEventListener("click", () => (h.click = true), { once: true });
+      return h;
+    });
+    await once(page, what);
+    // The page may have gone on to another address with the press.
+    if (await heard.evaluate((h) => new Promise<boolean>((done) => (h.click ? done(true) : setTimeout(() => done(h.click), 300)))).catch(() => true)) return;
+    await waitIdle(page);
+  }
+  throw new Error(`the page let none of four presses through to ${String(what)}`);
+}
 
 /** What takes a finger back a place, the uppermost first: where the keyboard has Esc. */
 const BACK = ["[data-region=cutscene]", "[data-region=heal]", "[data-region=act-beat]", "[data-region=prologue]", "[data-control=look-back]", "[data-control=close-door]", "[data-control=close-lead]", "[data-control=close-file]", "[data-control=back-map]", "[data-control=back-office]", "[data-region=close]", "[data-region=walk]"];
@@ -94,8 +114,8 @@ export async function spendCard(page: Page, uid: number): Promise<void> {
   // A person points at the left of its symbols, clear of the chain that lies over the edge of two paired cards (Hand.tsx `TIE`).
   const band = page.locator(`[data-select="${uid}"] .enc-band, [data-spend="${uid}"]`).first();
   const box = await band.boundingBox();
-  await press(page, band, box === null ? undefined : { x: Math.min(24, box.width / 2), y: box.height / 2 });
-  await press(page, page.locator('.enc-clip-slot[data-lit="true"]'));
+  await once(page, band, box === null ? undefined : { x: Math.min(24, box.width / 2), y: box.height / 2 });
+  await once(page, page.locator('.enc-clip-slot[data-lit="true"]'));
 }
 
 /** A finger's drag of a card's tab onto its enemy, or onto the open stage. */
@@ -106,7 +126,7 @@ async function dragByFinger(page: Page, f: Finger, card: number, target: number 
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };
   const from = await middle(`[data-hand-uid="${card}"]`);
-  const to = await middle(target === null ? '[data-region="stage"]' : `[data-enemy-uid="${target}"]`);
+  const to = target === null ? await openGround(page) : await middle(`[data-enemy-uid="${target}"]`);
   await f.down(from);
   for (let i = 1; i <= 12; i++) await f.move({ x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 });
   await f.up();

@@ -8,7 +8,7 @@
 // YARD_ACT    1, 2 or 3. An act ends on the next one's first morning; the last, on what follows the run: the pictures of a
 //             won one, the page it ends on, and the run begun from there (the next witness's), played on for some actions
 // YARD_FROM   the action of the act to begin at (0). YARD_MINUTES: how long it may play (12); it says where to go on
-// YARD_SIZE   1728x934. YARD_TOUCH=1: by a finger. YARD_SHARP=1: drawn whole, for a picture to look at
+// YARD_SIZE   1728x934. YARD_TOUCH=1: by a finger.
 //
 // A line for each action goes to test-results/acts/<run>-act<n>-<size>.txt as it is pressed, so a run that is cut off has
 // said what it saw. A fault is written there and the play goes on past it, with the state it stood in and a picture
@@ -19,7 +19,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { GameState } from "@yard/core";
 import { SAVE_KEY } from "../src/shared/session/keys.ts";
-import { byFinger, waitIdle } from "./drive.ts";
+import { byFinger, press, waitIdle } from "./drive.ts";
 import { hooks, screenKind } from "./helpers.ts";
 import { ByKeys, legOf, nameOf, parseRun, playOn, runOf } from "./legs.ts";
 import { check, followOn, freshPage, playOne, soundProblems } from "./play.ts";
@@ -33,13 +33,10 @@ const [WIDTH, HEIGHT] = (process.env["YARD_SIZE"] ?? "1728x934").split("x").map(
 /** Actions played in the run that begins from the last page. */
 const THEN = 25;
 
-/** How many of the machine's pixels a page's pixel takes: the page is laid out the same at any, and with no graphics card half as many are drawn four times as soon. */
-const SHARP = Number(process.env["YARD_SHARP"] ?? (process.env["YARD_FLAT"] === "1" ? 0.5 : 1));
-
 const OUT = new URL("../test-results/acts/", import.meta.url).pathname;
 
 // A trace keeps every page of hundreds of actions and takes longer than they do; the lines and the pictures say it here.
-test.use({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: SHARP, trace: "off", actionTimeout: 30_000, ...(TOUCH ? { hasTouch: true, isMobile: true } : {}) });
+test.use({ viewport: { width: WIDTH, height: HEIGHT }, trace: "off", actionTimeout: 30_000, ...(TOUCH ? { hasTouch: true, isMobile: true } : {}) });
 
 test("one act of a run, every action clicked", async ({ page }) => {
   test.skip(RUN === undefined, "asked for by name: YARD_RUN and YARD_ACT");
@@ -78,7 +75,7 @@ async function afterTheRun(page: Page, book: Book, errors: string[], won: boolea
     const panel = await scene.getAttribute("data-panel-id");
     await book.picture(`ending-${panel}`);
     book.say(`the ending: ${panel}`);
-    await (TOUCH ? scene.tap() : scene.click());
+    await press(page, scene);
     await waitIdle(page);
   }
   await expect(page.locator("body")).toHaveAttribute("data-screen", won ? "over" : "room9");
@@ -87,7 +84,7 @@ async function afterTheRun(page: Page, book: Book, errors: string[], won: boolea
   const again = (await witness.count()) > 0 ? ((await witness.and(page.locator("[data-first]")).count()) > 0 ? witness.and(page.locator("[data-first]")) : witness.first()) : page.locator(won ? "[data-control=hard]" : "[data-control=again]");
   book.say(`the last page: ${(await page.locator("[data-control]").evaluateAll((xs) => xs.map((x) => [x.getAttribute("data-control"), x.getAttribute("data-witness")].filter((s) => s !== null).join(" ")))).join(", ")}`);
   const who = (await again.getAttribute("data-witness")) ?? (await again.getAttribute("data-control"));
-  await (TOUCH ? again.tap() : again.click());
+  await press(page, again);
   await expect(page.locator("body")).not.toHaveAttribute("data-screen", won ? "over" : "room9");
   await waitIdle(page);
   // The run is the page's own, on a seed of its own: its copy begins from what the page saved of it.
