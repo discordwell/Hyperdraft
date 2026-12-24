@@ -48,7 +48,7 @@ it.each([["1728x934", 1665, 14, 40, 230, null], ["1440x900", 1440, 14, 40, 188, 
   const ways = (shape: (typeof held)[number]["shape"]) => (beside === null ? (["right", "left"] as const).map((by) => needOf(shape, high, 2, by)) : [(less: number) => { const { left, right } = shape.reach(high); return { left: left * less, right: right * less, cost: null }; }]);
   const plain = held.find(({ id }) => id === "fatLip")!, words = 0.9 * ((w - 2 * side - 5 * gap) / 6);
   for (const a of held) for (const b of held) {
-    const those = beside === null ? [a, b, a, plain, b] : [a, b, a], at = standing([...those.map((x) => ({ ways: ways(x.shape), all: x.shape.all(high), words })), { room: beside === null ? words : 90 }], { first: false, last: false }, { w, gap, side, beside });
+    const those = beside === null ? [a, b, a, plain, b] : [a, b, a], at = standing([...those.map((x) => ({ ways: ways(x.shape), all: x.shape.all(high), words })), { room: beside === null ? words : 90 }], { first: false, last: false }, { w, high, gap, side, beside });
     those.forEach(({ id, shape }, i) => {
       const { left, wide, hand, wrist, less, cost, ends } = at[i]!, reach = shape.reach(high), over = beside === null ? 0.01 : 3.01, next = at[i + 1]!, room = beside === null ? wide : hand;
       expect(Math.min(wrist - reach.left * less, cost ?? wrist), id).toBeGreaterThanOrEqual(-over); expect(Math.max(wrist + reach.right * less, cost === null ? wrist : cost + 58), id).toBeLessThanOrEqual(room + over);
