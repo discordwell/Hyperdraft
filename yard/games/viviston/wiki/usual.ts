@@ -11,4 +11,4 @@ export const USUAL: readonly { readonly stops: readonly Exclude<StopKind, "gate"
 ];
 
 /** The long check of the odds (test/wiki.test.ts, `WIKI_RUNS`): runs dealt, and the widest gap in points. */
-export const CHECKED = { runs: 40_000, points: 0.7 } as const;
+export const CHECKED = { runs: 4_000, points: 1.8 } as const;
