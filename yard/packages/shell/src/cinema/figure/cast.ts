@@ -273,7 +273,9 @@ export function stand(figure: Figure, as: Stands): Cast {
   const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), asked: Fall = FALLS[as.falls], falls: Fall = asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked;
-  kind.footing ??= footingOf(root, root);
+  // What he lifts off the floor to stand ready with leaves no shadow lying where it was.
+  const lifts = Object.keys(strikes ?? {}).some((how) => blowOf(null, how)?.waits !== undefined);
+  kind.footing ??= footingOf(root, root, lifts ? isWeapon : undefined);
   const breaks = as.breaks === undefined ? undefined : model.getObjectByName(as.breaks);
   if (breaks instanceof THREE.SkinnedMesh) {
     settle(root);
@@ -409,7 +411,8 @@ export function stand(figure: Figure, as: Stands): Cast {
     settle(root);
     out.copy(root.matrixWorld).invert();
     const under = held.reduce((low, p) => Math.min(low, cornerOf(p.mesh, p.at, at).applyMatrix4(out).y), Number.POSITIVE_INFINITY);
-    move(bone, standsOf(bone, root).at.add(new THREE.Vector3(0, (as.ground - under) * far, 0)), root);
+    // Down with it as he lets go; and up at once where it would be in the floor: its point stands on that, and it slips through his hand.
+    move(bone, standsOf(bone, root).at.add(new THREE.Vector3(0, (as.ground - under) * (under < as.ground ? 1 : far), 0)), root);
   }
 
   /** `calm`: how much of him is his own to breathe with. */

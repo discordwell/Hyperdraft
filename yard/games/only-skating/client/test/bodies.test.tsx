@@ -401,7 +401,12 @@ describe("the bodies out of files", () => {
       most[part] = Math.max(most[part], ...now.map((p, i) => p.distanceTo(was[i]!)));
       was = now;
     };
-    for (let ms = 0; ms <= 1200; ms += 16) goesOn("falls", { ms, left: 1 });
+    // His sword too, while it falls out of his hand: its point went an eighth of his height into the floor.
+    for (let ms = 0; ms <= 1200; ms += 16) {
+      goesOn("falls", { ms, left: 1 });
+      if (ms % 48 === 0) lows.push(low());
+    }
+    expect(Math.min(...lows), "he falls").toBeGreaterThan(-0.045);
     expect(low(), "he lies").toBeGreaterThan(-0.045);
     for (let ms = 0; ms < long; ms += 16) {
       goesOn("rises", { ms: 1200 + ms, left: 1 - ms / long, up: ms / long });
@@ -451,6 +456,11 @@ describe("the bodies out of files", () => {
     // A debt's Bailiff may step into any of them; from Act 1 on, those of Act 2 come last.
     expect(bodiesAhead([], {}, 1)).toEqual(["scuff", "bailiff", "trooper", "attendant", "brute", "crawler"]);
     expect(bodiesIn("a3_early")).toEqual(["scuff", "bailiff"]);
+  });
+
+  it("has the Bailiff's body here where somebody in the fight can have her sign for one", () => {
+    // A run gone on with has seen no map, and what the fight waits for is all that is fetched before its stage is built.
+    expect(bodiesIn("a3_oath")).toEqual(["scuff", "oathless", "bailiff"]);
   });
 
   it("knows the bodies of everybody the lesson stands before her, though no first fight has them", () => {

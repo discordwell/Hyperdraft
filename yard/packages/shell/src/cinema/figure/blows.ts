@@ -249,6 +249,13 @@ export const BLOWS = {
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 } },
     ends: "foot", frees: true, drags: 0.6,
   },
+  /** The same by one with a long blade in one hand: it trails low behind him, out of the way of his leg, and what his other hand has goes back out of it. */
+  tread: {
+    drawn: { hips: { ahead: -0.04, down: 0.03, faces: 48 }, trunk: { bent: 4, turned: -12 }, head: { faces: 26, down: 6 }, front: foot(0.06, 8, 0.15), back: foot(-0.08), hand: hand(-112, 0.9, 0.12), holds: -122, other: hand(-20, 0.7) },
+    lands: { hips: { ahead: 0.09, down: 0.04, faces: 34 }, trunk: { bent: -9, turned: -6 }, head: { faces: 22, down: 10 }, front: foot(0.46, -38, 0.25), back: foot(0), hand: hand(-132, 0.92, 0.12), holds: -142, other: hand(4, 0.72, 0.08) },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: -3 }, hand: { at: -6 } },
+    ends: "foot", frees: true, drags: 0.6,
+  },
   /** Fingers in his mouth, his chest out behind them, the other arm out at her. */
   whistle: {
     drawn: { hips: { ahead: 0, down: 0.03, faces: 40 }, trunk: { bent: 14, turned: 0 }, head: { faces: 22, down: 16 }, front: foot(0.08), back: foot(-0.08), hand: hand(-80, 0.95), holds: -80, other: hand(-10, 0.5) },
