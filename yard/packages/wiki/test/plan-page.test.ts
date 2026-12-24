@@ -12,10 +12,12 @@ import { changed } from "../src/plan/changed.ts";
 import { writePlanPage } from "../src/plan/load.ts";
 import type { PlanLook } from "../src/plan/look.ts";
 import { DEEP, PLAN_CSS, contrast, lookOf } from "../src/plan/look.ts";
-import { paidAlong, paidSays } from "../src/plan/met.ts";
+import { paidAlong, paidSays, said } from "../src/plan/met.ts";
 import { planPage, planScript } from "../src/plan/page.ts";
 import type { Offer, RunPlan, Stop } from "../src/plan/plan.ts";
-import { planFaults } from "../src/plan/plan.ts";
+import { planFaults, usualRoute } from "../src/plan/plan.ts";
+import type { Usual } from "../src/plan/strip.ts";
+import { barSays, got, sent } from "../src/plan/strip.ts";
 
 const count = (n: number) => ({ least: n, most: n, mean: n });
 const plan: RunPlan = {
@@ -62,7 +64,7 @@ describe("the page a run is planned from", () => {
     expect(signs(all)).toEqual(Object.fromEntries(all.stops.map((s) => [s.id, s.sign])));
     expect(signs(some)).toEqual(signs(plan));
     expect([planFaults(all), planFaults(some)]).toEqual([[], [expect.stringMatching(/^Fight: no sign of the game's/)]]);
-    const used = [...planPage(all).matchAll(/<use href="#pl-m-([^"]*)"/g)].map((m) => m[1]!);
+    const used = [...planPage(all).replace(/<script[\s\S]*?<\/script>/g, "").matchAll(/<use href="#pl-m-([^"]*)"/g)].map((m) => m[1]!);
     expect([...new Set(used)].sort()).toEqual(all.stops.map((s) => s.id).sort());
   });
 
@@ -166,13 +168,14 @@ describe("the page a run is planned from", () => {
     };
     expect(planFaults(paying)).toEqual([]);
     const usual = [["fight", "event", "hard"], ["fight", "hard@The Drowned King", "hard"]];
-    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
+    expect(paidSays(paidAlong(paying, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all. Unknown stops can pay more, by what you do there. Some fights pay otherwise, each named under What each stop gives.");
     expect(paidSays(paidAlong(paying, [["event"], []]))).toBe("");
     // What a game can name is named in the same breath: the least a way pays read as the most (hyperdraft, 2026-12-23).
+    // What it cannot is a sentence of its own: all in one had to be read twice (the Beast's text builder, 2026-12-24).
     const cells = { ...paying, stops: paying.stops.map((s) => (s.as === "fight" || s.as === "hard" ? { ...s, mayPay: "what the cells you shut pay" } : s)) };
     expect(planFaults(cells)).toEqual([]);
-    expect(paidSays(paidAlong(cells, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, without what the cells you shut pay, and what you do there can pay more: Unknown. Some fights pay otherwise, each named under What each stop gives.");
-    expect(paidSays(paidAlong(cells, [["fight"], []]))).toBe("Pays 12 to 20 gold in all, without what the cells you shut pay.");
+    expect(paidSays(paidAlong(cells, usual))).toBe("Pays 114 to 172 gold and up to 12 iron ore in all, not counting what the cells you shut pay. Unknown stops can pay more, by what you do there. Some fights pay otherwise, each named under What each stop gives.");
+    expect(paidSays(paidAlong(cells, [["fight"], []]))).toBe("Pays 12 to 20 gold in all, not counting what the cells you shut pay.");
     expect(words(planPage(paying))).toContain("Pays 110 to 172 gold and up to 6 iron ore in all.");
     // A plan that puts no number on its stops says nothing of it.
     expect(html).not.toContain('class="pl-paid"');
@@ -260,6 +263,33 @@ describe("the page a run is planned from", () => {
     expect(words(row("c:push"))).toContain("End 0%");
     expect(page.indexOf("and buys nothing")).toBeGreaterThan(0);
     expect(page.indexOf("and buys nothing")).toBeLessThan(page.indexOf('class="pl-view"'));
+  });
+
+  // Regression (2026-12-23, over a slow line): the strip stood empty and the page answered nothing for seven seconds,
+  // while its script, after the last of the lists, worked out again what the build had written.
+  it("says at its head what the strip shows and what the way passes, before its script, and keeps the lists till after it", () => {
+    const at = (what: string): number => (expect(html, what).toContain(what), html.indexOf(what));
+    const head = html.slice(0, at('data-view="way"'));
+    expect(words(/<b class="pl-picked">[^<]*<\/b>/.exec(head)![0])).toContain("Heave");
+    expect(head).toMatch(/<small class="pl-only" hidden>/);
+    const bars = [...head.matchAll(/<li tabindex="0"[^>]* data-as="(\w+)" aria-label="([^"]*)">/g)];
+    expect(bars.map((b) => b[1])).toEqual(["fight", "fight", "hard"]);
+    expect(bars[1]![2]).toBe(barSays(plan, usualRoute(plan), chances(plan).get("c:heave")!.along, 0, 1).join(". "));
+    expect(bars[1]![2]).toMatch(/^Act 1, stop 2: Fight\. 100% yours to take by now/);
+    expect(html).toContain('<p class="pl-sum">Fight 2 · Hard fight 1</p>');
+    expect(['class="pl-sum"', 'id="pl-data"', "function start(", 'data-view="gives"', 'data-view="card"'].map(at)).toEqual(['class="pl-sum"', 'id="pl-data"', "function start(", 'data-view="gives"', 'data-view="card"'].map(at).sort((a, b) => a - b));
+  });
+
+  it("hands its script the usual way's chances, which read as those of the page do", () => {
+    const { usual } = JSON.parse(/id="pl-data">([\s\S]*?)<\/script>/.exec(html)![1]!) as { usual: Usual };
+    expect(Object.keys(usual.things).sort()).toEqual(["c:heave", "c:push", "r:bell"]);
+    for (const [id, s] of Object.entries(usual.things)) {
+      const both = (all: readonly { readonly free: number; readonly seen: number }[]): string[] => all.map((p) => `${said(p.free)} ${said(p.seen)}`);
+      expect(both(got(s)), id).toEqual(both(chances(plan).get(id)!.along));
+    }
+    // A share a hair over what rounds up keeps to its side of it.
+    const near = [{ free: 0.0945, seen: 0.09450000001 }, { free: 0.09449999999, seen: 0.5 }];
+    expect(got(sent(near)).map((p) => [said(p.free), said(p.seen)])).toEqual(near.map((p) => [said(p.free), said(p.seen)]));
   });
 
   it("gives no advice", () => expect(words(html)).not.toMatch(/\b(?:good with|best|synerg|combo|tier|strong|recommend)/i));

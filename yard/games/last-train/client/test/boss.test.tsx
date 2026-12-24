@@ -16,10 +16,11 @@ import type { CardKey, FightKey } from "../../content/keys.ts";
 import { card, fight as fightId } from "../../content/keys.ts";
 import { fightStart } from "../../players/record.ts";
 import { comingOf } from "../arrival.ts";
+import { isPainted } from "../art.tsx";
 import { hurriesFall } from "../fight.tsx";
 import { client } from "../index.tsx";
 import { Arrival } from "../rail/arrival.ts";
-import { COMES, FALLS, valueAt } from "../rail/falls.ts";
+import { COMES, FALLS, RUNS, valueAt } from "../rail/falls.ts";
 import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
 import { Travel } from "../rail/travel.ts";
 import { openingStands } from "../said.ts";
@@ -36,7 +37,7 @@ class RunningClock extends ManualClock {
 /** A page on a fight of its own, every foe left with `foeHp`. */
 function fought(key: FightKey, o: { readonly foeHp?: number; readonly hp?: number } = {}) {
   const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"];
-  const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: 80, flatcars: 5, seed: 3 })) as GameState;
+  const inner = structuredClone(fightStart(game, { caseId: fightId(key), deck: deck.map((k) => ({ card: card(k), tier: 0 })), relics: [], hp: o.hp ?? 80, maxHp: Math.max(80, o.hp ?? 80), flatcars: 5, seed: 3 })) as GameState;
   if (o.foeHp !== undefined && inner.screen.screen === "encounter") for (const e of inner.screen.enc.enemies) (e as { hp: number }).hp = o.foeHp;
   const clock = new RunningClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: createReplayer });
@@ -152,12 +153,87 @@ describe("a fall's cuts", () => {
   // Regression (2026-12-23): the Hangman, his crane and the Company Town were painted anew, and would have come apart where the
   // old pictures had their stack, their hat and their houses.
   it("are places in the picture that is there: one of another shape is cut anew, by eye", () => {
-    for (const way of [...Object.values(FALLS), ...Object.values(COMES)]) {
+    for (const way of [...Object.values(FALLS), ...Object.values(COMES), ...Object.values(RUNS)]) {
       const at = SIZES[`${way.art.replace("enemy/", "char.")}.${way.pose}`];
       expect(at, `${way.art} has no ${way.pose} picture`).toBeDefined();
       const [l, t, r, b] = at!.box;
       expect((r - l) / (b - t), `${way.art}'s ${way.pose} picture`).toBeCloseTo(way.shape, 2);
     }
+  });
+});
+
+describe("the house the Company Town throws", () => {
+  const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+  if (!box.ok) throw new Error("no box");
+  /** The foes the stage draws, where the house on its way will stand, and what its plate's badge says. */
+  const seen = (m: ReturnType<ReturnType<typeof fought>["model"]>) => {
+    const scene = client.views.stage(m, box.box)!;
+    const house = scene.scenery?.["house"] as string | undefined;
+    return {
+      foes: Object.fromEntries(scene.figures.filter((f) => f.art.startsWith("enemy/")).map((f) => [f.art.slice("enemy/".length), Math.round(f.feet.x)])),
+      up: house === undefined ? null : Math.round((JSON.parse(house) as { readonly x: number }).x),
+      engine: Math.round(scene.figures.find((f) => f.id === "engine")!.feet.x),
+    };
+  };
+  const left = isPainted("company_town_two") ? "company_town_two" : "company_town";
+  /** The still moment after a turn over, too: a press in it is none. */
+  const still = (f: ReturnType<typeof fought>) => f.until(() => !f.model().shell.busy && !f.model().shell.inert);
+
+  it("is on its way until the next turn's pass has run, stands where its shadow lay, and is gone as the train has run into it", async () => {
+    // She has the health to go on after it: her deck gains no Block.
+    const f = fought("a2_town", { foeHp: 284, hp: 200 });
+    const before = seen(f.model());
+    expect(before.up).toBeNull();
+    f.press("play:");
+    // The Town gathers itself first, whole.
+    await f.until(() => f.model().view?.thrown != null);
+    expect(f.model().view!.thrown).toEqual({ foe: null, up: true });
+    expect(seen(f.model())).toEqual(before);
+    await still(f);
+    const thrown = seen(f.model());
+    expect(thrown.foes).toEqual({ [left]: before.foes["company_town"] });
+    expect(thrown.up).toBeLessThan(thrown.engine);
+    expect(thrown.engine).toBe(before.engine);
+    f.press("endTurn:");
+    await f.until(() => f.model().view?.thrown?.up === false);
+    const down = { ...thrown, up: null, foes: { ...thrown.foes, company_house: thrown.up } };
+    expect(seen(f.model())).toEqual(down);
+    await still(f);
+    expect(seen(f.model())).toEqual(down);
+    // The page counts what it is told, and it comes to what the engine has.
+    const health = f.model().view!.inner.hp;
+    f.press("endTurn:");
+    await still(f);
+    expect(seen(f.model()).foes).toEqual(thrown.foes);
+    expect(f.model().view!.inner.hp).toBeLessThan(health - 40);
+  });
+
+  // Regression (the page looked at, 2026-12-24): UNDO said the card had shown her something she hadn't seen.
+  it("goes back with the card that set it off: the page says beforehand that it comes, so nothing was shown her", async () => {
+    const f = fought("a2_town", { foeHp: 284 });
+    const before = seen(f.model());
+    f.press("play:");
+    await still(f);
+    expect(seen(f.model()).up).not.toBeNull();
+    expect(f.store.send({ kind: "undo" })).toBeNull();
+    await still(f);
+    expect(seen(f.model())).toEqual(before);
+    expect(f.model().view!.thrown).toBeNull();
+  });
+
+  it("comes though the blow that set it off fells the Town, and the fight goes on until it is gone", async () => {
+    const f = fought("a2_town", { foeHp: 3 });
+    f.press("play:");
+    await still(f);
+    const thrown = seen(f.model());
+    expect(thrown.foes).toEqual({});
+    expect(thrown.up).not.toBeNull();
+    f.press("endTurn:");
+    await still(f);
+    expect(seen(f.model()).foes).toEqual({ company_house: thrown.up });
+    f.press("endTurn:");
+    await still(f);
+    expect(f.model().obs!.inner.screen.view).toBe("reward");
   });
 });
 

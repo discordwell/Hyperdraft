@@ -5,7 +5,7 @@
 //   `hitBonus`, never ticking: the cage's port sets its stacks from the thing's shown hit at `cornerBps` for each time,
 //   and it goes with the thing into its cell.
 // - Starstruck: its hits land softer until it is caged (Selfie, Free Samples). Core's `dealsLess` at the
-//   content's `shakenBps`, never ticking and with no cap (A3 r1, B6: its stacks add, and Short Circuit reads them). Its
+//   content's `shakenBps`, never ticking and with no cap (A3 r1, B6: its stacks add, and Meet and Greet reads them). Its
 //   softening is one share at any number of stacks (core's `dealsLess` is a factor, never compounded; the fixer's F1:
 //   a softening per stack would fall toward a hit of nothing, the safe wait LN180 forbids).
 // - The Counting Man's count: every hit after a move he makes or loses lands harder (12.4). Core's `hitBonus`, never
@@ -14,7 +14,7 @@
 // - The bag: what the Doorman makes of a deck past the cards he lets in free (mechanics/cage/bag.ts). Core's `hitBonus`,
 //   never ticking, and no card takes it off.
 //
-// Spooked, a prize, Hiding and the pool's marks (Jittery, Creeped Out, Special Guest, On Camera) are the cage's marks,
+// Jumpy, a prize, Hiding and the pool's marks (Jittery, Creeped Out, Special Guest, On Camera) are the cage's marks,
 // not statuses (types.ts `CageState`): core's four behaviours hold none that only marks. Round 1's Shaken and Riled are
 // the pen's, under the tag beast-v0.5, and the classic Exposed and Bleeding it kept for the leaf are gone: the leaf
 // reads a missing key as none (ask T4-leaf-statuses, closed).
@@ -40,28 +40,37 @@ export function share(bps: number): string {
 export const STARSTRUCK_BPS = 7500;
 
 
-/** The pack's own cards, and what each count's sentence said of them: the pack never changes, and every page of a fight says each (2026-12-23). */
+/** The pack's own cards, and the makers each count's sentence names: the pack never changes, and every page of a fight says each (2026-12-23). */
 const PACK = Object.values(KINDS) as readonly Kind[];
-const packMakers = new Map<string, string>();
+const packMakers = new Map<string, readonly string[]>();
 
-/**
- * The pack's cards whose faces carry any of `words`, by name in the pack's order, as a person says a list ("Peekaboo
- * and Musical Chairs"): what a count's sentence names as its makers (A3 r2, judge-true-text TT-7: each sentence named one
- * maker where the pool has two or three), from the cards themselves, as `answersTo` names the answers.
- */
-export function makersOf(words: readonly string[], verb: { readonly one: string; readonly many: string }, kinds: readonly Kind[] = PACK): string {
-  const asked = [verb.one, verb.many, ...words].join(" ");
+function makers(words: readonly string[], kinds: readonly Kind[]): readonly string[] {
+  const asked = words.join(" ");
   const known = kinds === PACK ? packMakers.get(asked) : undefined;
   if (known !== undefined) return known;
   const names = kinds.filter((k) => [...k.base.ops, ...k.upgraded.ops].some((o) => "cage" in o && words.includes(o.cage as string))).map((k) => k.name);
-  const said = names.length === 0 ? `No card ${verb.one}` : names.length === 1 ? `${names[0]!} ${verb.one}` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!} ${verb.many}`;
-  if (kinds === PACK) packMakers.set(asked, said);
-  return said;
+  if (kinds === PACK) packMakers.set(asked, names);
+  return names;
 }
+
+const listed = (names: readonly string[]): string => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`);
+
+/**
+ * The pack's cards whose faces carry any of `words`, by name in the pack's order, as a person says a list ("Peekaboo
+ * and Nowhere to Hide"): what a count's sentence names as its makers (A3 r2, judge-true-text TT-7: each sentence named one
+ * maker where the pool has two or three), from the cards themselves, as `answersTo` names the answers.
+ */
+export function makersOf(words: readonly string[], verb: { readonly one: string; readonly many: string }, kinds: readonly Kind[] = PACK): string {
+  const names = makers(words, kinds);
+  return names.length === 0 ? `No card ${verb.one}` : `${listed(names)} ${names.length === 1 ? verb.one : verb.many}`;
+}
+
+/** The same cards by name alone, for a sentence that has its verb already: "It comes from Peekaboo and Nowhere to Hide." */
+export const makersNamed = (words: readonly string[]): string => listed(makers(words, PACK));
 
 /**
  * The card words that answer a status (A3 r1, the fixer's F3), each with the statuses it acts on and the verb its note
- * says it by: `unstar` spends Starstruck (Short Circuit), `uncount` takes Cornered and the count off (Lose Count). The words' rules
+ * says it by: `unstar` spends Starstruck (Meet and Greet), `uncount` takes Cornered and the count off (Lose Count). The words' rules
  * are mechanics/cage/ops/marks.ts's.
  */
 export const ANSWERS: Readonly<Record<string, { readonly on: readonly StatusKey[]; readonly verb: string }>> = {
@@ -89,8 +98,8 @@ export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kin
       id: CORNERED,
       behaviour: "hitBonus",
       ticks: "never",
-      name: "Cornered",
-      note: note(CORNERED, `Cornered: it got out of your cage, and each of its hits lands ${share(CAGE_TUNING.cornerBps)} again as hard for each time, until it is caged.`),
+      name: "harder hits",
+      note: note(CORNERED, `harder hits: it got out of your cage, and each of its hits lands ${share(CAGE_TUNING.cornerBps)} again as hard for each time, until a door shuts on it.`),
     },
     {
       id: STARSTRUCK,
@@ -99,11 +108,11 @@ export function statusTable(kinds: readonly Kind[] = Object.values(KINDS) as Kin
       name: "Starstruck",
       // A3 r1 (B6; synthesis 7, 9.4): it never ticks and has no cap, so it lasts until the thing is caged and its stacks
       // add. T5 r7's note said its next turn, when it lasted one move.
-      note: note(STARSTRUCK, `Starstruck: its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged.`),
+      note: note(STARSTRUCK, `Starstruck: its hits are ${share(10000 - STARSTRUCK_BPS)} softer until a door shuts on it.`),
     },
     // The Counting Man's count (12.4; LN74: the last boss threatens on his own turns and ramps, never idles). A3 r1: Lose
     // Count takes it off, so its note no longer says it never comes down.
-    { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "Counted", note: note(COUNTED, "Counted: every hit lands harder by the count.") },
+    { id: COUNTED, behaviour: "hitBonus", ticks: "never", name: "growing hits", note: note(COUNTED, "growing hits: each of its moves makes its hits harder, until a door shuts on it.") },
     { id: BAG, behaviour: "hitBonus", ticks: "never", name: "Your bag", note: note(BAG, "Your bag: he looked in it, and every hit lands 1 harder for each card past the ones he lets in free.") },
   ];
   return own;

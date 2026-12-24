@@ -3,10 +3,11 @@
 // the fight as a refused action's Why sends it (`why`), and the first fight's guide (`tutorial`).
 
 import type { CardDef, CardFaceView, CardId, Game, Observation } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
-import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
+import { compileTerms, findTerms, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
+import { CORNERED, COUNTED } from "../content/keys.ts";
 import { T, terms } from "../wiki/terms.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
@@ -65,7 +66,7 @@ export function upgradesFor(face: CardFace, g: Game = game): readonly CardFace[]
 export function why(m: Model): WhyState | null {
   const enc = encounterOf(m.obs);
   if (enc === null) return null;
-  const hand = presentedHand(m)?.hand.map((h) => (h.playable ? h.name : `${h.name} (not now${h.why ? `: ${h.why}` : ""})`)) ?? [];
+  const hand = presentedHand(m)?.hand.map((h) => (h.playable ? cardLabel(h) : `${cardLabel(h)} (not now${h.why ? `: ${h.why}` : ""})`)) ?? [];
   const things = enc.enemies.map((e) => ({ name: e.name, fright: e.maxHp - e.hp, nerve: e.maxHp }));
   return { hand, table: { things } };
 }
@@ -73,9 +74,13 @@ export function why(m: Model): WhyState | null {
 /** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
 export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
 
-/** Every thing and every number of the fight, and the cage: what the guide's words speak about, and never stand on. */
-const FIGHT = '[data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count]';
 export const CAGE = "[data-open-cage]";
+/**
+ * Every thing and every number of the fight, the cage, his hand on its rail, and on a phone the card picked up: what the
+ * guide's words speak about, and never stand on. Regression (played by finger, 2026-12-23): they lay over the words of the
+ * card picked up.
+ */
+const FIGHT = `${CAGE}, [data-card-read], [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count], [data-rail], [data-zone="hand"], [data-peg]`;
 
 /**
  * A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
@@ -147,7 +152,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     id: "noise",
     says: (s) => {
       const n = loudInPlay(s.model) ?? 0;
-      return `Loud ${n}: the noise frightens everything by ${n}, in the cage too.`;
+      return `Loud ${n}: the noise frightens everything else by ${n}, in the cage too.`;
     },
     at: AIMED_CARD,
     clear: FIGHT,
@@ -171,7 +176,7 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
     },
     // Regression (a fresh player on Hard, 2026-12-22, shot 0024): it said "Put up 8 bars" with its ring round END TURN.
     at: (s) => doorAt(s.model),
-    clear: `${FIGHT}, ${CAGE}`,
+    clear: FIGHT,
     when: (s) => (cageSeen(s.model)?.door.heads ?? 0) > 0,
     done: (s) => doorDone(s.model),
   },
@@ -196,6 +201,15 @@ export const TO_WIKI = "WIKI";
 
 const COMPILED = compileTerms(terms);
 
+/** The words the first fight teaches: every fight's page explains each at its number, so they are told where a text has no other. */
+const TAUGHT: ReadonlySet<string> = new Set([T.fright, T.push, T.bars, T.cage, T.door, T.loose, T.quiet, T.block, T.prize]);
+
+/** The game's words that `text` uses, a line each: "Chills: Whoever has them takes that much Fright …". Empty where it uses none. */
+export function wordsExplained(text: string): string {
+  const used = termsUsed(COMPILED, text), rare = used.filter((t) => !TAUGHT.has(t.id));
+  return (rare.length > 0 ? rare : used).map((t) => `${t.name.charAt(0).toUpperCase()}${t.name.slice(1)}: ${t.short}`).join("\n");
+}
+
 /**
  * The wiki page of one of the game's own things by the words its tooltip opens with (LN496, the owner 2026-12-19:
  * "hovering over something should bring up a tooltip and clicking should bring up the wiki"): the first term its title
@@ -206,13 +220,13 @@ export function thingPage(title: string): string | null {
   return hit === undefined ? null : `t:${hit.term.id}`;
 }
 
-/**
- * What pointing at a trophy offered says. Where its words name the big noise, a number no page before the fight shows,
- * it says what that is (a first-time player, 2026-12-22: the trophies after O-5 spoke of it and nothing there did).
- */
+/** The terms of the signs on a thing whose titles say what they do and not their page's name (2026-12-23); any other's page is its title's (`thingPage`). */
+const SIGN_TERMS: Readonly<Record<string, string>> = { jittery: T.jittery, guest: T.guest, [CORNERED]: T.cornered, [COUNTED]: T.counted };
+export const signThing = (id: string): Readonly<Record<string, string>> => (SIGN_TERMS[id] === undefined ? {} : { "data-thing": `t:${SIGN_TERMS[id]}` });
+
+/** What pointing at a trophy offered says. */
 export function keepWords(t: { readonly name: string; readonly text: string }): { readonly title: string; readonly line: string } {
-  const noise = findTerms(COMPILED, t.text).find((h) => h.term.id === T.noise);
-  return { title: `Keep ${t.name}`, line: ["It works for the rest of the run.", ...(noise === undefined ? [] : [noise.term.page[0]])].join(" ") };
+  return { title: `Keep ${t.name}`, line: "It works for the rest of the run." };
 }
 
 /**

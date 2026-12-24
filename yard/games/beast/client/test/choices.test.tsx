@@ -48,7 +48,9 @@ describe("the cage's own choices of a hand card", () => {
       for (const read of [f.page, f.text, f.sim]) expect(read.ok, read.why).toBe("answers");
       const markup = renderState(client, r.state as never, [1280, 800]);
       expect(markup).toContain(`>${says}<`);
-      expect(markup).toContain("UP TO <");
+      const left = Number(/data-value-of="choice-left">(\d+)</.exec(markup)![1]), words = markup.replace(/<!-- -->|<[^>]*>/g, "");
+      expect(words).toContain(left === 1 ? `${says}1 OR NONE` : `${says}AT MOST ${left}`);
+      expect(words).not.toContain("UP TO");
     });
 
   // Regression (2026-12-23): the page says USE UP, and a screen reader said "Exhaust no more" of its DONE.

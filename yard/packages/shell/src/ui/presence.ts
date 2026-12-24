@@ -5,7 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { Component, createContext, useContext } from "react";
-import type { Away, FigureId } from "../game.ts";
+import type { Away, FigureId, Point } from "../game.ts";
 import { ATTR, attrIs } from "../page.ts";
 
 /** The figures standing in their places, or null when every figure counts as there. */
@@ -44,10 +44,18 @@ const carried = new Map<HTMLElement, Way>();
 /** Where each part was drawn right before the page stood it elsewhere, until it sets out from there. */
 let stood: ReadonlyMap<HTMLElement, DOMRect> | null = null;
 
-/** Notes where the parts of the figures are drawn, right before the page changes (React runs it before it touches the page). */
-export class PartsStood extends Component<{ readonly scene: unknown }> {
-  override getSnapshotBeforeUpdate(): null {
-    stood = new Map([...document.querySelectorAll<HTMLElement>(PART)].map((part) => [part, part.getBoundingClientRect()]));
+type Standing = { readonly figures: readonly { readonly id: FigureId; readonly feet: Point }[] };
+/** Whether one who stood in the scene `was` has another place in `now`. */
+const goesOn = (was: Standing, now: Standing): boolean =>
+  was !== now && now.figures.some(({ id, feet }) => was.figures.some((f) => f.id === id && (f.feet.x !== feet.x || f.feet.y !== feet.y)));
+
+/**
+ * Notes where the parts of the figures are drawn, right before a page on which one of them has another place (React runs it
+ * before it touches the page). On any other change it asks nothing: the answer has the browser lay out the page that goes once more.
+ */
+export class PartsStood extends Component<{ readonly scene: Standing }> {
+  override getSnapshotBeforeUpdate(was: { readonly scene: Standing }): null {
+    if (goesOn(was.scene, this.props.scene)) stood = new Map([...document.querySelectorAll<HTMLElement>(PART)].map((part) => [part, part.getBoundingClientRect()]));
     return null;
   }
   override componentDidUpdate(): void {}
@@ -77,8 +85,8 @@ export function carryParts(away: ReadonlyMap<FigureId, Away>, page: ParentNode =
   carried.clear();
   for (const [who, how] of away)
     for (const part of page.querySelectorAll<HTMLElement>(PARTS.map((of) => attrIs(of, who)).join(","))) {
-      // One inside another goes with that.
-      if (part.parentElement?.closest(PART) != null) continue;
+      // One inside another goes with that; one in the run's bar stands there, wherever its figure goes.
+      if (part.parentElement?.closest(PART) != null || part.closest('[data-region="run-bar"]') !== null) continue;
       const way = (before === null ? was.get(part) : undefined) ?? wayOf(part, before?.get(part), how);
       carried.set(part, way);
       part.style.translate = `${way.x * how.left}px ${way.y * how.left}px`;

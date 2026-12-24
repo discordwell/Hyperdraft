@@ -56,9 +56,9 @@ export const HARD: Readonly<Record<FoeKey, Foe>> = FOE_ROWS;
  */
 const REGULAR = { hpBps: 8500, hitBps: { 1: 10000, 2: 9000, 3: 8500 }, boss: { 2: { hpBps: 8750, hitBps: 8500 }, 3: { hpBps: 7500, hitBps: 7000 } } } as const;
 
-/** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and the models the Town builds. */
+/** What Regular takes of a foe's numbers: its act's shares, or a boss's for the bosses of Acts 2 and 3 and what the Town builds and throws. */
 type Share = { readonly hpBps: number; readonly hitBps: number };
-const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "boss" || data.role === "model") ? REGULAR.boss[act] : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
+const shareOf = ({ act, role, data }: Foe): Share => (act !== 1 && (role === "boss" || data.role === "model" || data.role === "house") ? REGULAR.boss[act] : { hpBps: REGULAR.hpBps, hitBps: REGULAR.hitBps[act] });
 const regularHp = (hp: number, { hpBps }: Share): number => Math.round((hp * hpBps) / 10000);
 const regularHit = (n: number, { hitBps }: Share): number => Math.max(1, Math.min(n - 1, Math.round((n * hitBps) / 10000)));
 
@@ -73,12 +73,13 @@ const regularOther = <T extends { readonly hp: number }>(other: T, share: Share)
 
 /** A foe's train data on Regular. */
 function regularData(d: FoeData, share: Share): FoeData {
-  const { town, calls, then } = d;
+  const { town, calls, then, throws } = d;
   return {
     ...d,
     ...(town === undefined ? {} : { town: { ...town, hp: regularHp(town.hp, share), step: regularHp(town.step, share), shell: regularHit(town.shell, share) } }),
     ...(calls === undefined ? {} : { calls: regularOther(calls, share) }),
     ...(then === undefined ? {} : { then: regularOther(then, share) }),
+    ...(throws === undefined ? {} : { throws: regularOther(throws, share) }),
   };
 }
 
@@ -119,12 +120,13 @@ export function startOf(key: FoeKey, nth: number): number {
 
 /** A foe's train data at both difficulties: Regular's, with Hard's numbers beside them (mechanics/train/data.ts `foeDataOf` picks). */
 function bothData(f: FoeData, hard: FoeData): FoeData {
-  const { town, calls, then } = f;
+  const { town, calls, then, throws } = f;
   return {
     ...f,
     ...(town === undefined ? {} : { town: { ...town, hard: { hp: hard.town!.hp, step: hard.town!.step, shell: hard.town!.shell } } }),
     ...(calls === undefined ? {} : { calls: { ...calls, hard: hard.calls!.hp } }),
     ...(then === undefined ? {} : { then: { ...then, hard: hard.then!.hp } }),
+    ...(throws === undefined ? {} : { throws: { ...throws, hard: hard.throws!.hp } }),
   };
 }
 

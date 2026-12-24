@@ -181,14 +181,14 @@ describe("the probe pack", () => {
     const says = (k: (typeof BUILT_TROPHY_KEYS)[number]): string => moduleRelicText(game, game.content.relics[trophyId(k)]!)!;
     expect([says("biscuit"), says("bullhorn"), says("chalk"), says("ring_light"), says("pleaser"), says("spare_key"), says("padlock"), says("popper"), says("mixed_bag")]).toEqual([
       expect.stringContaining(`${CAGE_TUNING.tin} Hype`),
-      expect.stringContaining(`Loud +${CAGE_TUNING.bullhorn}`),
-      expect.stringContaining(`${CAGE_TUNING.chalk} for each head`),
+      `Every Loud is ${CAGE_TUNING.bullhorn} more. Price: in the cage too.`,
+      expect.stringContaining(`every loose thing ${CAGE_TUNING.chalk}.`),
       expect.stringContaining(`${CAGE_TUNING.ringLight} Hype`),
-      expect.stringContaining(`Hype +${CAGE_TUNING.pleaser}`),
+      expect.stringContaining(`${CAGE_TUNING.pleaser} Hype`),
       expect.stringContaining(`${CAGE_TUNING.spareKey} health`),
       "Each door leaves standing half the bars it did not need.",
-      "Each fight's first card with Loud draws a card, and so does every card of Loud 3 or more.",
-      "Each fight starts with 4 Block, 4 bars and 4 Hype. Cells pay again for each class past the first.",
+      "Each fight's first Loud card draws a card. So does every card of Loud 3 or more.",
+      "Each fight starts with 4 Block, 4 bars and 4 Hype.",
     ]);
   });
 
@@ -231,7 +231,7 @@ describe("the probe pack", () => {
   it("puts in every opening one of four that each do something for the starting deck (2026-12-22)", () => {
     const deck = STARTER.map((k) => ({ card: kindId(k), upgraded: false }));
     const opens = (held: readonly TrophyKey[]): string => JSON.stringify(encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: held.map(trophyId), flags: [], hp: 50 }, 1).screen);
-    // Clicker reads cards the starting deck lacks, so with it a fight opens as with none.
+    // Tally Counter reads cards the starting deck lacks, so with it a fight opens as with none.
     expect(opens(["clicker"])).toBe(opens([]));
     for (const k of LOCKER_SURE) {
       expect(LOCKER_TEN).toContain(k);

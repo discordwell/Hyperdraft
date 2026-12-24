@@ -325,6 +325,8 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 .shore-new-run .shore-foot { animation: none; }
 .shore-new-run .shore-foot > * { animation-delay: calc(300ms * var(--pace, 1)); }
 .paid-row { animation: page-paid calc(420ms * var(--pace, 1)) cubic-bezier(0.2, 0.9, 0.3, 1) calc((160ms + 120ms * var(--n, 0)) * var(--pace, 1)) both; }
+/* Come to by Undo, a page stands as it was left (turning.ts): nothing of it comes in again. */
+.shore[data-stands]::before, .shore[data-stands] :is(.shore-quiet, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .ways > *, .setting-how > *, .setting-deals, .paid-row) { animation: none !important; }
 @keyframes page-line { from { opacity: 0; translate: 0 ${u(-12)}; } }
 @keyframes page-dark { from { opacity: 0; } }
 @keyframes page-rises { from { opacity: 0; translate: 0 ${u(64)}; } }
