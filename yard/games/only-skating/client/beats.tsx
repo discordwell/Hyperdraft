@@ -52,6 +52,7 @@ import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
+import { TIPS } from "./tips.ts";
 import { HELD, JUMPS_OUT, flightOf, hurts, joltOf, liftsOf, pullsHer, sentBy, shakesHer, volley, withOf } from "./blows.ts";
 import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
@@ -536,8 +537,6 @@ const THUD = { sound: "case.floor", rate: 0.72, dip: 16 } as const;
 /** The spot's trick done, as its thing gives way; and the place doing something by itself. */
 const TRICK = { sound: "case.floor", rate: 0.8, after: 60, dip: 8 } as const;
 const PLACE = { sound: "case.floor", rate: 1.1, gain: -5 } as const;
-/** A thing full of something goes over before what was in it comes down on them: how long until it is down, ms at Normal (skin/spots/camp.ts `LAND` of the trick's time). */
-const TIPS_MS = 530;
 const STAMP = { sound: "case.floor", rate: 0.86, after: 620, dip: 6 } as const;
 /** How long the turn waits for one that walks in (the shell's stage/timing.ts); and the ground broken from under it by one that comes up. */
 const WALKS_IN = 350;
@@ -902,9 +901,37 @@ function landedForce(e: Of<"hit">, cue: EventCue, at: At): number | undefined {
   const of = landingAt(list, i);
   if (of === null || !isFoeHit(e)) return undefined;
   const own = cardLanding(of.landed);
+  const pot = pouredBy(e, of);
+  // Each pot comes down harder than the one before it, the last of them as hard as the whole landing.
+  if (pot !== null && pot.at === 0) return forceOf(own!.landing.deals) * (0.4 + (0.6 * pot.n) / pot.pots);
   if (own !== null) return forceOf(own.all ? e.amount : own.landing.deals);
   const first = of.entries.find((x) => !isBlock(x) && isFoeHit(x));
   return forceOf(first === e ? (landingOn(at.before, landedOn(of.entries))?.deals ?? e.amount) : e.amount);
+}
+
+/**
+ * Which of the pots a landing tips (`pots` of them) this hit comes out of, `n` from 1, and which it is of the hits that
+ * one makes: whoever is hit again is hit by the next. Null for a landing that tips nothing.
+ */
+function pouredBy(e: Of<"hit">, of: NonNullable<ReturnType<typeof landingAt>>): { readonly pots: number; readonly n: number; readonly at: number; readonly of: number } | null {
+  const pours = cardLanding(of.landed)?.landing.pours;
+  if (pours === undefined) return null;
+  const each: Of<"hit">[][] = [];
+  for (const x of of.entries) {
+    if (isBlock(x) || !isFoeHit(x)) continue;
+    const now = each.at(-1);
+    if (now === undefined || now.some((y) => y.target.unit === "enemy" && y.target.uid === x.target.uid)) each.push([x]);
+    else now.push(x);
+  }
+  const n = each.findIndex((xs) => xs.includes(e));
+  return { pots: each.length, n: n + 1, at: each[n]!.indexOf(e), of: each[n]!.length };
+}
+
+/** Each pot is heard to come down, deeper than the one before it, and the next to give way behind it. */
+function poursOut(e: Of<"hit">, cue: EventCue): readonly Beat[] {
+  const { list, i } = placeOf(cue), of = landingAt(list, i), pot = of === null ? null : pouredBy(e, of);
+  if (pot === null || pot.at > 0) return [];
+  return [{ beat: "sound", sound: "case.floor", rate: 0.78 - 0.09 * pot.n, gain: 1.5 * pot.n - 4 }, ...(pot.n < pot.pots ? [{ beat: "sound", sound: "foe.breech", rate: 0.66 - 0.05 * pot.n, gain: -6, after: TIPS.apart - TIPS.falls } as const] : [])];
 }
 
 /** How many times over the place counts the landing this hit is the first of; 1 for any other. */
@@ -981,6 +1008,13 @@ function goesOn(e: Of<"hit">, hit: Beat, cue: EventCue): { readonly pause?: numb
   const { list, i } = placeOf(cue);
   const of = landingAt(list, i);
   if (of === null || !isFoeHit(e) || hit.beat !== "hit") return {};
+  const pot = pouredBy(e, of);
+  if (pot !== null) {
+    // It is over all of them in one wave; the next is on its way as this one's reaches the last, and the last of all is held.
+    const along = TIPS.along / Math.max(1, pot.of - 1);
+    if (pot.at < pot.of - 1) return { pause: THROUGH.pause, next: along };
+    return pot.n < pot.pots ? { pause: THROUGH.pause, next: TIPS.apart - (pot.of > 1 ? TIPS.along : 0) } : {};
+  }
   const hits = of.entries.filter((x): x is Of<"hit"> => !isBlock(x) && isFoeHit(x));
   const n = hits.indexOf(e);
   const pause = n > 0 ? { pause: THROUGH.pause } : {};
@@ -1202,7 +1236,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
   const blow = list.findIndex((x, j) => j >= of.from && !isBlock(x) && isFoeHit(x));
   // The place's trick done before the blow is what the blow comes out of: a pot that goes over has its own moment, and the rest waits.
   const tips = (x: GameEvent): boolean => isMech(x, LINE, LINE_EV.spotDone);
-  if (i < blow) return tips(cue.event) ? [{ beat: "sound", ...TRICK }, hold(TIPS_MS, at.level)] : [];
+  if (i < blow) return tips(cue.event) ? [{ beat: "sound", ...TRICK }, hold(TIPS.down, at.level)] : [];
   const before = i === blow ? list.slice(from, i).flatMap((x) => (isBlock(x) || tips(x) ? [] : ownBeats({ ...cue, event: x }, at))) : [];
   return [...ownBeats(cue, at), ...before];
 }
@@ -1233,7 +1267,9 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
         // them, who else walks in through him, sets out as he does: a blow's own way home (`RETURN_MS`) is over by then.
         const lies = held + fallsIn(e.target.uid as number, at), walks = goes.some((b) => b.beat === "defeat" && b.own === undefined) && nextWalksIn(cue);
         const next = slowed(goes) ? { next: lies } : walks ? { next: Math.max(held + GOES_DOWN.fall, lies - RETURN_MS) } : {};
-        return [{ ...blow, ...next }, ...again(times), ...goes];
+        // The Two Brothers' plank creaks over as one of them is lighter for it.
+        const tips: readonly Beat[] = keyAt(at) === "a2-plank" && e.amount > e.absorbed ? [{ beat: "sound", sound: "foe.breech", rate: 0.52, gain: -5, after: held + 60 }] : [];
+        return [{ ...blow, ...next }, ...again(times), ...poursOut(e, cue), ...tips, ...goes];
       }
       // The blow that ends her knocks her off her board for good, and the page stands until she has been seen to lie there.
       if (e.amount > e.absorbed && endsHer(cue, at)) return [lastOfHer(hitBeat(e) as Extract<Beat, { readonly beat: "hit" }>), ...goesDownForGood(at)];
