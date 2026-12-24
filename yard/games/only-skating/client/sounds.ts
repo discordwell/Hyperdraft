@@ -111,14 +111,14 @@ function golden(greeting: Greeting): AudioSound {
       choir(ctx, voices, CHORD, 0, end);
       choir(ctx, shaped(ctx, out, [[0, 0], [meet, 0], [meet + 0.06, 0.26], [meet + 0.6, 0.12], [end - 0.2, 0], [end, 0]]), OPENED, meet, end);
       // They meet: skin on metal for the palm, knuckles for the fist, and the weight of the arm under both.
-      const slap = greeting === "high_five" ? { hz: 1500, q: 0.6, level: 1.5, long: 0.07 } : { hz: 420, q: 0.8, level: 1.7, long: 0.09 };
+      const slap = greeting === "golden_five" ? { hz: 1500, q: 0.6, level: 1.5, long: 0.07 } : { hz: 420, q: 0.8, level: 1.7, long: 0.09 };
       [0, 0.009, 0.021].forEach((late, i) => {
         const at = meet + late, hit = noise(ctx, 0.2);
         hit.connect(filter(ctx, shaped(ctx, out, [[0, 0], [at, 0], [at + 0.002, slap.level / (i + 1)], [at + slap.long, 0.02], [at + 0.19, 0]]), "bandpass", slap.hz * (1 + i * 0.4), slap.q));
         hit.start(at);
       });
       const drop = ctx.createOscillator();
-      drop.frequency.setValueAtTime(greeting === "high_five" ? 130 : 105, meet);
+      drop.frequency.setValueAtTime(greeting === "golden_five" ? 130 : 105, meet);
       drop.frequency.exponentialRampToValueAtTime(38, meet + 0.32);
       drop.connect(shaped(ctx, out, [[0, 0], [meet, 0], [meet + 0.004, 1.25], [meet + 0.12, 0.7], [meet + 0.45, 0], [end, 0]]));
       drop.start(meet);
@@ -139,7 +139,7 @@ function golden(greeting: Greeting): AudioSound {
   };
 }
 
-export const HAND_SOUNDS: Readonly<Record<Greeting, AudioSound>> = { high_five: golden("high_five"), fist_bump: golden("fist_bump") };
+export const HAND_SOUNDS: Readonly<Record<Greeting, AudioSound>> = { golden_five: golden("golden_five"), fist_bump: golden("fist_bump") };
 
 /** The sound of a golden hand, by the event that sends it, or null for any other event. */
 export function handSound(e: EventOf<Shape>): Greeting | null {

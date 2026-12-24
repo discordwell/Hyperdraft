@@ -68,7 +68,7 @@ function seen(g: Game, tier: number): WordsSeen[] {
 }
 
 /** Whether a card says itself where a landing sends it ("Land: put this on top of your draw pile", "This stays in the line when you land"): the look-alike reading plays each card alone and lands it, so it finds that card elsewhere than another flip. */
-const saysWhere = (c: CardDef): boolean => (cardFxOf(c)?.fx ?? []).flat().some((x) => x.do.some((d) => d.act === "top" || d.act === "hand" || d.act === "redeal" || d.act === "stays"));
+const saysWhere = (c: CardDef): boolean => (cardFxOf(c)?.fx ?? []).flat().some((x) => x.do.some((d) => d.act === "top" || d.act === "topAll" || d.act === "hand" || d.act === "redeal" || d.act === "stays"));
 
 /**
  * Whether the pack is not asked about a pair: it names such a card, or it is found by a word alone ("for each foe
