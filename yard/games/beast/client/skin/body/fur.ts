@@ -129,7 +129,7 @@ function coatOf(skin: THREE.SkinnedMesh, pelt: Pelt, long: number, still: boolea
 
   /** As many as the page can draw by now: fewer come little by little, each wider, and the last of them shrink into his skin. */
   function thins(): void {
-    const wants = still ? most : Math.round(manyNow() * share);
+    const wants = Math.round((still ? finest() : manyNow()) * share);
     if (wants !== to) [from, to, since] = [many, wants, clock];
     if (since === null) return;
     const w = clock === 0 ? 1 : Math.min(1, Math.max(0, (clock - since) / THINS)), k = THREE.MathUtils.smoothstep(w, 0, 1);
