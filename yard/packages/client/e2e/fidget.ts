@@ -168,7 +168,7 @@ async function shuts(page: Page, r: Rand, what: string): Promise<string> {
   const sign = what in LAYERS ? LAYERS[what as LayerName].sign : null;
   const ways: readonly (() => Promise<string | null>)[] = [
     ...(mouse ? [async () => (await page.keyboard.press("Escape"), "Esc")] : []),
-    ...(mouse && what !== "map" && ((await page.locator("[data-drawer=open]").count()) > 0) ? [async () => (await page.keyboard.press("z"), "Z")] : []),
+    ...(mouse && what !== "map" && what !== "wiki" && ((await page.locator("[data-drawer=open]").count()) > 0) ? [async () => (await page.keyboard.press("z"), "Z")] : []),
     async () => ((await pressAt(page, what === "wiki" ? "[data-wiki-ground]" : "[data-beside]")) ? "a press beside it" : null),
     ...(what === "inspect" || what === "wiki" ? [] : [async () => ((await pressAt(page, "[data-drawer=open] [aria-label=Close]")) ? "its ✕" : null)]),
     ...(what === "inspect" ? [async () => ((await pressAt(page, "[data-region=inspect] [aria-label=Close]")) ? "its ✕" : null)] : []),
