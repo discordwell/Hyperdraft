@@ -1,6 +1,10 @@
 # How hard is Hard
 
-Whole runs on Hard, 24 December 2026, 21:54 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 24 December 2026, 22:02 UTC. Renewed whenever a game is counted again.
+
+**The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
+
+**Where each game stands,** strongest and by habit of 100, the farthest first: Hold Fast 96 and 57, Last Train 80 and 55, Only Skating 70 and 55, Delve! 60 and 60, Harrow 45 and 60, Put It Down 51 and 47, Moult 72 and 25, Mothlight 35 and 50, Pelagic 45 and 35, PONDEROUS 52 and 22. There already: Everybody Back In 25 and 20.
 
 **How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 33 of 40, Mothlight 109 of 200, Only Skating 9 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 57 of 96, PONDEROUS 15 of 40, Moult 72 of 72. A beginner wins 0 to 28 of 100 runs.
 
@@ -28,7 +32,7 @@ Whole runs on Hard, 24 December 2026, 21:54 UTC. Renewed whenever a game is coun
 ## Who plays
 
 - **Strongest:** knows every foe before it meets it and plans the turn; in most games the best plan we have for the deck.
-- **By habit:** fights as well, and between the fights chooses as people do. It improves cards at most rests, takes most hard fights and every gift, and passes more cards the longer the run goes on. A foe's own rule is new to it in the first fight. In Hold Fast it picks the parts that look good, in PONDEROUS it takes every card, in Put It Down it plans only the turn it is in.
-- **Beginner:** plays the card that looks best now, one at a time, and takes cards by chance. A foe's own rule is new to it in the first fight. PONDEROUS and Put It Down have a newcomer of their own, and so has Hold Fast (see above).
+- **By habit:** fights as well, and between the fights chooses as people do. It improves cards at most rests, takes most hard fights and every gift, and passes more cards the longer the run goes on. What a foe does and nothing on the page tells is new to it in the first fight. In Hold Fast it picks the parts that look good, in PONDEROUS it takes every card, in Put It Down it plans only the turn it is in.
+- **Beginner:** plays the card that looks best now, one at a time, and takes cards by chance. What a foe does and nothing on the page tells is new to it in the first fight. PONDEROUS and Put It Down have a newcomer of their own, and so has Hold Fast (see above).
 
 How: `packages/sim/bin/play-build.ts` on the build named, a new seed each run; Hold Fast, PONDEROUS, Put It Down and Moult by the players in their own folders.
