@@ -37,7 +37,7 @@ export type HaspRule =
   | { readonly is: "robs"; readonly each: number; readonly drops: number | null }
   | { readonly is: "cooks"; readonly at: number; readonly per: number; readonly eats: number }
   /** Each of her moves names the Shell she is to have on as her next turn ends (the deed `names`). */
-  | { readonly is: "measures" };
+  | { readonly is: "measures"; /** Who does it, where it is not the Upholsterer herself. */ readonly who?: string };
 
 /** It has lost its head and walks on. */
 const headless = (es: EncSim, s: At["s"], e: EnemyState): boolean => ruled(es, e, "walks") && s.beasts.foes[e.uid]?.in === true;
@@ -316,7 +316,7 @@ export const HASP: Table<HaspRule> = {
   // in: an amount stands for the end of this turn; n: which.
   measures: {
     // The lead's sentence, word for word (2026-12-24).
-    words: { name: "Names an amount", says: () => "She names an amount of Shell for the end of your next turn. Whatever you have above it or below it, you lose in health." },
+    words: { name: "Names an amount", says: ({ who = "She" }) => `${who} names an amount of Shell for the end of your next turn. Whatever you have above it or below it, you lose in health.` },
     dusk(a) {
       if (!a.mine.in) return;
       const off = Math.abs(a.es.enc.player.block - a.mine.n);

@@ -310,6 +310,10 @@ export const LEAVES: Readonly<Record<string, readonly string[]>> = {
     "Fifteen pairs of legs, and a man who can hardly manage two. He has hung them on himself like a coat of keys, and runs, and all of them come after.",
     "They come off as easily as they did before. Strike often, however lightly, and he has nothing left to run on.",
   ],
+  loy_upholsterer: [
+    "Loy has the leaf over his arm and the shears over his eyes, and holds up the one against you to see how much of you there is to cover.",
+    "He is no judge of it. Have on what he asks for, or as near as you can come, and he has cut a whole piece for nothing.",
+  ],
   loy_her: [
     "Dame Gunnora Tull shed this shell eleven years ago, and Perkin Loy has been her in it ever since. The left side was weak and he has mended that, so the first blow each day is half wasted. Let it be a small one.",
     "He fights as she did, and moults standing up. What he had on over the shell goes into the next blow. Knock it off him before then. There is no shell after this one.",
