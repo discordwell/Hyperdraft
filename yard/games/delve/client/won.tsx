@@ -1,6 +1,6 @@
 // What a fight won gives, seen and heard coming in (2026-12-23, as asked: "the ore and gold won come in as things and go to
-// their places on the bar"): the health, the gold and the ore spring from their marks by the last foe, fly to
-// her plate, her purse and her tin a few at a time, and each count goes up as they land. The count said the sum already as the page
+// their places on the bar"): the gold springs out of the one who fell last (2026-12-24), the health and the ore
+// from their marks on her plate, and they fly to her plate, her purse and her tin a few at a time, and each count goes up as they land. The count said the sum already as the page
 // came. The ore of a dig on (digon.tsx `Swing`) is counted as it lands too.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -42,7 +42,7 @@ const MOST = 6;
 
 /** Where a kind goes. */
 type Count = "health" | "gold" | `ore:${number}`;
-type Kind = { readonly to: Count; readonly n: number; /** Its mark on the page. */ readonly mark: string };
+type Kind = { readonly to: Count; readonly n: number; /** Its mark on the page. */ readonly mark: string; /** It comes out of the one who fell last where he is seen, in every won fight (2026-12-24, as asked: "The gold comes out of whoever falls last ... one rule for the eye"). */ readonly his?: true };
 
 /** The ore a won fight put in the run, one sum a metal (2026-12-23): `paid`, the part of it the map's fight paid on top of what was dug (`DelveObs.paid`), and that part alone where the page knows no more. */
 export type OreWon = { readonly metal: number; readonly n: number; readonly paid: number };
@@ -59,19 +59,19 @@ function kindsOf(m: Won): readonly Kind[] {
   const healed = m.healed ?? 0;
   return [
     ...(healed > 0 ? [{ to: "health", n: healed, mark: "[data-healed]" } as const] : []),
-    ...(gained.gold > 0 ? [{ to: "gold", n: gained.gold, mark: "[data-won-gold]" } as const] : []),
+    ...(gained.gold > 0 ? [{ to: "gold", n: gained.gold, mark: "[data-won-gold]", his: true } as const] : []),
     ...oreWon(gained, m.obs.paid ?? null).map((x) => ({ to: `ore:${x.metal}`, n: x.n, mark: `[data-won-metal="${x.metal}"]` }) as const),
   ];
 }
 
 /** One piece on its way: how much it brings, and when it leaves. */
-export type Piece = { readonly to: Count; readonly mark: string; readonly n: number; readonly i: number; readonly of: number; readonly at: number; /** How long it flies. */ readonly ms: number };
+export type Piece = { readonly to: Count; readonly mark: string; readonly his: boolean; readonly n: number; readonly i: number; readonly of: number; readonly at: number; /** How long it flies. */ readonly ms: number };
 
 /** Every piece that comes in, ms at Normal. */
 const inPieces = (kinds: readonly Kind[]): readonly Piece[] =>
-  kinds.flatMap(({ to, n, mark }, k) => {
+  kinds.flatMap(({ to, n, mark, his = false }, k) => {
     const of = Math.min(MOST, n);
-    return Array.from({ length: of }, (_, i) => ({ to, mark, i, of, n: Math.floor(((i + 1) * n) / of) - Math.floor((i * n) / of), at: WON.first + k * WON.kinds + i * WON.pieces, ms: WON.ms }));
+    return Array.from({ length: of }, (_, i) => ({ to, mark, his, i, of, n: Math.floor(((i + 1) * n) / of) - Math.floor((i * n) / of), at: WON.first + k * WON.kinds + i * WON.pieces, ms: WON.ms }));
   });
 
 export const piecesOf = (m: Won): readonly Piece[] => inPieces(kindsOf(m));
@@ -164,6 +164,8 @@ const came = new WeakSet<Gained>();
 type Place = { readonly x: number; readonly y: number; readonly size: number };
 type Air = { readonly host: HTMLElement; readonly all: readonly { readonly p: Piece; readonly from: Place; readonly to: Place; readonly into: Element }[] };
 
+/** Where the one who fell last lies on the page (slabs.tsx `WonPlace`). */
+const FELL = "[data-fell]";
 const glyphIn = (sel: string): Element | null => document.querySelector(`${sel} [data-glyph]`) ?? document.querySelector(sel);
 /** Where what is won goes, to where it is kept (as asked, 2026-12-23: "gold into the purse, ore into the tin"): health to the number on her plate. */
 const placeOf = (to: Count): Element | null => document.querySelector(to === "gold" ? "[data-purse]" : to === "health" ? `[data-value-of="${valueField.hp(HERO)}"]` : "[data-tin-of-ore]");
@@ -253,7 +255,7 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
       return { x: (r.left + r.width / 2 - b!.left) / k, y: (r.top + r.height / 2 - b!.top) / k, size: r.height / k };
     };
     const all = out.flatMap((p) => {
-      const mark = glyphIn(p.mark), into = placeOf(p.to);
+      const mark = (p.his ? glyphIn(FELL) : null) ?? glyphIn(p.mark), into = placeOf(p.to);
       if (mark === null || into === null) return [];
       const from = at(mark), to = at(into);
       return [{ p, from, to: { ...to, size: Math.min(from.size, to.size) }, into }];

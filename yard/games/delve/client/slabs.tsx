@@ -140,6 +140,8 @@ export const edgeOf = ({ high, ledge, lies, unit }: WonPlaces): Edge => {
 
 const cells = (r: Rect, unit: number): Cells => ({ x: Math.round(r.x / unit), y: Math.round(r.y / unit), w: Math.round(r.w / unit), h: Math.round(r.h / unit) });
 
+/** As large as the gold is as it comes out of him: as its mark on her plate. */
+const GOLD = 20;
 /** The room itself, `size` large, under all that is pressed in it. */
 export function WonPlace(props: { readonly model: Model; readonly size: DesignBox["size"]; readonly places: WonPlaces; readonly face: OpenFace | undefined; readonly strikes: Strikes | null; readonly offers: string }) {
   const { model: m, places: p, size } = props, o = (m.shown ?? m.obs)!, { unit } = p, fell = fellOn(m), pace = usePace(), lively = useLively();
@@ -148,8 +150,13 @@ export function WonPlace(props: { readonly model: Model; readonly size: DesignBo
   const open = useOpenFace(props.face, p.room, lively);
   const art = fell === null || p.lies.tall === 0 ? null : look.figureArt(fell.enemy), out = m.took != null && m.took.cards.length === 0 && m.took.relic === null;
   const rock: Rock = { w: Math.ceil(size.w / unit), h: Math.ceil(size.h / unit), from: p.from, foot: Math.round(p.foot / unit), ground, beds: p.offers.map((r) => cells(r, unit)), way: cells(p.way, unit), pit: p.pit === null ? null : cells(holeOf(p.pit), unit), lamp: { x: Math.round(p.room.home + 8), y: Math.round(p.room.floor - 44 * p.room.k) }, deep: Math.round(p.high / unit) + BRINK };
+  const body = art === null ? NOBODY : lieIn(fell!.enemy, p.lies.tall, unit);
   return (
-    <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
+    <>
+      <WonRoom {...open} strikes={props.strikes} offers={props.offers} won={{ place, hour, high: p.high, rock, lies: art === null ? null : { art, x: p.lies.x / unit, y: p.lies.y / unit, tall: p.lies.tall / unit, edge: edgeOf(p) }, out: out && pace > 0 ? OUT * pace : null, breaks: { first: BREAKS.first * pace, next: BREAKS.next * pace } }} />
+      {/* The gold comes out of him (won.tsx). */}
+      {art !== null && <span data-fell={fell!.enemy} aria-hidden="true" style={{ position: "absolute", left: p.lies.x - GOLD / 2, top: p.lies.y - body.h / 2 - GOLD / 2, width: GOLD, height: GOLD, pointerEvents: "none" }} />}
+    </>
   );
 }
 
