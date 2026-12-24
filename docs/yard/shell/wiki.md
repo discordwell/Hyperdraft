@@ -12,6 +12,9 @@ foes are never written twice.
 | `plan.ts` | Turns the page to plan a run from on. A game on core exports `own`, what its pack leaves out (`{}` where that is nothing). A game with rules of its own exports `plan`, whole |
 | `hints.ts` | What the game's people tell a player beside the rules: how to play, ways to win, a beginner's mistakes, a line against each foe ([below](#hints)) |
 
+The wiki inside the game is drawn from one file made of all this, `wiki/entries.json`, once the folder has an `entries.ts`:
+[wiki-entries.md](wiki-entries.md).
+
 Leave one out and the rest stands. Delete `plan.ts` and the page and its button are gone.
 
 In the client: `terms`, and `wiki` for what the pages draw with the game's own parts (`WikiParts`: a card's face, why an action

@@ -35,6 +35,7 @@ import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
 import { coached } from "./lesson.ts";
+import { meantBy } from "./meant.ts";
 import { cardFace, tipPage, tutorial, upgradesFor, why } from "./wiki.tsx";
 import { T, terms } from "../wiki/terms.ts";
 import { turn } from "./turns.ts";
@@ -131,7 +132,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   words: { ...words, terms },
   // The in-game wiki's cards and foes drawn as the game draws them, the fight a refused action's Why sends, the page of a
   // tooltip the shell draws from the game's words, and the first fight's guide (wiki.tsx).
-  wiki: { cardFace, why, thingPage: tipPage, foes: { stills, key: look.figureArt } },
+  wiki: { cardFace, meant: meantBy, why, thingPage: tipPage, foes: { stills, key: look.figureArt } },
   // A card offered shows its upgrades in the shell's held explanation (the explanation grammar's rule 7; wiki.tsx).
   upgradesOf: (face, m) => upgradesFor(face, m?.obs == null ? game : playedGame(m.obs)),
   tutorial,
