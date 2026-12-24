@@ -337,11 +337,11 @@ export const PROOFS: Proofs = {
   },
   "plays-into-cage": {
     says: "fact",
-    shows: "Jump Scare, Loud 3, breaks a Sound Man: he pushes 7 and 7 of Barricade's bars hold it. As the turn ends another plays the 3 back: he pushes 10, and the cage bursts.",
+    shows: "Jump Scare, Loud 3, breaks a Sound Man: he pushes 7, and the 9 bars of a better Cage Match hold it. As the turn ends another plays the 3 back: he pushes 10, and the cage bursts.",
     plays: [
       {
-        setup: fight("a2_typing", ["T1", "T2", "T3"], [c("Wall", "wall_of_sound"), c("Scare", "jump_scare"), ...quiet(8)]),
-        script: [play("Wall"), play("Scare", "T1"), now(...thing(0, { push: 7, inCage: true }), bars(6), seen("push", 7)), end(), now(turn(2), board("T1", "T2", "T3"), cells(0))],
+        setup: fight("a2_typing", ["T1", "T2", "T3"], [c("Bars", "cage_match", true), c("Scare", "jump_scare"), ...quiet(8)]),
+        script: [play("Bars"), play("Scare", "T1"), now(...thing(0, { push: 7, inCage: true }), bars(9), seen("push", 7)), end(), now(turn(2), board("T1", "T2", "T3"), cells(0))],
       },
     ],
   },

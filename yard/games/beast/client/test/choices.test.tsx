@@ -59,7 +59,7 @@ describe("every choice Beast can wait on has an answer", () => {
 // The cage asks for cards of the hand by its own words (core `Mechanic.handChoice`; 2026-12-22): core's choice of a hand
 // card, whose card goes where the cage says.
 describe("the cage's own choices of a hand card", () => {
-  for (const [k, says] of [["read_rules", "DISCARD"], ["bury_tape", "USE UP"]] as const satisfies readonly (readonly [KindKey, string])[])
+  for (const [k, says] of [["read_rules", "DISCARD"], ["give_away", "USE UP"]] as const satisfies readonly (readonly [KindKey, string])[])
     it(`${k}: the page, the text game and the sim's players answer it, and the page says ${says}, up to as many as it takes`, () => {
       const deck = Array.from({ length: 10 }, () => ({ card: kindId(k), upgraded: false }));
       const s = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
@@ -115,13 +115,13 @@ describe("the cage's own choices of a hand card", () => {
 
   // Regression (2026-12-23): the page says USE UP, and a screen reader said "Exhaust no more" of its DONE.
   it("calls a card to use up, and the end of it, by the page's word", () => {
-    const deck = Array.from({ length: 10 }, () => ({ card: kindId("bury_tape"), upgraded: false }));
+    const deck = Array.from({ length: 10 }, () => ({ card: kindId("give_away"), upgraded: false }));
     const s = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
     const r = step(game, s, legalActions(game, s).find((l) => l.action.t === "play")!.action);
     if (!r.ok) throw new Error(r.rejected.reason);
     const obs = client.engine.observe(r.state as never);
     const names = client.engine.legal(obs).map((l) => client.engine.name(obs, l.key));
-    expect(new Set(names)).toEqual(new Set([`Use up ${(KINDS.bury_tape as Kind).name}`, "Use up no more"]));
+    expect(new Set(names)).toEqual(new Set([`Use up ${(KINDS.give_away as Kind).name}`, "Use up no more"]));
     const markup = renderState(client, r.state as never, [1280, 800]);
     expect(markup).toContain('aria-label="Use up no more"');
     expect(markup).not.toMatch(/(?:aria-label|data-action-name|data-tip)="exhaust/i);
