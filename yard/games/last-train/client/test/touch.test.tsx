@@ -21,11 +21,13 @@ import { LAYS_MS } from "../blow.ts";
 import { PAID_HEARD } from "../going.ts";
 import { sounds } from "../heard-now.ts";
 import { client } from "../index.tsx";
+import { MEETS } from "../leaf.ts";
 import type { Shape } from "../shape.tsx";
 import { Tab } from "../phone/band.tsx";
 import { OPEN_REMOVAL } from "../shop.tsx";
 import { ZONE } from "../shape.tsx";
 import { hand } from "../touch.ts";
+import { TURNS } from "../turn.tsx";
 import { drawnAt, frameOf, scripted } from "./page-at.tsx";
 
 /** What the game says of its own hand goes to the page that hears (packages/shell/src/audio/touch.ts `sayTouch`, which hears where there is a browser). */
@@ -162,8 +164,22 @@ describe("the player's hand", () => {
 
     const story = await pageOn("intro");
     story.store.openIntro(0);
-    expect(await story.hears(() => story.store.introOn())).toEqual(["hand.slide"]);
+    expect(await story.hears(() => story.store.introOn(), TURNS.leaves)).toEqual(["hand.slide", "hand.home"]);
     expect(await story.hears(() => story.store.closeIntro())).toEqual(["hand.skip"]);
+  });
+
+  it("hears a picture of the story run in and meet its post as it is seen to, and only be there where it does not run", async () => {
+    for (const [speed, motion, k] of [["normal", "lively", 1], ["fast", "lively", 0.5], ["instant", "lively", null], ["normal", "reduced", null]] as const) {
+      const story = await pageOn("intro", { speed, motion });
+      story.store.openIntro(0);
+      const on = (): void => void story.store.introOn();
+      if (k === null) expect(await story.hears(on), `${speed} ${motion}`).toEqual(["hand.home"]);
+      else {
+        const meets = TURNS.leaves * MEETS * k;
+        expect(await story.hears(on, meets - 1), `${speed} ${motion}`).toEqual(["hand.slide"]);
+        expect(await story.hears(on, meets + 1 + AT_ONCE), `${speed} ${motion}`).toEqual(["hand.slide", "hand.home"]);
+      }
+    }
   });
 
   it("is answered once where the page a press opens is drawn a moment after it, and hears what is done next", async () => {
@@ -183,7 +199,7 @@ describe("the player's hand", () => {
     now += 300;
     expect(h.page(null)).toBeNull();
     now += 200;
-    expect(h.over("intro:0", null)?.sound).toBe("hand.skip");
+    expect(h.over("intro:0", null)).toMatchObject({ sound: "hand.skip" });
   });
 
   it("hears the sound turned on by the press that does it", async () => {
