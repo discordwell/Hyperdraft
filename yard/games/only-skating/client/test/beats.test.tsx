@@ -791,7 +791,7 @@ describe("a ride and their turn", () => {
       es.run.hp = 3;
     }), "endTurn:ride");
     const blow = laid.findLast((c) => c.beats.some((b) => b.beat === "hit"))!;
-    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls"]]);
+    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls/folds"]]);
     const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
     expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
     expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
@@ -884,7 +884,7 @@ describe("a ride and their turn", () => {
       const ends = laid.filter((c) => endingIn({ ...c, replay: 1 }) !== null);
       expect(ends.map((c) => endingIn({ ...c, replay: 1 })!.how)).toEqual(["lost"]);
       expect(eventOf(ends[0]!)).toMatchObject({ e: "hp" });
-      expect(laid.filter((c) => posesOf(c).some((b) => b.pose === "falls"))).toHaveLength(1);
+      expect(laid.flatMap((c) => posesOf(c).flatMap((b) => (b.who === FIG.hero && b.pose.startsWith("falls") ? [b.pose] : [])))).toEqual(["falls/under"]);
     });
   });
 
