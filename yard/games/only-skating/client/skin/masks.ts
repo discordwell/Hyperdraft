@@ -1,55 +1,9 @@
 import type { Group } from 'three';
 import { hanging } from './armour.ts';
-import { both, box, cord, egg, group, loft, plate, ring, rod } from './materials.ts';
-import { handBell } from './orders.ts';
+import { both, cord, egg, group, loft, plate, ring, rod } from './materials.ts';
 import { P } from './palette.ts';
 
-// The Mummers wear old theatre flats cut down to faces. The expression is
-// painted across the splinters, under a cap pulled down by the little bells.
-// The critic is the Mummers' tallest: a mourner's coat, a stovepipe hat, a mask
-// that is nearly all nose, and a pencil as long as he is wide awake.
-export function critic(coat:Group, head:Group, pencil:Group, book:Group) {
-  loft(coat,P.tyre,[[-10,12,9],[3,8,7],[15,8,7],[25,12,7],[31,6,5],[38,3,4]],.88,.035);
-  for(const s of both) {
-    const side=group(coat); side.scale.x=s;
-    // Tails to the calf, lined in the troupe's yellow.
-    plate(side,P.ochre,[[1,-6],[11,-4],[15,-41],[8,-46],[4,-30]],-7.5,.8,.2);
-    plate(side,P.tyre,[[1,-4],[12,-2],[17,-42],[9,-48],[4,-30]],-8.6,.9,.3);
-    plate(side,P.asphalt,[[0,9],[7,26],[12,28],[9,12],[2,2]],6.4,.9,.24);
-    plate(side,P.linen,[[0,28],[5,35],[8,31],[3,25]],6.6,.8,.2);
-  }
-  plate(coat,P.linen,[[-4,27],[4,27],[2,8],[-2,8]],5.9,.6,.2);
-  for(const s of both) plate(coat,P.ochre,[[0,27],[s*7,31],[s*7,23]],7.6,1,.24);
-  for(let i=0;i<3;i++) egg(coat,P.brass,0,20-5*i,7.1,.82);
-  egg(head,P.hair,0,0,-1,7.6,9.6,6.6);
-  plate(head,P.wax,[[-7,8],[7,8],[7.4,0],[4,-6],[0,-8],[-4,-6],[-7.4,0]],3.4,3.4,.4);
-  // The nose starts between the eyes and ends well into somebody else's business.
-  cord(head,P.wax,[[0,3,7],[0,1,12],[0,-3,18],[0,-8,22]],2.2);
-  egg(head,P.lip,0,-8.5,22.4,1.7,1.7,1.7);
-  for(const s of both) {
-    egg(head,P.tyre,s*3.7,3.4,7.4,2.5,1.5,.6,-.34*s);
-    egg(head,P.bone,s*3.7,3.2,8,.5);
-    rod(head,P.tyre,[s*1.4,7.2,7.6],[s*6.8,5.4,7.4],.62,.4);
-  }
-  rod(head,P.tyre,[-2.6,-5.4,7.4],[2.6,-5,7.4],.5);
-  loft(head,P.tyre,[[8.4,12,12],[9.8,12.4,12.4]],.95);
-  loft(head,P.tyre,[[9,7.6,7.6],[18,7.2,7.2],[30,8.4,8.4],[31,8.2,8.2]],.95,.02);
-  loft(head,P.ochre,[[10,7.9,7.9],[13.4,7.8,7.8]],.95);
-  plate(head,P.linen,[[5,12],[11,15],[9,20],[4,17]],6.2,.5,.12);
-  // A pencil a yard and a half long, sharpened often and used on everybody.
-  rod(pencil,P.sulphur,[0,-34,0],[0,34,0],2.6,2.6,6);
-  rod(pencil,P.wax,[0,34,0],[0,43,0],2.6,.9,6);
-  rod(pencil,P.tyre,[0,43,0],[0,47,0],.9,.1,6);
-  rod(pencil,P.nickel,[0,-38,0],[0,-34,0],2.9);
-  rod(pencil,P.lip,[0,-43,0],[0,-38,0],2.5);
-  // The notebook, open at a page with nothing nice on it.
-  const page=group(book,0,5,2); page.rotation.z=.18;
-  box(page,P.boot,0,0,-1,16,20,1.6,.4);
-  box(page,P.linen,0,0,.1,14,18,1.1,.3);
-  for(let i=0;i<5;i++) rod(page,P.slate,[-5,6-3*i,.9],[i%2?2:5,6-3*i,.9],.34);
-  cord(page,P.lip,[[-5,-6,1],[5,6,1]],.62,false);
-}
-
+// Whoever of the Deep End wears a mask and has no body out of a file yet.
 export function seer(coat:Group, head:Group, glaive:Group) {
   loft(coat,P.dusk,[[-9,9,7],[4,7,6],[15,6.5,6],[25,10,6],[31,6,5],[40,3,4]],.89,.03);
   for(const s of both) {

@@ -33,7 +33,7 @@ export type Sitter = {
 };
 
 /** What the pictures call some of them by, and whom the stage knows them as. */
-const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', greedygut: 'brute', bailiff: 'rails_bailiff', villain: 'velvet' };
+const ON_STAGE: Readonly<Record<string, string>> = { hero: 'player', scuff: 'player', levy: 'trooper', bailiff: 'rails_bailiff', villain: 'velvet' };
 /** Drawn copies of a bone a part has besides its own: the fingers go with the hand. */
 const partOf = (bone: string): string => /^(curl|thumb)/.test(bone) ? `fist${bone.endsWith('-1') ? '-1' : '1'}` : bone;
 /** Whether the joints of the one whose root this is are no picture's to put anywhere: he moves by himself. */
@@ -189,7 +189,7 @@ const drawnCorners = (joint: T.Object3D): T.Vector3[] => meshesOf(joint).filter(
 
 const PLAIN: Told = { struck: null, walked: null } as Told;
 /** How high the pictures stand whoever moves by himself, where that is not 1: with what he holds over his head, or stooped. */
-const HIGH: Readonly<Partial<Record<BodyId, number>>> = { attendant: 1.37, oathless: 1.34, brute: .91 };
+const HIGH: Readonly<Partial<Record<BodyId, number>>> = { attendant: 1.37, oathless: 1.34, brute: .91, cook: .91 };
 /** The men of a file are not all of one height: `rank` says which of them he is. */
 const highOf = (key: string, rank: number): number => (HIGH[whoseBody(key)!.body] ?? 1)*(1-.03*Math.sin(rank*2.41));
 /** What a picture calls how one of them is there, and what he stands ready for then (blows.ts `waits`). */

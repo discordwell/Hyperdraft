@@ -30,9 +30,9 @@ import { piecesOf } from "./pieces.ts";
 import type { Among, Copy, Copying, Does } from "./copies.ts";
 import { AMONG, copier } from "./copies.ts";
 import type { IdlesBy, Turns } from "./idles.ts";
-import { TURNS, idler } from "./idles.ts";
+import { TURNS, idler, manners } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
-import { CLIPS, cornerOf, isWeapon, meshesOf, settle } from "./read.ts";
+import { CLIPS, cornerOf, holderOf, isWeapon, meshesOf, settle } from "./read.ts";
 import { showing } from "./shows.ts";
 import type { End, HurtBy } from "./strike.ts";
 import { feels, strikerOf } from "./strike.ts";
@@ -192,6 +192,21 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
   return mouth;
 }
 
+/** For one who bears something in his other hand: the middle of that. What he strikes with shoots nothing, and what he sends comes from under this, a lid off a pot on the boil. */
+function underLid(model: THREE.Object3D, bears: string | null): THREE.Object3D | null {
+  const bone = bears === null ? undefined : model.getObjectByName(bears);
+  if (bone === undefined) return null;
+  settle(model);
+  const all = new THREE.Box3(), at = new THREE.Vector3();
+  for (const mesh of meshesOf(model)) if (mesh instanceof THREE.SkinnedMesh) for (let i = 0; i < mesh.geometry.getAttribute("position").count; i += 3) if (holderOf(mesh, i) === bone.name) all.expandByPoint(cornerOf(mesh, i, at));
+  if (all.isEmpty()) return null;
+  const mouth = new THREE.Object3D();
+  mouth.name = "muzzle";
+  mouth.position.copy(bone.worldToLocal(all.getCenter(at)));
+  bone.add(mouth);
+  return mouth;
+}
+
 const LYING_MS = 1e4;
 /** In what share of its way down a thing of his is off him; and a piece of what he bears, off the rest of that. */
 const LETS_GO = 0.12, PARTS = 0.3;
@@ -311,7 +326,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   const pictures = showing(model, root, figure, faces);
   const still = { at: 0, weight: 0 };
   show(0, { at: 0.9999, weight: 1 }, 0, still);
-  const muzzle = mouthOf(root, faces);
+  const muzzle = underLid(root, figure.bears) ?? mouthOf(root, faces);
   show(0, still, 0, still);
   bones.keep();
   const makes = figure.looks === null ? null : faceOf(model, figure.looks, as.turn, figure.tall), fingers = fingersOf(model, figure.curls);
@@ -543,7 +558,7 @@ export function stand(figure: Figure, as: Stands): Cast {
    * by. `does`: he stands free for it, or is struck as he stands so; he goes, or goes down, and lets it go; it is the blow he sets out in, from there; or he has struck, and is out of it at once.
    */
   let waits: { readonly at: number; readonly far: number; readonly blow: Blow | null } = { at: 0, far: 0, blow: null };
-  const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies), idles = as.idles === undefined ? null : idler(kind.turns, n, own, as.idles);
+  const copies = as.copies === undefined ? null : copier(kind.among, n, own, as.copies), idles = as.idles === undefined ? null : idler(kind.turns, n, own, as.idles), minds = manners();
   function readies(next: string | undefined, time: number, does: Does): void {
     const asked = next === undefined ? null : blowOf(null, next), blow = asked?.waits === undefined ? null : asked, last = waits.far === 0 ? blow : waits.blow;
     const his = blow !== null && blow === last, keeps = his && blow.waits?.keeps === true;
@@ -671,7 +686,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       now = swing && swing.at > 0.5 ? blow : null;
       if (now !== null && swing?.tall !== undefined) endOf(now, { rises: swing.rises ?? 0, tall: swing.tall });
-      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? idles?.(time, waits.far > 0 && does !== "done" ? "strikes" : does) ?? null;
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? minds(time, told?.mood, does) ?? idles?.(time, waits.far > 0 && does !== "done" ? "strikes" : does) ?? null;
       const bent = !steps && !swing && hit > 0;
       readies(told?.ready, time, felled ? "goes" : bent ? "stands" : does);
       const stood = { blow: waits.blow, far: soft(waits.far) };
@@ -747,11 +762,11 @@ export function stand(figure: Figure, as: Stands): Cast {
         body.sinks(falls.ends, { legs: sits * k, trunk: bent * k, head: head * k, hands: hands * k, holds: holds * k }, far, stood);
       } else if (body && (bent || (felled && waits.far > 0))) body.takes(far, stood);
       if (felled) fall(fallen!, Math.min(LYING_MS, felled.ms), left, rise && { props: THREE.MathUtils.lerp(rise.from.props, rise.to.props, rise.by), feet: soft(clamp(felled.up! * 4)), lays: THREE.MathUtils.lerp(rise.from.lays, rise.to.lays, rise.by) });
-      const easy = does === "stands" && waits.blow?.waits?.easy === true, free = easy || (does === "stands" && (waits.far === 0 || waits.blow?.waits?.keeps === true)), wandered = wanders(time, easy);
+      const wandered = wanders(time, does === "stands" && waits.blow?.waits?.easy === true);
       if (wandered > 0) bones.turn("crown", Y, -faces * THREE.MathUtils.degToRad(figure.wanders!.turn) * wandered);
       // What he held is out of his hands, where he lets go of it. Hers, with nothing in them, are as she has them.
       if (felled && figure.rides === null && falls.keeps === undefined) for (const side of [1, -1] as const) fingers?.(side, soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left);
-      makes?.(look(time, { told, hit, swing, blow, idle: copied, free, wandered }));
+      makes?.(look(time, { told, hit, swing, blow, idle: copied, wandered, free: does === "stands" && (waits.far === 0 || waits.blow?.waits?.keeps === true || waits.blow?.waits?.face === undefined) }));
       behind.value = THREE.MathUtils.lerp(swing && blow ? THREE.MathUtils.lerp(1, as.rim ?? 1, soft(swing.at) * swing.left) : 1, LYING_LIT, clamp(Math.abs(lies)));
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       pictures?.follows();

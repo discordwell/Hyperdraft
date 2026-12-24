@@ -18,6 +18,7 @@
 
 import type { CardFaceView, EncounterView, EnemyView, FoeTrait, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { andList, cardLabel } from "../../../packages/core/src/index.ts";
+import type { Manners } from "../../../packages/shell/src/cinema/figure/index.ts";
 import type { CardFace, CardMark, DesignBox, Ground, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { castName } from "../content/act2.ts";
 import { game } from "../content/index.ts";
@@ -743,7 +744,7 @@ export const sceneOf: SceneOf = (m, box) => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
         const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
-        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}) };
+        const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc) : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),
     ],
@@ -1248,6 +1249,13 @@ function heldNow(e: EnemyView, v: View | null): boolean {
 const bare = (e: EnemyView, enc: Pick<EncounterView, "mech">, hard: boolean): boolean => {
   const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick;
   return e.enemy === "cook" && trick?.key === "a2-boss" && trick.n === 0 && trick.on[0]! >= POT.pots[+hard]!;
+};
+/** What the Critic makes of her first landing at First Night, which he gives stars to (the shell's cinema/figure/idles.ts `MANNERS`): he weighs a line that has one; none for what it was, and he has seen enough; all there are, and he is pleased, as nobody has seen him in thirty years. */
+const writes = (enc: Pick<EncounterView, "mech">): Readonly<Partial<Record<Manners, 1>>> => {
+  const trick = (enc.mech as Partial<FightMech> | undefined)?.line?.spot.trick, stars = trick?.key === "a3-review" ? (trick.things["stars"] ?? 0) : null;
+  if (stars === null) return {};
+  if (trick!.state !== "gone") return stars > 0 ? { weighs: 1 } : {};
+  return stars >= 1 ? { praises: 1 } : stars === 0 ? { enough: 1 } : {};
 };
 /** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. One whose hit is held back this turn stands as ever, and gets ready as soon as something she does brings it on. */
 function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {

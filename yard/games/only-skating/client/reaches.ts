@@ -26,6 +26,7 @@ export const REACHES: Readonly<Partial<Record<string, Span>>> = {
   lord: { left: 0.77, right: 0.38 },
   lord_collection: { left: 0.77, right: 0.39 },
   lord_deep: { left: 0.76, right: 0.38 },
+  critic: { left: 0.36, right: 0.45 },
   crawler: { left: 1.19, right: 0.71 },
   swarm_mother: { left: 0.82, right: 0.61 },
 };
