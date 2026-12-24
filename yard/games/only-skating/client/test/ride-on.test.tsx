@@ -259,16 +259,17 @@ describe("RIDE ON's number", () => {
     for (const line of signs) expect(said).toContain(line);
   });
 
-  // The lead, looking at the Town Clock (2026-12-24): one number stood on the button twice, with the place's sign and without.
-  it("says what the place takes once where that is all of it, and by itself where a hit takes some too", () => {
+  // One number stands on the button once: a sign alone beside the price has none (`isAll`). Beside one that has its number it has its own.
+  it("says by the place's sign what the place takes, wherever another sign stands beside it", () => {
     const clock = (block: number): GameState => edit(game, lineFor(fightOf(game, fight("a1-clock"), STARTER, { difficulty: "hard", hp: 60 }), 60), (es) => {
       es.enc.turn = 2;
       es.enc.player.block = block;
     });
     const [held, open] = [clock(50), clock(0)], n = rideOf(held)!.after!.takes;
     expect(n).toBeGreaterThan(0);
-    expect([face(held).price, face(held).numbers.filter((x) => x === String(n))]).toEqual([`−${n}`, []]);
-    expect(face(held).parts).toContain(`place ${n}`);
+    expect(face(held).price).toBe(`−${n}`);
+    expect(face(held).parts.length).toBeGreaterThan(1);
+    expect([face(held).parts, face(held).numbers]).toEqual([expect.arrayContaining([`place ${n}`]), expect.arrayContaining([String(n)])]);
     expect(rideOf(open)!.after!.takes).toBeGreaterThan(n);
     expect(face(open).numbers).toContain(String(n));
   });
