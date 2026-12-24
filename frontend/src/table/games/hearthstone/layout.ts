@@ -41,8 +41,11 @@ export interface Layout {
   controls: Box;
 }
 
+/** The foot of a phone on its side is its own: the bar one swipes up lies there. px. */
+const OWN_FOOT = 18;
+
 function desk(w: number, h: number): Layout {
-  const u = Math.min(w / 1728, h / 894), W = w / u, H = h / u, o = (W - 1728) / 2, spare = H - 894, t = spare * 0.4;
+  const foot = h < 480 ? OWN_FOOT : 0, u = Math.min(w / 1728, (h - foot) / 894), W = w / u, H = h / u, o = (W - 1728) / 2, spare = (h - foot) / u - 894, t = spare * 0.4;
   const box = (x: number, y: number, bw: number, bh: number): Box => ({ x: o + x, y: y + t, w: bw, h: bh });
   const low = (x: number, y: number, bw: number, bh: number): Box => ({ x: o + x, y: y + spare, w: bw, h: bh });
   return {
@@ -56,7 +59,7 @@ function desk(w: number, h: number): Layout {
     half: { foe: box(352, 100, 1024, 240), you: box(352, 348, 1024, 240) },
     pane: [160, 208], quarry: 52,
     kiln: low(16, 580, 304, 314),
-    hand: low(330, 702, 1062, 184), card: [140, 182],
+    hand: low(330, 696, 1062, 184), card: [140, 182],
     controls: low(1400, 696, 320, 194),
   };
 }

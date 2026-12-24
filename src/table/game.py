@@ -32,6 +32,7 @@ class Deck:
     line: str = ""
     art: Optional[str] = None
     side: Optional[str] = None  # a game whose seats differ (SCP): which one this deck plays
+    makes: tuple[str, ...] = ()  # the pictures of the five cards that make it, its face in the middle: they fan out on the door
 
 
 @dataclass(frozen=True)
