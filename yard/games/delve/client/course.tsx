@@ -1390,7 +1390,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
           <Glyph name="ore" size={phone ? 26 : 44} />
         </span>
       )}
-      {gas !== null && <GasOnBlocks gas={gas} lit={gasLit} course={l.course} phone={phone} />}
+      {gas !== null && <GasOnBlocks gas={gas} lit={gasLit} full={new Set(bearers.filter((b) => b.stands).flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} course={l.course} phone={phone} />}
       <SignGround on={signs} course={l.course} cut={cutStones(course)} full={new Set(bearers.flatMap((b) => Array.from({ length: b.width }, (_, i) => b.at + i)))} phone={phone} />
       {rowAt.map((at) => {
         const mark = marks.get(at);

@@ -106,12 +106,14 @@ const GAS_CSS = `@keyframes delve-gas-comes{from{transform:translateX(28%) scale
 @keyframes delve-gas-bursts{0%{opacity:1;transform:scale(.9)}35%{opacity:.9;transform:scale(1.12)}100%{opacity:0;transform:scale(1.2)}}`;
 
 /** The gas over her blocks, behind the cards laid on them; and, as it goes off in a replay, the blast. */
-export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the card that sets it off. */ readonly lit: { readonly at: number; readonly width: number } | null; readonly course: CourseBox; readonly phone: boolean }) {
-  const { gas, course, phone, lit } = props, out = phone ? 5 : 15, cell = phone ? 3.5 : 8;
+export function GasOnBlocks(props: { readonly gas: GasOn; /** The blocks of the card that sets it off. */ readonly lit: { readonly at: number; readonly width: number } | null; /** The blocks something stands on. */ readonly full: ReadonlySet<number>; readonly course: CourseBox; readonly phone: boolean }) {
+  const { gas, course, phone, lit, full } = props, out = phone ? 5 : 15, cell = phone ? 3.5 : 8;
   const came = (b: number): boolean => gas.lies.includes(b) && !gas.went.includes(b);
   const boxOf = (b: number, has: (b: number) => boolean) => {
     const r = cellAt(course, b), left = !has(b - 1), right = !has(b + 1), [l, w] = [left ? out : course.gap / 2, right ? out : course.gap / 2];
-    return { r: { x: r.x - l, y: r.y - out, w: r.w + l + w, h: r.h + 2 * out }, ends: { left, right } };
+    // It lies lower where something stands, whose top is out of it (2026-12-24, as asked).
+    const top = full.has(b) ? r.h / 2 : -out;
+    return { r: { x: r.x - l, y: r.y + top, w: r.w + l + w, h: r.h + out - top }, ends: { left, right } };
   };
   const tile = (b: number, thin: boolean, has: (b: number) => boolean) => <Cloud key={`${b}-${thin}`} {...boxOf(b, has)} from={b} cell={cell} thin={thin} name={thin ? "next" : "lies"} style={!thin && gas.burns.includes(b) ? { opacity: 0.35 } : !thin && came(b) && gas.went.length > 0 ? { animation: "delve-gas-comes var(--t-slow) ease-out" } : {}} />;
   const last = gas.went.length;
