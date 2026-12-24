@@ -35,7 +35,7 @@ const ASKS: ReadonlyMap<string, readonly Condition[]> = new Map(
 /** Who waits at the end of an act, as the page knows it: this act's and those the map tells ahead. */
 const dealtAt = (o: SkateObs | null, act: number): string | undefined => (o?.run.act === act ? o.run.map?.stops.find((s) => s.kind === LAST_STOP)?.case : o?.run.map?.bosses?.find((b) => b.act === act)?.case);
 /** Whether a scene's picture may be this run's, who was dealt `boss` for its act: another boss's never is. */
-const mayPlay = (name: string, boss: string | undefined): boolean => boss === undefined || (ASKS.get(name) ?? []).every((c) => c.cond !== "boss" || (c.case === boss) === c.dealt);
+const mayPlay = (name: string, boss: string | undefined): boolean => boss === undefined || (ASKS.get(name) ?? []).every((c) => c.cond !== "boss" || (c.case === boss) === c.is);
 
 /** The pictures of an act's story, in the order it is played, and its plate. */
 function storyOf(act: number, boss: string | undefined): readonly Picture[] {
