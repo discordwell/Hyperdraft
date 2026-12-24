@@ -45,6 +45,8 @@ export type Stand = {
   readonly tells?: Tells;
   /** How far Pip's lantern swings, in radians (quake.ts). */
   readonly swing?: number;
+  /** Pip's own time, in s, and how much of its movement it has again since it took its picture's place, 0 to 1 (pip.ts `stirs`). */
+  readonly own?: { readonly time: number; readonly stirs: number };
 };
 
 /** What the lantern and the sky say this frame. */
@@ -458,20 +460,21 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         continue;
       }
       group.visible = s.alpha > 0.01;
-      const under = s.under ?? 0, down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground) + under * (s.y + s.size * (a.moves.body.high + 0.04) - ground);
+      const lives = a.pip === null ? time : (s.own?.time ?? time), under = s.under ?? 0, down = s.sunk * s.sunk * (s.y + s.size * 0.62 - ground) + under * (s.y + s.size * (a.moves.body.high + 0.04) - ground);
       a.sinks = a.wades || s.sunk > 0 || under !== 0;
       a.line?.set(a.sinks ? 1 : 0, a.sinks ? -ground : 1);
-      group.position.set(s.x, s.y - down + 0.02 * Math.sin(time * (a.pip === null ? 2.2 : 3.6) + s.x) * s.size, 0);
+      group.position.set(s.x, s.y - down + 0.02 * (a.pip === null ? Math.sin(time * 2.2 + s.x) : Math.sin(lives * 3.6)) * s.size, 0);
       group.scale.set(s.size * shown * s.sx, s.size * shown * s.sy, s.size * shown);
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.looks?.();
       a.pip?.light(burn);
       a.pip?.swing(s.swing ?? 0);
       a.pip?.lift(end?.lifts ?? 0);
+      a.pip?.stirs(s.own?.stirs ?? 1);
       a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0, time === 0 ? undefined : falteringAt(performance.now()));
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
-      const moved = a.moves.animate(time, s.attack, s.hit, s.act, s.away), high = a.lifted();
+      const moved = a.moves.animate(lives, s.attack, s.hit, s.act, s.away), high = a.lifted();
       const [across, up] = (a.stands = [moved[0], moved[1] + high]);
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
       group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;

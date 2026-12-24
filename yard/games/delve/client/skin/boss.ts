@@ -9,6 +9,7 @@ import type { Lighting } from "../skin.tsx";
 import type { Stamp } from "./batch.ts";
 import type { Blow } from "./foes.ts";
 import { modelOf } from "./cast.ts";
+import type { Edge } from "./remains.ts";
 import { surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
 import { Model, Raster, cached, type Standing } from "./voxels.ts";
@@ -63,6 +64,10 @@ export function burst(v: View, s: number, seed: number, many: number, x: number,
 
 /** The stage under a boss's things: where it is drawn, Wren's place on it and how tall she is, and the middle of each block of her course, how far down those begin and how wide one is. */
 export type Hall = View & { readonly her: { readonly x: number; readonly y: number; readonly tall: number }; readonly spots: readonly number[]; readonly tread: { readonly y: number; readonly w: number } };
+/** Where one lies on the page after the fight, told by the place his feet had as he stood (px), how tall he was there, and how the ground is cut off before him. */
+export type Rests = { readonly x: number; readonly y: number; readonly height: number; readonly edge: Edge };
+/** He comes to the size he has there in so many steps, for each is a picture of its own. */
+const SIZES = 4;
 /** How the stage would have a boss who draws himself (`draws`): his place, his height and the light on him, the rim of one pointed at, how far a blow has him lean, and whether nothing moves on this page. `over`: the page's picture over the course, where it has one. */
 export type Drawn = { readonly hall: Hall; readonly over: Stamp | null; readonly home: number; readonly y: number; readonly height: number; readonly light: Lighting; readonly alpha: number; readonly edge: string | null; readonly tilt: number; readonly still: boolean };
 /** Stands a figure on the stage, as the stage stands the others. */
@@ -87,6 +92,10 @@ export class Boss {
   /** How far (px) he still is from his place as the line makes room beside him. */
   private aside = still(0);
   protected fell: (Body & { readonly t0: number }) | null = null;
+  /** Where the page after the fight has him lie, known from the Work that fells him on; null where it has nobody. */
+  protected rests: Rests | null = null;
+  /** The part of his fall (ms) in which it brings him there. */
+  protected readonly thrown: readonly [number, number] = [0, 0];
   /** How long (ms) his fall takes. */
   protected readonly falls: number = 0;
   /** The ore of the fight is in him, and is dug out of him. */
@@ -126,6 +135,20 @@ export class Boss {
   enters(_who: FigureId, _t: number, _dur: number) {}
   /** He goes down from where he stands. */
   goesDown(body: Body, t: number) { this.fell = { ...body, t0: t }; }
+  /** The page after the fight has him lie there. */
+  willRest(at: Rests | null, _unit: number) { this.rests = at; }
+  /**
+   * He as he goes down, by now. 2026-12-24, as asked: "He lies where he fell." He went down where he stood, and as the page
+   * turned he lay lower and smaller, and the Mason on the other side of it.
+   */
+  protected goingTo(now: number): (Body & { readonly t0: number }) | null {
+    const f = this.fell, to = this.rests;
+    if (f === null || to === null) return f;
+    const u = both(part(now-f.t0, ...this.thrown)), size = Math.ceil(u*SIZES)/SIZES;
+    return { ...f, x: f.x+(to.x-f.x)*u, y: f.y+(to.y-f.y)*u, height: f.height+(to.height-f.height)*size };
+  }
+  /** What of his the page drew beside the stage goes down with him from now on, and is drawn here (../adder.tsx `NeckOf`). */
+  hasNeck(): boolean { return false; }
   moving(now: number): boolean { return onWay(this.aside, now) || (this.fell !== null && now < this.fell.t0+this.falls); }
 
   /** His picture with what he has on him now. */

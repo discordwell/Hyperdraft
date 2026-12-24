@@ -8,7 +8,8 @@
 import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, StepKey, View } from "@yard/core";
 import { everyBeat, windowsLit } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
-import { drawnPose, isReal, manifestOpenings, morePoses, occludersOf, plateOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
+import type { KnownEnemy } from "../shared/app/store.ts";
+import { drawnPose, isReal, manifestOpenings, morePoses, occludersOf, plateOf, rainsOn, wayOpening, wearing } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { dressShare, enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
@@ -32,6 +33,8 @@ export type StageActor = {
   /** The figure's idle height on screen (the layout's `enemyHeights`, its story size), before a crowded row's fit. */
   readonly height: number;
   readonly slotWidth: number;
+  /** How many of this fight wore his picture before him: which coat he has on (coats.ts). Absent for the first. */
+  readonly coat?: number;
   /** He lies beaten and will get up (core engine/down.ts). */
   readonly down?: true;
   /** He has a seat over the floor (assets/acts/look.ts `seats`). */
@@ -85,6 +88,8 @@ export type StageWaiting = {
   readonly due: boolean;
   readonly clip: readonly Point[] | null;
   readonly face: Point | null;
+  /** The coat he will come in in (`StageActor.coat`). */
+  readonly coat?: number;
   /** The card held out would bring him in at once (`stepUp`). */
   readonly up?: true;
 };
@@ -120,6 +125,8 @@ export type StageScene = {
   /** `as`: the figure he is drawn as, in a fight he is dressed otherwise for (assets `dressed`). */
   readonly augie: { readonly as?: string; readonly feet: Point; readonly height: number; readonly pose: string; readonly lies?: true; readonly to?: DoneTo };
   readonly enemies: readonly StageActor[];
+  /** Who has been in this fight and has left it, beaten or not. */
+  readonly gone?: ReadonlySet<number>;
   readonly people: readonly StagePerson[];
   readonly waiting: readonly StageWaiting[];
   readonly reducedMotion: boolean;
@@ -149,6 +156,8 @@ export type SceneInput = {
   readonly kindOf: (uid: number) => string | null;
   /** The figure it is drawn as: the person its cast shows (art top-up 3), else its kind (EncounterModel `drawnAs`). */
   readonly drawnAs: (uid: number) => string | null;
+  /** Everybody who has been in this fight (shared/app/store.ts `KnownEnemy`), those gone among them. */
+  readonly known: ReadonlyMap<number, Pick<KnownEnemy, "coat" | "figure" | "enemy">>;
   /** The pose of Augie's step as presented, and the way it faces (core StepView.faces). */
   readonly pose: AugiePose;
   readonly faces: Facing;
@@ -449,6 +458,14 @@ export function stepUp(w: StageWaiting, towards: number): StageWaiting {
   return { ...w, feet: { x: w.feet.x + x, y: w.feet.y }, height: w.height * STEP_UP.grow, up: true };
 }
 
+/** Those who wait, each in the coat he comes in in: the next after whoever wore his picture in this fight, and after those of his picture before him. */
+function inTheirCoats(waiting: readonly StageWaiting[], known: SceneInput["known"]): StageWaiting[] {
+  return waiting.map((w, n) => {
+    const coat = w.drawn !== undefined ? 0 : wearing([...known.values(), ...waiting.slice(0, n).map((x) => ({ figure: x.drawn ?? null, enemy: x.id }))], w.id);
+    return coat === 0 ? w : { ...w, coat };
+  });
+}
+
 /**
  * The scene from one encounter layout: Augie at his spot and the presented View's enemies in their slots at the
  * layout's heights, each enemy's kind as the encounter model knows it and its role from content; the bystanders and
@@ -483,10 +500,11 @@ export function sceneOf(i: SceneInput): StageScene {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
       const id = i.drawnAs(e.uid) ?? def ?? "goon";
-      return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...(e.down ? { down: true as const } : {}), ...(e.feet !== undefined && e.feet.y < layout.floor ? { sits: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => DARK.has(t.id))) ? { dark: true as const } : {}), ...(e.down ? {} : rests(e.uid, id)) };
+      return { uid: e.uid, id, role, feet: e.feet ?? { x: 0, y: 0 }, height: e.height ?? layout.augie.height, slotWidth: e.slot?.w ?? 100, ...((i.known.get(e.uid)?.coat ?? 0) === 0 ? {} : { coat: i.known.get(e.uid)!.coat }), ...(e.down ? { down: true as const } : {}), ...(e.feet !== undefined && e.feet.y < layout.floor ? { sits: true as const } : {}), ...(i.enc.enemies.some((x) => x.uid === e.uid && x.traits?.some((t) => DARK.has(t.id))) ? { dark: true as const } : {}), ...(e.down ? {} : rests(e.uid, id)) };
     }),
+    gone: new Set([...i.known.keys()].filter((uid) => !presented.enemies.some((e) => e.uid === uid) && !i.lying.some((d) => d.uid === uid))),
     people: wadeIn(standers.people, look, layout.picture),
-    waiting: standers.waiting.map((w) => (w.wave === i.comesNow ? stepUp(w, layout.augie.feet.x) : w)),
+    waiting: inTheirCoats(standers.waiting, i.known).map((w) => (w.wave === i.comesNow ? stepUp(w, layout.augie.feet.x) : w)),
     reducedMotion: i.reducedMotion,
     look,
     ...airOf(enc),

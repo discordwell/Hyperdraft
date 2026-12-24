@@ -194,7 +194,7 @@ test("a case passed by fighting: the fist lit before the last blow, PASSED stamp
 const PAYS: readonly { readonly name: string; readonly case: string; readonly marks: readonly string[]; readonly pay: string }[] = [
   { name: "gold", case: "a_truck_off_pier_nine_act1", marks: ["coin"], pay: "$10." },
   { name: "heal", case: "coffee_in_the_jungle_act1", marks: ["heal"], pay: "You get 4 HP back." },
-  { name: "card", case: "the_jungle_under_the_viaduct", marks: ["gift", "clue"], pay: "A card. In the casebook: " },
+  { name: "card", case: "the_jungle_under_the_viaduct", marks: ["pickOne", "clue"], pay: "A card. In the casebook: " },
   { name: "tip", case: "rosa_hears_things", marks: ["tip"], pay: "Tomorrow brings a lead ringed in red, for one day only." },
   { name: "flag", case: "ashworth_study", marks: ["coin", "clue"], pay: "$10. In the casebook: " },
 ];

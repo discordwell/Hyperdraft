@@ -6,7 +6,8 @@
 // never fetched ahead.
 
 import type { Condition } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, relicsOffered } from "../../../packages/core/src/index.ts";
+import type { MapFacts } from "../../../packages/shell/src/page.ts";
+import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
 import { INTRO } from "./intro.ts";
@@ -14,7 +15,8 @@ import { KERB_PIECES } from "./kerb.tsx";
 import { printOf } from "./paper-map.tsx";
 import type { SkateObs } from "./shape.tsx";
 import { ART, plateNow } from "./shape.tsx";
-import { bossFoe, standsAt } from "./stop-figure.tsx";
+import { heldAt, quitterOf } from "./quits.tsx";
+import { HER, bossFoe, standsAt } from "./stop-figure.tsx";
 import { told } from "./newcomer.ts";
 
 type Picture = string | null;
@@ -50,13 +52,21 @@ function storyOf(act: number, boss: string | undefined): readonly Picture[] {
   ];
 }
 
-/** Whoever stands on an act's map, and what its other stops are: of the bosses, those this run was dealt. */
+/** Who comes up with her past the map's one stop that holds him. */
+const heldOn = (o: SkateObs | null): Picture => {
+  const held = o?.run.map === undefined ? null : heldAt(o.run.map as MapFacts), who = held === null ? null : quitterOf(held.relic);
+  return who === null ? null : art.picture(who.art);
+};
+
+/** Whoever stands on an act's map, she first, and what its other stops are: of the bosses, those this run was dealt. */
 const mapOf = (act: number, o: SkateObs | null): readonly Picture[] => [
+  art.picture(HER),
   ...[dealtAt(o, act), ...(o?.run.map?.bosses ?? []).map((b) => String(b.case))].map((kase) => (kase === undefined ? null : bossFoe(kase))).map((who) => (who === null ? null : art.picture(cutOut(who)))),
   ...[
     ...["shop", "rest", "stash"].map((kind) => standsAt({}, kind)),
     ...Object.values(game.content.cases).filter((c) => c.act === act && (c.tier !== "boss" || o === null)).map((c) => standsAt(c, "fight")),
   ].map((who) => (who === null ? null : art.picture(who.art))),
+  heldOn(o),
 ];
 
 /** The pictures of the introduction still before her, in its order: the one that stands there now is the page's own. */
@@ -73,13 +83,6 @@ const cardsOf = (o: SkateObs | null): readonly Picture[] => [...new Set(o === nu
 
 /** The pictures of these cards, each once. */
 export const picturesOf = (cards: readonly { readonly card: string }[]): readonly string[] => [...new Set(cards.map((c) => card(String(c.card))))].filter((url): url is string => url !== null);
-
-/** The pictures of what a won fight's page offers. */
-export const offeredOn = (o: SkateObs): readonly string[] => {
-  const s = o.screen;
-  if (s.view !== "reward") return [];
-  return s.choice.choice === "card" ? picturesOf(s.choice.options) : relicsOffered(s.choice).map((r) => art.picture(ART.part(String(r.relic)))).filter((url): url is string => url !== null);
-};
 
 /** The heads of these foes, by which a fight says who comes next and whom a ride hurts (stop-figure.tsx `FoeSign`), each once. */
 export const headsOf = (foes: readonly string[]): readonly string[] => [...new Set(foes.map((f) => art.picture(headOf(f))))].filter((url): url is string => url !== null);

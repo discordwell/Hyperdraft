@@ -17,19 +17,21 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { CornerLayer } from "../../../../packages/shell/src/ui/Corner.tsx";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import { debtPrice, priceWords } from "../../mechanics/debt/price.ts";
+import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { askWords, waysToPay } from "../../mechanics/feats.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import { godName } from "../gods.ts";
-import { DEAL_RULE, HELD_RULE, dealLines, offerParts } from "../offer.tsx";
+import { DEAL_RULE, HEALTH_RULE, HELD_RULE, dealLines, offerParts } from "../offer.tsx";
 import type { Shape, SkateObs } from "../shape.tsx";
-import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
+import { FIG, HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
@@ -116,10 +118,27 @@ describe("the gods' offer", () => {
   it("says once she holds one why the next hits harder, and of two debts nothing: the line shows what pays which", () => {
     const none = { places: [{ act: 1, blessing: null }], seen: [], owed: [] } as unknown as Parameters<typeof dealLines>[0];
     const one = { places: [{ act: 1, blessing: BLESSINGS[0] }, { act: 1, blessing: null }], seen: [], owed: [{}] } as unknown as Parameters<typeof dealLines>[0];
-    expect(dealLines(none)).toEqual([...DEAL_RULE]);
-    expect(dealLines(one)).toEqual([HELD_RULE]);
+    expect(dealLines(none, 1)).toEqual([...DEAL_RULE]);
+    expect(dealLines(one, 1)).toEqual([HELD_RULE]);
     // A feat that has paid another debt is not among those an offer draws.
     for (const k of KINDS) expect(debtPrice(game, k, 1, 0, ["hatTrick"]).ways.map((w) => w.feat)).toEqual(["ultimate"]);
+  });
+
+  // 2026-12-24, a person's whole evening: at the pump room a debt is a Bailiff in the last fight, and nobody took one.
+  it("says at the last Rest what health a blessing takes, as the engine's step takes it, and draws no Bailiff", () => {
+    const last = { ...rest, run: { ...rest.run, act: 4, hp: 40, map: { ...rest.run.map!, act: 4 } } } as GameState;
+    const o = observe(game, last), hp = debtTuning(game).atOnce.hp, takes = offerOf(o).filter((h) => readHub(h.key as string)?.t === "take");
+    expect(takes).toHaveLength(2);
+    for (const size of SIZES) {
+      const html = renderState(client, last, size), offer = html.slice(html.indexOf('data-region="offer"'));
+      for (const h of takes) expect(tagsWith(html, { "data-says": "costs", "data-says-of": valueField.hp(FIG.hero), "data-says-n": String(hp), "data-says-on": encodeURIComponent(h.key as string) })).toHaveLength(1);
+      expect([offer.split(`data-price-health="${hp}"`).length - 1, offer.includes("data-him"), offer.includes('data-glyph="debt"')]).toEqual([2, false, false]);
+    }
+    const before = client.engine.observe(last) as SkateObs, after = step(game, last, o.legal.find((l) => l.key === takes[0]!.key)!.action, { events: false });
+    if (!after.ok) throw new Error("the take was refused");
+    const now = client.engine.observe(after.state) as SkateObs;
+    expect([now.run.hp, now.gods.owed.length]).toEqual([40 - hp, before.gods.owed.length]);
+    expect(dealLines(before.gods, 4)).toEqual([...HEALTH_RULE]);
   });
 
   it("says who offers, over the offer", () => {

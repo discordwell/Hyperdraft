@@ -392,7 +392,7 @@ A tap does what was meant or nothing, and no tap spends a card.
   each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
 - **A finger held long enough to ask takes nothing as it lifts**, whether the thing has words or none. Only a play of the fight that UNDO takes back
   goes on (the shell's `ui/Tip.tsx` `released`, `slowPress`).
-- **The lesson's words hang between her and the first foe**, at a desk as on a phone, and are away while she lands: the sum climbs there. The step
+- **The lesson's words hang between her and the first foe**, at a desk as on a phone, and are away while she lands: the sum climbs there. On a phone it climbs over her Styles in play, which are away till the blow. The step
   that asks for the place's sentence has the sentence open and the words on the tray (`client/sheet.ts`, `asksToRead` in the shell's `lesson/lead.ts`).
 - **What a card in the shop costs lies on the card**, and her parts from the third on are a list, each with its picture.
 

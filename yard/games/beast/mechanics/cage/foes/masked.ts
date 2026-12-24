@@ -1,4 +1,4 @@
-// The Masked Man (2026-12-22): once a fight, his next move burns open the last cell shut.
+// The Fire Eater (2026-12-22): once a fight, his next move burns open the last cell shut.
 
 import type { Foe, FoeCtx } from "./foe.ts";
 

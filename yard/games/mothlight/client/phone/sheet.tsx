@@ -11,7 +11,7 @@ import { pageTakenBy } from "../../../../packages/shell/src/app/keys.ts";
 import { paceOf } from "../pace.ts";
 import { upgradesOf } from "../table.tsx";
 import { takeAway } from "../taken.ts";
-import { TURNS, fadeAway, under } from "../turning.ts";
+import { TURNS, clearOf, fadeAway } from "../turning.ts";
 import { ReadCard } from "./face.tsx";
 import { installPhoneCss, scaled } from "../skin/phone.ts";
 
@@ -49,14 +49,14 @@ function Sheet({ offer, box, close }: { readonly offer: Offer; readonly box: Des
     for (const x of page.querySelectorAll("[data-chosen]")) x.removeAttribute("data-chosen");
     page.dataset["sent"] = "";
     const rest = fadeAway(layer, home, TURNS.falls * pace, sews ? TURNS.sews * pace : 0, z);
-    takeAway(card, page, pace, { home, sews: sews ? layer.querySelector<HTMLElement>(".card") : null });
-    const place = rest?.children[nth], was = rest?.firstElementChild;
+    takeAway(card, page, pace, { home, sews: sews ? layer.querySelector<HTMLElement>(".card") : null, clear: sews ? clearOf(page) : null });
+    const place = rest?.children[nth];
     if (rest == null || !(place instanceof HTMLElement)) return;
     place.style.opacity = "0";
     if (!sews) return;
-    if (was instanceof HTMLElement) under(was, place, rest, pace);
-    // Nothing is left to press while the needle goes.
-    for (const more of rest.children) if (more !== was && more !== place) more.animate([{}, { opacity: 0 }], { duration: 200 * pace, fill: "forwards" });
+    // The night over the cove goes, so that Pip is seen at the work, and nothing is left to press while the needle goes.
+    rest.animate([{}, { backgroundColor: "transparent", boxShadow: "none" }], { duration: 260 * pace, easing: "ease-in-out", fill: "forwards" });
+    for (const more of rest.children) if (more !== place) more.animate([{}, { opacity: 0 }], { duration: 200 * pace, fill: "forwards" });
   };
   const shuts = () => {
     const layer = sheet.current;

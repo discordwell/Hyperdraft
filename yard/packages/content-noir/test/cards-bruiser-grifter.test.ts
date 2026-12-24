@@ -20,6 +20,15 @@ function pattern(name: string, effect: Op[]) {
 }
 const grabber: EnemyDef = { id: GRABBER, name: "Grabber", acts: [1], role: "test", hp: 100, pattern: pattern("Grab", [{ op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]), triggers: [] };
 
+/** Counts his money, then hits for 7 and 9 by turns; his picks never come to a blow of 1 while there is one of 5. */
+const does = (id: string, ...effect: Op[]) => ({ id: actionId(id), name: id, effect });
+const SCHEMER = enemyId("bg_schemer");
+const PICKER = enemyId("bg_picker");
+const people: EnemyDef[] = [
+  { id: SCHEMER, name: "Schemer", acts: [1], role: "test", hp: 100, triggers: [], pattern: { actions: [does("money", { op: "block", amount: 10, target: { sel: "self" } } as Op), does("seven", { op: "attack", amount: 7, times: 1 }), does("nine", { op: "attack", amount: 9, times: 1 })], opener: [], then: { kind: "cycle", order: [actionId("money"), actionId("seven"), actionId("nine")] }, swaps: [] } },
+  { id: PICKER, name: "Picker", acts: [1], role: "test", hp: 100, triggers: [], pattern: { actions: [does("waits"), does("one", { op: "attack", amount: 1, times: 1 }), does("five", { op: "attack", amount: 5, times: 1 })], opener: [actionId("waits")], then: { kind: "pick", options: [{ action: actionId("one"), weight: 30, max: null }, { action: actionId("five"), weight: 70, max: null }] as never }, swaps: [] } },
+];
+
 const plain = (id: string, ...symbols: CardSymbol[]): CardDef => ({ id: id as never, name: id, rarity: "common", archetype: "neutral", type: "skill", symbols: symbols as never, base: { cost: 0, keywords: [], effect: [] }, upgraded: { cost: 0, keywords: [], effect: [] } });
 const filler = plain("book_a", "book");
 /** Plain 0-cost cards to spend: a boot, a key and a wild card, and two that show four different symbols between them (a Hunch, rule 26). */
@@ -28,7 +37,7 @@ const FILLER = ["book_a", "book_a", "book_a", "book_a", "book_a", "book_a", "boo
 
 const G = gameWith({
   cards: [...bruiserCards, ...grifterCards, filler, ...spendables],
-  enemies: [grabber],
+  enemies: [grabber, ...people],
   cases: [
     caseOf("bg_arena", { enemies: [POST, POST], steps: [big] }),
     // Only books are asked for, so a spent boot or key card places nothing and the Floor gives its wild (rule 29).
@@ -37,6 +46,7 @@ const G = gameWith({
     caseOf("bg_dummy", { enemies: [DUMMY, POST], steps: [big] }),
     caseOf("bg_dummies", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
     caseOf("bg_grab", { enemies: [GRABBER], steps: [big] }),
+    caseOf("bg_wise", { enemies: [SCHEMER, BITER, PICKER, GRABBER, SCHEMER, SCHEMER], steps: [big] }),
     caseOf("bg_wave", { enemies: [DUMMY], steps: [big], waves: [{ enemies: [{ enemy: POST, cast: null, ownStep: null }, { enemy: POST, cast: null, ownStep: null }], turn: 3 }] }),
     caseOf("bg_rival", { enemies: [ADVANCER, POST], steps: [big], rival: { name: "R", meter: 4, advancedBy: [ADVANCER], result: [] } }),
     caseOf("bg_biters", { enemies: [BITER, BITER], steps: [big], scene: { name: "Smoke", pattern: pattern("Smoke", [{ op: "damage", amount: 1, times: 1, target: { sel: "player" } }]) } }),
@@ -49,7 +59,7 @@ type Entry = string | { card: string; upgraded: boolean };
 function begin(kase: string, first: Entry[], opts: { relics?: string[] } = {}): GameState {
   return start(G, { case: kase, deck: [...first, ...FILLER], relics: opts.relics ?? [] });
 }
-const at = (card: string, upgraded: boolean): Entry => ({ card, upgraded });
+const at = (card: string, upgraded = false): Entry => ({ card, upgraded });
 
 const hp = (s: GameState, uid: number) => enc(s).enemies.find((e) => e.uid === uid)?.hp;
 const status = (s: GameState, uid: number, st: "exposed" | "shaken" | "bleeding" | "grit") => enc(s).enemies.find((e) => e.uid === uid)!.statuses[st];
@@ -88,6 +98,7 @@ const table: Row[] = [
     upgraded: "Deal 14 damage. If this defeats the target, deal 10 damage to all enemies, Fill 1 and gain 2 energy.",
   },
   { id: "bad_temper", rarity: "uncommon", cost: 2, type: "habit", symbols: ["boot", "key"], text: "At the start of your turn, gain 3 Grit.", upgraded: "At the start of your turn, gain 1 Grit for each turn of this case." },
+  { id: "crack_wise", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Gain 9 Block. Every enemy about to do something else attacks you instead, if it can.", upgraded: "Gain 9 Block. Every enemy about to do something else attacks you instead, if it can. Gain 1 energy for each that does." },
   { id: "get_under_his_skin", rarity: "common", cost: 1, type: "skill", symbols: ["lips"], text: "Apply 2 Exposed. Take all of the target's Grit.", upgraded: "Apply 2 Exposed to all enemies. Take every enemy's Grit." },
   { id: "cheap_shot", rarity: "common", cost: 1, type: "attack", symbols: ["boot", "wild"], text: "Deal 6 damage. Apply 3 Bleeding.", upgraded: "Costs 0. Deal 6 damage. Apply 3 Bleeding." },
   {
@@ -166,6 +177,39 @@ describe("bible part 4 sections 1 and 3: the tables", () => {
 // ---------------------------------------------------------------------------
 // Bruiser
 
+describe("Crack Wise", () => {
+  /** A Schemer at his money, a Biter, a Picker who waits, a Grabber who never hits, a Schemer just in and one who Hesitates. */
+  const room = (up: boolean) => edit(begin("bg_wise", [at("crack_wise", up), at("crack_wise", up)]), (s) => {
+    enc(s).enemies[4]!.justIn = true;
+    enc(s).enemies[5]!.intent!.hesitate = true;
+  });
+  const shows = (s: GameState) => enc(s).enemies.map((e) => `${e.intent!.action}${e.intent!.hesitate ? " (held)" : ""}`);
+  const card = (s: GameState) => { const v = observe(G, s).screen; return v.view === "encounter" ? v.hand[0]!.text : ""; };
+
+  it("whoever was about to do something else swings at you with the next blow of his own order; the rest keep what they show", () => {
+    const s = room(false);
+    expect(shows(s)).toEqual(["money", "act", "waits", "act", "money", "money (held)"]);
+    const after = play(G, s, 1);
+    expect([shows(after), me(after).block, me(after).energy]).toEqual([["seven", "act", "five", "act", "money", "money (held)"], 9, 2]);
+    const next = end(G, after);
+    // 7, 3 and 5 at 9 Block; the money is not counted, and his order goes on where it stood.
+    expect([s.run.hp - next.run.hp, enc(next).enemies[0]!.block, shows(next)[0]]).toEqual([6, 0, "seven"]);
+  });
+
+  it("upgraded it pays 1 energy for each it turned, and says so in the hand; a second one turns nobody", () => {
+    const s = room(true);
+    expect(card(s)).toBe("Gain 9 Block. Every enemy about to do something else attacks you instead, if it can. Gain 2 energy.");
+    const after = play(G, s, 1);
+    expect(me(after).energy).toBe(3 - 1 + 2);
+    expect(me(play(G, after, 2)).energy).toBe(4 - 1);
+  });
+
+  it("a blow he was asked for holds no closing case open", () => {
+    const after = play(G, room(false), 1);
+    expect(enc(after).enemies.map((e) => e.intent!.turned === true)).toEqual([true, false, true, false, false, false]);
+  });
+});
+
 describe("Bruiser", () => {
   describe("The Old One-Two", () => {
     /** The cards the open choice may take, or null with none open. */
@@ -221,7 +265,7 @@ describe("Bruiser", () => {
         enc(c).progress.beats[0]!.steps[0]!.placed = 4;
       });
       const hit = play(G, s, 1, 1);
-      expect(hp(hit, 2) - hp(choose(hit, 2), 2)).toBe(14);
+      expect(hp(hit, 2)! - hp(choose(hit, 2), 2)!).toBe(14);
     });
   });
 

@@ -24,6 +24,7 @@ import { lineFor, spotFight, unhurt } from "../../test/helpers/spots.ts";
 import type { Costs } from "../costs.ts";
 import { costsOf } from "../costs.ts";
 import { engine } from "../engine.tsx";
+import { shortOf } from "../fallen.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
@@ -79,6 +80,15 @@ describe("LAND at the Deep Pool", () => {
   });
   it("has nothing beside it on turn 1, when nothing falls on her", () => {
     expect(onLand(lineFor(start(), 100))).toEqual(["0"]);
+  });
+});
+
+describe("Lord Alabaster, felled at the Deep Pool", () => {
+  it("has beside the words over him, as he gets back up, how deep she was of how deep it takes, and nothing from there on", () => {
+    const said: (string | null)[] = [];
+    for (let s = start(), step = 1; step <= DEEP.bottom + 1; step++, s = ride(s)) said.push(shortOf(mechOf(engine.observe(s))!.line.spot.trick)?.says ?? null);
+    expect(said).toEqual(["1/3", "2/3", null, null]);
+    expect(shortOf(mechOf(engine.observe(unhurt(spotFight("a3-boss"))))!.line.spot.trick)).toBeNull();
   });
 });
 

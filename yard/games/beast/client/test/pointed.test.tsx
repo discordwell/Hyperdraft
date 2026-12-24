@@ -11,6 +11,7 @@ import type { TrophyKey } from "../../mechanics/types.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight } from "../../test/helpers/foe-fight.ts";
+import { HIM } from "../aim.ts";
 import { engine, pointedAt } from "../engine.tsx";
 import type { BeastObs, BeastState } from "../shape.tsx";
 import { ChipNumber } from "../phone/marks.tsx";
@@ -44,6 +45,8 @@ describe("the numbers on the cards of the hand", () => {
     // On the one with nothing on it, and with none pointed at, the hand reads as it did.
     expect(HAND.map((k) => cardAt(pointedAt(o, bare), f, k).text)).toEqual(HAND.map((k) => cardAt(o, f, k).text));
     expect(pointedAt(o, null)).toBe(o);
+    // Nor is he a thing of the room: with the pointer on himself the hand reads as it did.
+    expect(pointedAt(o, HIM)).toBe(o);
   });
 
   it("puts nothing else on the page: the pointed page is the same but for the hand's words and numbers", () => {

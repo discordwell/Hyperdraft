@@ -35,7 +35,7 @@ import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import { along } from "./Along.tsx";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes } from "./chips.ts";
+import { HIDDEN_CHIP, JUST_IN_TIP, countFirst, intentChips, nextTurnChips, passes, pinChip } from "./chips.ts";
 import type { Deed } from "./fx/fx.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
@@ -46,9 +46,9 @@ import type { ScreenPlan } from "./plan.ts";
 import type { ComingMove } from "./band.ts";
 import { boardActor, plannedIntent } from "./plan.ts";
 import { patternTip } from "./Pattern.tsx";
-import { AnswerSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
+import { AnswerSlot, BribeSlot, StopLater, Stopped, stoppedTip } from "./AnswerSlot.tsx";
 import { SecondMove } from "./SecondMove.tsx";
-import { answerFor, keepsHim } from "./answer.ts";
+import { answerFor, bribeFor, keepsHim } from "./answer.ts";
 import { dragOf } from "./drag.ts";
 import { AHEAD } from "./ways.ts";
 
@@ -203,7 +203,7 @@ function keptWaiting(content: Content, enemy: EnemyId): boolean {
   return pattern?.ruled === true && pattern.actions.some((a) => a.effect.length > 0);
 }
 
-export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
+export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; /** What the card held out would have him worth to the case. */ readonly pin: number | undefined; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, uid, slot } = props;
@@ -214,7 +214,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const drag = dragOf(store);
   const dragged = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   // The card over him would stop him: his move is struck out while it hangs there.
-  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn)) || (justIn && intent?.answered === true);
+  const stopped = (dragged?.zone === (justIn ? "ahead" : "answer") && dragged.target === uid && keepsHim(m, uid, justIn, dragged.uid)) || (justIn && intent?.answered === true);
   const steps = stepsOf(m.enc.beats);
   const ctx = { actor: statuses, you: m.pv.statuses, meter: m.enc.meter, steps };
   // Each chip's tooltip shows the enemy's pattern under its words (Pattern.tsx; the owner's late notes, 2026-12-06,
@@ -225,10 +225,13 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   // no other move (a sleeper), and over nobody whose move the page may not show. In a replay a row with none is a deed done.
   const him = m.enc.enemies.find((x) => x.uid === uid);
   const idles = props.plan !== null && intent === null && him !== undefined && him.intentHidden !== true && pattern !== null && ([...pattern.opener, ...pattern.then.moves].some((x) => x.parts.length > 0) || keptWaiting(store.game.content, him.enemy));
-  const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  const pinned = props.pin ?? him?.pinned;
+  const moves: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent !== null ? intentChips(intent, ctx) : idles ? [passes(null)] : []).map(stopped ? strike(m.enemyName(uid), justIn) : (c) => c).map((c) => ({ ...c, tip: { ...c.tip, extra } }));
+  const chips = pinned === undefined ? moves : [pinChip(pinned, props.pin !== undefined), ...moves];
   const ahead = m.enc.intentsHidden || justIn ? null : next;
   if (chips.length === 0 && ahead === null) return null;
   const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <Later m={m} uid={uid} move={intent} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
+  const bribe = !justIn && acts && bribeFor(m, uid) !== null ? <BribeSlot m={m} uid={uid} reduced={props.reduced} /> : null;
   const aimed = props.aim.keys.has(uid);
   const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const who = m.enemyName(uid);
@@ -246,6 +249,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
         ...along(uid),
         "data-deed": deed ?? undefined,
         "data-nothing": intent?.nothing ?? undefined,
+        "data-pinned": pinned,
         "aria-label": said,
         // While aiming, or with a card raised, pressing a chip plays on its enemy; aiming, pointing at it moves the aim (SPEC §6.2); the plate is the
         // one button with the key. Otherwise a press opens its panel, as its plate's does.
@@ -254,8 +258,8 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
       }}
       cursor={aimKey !== undefined ? "crosshair" : "pointer"}
       acts={aimKey !== undefined}
-      tail={stops === null && ahead === null ? undefined : <>{stops}{ahead !== null && <Ahead m={m} uid={uid} next={ahead} ctx={ctx} reduced={props.reduced} />}</>}
-      tailKey={`${stops === null ? "" : "slot"}${ahead === null ? "" : ahead.action}`}
+      tail={stops === null && bribe === null && ahead === null ? undefined : <>{stops}{bribe}{ahead !== null && <Ahead m={m} uid={uid} next={ahead} ctx={ctx} reduced={props.reduced} />}</>}
+      tailKey={`${stops === null ? "" : "slot"}${bribe === null ? "" : "bribe"}${ahead === null ? "" : ahead.action}`}
     />
   );
 }
@@ -304,7 +308,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const placed = fit !== null && fit.key === key;
   const slot = placed ? fit.slot : props.slot;
   const presses = props.row.onClick !== undefined;
-  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn} acts={props.acts} presses={presses} />;
+  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later={justIn && c.stays !== true} acts={props.acts} presses={presses} />;
   // The last of several is what goes over the others where they are too many for one line.
   const first = props.tail === undefined && props.door !== true && chips.length > 1 ? chips.length - 1 : chips.length;
   return (
