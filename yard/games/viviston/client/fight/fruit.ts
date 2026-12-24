@@ -39,6 +39,8 @@ export class Fruits {
   private readonly loose = new Map<string, Loose>();
   private goes: Goes[] = [];
   private asked = false;
+  /** How long the stalks are against that: in a low window her back is near, and a ripe one hung over the doors on it. */
+  stalks = 1;
   private brings(): void {
     if (this.asked) return; this.asked = true;
     for (const [of, name] of Object.entries(PICTURES)) for (const [to, from] of [[this.art, name], [this.dim, `${name}-green`]] as const) picture(from).then((im) => { to.set(of, im); }).catch(() => { this.asked = false; });
@@ -52,7 +54,7 @@ export class Fruits {
     const { r, stalk } = this.size(it, z), a = calm ? 0 : 0.045 * Math.sin(now * 0.9 + 2.1 * n) * (0.6 + 0.4 * it.grown); it.at = { x: from.x + Math.sin(a) * (stalk + r), y: from.y + Math.cos(a) * (stalk + r) };
     this.all.set(q.id, it); return it.at;
   }
-  private size({ grown, seen }: Pick<Bulb, "grown" | "seen">, z: number): { readonly r: number; readonly stalk: number } { const i = Math.min(RIPE - 1, Math.floor(grown)), u = grown - i, a = SIZE[i]!, b = SIZE[i + 1]!, k = z * (0.25 + 0.75 * soft(seen)); return { r: (a.r + (b.r - a.r) * u) * k, stalk: (a.stalk + (b.stalk - a.stalk) * u) * k }; }
+  private size({ grown, seen }: Pick<Bulb, "grown" | "seen">, z: number): { readonly r: number; readonly stalk: number } { const i = Math.min(RIPE - 1, Math.floor(grown)), u = grown - i, a = SIZE[i]!, b = SIZE[i + 1]!, k = z * (0.25 + 0.75 * soft(seen)); return { r: (a.r + (b.r - a.r) * u) * k, stalk: (a.stalk + (b.stalk - a.stalk) * u) * k * this.stalks }; }
   /** Whether anything of it is seen. */
   there(id: string): boolean { return (this.all.get(id)?.seen ?? 0) > 0; }
   /** How large it is on the page. */

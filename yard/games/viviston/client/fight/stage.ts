@@ -471,7 +471,7 @@ export class Stage {
   private outside(id: string, p: Spot): Spot { return id[0] === "a" ? (this.trial ? /* it comes and goes as a whole, with its arm (`come`) */ p : { x: p.x, y: this.rib(2).y + 80 * this.k }) : foeOf(this.view as Fight, id) === undefined ? p : { x: p.x, y: -200 * this.z }; }
   dispose(): void { this.gone = true; if (this.said !== null && this.said.turn !== null) learnt(this.said.what); this.golds = {}; this.gilds(); if (this.eyed !== "") this.o.her.tell({ sees: null }); cancelAnimationFrame(this.frame); this.arms.dispose(); this.hulls?.dispose(); this.host.replaceChildren(); }
   size(w: number, h: number, bar: number, phone: boolean): void {
-    this.w = w; this.h = h; this.bar = bar; this.phone = phone;
+    this.w = w; this.h = h; this.bar = bar; this.phone = phone; this.fruits.stalks = phone ? 0.45 : 1;
     this.k = Math.min(w / 1728, h / 934); this.z = this.k * (phone ? 1.42 : 1);
     this.sharp();
     const d = Math.min(2, devicePixelRatio || 1);
