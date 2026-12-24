@@ -5,7 +5,7 @@
 // figure and a card's chip over its car.
 
 import type { ActionId, CardDef, CardFaceView, EnemyDef, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
@@ -26,6 +26,7 @@ import { hasOwnCar } from "./art.tsx";
 import { TRAIT_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
+import { markOf } from "./held.ts";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
@@ -219,7 +220,8 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
 /**
  * The places of the table a hand card can go besides the open ground: each carriage, where only a card let go right on it
  * or pressed onto it is laid, and each foe. `held`: the card held, by its name and the lays it has; `loaded`: the card on
- * each carriage that has one, by name. A foe on a carriage the card can't be laid on takes it on the carriage too.
+ * each carriage that has one, by name. A foe takes a card where the mark round him is, and on no ground beside him: a card is
+ * aimed at him, and let go anywhere else it "lies as before" (the owner, 2026-12-24). A foe on a carriage the card can't be laid on takes it on the carriage too.
  * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
  * the hand with no word why.
  */
@@ -236,10 +238,16 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
     if (foe === undefined) return [];
     const under = foe.place.at === "aboard" ? foe.place.flatcar : null;
     const deck = held.lays.some((x) => x.flatcar === under) ? undefined : l.cars.find((c) => c.flatcar === under)?.drop;
-    return [{ name: d.name, says: foeName(foe.uid), rect: deck === undefined ? d.rect : around(d.rect, deck) }];
+    const own = within(d.rect, markOf(l, d)!);
+    return [{ name: d.name, says: foeName(foe.uid), rect: deck === undefined ? own : around(own, deck) }];
   });
 }
 
+/** What two boxes share. */
+function within(a: Rect, b: Rect): Rect {
+  const [x, y] = [Math.max(a.x, b.x), Math.max(a.y, b.y)];
+  return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
+}
 /** The box round two. */
 function around(a: Rect, b: Rect): Rect {
   const x = Math.min(a.x, b.x);
@@ -533,7 +541,8 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const hooked = String(e.enemy) === holds?.kind && hook.length > 0 ? ` ${HOOK_STEP * hook.length} of it is for the ${hook.length === 1 ? "carriage" : `${hook.length} carriages`} hooked off your train.` : "";
   const statuses = statusChips(p?.statuses ?? e.statuses).map((c) => (hooked !== "" && addsToHits(c.glyph) ? { ...c, tip: `${c.tip}${hooked}` } : c));
   const uid = e.uid as unknown as number;
-  const after = foeAfter(turn, uid, e.hp);
+  // One that falls and fights on isn't left with nothing: "▸ 0" on the Devil's plate read as the end of the fight.
+  const after = becomes(turn, uid, String(e.enemy)) === null ? foeAfter(turn, uid, e.hp) : { hp: 0, glyph: "then" };
   const def = game.content.enemies[e.enemy]!;
   const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), takingOf(turn, uid), turn?.acts.find((a) => a.foe === uid) ?? null);
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
@@ -582,7 +591,9 @@ export function paintOf(kind: string | null): Paint | null {
 export type TrainCard = {
   readonly uid: number;
   readonly kind: string | null;
+  /** As the screen shows it, its "+" with it. */
   readonly name: string;
+  readonly upgraded: boolean;
   /** What its car does (the train's own line for it), or why it sits out; "" where the page has none yet. */
   readonly line: string;
   readonly paint: Paint | null;
@@ -603,7 +614,7 @@ export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCa
 function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
   for (const o of [m.obs, pageObs(m)]) {
     const c = o?.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
-    if (c !== undefined) return c.name;
+    if (c !== undefined) return cardLabel(c);
   }
   return "a card";
 }
@@ -624,13 +635,13 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const next = nextToFire(m.obs);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const deck = (m.obs ?? o)?.inner ?? null;
+  const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
   const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const kind = deck === null ? null : cardKind(deck, uid);
-    return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
+    return { uid, kind, name: nameOf(m, uid), upgraded: tierOf(uid) > 0, paint: paintOf(kind) };
   };
   // The flatcars coupled once the whistle couples the laid cards: where a laid card's car is read (its line).
   const atWhistle = [...Object.entries(m.view?.cars ?? {}).flatMap(([f, uid]) => (uid === undefined ? [] : [Number(f)])), ...(m.view?.lays ?? []).map((l) => l.flatcar)];
-  const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
   return Array.from({ length: n }, (_, i) => {
     const f = i + 1;
     const uid = m.view?.cars[String(f)];

@@ -7,7 +7,7 @@
 // removal names the ways in: `TAKE_OUT.open`, then `TAKE_OUT.pick(uid)`.
 
 import type { MouseEvent, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useDesignBox, useForm } from "../app/box.ts";
 import type { ActionKey, CardFace, Size } from "../game.ts";
 import { WAY_BACK } from "../page.ts";
@@ -18,6 +18,7 @@ import type { ListSizes } from "./CardList.tsx";
 import { CardList, listLay } from "./CardList.tsx";
 import { Card } from "./card/Card.tsx";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
+import { useEscape } from "./escape.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { TAP_WHOLE, useTip } from "./Tip.tsx";
@@ -138,20 +139,8 @@ export function TakeOut(props: {
   const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const { onBack } = props;
-  const shutBy = useRef(onBack);
-  useLayoutEffect(() => void (shutBy.current = onBack));
-  // One listener for as long as the deck is open. Regression (a shop's deck, chromium 1440x900, 2026-12-22): added
-  // anew at each draw of a page that gives a new `onBack`, it was taken off in the middle of an Escape, by the draw the
-  // page's own keys make (app/keys.ts), and the deck stayed open (gfx/input/take-out.spec.ts).
-  useEffect(() => {
-    const shut = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
-      shutBy.current();
-    };
-    addEventListener("keydown", shut);
-    return () => removeEventListener("keydown", shut);
-  }, []);
+  const root = useRef<HTMLDivElement>(null);
+  useEscape(root, onBack);
   // The press that opened the deck may be the first of two quick ones: the second picks no card and shuts nothing.
   useOpenedByPress();
   const outside = (e: MouseEvent<HTMLDivElement>) => {
@@ -229,7 +218,7 @@ export function TakeOut(props: {
     </span>
   );
   return (
-    <div data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--on-back)" }}>
+    <div ref={root} data-region="take-out" role="dialog" aria-label={props.words.ask} className="row" onClick={outside} style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: props.top, zIndex: 3, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap", gap: phone ? 10 : 32, padding: phone ? PHONE.edge : "24px 32px", boxSizing: "border-box", background: `color-mix(in srgb, var(--back) ${phone ? 96 : 84}%, transparent)`, backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", color: "var(--on-back)" }}>
       <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: phone ? 0 : at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
         {phone ? (
           // Back stands on the ask's row, so the column beside the deck is the picked card's whole.

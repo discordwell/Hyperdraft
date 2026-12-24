@@ -16,8 +16,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { CardFaceView, CaseDef, CaseId, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, Legal, RunLayer, Send, ViewProps } from "../../../packages/shell/src/game.ts";
+import { LAST_STOP, UNKNOWN_STOP, cardLabel, goldRange, wordsOf } from "../../../packages/core/src/index.ts";
+import type { ActionKey, CornerSays, DesignBox, Legal, RunLayer, Send, Spread, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
@@ -52,11 +52,12 @@ import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { HAND_LAY, SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
+import { startPage } from "./start.tsx";
 import { StopPage } from "./stop.tsx";
 import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
-import { useGoings, useOpens } from "./going.ts";
+import { kindOf, useGoings, useOpens } from "./going.ts";
 import { pageLate } from "./arrive.ts";
 import { useKeysGoOn } from "./keys.ts";
 import { Sheet } from "./sheet/Sheet.tsx";
@@ -65,8 +66,8 @@ import { INK as INKS } from "./skin.tsx";
 import { TrainPiece } from "./sheet/pictures.tsx";
 import type { StopState } from "./sheet/layout.ts";
 import { stripFor } from "./strip.tsx";
-import { PhoneRunBody } from "./phone/chart.tsx";
-import { TAP } from "./phone/rect.tsx";
+import { PhoneOwes, PhoneRunBody } from "./phone/chart.tsx";
+import { BAR_H as PHONE_BAR, TAP } from "./phone/rect.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -247,7 +248,7 @@ const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Dr
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
-/** How a stop stands on the way she plans: marked on it, how many of its stops going there would close, and whether she has marked one before. */
+/** How a stop stands on the way she plans: marked on it, how many of its stops going there would close, whether she has marked one before, and whether the chart is only looked at. */
 export type Planned = Parameters<SheetProps["said"]>[2];
 
 /**
@@ -264,7 +265,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const says = stopSays(s);
   // That a press marks a stop is said until she has marked one. Going to a stop off the way she plans says what is lost by
   // it. Regression (a player's look, 2026-12-23): she went to one, and the plan was gone without a word.
-  const mark = plan.marked ? PLOT_LINE.marked : plan.taught ? "" : PLOT_LINE.mark;
+  const mark = plan.marked ? (plan.look === true ? PLOT_LINE.planned : PLOT_LINE.marked) : plan.taught || plan.look === true ? "" : PLOT_LINE.mark;
   const lost = plan.leaves === 0 ? "" : `Go here and you can't reach ${plan.leaves > 1 ? "every stop" : "the stop"} you marked.`;
   const now: Readonly<Record<StopState, string>> = { here: `${HERO} is here.`, taken: "Done.", open: lost, ahead: mark, shut: "No way goes there now." };
   const sentence = (x: string): string => (x === "" || /[.!?\u201d"]$/.test(x) ? x : `${x}.`);
@@ -281,7 +282,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const label: Readonly<Record<StopState, string>> = {
     here: `${stop}, ${HERO} is here`,
     taken: `${stop}, done`,
-    open: `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}${lost === "" ? "" : ", away from the way you plan"}`,
+    open: plan.look === true ? `${stop}, next` : `Go to ${last ? word : `the ${named}${whichOf(map, id)}`}${where}${more}${lost === "" ? "" : ", away from the way you plan"}`,
     ahead: `${stop}, ahead${plan.marked ? ", marked on the way you plan" : ""}`,
     shut: `${stop}, no way goes there now`,
   };
@@ -326,6 +327,22 @@ export const BAR_LAYER = "calc(var(--z-flight) + 1)";
 /** A fitting's picture on the bar, as tall as the bar lets it stand (early slice, verifier r2: at 24 it read as a dot). */
 export const FITTING = 30;
 
+/** Whether the act's chart is the page itself now, so that its sign has nothing to call up. */
+export const mapIsPage = (m: Model): boolean => kindOf(m) === "chart" && giftOver(m) === null;
+
+/** What the corner of the bar says (packages/shell/src/ui/RunBar.tsx `Corner`): the deck, and the act's chart, which a start's one fight is not on (start.tsx); null on a page with no bar. */
+export function cornerOf(m: Model): CornerSays | null {
+  const o = pageObs(m)?.inner;
+  if (o === undefined || startPage(m) !== null) return null;
+  const n = keptDeck(o.run.deck).length;
+  const here = mapIsPage(m);
+  const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
+  return {
+    deck: { n, field: VALUE.deck, tip: { title: `Your deck, ${n} cards`, line: "Every card you own. Each one can be played or laid on a carriage.", key: "D" } },
+    map: mapOf(o) === null || pageObs(m)?.start !== undefined ? null : { here, tip: { title: "Map", line, ...(here ? {} : { key: "M" }) } },
+  };
+}
+
 /** The fittings the run holds, in the bar. When they are too many for it they stand closer, one over the next, and every control beside them keeps its size. */
 export function FittingsHeld(props: { readonly things: readonly Parameters<typeof ThingHeld>[0]["thing"][] }) {
   if (props.things.length === 0) return null;
@@ -340,8 +357,8 @@ export function FittingsHeld(props: { readonly things: readonly Parameters<typeo
   );
 }
 
-/** On a phone: the room the bar's money, health, deck, Rules and Settings take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
-const BAR_ITEMS = { w: 441, held: TAP + 14 } as const;
+/** On a phone: the room the bar's money, health and corner take with their gaps, and each fitting or rider; and the least width her train is drawn in. */
+const BAR_ITEMS = { w: 469, held: TAP + 14 } as const;
 /** The room the day takes there ("10/12"): it stands on a phone's chart where her train has room beside it. */
 const DAY_W = 78;
 /** The days of an act: its last is the boss's. */
@@ -384,7 +401,8 @@ export function BarOver(props: { readonly model: Model; readonly send: Send<Shap
 function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
   const { o, shows } = props;
   const box = useDesignBox();
-  const { hp, deck } = barNumbers(props.model, o);
+  const { hp } = barNumbers(props.model, o);
+  const corner = cornerOf(props.model);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
@@ -405,7 +423,6 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
       }
       right={
         <>
-          <BarItem glyph="deck" n={shows.deck} valueOf={of(VALUE.deck)} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own. Each one can be played or laid on a carriage." }} />
           <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
           {(pageObs(props.model)?.aboard ?? []).map((r) => (
             <RiderHeld key={r.key} rider={r} />
@@ -413,6 +430,7 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
         </>
       }
       variant={o.run.tuning?.name ?? null}
+      corner={corner === null ? null : { ...corner, deck: { ...corner.deck, shown: shows.deck, field: of(VALUE.deck) } }}
     />
   );
 }
@@ -437,7 +455,7 @@ export function RiderHeld(props: { readonly rider: Aboard }) {
 export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly relic: string; readonly name: string; readonly text: string }): Thing {
   const held = r.relic === BERTH ? o?.berths?.[0] : undefined;
   const card = held === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === held.card);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on carriage ${held!.flatcar} in every fight. ${r.text}` };
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${cardLabel(card)}`, text: card === undefined ? r.text : `${cardLabel(card)} rides on carriage ${held!.flatcar} in every fight. ${r.text}` };
 }
 
 // ---- what the stop stood on offers ---------------------------------------------------------------------------------
@@ -638,6 +656,11 @@ export function BerthHead(props: { readonly berth: readonly BerthItem[]; readonl
 }
 
 const cardAt = (o: Observation, uid: number | null): CardFaceView | undefined => o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+/** Its name with its "+", or "it" where there is none. */
+const labelAt = (o: Observation, uid: number | null): string => {
+  const c = cardAt(o, uid);
+  return c === undefined ? "it" : cardLabel(c);
+};
 
 /** That nothing waits for it. Regression (a player's look, 2026-12-23): nothing said whether she could go on without a card in it. */
 const BERTH_LATER = "You can do this later.";
@@ -647,7 +670,7 @@ const BERTH_FIRST = `It takes one of your first ${numberWord(BERTH_CARRIAGES.len
 /** What the Berth asks now: a card, or the carriage of the one picked. */
 export function berthAsks(berth: readonly BerthItem[], o: Observation): string {
   const on = berth.find((b) => b.flatcar !== null);
-  return on === undefined ? "Pick a card to ride in every fight" : `Which carriage does ${cardAt(o, on.card)?.name ?? "it"} ride on?`;
+  return on === undefined ? "Pick a card to ride in every fight" : `Which carriage does ${labelAt(o, on.card)} ride on?`;
 }
 
 /** The same under the chart, where nothing else on the page names the Berth. */
@@ -660,7 +683,7 @@ export function BerthCards(props: { readonly berth: readonly BerthItem[]; readon
       {props.berth.map((b) => {
         const c = b.flatcar === null ? cardAt(props.o, b.card) : undefined;
         return c === undefined ? null : (
-          <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Pick ${c.name}`, line: "It starts every fight from now on coupled, free. Next you pick its carriage." }}>
+          <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Pick ${cardLabel(c)}`, line: "It starts every fight from now on coupled, free. Next you pick its carriage." }}>
             <Card face={faceOf(c)} w={props.w} h={props.h} zone="berth" kindWord={false} />
           </BerthCard>
         );
@@ -690,7 +713,7 @@ export function BerthTrain(props: { readonly berth: readonly BerthItem[]; readon
   const phone = useForm() === "phone";
   const { w, h } = phone ? CARRIAGE.phone : CARRIAGE.desk;
   const on = props.berth.filter((b) => b.flatcar !== null);
-  const name = cardAt(props.o, on[0]?.card ?? null)?.name ?? "it";
+  const name = labelAt(props.o, on[0]?.card ?? null);
   return on.length === 0 ? null : (
     <span data-region="berth-train" style={{ display: "flex", flexWrap: props.wrap === true ? "wrap" : "nowrap", alignItems: "flex-end", alignSelf: "center", justifyContent: "center", flex: "none", maxWidth: "100%" }}>
       {props.wrap !== true && <TrainPiece w={w * 1.2} h={h} carriage={null} />}
@@ -767,6 +790,11 @@ function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; 
 
 /** The sheet's painted frame past its edge, clear of the strip over it. */
 const CHART_FRAME = 10;
+/** That frame on a desk `w` px wide. */
+function framed(w: number): CSSProperties {
+  const k = Math.max(1, w / 1728);
+  return { borderRadius: 10 * k, boxShadow: `0 0 0 ${3 * k}px ${INKS.plum}, 0 0 0 ${4.5 * k}px ${INKS.steel}` };
+}
 
 /** What the page keeps clear under the chart: the Berth's cards while it asks for one. */
 const underMap = (parts: RunParts, size: DesignBox["size"]): number => (parts.berth.length > 0 ? berthLay(parts.berth, size).h : 0);
@@ -875,12 +903,11 @@ export function RunBody(props: { readonly model: Model; readonly box: DesignBox;
   const y = BAR_H + strip + CHART_FRAME;
   const [sw, sh] = [w - 2 * PAD, Math.max(0, h - y - underMap(parts, props.box.size) - 8)];
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
-  const k = Math.max(1, w / 1728);
   return (
     <div ref={chart} data-part="chart" style={{ position: "absolute", inset: 0 }}>
       <div aria-hidden="true" style={{ position: "absolute", left: -left, right: -right, top: BAR_H + strip, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
-        <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, borderRadius: 10 * k, boxShadow: `0 0 0 ${3 * k}px ${INKS.plum}, 0 0 0 ${4.5 * k}px ${INKS.steel}` }}>
+        <div data-region="chart" style={{ position: "absolute", left: PAD, top: y, width: sw, height: sh, ...framed(w) }}>
           <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, false)} w={sw} h={sh} foot={<OwedSlips owes={map.owes ?? []} />} />
         </div>
       )}
@@ -900,3 +927,38 @@ export function RunPage(props: Props) {
     </div>
   );
 }
+
+// ---- the chart over a page -------------------------------------------------------------------------------------------
+
+/** What a desk leaves of the page round the chart that lies over it, at 1728 px wide: at its sides, and over and under it. */
+const ROUND = { side: 60, up: 26 } as const;
+
+/** Where the chart stands over a page: on a desk with the page in sight round it, on a phone in all of it under the bar. */
+export function mapSpread(box: DesignBox): Spread {
+  const { w, h } = box.size;
+  if (box.form === "phone") return { at: { x: 0, y: PHONE_BAR, w, h: h - PHONE_BAR }, bar: PHONE_BAR };
+  const k = Math.min(1, w / 1728);
+  const [side, up] = [Math.round(ROUND.side * k), Math.round(ROUND.up * k)];
+  return { at: { x: side, y: BAR_H + up, w: w - 2 * side, h: h - BAR_H - 2 * up }, bar: BAR_H };
+}
+
+/**
+ * The act's chart over any page of a run, to be read and left: the sheet of the chart's own page, with where she is, the
+ * ways that are open and whoever waits at the end, and the way she plans as she marked it there. Nothing on it is pressed.
+ */
+export function MapOver(props: Props) {
+  const m = props.model;
+  const o = pageObs(m)?.inner;
+  const map = mapOf(o);
+  if (o === undefined || map === null) return null;
+  const { w, h } = mapSpread(props.box).at;
+  const phone = props.box.form === "phone";
+  const owes = map.owes ?? [];
+  return (
+    <div data-region="chart" style={{ position: "absolute", inset: 0, ...(phone ? {} : framed(props.box.size.w)) }}>
+      <Sheet {...sheetOf(m, o, map, NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
+    </div>
+  );
+}
+
+const NO_PARTS: RunParts = { stops: {}, berth: [], plain: [] };

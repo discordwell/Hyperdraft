@@ -6,6 +6,7 @@
 
 import type { CSSProperties } from "react";
 import { useRef } from "react";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -215,7 +216,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
                 <span aria-hidden="true" style={{ position: "absolute", left: "-4%", right: "-4%", bottom: -r.h * 0.035, height: r.h * 0.07, borderRadius: "50%", background: "radial-gradient(closest-side, var(--game-ink-plum-deep), transparent)", opacity: 0.75 }} />
                 <div data-tip-clear="" data-forward="" style={{ position: "relative", width: r.w, height: r.h, ...comes("lt-set-down", COMES.sets.from + i * COMES.sets.next, COMES.sets.takes) }}>
                   <TicketCorners w={r.w} h={r.h} phone={l.phone} />
-                  <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${face.name}`, line: "It joins your deck." }} />
+                  <OfferedCard face={face} uid={-1 - i} actionKey={key} zone={ZONE.reward} w={r.w} h={r.h} tip={{ title: `Take ${cardLabel(face)}`, line: "It joins your deck." }} />
                 </div>
               </div>
             );
@@ -253,5 +254,5 @@ export const giftOver: Views<Shape>["over"] = (m) => {
   if (giftOf(m) === null || (m.before !== undefined && pageObs(m) === m.before)) return null;
   const pictures = picturesOf(m);
   if (m.seamAt < pictures.length - 1) return null;
-  return { name: `${SCENE_OVER}:${pictures.length}`, view: GiftOver, holds: true, says: pictures.at(-1)!.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
+  return { name: `${SCENE_OVER}:${pictures.length}`, view: GiftOver, bar: true, holds: true, says: pictures.at(-1)!.lines.map((l) => (l.by === null ? l.text : `${l.by}: ${l.text}`)) };
 };
