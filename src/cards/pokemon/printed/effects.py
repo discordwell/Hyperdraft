@@ -252,10 +252,10 @@ def _hail(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> Non
     if not options:
         g.hit(me, 60 * thrown)
         return
-    target = foe(g, me).active
-    g.ask(me, "energy", f"Hail Blade: {60 * thrown} damage so far", options, _hailed, thrown, floor, where="energy",
-          stop=f"Strike for {g.dealt(me, g.seats[me].active, target, 60 * thrown)}", label="Discard {}: 60 more",
-          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade")
+    now, then = (g.dealt(me, g.seats[me].active, foe(g, me).active, 60 * (thrown + n)) for n in (0, 1))
+    g.ask(me, "energy", f"Hail Blade does {now} damage now, and {then - now} more for each Water Energy you discard", options, _hailed, thrown, floor,
+          where="energy", stop=f"Strike for {now}", label=f"Discard {{}}: {then - now} more",
+          floor=sum(1 for e in waters[:floor] if e is not None), source="Hail Blade", comes_to=now)
 
 
 def _hailed(g: Game, me: int, pick: Optional[str], thrown: int, floor: int) -> None:

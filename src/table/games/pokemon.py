@@ -408,7 +408,7 @@ class Pokemon(TableGame):
             for o in a.options:
                 cards[o]["copies_here"] = there[g.cards[o].name]
         return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
-                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a),
+                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": laid(a), "comes_to": a.comes_to,
                 "gives": gives(g, a.seat) if a.source == "Adrena-Brain" and a.where == "play" else None,
                 "final": [o for o in a.options if Pokemon._lasts(g, a.seat, o)]}
 

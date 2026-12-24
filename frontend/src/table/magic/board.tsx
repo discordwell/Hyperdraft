@@ -300,7 +300,8 @@ function hangs(id: string, lies: HTMLElement | null): Hangs | null {
 
 /** The spells and abilities on their way. A spell stays where it was read or let go, until it goes from there to its place or to whom
  *  it is aimed at; an ability goes out from the card that has it. Only what waits for your answer, and what comes from nowhere on the
- *  table, lies in a pile at the right, the next one on top, or at the left where it would lie on what it is aimed at. */
+ *  table, lies in a pile at the right, the next one on top, or at the left where it would lie on what it is aimed at or on what is asked
+ *  for; on a phone, where that can be the whole row, over the hand. */
 function Stack() {
   const play = usePlay<MagicBoard>(), { board, card, el, table, game } = play, Held = game.Face, asks = table.yours || table.lookingBack;
   const box = useRef<HTMLDivElement>(null), stands = useRef(new Map<string, Hangs | null>()), was = useRef(new Map<string, DOMRect>()), told = useRef<string | null>(null);
@@ -315,8 +316,11 @@ function Stack() {
   useLayoutEffect(() => {
     const own = box.current;
     if (own && top) {
-      const wide = own.offsetWidth + 16, ends = top.targets.filter((t) => !here.has(t)).flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []);
-      own.toggleAttribute('data-left', ends.some((r) => r.right > window.innerWidth - wide) && !ends.some((r) => r.left < wide));
+      const wide = own.offsetWidth + 16, asked = asks ? board.ask?.options.flatMap((o) => (o.card && el(`thing:${o.card}`)?.closest('.mx-row') ? [o.card] : [])) ?? [] : [];
+      const ends = [...top.targets.filter((t) => !here.has(t)), ...asked].flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []);
+      const right = ends.some((r) => r.right > window.innerWidth - wide), left = ends.some((r) => r.left < wide);
+      own.toggleAttribute('data-left', right && !left);
+      own.toggleAttribute('data-low', right && left && asked.length > 0);
     }
     // What hung over the table and has to be answered after all goes to the side.
     for (const it of side) {
@@ -455,7 +459,7 @@ export function Buried() {
 
 /** What the thing in the hand can do besides: one place for each of its abilities, beside it. */
 export function Uses() {
-  const { hold, asked, table, card, el, game, board } = usePlay<MagicBoard>(), said = (words: ReactNode) => (typeof words === 'string' ? withSigns(words) : words);
+  const { hold, asked, table, card, el, game, board } = usePlay<MagicBoard>();
   const box = useRef<HTMLDivElement>(null);
   const chosen = hold?.picked[0]?.startsWith('place:use:') ? hold.picked[0].slice(6) : null; // what is being aimed is said beside it
   const source = hold && (!hold.picked.length || chosen) ? hold.source : null;
@@ -476,8 +480,10 @@ export function Uses() {
       {all.map((name) => {
         const which = name.slice(4), uses = source === null ? undefined : card(source)?.uses;
         const use = uses?.find((u) => u.id === which) ?? uses?.[Number(which)];
-        const other = use ? undefined : table.moves.find((m) => m.source === source && m.placement === name); // another way to cast it: the game has the words
-        return <Place key={name} name={name} exact={!!use?.id || !!other} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use ? <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></> : other && <b>{said(game.modeName?.(other, board) ?? other.label)}</b>}</Place>;
+        if (use) return <Place key={name} name={name} exact={!!use.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></Place>;
+        // Another way to cast it: the game has the words, and of a whole sentence the strip has the beginning and whoever points at it the rest.
+        const other = table.moves.find((m) => m.source === source && m.placement === name), way = other && (game.modeName?.(other, board) ?? other.label), whole = typeof way === 'string' ? way : undefined;
+        return <Place key={name} name={name} exact={!!other} asks className="mx-use" data-off={names.includes(name) ? undefined : ''} data-own-touch={whole?.includes(': ') ? '' : undefined} data-say={whole?.includes(': ') ? whole : undefined}>{way && <b>{whole ? withSigns(whole.split(': ')[0]) : way}</b>}</Place>;
       })}
     </div>
   );
