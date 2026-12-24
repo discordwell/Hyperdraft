@@ -49,7 +49,7 @@ describe("the light of the whole stage", () => {
     d.hit(E(0), 5, false, null, 1000, 200, 0.3);
     d.hit(E(0), 40, false, null, 1100, 200, 1);
     expect(d.glowAt(1100)).toBe(1);
-    d.beat({ beat: "defeat", who: E(0), how: "fall", force: 1 }, 1300, 400);
+    d.beat({ beat: "defeat", who: E(0), how: "fall", weight: "small", force: 1 }, 1300, 400);
     expect(d.glowAt(1300)).toBe(1);
     expect(comesUp(stage(), [1000, 1700, 1850].flatMap((t) => [0, 1].map((who) => ({ t, who, force: 1 }))))).toEqual([1000, 1700]);
   });
