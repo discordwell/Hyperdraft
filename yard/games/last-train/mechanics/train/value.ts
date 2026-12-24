@@ -11,11 +11,12 @@
 // - The turns left: the next, then one after another until no foe stands or `HORIZON` of them. Each is the pass, the
 //   hand's damage a turn (`HandRates`), each card it plays heard by the train, and the plain end of the turn
 //   (`whistle.ts` `whistle`). So an alight car fires twice in each pass it has left and then burns up: its burn is dealt,
-//   its cows climb on, and its card is back in the hand as the next turn starts. That turn's energy lays it again, the
-//   best of them first (`laysAgain`), in place of the hand's plays, and what the energy does not pay for is gone from
-//   every turn after. That is what a fire costs; what the lever's third notch bought was dealt before the leaf. Each pass is the train as it stands: its Heat,
-//   its Drag, its boarders, its cows, its sight and its hooked cards (a car Drag or a boarder stops does not fire; a
-//   hooked card's car is not on the train), and a foe that falls takes its Drag and its boarder with it. Past the next run, a free flatcar takes a car of Drag: what is
+//   its cows climb on, and its card is back in the hand as the next turn starts. Laying it again takes a play from the
+//   hand, whose damage is counted nowhere here, so it is taken to be worth the play it stands in for: nothing. Only a
+//   card that costs nothing to lay is laid again (`laysForNothing`: Knuckle Coupler, Flying Switch), and the rest are gone
+//   from every turn after. That is what a fire costs; what the lever's third notch bought was dealt before the leaf.
+//   Each pass is the train as it stands: its Heat, its Drag, its boarders, its cows, its sight and its hooked cards (a
+//   car Drag or a boarder stops does not fire; a hooked card's car is not on the train), and a foe that falls takes its Drag and its boarder with it. Past the next run, a free flatcar takes a car of Drag: what is
 //   laid at the back is what sits out (3.7, the answer the player always holds), and the car laid there is not priced
 //   (it is not on the train yet). So the next run pays the whole Drag, and a later one only what free flatcars cannot
 //   take: a train with nowhere to put a car keeps its Drag until a highball. The health the runs take is priced at
@@ -55,7 +56,7 @@
 import type { CardUid, EncSim, Op, StatusStacks } from "../../../../packages/core/src/index.ts";
 import { computeHit, defOf, faceOf, hitFactors, mechDraw, mechEnemyOpHit, mulBps, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { Act, ActOf, CardData, Count, FoeView, HandCard, Lay, TrainCtx, TrainPort, TrainState, TrainTuning } from "../types.ts";
-import { TRAIN } from "../types.ts";
+import { TRAIN, at } from "../types.ts";
 import { nextDraw } from "../ash/pan.ts";
 import { boltedHolds } from "./bolted.ts";
 import { enemyOpApply, settleFoes } from "./foes.ts";
@@ -356,28 +357,31 @@ function passOf(c: Copy, leaf: Leaf, k: number): { readonly turn: Ran; readonly 
   return { turn: { ...at.ran }, back };
 }
 
-/** The cards that came back laid again, as many as the turn's energy pays for, the best carriages of them, each in the order they stood in; and what of the hand's plays that leaves. */
-function laysAgain(c: Copy, leaf: Leaf, back: readonly number[]): { readonly lays: readonly Lay[]; readonly plays: number } {
-  const { hand } = leaf;
-  if (back.length === 0) return { lays: [], plays: hand.plays };
+/** The cards that came back and cost nothing to lay, laid again: every one with a Knuckle Coupler, the best carriage of them with a Flying Switch; each in the order they stood in. */
+function laysForNothing(c: Copy, back: readonly number[]): readonly Lay[] {
   const { ctx } = c;
+  if (back.length === 0) return [];
   const worth = (uid: number): number => {
     const { key, tier } = ctx.port.card(uid);
     return actsWorth(ctx.data(key)?.coupled[tier > 0 ? 1 : 0] ?? []);
   };
-  const open = openFlatcars(ctx);
-  const taken: number[] = [];
-  for (const uid of [...back].sort((a, b) => worth(b) - worth(a))) if (taken.length < open.length && laysCost(ctx, [...taken, uid]) <= leaf.energy) taken.push(uid);
-  const lays = back.filter((uid) => taken.includes(uid)).map((card, i): Lay => ({ card, flatcar: open[i]! }));
-  return { lays, plays: hand.cost > 0 ? Math.max(0, hand.plays - laysCost(ctx, taken) / hand.cost) : hand.plays };
+  const open = openFlatcars(ctx).filter((f) => ctx.s.cars[at(f)] === undefined);
+  const laid = (uids: readonly number[]): Lay[] => back.filter((uid) => uids.includes(uid)).map((card, i) => ({ card, flatcar: open[i]! }));
+  let lays: readonly Lay[] = [];
+  for (const uid of [...back].sort((a, b) => worth(b) - worth(a))) {
+    const more = laid([...lays.map((l) => l.card), uid]);
+    if (more.length <= open.length && laysCost(ctx, more) === 0) lays = more;
+  }
+  return lays;
 }
 
 /** The end of a copy's turn, on the turn's tally: the cards laid again couple, the Boiler's burn, the fires, and the Cinders still in the hand. `hits`: what the foes then throw at the Block of the turn, its plays' among it. */
-function endOf(c: Copy, leaf: Leaf, turn: Ran, lays: readonly Lay[], plays: number, hits: number): void {
+function endOf(c: Copy, leaf: Leaf, turn: Ran, back: readonly number[], hits: number): void {
+  const lays = laysForNothing(c, back);
   c.at.ran = freshRan();
   whistle(c.ctx, { lays, lever: "end" });
   for (const k of ["dmg", "felled", "hpLost", "block"] as const) turn[k] += c.at.ran[k];
-  c.at.left = Math.max(0, Math.floor(blockOf(turn, leaf.hand) + plays * leaf.hand.block - hits));
+  c.at.left = Math.max(0, Math.floor(blockOf(turn, leaf.hand) + leaf.hand.plays * leaf.hand.block - hits));
 }
 
 /** A turn's Block from a run: its own, and the added plays' (`extraPlays`) at the hand's Block a play. */
@@ -429,21 +433,20 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   let dealt = 0;
   for (let k = 0; k < HORIZON && !c.ctx.port.over(); k++) {
     const { turn, back } = passOf(c, leaf, k);
-    const { lays, plays } = laysAgain(c, leaf, back);
     runs.push(turn);
     // The hand: the plays the pass added are the train's, and the train's Heat its spenders spend; then its own plays.
     const fixed = Math.min(c.s.heat, leaf.hand.spend);
     const blasted = (c.s.heat - fixed) * Math.min(1, leaf.hand.blast);
     c.s.heat -= fixed + blasted;
     dealt += handHit(extraPlays(leaf.hand, turn.energy, turn.draws) * leaf.hand.dmg + fixed * leaf.hand.perHeat + blasted * leaf.hand.blastPer);
-    handHit(plays * leaf.hand.dmg);
+    handHit(leaf.hand.plays * leaf.hand.dmg);
     settleFoes(c.ctx);
     // The foes the hand felled are its own: what the train does past them is told apart.
     c.at.ran = freshRan();
-    for (let n = hears ? Math.round(plays) : 0; n > 0; n--) happens(c.ctx, "played", {}, newChain("hand"));
+    for (let n = hears ? Math.round(leaf.hand.plays) : 0; n > 0; n--) happens(c.ctx, "played", {}, newChain("hand"));
     turn.dmg += c.at.ran.dmg;
     turn.felled += c.at.ran.felled;
-    endOf(c, leaf, turn, lays, plays, hitsOn(k));
+    endOf(c, leaf, turn, back, hitsOn(k));
     dealt += turn.dmg;
     // The foes' turn: the Company Town's one move builds its next model while fewer than `townModels` stand, out of its own
     // health, which the fight no longer needs taken, or throws its house, which the train runs into as the next turn ends.
@@ -466,8 +469,7 @@ export function playRuns(base: TrainCtx, leaf: Leaf): { readonly runs: readonly 
   const steady = copyOf(base, leaf, foes, () => Number.MAX_SAFE_INTEGER);
   const guard = (k: number): number => {
     const { turn, back } = passOf(steady, leaf, k);
-    const { lays, plays } = laysAgain(steady, leaf, back);
-    endOf(steady, leaf, turn, lays, plays, hitsOn(k));
+    endOf(steady, leaf, turn, back, hitsOn(k));
     return blockOf(turn, leaf.hand);
   };
   const next = foes.length === 0 ? 0 : blockShare(guard(0), leaf.hits, leaf.typicalHits);

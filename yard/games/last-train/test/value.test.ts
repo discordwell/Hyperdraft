@@ -219,38 +219,41 @@ describe("the train's value on a fake fight: each part priced by the train's own
     expect(runsWorth(trainOn(["coal_shovel", "runaway_boiler", "steam_hammer"], { hp: 1000 }).ctx, leafWith({ hp: 1000 }))).toBeGreaterThan(runsWorth(trainOn(["coal_shovel", "runaway_boiler"], { hp: 1000 }).ctx, leafWith({ hp: 1000 })));
   });
 
-  it("a fire: an alight train fires twice in the pass it has left, deals its burn, and its cards are laid again with the energy of the turn they come back in; what that does not pay for is gone", () => {
+  it("a fire: an alight train fires twice in the pass it has left and deals its burn; its cards come back to the hand, where they are worth the plays they would take the place of, so the train is gone", () => {
     const lit = (hp: number, turns: number, cars: readonly CardKey[] = ["coal_shovel", "steam_hammer"]): TrainCtx => {
       const { ctx } = trainOn(cars, { hp });
       ctx.s.alight = Object.fromEntries(cars.map((_, i) => [String(i + 1), turns]));
       return ctx;
     };
-    const dmg = (ctx: TrainCtx, energy: number): number[] => playRuns(ctx, leafWith({ energy })).runs.map((r) => r.dmg).slice(0, 4);
-    // The Hammer twice, and 3 for each of the two that burn up. Then both are laid, each activates as it couples, and the train is whole again.
-    expect(dmg(lit(1000, 1), 3)).toEqual([2 * 16 + 2 * 3, 16, 16, 16]);
+    const dmg = (ctx: TrainCtx): number[] => playRuns(ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 4);
+    // The Hammer twice, and 3 for each of the two that burn up.
+    expect(dmg(lit(1000, 1))).toEqual([2 * 16 + 2 * 3, 0, 0, 0]);
     // With two turn ends left, two such passes.
-    expect(dmg(lit(1000, 2), 3)).toEqual([2 * 16, 2 * 16 + 2 * 3, 16, 16]);
-    // No energy, no train; energy for one, and it is the better carriage: a Buckshot's three hits before a Headbutt's one.
-    expect(dmg(lit(1000, 1), 0)).toEqual([2 * 16 + 2 * 3, 0, 0, 0]);
-    expect(dmg(lit(1000, 1, ["headbutt", "buckshot"]), 1)).toEqual([2 * (2 + 3) + 2 * 3, 3, 3, 3]);
-    // What is laid is not played: a long fight loses by the fire what the hand would have done, and more with a train too long to lay again in a turn.
-    const hand: HandRates = { ...NO_HAND, dmg: 6 };
+    expect(dmg(lit(1000, 2))).toEqual([2 * 16, 2 * 16 + 2 * 3, 0, 0]);
+    // A long fight loses by the fire what the train would have done, and the more the longer the train.
     const after = (n: number): number => {
       const cars = Array.from({ length: n }, (): CardKey => "headbutt");
-      const total = (ctx: TrainCtx): number => runsWorth(ctx, leafWith({ hand }));
-      return total(lit(1000, 1, cars)) - total(trainOn(cars, { hp: 1000 }).ctx);
+      return runsWorth(lit(1000, 1, cars), leafWith()) - runsWorth(trainOn(cars, { hp: 1000 }).ctx, leafWith());
     };
+    expect(after(3)).toBeLessThan(0);
     expect(after(8)).toBeLessThan(after(3));
-    expect(after(8)).toBeLessThan(0);
     // A burned-up train is worth what a fight with no train is.
     expect(runsWorth(trainOn([], { hp: 400 }).ctx, leafWith())).toBe(0);
+  });
+
+  it("a Flying Switch lays one of the cards that come back, the best carriage of them", () => {
+    const { f, ctx } = trainOn(["headbutt", "buckshot"], { hp: 1000 });
+    ctx.s.alight = { "1": 1, "2": 1 };
+    f.fittings.add("flying_switch");
+    // Buckshot's three hits, not the Headbutt's one.
+    expect(playRuns(ctx, leafWith()).runs.map((r) => r.dmg).slice(0, 3)).toEqual([2 * (2 + 3) + 2 * 3, 3, 3]);
   });
 
   it("a Knuckle Coupler lays every card that comes back, and the hand plays on", () => {
     const { f, ctx } = trainOn(["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"], { hp: 1000 });
     ctx.s.alight = { "1": 1, "2": 1, "3": 1, "4": 1, "5": 1 };
     const third = (): number => playRuns(ctx, leafWith()).runs[2]!.dmg;
-    expect(third()).toBe(3 * 2);
+    expect(third()).toBe(0);
     f.fittings.add("knuckle_coupler");
     expect(third()).toBe(5 * 2);
   });
@@ -269,8 +272,8 @@ describe("the train's value on a fake fight: each part priced by the train's own
     // Buckshot's three hits of 1, each 2 more; the Headbutt's 2.
     expect(playRuns(ctx, leafWith()).runs[0]!.dmg).toBe(3 * 3 + 2);
     ctx.s.alight = { "1": 1 };
-    // The two climb back to the Headbutt, and Buckshot is laid again from the hand without them.
-    expect(playRuns(ctx, leafWith()).runs[1]!.dmg).toBe(2 + 2 + 3);
+    // The two climb back to the Headbutt.
+    expect(playRuns(ctx, leafWith()).runs[1]!.dmg).toBe(2 + 2);
   });
 
   it("the Cinders of the next hand at the health they burn for, less those a carriage burns first; half with Asbestos Gloves", () => {

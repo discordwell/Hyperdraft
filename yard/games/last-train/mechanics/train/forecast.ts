@@ -946,7 +946,10 @@ export function playAhead(game: Game, state: GameState, play: string, payload: s
   const all = reads.map((r) => r.turn);
   const t = first.turn;
   const counted = chance && turnsOnTheDraw(game, state, payload, Number(/^play:(\d+)/.exec(play)?.[1]));
-  const same = (f: (x: PlayAhead) => unknown): boolean => !counted && all.every((x) => f(x) === f(t));
+  // The Cinders that came up on the draws played and felled her need not come up: then she stands, and the train makes its
+  // next pass. Regression (2026-12-24, any-train's 561): every draw played felled her, and the foe's health was told as sure.
+  const spares = chance && all.some((x) => x.daisy.falls);
+  const same = (f: (x: PlayAhead) => unknown): boolean => !counted && !spares && all.every((x) => f(x) === f(t));
   /** A number every draw gives the same, or the most any gives; where the few draws played need not show the most there is, no less than `now`. */
   const most = (f: (x: PlayAhead) => Left | undefined, now = 0): Left => {
     const n = f(t)!;
