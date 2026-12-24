@@ -115,6 +115,22 @@ describe("the fight, heard", () => {
     }
   });
 
+  it("hears the Picture Framer's frame under a blow that strikes him, and come apart after he falls", async () => {
+    standsIn(["framer"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a3-hook"), DECK, { act: 3 }), (es) => {
+        for (const e of es.enc.enemies) e.hp = 1;
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:2"]);
+      const falls = asked.findIndex((a) => a.sound.startsWith("foe.falls")), wreck = asked.filter((a) => a.sound === "foe.wreck");
+      expect(asked.filter((a) => a.sound === "foe.frame").map((a) => a.at)).toEqual([asked.find((a) => a.sound.startsWith("land.hit"))!.at]);
+      expect(wreck).toHaveLength(1);
+      expect(wreck[0]!.at).toBeGreaterThanOrEqual(asked[falls]!.at);
+    } finally {
+      standsIn([]);
+    }
+  });
+
   it("hears his blow the deeper the more debts she owes, as each makes it 3 more", async () => {
     const owing = (n: number) => fightOf(game, fight("a3-oath"), DECK, { act: 3, debt: (r) => ({ ...r, owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "flip" as const, blessing: "edge", act: 1, from: "stash" as const })) }) as typeof r });
     const deepest = async (n: number) => Math.min(...(await askedIn(owing(n), ["endTurn", "endTurn", "endTurn"])).filter((a) => a.sound.startsWith("her.hurt")).map((a) => a.rate));
