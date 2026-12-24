@@ -62,8 +62,26 @@ export function flies(over: HTMLElement, { of, by, good = 'up', much, late = 0, 
   }
   float.style.left = `${x(float.offsetWidth)}px`;
   within(float);
+  besides(over, float);
   underStrip(float);
   return float;
+}
+
+const TOLD_MS = 800; // after that the one before is all but gone
+/** Two numbers that stand side by side do not say theirs one across the other: what comes later goes a little aside, or, where
+ * that would take it off its own number, above the other (Cats on a phone, "+2" on "+2", 2026-12-24). */
+function besides(over: HTMLElement, float: HTMLElement): void {
+  const { of, lands } = float.dataset, wide = float.offsetWidth * GROWS, tall = float.offsetHeight;
+  for (const other of over.querySelectorAll<HTMLElement>('.t-float')) {
+    if (other.dataset.of === of || other.dataset.pushed !== undefined || Math.abs(Number(lands) - Number(other.dataset.lands)) > TOLD_MS) continue;
+    const x = parseFloat(float.style.left), by = x - parseFloat(other.style.left), top = parseFloat(other.style.top), high = (tall + other.offsetHeight) / 2;
+    const lies = (wide + other.offsetWidth * GROWS) / 2 - Math.abs(by);
+    if (lies <= 0 || Math.abs(parseFloat(float.style.top) - top) >= high) continue;
+    if (by && lies < wide / 2) {
+      float.style.left = `${x + Math.sign(by) * lies}px`;
+      within(float);
+    } else float.style.top = `${top - high}px`;
+  }
 }
 
 const RISES = 54, EDGE = 6; // px `t-float` in kit.css goes up, and what its outline and its swelling need

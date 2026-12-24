@@ -50,6 +50,7 @@ export function DoorPicture({ going = false }: { going?: boolean }) {
     <div className="scp-front">
       <Painting art={art('core/the-concrete-saint')} width={1280} focus="50% 30%" />
       <i className="scp-front-l"><Cloth power={1.3} folds={6} seed={1} small={160} /></i><i className="scp-front-r"><Cloth power={1.1} folds={6} seed={4} small={160} /></i>
+      <i className="scp-front-top"><Cloth power={1.25} folds={15} seed={2} small={260} /></i>
     </div>
   );
 }
