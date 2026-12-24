@@ -10,7 +10,7 @@ import { WAY } from "../src/app/begins.ts";
 import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
-import type { Form } from "../src/layout/screens.ts";
+import type { Fills, Form } from "../src/layout/screens.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
 import type { ShellClient } from "./load.ts";
@@ -27,12 +27,12 @@ type Draw = typeof import("../src/app/early-draw.tsx");
 /**
  * The boxes a title is drawn at, form by form: layout/screens.ts `boxOf` gives every window one between them, and those
  * a player's window most often gives are among them, for a layout bends between any two. `fills`: a desk page that fills
- * the window's width.
+ * the window's width, and how far where that is past the pages'.
  */
-export const gridOf = (form: Form, fills: boolean): Grid =>
+export const gridOf = (form: Form, fills: Fills): Grid =>
   form === "phone"
     ? { w: [712, 734, 750, 780, 814, 844, 932], h: [300, 331, 340, 360, 390, 430] }
-    : { w: [1024, 1152, 1280, 1366, 1440, ...(fills ? [1512, 1665, 1800] : [])], h: [768, 800, 860, 900] };
+    : { w: [1024, 1152, 1280, 1366, 1440, ...(fills === false ? [] : [1512, 1665, 1800]), ...(typeof fills === "number" ? [fills] : [])], h: [768, 800, 860, 900] };
 
 /** The boxes a drawing that follows its box is drawn at, at the height most windows give: it stands a moment, and is stretched to its place. */
 const DRAWN: Readonly<Record<Form, Grid>> = { desk: { w: [1024, 1280, 1440, 1665, 1800], h: [900] }, phone: { w: [712, 844, 932], h: [340] } };
@@ -100,8 +100,11 @@ export function pageOf(texts: readonly string[], rowAt: (row: Row) => number): E
   return { texts: written, text, rows };
 }
 
+/** How wide a game's title is drawn (src/app/App.tsx). */
+const titleFills = (game: Client): Fills => game.titleFills ?? game.fillsWindow === true;
+
 /** The boxes a form's titles are drawn at, row by row. */
-const boxesOf = (form: Form, fills: boolean) =>
+const boxesOf = (form: Form, fills: Fills) =>
   gridOf(form, fills).h.flatMap((h) =>
     gridOf(form, fills).w.map((w) => {
       const fit = boxOf({ w, h }, [form], undefined, fills);
@@ -121,7 +124,7 @@ const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, 
 
 /** The small copies of the pictures a game's title and new-run page show, and of the scenes they paint in code, by their addresses and names there. */
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
-  const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, game.fillsWindow === true));
+  const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, titleFills(game)));
   const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), draw.newRunOf(game, NEW_RUN)], boxes);
   const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across)] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
@@ -144,7 +147,7 @@ export type Built = {
 export function titlesOf(game: Client, draw: Draw, title: string, { planned = false, records = false, urlOf = () => null }: Built = {}, stills: Readonly<Record<string, string>> = {}): EarlyTitles {
   draw.keepStills(stills);
   const forms = game.forms ?? (["desk"] as const);
-  const fills = game.fillsWindow === true;
+  const fills = titleFills(game);
   const devices = game.slice.device?.titles ?? [];
   const pages: EarlyPage[] = [];
   const rows: Row[] = [];
