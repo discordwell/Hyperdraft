@@ -443,7 +443,17 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
 // ---- as core holds them -----------------------------------------------------------------------------------------------
 
 /** What Regular takes off Hard's numbers: a hunter's health in hundredths, and each of its strikes. */
-export const EASIER = { health: 85, strike: 1 } as const;
+export type Easier = { readonly health: number; readonly strike: number };
+export const EASIER = { health: 85, strike: 1 } as const satisfies Easier;
+/**
+ * The hard hunts of Act 1, where a newcomer meets three strikes a turn for the first time. With what the others give, each
+ * took 33 of a beginner's 88 health, an ordinary hunt 7, and eight of twenty runs on Regular ended in one (2026-12-24).
+ */
+export const FIRST_HARD = { health: 75, strike: 2 } as const satisfies Easier;
+export const easierOf = (key: FightKey): Easier => {
+  const { act, tier } = FIGHTS.find((f) => f.key === key)!;
+  return act === 1 && tier === "elite" ? FIRST_HARD : EASIER;
+};
 
 const opOf = (m: Move, less: number): Op =>
   m.does === "strike" ? { op: "attack", amount: Math.max(1, m.n - less), times: 1, flags: [...m.flags] } : { op: "mech", id: FALL, ev: m.does, n: m.n };
@@ -457,12 +467,12 @@ function nameOf(turn: readonly Move[]): string {
   return parts.charAt(0).toUpperCase() + parts.slice(1);
 }
 
-function actionOf(id: string, turn: readonly Move[], how: ActionDef["how"] = "bite"): ActionDef {
+function actionOf(id: string, turn: readonly Move[], { strike }: Easier, how: ActionDef["how"] = "bite"): ActionDef {
   const strikes = turn.some((m) => m.does === "strike");
   return {
     id: actionId(id),
     name: nameOf(turn),
-    effect: turn.map((m) => opOf(m, EASIER.strike)),
+    effect: turn.map((m) => opOf(m, strike)),
     ...(strikes ? { hardEffect: turn.map((m) => opOf(m, 0)), how } : {}),
   };
 }
@@ -486,35 +496,36 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const h = HUNTER_SPECS[fight.key];
   if (h === undefined) throw new Error(`no hunter for the fight ${fight.key}`);
   const { own } = h;
+  const easier = easierOf(fight.key);
   const raging = h.frenzy.map(frenzied);
   // One that strikes once for so much health it has: each turn as it is at full health, and a form of it for every number of strikes it may be left with.
   const most = own?.word === "fewer" ? strikesLeft(h.health, own.each) : 1;
-  const opener = h.turns.map((t, i) => actionOf(`turn_${i + 1}`, made(t, most), h.how));
-  const frenzy = raging.map((t, i) => actionOf(`frenzy_${i + 1}`, made(t, most), h.how));
+  const opener = h.turns.map((t, i) => actionOf(`turn_${i + 1}`, made(t, most), easier, h.how));
+  const frenzy = raging.map((t, i) => actionOf(`frenzy_${i + 1}`, made(t, most), easier, h.how));
   const written = [...h.turns.map((t, i) => [`turn_${i + 1}`, t] as const), ...raging.map((t, i) => [`frenzy_${i + 1}`, t] as const)];
   // One that strikes once more for each that struck, for each cloud she inked or for each it ate: a form of each turn for every number of them.
   const more = own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? own : null;
-  const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([{ arms: light, lamps: lamp, cannibal: eaten }[more.word](more.each)], i + 1)] as unknown as Turn, h.how)) : []));
+  const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([{ arms: light, lamps: lamp, cannibal: eaten }[more.word](more.each)], i + 1)] as unknown as Turn, easier, h.how)) : []));
   // One whose arms come down one a turn: each turn with fewer of them down. One that holds its breath: each turn as its last.
   const strikes = (t: Turn): number => t.filter((m) => m.does === "strike").length;
-  const fewer = own?.word !== "ribbons" ? [] : written.flatMap(([id, t]) => Array.from({ length: Math.max(0, strikes(t) - own.from) }, (_, i) => actionOf(`${id}_x${own.from + i}`, t.slice(0, own.from + i) as unknown as Turn, h.how)));
-  const last = own?.word !== "breath" ? [] : written.flatMap(([id, t]) => (strikes(t) === 0 ? [] : [actionOf(`${id}_${GOES_UP}`, [...t, air] as unknown as Turn, h.how)]));
+  const fewer = own?.word !== "ribbons" ? [] : written.flatMap(([id, t]) => Array.from({ length: Math.max(0, strikes(t) - own.from) }, (_, i) => actionOf(`${id}_x${own.from + i}`, t.slice(0, own.from + i) as unknown as Turn, easier, h.how)));
+  const last = own?.word !== "breath" ? [] : written.flatMap(([id, t]) => (strikes(t) === 0 ? [] : [actionOf(`${id}_${GOES_UP}`, [...t, air] as unknown as Turn, easier, h.how)]));
   // One of several bodies: each turn as it is once its own is gone and the others go on.
   const several = own?.word === "parts" ? written.map(([id]) => id) : own?.word === "splits" ? (h.turned?.turns ?? []).map((_, i) => `turned_${i + 1}`) : [];
-  const down = several.map((id) => actionOf(`${id}_${DOWN_THERE}`, rested("Down"), h.how));
+  const down = several.map((id) => actionOf(`${id}_${DOWN_THERE}`, rested("Down"), easier, h.how));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
-  const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
+  const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, easier, h.how))));
   // One that swallows: each turn it does that on, without it, for when her card hushes it.
-  const still = own?.word !== "holds" ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "swallow") ? [actionOf(`${id}_${STILL}`, t.filter((m) => m.does !== "swallow") as unknown as Turn, h.how)] : []));
+  const still = own?.word !== "holds" ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "swallow") ? [actionOf(`${id}_${STILL}`, t.filter((m) => m.does !== "swallow") as unknown as Turn, easier, h.how)] : []));
   const { answers } = h.turned ?? {};
-  const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
-  const forms = most === 1 ? [...armed, ...fewer, ...last, ...down, ...woken, ...still, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, easier, h.how)] : []));
+  const forms = most === 1 ? [...armed, ...fewer, ...last, ...down, ...woken, ...still, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), easier, h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");
-    return left.length === t.length || left.length === 0 ? [] : [actionOf(`${id}_dry`, left, h.how)];
+    return left.length === t.length || left.length === 0 ? [] : [actionOf(`${id}_dry`, left, easier, h.how)];
   });
-  const turned = (h.turned?.turns ?? []).map((t, i) => actionOf(`turned_${i + 1}`, h.turned!.frenzy ? frenzied(t) : t, h.how));
+  const turned = (h.turned?.turns ?? []).map((t, i) => actionOf(`turned_${i + 1}`, h.turned!.frenzy ? frenzied(t) : t, easier, h.how));
   const [first, ...others] = [...opener, ...frenzy, ...dry, ...forms, ...turned];
   const [round, ...rounds] = frenzy.map((a) => a.id);
   const data: FallFoe = {
@@ -533,7 +544,7 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     ...(h.several === undefined ? {} : { several: h.several }),
     acts: [fight.act],
     role: ROLE[fight.tier],
-    hp: Math.round((h.health * EASIER.health) / 100),
+    hp: Math.round((h.health * easier.health) / 100),
     hardBaseHp: h.health,
     pattern: { actions: [first!, ...others], opener: opener.map((a) => a.id), then: { kind: "cycle", order: [round!, ...rounds] }, swaps: [] },
     triggers: [],
