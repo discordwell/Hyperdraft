@@ -11,14 +11,14 @@ import type { Line } from "../session/lines.ts";
 import { PHONE } from "../theme/css.ts";
 import { closes } from "./click.ts";
 import { Glyph } from "./Glyph.tsx";
-import { focusQuietly } from "./Tip.tsx";
+import { FootFades, focusQuietly } from "./Tip.tsx";
 
 /** How long the pointer rests on a line before the page shows it, and how long it may be off every line before the page is as it stands. */
 const REST_MS = 120, OFF_MS = 160;
 /** The room between the list and the button, and to the page's edge, design px; the list's width, its inner edge and a line's least height. */
 const GAP = 6, EDGE = 8, WIDE = { desk: 320, phone: 264 } as const, PAD = 6, TALL = { desk: 30, phone: PHONE.tap } as const;
 
-/** The share of a line that shows at the end of a list too long for its room, its words cut through: so one sees that there are more below. */
+/** The share of a line that shows at the end of a list too long for its room, fading out (`FootFades`): so one sees that there are more below. Cut through and not faded, it looked like a fault (2026-12-24). */
 const CUT = 0.65;
 /** The most a list takes of a room this high. */
 const most = (room: number, tall: number): number => PAD + (Math.floor((room - PAD) / tall - CUT) + CUT) * tall;
@@ -168,6 +168,7 @@ export function WayBack(props: { readonly box: DesignBox }) {
           </button>
         ))}
         <p style={{ margin: 0, padding: "6px 8px 4px 36px", fontSize: "var(--fs-xs)", lineHeight: 1.25, opacity: 0.8 }}>{ends}</p>
+        <FootFades pad={{ x: PAD, y: PAD }} />
       </div>
     </div>
   );
