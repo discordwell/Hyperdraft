@@ -1878,8 +1878,9 @@ export type Skin = {
      * and shadow: the name in a band (`[data-tip-band]`), its words under it (`[data-tip-body]`). What they are made of the
      * skin's `sheet` says, for `.tip[data-slip]`; `style`: what it measures with, and the game's own pictures it needs.
      * `card`: so wide where a held card's upgrades are drawn in it, at the right of its words and not under them.
+     * `text`: how much larger the player has the words (theme/text.ts `textFactor`), 1 at the normal size.
      */
-    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
+    readonly slip?: (page: Pick<DesignBox, "form" | "size">, picture: (key: string) => string | null, text: number) => { readonly wide: number; readonly card?: number; readonly style?: CSSProperties };
   };
   /**
    * The game's own rules, the last of the skin's stylesheet: how its buttons, its title and its pages' turns look
