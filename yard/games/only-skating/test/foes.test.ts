@@ -12,7 +12,7 @@ import type { EncSim, EnemyUid, EventBlock, Game, GameState, LogEntry, Mechanic 
 import { cardId, changeStacks, cloneState, defOf, hesitate, intentHidden, legalAction, legalActions, observe, step } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { line } from "../mechanics/line/index.ts";
-import { FOE_STATUS, FOE_STATUSES, foesBeforeBlock, foesCheck, LANTERN_PER, lineEnemyOp, lineHitWords, OATH_PER } from "../mechanics/line/foes.ts";
+import { FOE_STATUS, FOE_STATUSES, foesBeforeBlock, foesCheck, inHealth, LANTERN_PER, lineEnemyOp, lineHitWords, OATH_PER } from "../mechanics/line/foes.ts";
 import { lineDraw } from "../mechanics/line/cardop.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, LineCard, LineState } from "../mechanics/types.ts";
@@ -274,12 +274,13 @@ describe("each word does what its clause says", () => {
     expect(lineIn(G, under).grip).toBe(2);
   });
 
-  it("the fee takes coin for a riding line only, and never more than she has", () => {
+  it("the fee takes coin for a riding line only, and health in its place where she can't pay it", () => {
     expect(endTurn(G, plays(start("fee"), ["plain"]), "ride").state.run.gold).toBe(99 - 8);
     const s = plays(start("fee"), ["plain"]);
     expect(endTurn(G, s, `land:${foesOn(s)[0]}`).state.run.gold).toBe(99);
     expect(endTurn(G, start("fee"), "ride").state.run.gold).toBe(99);
-    expect(endTurn(G, plays(start("fee", DECK, { gold: 3 }), ["plain"]), "ride").state.run.gold).toBe(0);
+    const fees = (gold: number) => { const from = plays(start("fee", DECK, { gold }), ["plain"]), then = endTurn(G, from, "ride").state, rich = endTurn(G, edit(G, from, (es) => void (es.run.gold = 99)), "ride").state; return [gold - then.run.gold, rich.run.hp - then.run.hp]; };
+    expect([0, 7, 8].map(fees)).toEqual([[0, inHealth(8)], [0, inHealth(8)], [8, 0]]);
   });
 
   it("sand takes from her next landing", () => {

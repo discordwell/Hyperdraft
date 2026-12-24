@@ -138,8 +138,8 @@ function figureUrl(key: string, pose: string): string | null {
   return FINALS[`char.${id}.${id === HERO_ART ? (HERO_MORE[pose] ?? pose) : pose}`] ?? (pose === "idle" ? (CUT_OUT[`foe/${id}`] ?? CUT_OUT[`person/${id}`] ?? null) : null);
 }
 
-/** Which of a story picture a window shows that cannot show all of it, in shares of what it leaves out. */
-export const SCENE_MIDDLE = [0.5, 0.1] as const;
+/** Which of a story picture a page shows that cannot show all of it, in shares of what it leaves out: all from its upper edge down. On a phone the signs at the page's corner lie over what is highest, and the words over its foot. */
+export const SCENE_MIDDLE = [0.5, 0] as const;
 const NOTHING = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"></svg>`;
 
 export const art: ArtTable = {
@@ -152,8 +152,8 @@ export const art: ArtTable = {
     const none = figureId(key) !== null || ((FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined && standIn(key) === null);
     return (size) => sized(none ? NOTHING : standInOrMissing(key), size);
   },
-  // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
-  middle: (key) => (key.startsWith("scene/") ? SCENE_MIDDLE : null),
+  // A page is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
+  middle: (key) => (/^(scene|panel)\//.test(key) ? SCENE_MIDDLE : null),
 };
 
 /**

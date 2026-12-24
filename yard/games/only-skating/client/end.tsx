@@ -19,6 +19,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { DealOffer, DealWall, useDress } from "../../../packages/shell/src/ui/Deals.tsx";
+import { useOwnUndo } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { story } from "../bible/story.ts";
 import type { Best, Left } from "./counted.ts";
 import { heldWords } from "./counted.ts";
@@ -26,7 +27,7 @@ import { useNextRun } from "./first.ts";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
-import { lightOf, paintDark } from "./last.tsx";
+import { DARKENS, lightOf, paintDark } from "./last.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import { overPictures } from "./over.tsx";
 import { paceOf, usePaceVars } from "./pace.ts";
@@ -59,6 +60,8 @@ export function EndingPage(props: ViewProps<Shape>) {
   const offers = useEndingOffer(o?.screen.view === "over" && o.screen.result === "won", o?.run.difficulty ?? "regular");
   useNextRun();
   usePaceVars();
+  // UNDO stands on the kerb of a run just lost, and nowhere on this page else.
+  useOwnUndo();
   if (o?.screen.view !== "over") return null;
   const as = endingAs(o), at = laidEnd(m, as, box);
   if (m.scene < overPictures(m).length) {
@@ -71,7 +74,7 @@ export function EndingPage(props: ViewProps<Shape>) {
   }
   return (
     <div data-region={as === "deals" && offers ? "won-page" : "ending-page"} data-ended={as} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
-      <Ground at={at} as={as} box={box} />
+      <Ground at={at} as={as} box={box} now={m.ends != null} />
       <Words as={at.beside ? "beside" : as} box={box}>
         {as === "lost" ? <Lost as={at.beside ? "beside" : "lost"} o={o} left={m.left ?? null} hindsight={m.hindsight ?? null} /> : offers ? <Offered o={o} best={m.best ?? null} send={send} box={box} /> : <Won o={o} best={m.best ?? null} />}
       </Words>
@@ -89,12 +92,12 @@ function Place(props: { readonly at: Laid; readonly box: DesignBox }) {
 }
 
 /** What lies between the stage and the words: after a loss the dark the fight ended in, after a win only as much of it as the words need. */
-function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox }) {
+function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: DesignBox; /** The page has come out of the fight just now. */ readonly now: boolean }) {
   const { at, as, box } = props, from = WORDS[as].from * 100;
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
       <Place at={at} box={box} />
-      {as === "lost" ? <Dark at={at} box={box} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
+      {as === "lost" ? <Dark at={at} box={box} now={props.now} /> : <div style={{ position: "absolute", inset: 0, background: `linear-gradient(to right, transparent ${from - 14}%, rgb(8 8 18 / .74) ${from + 6}%)` }} />}
     </div>
   );
 }
@@ -102,13 +105,13 @@ function Ground(props: { readonly at: Laid; readonly as: Ending; readonly box: D
 /** How many pictures the way of the dark is told in: between two of them it goes evenly. */
 const STEPS = 12;
 
-/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer. */
-function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
+/** The dark of the fight's last picture (last.tsx), with its light on both of them: it goes along with the picture as that comes nearer, once, where the page has come out of the fight just now. */
+function Dark(props: { readonly at: Laid; readonly box: DesignBox; readonly now: boolean }) {
   const { her: at, him, part, last } = props.at, { w, h } = props.box.size, store = useStore(), pace = store.clock.frozen() ? 0 : paceOf(useSnap().shell.settings);
-  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, comes = last !== null && pace > 0;
+  const canvas = useRef<HTMLCanvasElement>(null), alone = useRef<HTMLCanvasElement>(null), k = w / part.w, [now] = useState(props.now), comes = now && last !== null && pace > 0;
   const on = ({ feet, height }: Laid["her"]) => ({ feet: { x: (feet.x - part.x) * k, y: (feet.y - part.y) * k }, height: height * k });
   const her = on(at), his = him === null ? null : { who: FIG.foe(him.uid), ...on(him) }, dawns = comes && last.him === null && his !== null;
-  // Half a page more on every side: nearer or further, all of the page lies in it.
+  // Half a page more on every side, and beyond that it is as dark as it gets.
   useLayoutEffect(() => {
     paintDark(canvas.current, lightOf({ her, him: his }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
     paintDark(alone.current, lightOf({ her, him: null }, Number.POSITIVE_INFINITY), -w / 2, -h / 2);
@@ -122,7 +125,7 @@ function Dark(props: { readonly at: Laid; readonly box: DesignBox }) {
       return `${(i * 100) / STEPS}% { transform: translate(${(part.x - go(was.x, part.x)) * now}px, ${(part.y - go(was.y, part.y)) * now}px) scale(${now / k}); }`;
     }).join(" ");
   }
-  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, transformOrigin: `${w / 2}px ${h / 2}px`, ...(comes ? { animation: `skate-dark-goes ${COMES_NEARER}ms linear` } : {}) };
+  const lies: CSSProperties = { position: "absolute", left: -w / 2, top: -h / 2, width: 2 * w, height: 2 * h, boxShadow: `0 0 0 ${2 * w}px rgb(4 5 12 / ${DARKENS.to})`, transformOrigin: `${w / 2}px ${h / 2}px`, ...(comes ? { animation: `skate-dark-goes ${COMES_NEARER}ms linear` } : {}) };
   return (
     <>
       {comes && <style>{`@keyframes skate-dark-goes { ${way} } @keyframes skate-dark-lifts { from { opacity: 1; } }`}</style>}
@@ -191,12 +194,12 @@ function Close(props: { readonly left: Left }) {
 }
 export const leftWords = (l: Left): string => (l.held ? "You never saw what holds her up." : `${l.name} had ${whole(l.hp)} of ${whole(l.of)} left.`);
 
-/** The run's biggest landing, the number large. */
-function Landing(props: { readonly best: Best | null; readonly px: number }) {
+/** The run's biggest landing, the number large; `under` the title, its height clear of it. */
+function Landing(props: { readonly best: Best | null; readonly px: number; readonly under?: true }) {
   const { best, px } = props;
   if (best === null || best.deals <= 0) return null;
   return (
-    <p data-region="biggest-landing" style={P}>
+    <p data-region="biggest-landing" style={{ ...P, ...(props.under === true ? { marginTop: Math.round(px * 0.3) } : {}) }}>
       Your biggest landing: <b className="display" style={{ fontSize: px, lineHeight: 0.9, color: BRASS, verticalAlign: "-0.06em" }}>{whole(best.deals)}</b>
       {best.on === "" ? "" : ` on ${inside(best.on)}`}
     </p>
@@ -209,7 +212,7 @@ function Won(props: { readonly o: SkateObs; readonly best: Best | null }) {
   return (
     <>
       <Title as="won">You won</Title>
-      <Landing best={props.best} px={phone ? 44 : 104} />
+      <Landing best={props.best} px={phone ? 44 : 104} under />
       {props.o.run.difficulty === "regular" && <p data-region="on-hard" style={P}>{ON_HARD}</p>}
     </>
   );

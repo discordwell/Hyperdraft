@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
-import { WhyLost } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { AgainButton, OtherButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
@@ -31,7 +30,7 @@ import { Money, Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
 import { stopsOpen } from "../grid.tsx";
 import { useArrival } from "../road/arrive.ts";
-import { BARE, DeckPack, OWN_BOARD, endedWords, lostTo } from "../road/ending.tsx";
+import { DeckPack, Why, endedWords, lostTo } from "../road/ending.tsx";
 import { Deeds } from "../road/deeds.tsx";
 import { standsOver } from "../road/figure.ts";
 import { FerryIn, footOf } from "../road/ferry.tsx";
@@ -306,7 +305,7 @@ export function PhoneEnding(props: ViewProps<Shape>) {
       ground={sea && !won ? undefined : <Ground box={box} {...(home && !late ? {} : { of: pictureOf(won ? "won" : lostTo(foe), run.act), over: won && <FerryIn wide={w} high={h} /> })} goes={late ? gone : null} shade={shade} />}
       foot={
         <>
-          <WhyLost style={OWN_BOARD} box={BARE} />
+          <Why />
           {back && <UndoButton />}
           <button type="button" className="quiet" data-control="to-title" data-move-on="title" onClick={() => send({ kind: "title" })}>Title</button>
           <OtherButton difficulty={run.difficulty} className="quiet" />

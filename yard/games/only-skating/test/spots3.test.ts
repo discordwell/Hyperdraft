@@ -343,7 +343,7 @@ describe("A Long Way for a Bag", () => {
     const land = (s: GameState) => endTurn(game, lineFor(s, 9000), `land:${uids(s)[0]!}`).state;
     const sign = (s: GameState) => [viewOf(s).spot.trick!.still, viewOf(s).spot.trick!.says];
     const two = land(lineFor(S, 0));
-    expect(sign(two)).toEqual([true, "Each to come takes 10 coin."]);
+    expect(sign(two)).toEqual([true, "Each to come takes 10 coin, or 3 health if you can't pay."]);
     expect(two.run.gold - land(two).run.gold).toBe(20);
     expect(sign(land(two))[0]).toBe(false);
   });
