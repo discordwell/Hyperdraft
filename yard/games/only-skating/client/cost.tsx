@@ -120,7 +120,7 @@ export function Price(props: Star & { readonly comes: Comes; readonly h: number;
 
 /** Its four slightly crooked corners, and the same one rim wider. */
 const CROOKED = "polygon(0 6%,97% 0,100% 93%,3% 100%)";
-const DEED = { rim: 1.5, gap: 5, side: (h: number): number => (h < 40 ? 7 : 9), type: 30 / 42 } as const;
+const DEED = { rim: 1.5, gap: 5, side: (h: number): number => (h < 20 ? 4 : h < 40 ? 7 : 9), type: 30 / 42 } as const;
 /** How wide that stands, `h` px high, with so many signs and letters in it. */
 export const deedWide = (h: number, signs: number, letters: number): number =>
   2 * (DEED.rim + DEED.side(h)) + signs * h * DEED.type + letters * h * 0.32 + DEED.gap * Math.max(0, signs + (letters > 0 ? 1 : 0) - 1);
