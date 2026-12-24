@@ -146,7 +146,7 @@ export type Ghost = { readonly id: number; readonly name: string; readonly art: 
 export type Coming = { readonly turn: number; readonly kin: readonly { readonly name: string; readonly art: string }[] };
 
 /** A lane, one for each strike the hunt shows (`ref`): a strike coming across the water at Maren, or a dark one of which only that it comes is known. */
-export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin is tired now, and strikes all the same. */ readonly tapped: boolean };
+export type Lane = StrikeAhead & { readonly fig: FigureId; readonly hidden: boolean; /** Its kin is tired now, and strikes all the same. */ readonly tapped: boolean; /** The card in the hand would have it come for less, whomever she gives it to. */ readonly less?: true };
 
 /** A blow the key in the hand has one of hers strike at once: who strikes, whom it hits (the kin that blocks it, or the hunter), for how much, and what it takes back. */
 export type Swift = { readonly who: number; readonly foe: FigureId; readonly n: number; readonly back: number };
@@ -190,7 +190,7 @@ export type Board = {
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number };
   /** `arms`: how many cards her ink takes, so many places stand over her head. */
-  readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number };
+  readonly maren: { readonly hp: number; readonly max: number; readonly after: number; readonly arms: number; /** How many of her own arms are off her and fight for themselves. */ readonly given: number; /** The card in the hand would have one more go. */ readonly gives: boolean };
   /** A hidden strike of the hunt's may do more than anything here says. */
   readonly doubt: boolean;
   readonly verdict: "wins" | "dies" | null;
@@ -457,12 +457,12 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (splits ?? ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own: ownOf(fall.hunter, h, key, out), greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.gives ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0)) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, blind: (key?.fall ?? fall).blind, body: ownBody, splits };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
-  const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [], lit: x.lit }));
+  const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [], answers: [], lit: x.lit }));
   // Of a dark strike the outcome says nothing, not even that it comes: it does, unless the fight is won or its foe gone by then.
   const dark = (foe: number): boolean => foes.some((e) => (e.uid as number) === foe && e.intentHidden === true);
   const lanes = shown.map((x): Lane => ({ ...x, comes: dark(x.foe) ? key?.won !== true && after?.foes[x.foe]?.dies !== "end" : x.comes, fig: FIG.foe(x.foe), hidden: dark(x.foe), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
 
-  const soon = (out?.next ?? []).map((x): Lane => ({ ref: x.ref, foe: x.foe, amount: x.amount, flags: x.flags, comes: true, lands: x.amount, reaches: 0, bites: null, guards: [], lit: false, fig: FIG.foe(x.foe), hidden: x.hidden === true, tapped: false }));
+  const soon = (out?.next ?? []).map((x): Lane => ({ ref: x.ref, foe: x.foe, amount: x.amount, flags: x.flags, comes: true, lands: x.amount, reaches: 0, bites: null, guards: [], answers: [], lit: false, fig: FIG.foe(x.foe), hidden: x.hidden === true, tapped: false }));
   const all = (x: readonly Lane[]): number => x.reduce((n, l) => n + (l.comes ? l.amount : 0), 0);
   // Of the next turn the plan knows more than the hunt left to itself does.
   const hard = new Map((o.plan?.hard ?? []).map((n, i) => [enc.turn + 1 + i, i === 0 && out !== null ? all(soon) : n]));
@@ -499,7 +499,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     hard,
     food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
-    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },
+    maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes, given: fall.armsOff, gives: (key?.fall.armsOff ?? 0) > fall.armsOff },
     doubt: (after?.hidden === true && !over) || lifted?.doubt === true,
     deeds: after?.deeds ?? key?.fall.deeds.map((d) => d.now) ?? null,
     verdict: lifted !== null ? lifted.verdict : after === null ? null : wins ? "wins" : after.hp === 0 ? "dies" : null,

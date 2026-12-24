@@ -33,7 +33,7 @@ import { countsRead } from "./scales.ts";
 import { deedDone, deedHas, fightDeeds } from "./run.ts";
 import { KEYWORD_WORD, STAGE_WORD, creatureName, deedSaid, withPlus } from "./say.ts";
 import { fallTuning } from "./tuning.ts";
-import { SAILS } from "./verbs/index.ts";
+import { ARMS, SAILS } from "./verbs/index.ts";
 import { grownBefore, lastTurn, swallowed, willSwimOut } from "./verbs/join.ts";
 import { actWord, costWords, countSaid, numberWord } from "./words.ts";
 
@@ -259,6 +259,8 @@ export type HandView = {
   readonly full: readonly number[];
   readonly asks: Ask | null;
   readonly aims: Aims;
+  /** It trades one of hers against the hunt (Trade Teeth): what each it names would have is seen before she chooses. */
+  readonly trades: boolean;
   /** What it would do as an ink, by its colours; empty: she picks one. */
   readonly clouds: readonly Colour[];
   /** On a full floor, those of hers one of whose places it must take: it is let go on that one. */
@@ -306,6 +308,8 @@ export type FallView = {
   /** Cards set aside, and the turn each is played. */
   readonly aside: readonly { readonly card: number; readonly name: string; readonly turn: number }[];
   readonly fall: number;
+  /** How many of Maren's own arms are off her and fight for themselves (It Grows Back). */
+  readonly armsOff: number;
   /** Food her side dropped this turn. */
   readonly putDown: number;
   /** Food in the fall that a keepsake of hers will Vent as her turn ends (Kettle). */
@@ -600,7 +604,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
   if (inst === undefined) return null;
   const name = cardNamed(es, Number(uid));
   const fc = cardOf(game, inst.card);
-  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, clouds: cloudsOf(es, uid), places: [], room: [], counts: [] };
+  if (fc === null) return { card: Number(uid), name, kind: null, cost: null, body: null, young: null, aboard: [], full: [], asks: null, aims: NO_AIMS, trades: false, clouds: cloudsOf(es, uid), places: [], room: [], counts: [] };
   const face = faceAt(fc, inst.tier);
   const need = face.keywords.find((k) => k.kw === "young");
   const legal = (way: Parameters<typeof howText>[0]["way"]) => (target: number | null, things: readonly Thing[]): boolean =>
@@ -619,6 +623,7 @@ function handView(es: EncSim, s: FallState, uid: CardUid): HandView | null {
     full: guest ? s.followers.filter((f) => f.guests.length >= guestsMost(es, s, f)).map((f) => f.id) : [],
     asks: face.ask ?? null,
     aims: aimsOf(es, s, face.ask, legal({ way: "whole" })),
+    trades: face.rule.some((line) => line.includes("trade(")),
     clouds: cloudsOf(es, uid),
     places: wantsPlace(es, s, uid, fc, { way: "whole" }) || (need !== undefined && wantsPlace(es, s, uid, fc, { way: "young" })) ? s.followers.map((f) => f.id) : [],
     room: roomFor(es, s, uid),
@@ -798,6 +803,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     nextFree: nextFree(es, s),
     aside: s.aside.map((x) => ({ card: x.card, name: named(x.card), turn: x.turn })),
     fall: s.fall,
+    armsOff: s.flags[ARMS] ?? 0,
     putDown: s.ledger.turn.mydropped,
     simmers: simmers(es, s),
     misses: s.flags["turn.miss"] ?? 0,

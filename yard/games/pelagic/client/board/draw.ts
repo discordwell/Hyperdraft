@@ -23,13 +23,14 @@ import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, d
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
+import { paintAnswers } from "./skin-answers.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintStalks } from "./parts.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
-import { eightNow } from "./arms.ts";
+import { eightNow, offNow } from "./arms.ts";
 import { isAway, outOf, sentFigure } from "./blows.ts";
 import { paintBlows, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
@@ -66,7 +67,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     rot: a.rot,
     f: a.f,
     roll: clamp(a.roll, 0, 1.12),
-    motion: { ...motionOf(a, s.calm, end), ...(isAway(s, a) ? { away: true } : {}), ...(a.id === FIG.hero ? { look: [s.gaze.x, s.gaze.y], shut: Math.max(end?.lids ?? 0, clamp(1.4 * a.dead)), eight: eightNow(s.arms), inks: clamp(s.arms.ink.up) } : {}) },
+    motion: { ...motionOf(a, s.calm, end), ...(isAway(s, a) ? { away: true } : {}), ...(a.id === FIG.hero ? { look: [s.gaze.x, s.gaze.y], shut: Math.max(end?.lids ?? 0, clamp(1.4 * a.dead)), eight: eightNow(s.arms), ...offNow(s.arms), inks: clamp(s.arms.ink.up) } : {}) },
     shape: a.shape,
     // Under the foot of the water it is only its shadow.
     light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.3 * limp(a) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
@@ -386,6 +387,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : deedOf(f?.act ?? null), on && can ? 1 : 0, clock, clamp(mood.down) * (can ? 1 : 0.36));
   }
 
+  paintAnswers(g, s);
   // Who would come with the card in the hand, and the kin still to come (skin-pale.ts).
   paintPale(g, s, act);
 

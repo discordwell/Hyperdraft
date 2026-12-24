@@ -1,5 +1,5 @@
 import { along, animal, arm, at, band, beams, coat, eye, freckles, glow, inked, line, oval, p, path, ring, scene, shape, stroke, type At, type Scenes } from '../scenes/kit.ts'
-import { lidded, rock, snow, trunk } from './kit.ts'
+import { lidded, rock, sand, snow, trunk } from './kit.ts'
 
 /** Teeth along the lip from `a` to `b`, `n` of them and `long`, on the right hand of whoever goes from a to b; `sag` bows the lip that way. */
 const teeth = (a: At, b: At, n: number, long: number, sag = 0) => {
@@ -164,4 +164,14 @@ export const shots: Scenes = {
   mirrorbelly: () => scene(['#eef7b4','#b9d47e','#6f9a58'],glow(900,640,900,300,'#f4ffe2',.9) + at(110,0,shape('M1100 30L1180 -90H1500L1460 50Z',coat(moss)) + shape('M1700 20C1300 -10 900 20 660 80C440 110 250 180 160 260Q130 300 170 320L1700 390Z',coat(olive,moss)) + shape('M430 280L456 170H630L656 280Z',coat(olive)) + eye(476,150,66,[.02,-.26],'#e8f7b8') + stroke('M200 290Q250 280 290 240M900 100L860 150L900 200M1040 80L1000 140L1040 200M1180 80L1140 140L1180 200M1320 90L1280 140L1320 190',moss,24) +
     '<defs><path id="glass" d="M160 306C500 240 1100 236 1700 242V440C1200 474 640 470 380 410Q230 370 160 306Z"/><clipPath id="in"><use href="#glass"/></clipPath></defs>' + `<use href="#glass" fill="#c8f3e8"/><g clip-path="url(#in)">` + `<g transform="translate(920 452) scale(1 -.84)">${rising(true)}</g>` + path('M560 190L460 510H540L640 190ZM670 190L570 510H596L696 190Z',p.foam) + `</g><use href="#glass" fill="none" stroke="${line()}" stroke-width="14"/>` +
     eye(552,170,78,[.02,-.26],'#e8f7b8') + at(920,478,rising(false)))),
+
+  // All it has ever seen of anybody is their underside.
+  stargazer: () => scene(['#7fa7b4','#9fb3a4','#d9c79a'],inked('bottom',() => path('M-20 250Q400 330 800 300T1620 270V820H-20Z','#d8c594') + at(0,150,sand('#a88e5e','#fbf0cc',5)) +
+    // Whoever it is passes over: a white belly, and what hangs from it.
+    shape('M-40 -40H1640V60Q1300 190 860 196Q360 196 -40 90Z',coat('#eef3ee','#b9c8c8'),16) + path('M-40 -40H1640V-6Q1000 60 -40 14Z','#5f7f90') + shape('M520 150Q470 270 330 330Q400 190 420 130ZM980 160Q1050 280 1200 320Q1120 190 1100 130Z',coat('#5f7f90','#8aa5b0')) + stroke('M660 60Q640 110 664 150M720 64Q700 114 724 158M780 66Q760 118 784 160',line(),12,.7) +
+    oval(800,560,640,190,'#8f7a50',.35) + shape('M250 600C240 440 460 360 800 360S1360 440 1350 600Q1300 740 800 750T250 600Z',coat('#b8a47a','#8d7a56')) + freckles([[380,520],[440,630],[330,600],[1200,530],[1270,610],[1150,650],[680,400],[930,404]],30,'#efe0b4',.85) +
+    [560,1040].map((x,i) => shape(ring(x,446,112,96),coat('#b8a47a','#8d7a56')) + eye(x,430,80,[i ? -.08 : .08,-.3],p.iris) + path(`M${x-42} 392Q${x} 360 ${x+44} 390Q${x+6} 384 ${x-42} 392Z`,p.foam)).join('') +
+    // Its corners go down as far as they can.
+    shape('M430 700Q520 560 800 548Q1080 560 1170 700Q1000 630 800 628T430 700Z',coat('#7a3f52','#57283c')) + stroke('M430 700Q520 560 800 548Q1080 560 1170 700',line(),44) + stroke('M430 700Q520 560 800 548Q1080 560 1170 700','#cbb488',22) +
+    stroke([500,570,640,720,800,880,960,1030,1100].map((x,i) => { const y = [632,592,572,560,556,560,572,592,632][i]!; return `M${x} ${y}l${Math.round((800-x)*-.05)} 46` }).join(''),'#f8ecc8',13) + path('M-20 740Q300 690 560 730T1100 726T1620 720V820H-20Z','#cdb884'))),
 }

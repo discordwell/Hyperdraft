@@ -31,7 +31,7 @@ import { fallOf } from "../mechanics/state.ts";
 import type { ShownStrike } from "../mechanics/fall/block.ts";
 import type { Follower, KinBlock, Order, Playing, StrikeRef, Told, Who } from "../mechanics/types.ts";
 import { FALL_EV, inPlace, payloadText } from "../mechanics/types.ts";
-import type { After, Ahead, Body, FallPayload, FoeAfter, FoeNow, FollowerAfter, GangView, Held, HerNow, HuntStrike, Now, OrderChoice, Outcome, PgObs, PgState, StrikeAhead, StrikerAhead, TurnView, Way } from "./shape.tsx";
+import type { After, Ahead, Answer, Body, FallPayload, FoeAfter, FoeNow, FollowerAfter, GangView, Held, HerNow, HuntStrike, Now, OrderChoice, Outcome, PgObs, PgState, StrikeAhead, StrikerAhead, TurnView, Way } from "./shape.tsx";
 import { KEY, readKey } from "./shape.tsx";
 
 /** The pack as this run plays it (its tuning). */
@@ -288,6 +288,36 @@ export function ahead(t: TurnView, held: Held): Ahead | null {
   return made;
 }
 
+/** What a card in the hand would make of each it may go to, and the hunt's strikes that would come for less. */
+export type Offer = { readonly bodies: ReadonlyMap<number, Body>; readonly less: ReadonlySet<StrikeRef> };
+const offers = new WeakMap<TurnView, Map<string, Offer>>();
+/** Each of these plays made on a copy, `keys` by the follower it goes to: what it alone would have then. */
+export function offerOf(t: TurnView, keys: ReadonlyMap<number, ActionKey>): Offer | null {
+  const inner = behind.get(t);
+  if (inner === undefined) return null;
+  const g = played(inner);
+  const id = [...keys.values()].join(" ");
+  const had = offers.get(t) ?? new Map<string, Offer>();
+  offers.set(t, had);
+  const was = had.get(id);
+  if (was !== undefined) return was;
+  const amounts = (es: EncSim): ReadonlyMap<StrikeRef, number> => new Map(strikesOn(es, fallOf(es)!, [], []).map((x) => [x.ref, x.amount]));
+  const now = amounts(quiet(inner));
+  const bodies = new Map<number, Body>();
+  const less = new Set<StrikeRef>();
+  for (const [who, key] of keys) {
+    const action = legalAction(g, inner, key)?.action;
+    const after = action === undefined ? null : quiet(runAhead(g, inner, action)?.after ?? inner);
+    const f = after === null ? undefined : fallOf(after)?.followers.find((x) => x.id === who);
+    if (after === null || f === undefined) continue;
+    bodies.set(who, { power: powerOf(after, fallOf(after)!, f), toughness: toughnessOf(after, fallOf(after)!, f) - f.damage });
+    for (const [ref, n] of amounts(after)) if (n < (now.get(ref) ?? 0)) less.add(ref);
+  }
+  const made = { bodies, less };
+  had.set(id, made);
+  return made;
+}
+
 function orderAhead(inner: GameState, draft: FallPayload): Ahead | null {
   const outcome = outcomeOf(inner, draft);
   return outcome === null ? null : { draft, blocks: blocksOf(inner, draft), outcome, now: null, doubt: false, verdict: verdictOf(outcome, theHunter(quiet(inner))) };
@@ -464,7 +494,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     joins: [...(comes.size === 0 ? [] : fallView(then, s1).followers.filter((f) => comes.has(f.id))), ...backOf(a)],
     strikes: strikesOn(es, s, draft.orders, draft.light).flatMap((x) => (!unread.includes(x.foe) ? [x] : x.ref === "h" ? [{ ref: x.ref, foe: x.foe, amount: 0, flags: [] }] : [])).map((x): StrikeAhead => {
       const h = whole.hunt.find((q) => q.ref === x.ref);
-      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0 && !others.has(x.foe as number), lands: others.has(x.foe as number) ? 0 : (h?.lands ?? 0), reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [], lit: x.lit === true };
+      return { ref: x.ref, foe: x.foe as number, amount: x.amount, flags: x.flags, comes: h !== undefined && h.lands > 0 && !others.has(x.foe as number), lands: others.has(x.foe as number) ? 0 : (h?.lands ?? 0), reaches: h?.reaches ?? 0, bites: h?.bites ?? null, guards: h?.guards ?? [], answers: h?.answers ?? [], lit: x.lit === true };
     }),
     strikers,
     stings: a.stings,
@@ -503,6 +533,15 @@ function withDoubt(a: Omit<After, "hidden">, hidden: boolean, awake: ReadonlySet
 
 const fishOf = (who: Who | undefined): number | null => (who !== undefined && "f" in who ? who.f : null);
 const foeOf = (who: Who | undefined): number | null => (who !== undefined && "e" in who ? who.e : null);
+
+/** What one of hers does by a line of its own or another's of hers, where that is a strike or a wound of itself. */
+function answerIn(t: Told): Answer | null {
+  const follower = fishOf(t.who);
+  if (follower === null || t.cause?.by !== "follower") return null;
+  if (t.ev === FALL_EV.strike || t.ev === FALL_EV.blow) return { follower, does: "strikes", n: t.n };
+  if (t.ev === FALL_EV.unfound) return { follower, does: "strikes", n: 0 };
+  return t.ev === FALL_EV.hurt && t.cause.id === follower ? { follower, does: "hit", n: t.n } : null;
+}
 
 /** A run of the end of the turn and the hunt's turn: what it tells, where in that the hunt's turn begins, and the state as it ends. */
 export type EndRun = { readonly told: readonly Told[]; readonly hunt: number | null; readonly after: GameState };
@@ -569,10 +608,18 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
   }
 
   const hunt = new Map<StrikeRef, HuntStrike>();
+  // The strike that reached Maren last: what hers do of themselves before the next one comes, they do because of it.
+  let felt: StrikeRef | null = null;
   for (const t of run.hunt === null ? [] : run.told.slice(run.hunt)) {
-    if (t.strike === undefined) continue;
+    if (t.strike === undefined) {
+      const answer = felt === null ? null : answerIn(t);
+      const by = felt === null ? undefined : hunt.get(felt);
+      if (answer !== null && by !== undefined) hunt.set(by.ref, { ...by, answers: [...by.answers, answer] });
+      continue;
+    }
+    felt = t.ev === FALL_EV.reaches ? t.strike.ref : null;
     const { ref, n } = t.strike;
-    const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [] };
+    const was = hunt.get(ref) ?? { ref, foe: (foeOf(t.foe) ?? foeOf(t.who))!, lands: n, reaches: 0, bites: null, guards: [], answers: [] };
     hunt.set(ref, t.ev === FALL_EV.bitten ? { ...was, bites: fishOf(t.who) } : t.ev === FALL_EV.guard ? { ...was, guards: [...was.guards, { follower: fishOf(t.who)!, takes: t.n }] } : t.ev === FALL_EV.reaches ? { ...was, reaches: was.reaches + t.n } : was);
   }
   return { followers, foes, hp: Math.max(0, run.after.run.hp), fall: s.fall, deeds: fightDeeds(then).map((d) => deedDone(s, d)), hunt: [...hunt.values()] };

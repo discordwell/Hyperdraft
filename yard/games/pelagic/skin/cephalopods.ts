@@ -25,7 +25,7 @@ export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
   j.cups(cups, hers.ring, hers.well)
 }
 /** An arm's line with its end rolled up: so long, so many times round, against the clock or with it. */
-function rolled(line: readonly Knot[], long: number, turns: number): Knot[] {
+export function rolled(line: readonly Knot[], long: number, turns: number): Knot[] {
   const [a, b] = line.slice(-2) as [Knot, Knot], from = Math.atan2(b[1]-a[1], b[0]-a[0]), N = 7
   const all = [...line]
   let [x, y, z] = b
@@ -63,6 +63,15 @@ function ranks(stump: boolean, busy: readonly number[]): readonly number[] {
   const late = (i: number) => stump && i === 4 ? -1 : busy.includes(i) ? 1 : 0
   const order: number[] = [...ORDER].sort((a, b) => late(a)-late(b))
   return ORDER.map((_, i) => order.indexOf(i))
+}
+/**
+ * The order in which she gives them away (It Grows Back): one that is seen well and that she does nothing with goes first.
+ * What an arm that is off her was worth is the first of what she has lost, so none of the others is curled up for it.
+ */
+const GIVES = [1, 0, 2, 6, 7, 5, 4, 3] as const
+const without = (rank: readonly number[], given: number): readonly number[] => {
+  const gone = GIVES.slice(0, Math.ceil(given)) as readonly number[], left = rank.map((_, i) => i).filter(i => !gone.includes(i)).sort((a, b) => rank[a]! - rank[b]!)
+  return rank.map((_, i) => gone.includes(i) ? -1 : gone.length + left.indexOf(i))
 }
 /**
  * How she looks with so much of them `lost`, and by END TURN `then` of them: each arm, the first to go first, pale from its
@@ -151,6 +160,8 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
   if (reach === true) arms[4] = [[14, 0, -1, 6], [34, 1, 1, 4.7], [54, -4, 2, 3.6], [73, -14, 3, 2.8], [87, -35, 5, 1.5], [88, -45, 7, 0]]
   else if (reach) Object.assign(arms, reach)
   const rank = ranks(healed, typeof reach === 'object' ? Object.keys(reach).map(Number) : [])
+  // Asked once for each number of them that are off her.
+  const ranked: (readonly number[])[] = []
   arms.forEach((knots, i) => {
     const [x, y, z] = knots[0]!, arm = j.joint(x, y, z)
     const path = knots.map(([a, b, c, r]): Knot => [a - x, b - y, c - z, r])
@@ -166,13 +177,18 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
       const glass = arm.joint(-5, -19, 12); glass.rotation.z = -.32
       bottle(glass)
     }
-    moves.push(({ t, strike, recoil, coil, eight, inks = 0 }) => {
-      const lead = i === 4 || i === 5, [over, tip, wan] = eight?.[rank[i]!] ?? [0, 0, 0], able = 1-over, a = strike*able, h = recoil*able, c = coil*able
+    moves.push(({ t, strike, recoil, coil, eight, inks = 0, given = 0, waves = 0 }) => {
+      const at = (ranked[Math.ceil(given)] ??= without(rank, given))[i]!
+      const lead = i === 4 || i === 5, [over, tip, wan] = eight?.[at] ?? [0, 0, 0], able = 1-over, a = strike*able, h = recoil*able, c = coil*able
       arm.lies(over, tip, wan)
       arm.rotation.z = .061 * able * Math.sin(2 * t + i * 2.13) + (lead ? (i === 4 ? .32 : .04) : i === 6 ? .89 : -.31) * a + (i < 4 ? .56 : -.68) * h + (lead ? .35 : 0) * c
       arm.scale.set(1 + (lead ? .58 : .13) * a - .25 * h, 1 - (lead ? .18 : .03) * a, 1)
       // In a fight it is up over her head (client/board/ink/), and not here too.
       if (i === INKS) arm.visible = inks < .98, arm.scale.multiplyScalar(Math.max(.02, 1 - inks))
+      const turn = (GIVES as readonly number[]).indexOf(i), off = T.MathUtils.clamp(given - turn, 0, 1)
+      if (off > 0) arm.visible = off < .98, arm.scale.multiplyScalar(Math.max(.02, 1 - off))
+      // The next to go says goodbye.
+      else if (waves > 0 && turn === Math.ceil(given)) arm.rotation.z -= waves * (1.05 + .3 * Math.sin(9 * t)), arm.lies(over * (1 - waves), tip * (1 - waves), wan * (1 - waves))
     })
   })
 }
