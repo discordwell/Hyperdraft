@@ -263,6 +263,13 @@ export const BLOWS = {
     hangs: { other: { at: 6 }, trunk: { bent: -2 } },
     ends: "nothing", frees: true,
   },
+  /** The same for hands that never leave what they hold: he turns to those behind him, and has it up over his head and on past it, the way they are to go. */
+  rally: {
+    drawn: { hips: { ahead: 0.02, down: 0.04, faces: 82 }, trunk: { bent: -4, turned: -14 }, head: { faces: 128, down: 2 }, front: foot(0.09), back: foot(-0.12), hand: hand(-52, 0.7), holds: 118, other: hand(-60, 0.7) },
+    lands: { hips: { ahead: -0.01, down: -0.01, faces: 76 }, trunk: { bent: -9, turned: 8 }, head: { faces: 122, down: -10 }, front: foot(0.15), back: foot(-0.13), hand: hand(74, 1.2), holds: 62, other: hand(40, 0.9) },
+    hangs: { hips: { faces: -26 }, trunk: { bent: 6, turned: 10 }, head: { faces: -96, down: 6 }, hand: { at: -34 }, holds: -48 },
+    ends: "nothing",
+  },
   /** One too heavy to go down on his knees behind it: where he stands, his head drawn in and what he has before it. */
   hunch: {
     drawn: { hips: { ahead: 0, down: 0.01, faces: 46 }, trunk: { bent: -4, turned: 0 }, head: { faces: 26, down: 0 }, front: foot(0.11), back: foot(-0.13), hand: hand(-50, 0.8), holds: 0, other: hand(-50, 0.8) },

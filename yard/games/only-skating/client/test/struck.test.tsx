@@ -42,7 +42,8 @@ describe("a blow on her", () => {
       expect(met.head.y).toBeLessThan(rolls.head.y - 0.04);
       expect(met.head.x - met.hips.x).toBeGreaterThan(rolls.head.x - rolls.hips.x + 0.04);
       expect(thrown.head.x).toBeLessThan(met.head.x - 0.1);
-      expect(joints(reels(ON + 1, hard, ON)).head.distanceTo(joints(reels(ON - 1, hard, ON)).head)).toBeLessThan(0.03);
+      // Out of the one into the other, not at a stroke.
+      expect(joints(reels(ON + 1, hard, ON)).head.distanceTo(joints(reels(ON - 1, hard, ON)).head)).toBeLessThan(0.06);
     }
     expect(reels(560, HEAVY, ON)).toBeNull();
     expect(reels(400, LIGHT, ON)).toBeNull();

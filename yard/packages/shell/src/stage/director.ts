@@ -270,6 +270,8 @@ const TOUCHES = { ms: 90, throws: 50 } as const;
  * holds her ... she is stopped, or pulled towards him; then he lets go".)
  */
 const PULLS = { ms: 170, from: 0.2, far: 0.17 } as const;
+/** One on its way out is past another once it is this much further on, a share of its height. */
+const PASSES = 0.35;
 /** How long an act that strikes nobody is held by one that strikes with its own body, ms: nothing waits for it. */
 const SHOWN_MS = 380;
 /** One that drew back before it set out (game.ts Beat "attack" `raises`) strikes in the last of its way, ms at Normal. */
@@ -1473,7 +1475,7 @@ export class Director {
       r.squash.to(t, beat.windUp, 0.04, ease.out).to(t + beat.windUp, 160, 0, ease.out);
       return;
     }
-    const own = (this.env.gait?.(r.who) ?? null) !== null;
+    const own = this.steps(r);
     if (r.throws === "sweep") {
       this.sweepWindUp(r, t);
       const at = Math.max(t, blow);
@@ -1590,6 +1592,11 @@ export class Director {
   /** Whether it strikes with its own body (`DirectorEnv.strikes`). */
   private byItself(r: Rig): boolean {
     return this.env.strikes?.(r.who) ?? false;
+  }
+
+  /** Whether it goes to whom it strikes on legs of its own (`DirectorEnv.gait`), so that what it strikes with is seen to land. */
+  private steps(r: Rig): boolean {
+    return (this.env.gait?.(r.who) ?? null) !== null;
   }
 
   /** A blow's own lunge: its class's reach and its own share, in px as drawn; one that strikes with its own body steps in. */
@@ -1754,16 +1761,27 @@ export class Director {
   }
 
   /**
-   * Whether a figure is passing the others of its row at `t`: on its way home from a blow it stepped out for, or walking to
-   * a place with somebody standing between. A stage that keeps them clear of each other draws it behind them meanwhile
-   * (cinema/scene.tsx `Cinema.clears`).
+   * How it goes by another and not through him: -1 further off than the row, on its way home from a blow, or to its place
+   * past somebody who stands between; 1 nearer than the row, on its way to whom it strikes past one who stands there or is
+   * on his way home; 0 in the row. `over`: how long whoever draws it takes to bring it from the one to the other, ms, so
+   * that it is in the row again as it arrives. (A stranger's film, 2026-12-23: the third of three went through two of them,
+   * and one going home and the next one coming crossed in one spot.)
    */
-  passing(r: Rig, t: number): boolean {
-    if (this.reduced || r.leaveAt !== null || r.kind !== "fighter") return false;
-    if (t >= r.homeFrom && t < r.homing) return true;
-    if (r.slot.still(t)) return false;
-    const [from, to] = [r.slot.at(t), r.slot.final()].sort((a, b) => a - b) as [number, number];
-    return [...this.rigs.values()].some((o) => o !== r && o.side === r.side && o.kind === "fighter" && o.leaveAt === null && o.slot.still(t) && o.slot.at(t) > from && o.slot.at(t) < to);
+  lane(r: Rig, t: number, over = 0): -1 | 0 | 1 {
+    if (this.reduced || r.leaveAt !== null || r.kind !== "fighter") return 0;
+    if (t >= r.homeFrom && t < r.homing) return t < r.homing - over ? -1 : 0;
+    const others = [...this.rigs.values()].filter((o) => o !== r && o.side === r.side && o.kind === "fighter" && o.leaveAt === null);
+    if (!r.slot.still(t)) {
+      const [from, to] = [r.slot.at(t), r.slot.final()].sort((a, b) => a - b) as [number, number];
+      return others.some((o) => o.slot.still(t) && o.slot.at(t) > from && o.slot.at(t) < to) ? -1 : 0;
+    }
+    const w = r.walk;
+    if (w === null || r.throws === null || r.approach <= 0 || t < w.t0 || t >= w.t1 - over) return 0;
+    // By how far it has gone out: whoever is not behind it yet, on this side of where it strikes.
+    return others.some((o) => {
+      const ahead = (o.slot.at(t) - r.slot.at(t)) * r.side + o.lunge.at(t);
+      return ahead > r.lunge.at(t) - PASSES * r.height && ahead < r.approach;
+    }) ? 1 : 0;
   }
 
   /** How long a figure takes to walk back from where its blow took it: a walk's pace, never under 200. */
@@ -2262,7 +2280,7 @@ export class Director {
     }
     const by2 = this.struckAt(a, v, t);
     // What it struck with lies on the body it met before that is thrown off it: as long as the two hold still anyway, and at the least for a moment one sees.
-    const touches = !this.reduced && !whole && a !== undefined && v !== undefined && this.byItself(a) && melee(a.throws) && this.answers(v);
+    const touches = !this.reduced && !whole && a !== undefined && v !== undefined && this.steps(a) && melee(a.throws) && this.answers(v);
     const pulls = !this.reduced && !whole && a !== undefined && v !== undefined && a.pulls && melee(a.throws) && this.answers(v);
     const on = touches || pulls ? Math.max(hs, (pulls ? PULLS.ms : TOUCHES.ms) * Math.min(1, dur / (220 + hs))) : hs;
     // A shot from another line comes over its victim's front, and a hit nobody threw has none to come from: on the body.
@@ -2416,7 +2434,7 @@ export class Director {
       else if (a.approach <= 0) a.leap.to(t + dur, LEAP_MS, 0, ease.inOut);
     }
     // One still on her way back from the blow before is met where that has her.
-    const reach = this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t)) + (v !== undefined && !whole && this.answers(v) && this.byItself(a) ? v.knock.at(t) : 0);
+    const reach = this.overIt(a, v, a.pose.at(t)) ?? (v !== undefined ? this.meet(a, v, t) : null) ?? this.blowReach(a, v, a.pose.at(t)) + (v !== undefined && !whole && this.answers(v) && this.steps(a) ? v.knock.at(t) : 0);
     if (a.past && !more) {
       a.lunge.set(t, reach).to(t + hs, PAST.ms, this.travel(a, v, t + Math.max(hs, this.travels?.after ?? 0), reach + PAST.far * (v?.height ?? a.height)), ease.out);
       const move = this.moveAt(a, t - 1);

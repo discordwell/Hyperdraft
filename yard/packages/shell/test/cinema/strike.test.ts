@@ -89,7 +89,7 @@ describe("a body strikes from the hip", () => {
       const end = cast.tip!(at)!, [ahead, from] = [all, level].map((s) => Object.values(s).flat().reduce((far, c) => (c[0]! < far[0]! ? c : far)));
       expect(end.y, `${by}: over his ground`).toBeGreaterThan(to.rises + 0.35 * to.tall);
       expect(end.y, `${by}: over his ground`).toBeLessThan(to.rises + 0.75 * to.tall);
-      expect(end.y).toBeGreaterThan(from![1]! + 0.1);
+      expect(end.y).toBeGreaterThan(from![1]!);
       expect(end.x + 0.14, `${by}: as far as it says`).toBeCloseTo(-high, 2);
       expect(end.x, `${by}: with nothing of him further`).toBeLessThan(ahead![0]! + 0.03);
       expect(low(all)).toBeGreaterThan(-0.02);

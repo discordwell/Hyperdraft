@@ -218,12 +218,16 @@ export function blackSword(p: Object3D) {
 
 export function whistle(p: Object3D) {
   cord(p,P.linen,[[-7,28,10],[-2,21,13],[3,17,14],[9,22,11],[7,28,8]],.38);
-  const whistle=group(p,3,17,14);
+  const whistle=pipe(group(p,3,17,14));
   whistle.rotation.z=.32;
-  ring(whistle,P.brass,0,0,0,1,.32);
-  rod(whistle,P.brass,[0,-1,0],[0,-5,0],1.23);
-  box(whistle,P.deep,0,-2.21,1.1,1.46,.85,.24);
   return whistle;
+}
+/** The whistle off its cord. */
+export function pipe<G extends Object3D>(p: G): G {
+  ring(p,P.brass,0,0,0,1,.32);
+  rod(p,P.brass,[0,-1,0],[0,-5,0],1.23);
+  box(p,P.deep,0,-2.21,1.1,1.46,.85,.24);
+  return p;
 }
 export function pistolAndWhistle(p: Object3D) {
   whistle(p);
