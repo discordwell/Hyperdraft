@@ -62,19 +62,20 @@ function mortar({ put }: Making): void {
 /** Round each niche its arch, stone by stone, its sill, the stone its name is cut in; and the hollow of it. */
 function niches(from: number, to: number) {
   return ({ put, roll }: Making): void => {
-    const heap = new Heap(), within = new Heap();
+    const heap = new Heap(), sills = new Heap(), within = new Heap();
     ALL.slice(from, to).forEach(({ x, y }, k) => {
       const seed = (from + k) * 3.7, tint = (by = 1) => `#${new THREE.Color(TONES[floor(roll() * TONES.length)]!).lerp(new THREE.Color("#a08e8c"), 0.42).multiplyScalar(by * (0.9 + 0.2 * roll())).getHexString()}`, R = W + 0.062, far = x > 2.4, cuts: V3 = far ? [2, 1, 1] : [3, 3, 2];
       times(9, (i) => { const a = ((i + 0.5) / 9) * PI, key = i === 4; hewn(heap, [x + (R + (key ? 0.018 : 0)) * cos(a), y + UP + (R + (key ? 0.018 : 0)) * sin(a), -0.045 + (key ? 0.03 : 0)], [key ? 0.17 : 0.135, 0.137, 0.19], seed + i, tint(), 0, [0, 0, a], cuts); });
       for (const s of [-1, 1] as const) for (const [at, high] of [[0.13, 0.25], [0.335, 0.155]] as const) hewn(heap, [x + s * R, y + at, -0.045], [0.135, high - 0.008, 0.19], seed + at * 31 + s, tint(), 0, [0, 0, 0], cuts);
-      hewn(heap, [x, y - 0.036, 0.01], [2 * W + 0.36, 0.078, 0.36], seed + 1.3, tint(1.1), 0, [0, 0, 0], far ? [3, 1, 1] : [12, 2, 5]);
+      hewn(sills, [x, y - 0.036, 0.01], [2 * W + 0.36, 0.078, 0.36], seed + 1.3, tint(1.1), 0, [0, 0, 0], far ? [3, 1, 1] : [12, 2, 5]);
       hewn(heap, [x, y - 0.163, -0.08], [0.93, 0.165, 0.19], seed + 2.1, tint(1.02), 0, [0, 0, 0], far ? [2, 1, 1] : [8, 3, 1]);
       // Its hollow goes round at the back.
       const line = [...times_(5, (i): readonly [number, number] => [-W, (i / 5) * UP]), ...times_(15, (i): readonly [number, number] => { const a = PI - (i / 14) * PI; return [W * cos(a), UP + W * sin(a)]; }), ...times_(5, (i): readonly [number, number] => [W, UP * (1 - (i + 1) / 5)])];
       within.sheet({ color: "#5d5164", under: "#241d2d", of: "stone", rough: 0.95 }, line.length - 1, 7, (u, v) => { const [a, b] = line[Math.round(u * (line.length - 1))]!, back = max(0, v * 7 - 3) / 4, k = Math.cos(back * PI * 0.5), z = v * 7 < 3 ? (-v * 7 / 3) * (DEEP * 0.45) : -DEEP * (0.45 + 0.55 * sin(back * PI * 0.5)); return [x + a * k, y + mix(0.2, b, k) * (b === 0 ? 0 : 1), z]; }, (px, py, pz) => [px * 1.3, py * 1.3, pz]);
       within.sheet({ color: "#6a5d6c", under: "#2b2331", of: "stone", rough: 0.9 }, 6, 4, (u, v) => [x + mix(-W, W, u), y + 0.003, -DEEP * v], (px, _y, pz) => [px, pz, 0]);
     });
-    put(heap, { near: true });
+    put(heap, { near: true, casts: false });
+    put(sills, { near: true, casts: 0.17 });
     put(within, { near: true, casts: false });
   };
 }
@@ -266,7 +267,7 @@ export const names = (): Scene => ({
   eye: { at: [-1.0, 1.62, 5], to: [-0.02, 1.8, 0], upright: true, near: 1.2 }, low: { near: 1.2 },
   moon: { way: [-0.72, 0.6, 0.5], color: "#a99bff", shine: 0.25 },
   over: "#7b6bc8", under: "#2a1c30", dim: 0.42, bounce: 0.55, sea: false, air: [7, 30],
-  lamp: { power: 0.88 },
+  lamp: { power: 0.78 },
   pip: { at: AT, tall: 0.76, as: HOLDS, look: [114, 9], beats: 0.5 },
   marks: { gives: [0.46, 1.8, -0.1], burns: [0.48, 1.95, -0.16], from: [1.04, 2.98, -0.1] },
   answers: {

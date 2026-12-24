@@ -272,14 +272,15 @@ export class Heap {
     return this.add(joined, s, (x, y, z) => [x + seed, y, z]);
   }
 
-  mesh(material: THREE.Material, casts = true): THREE.Mesh {
+  /** `casts` may say how coarse the shape is that throws its shadow. */
+  mesh(material: THREE.Material, casts: boolean | number = true): THREE.Mesh {
     const g = new THREE.BufferGeometry();
     for (const [name, of, n] of [["position", this.at, 3], ["normal", this.out, 3], ["color", this.colors, 3], ["under", this.unders, 3], ["make", this.makes, 4], ["grain", this.grains, 3]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(of, n));
     g.setIndex(this.index);
     const m = new THREE.Mesh(g, material);
-    m.castShadow = casts;
+    m.castShadow = casts !== false;
     m.receiveShadow = true;
-    if (casts) throwsLess(m, 0.1);
+    if (casts !== false) throwsLess(m, casts === true ? 0.1 : casts);
     return m;
   }
 }
