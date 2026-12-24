@@ -79,7 +79,8 @@ describe("P-trophies: the relics", () => {
 
   it("carries on each relic the numbers its rule and its words read (RelicDef.mech)", () => {
     for (const [k, n] of Object.entries(TROPHY_NUMBERS)) expect([k, relicOf(k as TrophyKey)?.mech]).toEqual([k, n]);
-    for (const k of SHARED) expect([k, k in TROPHY_NUMBERS]).toEqual([k, true]);
+    // Old Boombox's one number is the plain rule's (mechanics/cage/plain.ts).
+    for (const k of SHARED) expect([k, k in TROPHY_NUMBERS || k in PLAIN]).toEqual([k, true]);
   });
 
   it("gives the four core acts their passives, and every other trophy none: the cage and the dare read it by id", () => {

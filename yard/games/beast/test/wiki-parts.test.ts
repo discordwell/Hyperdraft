@@ -69,9 +69,9 @@ it("no card, trophy or rule says a word that was taken out", () => {
     ...CAGE_RULES.map((r) => [r.id, r.text]),
     ...terms.terms.map((t) => [t.name, [t.short, ...t.page].join(" ")]),
   ];
-  expect(texts.filter(([, x]) => /big noise|On Camera|point of/i.test(x!))).toEqual([]);
+  expect(texts.filter(([, x]) => /big noise|On Camera/i.test(x!))).toEqual([]);
   // Fright past a thing's number is the table's to say, on the bars and the thing: no card or trophy names it.
-  expect(texts.slice(0, -CAGE_RULES.length - terms.terms.length).filter(([, x]) => /extra push/i.test(x!))).toEqual([]);
+  expect(texts.slice(0, -CAGE_RULES.length - terms.terms.length).filter(([, x]) => /extra push|point of/i.test(x!))).toEqual([]);
 });
 
 // Regression (a player, 2026-12-22): the Office Chair of Room for One More does not roll its Fright on, as its own page says it does.

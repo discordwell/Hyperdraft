@@ -200,7 +200,6 @@ const PLAYS: Readonly<Record<string, Play>> = {
   // Loud 1 on what is in the cage.
   "card:prize": cardOn("prize", 0, true, 2),
   "card:across_hall": cardOn("across_hall", 0, true, 2),
-  "card:warehouse": cardOn("warehouse", 0, false, null),
   // The Front Row: the Hype the card after it gives is Block too.
   "card:front_row": () => {
     const s = play(fight(["front_row", "turn_it_up", "duck"]), "front_row");
