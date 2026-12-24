@@ -12,10 +12,13 @@ import { openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { RunLogBox } from "../../../../packages/shell/src/session/runlog.ts";
 import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src/session/save.ts";
 import { Session, expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { won } from "../../test/helpers/stops.ts";
 import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 import { takenBack } from "../take-back.tsx";
 import { rolled } from "../undo.ts";
 
@@ -199,6 +202,43 @@ describe("a run saved with choices to take back", () => {
       state = one;
     }
     expect(checked).toBeGreaterThan(4);
+  });
+
+  // Regression (2026-12-24): a choice made on the map, the page loaded again and the choice taken back played the map's
+  // picture once more, over the page and over UNDO.
+  it("plays no scene of the map again that she had gone on from", () => {
+    const r = rand(4);
+    let state = begun(4, "regular"), met = 0;
+    for (let n = 0; n < 300 && met < 2 && state.screen.screen !== "over"; n++) {
+      if (state.screen.screen === "encounter") {
+        state = won(state);
+        continue;
+      }
+      const scenes = engine.observe(state).run.map?.scenes?.length ?? 0;
+      const store = memoryStore(), variant = engine.variantOf(state);
+      writeSlot(store, { v: 2, game: client.ns, schema: engine.schema, contentHash: engine.contentHash(variant), variant, state, profile, kept: null, rec: null, undo: null } as never);
+      const opened = () => {
+        const page = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: store, replayer: fakeReplayer });
+        page.setSettings({ speed: "instant" });
+        page.send({ kind: "continue" });
+        page.settleNow();
+        return page;
+      };
+      const page = opened(), over = (p: Store<Shape>) => client.views.over(p.getSnapshot().model) !== null;
+      for (let i = 0; i < scenes; i++) page.send({ kind: "local", msg: { t: "scene" } });
+      const l = page.getSnapshot().legal.find((x) => x.action.t !== "travel");
+      if (scenes > 0 && state.screen.screen === "board" && l !== undefined && !over(page)) {
+        met++;
+        expect(page.press(l.key)).toBeNull();
+        const again = opened();
+        expect(again.send({ kind: "undo" })).toBeNull();
+        expect(over(again), l.key).toBe(false);
+      }
+      const legal = engine.legal(engine.observe(state)), x = engine.step(state, legal[r.below(legal.length)]!.key);
+      if (!x.ok) throw new Error(x.reason);
+      state = x.state;
+    }
+    expect(met).toBeGreaterThan(0);
   });
 
   it("leaves a record that is played again to the same end", () => {
