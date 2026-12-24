@@ -11,7 +11,7 @@ import { read } from "./helpers/course-fixture.ts";
 import type { FoeFight, Row } from "./helpers/foe-fight.ts";
 import { asShown, foeFight, headOf, nextTurn, stateOfFoe } from "./helpers/foe-fight.ts";
 
-const CLAW = 18, FULL = 400, NOTCH = FULL / BADGER.parts;
+const CLAW = 21, FULL = 400, NOTCH = FULL / BADGER.parts;
 const { heals, sleeps, angrier } = BADGER;
 
 /** Awake with this health of 400, a fight no card of these ends. */

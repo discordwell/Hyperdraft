@@ -88,6 +88,11 @@ const FELLS: Op = { op: "mech", id: COURSE, ev: "fells", n: 1 };
  * he heals each turn asleep, and for how many turns; and what each blow of his gains whenever her Work wakes him.
  */
 export const BADGER = { parts: 4, heals: 10, sleeps: 3, angrier: 4 } as const;
+/**
+ * His one blow. 18 until 2026-12-24: the strongest test player, put before him on Hard with twenty packs that had reached
+ * the act's boss, won every time and paid 4.6 health on average, where 8 to 14 was wanted; on Regular the plain one won ten of ten.
+ */
+const CLAW = move("Claw", "bite", hit(21));
 
 const FOES = {
   stone: { name: "Risen Stone", role: "regular", hp: 40, night: true, cycle: [move("Crush", "earth", hit(16)), move("Grind", "earth", hit(11)), move("Settle", null, guard(6), rise(2))], odds: [9, 6, 5] },
@@ -106,7 +111,7 @@ const FOES = {
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
   // He has one blow, so the number on him asleep is the same from turn to turn. A fight saved while he dug in in place of
   // it, his second move until 2026-12-24, goes on with a Claw.
-  badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [move("Claw", "bite", hit(18))], asides: [move("Claw", "bite", hit(18)), move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
+  badger: { name: "The Badger", role: "boss", hp: 124, night: true, cycle: [CLAW], asides: [CLAW, move("Sleep", null, { op: "mend", amount: BADGER.heals, target: { sel: "self" } })] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },
 } as const satisfies Record<string, Foe>;
 

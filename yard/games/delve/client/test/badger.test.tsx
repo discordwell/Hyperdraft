@@ -21,7 +21,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
-const CLAW = 18, FULL = 400;
+const CLAW = 21, FULL = 400;
 const BOXES = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } } as const;
 
 /** The Badger past his first notch, asleep or up, with the row of the hand's cards laid. */
