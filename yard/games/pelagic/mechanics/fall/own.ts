@@ -785,6 +785,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       joinsHunt(es, s, own.kin);
       const half = partsOf(es, s)[0]!;
       half.maxHp = left;
+      // It strikes from the next turn on: nothing on the page could say of it in this one that it will.
+      half.justIn = true;
       healEnemy(es, half.uid, left - half.hp);
       healEnemy(es, e.uid, left);
       s.flags[BODIES] = 2;

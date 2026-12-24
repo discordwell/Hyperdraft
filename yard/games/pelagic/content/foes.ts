@@ -123,7 +123,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-mouth": { name: "Mouth", family: "threads", bodies: [[10, 14], [10, 14], [10, 14]], moves: ["strike", "strike"], part: true },
   "kin-tentacle": { name: "Tentacle", family: "threads", bodies: [[5, 12], [5, 12], [5, 12]], moves: ["strike", "strike"], threads: FALL_TUNING.threads, part: true, how: "reach" },
   // The back half of the Fire Body, once it is broken: it has the health that was left as it broke.
-  "kin-half": { name: "Back Half", family: "lure", bodies: [[12, 1], [12, 1], [12, 1]], moves: ["strike", "strike"], part: true, how: "reach" },
+  "kin-half": { name: "Back Half", family: "lure", bodies: [[14, 1], [14, 1], [14, 1]], moves: ["strike", "strike"], part: true, how: "reach" },
   "kin-brood": { name: "Brood", family: "threads", bodies: [[0, 12], [0, 12], [0, 12]], moves: [{ brood: 1 }, { brood: 1 }], part: true },
 };
 
@@ -345,9 +345,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // brings it just under the mark and has all of it before it again.
   "boss-2d": { name: "The Fire Body", health: 120, how: "reach",
     own: { word: "splits", at: 60, kin: kinKey("kin-half", 2), says: "At half its health it breaks in two. Each half has all that is left." },
-    turns: [[grow(1)], [light(7), light(5)], [heavy(12), light(6), light(4)], [light(9), light(7), light(5)], [heavy(15), light(7), light(5)], [light(10), light(8), light(6)], [heavy(17), light(8), light(6)]],
-    frenzy: [[light(11), heavy(15), light(7)]],
-    turned: { turns: [[light(9), light(7)], [heavy(14), light(7)]], frenzy: true } },
+    turns: [[grow(1)], [light(10), light(8), light(6)], [heavy(15), light(9), light(7)], [light(13), light(11), light(9)], [heavy(18), light(11), light(9)], [light(14), light(12), light(10)], [heavy(20), light(12), light(10)]],
+    frenzy: [[light(14), heavy(18), light(10)]],
+    turned: { turns: [[light(13), light(10)], [heavy(18), light(10)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes, who guards and who eats, turn about: whoever met it last turn is worth half of what a fresh one is until it
   // has eaten. Its guards are slimed too since 2026-12-23: a deck that held back until one great turn never felt the rule.

@@ -1091,6 +1091,18 @@ describe("The Fire Body", () => {
     expect(w.state.screen.screen).not.toBe("encounter");
   });
 
+  it("in the turn it breaks strikes as the page showed it before, and the half that is new from the next one on", () => {
+    const w = open(1).end();
+    const shown = strikesOn(w.es, w.s, [{ follower: w.follower("sperm-whale").id, kind: "s" }]).map((x) => x.amount);
+    const before = w.state.run.hp;
+    w.end([["sperm-whale", "s"]]);
+    expect([shown.length > 0, before - w.state.run.hp]).toEqual([true, shown.reduce((n, x) => n + x, 0)]);
+    const next = strikesOn(w.es, w.s, []);
+    const then = w.state.run.hp;
+    w.end();
+    expect([next.some((x) => typeof x.ref === "number"), then - w.state.run.hp]).toEqual([true, next.reduce((n, x) => n + x.amount, 0)]);
+  });
+
   it("broken, both halves strike, each strike of hers goes at the half it is sent at, and both must fall", () => {
     const w = open(1).end([["sperm-whale", "s"]]);
     const whose = (): readonly string[] => [...new Set(strikesOn(w.es, w.s, []).map((x) => w.es.enc.enemies.find((e) => e.uid === x.foe)!.enemy as string))].sort();
