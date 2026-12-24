@@ -114,8 +114,8 @@ No payoff begins at nothing: the first ten hold one key that throws once more an
 | What one spends | The day. It has five hours, and every turn of a fight and every stop takes some of it. After noon people are home, and every floor has one more of them |
 | What is for sale | An open door: what is on her table costs minutes |
 | How a key is got rid of | At an open door, for minutes; or the dentist pulls it |
-| How a thing for the lid comes | From somebody on the stairs, from a hard floor, or at an open door. It helps, and it never weighs |
-| What a hard floor has that no other does | They are all of one mind, and one thing for the lid afterwards |
+| How a thing for the lid comes | From somebody on the stairs, from a hard floor, or at an open door; on a landing and after a hard floor one of two is taken. It helps, and it never weighs |
+| What a hard floor has that no other does | They are all of one mind, and one of two things for the lid afterwards |
 | How rungs come back | A floor where nobody is home: the only place to put it down and mean nothing by it. For minutes |
 | Who is met on the stairs | Nine people, each a trade between rungs, minutes and keys, and what he gives is what he would do to a piano: the dentist pulls a key, the echo gives one back twice |
 
