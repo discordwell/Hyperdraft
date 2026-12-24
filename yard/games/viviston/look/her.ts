@@ -8,7 +8,7 @@ import { MAYBE } from '../client/her.ts';
 import { BAYS, cargoIn, cradlesOf, cubiclesOf, IN_BAY, isMachine, SEATS } from '../rules/cubicles.ts';
 import { skin } from '../painted/skin.ts';
 import { dims, drifts } from '../ship/dead.ts';
-import { clamp, has, hash, herBack, layer, picture, url } from './art.ts';
+import { clamp, has, hash, herBack, layer, picture, pictureFirst, url } from './art.ts';
 import { type Bays, cradleAt, frontOf, type Place as Stands, postOf, type Room, seatAt, standsAt } from './bays.ts';
 import { LIFTS, plateOver } from './closed.ts';
 import { broken, cradle, frame, grown, type Make } from './cubicle.ts';
@@ -45,6 +45,8 @@ const HIDDEN = 0.97;
 const GAPE = 0.17;
 /** The light in a bay: how far it reaches, in dots, and its colour. */
 const LAMP = { r: 125, css: '255,178,84' };
+/** So long what belongs to her may keep her waiting once her body is there, in ms. */
+const SOON = 120;
 type Place = { readonly x: number; readonly y: number; readonly r: number; /** Of a container and of a piece on her strip: half as wide and half as high as it is. */ readonly half?: readonly [number, number] };
 
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
@@ -55,18 +57,28 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
   /** The doors over her back, before her hide: while they move nothing else of her is drawn. */
   const lids = F.doors === undefined ? null : layer(host);
-  // All that she is seen by is asked for at once.
-  const over = [F.postless, F.doors?.picture, F.closed?.picture].map((name) => (name === undefined ? null : picture(name)));
-  const [[whale, ...long], cuts] = await Promise.all([Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as Promise<[HTMLImageElement, ...HTMLImageElement[]]>, Promise.all(['wound-small', 'wound-large'].map((name) => picture(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name)))]);
-  const boxes = long.map((im) => (F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide)));
+  // All that she is seen by is asked for at once, and only her own body is waited for: what else belongs to her comes into her as each picture is there, and nothing of a page that she is on holds her up (asked for so, 2026-12-24: on a slow line an event stood without her for six seconds).
+  const blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), boxes: (HTMLImageElement | HTMLCanvasElement)[] = Array(6).fill(blank), cuts: (HTMLImageElement | HTMLCanvasElement)[] = [blank, blank];
+  let leaves: HTMLImageElement | null = null, sheet: HTMLImageElement | null = null, hide: HTMLImageElement | null = null, arrives = (): void => undefined;
+  const comes = async (name: string | undefined, takes: (im: HTMLImageElement) => void): Promise<void> => { if (name === undefined) return; try { takes(await picture(name)); arrives(); } catch (e) { console.warn('a picture of hers did not come', e); } };
+  const body = pictureFirst(F.picture), rest = Promise.all([
+    ...boxes.map((_, i) => comes(`box-${i}`, (im) => { boxes[i] = F.bays === undefined ? im : shortened(im, F.bays.box.high / F.bays.box.wide); })),
+    ...['wound-small', 'wound-large'].map((name, i) => comes(F.bays !== undefined && has(`${name}-lit`) ? /* on her dark strip they are red from within */ `${name}-lit` : name, (im) => { cuts[i] = im; })),
+    comes(F.postless, (im) => { hide = im; }), comes(F.doors?.picture, (im) => { leaves = im; }), comes(F.closed?.picture, (im) => { sheet = im; }),
+  ]);
+  const whale = await body; /* on a quick line all of it is there at once, and nothing is seen to come in */ await Promise.race([rest, new Promise((done) => setTimeout(done, SOON))]);
   const [glow, r] = layer(host), eyes = eyesOn(host, still, F), sheets = [canvas, glow, ...(deep === null ? [] : [deep[0]]), ...(lids === null ? [] : [lids[0]]), ...(shaded === null ? [] : [shaded[0]]), ...(eyes === null ? [] : [eyes.canvas])], lit = new Map<string, number>(); let want: Readonly<Record<string, number>> = {};
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d', { willReadFrequently: true })!, whale); /* its dots are read at once: out of a graphics card that takes as long as all else together (measured 2026-12-23) */
-  /** Her hide without the posts in the middle of her bays, lit like the rest. */
-  const postless = F.postless === undefined ? null : document.createElement('canvas'); if (postless !== null) { postless.width = F.w; postless.height = F.h; light(postless.getContext('2d')!, (await over[0])!); }
+  /** Her hide without the posts in the middle of her bays, lit like the rest. */ let postless: HTMLCanvasElement | null = null;
   const rims = edges(whale), eye = await eyeOn(host, still);
-  const leaves = await over[1]!, sheet = await over[2]!;
   /** What closes each cubicle that is not open yet, lit like the rest of her; and those that a find has just opened, and since when their plates go. */
-  const plates = new Map((F.closed?.all ?? []).map((q) => { const cell = (cut: typeof q.cut): HTMLCanvasElement => { const c = document.createElement('canvas'), [, , W, H] = cut, [x, y, wide, high] = q.at, on = c.getContext('2d')!; c.width = W; c.height = H; on.setTransform(W / wide, 0, 0, H / high, (-x * W) / wide, (-y * H) / high); light(on, sheet!, [...cut, ...q.at]); return c; }; return [q.n, { ...q, cells: { rim: cell(q.cut), plate: cell(q.plate) } }] as const; })), lifting = new Map<number, number>();
+  type Plate = NonNullable<typeof F.closed>['all'][number]; let plates = new Map<number, Plate & { readonly cells: { readonly rim: HTMLCanvasElement; readonly plate: HTMLCanvasElement } }>(); const lifting = new Map<number, number>();
+  /** Makes what is made out of the pictures that have come since. */
+  function made(): void {
+    if (postless === null && hide !== null) { postless = Object.assign(document.createElement('canvas'), { width: F.w, height: F.h }); light(postless.getContext('2d')!, hide); }
+    if (plates.size === 0 && sheet !== null) { const all = sheet; plates = new Map((F.closed?.all ?? []).map((q) => { const cell = (cut: typeof q.cut): HTMLCanvasElement => { const c = document.createElement('canvas'), [, , W, H] = cut, [x, y, wide, high] = q.at, on = c.getContext('2d')!; c.width = W; c.height = H; on.setTransform(W / wide, 0, 0, H / high, (-x * W) / wide, (-y * H) / high); light(on, all, [...cut, ...q.at]); return c; }; return [q.n, { ...q, cells: { rim: cell(q.cut), plate: cell(q.plate) } }] as const; })); }
+  }
+  made(); arrives = () => { made(); void anew(); };
   /** Her doors stand open: in a fight they are shut, and open everywhere else (asked for so, 2026-12-23). Since when they move; and how many racks she has, where she was told. */ let open = true, wants = true, moves: number | null = null, hold: number | null = null; /** Which of her containers stand in another cubicle than their own, or in a hand. */ let elsewhere: Readonly<Record<string, number | null>> = {};
   const doorsNow = (): Now => { const t = performance.now() / 1000; return { ...nowAt(!open, moves === null ? 99 : t - moves, F.doors ?? { still: [] }), ...(knocked.length === 0 ? {} : { knocked: knocked.map((q) => knockedAt(q.leaf, q.harm, t - q.t)).reduce((a, b) => a.map((n, i) => n + b[i]!)) }) }; };
   /** The leaves that were knocked in and are not still yet. */ let knocked: readonly { readonly leaf: number; readonly harm: number; readonly t: number }[] = [];

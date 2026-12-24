@@ -51,6 +51,7 @@ export const BOOK = {
 
 export const PARTS_SAY = {
   count: (n: number, all: number): string => (n === all ? `All ${all} parts` : `${n} of ${all} parts`),
+  former: (name: string): string => `Called ${name} until 24 December 2026.`,
   none: "No part is all of these at once.",
   clear: "Show all",
   views: { faces: "Gallery", list: "Side by side" },

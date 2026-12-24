@@ -9,6 +9,7 @@ import { SIEGE } from "../rules/siege.ts";
 import { findHits, formMatchers, nameMatchers } from "../../../packages/wiki/src/match.ts";
 import { RULES as LAW } from "../fight/engine.ts";
 import { EXACT_ARMS, EXACT_PARTS, EXACT_PEOPLE } from "./exact.ts";
+import { FORMER } from "./former.ts";
 import { BEGIN_MORE, WORDS } from "./fight.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "./rulings.ts";
 import { ACT_NAMES, BERTH, STOP_NAMES, TITLE, actsOf, besideLast, book, calledBy, exactOf, nameOf, sheetOf, signalName, tongue } from "./source.ts";
@@ -167,7 +168,7 @@ export const leadsTo = (text: string, own?: string, inFight = false): string[] =
 
 const plain = (s: string): string => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ'’]/g, "");
 const wordsOf = (s: string): string[] => plain(s).split(/[^\p{L}\p{N}+]+/u).filter((w) => w !== "");
-const hay = once(() => entries().map((e) => ({ e, title: wordsOf(e.title).join(" "), name: e.kind === "foe" ? wordsOf(nameOf(e.id.slice(2))).join(" ") : null, text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) })));
+const hay = once(() => entries().map((e) => ({ e, title: wordsOf(e.title).join(" "), name: e.kind === "foe" ? wordsOf(nameOf(e.id.slice(2))).join(" ") : null, former: e.kind === "part" && FORMER[e.id.slice(2)] !== undefined ? wordsOf(FORMER[e.id.slice(2)] as string).join(" ") : null, text: plain(e.text), said: [...(e.forms ?? []), ...e.inFight].map((f) => new RegExp(`^(?:${f})$`, "i")) })));
 
 const tales = once(() => [...STORIES].map(([id, story]) => ({ id: `u:${id}`, words: new Set(wordsOf(story)) })));
 /** Signals whose story has all these words: said to be there, but not where, nor what comes of it. Short words have to be there as they are. */
@@ -180,9 +181,10 @@ const ownNames = once((): ReadonlyMap<string, readonly string[]> => new Map(hay(
  * What was typed: things named so first, or that a sentence calls so, then those that begin so, then those that say it;
  * and last the signals that have it in their story. What only comes later answers to its name alone, with "The" or "A"
  * before it or without, and somebody to his own name alone: a choice says "Wilf" and no more. The last ship, looked up by its name, is shown by it, for the chart gives it; its page still
- * waits for a press (the lead, 2026-12-22).
+ * waits for a press (the lead, 2026-12-22). By its former name a part is found where that is asked for, begun or with a
+ * word before it too ("Hauling", "Full Spasm"), but then after everything that is called or says so today.
  */
-export function lookUp(typed: string): Entry[] {
+export function lookUp(typed: string, former = false): Entry[] {
   const words = wordsOf(typed);
   if (words.length === 0) return [];
   const all = words.join(" "), bare = (name: string): string => name.replace(/^(?:the|an?) /, "");
@@ -190,11 +192,12 @@ export function lookUp(typed: string): Entry[] {
   const rank = (x: (typeof pages)[number]): number => {
     if (x.title === all || x.name === all) return 0;
     if (x.e.later) return bare(x.title) === all || own.get(x.e.id)?.includes(all) ? 1 : 9;
-    if (x.said.some((f) => f.test(all))) return 1;
+    if (x.said.some((f) => f.test(all)) || (former && x.former === all)) return 1;
     if (x.title.startsWith(all) || x.name?.startsWith(all)) return 1.5;
     if (words.every((w) => x.title.includes(w))) return 2;
     if (words.every((w) => ` ${x.text}`.includes(` ${w}`))) return x.e.kind === "rule" || x.e.kind === "stop" ? 3 : 4;
-    return words.every((w) => `${x.title} ${x.text}`.includes(w)) ? 5 : 9;
+    if (words.every((w) => `${x.title} ${x.text}`.includes(w))) return 5;
+    return former && x.former !== null && ((all.length > 2 && x.former.startsWith(all)) || all.endsWith(` ${x.former}`)) ? 6 : 9;
   };
   const byName = (x: (typeof pages)[number]): boolean => x.name !== null && x.name !== x.title && x.name.startsWith(all);
   const found = pages.map((x) => ({ e: byName(x) ? { ...x.e, title: nameOf(x.e.id.slice(2)) } : own.has(x.e.id) ? { ...x.e, short: FOLLOWS_SAY.aboard } : x.e, r: rank(x) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.e);

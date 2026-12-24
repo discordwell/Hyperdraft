@@ -6,12 +6,14 @@ import type { Stand } from '../../client/her-layer.tsx';
 import type { Cue } from '../../client/signals/heard.ts';
 import { mix } from '../../client/signals/scene.ts';
 import type { sound } from '../../client/sound/mouth.ts';
-import { type Art, turnedBy } from '../hull.ts';
+import { turnedBy } from '../hull.ts';
 import type { Rest } from '../rests.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
 
 export type G = CanvasRenderingContext2D;
+/** A picture by its name: empty as long as it is not here (`calling.ts`), so nothing may be read off its size before that. */
+export type Art = (name: string) => HTMLImageElement | HTMLCanvasElement;
 /** The room for it, in the window's pixels. */
 export type Room = {
   /** The middle of what has come, and how many pixels one of the page is there: in the widest window 1. */

@@ -9,7 +9,7 @@ import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Ro
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
-const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200 } as const;
+const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200, /** what has come to her waits so long for its pictures, and one that is later than that comes in by itself, over so long */ waits: 500, comes: 220 } as const;
 /** What hangs from her hand hangs this far beyond and below the middle of its palm, in half palms. */
 const WEB = { x: 0.67, y: 0.86 } as const;
 /** From this far on a pulled thing has come away, in lengths of hers; and how near to a folded hand of hers the pointer has it, in half palms. */
@@ -42,7 +42,8 @@ export class Calling {
   /** Behind her. */ private readonly back = Object.assign(document.createElement('canvas'), { className: 'lk-call-seen' });
   private readonly behind = this.back.getContext('2d') as CanvasRenderingContext2D;
   private readonly arms: Arms;
-  private readonly art = new Map<string, HTMLImageElement>();
+  private readonly art = new Map<string, HTMLImageElement>(); private readonly came = new Map<string, number>(); /** Since when she stands. */ private stood = -1;
+  /** Pictures that are just coming in, and what stands for one that is not here yet. */ private readonly fades = new Map<string, HTMLCanvasElement>(); private readonly blank = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
   private readonly near = new Map<string, number>();
   /** Which arm does what the call tells of. */ private works: number[] = [];
   private frame = 0; private last = 0; private from = -1; private many = 5; private mid = 0; private long = 0; private dots = 1;
@@ -52,7 +53,7 @@ export class Calling {
   private readonly host: HTMLElement; private readonly call: Call; private readonly how: How;
   constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, box: string, how: How) {
     this.host = host; this.call = call; this.how = how; host.append(this.canvas); under().hold.append(this.back); this.arms = make(host);
-    for (const name of new Set([...call.pictures(box), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => this.art.set(name, im));
+    for (const name of new Set([...call.pictures(box), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
     if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } });
     this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
@@ -134,9 +135,11 @@ export class Calling {
   private draw(t: number): void {
     this.frame = requestAnimationFrame(this.draw);
     const ship = her(), { room, call, how, g, dots } = this; if (ship === null || room === null || this.long === 0) return;
-    if (this.from < 0) { if (ship.coming() || call.pictures(room.box.picture).some((n) => !this.art.has(n))) return; this.from = t; if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } }); how.begins(); }
+    // She and her hands stand there as soon as she does, and nothing else is waited for: who has come begins when all its pictures are here, or after a while with those that are, and each of the others comes in when it is (asked for so, 2026-12-24).
+    if (ship.coming()) return; if (this.stood < 0) this.stood = t;
+    if (this.from < 0 && (t - this.stood > MS.waits || call.pictures(room.box.picture).every((n) => this.art.has(n)))) { this.from = t; if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } }); how.begins(); }
     const k = Math.max(0.01, how.pace()), now = performance.now(), dt = Math.min(100, t - this.last); this.last = t;
-    const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : (t - this.from) / k;
+    const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
     for (const id of Object.keys(moment.deeds)) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
     moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
@@ -154,11 +157,16 @@ export class Calling {
     }
     this.arms.draw(reaches, t / 1000, how.calm);
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
-    const near = (id: string): number => this.near.get(id) ?? 0, { behind } = this;
-    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); moment.behind(behind, (name) => this.art.get(name)!, near); behind.restore(); }
-    moment.draw?.(g, (name) => this.art.get(name)!, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near, (i) => this.wrist(this.works[i]));
+    const near = (id: string): number => this.near.get(id) ?? 0, art = (name: string): HTMLImageElement | HTMLCanvasElement => this.seen(name, now), { behind } = this;
+    if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); moment.behind(behind, art, near); behind.restore(); }
+    moment.draw?.(g, art, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near, (i) => this.wrist(this.works[i]));
     for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
     if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
+  }
+  /** A picture as it is seen now: not here yet, coming in, or there. */
+  private seen(name: string, now: number): HTMLImageElement | HTMLCanvasElement {
+    const im = this.art.get(name); if (im === undefined) return this.blank; const come = this.came.get(name)!, q = this.how.calm || this.from < 0 || come <= this.from ? 1 : (now - come) / (MS.comes * Math.max(0.01, this.how.pace())); if (q >= 1) { this.fades.delete(name); return im; }
+    let c = this.fades.get(name); if (c === undefined) this.fades.set(name, (c = Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }))); const g = c.getContext('2d') as CanvasRenderingContext2D; g.clearRect(0, 0, c.width, c.height); g.globalAlpha = clamp(q); g.drawImage(im, 0, 0); return c;
   }
   /** The wrist of that arm, and how far it is turned from upright. */
   private wrist(arm: number | undefined): Web | null {

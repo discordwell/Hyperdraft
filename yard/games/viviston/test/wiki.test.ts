@@ -18,6 +18,7 @@ import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
 import { BESIDE, LATE, lockedIn, poolOf, reckon, roll, turnsOf } from "../wiki/odds.ts";
+import { FORMER, formerNow } from "../wiki/former.ts";
 import { BEGIN_RULES, entries, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import type { Door } from "../fight/door.ts";
 import { RULES as LAW } from "../fight/engine.ts";
@@ -289,6 +290,18 @@ describe("the wiki", () => {
     // A choice calls him by his first name; "first" is in the name of another, and in half of the book.
     expect(lookUp("wilf")[0]).toMatchObject({ id: "r:wilf", short: FOLLOWS_SAY.aboard });
     expect(lookUp("first").filter((e) => e.kind === "person" && e.later)).toEqual([]);
+  });
+
+  it("finds a part by its former name beside the game, and not in the game", () => {
+    expect(Object.keys(FORMER)).toHaveLength(21);
+    for (const [id, was] of Object.entries(FORMER)) {
+      expect(lookUp(was, true)[0]?.id, was).toBe(`c:${id}`);
+      expect(lookUp(was.slice(0, 5), true).map((e) => e.id), was).toContain(`c:${id}`);
+    }
+    expect(lookUp("Full Spasm", true)[0]?.id).toBe("c:tantrum");
+    expect(lookUp("hull", true)[0]?.id).not.toBe("c:wrongWayUp");
+    expect(lookUp("Hauling Hook")).toEqual([]);
+    expect([formerNow("coatHooks", new Date("2026-12-24")), formerNow("coatHooks", new Date("2027-01-08"))]).toEqual(["Hauling Hook", null]);
   });
 
   it("answers for things that are in the game, and types no number there that can be tuned", () => {
