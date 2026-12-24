@@ -21,10 +21,7 @@ const HERE = dirname(fileURLToPath(import.meta.url)), FILES = process.env["WHEEL
 // The client's own files find three by the build; here it is the shell's.
 const three = realpathSync(join(HERE, "../../../../../packages/shell/node_modules/three"));
 registerHooks({ resolve: (name, from, next) => name === "three" || name.startsWith("three/") ? { url: pathToFileURL(join(three, name === "three" ? "build/three.module.js" : name.slice(6))).href, shortCircuit: true } : next(name, from) });
-const { openFile, standWheels } = await import("../wheels.ts"), { openSurfaces, trace } = await import("./rays.ts");
-
-/** What of the ground round her a picture holds, m: all of it, and what is under her soles for her shadow; how far right of her soles its middle is. The lens stands far off and looks a little down on her: her wheels are seen to stand on a floor. */
-const FRAME = { wide: 2.6, high: 2.2, foot: .2, middle: .42, far: 11, down: 6 } as const;
+const { WHEELS_FRAME: FRAME, openFile, standWheels } = await import("../wheels.ts"), { openSurfaces, trace } = await import("./rays.ts");
 
 const LIGHTS = {
   // Under the oldest rail: the burning sky and the searchlight are behind her, a lamp over the tray before her.
@@ -48,7 +45,6 @@ const LIGHTS = {
 type Shot = { readonly pose: WheelsPose; readonly light: keyof typeof LIGHTS; /** She goes to the right, her cart behind her. */ readonly right?: true; /** How high the picture is, px. */ readonly high: number; /** What it may weigh, bytes. */ readonly most: number; /** Cut to what is seen, with no shadow, its longer side `high`. */ readonly close?: true };
 const SHOTS: Readonly<Record<string, Shot>> = {
   "person.wheels.home": { pose: "stands", light: "home", high: 920, most: 88_000 },
-  "person.wheels.home-glad": { pose: "glad", light: "home", high: 920, most: 88_000 },
   "person.wheels.shop": { pose: "stands", light: "shop", high: 820, most: 88_000 },
   "person.wheels.shop-glad": { pose: "glad", light: "shop", high: 820, most: 88_000 },
   "person.wheels.shop-worried": { pose: "worried", light: "shop", high: 820, most: 88_000 },
