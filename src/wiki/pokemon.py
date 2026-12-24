@@ -81,7 +81,7 @@ MANUAL = (
          "how do i get more pokemon on the bench", "how do i play a pokemon", "bench is full what now", "how many pokemon can i have",
          "how many fit on the bench"),
         ("Why did my turn end?", "You attacked. An attack always ends the turn, so do everything else first.",
-         "why did my turn end after attacking", "my turn was over after the attack", "can i attack twice"),
+         "why did my turn end after attacking", "my turn was over after the attack", "can i attack twice", "why did my turn just end", "why is it their turn now", "my turn ended by itself"),
         ("How do I draw more cards?", "You draw one when your turn begins. More come from Supporters and Abilities that say so.",
          "how do i draw more cards", "no cards left in hand", "my hand is empty", "get more cards"),
         ("Why did all my cards change?", "A card such as Iono was played: both sides put their hand under their deck and draw as many cards as they have Prize cards left.",

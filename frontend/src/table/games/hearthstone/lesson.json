@@ -11,23 +11,23 @@
       "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
         { "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
         { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
-        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } },
         { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
     { "say": "Burn Wandering Healer, whose Ember restores 3 health to your hero.", "do": { "kind": "burn", "card": "Wandering Healer" }, "or": [{ "kind": "burn" }],
       "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
         { "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
         { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
-        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } },
         { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
     { "say": "Take {card} back, because it got 1 cheaper every turn.", "do": { "kind": "take", "card": "you.back" }, "or": [{ "kind": "take" }],
       "else": [{ "say": "Burn another card, and you have 1 more mana every turn.", "do": { "kind": "burn" } },
         { "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
         { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
-        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } },
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } },
         { "say": "You burn or take back one card a turn, so end your turn.", "do": { "kind": "end" } }] },
     { "say": "Its mana is gone, so play {card} now.", "do": { "kind": "play", "card": "it", "at": ["table", "you.minions"] }, "or": [{ "kind": "play", "card": "it" }],
       "else": [{ "say": "You have mana left, so play another card.", "if": { "you.room": 1 }, "do": { "kind": "play", "at": "table" } },
         { "say": "You have mana left, so use your hero power.", "do": { "kind": "power" } },
-        { "say": "Your minion can attack now, so point it at their hero.", "do": { "kind": "attack", "at": "foe.hero" } }] }
+        { "say": "Attack their hero with {card}, because you win when its health is 0.", "do": { "kind": "attack", "at": "foe.hero" } }] }
   ]
 }

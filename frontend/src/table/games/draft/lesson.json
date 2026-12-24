@@ -1,0 +1,34 @@
+{
+  "seed": 5,
+  "decks": { "you": "WG", "foe": "BG" },
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Drag a land onto the table, because lands pay for your cards.", "do": { "kind": "land" },
+      "else": [{ "say": "Keep this hand if two or more of its cards are lands.", "do": { "kind": "keep" } }] },
+    { "say": "Drag {card} onto the table, and your lands pay for it.", "do": { "kind": "cast", "card": "you.bodies" }, "or": [{ "kind": "cast" }],
+      "else": [
+        { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
+        { "say": "Your lands cannot pay for a creature yet, so end your turn.", "do": { "kind": "end" }, "if": { "you.bodies.length": 1 } }
+      ] },
+    { "say": "New creatures attack from your next turn on, so end your turn.", "do": { "kind": "end" }, "if": { "you.land_drop": false, "you.creatures.length": 1 } },
+    { "say": "Press Attack, because you win when their life is 0.", "do": { "kind": "attack" }, "if": { "combat.lanes.length": 1 },
+      "else": [
+        { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
+        { "say": "Drag {card} to the middle, and it is ready to attack.", "do": { "kind": "send" } },
+        { "say": "Drag {card} onto the table, and it can attack from your next turn on.", "do": { "kind": "cast", "card": "you.bodies" }, "if": { "active": "you" } }
+      ] },
+    { "say": "They attack, so drag {card} onto theirs to block it, or press No blocks.", "do": { "kind": "guard" }, "or": [{ "kind": "block" }],
+      "else": [
+        { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
+        { "say": "Drag {card} onto the table, and it can block in their next turn.", "do": { "kind": "cast", "card": "you.bodies" }, "if": { "active": "you" } }
+      ] }
+  ],
+  "else": [
+    { "say": "Play a land first, because you may play one each turn.", "do": { "kind": "land" } },
+    { "say": "Press Attack, because you win when their life is 0.", "do": { "kind": "attack" }, "if": { "combat.lanes.length": 1 } },
+    { "say": "Press Block, and they fight.", "do": { "kind": "block" }, "beside": { "kind": "unguard" } },
+    { "say": "They attack, so drag {card} onto theirs to block it, or press No blocks.", "do": { "kind": "guard" } },
+    { "say": "Answer their card with one of yours, or let it happen.", "do": { "kind": "pass" }, "if": { "stack.length": 1, "stack.0.by": "foe" } },
+    { "say": "You could still play something now, or press Go on.", "do": { "kind": "pass" } }
+  ]
+}

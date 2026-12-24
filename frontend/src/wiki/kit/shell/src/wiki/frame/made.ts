@@ -67,6 +67,9 @@ export function madeOf(e: Entries): Wiki {
   return made;
 }
 
+/** Its name with what tells it from another of the same name (entries.ts `beside`): "Lord Alabaster, The Collection". */
+export const nameOf = (x: { readonly name: string; readonly beside?: string }): string => (x.beside === undefined ? x.name : `${x.name}, ${x.beside}`);
+
 /** The entry of one kind with this id. */
 export const entry = <K extends Kind>(w: Wiki, kind: K, id: string): OfKind<K> | null => (w.at.get(`${kind}:${id}`)?.it as OfKind<K> | undefined) ?? null;
 
@@ -161,7 +164,7 @@ export function picOf(w: Wiki, to: string): Pic | null {
       const kind = w.e.eventKinds.find((k) => k.id === x.it.kind);
       return x.it.pic ?? kind?.pic ?? (kind?.stop === undefined ? null : (entry(w, "s", kind.stop)?.pic ?? null));
     }
-    case "u": return null;
+    case "u": return x.it.pic ?? null;
   }
 }
 
@@ -181,7 +184,8 @@ const ORDER = { first: 0, plain: 1, hard: 2, boss: 3 } as const;
  */
 export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightEntry | null; readonly foes: readonly { readonly id: string; readonly n: number }[] }[] {
   const met = new Set<string>();
-  const name = (id: string): string => entry(w, "e", id)?.name ?? id;
+  // Two that share a name and are told apart are two: a boss who fights in three ways stands in the list three times.
+  const name = (id: string): string => ((f) => (f === null ? id : f.role === "boss" ? nameOf(f) : f.name))(entry(w, "e", id));
   const out: { fight: FightEntry | null; foes: { id: string; n: number }[] }[] = [];
   for (const f of [...w.e.fights].filter((x) => x.act === act).sort((a, b) => ORDER[a.kind] - ORDER[b.kind])) {
     const rows = openings(f).flat();
@@ -195,7 +199,7 @@ export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightE
     for (const r of rows) met.add(name(r.foe));
     if (fresh) out.push({ fight: f, foes: [...foes.values()].filter((x) => w.at.has(`e:${x.id}`)) });
   }
-  const alone = w.e.foes.filter((f) => f.act === act && !met.has(f.name));
+  const alone = w.e.foes.filter((f) => f.act === act && !met.has(name(f.id)));
   for (const f of alone) if (!out.some((g) => g.fight === null && g.foes.some((x) => x.id === f.id))) out.push({ fight: null, foes: [{ id: f.id, n: 1 }] });
   return out.filter((g) => g.foes.length > 0);
 }
@@ -203,6 +207,8 @@ export function gangsOf(w: Wiki, act: number): readonly { readonly fight: FightE
 /** The acts that have a foe or an event in them. */
 export const actsOf = (w: Wiki): readonly number[] => [...new Set([...w.e.fights.map((f) => f.act), ...w.e.foes.map((f) => f.act)])].sort((a, b) => a - b);
 export const actName = (w: Wiki, act: number): string => w.e.say.acts?.[act - 1]?.name ?? `Act ${act}`;
+/** What wears off a foe as it is beaten, by the game's word. */
+export const healthWord = (w: Wiki): string => w.e.say.health ?? "health";
 export const groundOf = (w: Wiki, act: number): Pic | null => w.e.say.acts?.[act - 1]?.ground ?? null;
 
 /** The foes of a foe's act in the order its section shows them, for the way to its neighbours. */
