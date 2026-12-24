@@ -113,6 +113,11 @@ export const Hangs = ({ on, n }: { on: Ahead; n: unknown }): ReactNode => <span 
 /** The hall's sign while they attack: the shield of who blocks, asked. */
 export const WhoBlocks = (): ReactNode => <span className="clk-guards" aria-hidden><Plate sign="blocks" n="?" /></span>;
 
+/** On one of yours that can stand in the way while they attack. */
+export const Wards = (): ReactNode => (
+  <span className="clk-ward" role="img" aria-label="It can stand in the way" data-say="It can stand in the way. Drag it in front of a robot that attacks, or touch it and then that robot."><Plate sign="blocks" /></span>
+);
+
 /** How wide the sign of a part is, in radii of its numbers. */
 export const doesWide = (card: Card): number => {
   const does = doingOf(card);

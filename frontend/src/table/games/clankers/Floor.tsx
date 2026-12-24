@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import type { Who } from '../../types';
 import { cutOf, hangOf } from './art';
 import { clockOf, lossOf, strikesAs, styleOf, type SetsOut } from './beat';
-import { Does, DoesAgain, Hangs, doingOf, type Ahead } from './does';
+import { Does, DoesAgain, Hangs, Wards, doingOf, type Ahead } from './does';
 import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
@@ -114,6 +114,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
 
   // What the part in your hand costs here, where it is not the same everywhere.
   const held = hold?.source ? board.cards[hold.source] : undefined;
+  const wards = !ghost && !hold && table.yours && board.phase === 'blocks' && table.moves.some((m) => m.kind === 'block' && m.source === id && m.why_not === null);
   const prices = held?.cost_on && Object.values(held.cost_on), price = held?.cost_on?.[id];
   const dear = price !== undefined && prices && new Set(prices).size > 1 && asked.spots.has(`thing:${id}`);
 
@@ -131,6 +132,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
           <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} fades={less('body')} />
           <span className="clk-chassis" style={{ fontSize: does }}>
+            {wards && <Wards />}
             <Does card={robot} />
             {(robot.stays_exhausted_next_turn || (robot.held_by && !marked)) && <Lock />}
           </span>
@@ -146,6 +148,7 @@ export interface Torn { x: number; y: number; w: number; turn: number; way: 1 | 
 
 export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board: Clankers; at: Lying; hall: Hall; taken: boolean; torn: Torn | null }) {
   const can = useStands(id) === 'use';
+  const poor = !can && board.active === 'you' && board.yard_price > board.you.compute;
   const card = board.cards[id], cut = card && cutOf(card);
   const { s, phone } = hall, thin = cut ? Math.min(1, (at.w * 0.82) / ((at.w * cut.h) / cut.w)) : 1, w = at.w * thin * Math.min(1.12, (card && hangOf(card).size) ?? 1), h = cut ? (w * cut.h) / cut.w : w;
   const fig = useRef<HTMLSpanElement>(null), marks = useRef<HTMLSpanElement>(null);
@@ -166,7 +169,7 @@ export function YardAt({ id, board, at, hall, taken, torn }: { id: string; board
       <span ref={marks} className="clk-marks">
         <span className="clk-duo" style={{ left: '55%', top: '64%', fontSize: at.r * s }}><Duo card={card} /></span>
         {board.phase === 'building' || board.phase === 'attacking' || board.phase === 'attacked'
-          ? <Sign kind="dial" n={board.yard_price} off={!can} className="clk-price" size={`${at.r * (phone ? 1.05 : 1.12) * s}px`} /> : null}
+          ? <Sign kind="dial" n={board.yard_price} off={!can && !poor} poor={poor} className="clk-price" size={`${at.r * (phone ? 1.05 : 1.12) * s}px`} /> : null}
       </span>
     </Thing>
   );
