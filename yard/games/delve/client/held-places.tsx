@@ -116,7 +116,11 @@ export const frameOf = (harm: boolean): string => `var(--stroke-heavy) solid ${h
 /** How high the ledge is under a place that takes the card, in px: it is seen over the foot of that place's frame. */
 const LEDGE = { desk: RAISED.desk + 3, phone: RAISED.phone + 3 } as const;
 
-/** The ledge under each place where the held card would come to more, and that number on it, in the middle of the place, where the card's own middle goes. `lies`: the blocks it lies on now, which it says itself. */
+/**
+ * The ledge under each place where the held card would come to more, and that number on it, in the middle of the place, where
+ * the card's own middle goes. On a phone the number stands before the ledge and not on it: higher up it lay on the sign of a
+ * blow, which is wider than its block there. `lies`: the blocks the card lies on now, which it says itself.
+ */
 export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: { readonly at: number; readonly width: number } | null; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
   const { course, lies, phone } = props, up = LEDGE[phone ? "phone" : "desk"];
   return props.gains.map((g) => {
@@ -125,7 +129,7 @@ export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: {
       <Fragment key={g.at}>
         <span aria-hidden="true" style={{ ...place({ x: r.x, y, w: r.w, h: up }), background: INK.moss, zIndex: 1, pointerEvents: "none" }} />
         {(lies === null || mid <= lies.at || mid >= lies.at + lies.width) && (
-          <span style={{ ...place({ x: r.x + r.w / 2, y: y + 1, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
+          <span style={{ ...place({ x: r.x + r.w / 2, y: phone ? r.y + r.h : y + 1, w: 0, h: 0 }), zIndex: 4, pointerEvents: "none" }}>
             <span style={{ position: "absolute", left: 0, bottom: 0, translate: "-50% 0" }}><MossTag says={g.says} phone={phone} attrs={{ "data-gains": g.at }} /></span>
           </span>
         )}
