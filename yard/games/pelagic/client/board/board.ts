@@ -181,6 +181,10 @@ export type Board = {
   /** A boss's hunt that he has not come into yet. */
   readonly nears: boolean;
   readonly lanes: readonly Lane[];
+  /** The strikes of the next turn, as the plan leaves the hunt: none where that is not known, or it ends with this one. */
+  readonly next: readonly Lane[];
+  /** What all the hunt's strikes of a turn come to, by the turn, from this one to the first of its frenzy; nothing where it strikes in the dark. */
+  readonly hard: ReadonlyMap<number, number>;
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
@@ -453,10 +457,16 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (splits ?? ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own: ownOf(fall.hunter, h, key, out), greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.gives ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0)) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, blind: (key?.fall ?? fall).blind, body: ownBody, splits };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
-  const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [] }));
+  const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [], lit: x.lit }));
   // Of a dark strike the outcome says nothing, not even that it comes: it does, unless the fight is won or its foe gone by then.
   const dark = (foe: number): boolean => foes.some((e) => (e.uid as number) === foe && e.intentHidden === true);
   const lanes = shown.map((x): Lane => ({ ...x, comes: dark(x.foe) ? key?.won !== true && after?.foes[x.foe]?.dies !== "end" : x.comes, fig: FIG.foe(x.foe), hidden: dark(x.foe), tapped: kin.some((k) => k.uid === x.foe && k.tapped) }));
+
+  const soon = (out?.next ?? []).map((x): Lane => ({ ref: x.ref, foe: x.foe, amount: x.amount, flags: x.flags, comes: true, lands: x.amount, reaches: 0, bites: null, guards: [], lit: false, fig: FIG.foe(x.foe), hidden: x.hidden === true, tapped: false }));
+  const all = (x: readonly Lane[]): number => x.reduce((n, l) => n + (l.comes ? l.amount : 0), 0);
+  // Of the next turn the plan knows more than the hunt left to itself does.
+  const hard = new Map((o.plan?.hard ?? []).map((n, i) => [enc.turn + 1 + i, i === 0 && out !== null ? all(soon) : n]));
+  if (hard.size > 0) hard.set(enc.turn, all(lanes));
 
   // Who comes with it, in the order they join. One that boards another is no body of its own, and is not told here.
   const cast = Object.values(key?.hers ?? {}).filter((x) => x.fresh).map((x): Ghost => {
@@ -485,6 +495,8 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     hunter,
     nears: hunter === null && enc.enemies.some((e) => isHunter(e) && isBoss(e)),
     lanes,
+    next: soon,
+    hard,
     food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },

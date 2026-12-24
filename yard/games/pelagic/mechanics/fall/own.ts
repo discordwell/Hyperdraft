@@ -471,7 +471,6 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
     // It is what she weighs this turn by: how hard the next one is.
     now: (at) => ((next) => (next.length === 0 ? null : `Next turn it strikes for ${andList(next.map(String))}.`))(strikesAhead(at)),
-    ahead: strikesAhead,
   },
   holds: {
     count: ({ s, own }) => ({ n: s.flags[HELD] ?? 0, of: own.at, what: "toughness" }),

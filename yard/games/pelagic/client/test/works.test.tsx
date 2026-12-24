@@ -175,19 +175,17 @@ describe("her ink", () => {
     expect([seen[0], seen.at(-1)]).toEqual([false, true]);
     expect(s.actor(ghost)!.gone).toBe(false);
   });
-  // Regression (a stranger's whole run, 2026-12-23): on a full floor of larger ones the ink was given and no ghost was seen:
-  // it was made behind Maren and was gone in the middle of its sinking.
-  it("of Drift on a full floor is seen to come, at her side, and to sink", () => {
-    const t = played({ hand: ["source-drift"], floor: ["grouper", "grouper", "grouper", "grouper", "grouper", "grouper"] }, inkKey([{ card: 1 }]));
-    const seen: { readonly x: number; readonly y: number; readonly dead: number; readonly away: boolean }[] = [];
-    tell(t, 1, (x) => {
-      const a = [...x.actors.values()].find(inInk);
-      if (a !== undefined && !a.gone && a.fade > 0.6) seen.push({ x: a.x, y: a.y, dead: a.dead, away: a.away });
-    });
-    expect(seen.length * 16).toBeGreaterThan(500);
-    expect(seen.every((a) => !a.away)).toBe(true);
-    expect(seen.filter((a) => a.dead > 0.4).length * 16).toBeGreaterThan(250);
-    expect(seen.at(-1)!.y).toBeGreaterThan(seen[0]!.y);
+  // Regression (a stranger's run, 2026-12-24): "Two cards into the ink for two ghosts. One came."
+  it("of Drift on a full floor is there to stay, and the one whose place it takes is seen to sink", () => {
+    const t = played({ hand: ["source-drift"], floor: ["rockfish", "grouper", "grouper", "grouper", "grouper", "grouper"] }, inkKey([{ card: 1 }], [100]));
+    let sinks = 0;
+    const { s } = tell(t, 1, (x) => {
+      const a = x.actor(FIG.follower(100));
+      if (a !== undefined && !a.gone && a.fade > 0.6 && a.dead > 0.4) sinks += 16;
+    })!;
+    expect(sinks).toBeGreaterThan(150);
+    const ghosts = [...s.actors.values()].filter(inInk);
+    expect(ghosts.map((a) => [a.gone, a.dead > 0.4])).toEqual([[false, false]]);
   });
 });
 

@@ -59,7 +59,7 @@ export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
   const said = own === null || !boss ? null : plateOf(own);
   const rule = own === null ? 0
     : said !== null ? size * (1.2 * (lines(said.says) + lines(said.later) + (own.count === null || own.count.what === "health to go" ? 0 : 1)) + (own.later === null ? 0.9 : 1.6))
-    : greets ? size * (1.2 * lines(own.says) + 0.9) : letter(m, 16, 11.5) * 1.7;
+    : letter(m, 16, 11.5) * 1.7 + (greets ? 4 + size * (1.2 * lines(own.says) + 0.9) : 0);
   return (stagesAt(m).b + 6 + rule + (b.hunter?.view?.second == null ? 0 : size * 1.7)) / m.k;
 }
 
@@ -206,6 +206,9 @@ export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; reado
   return { x: IN + m.left + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
 }
 
+/** Half as wide as the hollow of a place is seen: a small animal, and no wider than its column. */
+export const hollowOf = (m: Measure): number => Math.min(62, m.col / 2 - 5);
+
 /** Where one that makes room for a seventh goes down: beside the heap. */
 export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 104, y: m.y(604) });
 
@@ -222,7 +225,10 @@ export function actsAt(m: Measure): Pt {
 export function ghostsAt(b: Pick<Board, "fish" | "ghosts">, spots: Spots, m: Measure): ReadonlyMap<number, Pt> {
   const six = new Map(placesOfSix(spots, b.fish));
   const stay = b.fish.filter((f) => f.dies !== "now" && !f.leaves).map((f) => f.id);
-  take(six, [...stay, ...b.ghosts.filter((g) => !g.goes).map((g) => g.id)], sixOf(spots).shut);
+  const come = b.ghosts.filter((g) => !g.goes).map((g) => g.id);
+  // The first to come has the place she gives it, whoever else dies of the card.
+  b.fish.filter((f) => f.dies === "now" && f.room && six.has(f.id)).slice(0, come.length).forEach((f, i) => six.set(come[i]!, six.get(f.id)!));
+  take(six, [...stay, ...come], sixOf(spots).shut);
   // With all six taken, one that joins in the hunt's turn has the place of one that is sunk by then.
   const freed = b.fish.filter((f) => f.dies !== null && six.has(f.id)).map((f) => six.get(f.id)!);
   const going = new Set(b.fish.filter((f) => f.dies === "now" && !f.room).flatMap((f) => placesOfSix(spots, b.fish).get(f.id) ?? []));
@@ -525,20 +531,33 @@ export function laneWays(b: Pick<Board, "lanes" | "hunter">, at: ReadonlyMap<num
   );
 }
 
+/**
+ * Whether the next turn's strikes stand in the water: while she looks at them (live.ts `glance`), and all through a turn that has none of
+ * its own, so that she sees what she sets up for (a stranger, 2026-12-24, took the first turn for a quiet hunt and was hit by the next).
+ */
+export const nextSeen = (b: Pick<Board, "lanes" | "playing">, looked: boolean): boolean => b.lanes.length === 0 || (looked && !b.playing);
+
+/** Where the next turn's strikes will come from: whoever throws one stands where it stands now, and one still to come is at the edge it comes in by. */
+export function nextWays(b: Pick<Board, "next" | "hunter">, at: ReadonlyMap<number, Pt>, m: Measure): ReadonlyMap<StrikeRef, LaneWay> {
+  const late = [...new Set(b.next.filter((l) => !byHunter(l.ref) && !at.has(l.foe)).map((l) => l.foe))];
+  return laneWays({ lanes: b.next, hunter: b.hunter }, new Map([...at, ...late.map((foe, i): [number, Pt] => [foe, { x: m.W + 20, y: m.y(420 + 84 * i) }])]), m);
+}
+
 /** How far along its lane the hunter's strike says what it is: clear of his life, which a small screen writes wider toward it. */
 export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pick<Lane, "flags"> | null = null): number {
   // One that starts from the point of a sword, out before all of him, says it there.
   if (of?.flags.includes("sword") === true) return ((letter(m, 20, 13) * (m.phone ? 2.4 : 1.16 * (2 + of.flags.length))) / 2 + 6) / m.k;
   const first = m.phone ? 104 : 46;
   if (b.hunter === null) return first;
-  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: Math.max(1, statusesOn(b.hunter.foe)) });
+  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: Math.max(1, statusesOn(unlit(b))) });
   const left = lifeLeft(m, m.hunterBar.x, box, false);
   const wide = first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - left) / m.k;
   // A narrow hunter throws from over its own life, and one that strikes twice from level with it: all its numbers stand
   // side by side with it, none on its heart (Pelagic's screen, 2026-12-22: the second strike's number stood on it).
   // What the arms round Maren add is written there too, about as wide as two marks.
   const sleeve = !m.phone && b.hunter.fate?.word === "clasp" && b.hunter.fate.harder > 0 ? 2 : 0;
-  const marks = Math.max(0, ...b.lanes.filter((l) => byHunter(l.ref)).map((l) => l.flags.length)) + sleeve;
+  const his = b.lanes.filter((l) => byHunter(l.ref));
+  const marks = Math.max(0, ...his.map((l) => l.flags.length)) + (his.some((l) => l.lit) ? 1 : 0) + sleeve;
   const half = (letter(m, 20, 13) * 1.16 * (2 + (m.phone ? 0 : marks))) / 2;
   // A big one throws from so far out before its life that nothing more is needed.
   const big = m.phone && hunterSize(b).w * 0.48 >= THROWS;
@@ -549,6 +568,11 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
 const THROWS = 176;
 const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(THROWS, hunter.w * 0.48);
 
+/** The hunter's statuses but for the Dazzles that lie on strikes of its: each is seen there, and is not said twice. */
+export function unlit(b: Pick<Board, "hunter" | "lanes">): { readonly statuses: Readonly<Record<string, number>> } {
+  const statuses = b.hunter!.foe.statuses as Readonly<Record<string, number>>;
+  return { statuses: { ...statuses, dazzled: Math.max(0, (statuses["dazzled"] ?? 0) - b.lanes.filter((l) => l.lit).length) } };
+}
 /** How many statuses stand on a foe's life: its Sting hangs off the end of it instead (water.tsx `StungMark`). */
 export const statusesOn = (e: { readonly statuses: object }): number => Object.entries(e.statuses).filter(([id, n]) => id !== "stung" && id !== "grown" && typeof n === "number" && n > 0).length;
 

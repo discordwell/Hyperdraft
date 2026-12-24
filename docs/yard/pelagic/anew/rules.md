@@ -61,9 +61,9 @@ Whatever happens is finished before the next thing it set off begins. Those that
 
 ## 4. A full floor
 
-**A seventh can join.** It does what it does as it joins. Then one sinks to make room. Let go on one of yours, a follower takes that one's place, even if that one leaves and joins again before it goes. Let go anywhere else, a ghost or a fry that has not grown goes first, then your smallest. It may be the newcomer itself. You see who goes before you let go of the card.
+**You say who goes.** On a full floor a follower from your hand, or a ghost from your ink, takes the place of one of yours: let it go on that one. It joins, does what it does as it joins, and then that one sinks.
 
-Six fry joining a full floor are six joins, six sinkings and six food.
+**One that comes by itself** (a fry, a twin, one that returns) takes the place of a ghost or a fry that has not grown, else of your smallest. It may be itself. You see who goes before you let go of the card.
 
 ## 5. Strikes, blocks and guards
 
@@ -93,7 +93,7 @@ Six fry joining a full floor are six joins, six sinkings and six food.
 ## 7. Two marks
 
 - **Stung N.** It takes N, then N falls by 1: yours as your turn starts, the foes' as the hunt's turn starts. A second Sting adds to the first. No shell and no guard stops it. *All its Sting still had to do*: 5 is 5, 4, 3, 2 and 1, so 15.
-- **Dazzled.** A kin does nothing and blocks nothing this round. The hunter's next strike is halved. Dazzle the hunter twice, and its next two are.
+- **Dazzled.** A kin does nothing and blocks nothing this round. On the hunter it halves one of its strikes, rounded down. You say which: until you do, or if the strike you chose misses, it lies where it saves you the most health as your guards stand. Dazzle the hunter twice, and two are halved, never one twice.
 
 ## 8. Ink
 

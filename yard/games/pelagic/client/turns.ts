@@ -81,8 +81,11 @@ const SHEET = [
   'html[data-goes-from][data-goes-to] [inert] [data-region="run-bar"][data-line]{view-transition-name:none}',
   "@keyframes pelagic-goes{to{opacity:0}}",
   "@keyframes pelagic-words{from{opacity:0;translate:0 14px}}",
-  "@keyframes pelagic-up-past{to{opacity:0;transform:translateY(-9%) scale(1.2)}}",
-  "@keyframes pelagic-from-below{from{transform:translateY(9%) scale(1.2)}}",
+  // Down goes through dark water: what was there has gone up into it before the next comes out of it, so she is never seen
+  // twice, the one through the other (2026-12-24: every picture of the story, and of an act, was a dissolve of two of her).
+  `${each("down", " body", `background:${DARK_WATER}`)}`,
+  "@keyframes pelagic-up-past{50%,to{opacity:0}to{transform:translateY(-9%) scale(1.2)}}",
+  "@keyframes pelagic-from-below{from{transform:translateY(9%) scale(1.2)}0%,40%{opacity:0}}",
   "@keyframes pelagic-down-past{to{opacity:0;transform:translateY(9%) scale(1.2)}}",
   "@keyframes pelagic-from-above{from{transform:translateY(-9%) scale(1.2)}}",
   // The title's words: what they were goes at once, and what they are comes up.
@@ -123,6 +126,10 @@ const SHEET = [
   // She slept: night falls on the bed where it stands (rest.tsx `Slept`), and the slope behind it waits.
   each("out", `:has([data-region="slept"])${OLD}`, "animation:pelagic-goes 380ms ease-in-out both"),
   each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
+  // The picture she has just chosen in answers her (answers.ts): only the words before it go, and the slope waits behind it.
+  each("out", `:has([data-region="deed"])${OLD}`, "animation:pelagic-goes 140ms linear both"),
+  each("out", ':has([data-region="deed"]) [data-region="run"]', "animation:none"),
+  each("yard", `:has([data-after="waits"])${OLD}`, "animation:pelagic-goes 140ms linear both"),
   "@keyframes pelagic-out-of-dark{0%,42%{opacity:0}}",
   "@keyframes pelagic-to-dark{58%,to{opacity:0}}",
   each("fades", " body", `background:${DARK_WATER}`),

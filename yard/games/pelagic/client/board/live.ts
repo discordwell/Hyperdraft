@@ -380,6 +380,7 @@ class Live {
     const quiet = this.mute?.all === true;
     if (quiet && !s.quiet) s.hush = 1;
     s.quiet = quiet;
+    s.glances = this.glances;
     this.looks();
     s.may = may;
     if (s.hand !== null && (!board.planning || !board.fish.some((f) => f.id === s.hand!.id))) {
@@ -415,7 +416,7 @@ class Live {
   floor: HTMLElement | null = null;
 
   /** What the page paints into the water beside the scene, a frame at a time: Maren's arms (../ink.tsx). */
-  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void; over(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
+  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
   onStage(draw: (() => void) | null): void {
     this.stage = draw;
   }
@@ -487,13 +488,12 @@ class Live {
     const there = placeAt(s, h, f, was, finger);
     const why = h.refused;
     h.refused = refusedAt(s, h, f, finger);
-    // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
-    const now = h.refused === null ? there : { order: h.told, side: h.side, does: null };
-    h.does = now?.does ?? null;
-    if (now !== null) {
-      h.order = now.order;
-      h.side = now.side;
-    }
+    // Where it is refused, and where no place is near, it takes no order, the one it last passed over neither: let go, it
+    // goes back (the owner's rule for all that is carried, 2026-12-24: "Let go anywhere else, it goes home").
+    const now = h.refused === null && there !== null ? there : { order: h.told, side: h.side, does: null };
+    h.does = now.does;
+    h.order = now.order;
+    h.side = now.side;
     // From one place it may not go straight into another, each with its own reason: a new one led over the seabed down to the
     // hand said nothing there (a stranger, 2026-12-23: "she stays, no message"). And by the reason, not by how far it is
     // shaken still (`no`, which runs out in half a second): what was said over the food stood on for good (another, the same day).
@@ -507,7 +507,7 @@ class Live {
         this.later = setTimeout(() => this.refuses(s, h, true), HELD_MS);
       }
     }
-    if (h.does !== did || (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards))) this.told();
+    if (h.does !== did || now.order.kind !== was.kind || now.order.guards !== was.guards) this.told();
     this.draw();
   }
 
@@ -567,6 +567,17 @@ class Live {
     }
     const key = actKey(f.view);
     return key === null ? { kind: "local", msg: { t: "act", follower: id } } : { kind: "act", key };
+  }
+
+  private glances = false;
+  glancing = (): boolean => this.glances;
+  /** The next turn's strikes stand in the water in place of this one's, for as long as she looks at them. */
+  glance(on: boolean): void {
+    if (this.glances === on) return;
+    this.glances = on;
+    if (this.scene !== null) this.scene.glances = on;
+    this.told();
+    this.draw();
   }
 
   hover(id: number | null): void {

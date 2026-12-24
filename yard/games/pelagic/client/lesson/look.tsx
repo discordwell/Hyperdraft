@@ -174,12 +174,14 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
     return () => clearInterval(t);
   }, [take, to, said, holds]);
   const phone = box.form === "phone";
+  // Her arm comes to meet a card held over her: a ring where the arm was would point beside it.
+  const met = card !== null && card.now.over === DROP.maren;
   const wide = phone ? 3 : 4;
   return (
     <>
       <style>{css(phone ? box.size.h : null, said.over, still, said.good === true && waters()[said.at + 1]?.goesOn !== true)}</style>
       <svg data-region="lesson-look" data-plays={plays ? "" : undefined} aria-hidden="true" width={box.size.w} height={box.size.h} style={{ position: "absolute", inset: 0, zIndex: 12, pointerEvents: "none", overflow: "visible" }}>
-        {at !== null && (
+        {at !== null && !met && (
           <>
             {!holds && at.take !== null && trail(at.take, at.to, phone ? 20 : 34).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={phone ? 4 : 7} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: phone ? 1.5 : 2, ...(still ? {} : { animation: `pg-lesson-goes 1.8s ${i * 70}ms ease-in-out infinite backwards` }) }} />)}
             <g style={{ ["--breath" as never]: 1 + (phone ? 8 : 14) / Math.max(at.to.w, at.to.h), ...(still ? {} : { animation: "pg-lesson-breathes 1.6s ease-in-out infinite" }) }}>

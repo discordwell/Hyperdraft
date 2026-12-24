@@ -122,6 +122,9 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   return { w: base + more, h: Math.round(size * 1.5), more };
 }
 
+/** Where the hunter's life begins, in design pixels down the water: `named`, a boss's name stands on it on a desk. */
+export const lifeTop = (m: Measure, named: boolean): number => m.hunterBar.y * m.k - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - (named && !m.phone ? 1.25 * letter(m, 17, 11) : 0) - 4;
+
 /** The row of its hunt's turns: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
 export function stagesAt(m: Measure, top = false): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
   const size = letter(m, 16, 11.5);
@@ -204,5 +207,4 @@ export const nearWay = (way: Way, p: Pt): number => way.pts.reduce((best, q) => 
 /** What an animal strikes with, facing left, from its middle and in its own heights: its foremost point as it strikes, and the end of its tail. */
 export type Fore = { readonly at: Pt; readonly tail: Pt; /** Its foremost once its jaws have shut (`SHUT`). */ readonly shut: Pt };
 export const FORE: Fore = { at: { x: -0.8, y: 0 }, tail: { x: 0.8, y: 0 }, shut: { x: -0.8, y: 0 } };
-/** How much of its strike an animal's drawing still has as its jaws have shut. */
-export const SHUT = 0.2;
+export { SHUT } from "../../skin/jaws.ts";

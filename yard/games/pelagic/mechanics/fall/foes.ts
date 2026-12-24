@@ -24,6 +24,7 @@ import { WOKE, ownForm, ownForms, ownHarder, ownHears, ownTakes } from "./own.ts
 import { bodyOf, isPart, partsOf, standsIn } from "./parts.ts";
 import { countTurn } from "./ledger.ts";
 import { happen, hurtFrom, oneThing, tell } from "./queue.ts";
+import { AWAY } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
 import { drop } from "./verbs/food.ts";
 import { takenWhole } from "./verbs/join.ts";
@@ -190,6 +191,7 @@ function huntOver(es: EncSim, s: FallState, hunter: EnemyUid, how: "killed" | "f
 }
 /** The hunter goes, by its own rule, as `ev` tells it: that is a hunt won. */
 export function huntLeaves(es: EncSim, s: FallState, e: EnemyState, ev: FallEv, n: number): void {
+  s.flags[AWAY] = 1;
   huntOver(es, s, e.uid, "fled");
   // Told after it is gone: the log says so once, in these words (`retells`).
   tell(es, s, ev, n, { who: { e: e.uid }, cause: ruleCause("own") });
@@ -441,6 +443,7 @@ export function huntBegins(es: EncSim, s: FallState): void {
 export const HUNTS = "turn.hunts";
 const ACTED = "turn.acted ";
 export const acts = (s: FallState, uid: EnemyUid): void => void (s.flags[`${ACTED}${uid}`] = 1);
+export const hasActed = (s: FallState, uid: EnemyUid): boolean => s.flags[`${ACTED}${uid}`] === 1;
 /**
  * A Dazzled kin does nothing in the hunt's turn, one Dazzled in the middle of it before it has acted as much as any
  * other; what it was about to do it does next.

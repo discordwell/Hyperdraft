@@ -1,6 +1,7 @@
 // On to the floor and off it. Joining, from anywhere and in any way, always happens the same way: the body stands, it does
-// what it does as it joins, others hear it, and then a full floor makes room (rules 4): a ghost or a fry as it came goes
-// first, else the smallest, and it may be the newcomer. Who would go, the screen reads off the play run ahead (ahead.ts).
+// what it does as it joins, others hear it, and then a full floor makes room (rules 4): the one whose place she gave it
+// goes, or, for one that comes by itself, a ghost or a fry as it came, else the smallest, which may be the newcomer. Who
+// would go, the screen reads off the play run ahead (ahead.ts).
 //
 // A verb changes the floor at once and then says what happened: what answers does so after it, in the queue's order.
 
@@ -45,7 +46,7 @@ export type JoinOpts = {
   readonly growth?: number;
   /** Aboard this follower: a guest, which takes no place. */
   readonly host?: number;
-  /** Whose place it takes where the floor is full. */
+  /** Whose place she gave it on a full floor. */
   readonly place?: number;
   readonly until?: number;
   /** What she named as she let the card go, for its own joining lines. */
@@ -495,18 +496,17 @@ function sameBearer(s: FallState, was: Follower, now: { readonly id: number }): 
  */
 export function whoMakesRoom(es: EncSim, s: FallState, place: string | null = null): Follower | null {
   if (s.followers.length <= floorNow(es, s)) return null;
-  return s.followers.find((f) => bearerId(s, f) === place) ?? firstToGo(es, s);
+  return s.followers.find((f) => bearerId(s, f) === place) ?? leastFirst(es, s)[0]!;
 }
 type Goer = { readonly f: Follower; readonly small: boolean; readonly size: number };
 /** A ghost or a fry as it came: it is no card of hers, and nothing was spent on it. */
 const asItCame = (f: Follower): boolean => (f.key === "ghost" || f.key === "fry") && f.growth === 0 && f.guests.length === 0;
-/** Whether one that has just joined goes before another. */
-const goesBefore = (a: Goer, b: Goer): boolean =>
-  a.small !== b.small ? a.small : a.size !== b.size ? a.size < b.size : a.f.key === "fry" || b.f.key !== "fry";
-function firstToGo(es: EncSim, s: FallState): Follower | null {
-  const by = [...s.followers].sort((a, b) => a.joined - b.joined).map((f): Goer => ({ f, small: asItCame(f), size: sizeOf(es, s, f) }));
-  return by.reduce<Goer | null>((first, x) => (first === null || goesBefore(x, first) ? x : first), null)?.f ?? null;
-}
+/** Hers in the order they would make room: the first goes where nobody is asked. */
+export const leastFirst = (es: EncSim, s: FallState): readonly Follower[] =>
+  s.followers
+    .map((f): Goer => ({ f, small: asItCame(f), size: sizeOf(es, s, f) }))
+    .sort((a, b) => Number(b.small) - Number(a.small) || a.size - b.size || Number(b.f.key === "fry") - Number(a.f.key === "fry") || b.f.joined - a.f.joined)
+    .map((g) => g.f);
 
 // ---- guests, copies and kin that change sides ---------------------------------------------------------------------------
 

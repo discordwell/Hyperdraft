@@ -5,6 +5,7 @@
 import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
+import { blunt, straight, strikesWith } from '../reach.ts'
 import type { Joint, Knot, XY } from '../sculpt.ts'
 import { flesh, limber, plump, tooth, type Told } from './hunters_blue.ts'
 import type { Made } from './make.ts'
@@ -117,6 +118,18 @@ function flash({ body, moves }: Rig) {
     for (let k = 0; k < 7; k++) {
       const q = far * (.2 + .105 * k), w = lerp(r * .9, r * .36, k / 7)
       tooth(j, [-q, w * .7, w * .5], [-q - 4 + k * .3, w * .8 + 8.6 - .7 * k, w * .5 + 1], 2.5 - .2 * k, CLAW, 2)
+    }
+    // It is one of the hooked ones that goes out after Maren, never a lamp.
+    if (i === 4) {
+      const long = far + 30, rows = Array.from({ length: 11 }, (_, k) => long * (.16 + .072 * k)), girth = (u: number) => r * (1 - .74 * u) * blunt(u)
+      strikesWith(body, {
+        rest: j, long, root: 26, end: 20, broad: 1.35, beads: rows,
+        line: () => Array.from({ length: 12 }, (_, k) => hold.at(far * k / 11)),
+        draw(skin, beads) {
+          skin.tube('#c4353f', straight(long, girth, 46), 0, DEEP, 1)
+          for (const [k, q] of rows.entries()) { const w = girth(q / long); tooth(beads, [-q, -w * .6, w * .5], [-q - 5, -w * .8 - 9 + .5 * k, w * .5 + 1], 2.7 - .14 * k, CLAW, 2) }
+        },
+      })
     }
     return { j, hold, root: [24, 17 * sin(a) - 4, z] as const, lean, i, near }
   })

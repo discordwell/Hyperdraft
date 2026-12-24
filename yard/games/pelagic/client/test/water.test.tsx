@@ -19,6 +19,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { strikesOn } from "../../mechanics/fall/block.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -30,7 +31,7 @@ import { cornerRoom } from "../frame.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt, nearWay } from "../board/measure.ts";
 import { tallOf } from "../board/size.ts";
 import { restPins, seenAt } from "../board/pins.ts";
-import { COLOURS, signsAt } from "../board/ink/painter.ts";
+import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
@@ -308,6 +309,23 @@ describe("a fish held where it may not act", () => {
     live.leave();
   });
 
+  it("goes home from clear water, whatever place it passed last", () => {
+    // Regression (by finger, 2026-12-24): led over the food and on into clear water, it ate as it was let go there.
+    const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.ready && f.eats))!;
+    const { b: real, u } = at(modelOf(s), boxOf(844, 390, "phone"));
+    const b: Board = { ...real, food: { ...real.food, now: 4 } };
+    live.show(b, u, () => true, (_, place) => place);
+    live.scene!.settle();
+    const f = b.fish.find((x) => !x.fresh && x.view.eats && x.order.kind !== "e")!;
+    live.take(f.id, null, { touch: true, stuck: false });
+    live.carry({ x: u.food.x - 80, y: u.food.y });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: { kind: "e" } });
+    live.carry({ x: u.W - 60, y: u.food.y - 60 });
+    expect(live.held()).toEqual({ t: "fish", follower: f.id, order: f.order });
+    expect(live.drop()?.order).toEqual(f.order);
+    live.leave();
+  });
+
   it("says it of each place it is led over, a new one's Rise in the hand too", async () => {
     // Regression (a stranger, 2026-12-23): "I dragged a Moray that joined THIS turn down to my hand: she stays, no message." Over the seabed on her way it was refused already.
     const { b: real, u } = at(modelOf(turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.isNew && !f.ready))!));
@@ -549,18 +567,37 @@ describe("where everyone stands", () => {
   });
 
   // Regression (a stranger's run, 2026-12-23): over two cards lay five signs in a heap, "two overlap", and which card gave what could not be seen.
-  it("keeps what each card in her arms gives off every other's, whichever of them is asked", () => {
+  it("keeps what each card in her arms gives off every other's, whichever of them is asked and gives nothing yet", () => {
     const met: string[] = [];
     for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
       const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
       for (const n of [2, 3]) for (const asked of [null, ...Array.from({ length: n }, (_, i) => i)]) {
-        const all = Array.from({ length: n }, (_, i) => signsAt(n, u, i, i === asked ? COLOURS : ["heat"], i === asked)).flat();
+        const all = Array.from({ length: n }, (_, i) => (i === asked ? [] : signsAt(n, u, i, ["heat"]))).flat();
         for (const a of all) if (a.y < a.r) met.push(`${n} at ${w}x${h}: over the top`);
         // A sign and its number are about four times as wide as half its height; a hair of its round ends may touch.
         for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) if (Math.abs(a.x - b.x) < 1.7 * (a.r + b.r) && Math.abs(a.y - b.y) < 0.75 * (a.r + b.r)) met.push(`${n} at ${w}x${h}, ${asked === null ? "none" : `card ${asked}`} asked`);
       }
     }
     expect([...new Set(met)]).toEqual([]);
+  });
+
+  // Regression (a stranger, 2026-12-24): the three things a card of no colour may do were three small signs on the card, "too small to hit".
+  it("holds a card of no colour out three choices in the open water, each large enough for a finger", () => {
+    for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
+      const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
+      for (const n of [1, 2, 3]) {
+        const what = `${n} at ${w}x${h}`;
+        const all = orbsAt(n, u);
+        expect(all.map((o) => o.c), what).toEqual(COLOURS);
+        expect(all[0]!.x - all[0]!.r, `${what}: clear of her arms`).toBeGreaterThan(slotsBox(n, u).r);
+        expect(all[2]!.x + all[2]!.r, `${what}: clear of the hunter`).toBeLessThan(u.front);
+        for (const [i, o] of all.entries()) {
+          expect(2 * o.r * u.k, what).toBeGreaterThanOrEqual(form === "phone" ? 44 : 60);
+          expect(o.y - o.r, `${what}: under the water's edge`).toBeGreaterThan(0);
+          if (i > 0) expect(o.x - all[i - 1]!.x, `${what}: apart`).toBeGreaterThan(2 * o.r);
+        }
+      }
+    }
   });
 
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
@@ -792,6 +829,19 @@ describe("where everyone stands", () => {
     }
   });
 
+  // A stranger, 2026-12-24, had a first turn on which nothing struck and beads that were all alike, and did not see the hard second one coming.
+  it.each(["a1-tiger", "a1-mackerel", "a1-gannets"])("%s: on a turn that has no strikes the next one's stand in the water, as hard as they come, and its bead is empty", (hunt) => {
+    const w = new Water({ hunt, first: "dealt", health: 80 });
+    const page = (): string => { const store = storeOf({ inner: w.state, draft: NO_DRAFT, spending: false }); return htmlOf(store.getSnapshot().model, store); };
+    const said = (html: string): readonly string[] => [...html.matchAll(/data-next="[^"]*"[^>]*>(\d+)/g)].map((x) => x[1]!);
+    const hard = (html: string, turn: number): string | undefined => new RegExp(`data-bead="${turn}"[^>]*data-hard="(\\d+)"`).exec(html)?.[1];
+    const first = page();
+    w.end();
+    const comes = strikesOn(w.es, w.s, []).map((x) => x.amount);
+    expect([said(first).map(Number).sort(), hard(first, 1), hard(first, 2)]).toEqual([[...comes].sort(), "0", String(comes.reduce((a, b) => a + b, 0))]);
+    expect(said(page())).toEqual([]);
+  });
+
   it("says of a kin that grows on a phone what it is, which is its strike: with what it comes to beside it the numbers lay over the whole of it", () => {
     const w = new Water({ hunt: "a3-wavers", health: 80 });
     w.end();
@@ -818,7 +868,7 @@ describe("a card held that has one of hers strike at once", () => {
   const held = (floor: readonly string[], hunt = "a1-gannets"): { readonly b: Board; readonly u: Measure } => {
     const w = new Water({ hunt, floor, hand: ["moray"] });
     const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
-    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && !/=f\d/.test(l.key))!.key;
+    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && (floor.length < 6 ? !/=f\d/.test(l.key) : l.key.endsWith("in=f100")))!.key;
     return { b: boardOf(m, { t: "key", key })!, u: at(m).u };
   };
 
@@ -842,6 +892,7 @@ describe("a card held that has one of hers strike at once", () => {
       const rest = restOf(b, u, spots);
       const dead = rest.figures.get(b.fish.find((f) => f.dies === "now")!.fig)!;
       const comes = [...ghostsAt(b, spots, u).values()];
+      // On a full floor the one that dies as it joins leaves it a place, and the one whose place it was given stays.
       expect(comes.length).toBe(floor.length < 6 ? 1 : 0);
       for (const p of comes) expect(Math.hypot(p.x - dead.x, p.y - dead.y)).toBeGreaterThan(80);
     }
