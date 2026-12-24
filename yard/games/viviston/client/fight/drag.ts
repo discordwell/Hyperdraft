@@ -119,11 +119,12 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
     // The hand and the numbers at the ships show it: no word (asked for so, 2026-12-24).
     case "back": return "";
     case "put": {
-      const rib = Number(m.to?.slice(1)), there = rules.seats?.(before, m.who).find((q) => q.rib === rib), loose = there?.loose ?? [];
+      const rib = Number(m.to?.slice(1)), loose = rules.seats?.(before, m.who).find((q) => q.rib === rib)?.loose ?? [];
       // A ship that is not caught there stops nothing and stands nowhere (asked for so, 2026-12-24).
       if (loose.includes(m.who)) return "Comes loose";
+      // What a hand gives there stands at the bay itself, also under a finger (asked for so, 2026-12-24).
       const says = end !== null && foeOf(before, m.who) !== undefined && passes(end, m.who, rib) ? `${twice("Stands here. ")}Its own blow passes it.` : twice(stops(m.who, rib, end) ?? "Stands here");
-      return [says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; }), ...(there?.gives ?? []).map((q) => twice(q.says))].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
+      return [says, ...loose.flatMap((id) => { const f = foeOf(before, id); return f === undefined ? [] : [`${rules.who(f.kind).replace(/^(The )?/, "The ")} comes loose`]; })].filter((q) => q !== "").map((q, i, all) => (i < all.length - 1 ? q.replace(/[^.]$/, "$&.") : q)).join(" ");
     }
     case "stow": { const a = it.events.find((e) => e.t === "grip")?.arm, was_ = handOf(before, a ?? null), then = handOf(it.state, a ?? null); return `Stows it${brief || was_ === undefined || then === undefined || was_.grip === then.grip ? "" : `. Grip ${was_.grip} → ${then.grip}`}`; }
     case "sit": { const a = handOf(it.state, m.who), arm = a === undefined ? null : rules.arm(it.state, a); return arm === null ? "Sits here" : `Sits in ${arm.name}`; }
