@@ -6,12 +6,14 @@
 //   expect([s.block, s.foes]).toEqual([4, [54]]);
 //   scene({ hand: ["cowcatcher"] }).end({ lay: { 1: "cowcatcher" }, lever: "highball" });
 
-import { legalAction } from "../../../../packages/core/src/index.ts";
+import { expect } from "vitest";
+import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import type { CardUid, Game, GameState } from "../../../../packages/core/src/index.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import type { Does, FoeRow, Move } from "../../content/foes/rows.ts";
 import { drag, hit, move, onCar } from "../../content/foes/rows.ts";
 import type { TurnAhead } from "../../mechanics/train/forecast.ts";
+import { layAhead, liftAhead, moveAhead, turnAhead } from "../../mechanics/train/forecast.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import type { ActKind, FoeCar, FoeData, Lever } from "../../mechanics/types.ts";
 import { flatActs } from "../../mechanics/types.ts";
@@ -73,6 +75,10 @@ export type Scene = {
   readonly discard: readonly string[];
   /** Plays the first card of a kind in the hand, at the foe of this place if it is aimed. */
   readonly play: (card: Held, at?: number) => Scene;
+  /** Lays a card of the hand in the turn, takes one back, and moves a coupled carriage: each held to what the page said the turn would come to with it. */
+  readonly lay: (card: Held, on: number) => Scene;
+  readonly lift: (card: Held) => Scene;
+  readonly move: (card: Held, to: number) => Scene;
   /** Ends the turn, laying cards of the hand on carriages by number. */
   readonly end: (o?: { readonly lay?: Readonly<Record<number, Held>>; readonly lever?: Lever }) => Scene;
   readonly change: (o: Pick<Setting, "block" | "heat" | "energy">) => Scene;
@@ -102,6 +108,15 @@ export function scene(o: Setting): Scene {
     game,
   );
   return view(game, s, read(s, game).enc.enemies.map((e) => e.uid as number), null);
+}
+
+/** The fight once an act in the turn is taken, its end then what the page said with the act only thought of. */
+function acted(game: Game, s: GameState, key: string, said: TurnAhead | null): GameState {
+  const l = legalAction(game, s, key);
+  const r = l === null ? null : step(game, s, l.action);
+  if (r === null || !r.ok) throw new Error(`the engine refuses ${key}`);
+  if (r.state.screen.screen === "encounter") expect(turnAhead(game, r.state, "")).toEqual(said);
+  return r.state;
 }
 
 function view(game: Game, s: GameState, room: readonly number[], said: TurnAhead | null): Scene {
@@ -136,6 +151,20 @@ function view(game: Game, s: GameState, room: readonly number[], said: TurnAhead
       const uid = inHand(k);
       const aimed = `play:${uid}:e${room[at]}`;
       return view(game, playsAsSaid(game, s, legalAction(game, s, aimed) === null ? `play:${uid}` : aimed), room, said);
+    },
+    lay: (k, on) => {
+      const card = inHand(k);
+      return view(game, acted(game, s, `mech:train:lay:${card}@${on}`, layAhead(game, s, { card, flatcar: on }, "")), room, said);
+    },
+    lift: (k) => {
+      const card = t?.laid.find((l) => named(l.card) === k)?.card;
+      if (card === undefined) throw new Error(`no ${k} is laid`);
+      return view(game, acted(game, s, `mech:train:lift:${card}`, liftAhead(game, s, card, "")), room, said);
+    },
+    move: (k, to) => {
+      const card = Object.values(t?.cars ?? {}).find((uid) => named(uid) === k);
+      if (card === undefined) throw new Error(`no ${k} on the train`);
+      return view(game, acted(game, s, `mech:train:move:${card}@${to}`, moveAhead(game, s, { card, flatcar: to }, "")), room, said);
     },
     end: ({ lay = {}, lever = "end" } = {}) => {
       const r = endsAsSaid(game, s, payloadOf({ lays: Object.entries(lay).map(([f, k]) => ({ card: inHand(k), flatcar: Number(f) })), lever }));

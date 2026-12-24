@@ -21,6 +21,7 @@ import { overboard } from '../board/overboard.js'
 import { loose } from '../board/loose.js'
 import { says } from '../board/called.js'
 import { raid } from '../board/raid.js'
+import { still } from '../board/still.js'
 import { balls } from '../board/ball.js'
 import { loot } from '../board/thief.js'
 import { seams, tore } from '../board/seams.js'
@@ -161,7 +162,7 @@ function marks(t, future) {
     const own = senders(t, turn); stopping(t, own); could(t); weighs(t, own, now, turn); thence(t)
     const lost = new Set(q.now.flatMap((m) => (m.lost.length ? [m.part] : []))), first = early(t); for (const c of [...now.me.bays, now.me.tube]) bay(t, now.me, leaving(c, turn), lost.has(c.bay), HERS, first)
     if (now.him && t.focus === 'him') captain(t, now.him, turn, q); tries(t, now, turn); rounds(t, now, hers, strikes)
-    says(t, now); if (now.ships?.some((q) => q.gun)) loose(t, now, firing(t)); if (now.me.tube.holds === 'ball') balls(t, future); overboard(t, now.me, bodies(now), HERS); overboard(t, now.him, bodies(now), THEIRS, true); seams(t, now, [HERS, THEIRS])
+    says(t, now); still(t, rules, now); if (now.ships?.some((q) => q.gun)) loose(t, now, firing(t)); if (now.me.tube.holds === 'ball') balls(t, future); overboard(t, now.me, bodies(now), HERS); overboard(t, now.him, bodies(now), THEIRS, true); seams(t, now, [HERS, THEIRS])
     const nothing = idles(t, now); for (const p of now.ships ?? []) if (nothing.has(p.id) && !q.dry.includes(p.id) /* its tank says it */) t.tag(sc.flat(p.cell), 0, '<s></s>', 'idling').dataset.at = p.cell
     for (const side of ['port', 'starboard']) if (now.me.full?.[side] && (t.focus === 'me' || now.me.bays.some((c) => c.side === side && `bay:${c.bay}` === t.focus))) t.tag(sc.flat(from(now.me, -4.3, side === 'port' ? -1.5 : 1.5)), 0, '+1 each', 'fullside')
     if (now.him) { const all = !t.over && !t.held && (t.flank || now.him.easy) && !turn.over ? sums(t) : null; if (all) { if (t.flank) asked1(t, now.him, t.flank, all[t.flank], q.his.find((m) => m.part === t.flank)?.all ?? 0); sinkable(t, now.him, all) } }
@@ -462,7 +463,7 @@ function offers(t, ways) {
 /** The table asks: does the board change when this card is pointed at; which ship is in the hand after this order; what does the finger find first. */
 /** The Grapple that is at her, by its id. */
 const gripped = (t) => (t.seen.him && clawAt(t.seen)?.id) ?? null
-const near = (t, uid) => comes(t).some((q) => q.by.some((d) => mine(d, uid)))
+const near = (t, uid) => /^(wait|hitrun)/.test(t.seen.hand?.find((c) => c.uid === uid)?.id ?? '') /* they mark whom they are about: still.js, raid.js */ || comes(t).some((q) => q.by.some((d) => mine(d, uid)))
 const takes = (t, key) => comes(t).flatMap((q) => q.by).find((d) => d.keys.length === 2 && d.keys[0] === key && !d.lost)?.keys[1].split(':')[1] ?? null
 const finds = (t) => new Set(comes(t).flatMap((q) => q.by.filter((d) => d.ship === t.held && !d.lost).map((d) => d.keys[0])))
 /** What each of hers could bring to each side of him this turn, all of it together: `brings` of the rules, read once for a state. */

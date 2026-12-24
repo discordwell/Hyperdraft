@@ -17,7 +17,7 @@ const times = (n: number, k: CardKey): CardKey[] => Array.from({ length: n }, ()
 const ACT3: readonly FightKey[] = ["a3_ties", "a3_outriders", "a3_coyotes", "a3_drovers", "a3_devil"];
 
 /** What a plain fight offers: a rarity's share of the cards. */
-const ODDS = { starter: 0, common: 0.6, uncommon: 0.35, rare: 0.05 } as const;
+const ODDS = { starter: 0, special: 0, common: 0.6, uncommon: 0.35, rare: 0.05 } as const;
 
 /**
  * The deck of somebody who builds toward a kind of deck, drawn for a seed: the starter less `gone`, and `picks` cards at
@@ -27,7 +27,7 @@ const ODDS = { starter: 0, common: 0.6, uncommon: 0.35, rare: 0.05 } as const;
 const drafted = (kind: string, at: { readonly picks: number; readonly better: number; readonly gone: number; readonly flatcars: number; readonly fittings: number }) => (nth: number): Build => {
   let n = 0;
   const roll = (what: string): number => unit(mix(mixString(`${what} ${n++}`), nth));
-  const every = CARD_KEYS.filter((k) => KINDS[k].rarity !== "starter");
+  const every = CARD_KEYS.filter((k) => ODDS[KINDS[k].rarity] > 0);
   const its = DECK_KINDS.find((k) => k.id === kind)?.cards.map((c) => c as string as CardKey) ?? every;
   const one = (from: readonly CardKey[]): CardKey => {
     const weight = (k: CardKey): number => ODDS[KINDS[k].rarity] / from.filter((x) => KINDS[x].rarity === KINDS[k].rarity).length;
@@ -76,7 +76,7 @@ const paired = (deck: Build["deck"], berth: CardKey): BuildSet["builds"] =>
   Object.fromEntries([["none", { deck, flatcars: 7 }], ...FITTING_KEYS.flatMap((a, i) => FITTING_KEYS.slice(i).map((b): [string, Build] => [a === b ? a : `${a} ${b}`, { deck, flatcars: 7, fittings: a === b ? [a] : [a, b], ...([a, b].includes(BERTH) ? { berth } : {}) }]))]);
 
 /** The cards that multiply, or pay for a turn's worth at once, and the fittings that do most for any train. */
-const BURSTS: readonly CardKey[] = ["till_the_cows_come_home", "rolling_blaze", "loading_dock", "firebox_blast", "ram", "crankshaft", "iron_hide", "pressure_cooker", "stokers_pride", "runaway_boiler", "high_steaks", "blowdown", "raise_the_steaks", "udder_destruction", "stampede", "golden_calf", "yardmaster", "perpetual_mootion", "coupling_rod", "double_shift", "double_header", "trip_hammer", "overtime", "calving_season", "herd_instinct", "round_up", "cattle_car", "meltdown", "ashes_to_ashes"];
+const BURSTS: readonly CardKey[] = ["till_the_cows_come_home", "rolling_blaze", "all_change", "firebox_blast", "ram", "crankshaft", "iron_hide", "pressure_cooker", "stokers_pride", "runaway_boiler", "blowdown", "raise_the_steaks", "udder_destruction", "stampede", "golden_calf", "yardmaster", "perpetual_mootion", "coupling_rod", "double_shift", "double_header", "trip_hammer", "overtime", "calving_season", "herd_instinct", "round_up", "cattle_car", "meltdown", "ashes_to_ashes", "deja_moo", "look_no_hooves", "youre_hired", "dead_ringers", "cowpower"];
 const GOOD_FITTINGS: readonly FittingKey[] = ["company_time", "open_gate", "express_ticket", "straight_through_firebox", "salt_lick", "loose_screw", "brass_bell"];
 /** Each two of those cards, upgraded, and each of them with one of those fittings, added to a deck of no kind as an act holds it. */
 const bursts = (act: "act2" | "act3"): Record<string, Build> => {
@@ -89,12 +89,12 @@ const bursts = (act: "act2" | "act3"): Record<string, Build> => {
 /** What each kind of deck takes for one of its own, in place of another: the card that goes, and the one that comes. */
 const NEWER: Readonly<Partial<Record<keyof typeof CORES, readonly (readonly [Build["deck"][number], Build["deck"][number]])[]>>> = {
   firebox: [["runaway_boiler", "blast_pipe"]],
-  works: [["crankshaft", "asleep_at_the_switch"]],
+  works: [["crankshaft", "asleep_at_the_switch"], ["overtime", "look_no_hooves"]],
   dining: [["mail_car", "on_the_fly"]],
-  ash: [["spark_shower", "clinkers_rake"]],
-  bullbar: [["switchback", "sleeping_car"]],
-  wreckers: [["insurance_job", "kindling"], ["ghost_car", "meltdown"]],
-  herd: [["round_up", "cow_chips"], ["branding_iron", "chuck_wagon"]],
+  ash: [["spark_shower", "clinkers_rake"], ["smoke_signals+", "dead_ringers"]],
+  bullbar: [["ram", "sleeping_car"]],
+  wreckers: [["scrap_heap+", "twice_cooked"], ["ghost_car", "meltdown"]],
+  herd: [["round_up", "cow_chips"], ["branding_iron", "cowpower"]],
 };
 /** Each kind's deck as Act 2 ends, on that act's carriages: the core's, and with those of its cards that are newer than the core. */
 const ENGINES: Record<string, Build> = Object.fromEntries(

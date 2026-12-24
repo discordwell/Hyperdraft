@@ -167,6 +167,7 @@ it("a set is a table: one picture told five times is not ordered, a row that cha
 
   await expect(yardPicture(...people(...five.map((n) => row(n, `from the front, at ${n}'s height`)), ...other("they row")))).rejects.toThrow(/eye: "from the front" 5 times \(Ada, Bo, Cy, Di, Ed\)/);
   await expect(yardPicture(...people(row("Ada", "from below", undefined, "")))).rejects.toThrow(/Ada does not say "does"/);
+  await expect(yardPicture(...people(row("Ada", "from below", undefined, "Ada pours from a teapot")))).rejects.toThrow(/Ada has a teapot in it/);
   await expect(yardPicture(...people(row("Ada", "from below"), "same format:"))).rejects.toThrow(/gives no reason/);
   expect(existsSync(join(world, "sets"))).toBe(false);
 

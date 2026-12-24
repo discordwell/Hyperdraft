@@ -107,6 +107,16 @@ describe("Barber-Surgeon", () => {
     expect([shows(after, "barber"), costs(after)]).toEqual(["trims", 0]);
   });
 
+  it("sews on each limb it takes and hits once more a turn for it, and with one hand when it uses the razor", () => {
+    const blows = (state: GameState): number => seen(state).enemies.find((e) => (e.enemy as string).startsWith("barber"))!.intent!.parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
+    let state = moult(start(60)); const was: (readonly [string, number])[] = [];
+    for (let i = 0; i < 4; i++) { was.push([shows(state, "barber"), blows(state)]); state = next(state, 200); state.run.hp = 200; }
+    // She has a limb left when it has taken all but one, and grows none back unless she moults.
+    expect(was).toEqual([["trims", 1], ["trims", 2], ["trims", 3], ["razor", 1]]);
+    const grown = next(moult(state), 200);
+    expect([shows(grown, "barber"), blows(grown), signs(grown, "barber").includes("sewnOn")]).toEqual(["trims", 5, true]);
+  });
+
   it("is counted in what a moult is said to cost her", () => {
     const sewn = next(start(60)), { said, is } = cost(sewn, MOULTS);
     expect(said).toBe(is);

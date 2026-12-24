@@ -218,8 +218,9 @@ function priceWords(game: Game, run: RunState | null, p: CallerPrice): string {
   }
   if (!("holds" in p)) return "";
   const def = cardDef(game.content, p.holds);
-  const many = (p.n ?? 1) === 1 ? "a dead card" : `${p.n} dead cards`;
-  // What it does that a dead card does not is said here too: he has no other sight of it before he takes it.
+  const junk = def.type === "junk" ? "Junk card" : "card";
+  const many = (p.n ?? 1) === 1 ? `a ${junk}` : `${p.n} ${junk}s`;
+  // What it does that another of its kind does not is said here too: he has no other sight of it before he takes it.
   const forGood = def.type === "junk" && def.leaves === "never" ? " for good" : "";
   const asks = def.type === "junk" && def.lastBossAsks !== undefined ? `, and the last boss asks ${def.lastBossAsks * (p.n ?? 1)} more` : "";
   return `${many} in your deck${forGood} (${def.name})${asks}`;

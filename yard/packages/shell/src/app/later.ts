@@ -91,6 +91,18 @@ export async function behind(parts: readonly Later<unknown>[], still: () => Prom
   }
 }
 
+/** Until when nothing is fetched that a page only would like to have (`soon`): never, but where main.tsx says so. */
+let held: Promise<unknown> = Promise.resolve();
+export const holdUntil = (when: Promise<unknown>): void => void (held = when);
+
+/**
+ * Fetches a part that something on the page would like to have, and stands without until it is here: in its turn, after the
+ * pictures of the title and of the story he is about to see, and after all the page itself is drawn with. Regression (the
+ * owner's line, 2026-12-24): the cards of a first fight, drawn under the story, had their pictures made by the fight's stage;
+ * they called for it as the story opened, and the story's first picture shared the line with 470 KB and came 2.3 s later.
+ */
+export const soon = (part: Later<unknown>): void => void held.then(() => behind([part]));
+
 /** ms after which a title he is still on has the wiki fetched too: he may well open it next. */
 export const TITLE_STOOD = 2000;
 

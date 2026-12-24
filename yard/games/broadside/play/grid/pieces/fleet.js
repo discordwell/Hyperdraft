@@ -138,7 +138,7 @@ export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
       hue(g, O.side, 0.06).at(0, 0, 0, PI / 14, () => g.lathe([[0, -R], ...[-1.1, -0.75, -0.36, 0, 0.36, 0.75, 1.1].map((k) => at(k)), [0, R]], 14)) // not in the outline: that is as wide below as at the girdle, and lay over its lower half
       edge(g, () => hue(g, O.slab, 0.12).lathe([[R * 0.98, -2.1], [R * 1.1, -1.7], [R * 1.1, 1.7], [R * 0.98, 2.1]], 28))
       for (const a of [PI / 4, -PI / 4]) hue(g, O.slab, 0.14).at(0, 0, 0, a, () => g.pipe(Array.from({ length: 13 }, (_, i) => { const k = PI * i / 12, [x, y] = at(k, R * 1.015); return [x, y, 0] }), 1.15, 1.15, 5))
-      hue(g, O.deck, 0.2).at(0, R - 0.5, 0, 0, () => g.lathe([[3.4, 0], [3.2, 1.6], [2.2, 2.1], [0, 2.1]], 12)); for (let i = 0; i < 12; i++) { const a = (i + 0.5) * PI / 6; hue(g, O.deck, 0.25).box(Math.cos(a) * R * 1.1, 0, Math.sin(a) * R * 1.1, 1.5, 1.5, 1.5, { bev: 0.3 }) }
+      hue(g, O.slab, 0.14).at(0, R - 0.5, 0, 0, () => g.lathe([[3, 0], [2.8, 1.05], [0, 1.05]], 8)) /* flat where the straps cross: with a knob there it was a pot with its lid on (the owner, 2026-12-24: no teakettles) */; for (let i = 0; i < 12; i++) { const a = (i + 0.5) * PI / 6; hue(g, O.deck, 0.25).box(Math.cos(a) * R * 1.1, 0, Math.sin(a) * R * 1.1, 1.5, 1.5, 1.5, { bev: 0.3 }) }
       slab(g, [[-R - 5, -2.6], [-R + 1, -3.4], [-R + 1, 3.4], [-R - 5, 2.6]], -1.6, 1.6, O.deck, 0.5); hue(g, O.dark, 0).box(-R - 3, 1.7, 0, 1.8, 0.3, 2.4, { bev: 0 })
     },
     mineOurs(g) { tin(g, 0, -0.8, 0, 2.6, O.slab, O.deck); hue(g, O.mark, 1.2).at(0, 1.35, 0, 0, () => g.lathe([[1.4, 0], [1.1, 0.5], [0, 0.8]], 12)) },

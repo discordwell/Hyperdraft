@@ -8,6 +8,7 @@
 import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { story } from "../bible/story.ts";
+import type { FoeKey } from "../content/keys.ts";
 import { FIGHTS, FIGHT_KEYS, fight } from "../content/keys.ts";
 
 /** The person who says a line, by the bible's cast, as a caption names them: "Clinker", "The Brand Inspector". */
@@ -82,6 +83,13 @@ export function lastWordsOf(caseId: string): { readonly by: string; readonly tex
   const line = s?.lines?.findLast((l) => l.by === s.opening?.by);
   return line === undefined ? null : { by: castName(line.by), text: line.text };
 }
+
+/**
+ * Those who go down where they stand, under what they say: it is said a moment before they go, and stands there until the
+ * page turns. The Devil falls once he has said his, and the Copy Works calls all it cast home meanwhile.
+ */
+const SAY_FALLING: ReadonlySet<string> = new Set(["riverboat_queen", "bessemer"] satisfies FoeKey[]);
+export const saysFalling = (kind: string): boolean => SAY_FALLING.has(kind);
 
 /** What is said as the fight a case plays closes, as the page that says it is beaten says it: by anybody but the foe himself. None for most. */
 export function closingOf(caseId: string): readonly { readonly by: string; readonly text: string }[] {

@@ -5,7 +5,8 @@
 import type { ReactNode, RefObject } from "react";
 import { useLayoutEffect, useRef } from "react";
 import type { EventEntry, Way } from "../../../../wiki/src/entries.ts";
-import { Plain, Things, To, Txt } from "./bits.tsx";
+import { wayName } from "../../../../wiki/src/entries.ts";
+import { Plain, Things, To, Txt, cls } from "./bits.tsx";
 import { cap, untold } from "./made.ts";
 import { useFrame } from "./state.ts";
 
@@ -43,26 +44,33 @@ const Asks = ({ way }: { readonly way: Way }): ReactNode =>
     </i>
   );
 
-/** Every way through an event, what it asks and what it gives. */
-export function WaysOf(props: { readonly of: EventEntry }) {
+/** The ways of an event with the one that was asked for before the others, and whether it is there. */
+function inOrder(of: EventEntry, first: string | null | undefined): { readonly ways: readonly Way[]; readonly asked: boolean } {
+  const all = of.ways ?? [], own = first == null ? undefined : all.find((w) => w.id === first);
+  return own === undefined ? { ways: all, asked: false } : { ways: [own, ...all.filter((w) => w !== own)], asked: true };
+}
+
+/** Every way through an event, what it asks and what it gives. `first`: the one that led here, before the others and before what holds for all of them. */
+export function WaysOf(props: { readonly of: EventEntry; readonly first?: string | null }) {
   const { w, reached } = useFrame();
-  const { of } = props, ways = of.ways ?? [];
+  const { of } = props, { ways, asked } = inOrder(of, props.first);
+  const text = of.text !== undefined && (
+    <p className="wk-big">
+      <Txt text={of.text} />
+    </p>
+  );
   return (
     <>
-      {of.text !== undefined && (
-        <p className="wk-big">
-          <Txt text={of.text} />
-        </p>
-      )}
+      {!asked && text}
       {ways.length > 0 && (
         <div className="wk-waysof">
           {ways.map((way, i) => {
             const leads = (way.leads ?? []).filter((to) => !untold(w.at.get(to), reached));
             return (
-              <div key={i} className="wk-way">
+              <div key={i} className={cls("wk-way", asked && i === 0 && "wk-asked-for")}>
                 <header>
                   <b>
-                    <Plain text={way.name} />
+                    <Plain text={wayName(way)} />
                   </b>
                   <Asks way={way} />
                 </header>
@@ -75,17 +83,18 @@ export function WaysOf(props: { readonly of: EventEntry }) {
           })}
         </div>
       )}
+      {asked && text}
     </>
   );
 }
 
-/** The same in few words: a line for each way, as many as its box has room for. */
-export function WayLines(props: { readonly of: EventEntry }) {
-  const { of } = props, ways = of.ways ?? [];
+/** The same in few words: a line for each way, as many as its box has room for. What holds for all of them stands on the page where one of them is asked for. */
+export function WayLines(props: { readonly of: EventEntry; readonly first?: string | null }) {
+  const { of } = props, { ways, asked } = inOrder(of, props.first);
   const list = useFits();
   return (
     <>
-      {of.text !== undefined && (
+      {of.text !== undefined && !asked && (
         <p>
           <Txt text={of.text} />
         </p>
@@ -95,7 +104,7 @@ export function WayLines(props: { readonly of: EventEntry }) {
           {ways.map((way, i) => (
             <li key={i}>
               <b>
-                <Plain text={way.name} />
+                <Plain text={wayName(way)} />
               </b>{" "}
               <Asks way={way} /> <Txt text={cap(way.gives)} />
             </li>
