@@ -37,13 +37,13 @@ const CSS = `
 .wk .lt-eyes { display: block; width: 300px; max-width: 100%; height: auto; fill: ${INK.steel}55; color: ${INK.plumDeep}; }
 [data-form="phone"].wk-root .lt-eyes { width: 200px; }
 
-/* One dusk runs behind the whole shelf. The loaded tabs share a short piece of the painted
-   flatcar, so their loads belong to one train instead of six toy boxes. */
+/* Shelf pictures use the 81 by 62 picture box as their coordinate grid. The shelf is 21.5px wider on each side. */
 .wk .wk-rail { ${SKY_CSS}; padding-bottom: 0; }
 .wk .wk-rail:not(:has(.lt-shelf-pic)) { background: var(--w-deep); }
-/* The shelf art uses the 81 by 62 picture box as its coordinate grid. The shelf is 21.5px wider on each side. */
+/* Layers run in this order: dusk, selected glow, drawbar, load, flatcar, rail, then the name plate. */
 .wk .lt-shelf-pic { position: relative; display: block; width: 100%; height: 100%; overflow: visible; isolation: isolate; }
-.wk .lt-shelf-pic::before { content: ""; position: absolute; z-index: 0; inset: 0; opacity: 0; background: radial-gradient(ellipse 78% 62% at 50% 68%, color-mix(in srgb, var(--w-sky-hot) 58%, transparent) 0 22%, transparent 76%); pointer-events: none; }
+.wk .lt-shelf-pic::before { content: ""; position: absolute; z-index: 0; top: 0; bottom: 0; left: -26.54%; right: -26.54%; opacity: 0; background: linear-gradient(180deg, transparent 16%, color-mix(in srgb, var(--w-sky-hot) 76%, transparent) 68%, color-mix(in srgb, var(--w-sky-hot) 92%, transparent) 100%); pointer-events: none; }
+.wk .lt-shelf-pic::after { content: ""; position: absolute; z-index: 0; left: -26.54%; right: -26.54%; top: 100%; height: 34px; background: var(--w-deep); pointer-events: none; }
 .wk .lt-shelf-drawbar { position: absolute; z-index: 1; left: -26.54%; right: -26.54%; top: 79.03%; height: 4.84%; box-sizing: border-box; background: linear-gradient(${INK.steel} 0 1px, ${INK.slate} 1px 100%); pointer-events: none; }
 .wk .lt-shelf-engine .lt-shelf-drawbar { display: none; }
 .wk .lt-shelf-caboose .lt-shelf-drawbar { left: -26.54%; right: 110.5%; }
@@ -62,17 +62,26 @@ const CSS = `
 .wk .lt-shelf-wordload .lt-flap > i { grid-area: 1 / 1; font-style: inherit; }
 .wk .lt-shelf-wordload .lt-flap[data-c]::before, .wk .lt-shelf-wordload .lt-flap > i::before { content: attr(data-c); }
 .wk .wk-tab.wk-on .lt-shelf-pic { filter: none; }
-.wk .wk-tab.wk-on .lt-shelf-pic::before { opacity: .78; }
+.wk .wk-tab.wk-on .lt-shelf-pic::before { opacity: .92; }
+.wk .wk-tab.wk-on .lt-shelf-pic > img,
+.wk .wk-tab.wk-on .lt-shelf-flatcar > img,
+.wk .wk-tab.wk-on .lt-shelf-cardload,
+.wk .wk-tab.wk-on .lt-shelf-cardback,
+.wk .wk-tab.wk-on .lt-shelf-wordload .lt-flap { filter: drop-shadow(0 0 7px var(--w-hot)); }
 .wk .wk-tab.wk-on .wk-pic:has(.lt-shelf-pic) { transform: none; }
 .wk .wk-tab:hover .wk-pic:has(.lt-shelf-pic) { transform: none; }
 .wk .lt-shelf-small .lt-shelf-wordload { font-size: 9px; }
 .wk .lt-shelf-small .lt-shelf-cardload, .wk .lt-shelf-small .lt-shelf-cardback { border-width: 1px; padding: 1px; }
 .wk .lt-shelf-small .lt-shelf-cardcost { width: 6px; font-size: 6px; }
 .wk .wk-tabs { background: none; }
-.wk .wk-tab { flex: 1 1 0; overflow: hidden; background: linear-gradient(180deg, transparent 0 calc(100% - 30px), var(--w-deep) calc(100% - 30px)); }
+.wk .wk-tab { flex: 1 1 0; overflow: visible; background: none; }
+.wk .wk-tab:has(.lt-shelf-engine) { overflow: hidden; }
+.wk .wk-tab b { position: relative; z-index: 2; margin-top: 3px; }
+.wk .wk-tab.wk-on::before { z-index: 1; }
 .wk .wk-tab:has(.wk-pic) .wk-pic:has(.lt-shelf-pic) { overflow: visible; }
 [data-form="tall"] .wk-tabs { background: var(--w-deep); }
-[data-form="tall"] .wk-tab { flex: 1 0 auto; background: var(--w-deep); }
+[data-form="tall"] .wk-tab { flex: 1 0 auto; overflow: visible; background: var(--w-deep); }
+[data-form="phone"] .lt-shelf-pic::after { height: 17px; }
 [data-form="desk"] .wk-rail { overflow: hidden; }
 `;
 
