@@ -44,7 +44,7 @@ export function bookCss(b: Book): string {
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
   /** The one way on of a page. */
-  const MAIN = ".m-way.m-main, .m-take.m-take:not(:disabled)";
+  const MAIN = ".m-way.m-main, .m-take.m-take:not(:disabled), .m-start[data-lit] > .m-start-name";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
