@@ -919,7 +919,7 @@ describe("the Man o' War", () => {
   const own4 = 55;
   const FULL = [14, 12, 12];
   const sail = own4 - (14 + 12 + 12);
-  const rule = HUNTER_SPECS["boss-1d"].own!;
+  const rule = HUNTER_SPECS["boss-1d"]!.own!;
   const EACH = rule.word === "parts" ? rule.each : 0;
   const open = (floor: readonly string[], more: Partial<Given> = {}): Water => new Water({ hunt: "boss-1d", floor, health: own4, ...more });
 
