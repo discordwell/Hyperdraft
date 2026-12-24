@@ -113,6 +113,16 @@ def test_a_win_of_two_moves_goes_before_a_strong_attack(seed):
     assert g.over and g.winner == 0
 
 
+def test_the_last_prize_card_goes_before_the_empty_deck_that_wins_after_the_turn():
+    """Both win, and it ended its turn with the winning attack standing there (a critic saw Hard do so in Nine Fires,
+    2026-12-24)."""
+    g = position([("Charizard ex", "RR", 200), ("Charmeleon", "RR"), "Charmander", "Dusknoir", "Duskull", "Fezandipiti ex"],
+                 ["Goldeen", "Applin"], hand=("Boss's Orders", "Dusclops", "Fire Energy", "Pidgeot ex"), prizes=(3, 6), turn=9)
+    g.seats[1].deck = []
+    turn(g)
+    assert g.winner == 0 and g.cause != "deck_out"
+
+
 def test_a_hurt_one_in_front_falls_to_the_counters_once_it_is_sent_back():
     """Boss's Orders sends Goldeen, 40 HP left, to the Bench: Phantom Dive takes the new one in front and its counters take
     Goldeen, the last two Prize cards (Hard against Hard, 2026-12-22): it hit Goldeen where it stood and took one."""

@@ -815,6 +815,25 @@ def test_hard_takes_the_win_on_the_table():
     assert game.core.winner == me, "a visiting AI is told the same win"
 
 
+def test_hard_wins_by_the_blow_it_has_and_not_by_the_empty_deck_after_it():
+    """At 1 life, with nobody before the hero and an empty deck, a player saw Hard end its turn with ten Attack standing there: the deck
+    would kill as well (a critic's match, 2026-12-24)."""
+    game, me, foe = table("Priest", "Paladin")
+    s, f = game.core.sides
+    s.life, s.mana, f.life, f.deck, game.core.turn = 23, 2, 1, [], 30
+    for key in ("retainer", "retainer", "ash_gleaner", "banner_bearer"):
+        stand(game, me, key)
+    hold(game, me, "ash_reader", "ash_reader", "bell_ringer", "temple_guardian", "coal_thrower")
+    lay(game, me, "candle_priestess")
+    stand(game, foe, "wandering_healer")
+    for seed in range(3):
+        end, _ = hards_turn(game, seed)
+        assert (end.winner, end.cause) == (me, "the hero fell")
+    s.board, s.hand, s.hearth = [], [], []
+    end, _ = hards_turn(game, 0)
+    assert (end.winner, end.cause) == (me, "the deck ran out"), "with nothing to strike with"
+
+
 def before_the_steed() -> Hearth:
     """The Hunter's five strike for 11, and the Spirit Steed in its hearth brings 5 more, enough for the Rogue's 16 life: the Stone
     Breaker can melt it."""
