@@ -39,18 +39,23 @@ const TONES = { you: ['#a8f0ea', '#1fa3b4', '#0a4a72', '#fffdf2'], foe: ['#ffc09
 const at = (a: number, r: number) => `${(50 + r * Math.sin(a * Math.PI / 180)).toFixed(1)},${(50 - r * Math.cos(a * Math.PI / 180)).toFixed(1)}`;
 const H = [0, 60, 120, 180, 240, 300].map((a) => at(a, 48)), T = [0, 120, 240].map((a) => at(a, 32));
 
-/** A die of twenty sides, seen from above; what is given to it stands on its face. */
-export function Die({ tone, children }: { tone: 'you' | 'foe'; children: ReactNode }) {
+/** A piece of it, and where it lies when it has broken off. */
+const shard = (x: number, y: number, turn: number, faces: ReactNode) => <g className="dr-shard" style={{ '--fly': `translate(${x}px, ${y}px) rotate(${turn}deg)` } as CSSProperties}>{faces}</g>;
+/** A die of twenty sides, seen from above; what is given to it stands on its face. `broken`: that face alone is left lying there, and round it the others in four pieces. */
+export function Die({ tone, broken, children }: { tone: 'you' | 'foe'; broken?: boolean; children: ReactNode }) {
   const [hi, mid, lo, ink] = TONES[tone];
   const mix = (a: string, b: string, t: number) => `color-mix(in srgb, ${a} ${Math.round((1 - t) * 100)}%, ${b})`;
   const f = (points: string[], c: string) => <polygon points={points.join(' ')} style={{ fill: c, stroke: c, strokeWidth: 0.6, strokeLinejoin: 'round' }} />;
   const [t0, t1, t2] = T, [h0, h1, h2, h3, h4, h5] = H;
   return (
-    <span className="dr-die" style={{ color: ink, '--rim': lo } as CSSProperties}>
+    <span className="dr-die" data-broken={broken ? '' : undefined} style={{ color: ink, '--rim': lo } as CSSProperties}>
       <svg viewBox="0 0 100 100" aria-hidden>
-        {f([h0, h1, t0], mix(hi, mid, 0.35))}{f([h1, t0, t1], mix(mid, lo, 0.15))}{f([h1, h2, t1], mix(mid, lo, 0.55))}{f([h2, h3, t1], lo)}{f([h3, t1, t2], mix(mid, lo, 0.8))}
-        {f([h3, h4, t2], mix(mid, lo, 0.7))}{f([h4, h5, t2], mix(hi, mid, 0.75))}{f([h5, t2, t0], mix(hi, mid, 0.3))}{f([h5, h0, t0], hi)}{f([t0, t1, t2], mix(mid, hi, 0.28))}
-        <path d={`M${h5}L${h0}L${h1}`} fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.6" strokeLinejoin="round" /><path d={`M${t2}L${t0}L${t1}`} fill="none" stroke="#fff" strokeOpacity=".35" />
+        {shard(-7, -13, -13, <>{f([h5, t2, t0], mix(hi, mid, 0.3))}{f([h5, h0, t0], hi)}</>)}
+        {shard(15, -7, 15, <>{f([h0, h1, t0], mix(hi, mid, 0.35))}{f([h1, t0, t1], mix(mid, lo, 0.15))}</>)}
+        {shard(13, 13, 21, <>{f([h1, h2, t1], mix(mid, lo, 0.55))}{f([h2, h3, t1], lo)}</>)}
+        {shard(-14, 11, -17, <>{f([h3, t1, t2], mix(mid, lo, 0.8))}{f([h3, h4, t2], mix(mid, lo, 0.7))}{f([h4, h5, t2], mix(hi, mid, 0.75))}</>)}
+        {f([t0, t1, t2], mix(mid, hi, 0.28))}
+        {!broken && <path d={`M${h5}L${h0}L${h1}`} fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.6" strokeLinejoin="round" />}<path d={`M${t2}L${t0}L${t1}`} fill="none" stroke="#fff" strokeOpacity=".35" />
       </svg>
       <b>{children}</b>
     </span>
