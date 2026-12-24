@@ -8,6 +8,7 @@ import { gap } from "./gap.ts";
 import { burnt } from "./dark-burnt.ts";
 import { loft } from "./dark-loft.ts";
 import { moths } from "./dark-moths.ts";
+import { oil } from "./dark-oil.ts";
 import { rope } from "./dark-rope.ts";
 // Midnight Sound
 // A wreck, in any act
@@ -19,6 +20,7 @@ export const DARKS: Readonly<Record<string, (act: number) => Scene>> = {
   // The Drowned Choir
   loft,
   burnt,
+  oil,
   moths,
   rope,
 
