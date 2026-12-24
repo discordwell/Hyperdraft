@@ -57,6 +57,18 @@ it.each([['at a desk', 1728, 894], ['on a phone', 390, 800]])('holds out twelve 
   expect(top + parseFloat(style.getPropertyValue('--yg-room'))).toBeLessThanOrEqual(h);
 });
 
+/** 2026-12-24: ten warriors were held out in a strip high enough for one row of them, and lay in two: the second was cut through the middle. */
+it.each([[10, 1728, 'clear'], [12, 1728, 'clear'], [14, 1728, 'beside'], [10, 900, 'beside']] as const)('holds out %i cards in a window %i wide where all of them are seen: %s', (n, w, where) => {
+  const court = courtOf(w, 894), row = ['knight', null, null, null, null], none = { monsters: [null, null, null, null, null], backs: [null, null, null, null, null], hand: ['held'], grave: [], banished: [], extra: [] };
+  const moves = Array.from({ length: n }, (_, i) => ({ id: `pick:${i}`, label: '', kind: 'pick', source: null, targets: [`w${i}`], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] })) as Move[];
+  const play = {
+    board: { you: { ...none, monsters: row, backs: ['s', null, null, null, null] }, foe: { ...none, hand: [] }, cards: { knight: { atk: 1900, stands: 'atk' }, s: { name: 'Reinforcement of the Army' } }, asks: { asked: 'you', card: 's', what: 'take' } }, table: { moves },
+    asked: { spots: new Map(moves.map((m) => [`thing:${m.targets[0]}`, [m]])), whole: [] }, hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => ({ name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 }), bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
+  } as unknown as Play;
+  const { container } = render(<Here.Provider value={play}><Place3.Provider value={court}><Tray /></Place3.Provider></Here.Provider>);
+  expect(container.querySelector<HTMLElement>('.yg-tray')!.dataset[where]).toBe('');
+});
+
 /** 2026-12-23, on a phone: with three cards that could answer, "Let it happen" stood outside the window. */
 it('lets the row of what can answer be no wider than a phone', () => {
   const sheet = document.createElement('style'), page = document.createElement('div');

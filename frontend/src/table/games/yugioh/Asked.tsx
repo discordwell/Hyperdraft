@@ -80,8 +80,10 @@ export const ASKS: Record<string, [question: string, does: string, none?: string
   lay: ['Lay which card face-down?', 'Lay it down'], hero: ['Take a HERO, or destroy which?', 'Take it'],
 };
 
-/** One row of cards with the question over it, px; and one of the small ones, where there are more than six. */
-const TRAY_HIGH = 350, SMALL_HIGH = 290;
+/** One row of cards with the question over it, px; and one of the small ones, where there are more than six, and what each further row adds. */
+const TRAY_HIGH = 350, SMALL_HIGH = 290, SMALL_ROW = 154;
+/** How wide the panel may get at a desk (yugioh.css, `[data-small]`), and what of that a small card takes. */
+const SMALL_MOST = 1280, SMALL_WIDE = 100, EDGES = 26;
 /** What a phone needs under the line with the buttons to hold them out there, px. */
 const OVER_HAND = 200;
 /** What their monsters can take hangs so far under your life there, px. */
@@ -121,8 +123,9 @@ export function Tray() {
     ];
   });
   const spans = asks ? rows((id) => picks.includes(id)) : [], line = court.controls.top + court.controls.height, small = !court.phone && wanted.length > 6;
+  const across = Math.floor((Math.min(SMALL_MOST, court.W - 16) - EDGES) / SMALL_WIDE), high = court.phone ? OVER_HAND : small ? SMALL_HIGH + (groups.reduce((sum, g) => sum + Math.ceil(g.cards.length / across), 0) - 1) * SMALL_ROW : TRAY_HIGH;
   const free = !asks || spans.length ? null : court.phone ? [line + CHIP, court.H] as Point : clearOf(court.H, rows(() => true));
-  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= (court.phone ? OVER_HAND : small ? SMALL_HIGH : TRAY_HIGH) ? free : null;
+  const clear = spans.length ? clearOf(court.H, court.phone ? [...spans, [court.controls.top, line]] : spans) : free && free[1] - free[0] >= high ? free : null;
   const few = !court.phone && !hold?.source;
   const by = hold?.source ? card(hold.source) : asks?.card ? board.cards[asks.card] : undefined;
   return (
