@@ -123,6 +123,6 @@ describe("what the screen says before the end of the turn, at the edges of the t
         c.inCage.push(e.uid);
       }
     });
-    expect(said(s, CAGE).find((l) => l.includes("End of turn"))).toBe("  End of turn: hold the door (take 20), or the cage bursts: 2 get out at half the Fright they break at, Cornered.");
+    expect(said(s, CAGE).find((l) => l.includes("End of turn"))).toBe("  End of turn: hold the door (take 20), or the cage bursts: 2 get out at half the Fright they break at, and hit half again as hard.");
   });
 });

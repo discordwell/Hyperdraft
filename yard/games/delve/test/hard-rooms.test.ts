@@ -64,11 +64,11 @@ function felled(s: GameState): GameState {
 }
 
 describe("the one more foe on Hard", () => {
-  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn and Watch on the Shelf, and in none of Act 1", () => {
+  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn, Watch on the Shelf and The Low Gallery, and in none of Act 1", () => {
     const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
     expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS, ["Crawlers"]].map(([name]) => name).sort());
     const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
-    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "Stone Hounds", "The King", "The Mason", "Watch on the Shelf"].sort());
+    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "Stone Hounds", "The King", "The King in His House", "The King in Gold", "The Mason", "Watch on the Shelf", "The Low Gallery"].sort());
   });
 
   it.each(ALL)("%s on Hard: one more %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
@@ -98,6 +98,21 @@ describe("the one more foe on Hard", () => {
     };
     expect(by("hard")).toEqual([[[], null], [[], null], [["Crawler"], null], [[], ["Crawler", false, true]]]);
     expect(by("regular")).toEqual(Array.from({ length: 4 }, () => [[], null]));
+  });
+
+  // As asked, 2026-12-23: "a Lamp-eater comes in on turn 3 and strikes from turn 4", named from turn one.
+  it("The Lamp-thief on Hard: after the Hound a Lamp-eater is there all of turn three, creeping in, and strikes on turn four", () => {
+    let s = open("The Lamp-thief", "hard");
+    const turns = Array.from({ length: 4 }, () => {
+      const joins = ((fightOf(s)!.mech?.["course"] as { joins?: readonly { name: string; turn: number }[] } | undefined)?.joins ?? []).map((j) => `${j.name} ${j.turn}`);
+      const eater = s.screen.screen === "encounter" ? s.screen.enc.enemies.find((e) => game.content.enemies[e.enemy]!.name === "Lamp-eater") : undefined;
+      const move = eater === undefined ? null : game.content.enemies[eater.enemy]!.pattern.actions.find((a) => a.id === eater.intent!.action)!.name;
+      const well = structuredClone(s);
+      well.run.hp = well.run.maxHp = 500;
+      s = bareTurn(well);
+      return [joins, move];
+    });
+    expect(turns).toEqual([[["Stone Hound 2", "Lamp-eater 3"], null], [["Lamp-eater 3"], null], [[], "Creep In"], [[], "Reach"]]);
   });
 
   it.each(ROOMS)("%s on Hard: a Work that fells the first ends no fight, and nothing of it strikes %s", (name, who) => {

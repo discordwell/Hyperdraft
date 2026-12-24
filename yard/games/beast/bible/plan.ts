@@ -85,58 +85,55 @@ export const PROMISES = [
  */
 const SCALES_SAID = {
   // A3 r1's integrator (2026-12-17; the parts' reports): Superfan's "for each Hype it gives" is the Hype a card gives,
-  // not your Hype; Going Live and Ringing Ears read a share of the big noise. 2026-12-23, fewer words on a face: shares as
+  // not your Hype; Going Live and Ringing Ears read a share of the turn's Loud. 2026-12-23, fewer words on a face: shares as
   // the faces' chips write them, and each count in the short words its card has now.
   "your Hype": /\bfor each Hype\b|\bspend all your Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
-  "the big noise this turn": /\bfor each point of big noise\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) the big noise\b/i,
-  "loud cards of 3 or more": /\bLoud of 3 or more counts\b|\beach Loud of 3 or more\b/i,
+  "this turn's Loud": /\bfor each Loud this turn\b|(?:\bhalf|\btwice|\b1½ times|\bplus|¾ of|⅓ of|¼ of) this turn's Loud\b/i,
+  "loud cards of 3 or more": /\bLoud of [23] or more lands\b|\beach Loud of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:¼|¾|\d+%) of your bars)\b|\bfor every \d+ bars\b(?! short)|\bfor each bar up\b/i,
-  // 2026-12-22: Double Dare counts by it, and Cage Match pays the weaker one's push.
-  "the push in the cage": /\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe weaker(?: one)?'s push\b/i,
-  "things in the cage": "for each thing in the cage",
-  "things in the cage with no panic": "for each caged thing with no extra push",
+  // 2026-12-22: Double Dare counts by it, and Cage Match pays the smaller of two pushes.
+  "the push in the cage": /\bthe push in the cage\b|\bas the cage pushes\b|⅓ the push\b|\bfor every \d+ the cage pushes\b|\bthe smaller push\b/i,
+  "things in the cage with no panic": "for each calm thing in the cage",
   "classes in the cage": "for each different class in the cage",
   // 2026-12-21 (LN743): what a found calm pays reads the panic it took off.
-  "panic in the cage": /\bthe extra push in the cage\b|\bpush calmed\b/i,
+  "panic in the cage": /\bpush calmed\b/i,
   // 2026-12-22 (the cards round): "mark" is the game's word for all eight.
   "kinds of mark on it": "for each kind of mark on it",
   // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
-  "its Fright": /\bdouble its Fright\b|\bits Fright also lands on\b/i,
-  "cards drawn this turn": /\bfor each (?:(?:card )?drawn after|past) your five\b/i,
+  "its Fright": /\bdouble (?:its|a thing's) Fright\b|\bits Fright also lands\b/i,
+  "cards drawn this turn": /\bfor each extra card drawn\b/i,
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "¾ of".
-  "its Creeped Out": /(?:\bby|\bcopies|\bdouble|\btwice|\bhalf|\b1½ times|¾ of|⅓ of|¼ of) its Creeped Out\b/i,
-  "Creeped Out on what is loose": /\bthe loose Creeped Out\b|\ball Creeped Out (?:becomes|doubles)\b|\bCreeped Out (?:lands once more|doubles) (?:now and )?(?:each turn|as it lands)\b|\bCreeped Out doubles now and, this fight, as it lands\b|\bCreeped Out \d+\. This fight, it lands once more\b/i,
+  "its Chills": /(?:\bby|\bcopies|\bdouble|\bhalf|\b1½ times|¾ of|⅓ of|¼ of) its Chills\b|\bfor each Chill on it\b/i,
+  "Chills on what is loose": /\ball Chills double\b|\beach Chill becomes\b|\bthe Chills on loose things\b|\bChills (?:double (?:now and, this fight, )?after they frighten|frighten once more)\b/i,
   "Fright on what is loose": /(?:\bhalf|¾ of|⅓ of|¼ of) its Fright\b/i,
-  // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
-  "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
-  "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bthe push it drives in\b/i,
-  // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
-  "On Camera things": /\bfor each loose On Camera\b/i,
+  // 2026-12-22: Slam the Door's better face reads the things its own door shut in.
+  "things in the cage": /\bfor each thing (?:in the cage|shut in)\b/i,
+  "the push of each runner": /(?:\bhalf|¾ of|⅓ of|¼ of|\bputs up) its push\b|\bwhat runs in pushes\b/i,
   "Starstruck on it": "for each Starstruck on it",
-  "Hype a card gives": /\bcards that give Hype (?:give \+\d+, and|get) Loud \+\d+ for each\b/i,
-  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b/i,
-  "cards that put up bars": "cards that put up bars",
+  "Hype a card gives": /\beach Hype a card gives\b|\bcards that give Hype give \d+ more and are \d+ louder for each\b/i,
+  "your Block": /(?:\bhalf|¾ of|⅓ of|¼ of|\ball) your Block\b|\bGain \d+ Block, then half as much as you have\b/i,
+  "cards that put up bars": /\bcards put up (?:half again|twice) as many bars\b/i,
   // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
   "cards used up this fight": /\bfor each card used up\b|\beach card used up\b/i,
   // 2026-12-22, the cards round's 2a (ops/turn.ts).
   "turns before this one": "for each turn before this one",
   "cards played this turn": "for each card played this turn",
-  "cards left in your hand": "each card in hand",
+  "cards left in your hand": "each card kept",
   "quiet cards this turn": /\b(?:for each quiet card|for every \d+ quiet cards) played before it this turn\b/i,
   // 2026-12-22, the cards round: Hype Man, Free Samples and Hello, Everybody!; The Front Row; Encore's better face; Part 2e's.
-  "loose things": "for each loose thing",
+  "loose things": /\bfor each loose thing\b|\beach loose thing gives\b|\bevery loose thing gives\b/i,
   "Hype you gain": "when you gain Hype",
   "the loudest card this turn": "your loudest card this turn",
-  "Special Guests": "for each Special Guest",
+  "things that count as 2": "for each such thing",
   "cells shut this fight": /\bfor each cell this fight\b|\bfor each card this draws\b/i,
   "things shut in this run": "things shut in this run",
   // 2026-12-22: the aims family's.
   "aims at it this turn": "for each card already aimed at it this turn",
-  "points its hits lose": "for each point its hits lose",
+  "points its hits lose": "for each point lost",
   "Starstruck on what is loose": "for each Starstruck on any loose thing",
-  "what its move would have hit for": "its lost hits as Fright",
+  "what its move would have hit for": "its lost hits frighten it",
 } as const;
 
 /**
@@ -163,7 +160,8 @@ export const WAITING = {
  * common, 55 uncommon, 30 rare; the probe's 49 kept and 72 new. 2026-12-22, a build starts on more than rares: Everybody
  * Back In, Speaker Stack and Biggest Giveaway Ever went from rare to uncommon, Stage Dive from uncommon to common); 62
  * trophies (17 common, 19 uncommon, 12 rare, 12 boss, 2 on the Shop's own shelf; the probe's 15 kept and 47 new: A3 r2 adds
- * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 85 scalers (2026-12-23: Nightmare Fuel doubles
+ * Feedback Loop, judge-bold B19, and Everything Must Go, its referee's G2); 80 scalers (2026-12-24, shorter faces: Take
+ * Cover, Quiet on Set!, Thumbnail Face, Double Dare and Under Observation read no count now; 2026-12-23: Nightmare Fuel doubles
  * Creeped Out, and so does Look Behind You; 2026-12-22: Selfie's better face
  * reads Starstruck, and Take Cover's his Block; in the cards round Found You!, Lean on It, Wait For It and Cold Spot each read a count of this turn or
  * hand; Put Up Bars' better face reads the things in the cage with no panic, Duck's the panic it calms and Under the Bed's
@@ -176,7 +174,7 @@ export const WAITING = {
  * Double Take, Previously On and Turn It Up, T5 r8, LN250). A5 (2026-12-19, LN538, LN541): the Shop's own 4 cards, sold on its
  * second shelf and never by a fight (2 uncommon, 2 rare).
  */
-const DECIDED = { cards: 129, relics: 62, scalers: 85 } as const;
+const DECIDED = { cards: 129, relics: 62, scalers: 80 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -187,7 +185,7 @@ export const plan: Plan = {
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
     // A3 r1 synthesis (2026-12-17): six routes, each a scaler on a count the player arranges (the Show: Hype; the
-    // Volume: the big noise; the Dread: Creeped Out; the Crowd: heads in the cage and the run-in chain; the Build: your
+    // Volume: the turn's Loud; the Dread: Creeped Out; the Crowd: heads in the cage and the run-in chain; the Build: your
     // bars, which only its keepers bank past a door (the fixer's F5); the Giveaway: cards used up this fight). The
     // probe's two were the Show and the Volume.
     archetypes: 6,
@@ -198,7 +196,7 @@ export const plan: Plan = {
     forks: 7,
     // The decided pool less what waits on an ask (`DECIDED`, `WAITING`); core's three statuses (Cornered, Starstruck,
     // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
-    // On Camera). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
+    // a thing that gives Hype). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
     // kinds of thing, Act 1's six, Act 2's fifteen and Act 3's thirteen; Act 1's 25 rooms, Act 2's 19 and Act 3's 17
     // (content/act1, act2 and act3, joined in content/fights.ts). A4 r3, the act-one author: Act 1's ten kinds (the
     // three SCPs of its Hard rooms and SCP-1048's bear beside its six) and 28 rooms (the three Hard rooms beside the 25;
@@ -211,11 +209,13 @@ export const plan: Plan = {
     marks: 7,
     // A4 r3, the act-three author: Act 2's sixteen as the act-two author left its content (SCP-049's patient beside
     // its fifteen), counted here so the plan and the pack agree.
-    enemies: 8 + 10 + 16 + 19,
+    // 2026-12-24: and SCP-939, the other boss of Act 1.
+    enemies: 8 + 10 + 16 + 19 + 1,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
     // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
     // Copy Room in one.
-    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1,
+    // 2026-12-24: and the bosses an act has besides its first: SCP-939 in Act 1, the front gate's two other ways in Act 3.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1 + 1 + 2,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
@@ -223,9 +223,9 @@ export const plan: Plan = {
     "the deck: a route's makers and readers, found and bought",
     "Ruth's pages: a card's better face",
     "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
-    // A3 r1 fixer (F1): On Camera stacks. A Special Guest is one more head and never two (2026-12-22).
-    "the block: cells that pay by the square of their heads, a Special Guest counting one head more, and the trophies that read the block",
-    "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck and On Camera, each read by cards",
+    // A3 r1 fixer (F1): the mark that gives Hype stacks. A Special Guest is one more head and never two (2026-12-22).
+    "the block: cells that pay by the square of their heads, a guest counting as 2, and the trophies that read the block",
+    "the marks that stack on a thing: Chills landing again every turn, Spooked, more Fright when aimed at, Starstruck and one that gives Hype, each read by cards",
     "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next, and Conga Line goes again on one",
   ],
   scalesSaid: SCALES_SAID,

@@ -30,7 +30,7 @@ const under = ([sky, low, far, floor]: (typeof BEHIND)[Job]): string => `linear-
 
 /**
  * Every still in whole cells, cut as it was set (still.ts `UNDER`), on the pages the shell draws too (the wiki, a card
- * held in a drag). The run bar's page states it.
+ * held in a drag). The frame states it (frame/frame.tsx).
  */
 export const STILL_CSS = `[data-art^="card/"] { image-rendering: pixelated; object-position: 50% ${100 * (1 - UNDER)}%; }
 .card-window > [data-art^="card/"] { position: absolute; inset: 0; }
@@ -51,6 +51,8 @@ type Pictured = { readonly art: string | null; readonly attrs: Readonly<Record<s
 
 /** The screen's own pixels to one of the page's. */
 export const usePixels = (): number => pixelsOf(useDesignBox());
+/** A cell of what the frame round every page is drawn in (frame/frame.tsx), whole pixels of the screen. */
+export const frameCell = (px: number, phone: boolean): number => Math.max(1, Math.round((phone ? 1.35 : 1.9) * px)) / px;
 export const pixelsOf = (box: { readonly scale: number } | null): number => (box?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
 
 /** `card`'s picture for a window `w` by `h` of the page's px, null before it is laid out: the last one made of the card at another size until its own is there. `ahead`: cards to draw at this size once there is time. */

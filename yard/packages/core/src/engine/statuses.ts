@@ -11,7 +11,7 @@ import { hasStatic, staticsOf } from "./in-force.ts";
 import { fireHook } from "./triggers.ts";
 import { loseHp, twinsOf } from "./damage.ts";
 import { idiv } from "../math.ts";
-import { runStatusApplied } from "../mechanic.ts";
+import { mechFoeBleeds, runStatusApplied } from "../mechanic.ts";
 
 /** The unit's statuses (player or enemy): every status of the game's table, whatever its type names (statuses.ts). */
 export function statusesOf(es: EncSim, unit: UnitRef): Statuses {
@@ -170,7 +170,8 @@ export function bleed(es: EncSim, unit: UnitRef): void {
     if (isGone(es, unit)) return;
     const n = (statusesOf(es, unit) as StatusStacks)[id] ?? 0;
     if (n <= 0) continue;
-    tick(es, unit, id, n);
+    const takes = unit.unit === "enemy" ? mechFoeBleeds(es, unit.uid, n) : n;
+    if (takes > 0) tick(es, unit, id, takes);
     // A unit that died of it is gone, and an ended encounter changes nothing more (rule 39).
     if (isGone(es, unit) || es.enc.outcome !== null) return;
     if (kit.afterHurt.has(id) && !statusesStay(es, unit.unit === "player" ? "player" : "enemies")) changeStacks(es, unit, id, -1);

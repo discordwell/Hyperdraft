@@ -126,33 +126,12 @@ describe("where the Crawler hangs", () => {
     const skitter = (hard: boolean) => turn([null], [{ ...CRAWLER, move: "Skitter" }], { hard }).lost;
     expect([turn([null], [CRAWLER], { hard: false }).lost, turn([null]).lost, skitter(false), skitter(true)]).toEqual([10, 16, 15, 21]);
     expect([game.content.enemies["delve_crawler" as never]!.hp, game.content.enemies["delve_crawler" as never]!.hardBaseHp]).toEqual([33, 65]);
-    expect([false, true].map((hard) => saysOf("delve_crawler", hard))).toEqual(["", " Felled from below, it hits for 5."].map((more) => `Only cards under it or hitting every foe can hit it. It crawls nearer each turn.${more}`));
+    for (const hard of [false, true]) expect(saysOf("delve_crawler", hard)).toBe("Only cards under it or hitting every foe can hit it. It crawls nearer each turn.");
   });
 });
 
-// 2026-12-22: on Hard most Crawlers fell in the Work they came in, and a fight with one cost the strongest player nothing.
-describe("the Crawler as it falls, on Hard", () => {
-  const low = { ...CRAWLER, hp: 5 };
-  const drops = (row: Row, foes: readonly FoePut[] = [low], opts: Parameters<typeof turn>[2] = {}) => {
-    const f = foeFight(foes, row, { hard: true, lit: true, ...opts });
-    const t = asShown(f);
-    return [t.signs.flatMap((s) => (s.kind === "drops" ? [[f.foes.indexOf(s.foe), s.n]] : [])), t.lost];
-  };
-
-  it("drops on her for 5 past walls when what lay under it felled it, and Guard laid further left meets it", () => {
-    expect(drops([null, null, null, "pick"])).toEqual([[[0, 5]], 5]);
-    expect(drops([{ stands: { kind: "wall", tier: 4, health: 60 } }, null, null, "pick"])).toEqual([[[0, 5]], 5]);
-    // One plain Brace is all of it, as asked on 2026-12-22: "fully met by Guard laid in the same row".
-    expect(drops(["brace", null, null, "pick"])).toEqual([[[0, 5]], 0]);
-    expect(drops([null, null, null, "pick"], [low], { hard: false })).toEqual([[], 0]);
-  });
-
-  it("drops on nobody when a hit on every foe felled it from elsewhere, or with its move lost", () => {
-    expect(drops(["cast", { kind: "pick", tier: 4 }])).toEqual([[], 0]);
-    expect(drops([null, null, null, "pick"], [{ ...low, stilled: true }])).toEqual([[], 0]);
-  });
-
-  it("each drops where two fall to one wide card", () => {
-    expect(drops([null, null, "sledge"], [low, low], { before: over(4, 3) })).toEqual([[[0, 5], [1, 5]], 10]);
-  });
+// 2026-12-23: on Hard it dropped on her for 5 as it fell, which nobody played otherwise for.
+it("does nothing to her as it falls, on Hard either", () => {
+  const t = asShown(foeFight([{ ...CRAWLER, hp: 5 }, { key: "hod", stilled: true }], [null, null, null, "pick"], { hard: true, lit: true }));
+  expect([t.signs, t.lost]).toEqual([[], 0]);
 });
