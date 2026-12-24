@@ -135,7 +135,7 @@ describe("the parties' words to the line", () => {
       }
     }
     expect(new Set(LINE_FOE_EVS.map((ev) => lineEnemyOp.text(ev, 2))).size).toBe(LINE_FOE_EVS.length);
-    expect(lineEnemyOp.text("penance", 1)).toBe("hits you 1 for each trick you played this turn");
+    expect(lineEnemyOp.text("penance", 1)).toBe("hits you 1 for each trick this turn");
     expect(() => lineEnemyOp.text("dance", 1)).toThrow(/no words/);
     expect(() => lineEnemyOp.apply({} as EncSim, {} as LineState, "dance", 1, null)).toThrow(/no foe's word/);
   });

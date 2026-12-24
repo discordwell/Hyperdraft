@@ -9,7 +9,7 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 import type { Condition } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf } from "./art.tsx";
+import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
 import type { SkateObs } from "./shape.tsx";
@@ -23,7 +23,7 @@ const SCENES = ["open", "home", "rest", "mid", "late", "close"] as const;
 /** The rarities a win offers, the commonest first. */
 const OFFERED = ["common", "uncommon", "rare"] as const;
 
-const card = (id: string): Picture => art.picture(ART.card(id));
+const card = (id: string): Picture => { const key = look.cardArt(id); return key === null ? null : art.picture(key); };
 const final = (name: string): Picture => art.picture(name);
 
 /** The scenes that play only where one boss was dealt, or another was (bible/story.ts `his`): what each asks, by its picture. */

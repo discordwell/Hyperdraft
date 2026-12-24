@@ -213,7 +213,8 @@ what it is made of: one line for each sign on it, with the same number. `client/
 - An end that would wipe her out has the falling skater in the plaster's place. Its number is the whole sum, more than she has: so it still adds up, and
   says how much Block she is short of. Where Bail Money pays, the price is the sign of getting up and the health she has then, in mint.
 - A landing that wins the fight has the chequered flag on ink at the strip's left end. Each foe's bar shows what the landing on him scrapes off, and
-  who falls has the sign of it on his bar.
+  who falls has the sign of it on his bar. So has whoever the place takes away without a blow, whichever landing is pointed at: all the
+  Ditch's flood takes, the one who leaves the Play, those who go home.
 - While she cannot ride there is red and white tape over the tail with the sign of why.
 - Where a strip gets too narrow it loses the word LAND before it loses the part beside its price; nothing over a foe lies on another's number.
 

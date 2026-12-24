@@ -23,6 +23,9 @@ import { plantHand } from "./fixture.ts";
 export type Proof = { readonly says: "yes" | "no" | "fact"; readonly shows: string; readonly run: (answer: string) => void };
 export type Proofs = Readonly<Record<string, Proof>>;
 
+/** The way an answer goes, by its first word. */
+export const saysOf = (a: string): Proof["says"] => (/^Yes\b/.test(a) ? "yes" : /^No\b/.test(a) ? "no" : "fact");
+
 // ---- a plain fight ---------------------------------------------------------------------------------------------------------
 
 /** The fight the proofs of a turn are played in: three who hit every turn, and here its spot favours nothing. */

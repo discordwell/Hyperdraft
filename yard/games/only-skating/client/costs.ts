@@ -176,19 +176,22 @@ export function struckBy(would: Would, foe: { readonly uid: number; readonly hp:
 /**
  * What each one's bar says: what landing on him leaves him with, or riding on where she has nothing to land. While an end is
  * pointed at each says what that one does to him, whoever it is landed on. With a card looked at it is what that does to him
- * itself, or else what the landing on him would then do, and nothing where that can't be known. `each`: what a card held for
- * one of them does on each (would.ts `useOnEach`), while it is over none.
+ * itself, or else what the landing on him would then do, and nothing where that can't be known. One she can't land on is out of
+ * the fight all the same where every landing takes him away (the Ditch's flood). `each`: what a card held for one of them
+ * does on each (would.ts `useOnEach`), while it is over none.
  */
 export function leftsOf(turn: LineTurn | null, would: Would | null, asked: string | null, foes: readonly { readonly uid: number; readonly hp: number; readonly max: number }[], each: ReadonlyMap<string, Would> = new Map()): ReadonlyMap<number, Left> {
   const ends = turn?.ends ?? [], pointed = would === null ? ends.find((e) => e.key === asked) : undefined;
-  const lands = ends.some((e) => e.kind === "land" || e.kind === "thing"), ride = ends.find((e) => e.kind === "ride");
+  const lands = ends.filter((e) => e.kind === "land" || e.kind === "thing"), ride = ends.find((e) => e.kind === "ride");
+  const landsThen = Object.entries(would?.then.ends ?? {}).filter(([key]) => readEnd(key)?.t === "land" || key === END.thing).map(([, x]) => x);
   return new Map(foes.flatMap((f): [number, Left][] => {
     const card = each.get(DROP.foe(f.uid)) ?? would, struck = card === null ? null : struckBy(card, f);
     if (struck !== null) return [[f.uid, struck]];
-    const e = pointed ?? (lands ? ends.find((x) => x.kind === "land" && x.foe === f.uid) : ride);
+    const e = pointed ?? (lands.length === 0 ? ride : (lands.find((x) => x.foe === f.uid) ?? (lands.every((x) => x.took.some((t) => t.uid === f.uid && outOf(t))) ? lands[0] : undefined)));
     const now = e === undefined ? null : leftOf(e, f);
     if (would === null) return now === null ? [] : [[f.uid, now]];
     const then = endWith(would, `endTurn:land:${f.uid}`);
+    if (then === null && landsThen.length > 0 && landsThen.every((x) => x !== UNSURE && x.out[f.uid] === true)) return [[f.uid, { hp: f.hp, max: f.max, leaves: 0, falls: true, up: null, would: now?.falls !== true }]];
     if (then === null || then.leaves === UNSURE || then.down === UNSURE || then.up === UNSURE || then.goes === UNSURE) return [];
     const is: Left = { hp: f.hp, max: f.max, leaves: then.leaves as number, falls: then.down === true, up: then.down === true ? null : (then.up as number | null), would: false };
     return [[f.uid, { ...is, would: now === null || now.leaves !== is.leaves || now.falls !== is.falls || now.up !== is.up }]];
