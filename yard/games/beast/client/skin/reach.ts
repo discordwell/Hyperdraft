@@ -72,7 +72,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
  * Whose feet are not under the middle of all it is drawn with: how far to the right of it they are, in its own heights. In
  * the row it stands that much further left, its feet over its plate (2026-12-23).
  */
-export const CAST_FEET: Readonly<Record<string, number>> = {};
+export const CAST_FEET: Readonly<Record<string, number>> = { "enemy/beast_a2_security": 0.1, "enemy/beast_captain": 0.05 };
 
 /**
  * One that lies in the cage with its ears out over the top (SCP-939, 2026-12-24): how far to either side of its place its
@@ -99,7 +99,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a2_scp_1471": 0.2,
   "enemy/beast_a2_scp_3199": 0.51,
   "enemy/beast_a2_scp_914": 0.58,
-  "enemy/beast_a2_security": 0.33,
+  "enemy/beast_a2_security": 0.23,
   "enemy/beast_a2_specimen": 0.26,
   "enemy/beast_a2_typewriter": 0.27,
   "enemy/beast_a2_vents": 0.59,
@@ -119,7 +119,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   "enemy/beast_a3_storm_arm": 0.24,
   "enemy/beast_a3_terminal": 0.6,
   "enemy/beast_bear": 0.69,
-  "enemy/beast_captain": 0.3,
+  "enemy/beast_captain": 0.25,
   "enemy/beast_chair": 0.19,
   "enemy/beast_director": 0.5,
   "enemy/beast_eyes": 0.35,

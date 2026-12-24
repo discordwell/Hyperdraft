@@ -76,7 +76,8 @@ const redHand: Build = kit => {
     const falls = kit.mood.flees > 0 ? runs : 0;
     net.rotation.set(.1 * sin(time * 1.3) - tool.rotation.x, .5 * sin(time * .8), .08 * sin(time * 1.1) + .3 * hit);
     // It hangs half as deep as he runs and behind the bars, and lies in a heap where he sleeps, or it would go through the floor.
-    him.hung['hang-net'] = min(1 - .5 * max(falls, down), 1 - .75 * kit.stands('sleeps', time));
+    // With cards in it the page draws the net again over this one, to say which they are (signs.tsx `Net`), and it is no longer than that.
+    him.hung['hang-net'] = min(1 - .5 * max(falls, down), 1 - .75 * kit.stands('sleeps', time), 1 - .26 * kit.wears('net_1', time));
     net.scale.setScalar(him.hung['hang-net']);
     cards.forEach((c, k) => { c.visible = kit.wears(stances[k]!, time) > .5 && max(falls, down) < .3; });
   });

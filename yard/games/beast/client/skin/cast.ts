@@ -30,7 +30,7 @@ import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
 import { BURSTS, FLEES, farBack, foeActOf, middleOf, standing, stoodSo, unstanced } from './foe-acts.ts';
-import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
+import { BODIES, FLINCH, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import { FIRST_NAMES } from './names.ts';
@@ -434,7 +434,7 @@ export function makeCast(key: string, close = false, small = false): Figure {
     const leant = own !== null ? min(1, pose?.attack ?? 0) : hero?.plays(act) === true ? 0 : pose?.attack ?? attack;
     blow = own !== null ? Math.max(0, leant) : attack;
     const on = root.parent?.parent ?? null, here = on === null ? 0 : on.position.x / (on.scale.x || 1), took = time - last;
-    mood.goes = act !== null || walked !== null || place === null || time === 0 || took <= 0 || took > .1 ? 0 : (here - place) / took;
+    mood.goes = act !== null || walked !== null || (struck !== null && struck.ms < FLINCH) || place === null || time === 0 || took <= 0 || took > .1 ? 0 : (here - place) / took;
     place = here;
     idle += (time - last) * (its === 'person' || its === 'trained' ? 1 : 1 - (pose?.down ?? 0));
     if (time === 0) idle = 0;
