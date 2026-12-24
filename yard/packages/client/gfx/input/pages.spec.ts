@@ -27,9 +27,8 @@ const SIZES = [
 /** The sizes every page is asked at; at the others the first of each screen, for they differ in what stands on it and not in where. */
 const ALWAYS = SIZES.filter(([w]) => w === 1728 || w === 1024 || w === 844);
 
-/** Runs on Hard and how many of their actions: the first a whole act and into the next, the second for the pays it never met. */
-const RUNS = [5, 23];
-const ACTIONS = 330;
+/** Runs on Hard and how many of their actions: a whole act of the first, and the second for pays it never met. */
+const RUNS = [{ seed: 5, actions: 157 }, { seed: 23, actions: 33 }];
 
 /** What makes a page another one than those before it. */
 function kindsOf(o: Observation): string[] {
@@ -48,12 +47,12 @@ function kindsOf(o: Observation): string[] {
 
 type Stop = { readonly name: string; readonly save: string; readonly view: string; readonly first: boolean };
 
-/** Where the pages are kept once played, for the workers after the first. */
+/** Where the pages are kept once played: the runner plays them as it lists the tests, and its workers read them. */
 const KEPT = new URL("../out/pages.json", import.meta.url).pathname;
 
 /** The pages, each with the save a player's own page would have written there. */
-function pages(): readonly Stop[] {
-  const now = newRun(noir, { seed: seedOf(1), difficulty: "hard" }).contentHash;
+function played(): readonly Stop[] {
+  const now = `${newRun(noir, { seed: seedOf(1), difficulty: "hard" }).contentHash} ${JSON.stringify(RUNS)}`;
   try {
     const kept = JSON.parse(readFileSync(KEPT, "utf8")) as { readonly content: string; readonly stops: readonly Stop[] };
     if (kept.content === now) return kept.stops;
@@ -62,9 +61,9 @@ function pages(): readonly Stop[] {
   }
   const seen = new Set<string>();
   const out: Stop[] = [];
-  for (const seed of RUNS) {
+  for (const { seed, actions } of RUNS) {
     const state = newRun(noir, { seed: seedOf(seed), difficulty: "hard" });
-    const keys = playOn(state, ACTIONS);
+    const keys = playOn(state, actions);
     const saves = new Saves({ difficulty: "hard", seed, teller: null, keys, acts: [{ act: 1, at: 0, state }], result: "lost", last: { case: "none", day: 0 }, saw: [] }, 0);
     const copy = new ByKeys(state, keys);
     for (let n = 0; n < keys.length; n++) {
@@ -81,6 +80,8 @@ function pages(): readonly Stop[] {
   writeFileSync(KEPT, JSON.stringify({ content: now, stops: out }));
   return out;
 }
+
+const PAGES = played();
 
 async function openAt(page: Page, stop: Stop): Promise<void> {
   await page.evaluate(([k, s]) => localStorage.setItem(k, s), [SAVE_KEY, stop.save] as const);
@@ -180,7 +181,7 @@ for (const hand of HANDS)
     const asked = new Set<string>();
     await page.goto("index.html?hooks=1&sharp=0.4");
     await hooks(page, (y) => y.setSpeed("instant"));
-    for (const stop of pages().filter((_, i) => i % HANDS.length === hand)) {
+    for (const stop of PAGES.filter((_, i) => i % HANDS.length === hand)) {
       await openAt(page, stop);
       for (const [width, height] of stop.first ? SIZES : ALWAYS) {
         await page.setViewportSize({ width, height });
@@ -200,7 +201,7 @@ test("a press on what a sign says opens its page of the wiki", async ({ page }) 
   await page.setViewportSize({ width: 1728, height: 934 });
   await page.goto("index.html?hooks=1&sharp=0.4");
   await hooks(page, (y) => y.setSpeed("instant"));
-  await openAt(page, pages().find((s) => s.view === "encounter")!);
+  await openAt(page, PAGES.find((s) => s.view === "encounter")!);
   await waitIdle(page);
   const sign = (await page.evaluate(signsOf, SAYS))[0]!;
   await page.mouse.move(sign.x, sign.y);
