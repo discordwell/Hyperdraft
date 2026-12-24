@@ -26,7 +26,7 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { CHANNEL_LINE, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { MAP_LINE, PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
+import { PILE_TIPS, PRIZE_LINE, pileTip, RestedNote } from "../fight.tsx";
 import { PhoneFinder } from "../finder.tsx";
 import { Machine, machineInside } from "../machine.tsx";
 import { RestRoom } from "../rest-room.tsx";
@@ -122,7 +122,6 @@ function PhoneBarOf(props: Dressed & { readonly o: BeastObs }) {
           </>
         }
         first={<CellsItem block={o.block ?? []} valueOf={o.screen.view === "board" ? VALUE.cells : undefined} />}
-        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(m).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
       />
     </>
   );

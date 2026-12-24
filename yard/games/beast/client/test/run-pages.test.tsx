@@ -410,7 +410,7 @@ describe("the run on the Site's plan", () => {
   });
 
   // The run's page on a wide desk and a narrow one, a past video's, the map opened over a page of each, and a phone's page and its drawer.
-  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 828 }), strip: stripPlanGeometry(12, { w: 320, h: 696 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), sheet: phonePlanGeometry(12, { x: 0, y: 0, w: 600, h: 290 }) };
+  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 764 }), strip: stripPlanGeometry(12, { w: 320, h: 632 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), sheet: phonePlanGeometry(12, { x: 0, y: 0, w: 600, h: 290 }) };
 
   it("lays every room on the sheet from left to right, or from the foot up where it stands, clear of every other and of the boss's page, on every page that has the plan", () => {
     for (let n = 1; n <= 12; n++) {

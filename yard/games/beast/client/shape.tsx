@@ -630,8 +630,8 @@ export const CONTROL = {
   /** That door itself, which goes in too when it is pressed (2026-12-23). */
   openDoor: "open-door",
   deck: "deck",
-  /** The deck's sign in the corner, before the map's (finder.tsx). */
-  deckKey: "deck-key",
+  /** The stack of tapes at a desk's lower left, which keeps the deck's number and opens the deck too (finder.tsx). */
+  tapes: "tapes",
   map: "map",
   toTitle: "to-title",
   draw: "draw-pile",

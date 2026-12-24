@@ -75,11 +75,12 @@ import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
 import { CHALK, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
-import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
+import { Fight, Held, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
 import { gameAt, ruthHeld, studyCount } from "./acts.ts";
 import { DeckStep, useDeckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
-import { HEAD, corners, underCorners, underWords, wholePicture } from "./corners.ts";
+import { RunCorner } from "./run-corner.tsx";
+import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
 import { gateAsked, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { deskPlanGeometry, rowsOf, stripPlanGeometry } from "./plan-lies.ts";
@@ -202,7 +203,6 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
           <AheadItem o={o} />
         </>
       }
-      map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: route(props.model).view === "run", open: () => props.send({ kind: "drawer", open: "map" }) }}
     />
   );
 }
@@ -1755,7 +1755,7 @@ function Deck(props: Props) {
   }
   const on = props.model.raised === true;
   // The toggle stands only where some card has a raised face to show: with none it would change nothing.
-  const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null), room = wideDrawer(props.box.size);
+  const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null), room = wideDrawer(props.box.size, SIGNS_H);
   return (
     <>
       <RunDeal />
@@ -1786,7 +1786,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
     );
   return (
     <div data-pile-drawer={props.pile}>
-      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size)} zone={ZONE.deck} />
+      <DrawerList groups={groups} o={o} room={wideDrawer(props.box.size, SIGNS_H)} zone={ZONE.deck} />
     </div>
   );
 }
@@ -1802,7 +1802,7 @@ function MapDrawer(props: Props) {
   // On a phone, the plan across, scrolled to his row (phone/views.tsx).
   if (props.box.form === "phone") return <PhoneMapDrawer model={props.model} size={props.box.size} />;
   // A strip at the page's side, so that the cards he chooses between stay in sight beside it (2026-12-24, asked for so).
-  const room = { w: mapStrip(props.box), h: wideDrawer(props.box.size).h };
+  const room = { w: mapStrip(props.box), h: wideDrawer(props.box.size, SIGNS_H).h };
   return (
     <div style={{ position: "relative", width: room.w, height: room.h }}>
       <Plan model={props.model} geometry={(rows) => stripPlanGeometry(rows, room)} open={false} />
@@ -2000,6 +2000,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     wide: [DRAWER.deck, DRAWER.videos, DRAWER.draw, DRAWER.discard],
     // The settings as his camera's own menu (camera-menu.tsx).
     settings: CameraMenu,
+    corner: RunCorner,
     route,
     // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
     // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
