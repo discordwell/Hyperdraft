@@ -2,8 +2,9 @@
 // `entries: OwnEntries`. All of it may be left out, and everything is said by the id of what it is about, so nothing the
 // rules know is written here a second time. Tips on play stand beside it, in `games/<id>/wiki/hints.ts` (hints.ts).
 //
-// Every line may link: `[Name]` by the name on a card's, a relic's or a foe's face, `[[t:heat|steam]]` by an address. The
-// words and names of the game are found in it by themselves.
+// Every line may link. The words and names of the game are found in it by themselves. `[c:coal_shovel]` says the name on a
+// card's, a relic's, a foe's or an event's face and links to it, so a new name needs no line changed; `[Name]` links by that
+// name, and `[[t:heat|steam]]` says what one likes.
 //
 // Browser-safe: it imports types only.
 

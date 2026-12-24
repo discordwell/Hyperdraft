@@ -12,7 +12,7 @@ import type { Hints } from "./hints.ts";
 import { cardsOf, groupsBy, relicsOf } from "./made/cards.ts";
 import { fightsOf, foeWaits, foesOf } from "./made/foes.ts";
 import { goesBy } from "./made/goes.ts";
-import type { Goal, Marker } from "./made/mark.ts";
+import type { Goal, Marker, Named } from "./made/mark.ts";
 import { foeGoal, markerOf, nameGoal, wordGoal } from "./made/mark.ts";
 import { movedPages } from "./made/moved.ts";
 import { seenBy } from "./made/odds.ts";
@@ -50,8 +50,8 @@ const ROWS = 3, IN_ROW = 5;
 
 const NOTHING_TOLD: Told = { plans: [], mistakes: [], play: [], helps: {}, pairs: new Map(), asks: {} };
 
-/** Everything a text can lead to, words first; and the things by the name on their face, for a line written by hand. */
-function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string) => { readonly act: number; readonly unsaid: boolean }): { readonly goals: readonly Goal[]; readonly byName: ReadonlyMap<string, { readonly to: Address; readonly act: number }> } {
+/** Everything a text can lead to, words first; and the things by the name on their face and by their address, for a line written by hand. */
+function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string) => { readonly act: number; readonly unsaid: boolean }): { readonly goals: readonly Goal[]; readonly byName: ReadonlyMap<string, Named> } {
   const c = game.content;
   const stands = (to: Address): boolean => own.without?.[to] === undefined;
   const things = [
@@ -65,9 +65,11 @@ function goalsOf({ game, terms, own, title }: EntriesFrom, waitsOf: (id: string)
   const isWord = new Set(terms.terms.map((t) => t.name));
   // A stop named as a word is that word; the words are read first.
   const stops = (own.stops ?? []).filter((s) => !isWord.has(s.name)).map((s) => nameGoal(`s:${s.id}`, s.name, title));
+  // Words and stops go by their address alone: by their name the text finds them itself.
+  const called: Named[] = [...terms.terms.map((t) => ({ to: `t:${t.id}` as Address, name: t.name, act: 1 })), ...(own.stops ?? []).map((x) => ({ to: `s:${x.id}` as Address, name: x.name, act: 1 }))];
   return {
     goals: [...words, ...things.map((x) => (x.to.startsWith("e:") ? foeGoal(x.to, x.name, title, foes, x.act) : nameGoal(x.to, x.name, title, x.act))), ...stops, ...moveNames(game).map((n) => nameGoal(null, n, title))],
-    byName: new Map([...things].reverse().map((x) => [x.name, x])),
+    byName: new Map([...[...things].reverse().flatMap((x) => [[x.name, x], [x.to, x]] as const), ...called.map((x) => [x.to, x] as const)]),
   };
 }
 
