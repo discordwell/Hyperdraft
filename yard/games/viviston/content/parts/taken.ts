@@ -76,7 +76,7 @@ const passes = (h: Readonly<Hit>): boolean => h.by === h.id;
 /** The last ship before one of its own shutters. */
 const itsOwn = (c: C, h: Readonly<Hit>): boolean => c.foe(h.id)?.kind === "everythingInItsPlace" && c.foe(h.by)?.kind === "station";
 export const dogLead = part({
-  id: "dogLead", name: "Keel Line", family: "taken", rarity: "common", looks: "cable", grip: 3, places: 1, n: { x: 2, more: 2 },
+  id: "dogLead", name: "Hostage Line", family: "taken", rarity: "common", looks: "cable", grip: 3, places: 1, n: { x: 2, more: 2 },
   text: "Any ship it holds, caught or not, can stand in front of a bay. A blow there hurts it {x:times} as much.",
   job: "a shield that is still alive",
   on: {
@@ -100,7 +100,7 @@ export const dogLead = part({
 });
 
 export const coatHooks = part({
-  id: "coatHooks", name: "Hauling Hook", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
+  id: "coatHooks", name: "Ship Hook", family: "taken", rarity: "common", looks: "hook", grip: 1, places: 1, n: { bleed: 5 },
   // The price is a place with nobody in it: a slip by itself costs nothing, for a fresh hand comes (asked for so, 2026-12-23).
   text: "A ship it holds is caught, whatever its pull, and does not strike. This hand slips as each turn ends, and one new hand fewer comes.",
   job: "one sure catch for one turn",
@@ -239,7 +239,7 @@ const posted = (c: C, a: Hand): SeenFoe | undefined => {
   return f;
 };
 export const letterbox = part({
-  id: "letterbox", name: "Shutter Trap", family: "taken", rarity: "common", looks: "jaw", grip: 2, places: 1, n: {},
+  id: "letterbox", name: "Blow Catcher", family: "taken", rarity: "common", looks: "jaw", grip: 2, places: 1, n: {},
   text: "Once a fight, in your turn, it can grab a blow before it lands, and holds it as a missile.",
   job: "turns their blow into your stone",
   // Once: 2026-12-22, measured. Every turn, one of them stopped more than any other common part, and whoever chose by worth took it.
@@ -272,7 +272,7 @@ const hammers = (c: C, by: Hand | string, grip: number): void => { const f = c.w
 /** How many times this Gun has shot this turn. */
 const shotsNow = (c: C, a: Hand): number => (a.memo["on"] === c.s.turn ? Number(a.memo["shots"] ?? 0) : 0);
 export const sorryGun = part({
-  id: "sorryGun", name: "Trip Hammer", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { more: 2 },
+  id: "sorryGun", name: "Parting Blow", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { more: 2 },
   // For what that hand had left, where it was the same small blow whichever hand it was: a strong hand let go of early is a blow. Once and not twice: whoever plays for it saves enough (asked for so, 2026-12-24).
   text: "While it holds, each other hand that lets go or throws strikes the ship with the least hull for the grip it had left.",
   job: "a hand let go of early is a blow",
@@ -299,7 +299,7 @@ export const sorryGun = part({
 /** What it hits with where so many hands are on the ship: more by half of a container, wreck or missile it holds, once it has grown that way. */
 const lance = (c: C, a: Hand, n: { readonly x: number; readonly more: number; readonly half: number }, on: number): number => n.x + n.more * on + (has(a, "looseOne", "own") ? Math.floor((c.thing(a.on)?.n ?? 0) / n.half) : 0);
 export const looseOne = part({
-  id: "looseOne", name: "Guide Lance", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 3, half: 2 },
+  id: "looseOne", name: "Follow-Up Lance", family: "taken", rarity: "common", looks: "gun", grip: 2, places: 1, n: { x: 2, more: 3, half: 2 },
   // Harder for each hand on that ship, where every grab was the same small hit: hands belong on one ship (asked for so, 2026-12-24).
   text: "Each time another hand grabs a ship, this one hits that ship for {x}, and for {more} more for each hand that was on it already.",
   job: "moves when the others do, and hardest where they gather",
@@ -314,7 +314,7 @@ const biggest = (f: SeenFoe): Act | undefined =>
 /** Whether the lid is on this foe: the one it holds, or with Every Lid all of that name. */
 const lidded = (c: C, a: Hand, f: SeenFoe): boolean => c.held(a).some((id) => id === f.id || (c.foe(id)?.kind === f.kind && has(a, "kettleLid", "own")));
 export const kettleLid = part({
-  id: "kettleLid", name: "Interdict", family: "taken", rarity: "common", looks: "furnace", grip: 2, places: 1, n: {},
+  id: "kettleLid", name: "Strike Block", family: "taken", rarity: "common", looks: "furnace", grip: 2, places: 1, n: {},
   text: "Caught or not, the ship it holds does not strike its largest blow. With only one, it does not strike at all.",
   job: "half a hold, and still worth it",
   on: { foeActs: (c, a, _n, act, f) => !lidded(c, a, f) || act !== biggest(f) },
@@ -377,7 +377,7 @@ export const coldHands = part({
 /** Whether the throw that is being done is one of hers into a wound. */
 const intoWound = (c: C): boolean => { const did = c.s.did.at(-1); return did?.verb === "throw" && isWound(did.at); };
 export const wrongWayUp = part({
-  id: "wrongWayUp", name: "Breach Press", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: {},
+  id: "wrongWayUp", name: "Wound Plug", family: "taken", rarity: "common", looks: "gun", grip: 3, places: 1, n: {},
   text: "Can close a wound of yours with a thrown container, wreck or missile: both lose the smaller of their numbers.",
   job: "cargo as a bandage",
   on: {
@@ -392,7 +392,7 @@ export const wrongWayUp = part({
 });
 
 export const jackInTheBox = part({
-  id: "jackInTheBox", name: "Boarding Drill", family: "taken", rarity: "common", looks: "container", grip: 4, places: 1, n: {},
+  id: "jackInTheBox", name: "Burst Hatch", family: "taken", rarity: "common", looks: "container", grip: 4, places: 1, n: {},
   text: "When a container breaks, by a blow or a throw, this hand comes out of it at once, from the deck or the spent.",
   job: "the hand that comes when cargo is lost",
   on: { lying: (c, card, _n, m) => m.t === "broke" && m.what.kind === "crate" && c.fetch(card) !== undefined },
@@ -410,7 +410,7 @@ export const jackInTheBox = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
+  id: "bigLoudOne", name: "Late Throw", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // It counts by the throws of the turn (asked for so, 2026-12-24): alone it is one container, late.
   text: "Can throw what it grabs at once. It lands as the turn ends, larger by the number of every other throw of this turn.",
   job: "one blow out of all that is thrown in a turn",
@@ -514,11 +514,11 @@ export const hatStand = part({
   },
 });
 
-/** How often this Overdrive has made its hand squeeze since it hangs on it. */
+/** How often this Squeeze Engine has made its hand squeeze since it hangs on it. */
 const beats = (a: Hand): number => Number(a.memo["beats"] ?? 0);
 export const goodBoots = part({
-  id: "goodBoots", name: "Overdrive", family: "taken", rarity: "uncommon", looks: "engine", grip: 2, places: 1, n: { x: 1, more: 3, less: 1 },
-  // These very words (asked for so, 2026-12-24). It wants hands that open, and many of them on one Overdrive: the first squeeze is by the grip of its hand, each further one harder than the one before.
+  id: "goodBoots", name: "Squeeze Engine", family: "taken", rarity: "uncommon", looks: "engine", grip: 2, places: 1, n: { x: 1, more: 3, less: 1 },
+  // These very words (asked for so, 2026-12-24). It wants hands that open, and many of them on one Squeeze Engine: the first squeeze is by the grip of its hand, each further one harder than the one before.
   text: "Put it on a hand that holds: that hand squeezes each time another hand lets go or throws, each time {more} harder.", gives: "hand",
   job: "one hand squeezes in time with all the others, harder and harder",
   now: { text: "The next squeeze is {next} harder.", n: (_c, a, n) => (a.on === null || beats(a) === 0 ? null : { next: n.more * beats(a) }) },

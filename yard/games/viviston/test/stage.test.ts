@@ -2569,7 +2569,7 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
       ...[0, 1, 2, 3, 4, 5].map((stuck) => ({ foes: ["bumboat", "tagalong", "picket", "limpet"], hands: 6, stuck, on: {} })),
       // Six hands on one ship, two others beside it; and the great one with two.
       { foes: ["monitor", "picket", "cutter"], hands: 6, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1", a3: "f1", a4: "f1", a5: "f1" } }, { foes: ["usualChannels", "cutter", "cutter"], hands: 7, stuck: null, on: {} }, { foes: ["usualChannels", "cutter"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1", a2: "f1" } },
-      // Resting hands that step aside for three that reach, each by another way: "Ram Head" and "Hauling Hook" ran into one another.
+      // Resting hands that step aside for three that reach, each by another way: "Ram Head" and "Ship Hook" ran into one another.
       ...["f1", "f2", "f3"].map((id) => ({ foes: ["picket", "picket", "picket"], hands: 7, stuck: null, cards: ["pinkie", "seam", "palm", "coatHooks", "bootScraper", "coldHands", "coatHooks"], on: { a0: "w3", a1: id, a2: id, a5: id } })),
       // Lights Out At Nine is always alone, too: its line lay on the blow of a ship that never comes with it.
       { foes: ["lightsOutAtNine"], hands: 7, stuck: null, on: {} }, { foes: ["lightsOutAtNine"], hands: 7, stuck: null, on: { a0: "f1", a1: "f1" } },
@@ -2623,6 +2623,19 @@ test("while Sentence lies on her, the hands that are on it are behind it and not
     await lies(stage, s); let t = 0, lay = 0; const wrong = new Set<string>(); stage.show({ see: at(s), next: at(done.state), played: { n: 1, key: "end", events: done.events as readonly Ev[] }, clock: () => t, legal: new Set() });
     for (; t < 8000 && stage.busy; t += 16) { frame?.(5000 + t); if (!seen.slabs.flat) continue; lay++; for (const r of reached.filter((q) => ["a0", "a1"].includes(q.id))) if (r.on?.hull !== "pinned" || r.seen !== 0) wrong.add(`${r.id} ${r.on?.hull} ${r.seen}`); }
     expect(lay).toBeGreaterThan(10); expect([...wrong]).toEqual([]); stage.dispose();
+  } finally { painted = rests = whole = false; }
+});
+
+// "Burns it for 15" stood on the number of a block that had come loose, on a phone (2026-12-24).
+test("what floats loose lies under what the city says and beside her, on a phone too", async () => {
+  painted = rests = whole = true;
+  try {
+    for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const s = board({ hand: ["palm"], foes: ["sentence"], turn: 4, city: 9, lights: 9, things: [1, 2, 3, 4].map(() => ({ kind: "wreck", n: 30, of: "sentence" })) }), stage = up(w, h, phone), seen = stage as unknown as { p(id: string): Spot; crate(id: string): number }; await lies(stage, s);
+      expect(written.some((q) => q.s.startsWith("Burns it for"))).toBe(true); expect(written.filter((q) => q.s === "30").length).toBe(4); expect(clashes(), `${w}`).toEqual([]);
+      const says = written.filter((q) => q.s.startsWith("Burns it for")); for (const q of s.things) { const p = seen.p(q.id), r = 0.5 * seen.crate(q.id); for (const word of says) expect(p.y - 0.8 * r, `${w} ${q.id}`).toBeGreaterThan(word.y + word.h); if (phone) expect(p.x - r).toBeGreaterThan(660); }
+      stage.dispose();
+    }
   } finally { painted = rests = whole = false; }
 });
 

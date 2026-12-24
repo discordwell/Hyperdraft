@@ -26,7 +26,7 @@ it.each([["as it is", layOf], ["in the new look", inTheNewLook]] as const)("%s, 
 
 const EVERY = [{ form: "desk", size: { w: 1728, h: 934 } }, { form: "desk", size: { w: 1280, h: 692 } }, { form: "phone", size: { w: 844, h: 390 } }] as const, card = (id: string) => ({ id, level: 0, way: null }) as never;
 it("every hand that holds an offer out is as large as the next one, and nothing of two offers lies on one another (2026-12-23)", () => {
-  // Keel Line's hand was twice as large as Long Lance's.
+  // Hostage Line's hand was twice as large as Long Lance's.
   const painted = Object.keys(CARDS).filter((id) => partIn(id) !== null), said: string[] = [];
   for (const box of EVERY) for (const [i, id] of painted.entries()) for (const waits of [[], [1, 2]]) {
     const offers = [id, painted[(i + 7) % painted.length]!], { up } = inTheNewLook(box, Array.from({ length: 3 }, () => ({ foe: "picket", parts: offers.map(card) })), 0, waits, 5), at = `${offers} ${box.size.w} ${waits}`;
