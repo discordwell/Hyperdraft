@@ -10,6 +10,7 @@ import { bailiffsOf, bailiffsStanding, debtsOwed } from "../state.ts";
 import type { ActMark, BarRead, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotFigure, SpotMark, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
+import { justBlown } from "./ride.ts";
 import { numberWord } from "./say.ts";
 
 /** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. `comes`: what each of them still up hits her for once she has landed, by uid, where the row asks (`asksAfter`). */
@@ -310,9 +311,9 @@ export const moved = (es: EncSim, n: number, at: number, says: () => string, foe
   if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotMoved, n, says, { own: { at, ...(thing === undefined ? {} : { thing }) } satisfies SpotMoved, ...(foe === undefined ? {} : { foe: foe as EnemyUid }) });
 };
 
-/** He does nothing this turn: the move he shows is lost; and it is his again. */
+/** He does nothing this turn: the move he shows is lost; and it is his again, but for one the Provost's Whistle has taken. */
 export const waits = (es: EncSim, uid: number): boolean => hesitate(es, uid as EnemyUid);
-export const wakes = (es: EncSim, uid: number): boolean => resume(es, uid as EnemyUid);
+export const wakes = (es: EncSim, uid: number): boolean => !justBlown(es) && resume(es, uid as EnemyUid);
 /** Whether he has a move to make this turn: he isn't just in, and hasn't lost it; and whether it is this one. */
 export const acts = (es: EncSim, uid: number): boolean => {
   const e = enemyByUid(es, uid as EnemyUid);

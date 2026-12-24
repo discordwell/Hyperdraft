@@ -250,6 +250,9 @@ async function onByContinue(page: Page, by: By): Promise<void> {
   await underWay(page, by, async () => undefined);
 }
 
+/** How the page says that its 3D threw and a painting took its place (packages/shell/src/cinema/available.ts `stageThrew`). */
+const STAGE_THREW = /^Using illustrated stage/;
+
 /** The first difference between the page now and the copy's state `s`, or null. */
 async function compare(page: Page, client: Client, s: unknown, at: number, after: string): Promise<Divergence | null> {
   const e = client.engine;
@@ -259,7 +262,10 @@ async function compare(page: Page, client: Client, s: unknown, at: number, after
     return { obs: y.observation(), legal: y.legal().map((l) => l.key), errors: y.errors() };
   });
   const diff = (kind: DiffKind, path: string, p: unknown, en: unknown): Divergence => ({ at, after, kind, path, page: p, engine: en });
-  if (seen.errors.length > 0) return diff("errors", "errors", seen.errors, []);
+  // A stage that threw is none of the page's faults where the browser has no 3D to draw it in.
+  const flat = seen.errors.some((x) => STAGE_THREW.test(x)) && !(await page.evaluate(() => document.createElement("canvas").getContext("webgl2") !== null));
+  const errors = flat ? seen.errors.filter((x) => !STAGE_THREW.test(x)) : seen.errors;
+  if (errors.length > 0) return diff("errors", "errors", errors, []);
   const o = firstDifference(json(seen.obs), json(obs));
   if (o !== null) return diff("observation", o.path, o.page, o.engine);
   const legal = e.legal(obs).map((l) => l.key as string);
@@ -348,14 +354,18 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         const stands = n;
         if (!(await fidgets("page"))) break run;
         if (n !== stands) continue run;
-        const at = performance.now(), how = fidget?.does.manner(n) ?? "plain", twice = how.startsWith("twice"), next = piece?.walk.keys[n + 1];
+        let how: string = fidget?.does.manner(n) ?? "plain";
+        const at = performance.now(), manner = how, twice = how.startsWith("twice"), next = piece?.walk.keys[n + 1];
         if (!e.step(s, key).ok) throw new Error(`the player made ${key} at action ${n + 1}, which the engine does not take there`);
         const before = await revisionOf(page);
         try {
-          if (how === "hurried" || how === "twice") await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
+          if (manner === "hurried" || manner === "twice") await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
           const made = await perform(page, key, by);
           gestures[made] = (gestures[made] ?? 0) + 1;
-          if (twice && made === "click") await pressAgain(hands!);
+          if (twice && made === "click") {
+            const { gap, came } = await pressAgain(hands!);
+            how += came ? `, ${gap} ms apart` : `, its second ${gap} ms later: too late to be one, and kept from the page`;
+          }
         } catch (x) {
           diverged = { at: n, after: did !== "" ? did : n === 0 ? "the start" : "the action before", kind: "control", path: key, page: x instanceof Error ? x.message.split("\n")[0]! : String(x), engine: `${key} is legal` };
           break run;
@@ -380,7 +390,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
             piece?.log(`     ${next} pressed while ${key} still played, and taken`);
           }
         }
-        if (how === "twice") await still(page), await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
+        if (manner === "twice") await still(page), await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("instant"));
         act = Math.max(act, player.packState(s).run.act as number);
         if (act > UNTIL) break run;
         // A pointer left where it pressed rests on whatever comes to lie there: a card of the next hand, and the page then shows what that card would do.
@@ -564,9 +574,9 @@ async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: numb
   }
   const how = n < to ? `${wrong.length >= FAULTS ? `given up at action ${n} with its ${FAULTS}th fault` : `to action ${n}, where its ${minutes} minutes were over`}; --from-action ${n} goes on from there` : r.result === null ? `to the end of act ${until}` : `to the run's end, ${r.result}`;
   const fidgeted = does === null ? "" : `, fidgets of seed ${fidgetSeed}: ${Object.entries(does.count).map(([k, v]) => `${v} ${k}`).join(", ")}`;
-  const said = `pnpm full: ${m.id} act ${from} on ${difficulty} at ${size}, seed ${w.seed}: ${wrong.length === 0 ? "in step " : `${wrong.length} FAULTS `}${how} (${n - at} actions in ${((performance.now() - t0) / 1000).toFixed(0)} s, ${Object.entries(gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}, pages ${[...pages].join(" ")}${fidgeted})${wrong.map((x) => `\n  ${x}`).join("")}${[...looks.values()].map((x) => `\n  LOOK ${x}`).join("")}`;
-  log(said);
-  console.log(said);
+  const said = `pnpm full: ${m.id} act ${from} on ${difficulty} at ${size}, seed ${w.seed}: ${wrong.length === 0 ? "in step " : `${wrong.length} FAULTS `}${how} (${n - at} actions in ${((performance.now() - t0) / 1000).toFixed(0)} s, ${Object.entries(gestures).map(([k, v]) => `${v} by ${k}`).join(", ")}, pages ${[...pages].join(" ")}${fidgeted})${wrong.map((x) => `\n  ${x}`).join("")}`;
+  // The faults last: who reads only the end of it reads those.
+  for (const x of [...[...looks.values()].map((l) => `  LOOK ${l}`), said]) log(x), console.log(x);
   return wrong.length === 0 ? 0 : 1;
 }
 
