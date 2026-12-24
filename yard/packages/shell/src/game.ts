@@ -1521,9 +1521,10 @@ export type CardFace = {
    * that is not the same. Absent, as everywhere but there: nothing is marked. `inPlace`: each change is written where it
    * is, what it was and what it is now ("Deal 5 ▸ 7 damage"), on a page that shows the card once and not both. `now`: the
    * same card, whose numbers are others at this moment: each such number is drawn in the colour of more or of less (style.ts
-   * `.card-now`), not marked.
+   * `.card-now`), not marked. `of`: that card itself, where the shell read the one against the other, for a sign of the
+   * game's own on its faces (the Beast's noise).
    */
-  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly inPlace?: true; readonly now?: true };
+  readonly was?: { readonly text: string; readonly cost: number | null; readonly first?: string; readonly inPlace?: true; readonly now?: true; readonly of?: CardFace };
   /**
    * What it gives, as rows of icons and numbers: printed under the name where the face is too small for its text (a
    * phone's hand, a fan with its names in sight: `CardProps.spine`), so the card is read without being lifted. Absent,
