@@ -604,7 +604,7 @@ test('what an order to a ship would do to one of his, told before it is given, i
       met.hits += hit.length > 0; met.stopped += blows.some((w) => !w.lands); met.breaks += told.breaks.includes(id); met.lost += told.ends === 'lost'
     }
   }, () => {}, [...MATCHES, 'road.vanguard', 'road.launchers'])
-  for (const [what, n] of Object.entries(met)) assert.ok(n > 2, `${what}: only ${n}`)
+  for (const [what, n] of Object.entries(met)) assert.ok(n > 5, `${what}: only ${n}`)
 })
 test('what a ship of hers does from a space, told before it is let go there, is what comes in this turn and the next', () => { // (2026-12-24: "stops it" stood over spaces from which it stopped nothing, as soon as a torpedo came through)
   const met = { stops: 0, later: 0, next: 0, nothing: 0 }, taken = (s) => { const { state, events } = rules.step(rules.afloat(s), 'end'), by = new Map(); for (const e of events) { const id = CARDS[e.by]?.gun ? 'guns' : e.by; if (e.t === 'hit' && e.to === 'me') by.set(id, (by.get(id) ?? 0) + e.dmg); if (e.t === 'ram' && e.by !== 'me') by.set('ram', (by.get('ram') ?? 0) + e.dmg) } return { by, state } }
@@ -612,7 +612,7 @@ test('what a ship of hers does from a space, told before it is let go there, is 
     if (rules.see(s).waits) s = press(s, 'his'); if (rules.over(s) !== null) break; for (let i = 0; i < 3; i++) { const k = rules.legal(s).find((k) => /^card:.*:\d$/.test(k.key)); if (k) s = press(s, k.key) } if (s.him?.helm /* what he has sealed is not told */) continue
     const keys = rules.legal(s)
     const now = taken(s), on = (state) => (rules.over(state) !== null ? null : rules.see(state).waits ? press(state, 'his:') : state), far = on(now.state)
-    for (const { key, ship } of keys.filter((k, i) => k.kind === 'send' && k.to.cell && !k.again && i % 7 === 0)) {
+    for (const { key, ship } of keys.filter((k, i) => k.kind === 'send' && k.to.cell && !k.again && (i % 11 === 0 /* what it does not tell */ || rules.stands(s, k.key).stops.some((o) => o.in === 1) /* every one that it tells: they are few */))) {
       const told = rules.stands(s, key), then = taken(press(s, key)), q = on(then.state), later = [far, q].map((r) => r && taken(r).by); for (const o of told.stops) assert.ok(o.left <= (o.of ?? 0), `${key}: ${JSON.stringify(o)}`)
       for (const [turn, was, is] of [[1, now.by, then.by], [2, ...later]]) if (was && is) for (const [id, n] of was) { const left = is.get(id) ?? 0, o = told.stops.find((o) => o.id === id && o.in === turn); if (left < n) { assert.deepEqual([o?.left, o?.of], [left, n], `${key}: what is left of ${id} in turn ${turn}`); met[turn === 1 ? 'stops' : 'later']++ } else if (n) assert.ok(!o || o.left === o.of /* a card in her bay is saved, and no hull */, `${key}: it stops nothing of ${id} in turn ${turn}`) }
       if (!told.stops.length && !told.next.length) met.nothing++
@@ -620,7 +620,7 @@ test('what a ship of hers does from a space, told before it is let go there, is 
         assert.equal(d.work.reduce((n, w) => n + (w.to === id ? w.lands ?? 0 : 0), 0), hit.reduce((n, e) => n + (e.side || e.took !== undefined ? e.n : e.dmg), 0), `${key} and then ${d.to}`); met.next++ }
     }
   }
-  for (const [what, n] of Object.entries(met)) assert.ok(n > 2, `${what}: only ${n}`)
+  for (const [what, n] of Object.entries(met)) assert.ok(n > 5, `${what}: only ${n}`)
 })
 
 test('a swing that a ram stops is told as stopped, and one that comes is told as coming', () => { // the lead, 23 December: "She swings to port" stood there, and she never swung
