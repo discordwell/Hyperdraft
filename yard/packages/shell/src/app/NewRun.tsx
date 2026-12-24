@@ -28,8 +28,14 @@ export const HARD_LINE = "Harder fights and less healing.";
 /** What Regular is, where the game does not say (GameWords.regular). */
 export const REGULAR_LINE = "Easier fights. Good for a first run.";
 
+/** How far back UNDO goes on Regular: the owner's clause, 2026-12-24, word for word ("undo as far back as the last boss"). It stands in every game where Regular is chosen, and nowhere else. */
+export const REGULAR_UNDO = "Undo as far back as the last boss.";
+
 /** What a difficulty does, in the game's words where it has them. */
-export const difficultyLine = (words: GameWords, d: Difficulty): string => (d === "hard" ? (words.hard ?? HARD_LINE) : (words.regular ?? REGULAR_LINE));
+export function difficultyLine(words: Pick<GameWords, "regular" | "hard">, d: Difficulty): string {
+  if (d === "hard") return words.hard ?? HARD_LINE;
+  return `${words.regular ?? REGULAR_LINE} ${REGULAR_UNDO}`;
+}
 
 const DIFFICULTY = [
   { v: "regular", label: "REGULAR", title: "Regular" },

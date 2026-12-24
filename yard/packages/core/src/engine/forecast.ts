@@ -397,9 +397,10 @@ function playEnd(es: EncSim, opts: ForecastOpts, spare: number): { readonly told
         acting = null;
         // Rule 155: it did nothing if it changed nothing the log records and added no swap. A move a foe's own rule stood
         // in for was made there, maybe as the turn ended (delve's Stone Hound bites in the player's Work).
+        // One that moves again did nothing only where none of its moves did anything.
         if (entry !== undefined) {
+          entry.didNothing = (entry.didNothing || !entry.ran) && moment === "ran" && events === mark.events && at.enc.swaps.length === mark.swaps;
           entry.ran = true;
-          entry.didNothing = moment === "ran" && events === mark.events && at.enc.swaps.length === mark.swaps;
         }
       }
     };

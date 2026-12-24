@@ -6,19 +6,28 @@
 import { createElement } from "react";
 import type { View, ViewProps, Views, Waiting } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { pageWaits } from "./arrive.ts";
 import { hasOwnCar } from "./art.tsx";
-import { RunPage, layerOf } from "./chart.tsx";
+import { MapOver, RunCorner, RunPage, layerOf, mapPlace } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
-import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pages.tsx";
+import { Offer } from "./offer.tsx";
+import { DeckDrawer, Rest, over, route } from "./pages.tsx";
 import { stageScene } from "./scene.tsx";
-import { lineHold } from "./said.ts";
+import { comingIn } from "./arrival.ts";
+import { behindIris } from "./iris.tsx";
 import type { Model, Shape } from "./shape.tsx";
 import { ART, FIG, pageObs } from "./shape.tsx";
+import { CreditsBoard, RulesBoard, SettingsBoard } from "./rows.tsx";
+import { Shed } from "./shed.tsx";
+import { Station } from "./station.tsx";
+import { Shop } from "./shop.tsx";
 import { StartPage, startPage } from "./start.tsx";
 import { encounterOf, foesOf } from "./table.tsx";
 import { NewRunPage, Title } from "./title.tsx";
-import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
+import { Ending } from "./ended.tsx";
+import { PhoneRest } from "./phone/views.tsx";
+import { wayKeys } from "./way.tsx";
 
 /**
  * A page drawn by its form (the YARD kit, last-train-phone, 2026-12-19): the desk's view as it was, and on a phone's box
@@ -41,22 +50,30 @@ function onStart(run: View<Shape>): View<Shape> {
 }
 
 /**
- * A fight opens on its foes, drawn: nothing of it is played until every one of them stands in his place, and a boss has
- * said the line he comes with (a press goes on from the line, never from a foe not yet there). Regression (two players'
- * looks, 2026-12-21): foes stood on the board as bare plates for up to five seconds, and the Devil had lost a fifth of
- * his health before he was seen at all.
+ * A fight opens on its foes. The hand is dealt as they ride in; but nothing is done to them until every one stands in his
+ * place, drawn: not by a train that starts loaded, nor before a boss has stood beside her for a moment (a press has him
+ * there at once: scene.tsx). His line is said over the first turn. Regressions: foes stood on the board as bare plates for
+ * up to five seconds, and the Devil had lost a fifth of his health before he was seen at all (two players' looks,
+ * 2026-12-21); every fight's hand waited for its foes, 2.9 s from the press, and no press hurried it (a film, 2026-12-23).
  */
 function fightWaits(m: Model, at: Waiting): boolean {
+  // The shot that wins it is seen, however he hurries (shape.tsx `Local.near`): the page lets it go as soon as it is drawn (fight.tsx).
+  if (m.near === true) return true;
   const v = m.view?.inner.encounter ?? null;
   const enc = encounterOf(pageObs(m));
   if (v === null || enc === null || v.turn !== 0 || v.enemies.length === 0 || v.enemies.length < foesOf(enc, m.brief).length) return false;
+  const coming = comingIn(m, enc, pageObs(m)!.inner.run.day);
+  const holds = coming?.holds ?? 0;
+  // An act's boss is drawn first even where he holds for nothing (the motion off): his name and his voice come with him.
+  if (holds === 0 && (coming === null || coming.how === "hard") && Object.keys(m.view!.cars).length === 0) return false;
   const stood = v.enemies.map((e) => at.stood(FIG.foe(e.uid as number)));
   if (stood.some((ms) => ms === null)) return true;
-  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < lineHold(enc.case.id as string);
+  return !at.hurried && Math.min(...stood.map((ms) => ms!)) < holds;
 }
 
-/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights. */
+/** The figures the next fight may stand: this act's foes, the train and what the deck couples on it. Asked for between fights, and never while the opening's paintings may still be on their way. */
 function figuresAhead(m: Model): readonly string[] {
+  if (m.shell.intro) return [];
   const run = pageObs(m)?.inner.run;
   if (run === undefined) return [];
   const foes = Object.values(game.content.enemies).filter((e) => e.acts.includes(run.act)).map((e) => ART.foe(e.id as string));
@@ -65,22 +82,30 @@ function figuresAhead(m: Model): readonly string[] {
 }
 
 export const views: Views<Shape> = {
-  title: byForm(Title, PhoneTitle),
-  // The new-run page on the title's poster (early slice, verifier r1 finding 6).
-  newRun: byForm(NewRunPage, PhoneNewRun),
-  run: onStart(RunPage),
+  title: Title,
+  newRun: NewRunPage,
+  run: behindIris(onStart(RunPage)),
   layer: layerOf,
   fight: Fight,
-  reward: byForm(Reward, PhoneReward),
+  reward: Offer,
   rest: byForm(Rest, PhoneRest),
-  // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`).
-  services: { fence: byForm(Shop, PhoneShop), study: byForm(Shed, PhoneShed) },
-  ending: onStart(byForm(Ending, PhoneEnding)),
-  drawers: { deck: DeckDrawer },
+  // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`); and the station both a drink and the shed are chosen at.
+  services: { fence: behindIris(Shop), study: behindIris(Shed), station: behindIris(Station) },
+  ending: onStart(Ending),
+  drawers: { deck: DeckDrawer, map: MapOver },
+  full: { map: mapPlace },
+  corner: RunCorner,
+  // One board over the page for all three, its flaps turning from one to the next (rows.tsx).
+  settings: SettingsBoard,
+  credits: CreditsBoard,
+  rules: RulesBoard,
   route,
-  over: (m) => giftOver(m) ?? over(m),
+  over: (m) => {
+    const it = giftOver(m) ?? over(m);
+    return it === null ? null : { ...it, view: behindIris(it.view) };
+  },
   stage: stageScene,
-  keys: fightKeys,
-  waits: fightWaits,
+  keys: (e, m, send) => fightKeys(e, m, send) || wayKeys(e, m, send),
+  waits: (m, at) => fightWaits(m, at) || pageWaits(m, at),
   soon: figuresAhead,
 };
