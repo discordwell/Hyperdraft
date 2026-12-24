@@ -71,8 +71,8 @@ export type Lights = {
   readonly within?: { readonly place: Place; readonly way: number } | null;
   /** In a page's own place: what Pip does there. */
   readonly doing?: Doing;
-  /** The last page of a run won: how long it has been there, in ms, and how much of the picture from its top the page leaves free. */
-  readonly home?: { readonly ms: number; readonly free: number } | null;
+  /** The last page of a run won: how long it has been there, in ms, how much of the picture from its top the page leaves free, and where the water lay before it came. */
+  readonly home?: { readonly ms: number; readonly free: number; readonly water: number } | null;
 };
 
 /** What the blows under way do to the light, the sea and the sky: filled afresh each frame (strikes.ts). */
