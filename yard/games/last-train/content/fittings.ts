@@ -62,7 +62,7 @@ export const FITTINGS = {
   breakfast_shovel: {
     name: "Breakfast Shovel", rarity: "common",
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 1 }] }, { do: "on", hears: "won", when: { count: "heat", least: 5 }, then: [{ do: "heal", n: 5 }] }],
-    says: "As each pass starts, generate {heat} Heat. After each fight, heal {heal} if you have {on#2.least} Heat or more.",
+    says: "Each time your train activates, first generate {heat} Heat. After each fight, heal {heal} if you have {on#2.least} Heat or more.",
   },
   // Uncommon.
   // LN211 (2026-12-13, the T4 fixer): a cow pun for a name, "Brass Bell" before.
@@ -72,7 +72,7 @@ export const FITTINGS = {
   bigger_whistle: {
     name: "Bigger Whistle", rarity: "uncommon", from: 2,
     rules: [{ do: "while", what: "highballCost", n: 0 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "rattle", n: 1, to: "all" }] }],
-    says: "A Highball costs no energy. The {on.nth|nth} pass each turn Rattles every foe for {rattle} turn.",
+    says: "A Highball costs no energy. The {on.nth|nth} time your train activates each turn, it Rattles every foe for {rattle} turn.",
   },
   // Its picture is a pan heaped with hot ash. Its first name, Ash Pan, is what every train has now (mechanics/ash/pan.ts).
   ash_pan: { name: "Brazier", rarity: "uncommon", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "flag", n: 1, to: "all" }] }, { do: "while", what: "cinderHeat", n: 2 }] },
@@ -99,16 +99,16 @@ export const FITTINGS = {
     rules: [{ do: "on", hears: "lost", first: 1, then: [{ do: "return", who: "heard", to: "hand" }] }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "couple", from: "discard", n: 1 }] }],
     says: "As your {on#2.nth|nth} turn starts, couple the top card of your discard pile on an empty carriage. The first carriage destroyed each turn comes back to your hand.",
   },
-  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "freeBack" }], says: "Every card that came back to your hand costs nothing to lay that turn." },
+  knuckle_coupler: { name: "Knuckle Coupler", rarity: "uncommon", from: 2, rules: [{ do: "while", what: "freeBack" }], says: "Every card that came back to your hand costs nothing to couple that turn." },
   iron_couplings: { name: "Iron Couplings", rarity: "uncommon", rules: [{ do: "on", hears: "coupled", then: [{ do: "block", n: 1 }] }, { do: "while", what: "carHolds", n: 20 }] },
-  old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }], says: "Your train has {moreCars|word} more carriage." },
-  cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 10 }] }], says: "Gain {scrip} more money after each fight." },
+  old_flatcar: { name: "Old Flatcar", rarity: "uncommon", rules: [{ do: "while", what: "moreCars", n: 1 }] },
+  cow_magnet: { name: "Cow Magnet", rarity: "uncommon", rules: [{ do: "on", hears: "won", then: [{ do: "scrip", n: 3 }] }], says: "Gain {scrip} more money after each fight." },
   grease_gun: { name: "Grease Gun", rarity: "uncommon", rules: [{ do: "while", what: "restUpgrades", n: 1 }], says: "Whenever you heal at a station, a random card is upgraded too." },
   // Rare.
   superheater: {
     name: "Superheater", rarity: "rare", from: 2,
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 2 }, { do: "if", when: { count: "heat", least: 5 }, then: [{ do: "spend", n: 5 }, { do: "while", what: "hitsMore", n: 3, till: "pass" }] }] }],
-    says: "As each pass starts, generate {heat} Heat. If you then have {if.least} or more, spend {spend}: your carriages' hits deal {hitsMore} more that pass.",
+    says: "Each time your train activates, first generate {heat} Heat. If you then have {if.least} or more, spend {spend}: your carriages' hits deal {hitsMore} more that time.",
   },
   mailbag: { name: "Mailbag", rarity: "rare", rules: [{ do: "while", what: "moreDraw", n: 1 }] },
   fireproof_paint: {
@@ -116,7 +116,7 @@ export const FITTINGS = {
     rules: [{ do: "while", what: "fireproof", who: "front" }, { do: "on", hears: "turnStart", nth: [2], inFight: true, then: [{ do: "light", who: "front" }] }],
     says: "As your {on.nth|nth} turn starts, set your front carriage alight. It never burns up: when it would, its fire goes out.",
   },
-  open_gate: { name: "Open Gate", rarity: "rare", from: 2, rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each pass, a cow climbs aboard your back carriage." },
+  open_gate: { name: "Open Gate", rarity: "rare", from: 2, rules: [{ do: "on", hears: "pass", then: [{ do: "cows", who: "rear", n: 1 }] }], says: "Each time your train activates, a cow climbs aboard your back carriage." },
   fourth_stomach: { name: "Fourth Stomach", rarity: "rare", rules: [{ do: "while", what: "lastStand", n: 25 }] },
   // A boss's.
   first_class_berth: { name: "First-Class Berth", rarity: "boss", rules: [], berth: 3, says: "Choose a card and one of your first three carriages. It starts every fight coupled there." },
@@ -137,7 +137,7 @@ export const FITTINGS = {
   express_ticket: {
     name: "Express Ticket", rarity: "boss",
     rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 1 }, { do: "while", what: "freeLays", till: "turnEnd" }] }, { do: "while", what: "moreDraw", n: -1, from: 4 }],
-    says: "On your first turn, draw {next} more card, and laying a card costs nothing. From turn {moreDraw.from} on, draw {moreDraw} card fewer each turn.",
+    says: "On your first turn, draw {next} more card, and coupling a card costs nothing. From turn {moreDraw.from} on, draw {moreDraw} card fewer each turn.",
   },
   herd_bull: {
     name: "Herd Bull", rarity: "boss",

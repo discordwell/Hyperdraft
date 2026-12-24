@@ -27,7 +27,7 @@ import { cellAt, oreOut, playedGame } from "./table.tsx";
 const dataOf = (o: DelveObs, uid: number) => ((card) => (card === undefined ? null : cardData(playedGame(o.inner), card)))(o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid)?.card);
 
 /** What of a foe's lands on a block, and on whatever lies there. */
-const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "bursts"]);
+const BLOWS: ReadonlySet<Sign["kind"]> = new Set<Sign["kind"]>(["pick", "rolls", "treads", "bite", "spear", "stretch", "erupts", "heaves", "stomps", "kicks", "bursts"]);
 
 /** A place where the held card would come to more: its first block, how many it takes, and what it would come to ("9", "5×2"), or how many levels it would gain. `short`: what a block a finger wide says of it, where that is less. */
 export type Gain = { readonly at: number; readonly width: number; readonly says: string; readonly short?: string; /** What stands there comes to it, and not the card held: that says it nowhere itself. */ readonly thing?: true };

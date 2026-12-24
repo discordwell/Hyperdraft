@@ -9,6 +9,7 @@ import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts"
 import type { CardView } from "../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { stoodAt } from "../../../packages/shell/src/session/stood.ts";
 import { game } from "../content/index.ts";
 import { art, look, stage } from "./art.tsx";
 import { later } from "../../../packages/shell/src/app/later.ts";
@@ -149,7 +150,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   skin: skins,
   art,
   glyphs,
-  stopGlyphs: (act) => mapGlyphs(undefined, act),
+  // The way back's lines have the signs of the plan of their act: Act 3's last stop is the gate (2026-12-24).
+  stood: (o) => stoodAt<Shape>({ stopGlyphs: () => mapGlyphs(undefined, o.run.act) }, o),
   slice,
   cues,
   stage,

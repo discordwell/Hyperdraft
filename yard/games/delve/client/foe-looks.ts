@@ -5,11 +5,12 @@
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseView } from "./shape.tsx";
 import { POINTS } from "./skin/geode.ts";
+import { HOD_FULL } from "./skin/men.ts";
 
 type Asking = Pick<CourseView["foes"][number], "uid" | "ask" | "as" | "at" | "under" | "n" | "holds" | "asleep" | "gas">;
 type Held = Pick<Asking, "n" | "holds">;
 /** What the foes will do with the row as laid, and what they have done so far in the turn being replayed. */
-export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
+export type Told = { readonly will: readonly FoeSign[]; readonly done: readonly FoeSign[]; /** Its move as the row makes it passes her walls. */ readonly reaches: boolean; /** How often its move as the row makes it strikes. */ readonly blows: number; /** The ore in the fight's seam now, and how much of it the row will take. */ readonly ore: { readonly left: number; readonly goes: number; /** It stands open: nothing was in it as the turn started, or its lid has fallen back since. */ readonly open: boolean }; /** On how many blocks a stone lies as the turn starts. */ readonly stones: number; /** What the King holds as the turn starts: whom he hands it to has that. */ readonly fist?: Held | undefined };
 
 /** How many lights the sack shows; past them it is full. */
 const SACK = 6;
@@ -51,6 +52,10 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
       return rings > 0 ? `${shut ? "shut" : "rings"}-${rings}` : shut ? "shut" : null;
     }
     case "hornblower": return said(told.will, "calls") > 0 ? "horn" : null;
+    // Every stone he drops is one off the tower on his back (2026-12-24, as asked: "takes the stone off his own tower and the tower gets lower").
+    case "hod": { const gone = told.stones + said(told.done, "stone"); return gone === 0 ? null : `tower-${Math.max(0, HOD_FULL - gone)}`; }
+    // His pick is out of his hand while it lies on her block; as it strikes he has the next out of his fan (2026-12-24, as asked: "the King's Miner takes the next pick out of the fan").
+    case "household": return said(told.done, "pick") > 0 ? "drew" : f.at === undefined ? null : "laid";
     case "climber": return told.reaches ? "grab" : null;
     case "crawler": return f.at === undefined ? null : "hangs";
     case "foreman": return f.n === undefined || f.n < 1 || f.n > 5 ? null : `calls-${f.n}`;

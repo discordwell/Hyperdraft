@@ -8,14 +8,21 @@ import { mechTextNow } from "../../../packages/core/src/mechanic.ts";
 import { NAMED_CARDS } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 import { NAMED_KEEPSAKES, SLICE_KEEPSAKES } from "../content/keepsakes.ts";
+import { cost } from "../content/pool/form.ts";
 import { sliceCards } from "../content/pool.ts";
-import { kinBlocks, shownStrikes } from "../mechanics/fall/block.ts";
+import { kinBlocks, shownStrikes, strikesOn } from "../mechanics/fall/block.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { joinsHunt } from "../mechanics/fall/foes.ts";
 import { has } from "../mechanics/fall/floor.ts";
+import { floorNow } from "../mechanics/fall/own.ts";
+import { fallCanPlay } from "../mechanics/fall/play.ts";
+import { manaNow } from "../mechanics/fall/mana.ts";
+import { homeOf } from "../mechanics/fall/verbs/card.ts";
+import { payProblem } from "../mechanics/fall/mana.ts";
 import { lineFaults } from "../mechanics/fall/lines.ts";
 import { actWord, countSaid } from "../mechanics/fall/words.ts";
 import { fallRunOf } from "../mechanics/state.ts";
+import { LINE_MOST } from "../mechanics/types.ts";
 import { packWith } from "./helpers/fight.ts";
 import type { Row } from "./helpers/water.ts";
 import { Water, played } from "./helpers/water.ts";
@@ -27,7 +34,11 @@ const leaves = (w: Water, n: number): void => {
   w.s.mana = { glow: 0, drift: 0, heat: 0, any: n };
   w.take({ t: "endTurn", payload: "" });
 };
+/** Her turn ends and the next one starts with the mana that comes of itself. */
+const passed = (w: Water): Water => (w.take({ t: "endTurn", payload: "" }), w);
 const stung = (is: Readonly<Record<string, number>>) => (w: Water): void => expect(Object.fromEntries(Object.keys(is).map((k) => [k, w.mark(k, "stung")]))).toEqual(is);
+/** Why the first card of her hand cannot be played, in the words its tip says. */
+const whyNot = (w: Water): string | null => fallCanPlay(w.es, w.s, w.es.enc.piles.hand[0]!.uid);
 const manaOf = (w: Water): number => w.s.mana.glow + w.s.mana.drift + w.s.mana.heat + w.s.mana.any;
 
 const HAND = (n: number): string[] => ["nip", "scraps", "grouper", "rockfish", "krill"].slice(0, n).sort();
@@ -112,6 +123,23 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["lanternfish+", "grenadier"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["grenadier"] }), { floor: ["lanternfish 2/2"] }],
       [{ floor: ["grenadier"], hand: ["undertow", "lanternfish+"] }, (w) => w.cast("undertow", { name: ["grenadier"] }).cast("lanternfish+"), { floor: ["lanternfish 2/2"] }],
       [{ floor: ["lanternfish+"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["lanternfish"] }).cast("lanternfish+"), { floor: ["lanternfish 2/2"] }],
+    ],
+  },
+  "homesick-eel": {
+    // Act: take a card you left at home to your hand.
+    plain: [
+      [{ floor: ["homesick-eel"], home: ["nip", "wreckfish"] }, (w) => w.act("homesick-eel", { name: ["wreckfish"] }), { hand: ["wreckfish"], paid: 0 }],
+      // It is at home for the fight's end, and nobody can fetch it twice.
+      [{ floor: ["homesick-eel", "homesick-eel"], home: ["nip"] }, (w) => w.act("homesick-eel", { name: ["nip"] }), { hand: ["nip"], also: (w) => expect(() => w.act("homesick-eel", { name: ["nip"] })).toThrow("refused") }],
+      // The card is as it was at home, and is played from the hand as any other.
+      [{ floor: ["homesick-eel"], home: ["wreckfish+"], sources: ["source-glow"] }, (w) => w.act("homesick-eel", { name: ["wreckfish+"] }).cast("wreckfish+"), { floor: ["homesick-eel 1/3", "wreckfish 4/4"], paid: 4, food: 1 }],
+      // Whale Rib's two have come from home already, and are not there to be fetched.
+      [{ floor: ["homesick-eel"], home: ["rockfish", "wreckfish", "nip"], keepsakes: ["whale-rib"] }, (w) => w.act("homesick-eel", { name: ["nip"] }), { hand: ["nip"], also: (w) => expect(homeOf(w.es, w.s)).toEqual([]) }],
+    ],
+    // Act: take a card you left at home to your hand. It costs 1 less for each turn this has stood. (It has stood one turn; then two, at 4 less 2.)
+    practised: [
+      [{ floor: ["homesick-eel+"], home: ["wreckfish"] }, (w) => w.act("homesick-eel+", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 1 }],
+      [{ floor: ["homesick-eel+"], home: ["wreckfish"] }, (w) => w.end().act("homesick-eel+", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 2 }],
     ],
   },
   "little-fry": {
@@ -495,6 +523,21 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // Drop 1 food for each card you played or drew this turn, this one too. Your biggest follower gulps 2. (Two drawn as the turn started, and Little Fry's.)
     practised: [[{ hand: ["little-fry", "stir-the-silt+"] }, (w) => w.cast("little-fry").cast("stir-the-silt+"), { food: 2 + 3 - 2, floor: ["fry 3/3"] }]],
   },
+  chum: {
+    // This fight: as your turn starts, drop 1 food for each health Maren lost last turn. (The hunter strikes for 4, then for 8.)
+    plain: [
+      [{ hand: ["chum"] }, (w) => w.cast("chum").end(), { hurt: 4, food: 4, spent: [] }],
+      [{ hand: ["chum"] }, (w) => w.cast("chum").end().end(), { hurt: 12, food: 12 }],
+      [{ floor: ["wreckfish^3"], hand: ["chum"] }, (w) => w.cast("chum").end([["wreckfish", "g>h"]]), { hurt: 0, food: 0 }],
+      [{ hand: ["chum", "chum"] }, (w) => w.cast("chum").cast("chum").end(), { food: 8 }],
+    ],
+    // This fight: as your turn starts, drop 2 food for each health Maren lost last turn.
+    practised: [
+      [{ hand: ["chum+"] }, (w) => w.cast("chum+").end(), { hurt: 4, food: 8 }],
+      // Beside Kettle, who burns what fell this turn as it ends: 3 damage for each.
+      [{ hand: ["chum+"], keepsakes: ["kettle"] }, (w) => w.cast("chum+").end().end(), { hurt: 12, dealt: 3 * 8, food: 16 }],
+    ],
+  },
   "marine-snow": {
     // This fight: as your turn starts, drop 1 food, and 1 more each time.
     plain: [
@@ -506,6 +549,35 @@ const CARDS: Readonly<Record<string, Rows>> = {
       [{ floor: ["krill", "wreckfish"], hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end().end(), { food: 0 + 1, floor: ["krill 1/1", "wreckfish 6/6"] }],
       [{ floor: ["krill", "giant-tube-worm^3"], hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end(), { food: 0, floor: ["krill 2/2", "giant-tube-worm 3/7"] }],
       [{ hand: ["marine-snow+"] }, (w) => w.cast("marine-snow+").end(), { food: 1 }],
+    ],
+  },
+  "paid-in-fish": {
+    // This fight: each food can pay 1 mana of a cost, but none of its colours.
+    plain: [
+      // Seven mana and no colour: seven food pay all of it. It asks for its own Drift, and that no food pays.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 8, mana: { drift: 1, heat: 1 } }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { floor: ["sperm-whale 9/9"], food: 1, spent: [] }],
+      [{ hand: ["swimming-cucumber", "paid-in-fish"], food: 9, mana: { drift: 1, any: 1 } }, (w) => w.cast("paid-in-fish"), { food: 9, also: (w) => expect(whyNot(w)).toBe("1 Drift short") }],
+      // Her mana goes first, all of it, and food pays what is left: 7 less 2 is 5.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 6, mana: { drift: 1, heat: 2, any: 1 } }, (w) => w.cast("paid-in-fish").cast("sperm-whale"), { food: 6 - 5, also: (w) => expect(w.s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: 0 }) }],
+      // One food too few for the whole one, and it comes young for one.
+      [{ hand: ["paid-in-fish", "sperm-whale"], food: 6, mana: { drift: 2 } }, (w) => { w.cast("paid-in-fish"); expect(() => w.cast("sperm-whale")).toThrow("refused"); w.cast("sperm-whale", { young: true }); }, { food: 6 - 1, floor: ["sperm-whale 1/1"] }],
+      [{ hand: ["everything-she-knows", "paid-in-fish"], food: 3, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish"), { food: 3, also: (w) => expect(whyNot(w)).toBe("1 mana short") }],
+      // Two of the same both work: a food is worth 2, and what is left of the last one is 1 more.
+      [{ hand: ["paid-in-fish", "paid-in-fish", "sperm-whale", "jet-away"], food: 4, mana: { drift: 4 } }, (w) => w.cast("paid-in-fish").cast("paid-in-fish").cast("sperm-whale").cast("jet-away"), { food: 0 }],
+      // Food is no mana: what counts the mana she leaves counts none of it.
+      [{ hand: ["paid-in-fish"], food: 5, mana: { drift: 2 }, keepsakes: ["cracked-jar"] }, (w) => w.cast("paid-in-fish").end(), { food: 5 }],
+      // What sinks leaves change, and so does whoever is cast with an Egg Case.
+      [{ hand: ["paid-in-fish", "let-go", "jet-away"], floor: ["wreckfish"], food: 0, mana: { drift: 2, any: 2 } }, (w) => w.cast("paid-in-fish").cast("let-go", { name: ["wreckfish"] }).cast("jet-away"), {}],
+    ],
+    // This fight: each food can pay 2 mana of a cost, but none of its colours.
+    practised: [
+      // 7 is three food and a half; the half that is left over pays 1 more this turn, and nothing in the next.
+      [{ hand: ["paid-in-fish+", "sperm-whale", "jet-away"], food: 5, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale").cast("jet-away"), { food: 1 }],
+      [{ hand: ["paid-in-fish+", "sperm-whale", "jet-away"], food: 4, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale").end(), { food: 0, also: (w) => { w.s.mana.any = 0; expect(whyNot(w)).toBe("1 mana short"); } }],
+      // The half is no mana either, and pays no colour.
+      [{ hand: ["swimming-cucumber+", "paid-in-fish+", "sperm-whale"], food: 4, mana: { drift: 2 } }, (w) => w.cast("paid-in-fish+").cast("sperm-whale"), { food: 0, also: (w) => { expect(manaNow(w.s)).toBe(0); expect(whyNot(w)).toBe("1 Drift short"); } }],
+      // The pairs that ran for ever as it was first drawn (it paid colours): each now stops at the colour. The practised cucumber comes back to the hand and leaves 2 food each time.
+      [{ hand: ["swimming-cucumber+", "paid-in-fish+", "let-go"], food: 0, mana: { drift: 3, any: 1 }, keepsakes: ["egg-case", "picked-bones"] }, (w) => w.cast("paid-in-fish+").cast("swimming-cucumber+").cast("let-go", { name: ["swimming-cucumber+"] }), { hand: ["swimming-cucumber+"], also: (w) => { w.s.mana.drift = 0; w.s.mana.any = 0; expect(w.food).toBeGreaterThan(0); expect(whyNot(w)).toBe("1 Drift short"); } }],
     ],
   },
   "pelican-eel": {
@@ -986,6 +1058,52 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // When you play a trick or ink, its power doubles this turn.
     practised: [[{ floor: ["turncoat-octopus+"], hand: ["scraps", "nip"] }, (w) => w.cast("scraps").ink("nip:g"), { floor: ["turncoat-octopus 4/3"] }]],
   },
+  "says-who": {
+    // This round the hunter's own rule does not count. Draw a card. What each rule comes to without it is in hush.test.ts.
+    plain: [
+      // The Oarfish takes 4 of a hit at most: a thrown Coelacanth lands with all of its 27.
+      [{ hunt: "a2-oarfish", floor: ["coelacanth^20"], hand: ["says-who", "cannonball"] }, (w) => w.cast("says-who").cast("cannonball", { name: ["coelacanth"] }), { hand: HAND(1), dealt: 7 + 20, paid: 1 + 2 }],
+      [{ hunt: "a2-oarfish", floor: ["coelacanth^20"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["coelacanth"] }), { dealt: 4 }],
+      // Brisinga strikes once more for each striker sent at her, and now for none of the five.
+      [{ hunt: "a3-brisinga", floor: ["krill", "krill", "krill", "krill", "orange-roughy"], hand: ["says-who"] }, (w) => w.cast("says-who"), { also: (w) => expect(strikesOn(w.es, w.s, w.s.followers.map((f) => ({ follower: f.id, kind: "s" as const })))).toHaveLength(2) }],
+      // Twice, or a second one: there is nothing left to cross out, and it is a card for a card.
+      [{ hunt: "a1-humpback", hand: ["same-again", "says-who"] }, (w) => w.end().cast("same-again").cast("says-who").end(), { also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      // It is a trick that gives its card back: a Snapping Shrimp counts it.
+      [{ hunt: "a1-gannets", floor: ["snapping-shrimp"], hand: ["says-who"] }, (w) => w.cast("says-who"), { hand: HAND(1), dealt: 1 }],
+    ],
+    // This round and the next, the hunter's own rule does not count. Draw a card.
+    practised: [
+      [{ hunt: "a2-oarfish", floor: ["moray^9"], hand: ["says-who+"] }, (w) => w.cast("says-who+").end([["moray", "s"]]).end([["moray", "s"]]), { dealt: 12 + 12 }],
+      [{ hunt: "a2-oarfish", floor: ["moray^9"], hand: ["says-who"] }, (w) => w.cast("says-who").end([["moray", "s"]]).end([["moray", "s"]]), { dealt: 12 + 4 }],
+      // After a plain one it is a round more, and no two more.
+      [{ hunt: "a1-humpback", hand: ["says-who", "says-who+"] }, (w) => { const at = (): number => floorNow(w.es, w.s); w.end().end().cast("says-who").cast("says-who+"); expect([at(), (w.end(), at()), (w.end(), at())]).toEqual([6, 6, 3]); }, {}],
+    ],
+  },
+  "no-vacancy": {
+    // Close one or more of your empty places for this fight and the next. Draw a card for each.
+    plain: [
+      [{ hand: ["no-vacancy"], floor: ["grenadier"] }, (w) => w.cast("no-vacancy", { name: ["place 2", "place 5", "place 6"] }), { hand: HAND(3), paid: 1, also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      // One place is always left open, and one that is taken by somebody cannot be closed.
+      [{ hand: ["no-vacancy"], floor: ["fry", "krill", "rockfish", "grouper", "moray"] }, () => 0, { also: (w) => {
+        expect(() => w.cast("no-vacancy", { name: ["place 1", "place 2"] })).toThrow("refused");
+        w.cast("no-vacancy", { name: ["place 6"] });
+        expect([w.hand, floorNow(w.es, w.s)]).toEqual([HAND(1), 5]);
+      } }],
+      [{ hand: ["no-vacancy"], floor: ["fry", "krill", "rockfish", "grouper", "moray", "grenadier"] }, () => 0, { also: (w) => expect(whyNot(w)).toBe("none of your places is empty") }],
+      [{ hand: ["no-vacancy"], shut: [2, 3, 4, 5, 6] }, () => 0, { also: (w) => expect(whyNot(w)).toBe("your last place stays open") }],
+      // Twice: the second time it finds them closed, closes no others, and draws for none.
+      [{ hand: ["same-again", "no-vacancy"] }, (w) => w.cast("same-again").cast("no-vacancy", { name: ["place 5", "place 6"] }), { hand: HAND(2), also: (w) => expect(floorNow(w.es, w.s)).toBe(4) }],
+      // Two practised cucumbers that make room for one another, with Whale Ribs to pay and False Bottom to hit: as on any full floor it stops by itself, short of a hundred.
+      [{ hand: ["no-vacancy", "false-bottom", "swimming-cucumber+", "swimming-cucumber+"], floor: [], sources: ["whale-ribs"], deck: ["nip", "scraps", "grouper", "rockfish", "krill", "moray", "settle", "goatfish"] }, (w) => { w.cast("no-vacancy", { name: ["place 2", "place 3", "place 4", "place 5", "place 6"] }).cast("false-bottom").cast("swimming-cucumber+"); expect(() => { for (let i = 0; i < LINE_MOST; i++) w.cast("swimming-cucumber+", { on: "swimming-cucumber+" }); }).toThrow("refused"); }, { floor: ["swimming-cucumber 2/1"], also: (w) => expect(w.dealt).toBeLessThan(LINE_MOST) }],
+    ],
+    // Close one or more of your empty places for this fight and the next. Draw a card for each closed so far.
+    practised: [
+      [{ hand: ["no-vacancy+", "no-vacancy+"] }, (w) => w.cast("no-vacancy+", { name: ["place 5", "place 6"] }).cast("no-vacancy+", { name: ["place 4"] }), { hand: HAND(2 + 3), paid: 2 }],
+      // Those that hang since the fight before count too.
+      [{ hand: ["no-vacancy+"], shut: [4, 6] }, (w) => w.cast("no-vacancy+", { name: ["place 5"] }), { hand: HAND(3), also: (w) => expect(floorNow(w.es, w.s)).toBe(3) }],
+      [{ hand: ["same-again", "no-vacancy+"] }, (w) => w.cast("same-again").cast("no-vacancy+", { name: ["place 5", "place 6"] }), { hand: HAND(2) }],
+    ],
+  },
   "same-again": {
     // The next trick you play this turn happens twice.
     plain: [
@@ -996,6 +1114,27 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
     // The next trick this turn happens once more for each trick before it. (Scraps, and Same Again.)
     practised: [[{ hand: ["scraps", "same-again+", "nip"] }, (w) => w.cast("scraps").cast("same-again+").cast("nip", { at: "hunter" }), { dealt: 3 * 2 }]],
+  },
+  cuttlefish: {
+    // In the ink, it counts as every card still missing.
+    plain: [
+      [{ hand: ["cuttlefish"], fight: { inks: 2 } }, (w) => w.ink("cuttlefish:d"), { floor: ["ghost 0/3", "ghost 0/3", "ghost 0/3"], hand: [], spent: ["cuttlefish"], also: (w) => expect(w.s.ledger.fight).toMatchObject({ inks: 3, inkcards: 3 }) }],
+      [{ hand: ["grouper", "cuttlefish", "nip"], fight: { inks: 2 } }, (w) => w.ink("grouper", "cuttlefish:h"), { floor: ["ghost 0/3"], dealt: 2, hand: ["nip"] }],
+      // One colour for all of it, and nothing after it: another of its kind neither.
+      [{ hand: ["cuttlefish"], fight: { inks: 1 } }, (w) => expect(() => w.ink("cuttlefish:gd")).toThrow(/refused/), { hand: ["cuttlefish"] }],
+      [{ hand: ["cuttlefish", "cuttlefish+", "krill"], fight: { inks: 1 } }, (w) => { for (const last of ["krill", "cuttlefish+:g"]) expect(() => w.ink("cuttlefish:g", last)).toThrow(/refused/); }, {}],
+      // On a full floor she says whose places its ghosts take, one for each.
+      [{ floor: ["wreckfish", "wreckfish", "wreckfish", "wreckfish", "krill"], hand: ["cuttlefish"], fight: { inks: 1 } }, (w) => { expect(() => w.ink("cuttlefish:d")).toThrow(/refused/); w.ink("cuttlefish:d@krill"); }, { floor: ["wreckfish 4/4", "wreckfish 4/4", "wreckfish 4/4", "wreckfish 4/4", "ghost 0/3", "ghost 0/3"] }],
+    ],
+    // In the ink, it counts as every card still missing, each in the colour you pick.
+    practised: [
+      [{ hand: ["cuttlefish+"], fight: { inks: 2 } }, (w) => w.ink("cuttlefish+:gdh"), { floor: ["ghost 0/3"], dealt: 1, hand: [], also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
+      // Two of them for the third ink: one is enough, and the other waits for the fourth.
+      [{ hand: ["cuttlefish+", "cuttlefish+"], fight: { inks: 2 } }, (w) => { w.ink("cuttlefish+:hhh"); expect(w.hand).toEqual(["cuttlefish+"]); w.end().ink("cuttlefish+:hhhh"); }, { dealt: 3 + 4 }],
+      // Every ink twice, and Black Water counts what it stood for.
+      [{ floor: ["vampire-squid"], hand: ["cuttlefish+", "black-water+"], fight: { inks: 2 } }, (w) => w.ink("cuttlefish+:hhg").cast("black-water+"), { dealt: 4 + 9, also: (w) => expect(w.mark("hunter", "dazzled")).toBe(2) }],
+      [{ hand: ["cuttlefish+"], fight: { inks: 2 } }, (w) => expect(() => w.ink("cuttlefish+:gd")).toThrow(/refused/), { hand: ["cuttlefish+"] }],
+    ],
   },
   "black-water": {
     // The hunter takes 3 for each time you inked this fight.
@@ -1137,6 +1276,51 @@ const CARDS: Readonly<Record<string, Rows>> = {
     practised: [
       [{ floor: ["wreckfish^1"], hand: ["remora+"], deck: ["nip", "scraps", "krill", "moray", "settle"] }, (w) => w.board("wreckfish", "remora+").end([["wreckfish", "s"]]), { dealt: 6, hand: ["krill", "moray", "nip", "scraps"] }],
       [{ floor: ["krill"], hand: ["remora+"], deck: ["nip", "scraps", "krill", "moray", "settle"] }, (w) => w.board("krill", "remora+").end([["krill", "s"]]), { dealt: 2, hand: ["krill", "nip", "scraps"] }],
+    ],
+  },
+  manta: {
+    // Its guests do for all your followers what they do for it. (Their bodies are its own: 2/5 and 1/1 are one 3/6.)
+    plain: [
+      // Pilotfish: whoever strikes guards too. Aboard another host it serves that one alone.
+      [{ floor: ["manta", "wreckfish^1"], hand: ["pilotfish"] }, (w) => w.board("manta", "pilotfish").end([["wreckfish", "s>h"], ["manta", "s"]]), { dealt: 5 + 3, hurt: 0, floor: ["manta 3/6", "wreckfish 5/5"] }],
+      [{ floor: ["manta", "wreckfish", "krill"], hand: ["pilotfish"] }, (w) => { w.board("wreckfish", "pilotfish"); expect(() => w.end([["krill", "s>h"]])).toThrow(); }, {}],
+      // Remora: each that hurts the hunter draws. (And the turn's two.)
+      [{ floor: ["manta", "wreckfish", "rockfish"], hand: ["remora"], deck: ["nip", "scraps", "krill", "moray", "settle"] }, (w) => w.board("manta", "remora").end([["wreckfish", "s"], ["rockfish", "s"]]), { dealt: 4 + 2, hand: ["krill", "moray", "nip", "scraps"] }],
+      // Fire Urchin: what strikes any of hers.
+      [{ floor: ["manta", "wreckfish"], hand: ["fire-urchin"] }, (w) => w.board("manta", "fire-urchin").end([["wreckfish", "g>h"]]), { also: stung({ hunter: 2 }) }],
+      // Cloak Anemone: it sinks for the first card that would, and that one grows 2; not for a fry or a ghost.
+      [{ floor: ["manta", "krill"], hand: ["cloak-anemone"] }, (w) => w.board("manta", "cloak-anemone").end([["krill", "g>h"]]), { floor: ["manta 2/5", "krill 3/3"], food: 2 }],
+      [{ floor: ["manta", "fry"], hand: ["cloak-anemone"] }, (w) => w.board("manta", "cloak-anemone").end([["fry", "g>h"]]), { floor: ["manta 2/7"] }],
+      // Tongue Louse: everybody has Gulp 1, and 2 with a second guest aboard the Manta.
+      [{ floor: ["manta", "wreckfish"], hand: ["tongue-louse"], food: 5 }, (w) => w.board("manta", "tongue-louse").end([["wreckfish", "s"]]), { dealt: 5, food: 4, floor: ["manta 3/6", "wreckfish 5/5"] }],
+      [{ floor: ["manta", "wreckfish"], hand: ["tongue-louse", "pilotfish"], food: 5 }, (w) => w.board("manta", "tongue-louse", "pilotfish").end([["wreckfish", "s"]]), { dealt: 6, food: 3 }],
+      // Angler's Mate: a fry for each that strikes or guards.
+      [{ floor: ["manta", "wreckfish", "rockfish"], hand: ["anglers-mate"] }, (w) => w.board("manta", "anglers-mate").end([["wreckfish", "s"], ["rockfish", "s"]]), { dealt: 4 + 2, floor: ["manta 2/6", "wreckfish 4/4", "rockfish 2/2", "fry 1/1", "fry 1/1"] }],
+      // Pearlfish: as it joins all grow 1. What the Manta had grown is its own to take.
+      [{ floor: ["manta", "wreckfish"], hand: ["pearlfish"] }, (w) => w.board("manta", "pearlfish"), { floor: ["manta 4/7", "wreckfish 5/5"] }],
+      [{ floor: ["manta", "wreckfish"], hand: ["pearlfish", "sinking"] }, (w) => w.board("manta", "pearlfish").cast("sinking", { name: ["manta"] }), { also: (w) => { expect(w.floor).toContain("pearlfish 2/2"); expect(w.floor).toContain("wreckfish 5/5"); } }],
+    ],
+    // Every guest does for all your followers what it does for its host.
+    practised: [
+      [{ floor: ["manta+", "wreckfish", "rockfish"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish").end([["rockfish", "s"], ["manta", "s>h"]]), { dealt: 2 + 2, hurt: 0 }],
+      [{ floor: ["manta+", "wreckfish", "krill"], hand: ["fire-urchin", "pearlfish"] }, (w) => w.board("wreckfish", "fire-urchin").board("manta", "pearlfish").end([["wreckfish", "w"], ["manta", "g>h"]]), { floor: ["manta 4/7", "wreckfish 5/7", "krill 2/2"], also: stung({ hunter: 2 }) }],
+    ],
+  },
+  "loneliest-whale": {
+    // +2/+2 for each empty place on your floor. (It stands on one of the six.)
+    plain: [
+      [{ hand: ["loneliest-whale"] }, (w) => w.cast("loneliest-whale"), { floor: ["loneliest-whale 11/11"], paid: 4 }],
+      [{ floor: ["fry", "fry"], hand: ["loneliest-whale"] }, (w) => w.cast("loneliest-whale"), { floor: ["fry 1/1", "fry 1/1", "loneliest-whale 7/7"] }],
+      [{ floor: ["fry", "fry", "fry", "fry", "fry"], hand: ["loneliest-whale"] }, (w) => w.cast("loneliest-whale"), { also: (w) => expect(w.floor).toContain("loneliest-whale 1/1") }],
+      // A guest takes no place: 1/2 aboard it. A guard that sinks leaves one, and the whale is bigger at once.
+      [{ floor: ["loneliest-whale"], hand: ["pilotfish"] }, (w) => w.board("loneliest-whale", "pilotfish"), { floor: ["loneliest-whale 12/12"] }],
+      [{ floor: ["loneliest-whale", "fry"] }, (w) => w.end([["fry", "g>h"]]), { floor: ["loneliest-whale 11/11"] }],
+    ],
+    // All your followers have +2/+2 for each empty place on your floor. (Of two whales it holds once.)
+    practised: [
+      [{ floor: ["grenadier"], hand: ["loneliest-whale+"] }, (w) => w.cast("loneliest-whale+"), { floor: ["grenadier 10/9", "loneliest-whale 9/9"] }],
+      [{ floor: ["loneliest-whale+", "loneliest-whale+"] }, () => undefined, { floor: ["loneliest-whale 9/9", "loneliest-whale 9/9"] }],
+      [{ floor: ["loneliest-whale+"], hand: ["pilotfish"] }, (w) => w.board("loneliest-whale", "pilotfish"), { floor: ["loneliest-whale 12/12"] }],
     ],
   },
   "scaly-snail": {
@@ -1313,6 +1497,81 @@ const CARDS: Readonly<Record<string, Rows>> = {
     ],
     // Each of your fry becomes a copy of your biggest follower, with all its growth.
     practised: [[{ floor: ["fry", "fry", "rockfish^3"], hand: ["hatching+"] }, (w) => w.cast("hatching+"), { floor: ["rockfish 5/5", "rockfish 5/5", "rockfish 5/5"] }]],
+  },
+  stargazer: {
+    // When a strike nobody guards reaches Maren, all your followers that wait strike that foe. (The hunter strikes for 4 with Through on turn 2. The krill has 2 more for the two beside it.)
+    plain: [
+      [{ floor: ["stargazer", "wreckfish", "krill"] }, (w) => w.end(), { hurt: 4, dealt: 3 + 4 + 3 }],
+      // One guards it: what gets past him reaches her, and nobody strikes.
+      [{ floor: ["stargazer", "wreckfish", "krill"] }, (w) => w.end([["krill", "g>h"]]), { hurt: 2, dealt: 0 }],
+      // Who struck, ate or Acted does not wait. One that joined this turn does.
+      [{ floor: ["stargazer", "wreckfish", "krill", "elephant-seal"], food: 2 }, (w) => w.act("elephant-seal").end([["wreckfish", "s"], ["krill", "e"]]), { hurt: 4, dealt: 4 + 3 }],
+      [{ hand: ["stargazer", "wreckfish"] }, (w) => w.cast("stargazer").cast("wreckfish"), { dealt: 0, also: (w) => { w.end(); expect(w.dealt).toBe(3 + 4); } }],
+      // Each strike sets them off: one guarded and one not is once, and both let in twice.
+      [{ floor: ["stargazer", "wreckfish"], hunt: "twice" }, (w) => { w.end(); expect([w.hurt, w.dealt]).toEqual([4, 7]); w.end(); }, { hurt: 4 + 8, dealt: 7 + 14 }],
+      [{ floor: ["stargazer", "wreckfish", "ghost"], hunt: "twice" }, (w) => { w.end(); expect(w.dealt).toBe(7); w.end([["ghost", "g>h2"]]); }, { hurt: 4 + 4, dealt: 7 + 7 }],
+      // A hunter that falls to the first makes no second.
+      [{ floor: ["stargazer", "wreckfish"], hunt: "twice", health: 14 }, (w) => w.end().end(), { hurt: 4 + 4 }],
+      // A kin that reaches her is struck, does not strike back, and the hunter is not.
+      [{ floor: ["stargazer", "ghost"], kin: ["kin-squid-1"] }, (w) => w.end([["ghost", "g>h"]]), { kin: [], dealt: 0, floor: ["stargazer 3/4"] }],
+      // Beside it the arm of It Grows Back takes what reaches her, and strikes as long as it stands: here the Stargazer joined first, so the arm strikes once more before the second one fells it.
+      [{ floor: ["stargazer"], hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end(), { hurt: 10 + 4, dealt: 3 + 6, floor: ["stargazer 3/4", "arm 6/6"] }],
+      [{ floor: ["stargazer"], hand: ["it-grows-back"], hunt: "twice" }, (w) => w.cast("it-grows-back").end([["arm", "s"]]).end(), { hurt: 10 + 4 + 8, dealt: 6 + 3 + 9 + 9, floor: ["stargazer 3/4"] }],
+    ],
+    // When a strike nobody guards reaches Maren, all your followers that wait strike that foe. Once a turn they grow 1 first.
+    practised: [
+      [{ floor: ["stargazer+", "wreckfish", "krill"] }, (w) => w.end([["krill", "s"]]), { hurt: 4, dealt: 1 + 4 + 5, floor: ["stargazer 4/5", "wreckfish 5/5", "krill 1/1"] }],
+      [{ floor: ["stargazer+", "wreckfish"], hunt: "twice" }, (w) => w.end().end(), { hurt: 12, dealt: 9 + 11 + 11, floor: ["stargazer 5/6", "wreckfish 6/6"] }],
+    ],
+  },
+  "trade-teeth": {
+    // This round a weaker follower trades power with the hunter's hardest strike. (It strikes for 4 on turn 2.)
+    plain: [
+      [{ floor: ["fry", "wreckfish"], hand: ["trade-teeth"] }, (w) => { w.cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1]); expect(w.floor).toEqual(["fry 4/1", "wreckfish 4/4"]); w.end([["fry", "s"]]); }, { dealt: 4, hurt: 1, paid: 0, floor: ["fry 1/1", "wreckfish 4/4"] }],
+      // The other strike is as it was, and so are both the turn after.
+      [{ floor: ["fry"], hand: ["trade-teeth"], hunt: "twice" }, (w) => { w.end().cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 4]); w.end().end(); }, { hurt: 4 + 5 + 11 }],
+      // Nobody is weaker than a strike of 4.
+      [{ floor: ["wreckfish"], hand: ["trade-teeth"] }, (w) => expect(whyNot(w)).toBe("none of yours has less power than its hardest strike, 4"), {}],
+      [{ hand: ["trade-teeth"], first: "set", floor: ["fry"] }, (w) => expect(whyNot(w)).toBe("the hunter shows no strike this turn"), {}],
+      // Happening twice it does no more: the hardest strike left is no stronger than she is now.
+      [{ floor: ["fry"], hand: ["same-again", "trade-teeth"], hunt: "twice" }, (w) => { w.end().end().cast("same-again").cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1]); }, { floor: ["fry 11/1"] }],
+      // A Dazzle on it finds another strike, or takes nothing more off the one that is cut.
+      [{ floor: ["fry"], hand: ["trade-teeth", "krill"], hunt: "twice" }, (w) => { w.end().ink("krill"); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([2, 4]); w.cast("trade-teeth", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 2]); w.end([["fry", "s"]]); }, { dealt: 4, hurt: 4 + 3 }],
+    ],
+    // This round a weaker follower trades power with the hunter's hardest strike. Its other strikes are cut to that number too.
+    practised: [
+      [{ floor: ["fry"], hand: ["trade-teeth+"], hunt: "twice" }, (w) => { w.end().cast("trade-teeth+", { name: ["fry"] }); expect(shownStrikes(w.es).map((x) => x.amount)).toEqual([1, 1]); w.end([["fry", "s"]]); }, { hurt: 4 + 2, dealt: 4 }],
+      // Beside a Stargazer three strikes let through would cost 3 health: here two cost 2.
+      [{ floor: ["fry", "stargazer"], hand: ["trade-teeth+"], hunt: "twice" }, (w) => { w.end(); expect(w.dealt).toBe(3 + 1); w.cast("trade-teeth+", { name: ["fry"] }).end(); }, { hurt: 4 + 2, dealt: 4 + 7 + 7 }],
+    ],
+  },
+  "it-grows-back": {
+    // Maren gives an arm, 10 health: a Quick 6/6, hit whenever she is. Win while it stands, and she has it back.
+    plain: [
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back"), { hurt: 10, paid: 3, floor: ["arm 6/6"] }],
+      // It strikes at once. What reaches her hits it, and wears off.
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end([["arm", "s"]]), { dealt: 6, hurt: 14, floor: ["arm 6/6"], also: (w) => expect(w.follower("arm").damage).toBe(0) }],
+      // A guard's leavings hit it as hard as they hit her: 8 is too much for it, and her 10 are gone with it.
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end().end(), { hurt: 10 + 4 + 8, floor: [] }],
+      // As it guards it takes that strike alone.
+      [{ hand: ["it-grows-back"] }, (w) => w.cast("it-grows-back").end([["arm", "g>h"]]), { hurt: 10, floor: ["arm 6/6"] }],
+      // Won while it stands.
+      [{ hand: ["it-grows-back"], health: 6 }, (w) => w.cast("it-grows-back").end([["arm", "s"]]), { hurt: 0 }],
+      [{ hand: ["it-grows-back", "cannonball"], health: 6 }, (w) => w.cast("it-grows-back").cast("cannonball", { name: ["arm"] }), { hurt: 10 }],
+      // A copy strikes beside it, and gives nothing back.
+      [{ hand: ["it-grows-back", "shape-in-the-ink", "nip"], health: 12 }, (w) => w.cast("it-grows-back").cast("shape-in-the-ink").ink("nip:g").end([["arm", "s"]]).end([["arm", "s"], ["arm", "s"]]), { hurt: 2 }],
+      // Twice is two arms, and both come back; with no more than 10 health she keeps hers.
+      [{ hand: ["same-again", "it-grows-back"], health: 12 }, (w) => { w.cast("same-again").cast("it-grows-back"); expect(w.hurt).toBe(20); w.end([["arm", "s"], ["arm", "s"]]); }, { hurt: 0 }],
+      [{ hand: ["same-again", "it-grows-back"] }, (w) => { w.state.run.hp = 15; w.cast("same-again").cast("it-grows-back"); }, { hurt: 75, floor: ["arm 6/6"] }],
+      [{ hand: ["it-grows-back"] }, (w) => { w.state.run.hp = 10; expect(whyNot(w)).toBe("an arm costs Maren 10 health, and she has 10"); }, { floor: [] }],
+    ],
+    // Maren gives an arm, 10 health: a Quick 6/6, 2 bigger for each 10 she lacks, hit whenever she is. Win while it stands, and she has it back.
+    practised: [
+      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+"), { hurt: 10, floor: ["arm 8/8"] }],
+      [{ hand: ["it-grows-back+"] }, (w) => { w.state.run.hp = 26; w.cast("it-grows-back+"); }, { floor: ["arm 18/18"] }],
+      // The 8 that hit it make it no smaller, and she lacks 22 by then.
+      [{ hand: ["it-grows-back+"] }, (w) => w.cast("it-grows-back+").end().end(), { hurt: 22, floor: ["arm 10/10"] }],
+    ],
   },
   "the-shoal-turns": {
     // All followers strike now, new ones too. They can still act this turn. (Each krill has 1 more for each of the two others.)
@@ -1704,6 +1963,14 @@ const SOURCES: Readonly<Record<string, readonly Row[]>> = {
   // You can lay one more source this turn. From next turn it gives any colour.
   "nodule-field": [[{ hand: ["nodule-field", "source-glow"] }, (w) => w.cast("nodule-field").cast("source-glow"), { paid: -1, sources: 2 }]],
   // As you lay it, what your newest follower did as it joined happens again. From next turn it gives Glow.
+  // As you lay it, gain 5 mana of any colour. Your sources skip their next turn. After that it gives Drift.
+  "king-tide": [
+    [{ hand: ["king-tide"], sources: ["source-glow", "warm-silt"] }, (w) => w.cast("king-tide"), { paid: -5, sources: 3, also: (w) => { expect(manaOf(passed(w))).toBe(0); expect(w.es.enc.turn).toBe(3); expect(payProblem(w.es, w.s, cost(1))).not.toBeNull(); passed(w); expect(w.s.mana).toEqual({ glow: 1, drift: 1, heat: 0, any: 0 }); } }],
+    // Two of them are two such turns, one after the other, and the stones go dry with the rest.
+    [{ hand: ["king-tide", "king-tide"], sources: ["source-glow"], keepsakes: ["cairn"] }, (w) => { w.s.stones = { n: 1, colours: ["heat"] }; w.cast("king-tide").cast("king-tide"); }, { paid: -10, also: (w) => expect([1, 2, 3].map(() => manaOf(passed(w)))).toEqual([0, 0, 4]) }],
+    // A source laid in the dry turn gives none, and what a follower held for her is there.
+    [{ floor: ["coffinfish"], hand: ["king-tide", "source-glow"] }, (w) => passed(w.cast("king-tide")), { also: (w) => { expect(manaOf(w)).toBe(3); expect(manaOf(w.cast("source-glow"))).toBe(3); expect(manaOf(passed(w))).toBe(2 + 3); } }],
+  ],
   "octopus-garden": [[{ hand: ["octopus-garden", "wreckfish"] }, (w) => w.cast("wreckfish").cast("octopus-garden"), { food: 4, paid: 4 }]],
   // As you lay it, a foe is Stung 2. From next turn it gives Glow or Heat.
   "warm-shallows": [[{ hand: ["warm-shallows"], kin: ["kin-squid-1"] }, (w) => w.cast("warm-shallows", { at: "kin-squid-1" }), { paid: 0, sources: 1, also: stung({ hunter: 0, "kin-squid-1": 2 }) }]],
@@ -1742,7 +2009,7 @@ describe("the pool's lines", () => {
 
   it("a source says that it gives from next turn on where it gives nothing the turn it is laid, and no other does", () => {
     // Regression (a stranger's play, 2026-12-23): Whale Ribs said "from next turn", was left in the hand as worth nothing yet, and gives as it is laid.
-    const says = Object.entries(NAMED_CARDS).flatMap(([k, c]) => (c.data.source === undefined ? [] : [[k, c.data.faces[0].text.includes("rom next turn"), c.data.source.rested === true] as const]));
+    const says = Object.entries(NAMED_CARDS).flatMap(([k, c]) => (c.data.source === undefined ? [] : [[k, /rom next turn|After that it gives/.test(c.data.faces[0].text), c.data.source.rested === true] as const]));
     expect(says.filter(([, said, rested]) => said !== rested)).toEqual([]);
     expect(says.filter(([, , rested]) => rested).length).toBeGreaterThan(5);
   });
@@ -1788,7 +2055,8 @@ describe("a count beside its words", () => {
 
   it("every sentence that counts what the fight counts is found", () => {
     const counts = /for (?:each|every|everything)[^.,]*(?:this turn|last turn|this fight)/;
-    const missed = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (counts.test(f.text) && countSaid(f.text) === null ? [`${k}: ${f.text}`] : [])));
+    // Chum's is counted as a turn starts: what stands before is another turn's.
+    const missed = Object.entries(NAMED_CARDS).flatMap(([k, c]) => c.data.faces.flatMap((f) => (counts.test(f.text) && k !== "chum" && countSaid(f.text) === null ? [`${k}: ${f.text}`] : [])));
     expect(missed).toEqual([]);
   });
 });

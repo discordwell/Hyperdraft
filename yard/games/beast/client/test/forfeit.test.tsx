@@ -82,7 +82,7 @@ describe("the forfeit of a lost dare", () => {
     const dare = { open: [{ bet: 1, forfeit: 5, pays: 5, now: "open" }, { bet: 9, forfeit: 7, pays: 45, now: "open" }], due: [3], mat: false } as unknown as DareView;
     let told = toldAfter(toldAfter(null, cue("won", 5)), cue("lost", 7));
     const signs = (): readonly string[] => {
-      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(DareChips, { dare, owed: [], box: { x: 0, y: 0, w: 300, h: 30 }, told: told?.dares ?? [], landed: told?.forfeits?.length ?? 0 })));
+      const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(DareChips, { dare, things: [], owed: [], box: { x: 0, y: 0, w: 300, h: 30 }, told: told?.dares ?? [], landed: told?.forfeits?.length ?? 0 })));
       return [...page.matchAll(/data-dare-broken="(\w*)"|data-dare="(\d)"|data-forfeit="due"/g)].map((x) => x[1] ?? (x[2] === undefined ? "due" : `dare ${x[2]}`));
     };
     expect(signs()).toEqual(["dare 0", "dare 1", "due"]);

@@ -63,23 +63,23 @@ describe("High Steaks", () => {
 
 describe("money and health", () => {
   it("Train Robbery pays for the foe it fells, and coupled for every foe that falls, the last one of a fight too", () => {
-    const game = gameWith({ headbutt: { cost: 0, played: [{ do: "hit", n: 99, fells: [{ do: "scrip", n: 12 }] }], coupled: [{ do: "on", hears: "felled", then: [{ do: "scrip", n: 5 }] }] } });
+    const game = gameWith({ headbutt: { cost: 0, played: [{ do: "hit", n: 99, fells: [{ do: "scrip", n: 3 }] }], coupled: [{ do: "on", hears: "felled", then: [{ do: "scrip", n: 1 }] }] } });
     const { s, hand } = fightWith(game, { foes: "pair", hand: ["headbutt", "headbutt"], cars: ["headbutt"] });
     const [first, second] = enc(game, s).enemies;
     const one = playsAsSaid(game, s, `play:${hand[0]}:e${first!.uid}`);
-    expect(one.run.gold - s.run.gold).toBe(17);
+    expect(one.run.gold - s.run.gold).toBe(4);
     // The fight's own pay comes after.
     const paid = flat(play(one, hand[1]!, second!.uid, game).events).flatMap((e) => (e.e === "gold" ? [e.delta] : []));
-    expect(paid.slice(0, 2)).toEqual([5, 12]);
+    expect(paid.slice(0, 2)).toEqual([1, 3]);
   });
 
-  it("Golden Calf hits for 1 for every 25 money you have, and Cowlossus for 1 for every 2 health", () => {
-    const game = gameWith({ headbutt: { cost: 0, played: [{ do: "hit", n: 1, per: "scrip", every: 25 }] }, steam_hammer: { cost: 0, played: [{ do: "hit", n: 1, per: "health", every: 2 }] } });
+  it("Golden Calf hits for 1 for every 5 money you have, and Cowlossus for 1 for every 2 health", () => {
+    const game = gameWith({ headbutt: { cost: 0, played: [{ do: "hit", n: 1, per: "scrip", every: 5 }] }, steam_hammer: { cost: 0, played: [{ do: "hit", n: 1, per: "health", every: 2 }] } });
     const { s, hand } = fightWith(game, { hand: ["headbutt", "steam_hammer"] });
-    s.run.gold = 99;
+    s.run.gold = 19;
     s.run.hp = 41;
     const foe = foeOf(game, s);
-    expect(inHand(game, s, hand[0]!).text).toMatch(/Deal 1 damage for every 25 money you have/);
+    expect(inHand(game, s, hand[0]!).text).toMatch(/Deal 1 damage for every 5 money you have/);
     expect(inHand(game, s, hand[1]!).text).toMatch(/Deal 1 damage for every 2 health you have/);
     expect(foe.hp - foeOf(game, playsAsSaid(game, s, `play:${hand[0]}:e${foe.uid}`)).hp).toBe(3);
     expect(foe.hp - foeOf(game, playsAsSaid(game, s, `play:${hand[1]}:e${foe.uid}`)).hp).toBe(20);
@@ -206,7 +206,7 @@ describe("what is promised for the next turn", () => {
     const game = gameWith({ salvage_crew: { cost: 0, played: [{ do: "block", n: 14 }, { do: "next", what: "noPass" }] }, headbutt: { coupled: [hits(5)] }, brace: { coupled: [] } });
     // The Drag the gang lays holds the back one.
     const { s, hand } = fightWith(game, { hand: ["salvage_crew"], cars: ["headbutt", "brace"] });
-    expect(inHand(game, s, hand[0]!).text).toMatch(/Your train makes no pass as your next turn starts\./);
+    expect(inHand(game, s, hand[0]!).text).toMatch(/Your train doesn't activate as your next turn starts\./);
     const foe = foeOf(game, s).hp;
     const braked = playsAsSaid(game, s, `play:${hand[0]}`);
     const still = endsAsSaid(game, braked).state;
@@ -336,7 +336,7 @@ describe("shuffles, and what hears them", () => {
     expect(foe - foeOf(game, playsAsSaid(game, drawnDown(s, 1), `play:${hand[0]}`)).hp).toBe(10);
   });
 
-  it("Shake the Grate draws a card for each Cinder drawn, past the hand; Clinker's Cap for the first each turn", () => {
+  it("Hot Potato draws a card for each Cinder drawn, past the hand; Clinker's Cap for the first each turn", () => {
     const grate: Act = { do: "on", hears: "cinderDrawn", then: [{ do: "draw", n: 1 }] };
     const ash = gameWith({ salvage_crew: { coupled: [grate] }, mail_car: { cost: 0, played: [{ do: "draw", n: 3 }] } }, { cab_lantern: [{ ...grate, first: 1 }] as never });
     const sooty = (s: GameState): GameState => edit(s, (es) => void (es.enc.piles.window = [createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), createCard(es.run, CINDER, 0, "encounter", gainPlace(es.state)), ...es.enc.piles.window]), ash);
@@ -633,7 +633,7 @@ describe("the foes that take something", () => {
     expect(endTurn(fewer, "", game).state.run.hp).toBe(s.run.hp - 13);
   });
 
-  it("the Bailiff takes 8 money only if his hit gets past your Block, and never more than you have", () => {
+  it("the Bailiff takes his money only if his hit gets past your Block, and never more than you have", () => {
     const game = gameOfFoes(taker(move("Serve", "fist", [hit(10), word("rob", 8)])), ["taker"], quiet);
     const { s, hand } = fightWith(game, { foes: "second", hand: ["brace"] });
     s.run.gold = 50;

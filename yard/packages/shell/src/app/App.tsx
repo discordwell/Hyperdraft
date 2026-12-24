@@ -23,13 +23,14 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
-import { Settling, clickSettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
+import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
+import { useCardsBeside } from "../ui/Offered.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
 import { WayBack } from "../ui/WayBack.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
@@ -289,6 +290,7 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   useEffect(() => () => focusQuietly(opener.current), []);
   // As wide as what is in it asks for once that is here, where it comes behind the title.
   useComingPart(store.game.views.part ?? null);
+  const { box, column } = useCardsBeside(props.name, props.box);
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   const own = Own === undefined ? null : <Own box={props.box} model={snap.model} send={send} />;
@@ -297,8 +299,10 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} full={fullOf(store.game.views.full, props.name, props.box)} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null}>
-      <V box={props.box} model={snap.model} send={send} />
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} full={fullOf(store.game.views.full, props.name, box)} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null} beside={column}>
+      <BoxContext.Provider value={box}>
+        <V box={box} model={snap.model} send={send} />
+      </BoxContext.Provider>
     </Drawer>
   );
 }
@@ -908,8 +912,9 @@ export function App() {
         replayPress.current = null;
       }}
       onClickCapture={(e) => {
-        // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
-        const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
+        // A click with no detail is a key's, or the page's own (`click()`), of a press that was asked as it was made.
+        const goes = e.detail !== 0 ? clickSettled : e.nativeEvent.isTrusted ? keySettled : null;
+        const early = settling !== null && goes !== null && !goes(settling, e.target, e.timeStamp);
         // One kept for this page while it came is a press of its own (ui/kept-press.ts).
         if ((!swallowClick.current || isKept(e.nativeEvent)) && !early && !store.waits) return;
         swallowClick.current = false;

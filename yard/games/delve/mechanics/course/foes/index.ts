@@ -644,5 +644,5 @@ export function askOf(es: EncSim, c: CourseState, uid: FoeRef): Omit<FoeState, "
   const me = c.foes?.[uid];
   if (me === undefined) return {};
   const { own: _own, ...seen } = me, n = numberNow(es, c, uid, me);
-  return n === undefined ? seen : { ...seen, n };
+  return n === undefined ? seen : { ...seen, n, ...(me.feetFor === undefined ? {} : { feetFor: ctxOf(es, c, uid, me).lands(me.feetFor) }) };
 }
