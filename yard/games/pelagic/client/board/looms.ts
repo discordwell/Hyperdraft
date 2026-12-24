@@ -59,6 +59,13 @@ const WAYS: Readonly<Record<Way, (t: number, q: In) => Pose>> = {
     const e = 0.56 * smooth(0, 0.44, u) + 0.44 * smooth(0.46, 0.94, u);
     return { x: q.to.x + 210 * (1 - e), y: q.to.y + (q.H * 0.55 + q.h * 0.6) * (1 - e), rot: 0.42 * (1 - e), s: 1, f: -1, shape: 1 - smooth(0.2, 0.8, u), coil: 1 - smooth(0.5, 1, u) };
   },
+  // She has hung there in the dark all the while: one flash shows no more than her black against it, and with the next she is there.
+  flashes: (t, q) => {
+    if (t < q.comes - 0.3) return by(t, q, q.comes - 0.35);
+    const u = (t - q.comes) / q.secs;
+    const [first, next] = [0, 0.4].map((at) => smooth(at, at + 0.05, u) * (1 - smooth(at + 0.12, at + (at > 0 ? 0.5 : 0.26), u))) as [number, number];
+    return { x: q.to.x + 26 * (1 - smooth(-0.3, 0.5, u)), y: q.to.y, rot: 0, s: 1, f: -1, shape: 1 - smooth(0.4, 0.5, u), coil: smooth(0.28, 0.38, u) * (1 - smooth(0.4, 0.44, u)), strike: Math.max(first, next) };
+  },
   // He goes over on his back as he comes, for the fun of it, and thrusts his head out at her: that is the bark.
   rolls: (t, q) => {
     if (t < q.comes) return by(t, q, q.comes - 0.05);
@@ -106,6 +113,7 @@ export function looms(s: Scene, how: Coming): void {
     pushed(SHOWS + 0.2, 12, -1);
     pushed(how.comes + 0.08, 30, -1);
   }
+  if (how.way === "flashes") pushed(how.comes + 0.42 * how.secs, 18, -1);
   if (how.way === "rolls") for (const u of [0.12, 0.36, 0.68]) pushed(how.comes + u * how.secs, 14, -1);
   if (how.way === "unfolds") for (const u of [0.2, 0.62]) pushed(how.comes + u * how.secs, 14, 1);
 }

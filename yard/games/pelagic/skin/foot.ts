@@ -66,6 +66,20 @@ function bell() {
     hug.map(a => one(a,19,4)).join(''),0,.74)
 }
 
+/** A cloak in the dark, and what she holds up before it: two lamps behind lids. While the one is open the other is shut. */
+const winks: Who = (act, { x, y, k }) => {
+  const her = profile('flasher',act,false), dark = '#271539', lit = '#a2404c', sways = hangs(10*k,6*k,3900,0,2,[x+60*k,y]), box = (X: number, Y: number, w: number, h: number) => [X-w*k,Y-h*k,2*w*k,2*h*k] as const
+  const lid = (s: number, open: number) => path(`M-46 ${-s*2}A46 46 0 0 ${s > 0 ? 1 : 0} 46 ${-s*2}Q0 ${-s*open} -46 ${-s*2}Z`,dark,lit,5)
+  const lamps = ([[-106,-92,.7,0],[-176,22,.64,1]] as const).map(([u,v,big,i]) => ({ X: x+u*k, Y: y+v*k, z: big*k, i }))
+  const turns = (i: number, from: number, to: number) => ({ ms: 5200, ease: 'linear', steps: ([[0,0],[.46,0],[.48,1],[.94,1],[.96,0],[1,0]] as const).map(([at,on]) => ({ at, seen: on === i ? to : from })) })
+  return [
+    ...lamps.map(({ X, Y, i }) => moves(light(X,Y,190*k,160*k),box(X,Y,200,170),sways,turns(i,.12,1))),
+    moves(`<g transform="${placement(her,x+18*k,y+14*k,450*k,300*k,true)}">${her.shadow(dark)}</g>`,box(x,y,290,220),sways),
+    ...lamps.map(({ X, Y, z }) => moves(at(X,Y,lid(1,-9)+lid(-1,-3)+path('M-38 2Q0 12 38 2Q0 5 -38 2Z','#fff3b8'),0,z),box(X,Y,60,60),sways)),
+    ...lamps.map(({ X, Y, z, i }) => moves(at(X,Y,lid(1,38)+lid(-1,34)+oval(0,1,36,32,'#ffe89a')+oval(-7,-7,17,14,'#fffbe2'),0,z),box(X,Y,60,60),sways,turns(i,0,1))),
+  ]
+}
+
 const waiting: Readonly<Record<string,Who>> = {
   'boss-1': shape('broadbill'),
   'boss-1b': following,
@@ -82,6 +96,7 @@ const waiting: Readonly<Record<string,Who>> = {
       moves(at(X,Y,bell(),0,.74*k),[X-250*k,Y-220*k,500*k,360*k],{ ms: 3100, back: true, ease: 'ease-in-out', about: [X,Y], steps: [{ size: .98, tall: .97 },{ size: 1.02, tall: 1.03 }] }),
     ]
   },
+  'boss-2c': winks,
   'boss-3': shape('carmine'),
 }
 

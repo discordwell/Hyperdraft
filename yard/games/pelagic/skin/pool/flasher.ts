@@ -61,7 +61,7 @@ function lamp(j: Joint, r: number) {
     /** `open` 0 to 1, `flash` how far its light is out of it, in which of `BURNS`. */
     burn(open: number, flash: number, of: number, t: number) {
       rays.forEach((ray, i) => { ray.rotation.z = -t * .3; show(ray, i === of && flash < .05 ? ease(open, .3, .5) * (1 + .05 * sin(t * 5)) : 0) })
-      bulbs.forEach((b, i) => { b.visible = i === of; b.scale.set(...(i === of ? flat ? [1, max(.12, open), 1] as const : [1, 1, 1] as const : [.01, .01, .01] as const)) })
+      bulbs.forEach((b, i) => { b.visible = i === of; b.scale.setScalar(i === of ? 1 : .01); if (flat && i === of) b.scale.y = max(.12, open) })
       for (const { lid, s } of lids) lid.rotation.z = s * lerp(.05, 1.5, open)
       stars.forEach(([a, b], i) => { show(a, i === of ? flash * (1 + .07 * sin(t * 43)) : 0); show(b, i === of ? flash * (1 + .1 * sin(t * 57 + 1)) : 0) })
       wide.rotation.z = t * .5
@@ -188,7 +188,7 @@ function flash({ body, moves }: Rig) {
       // The one that has a colour lets it be seen; the other only winks.
       const wink = ease(sin(t * .9 + i * 2.6), .9, .98) * calm
       const seen = up && of > 0 && of < OUT ? .62 + .05 * sin(t * 3) : .16 + .4 * wink
-      const open = clamp(lerp(seen, up && of > 0 ? .3 : 0, coil) * (1 - recoil) + strike + (sink > .6 ? .28 : 0), 0, 1)
+      const open = clamp(lerp(seen, up && of > 0 ? .3 : 0, coil) * (1 - recoil) + strike + (sink > .6 ? .28 : 0), 0, 1) * (of === OUT ? 1 : 1 - ease(sink, .02, .2) * (.5 + .5 * sin(t * 37 + i)))
       light.burn(open, ease(strike, .25, .8), of === OUT ? OUT : up ? of : 0, t)
     })
     for (const { j, s } of beak) j.rotation.z = s * (.08 + .1 * coil + .5 * strike + .3 * recoil)

@@ -371,6 +371,20 @@ const LOOM: { readonly [K in LoomSound]: Patch } = {
     s.rush(0.86, 1, 1300, 150, 0.8, 0.14, 0.6);
     for (const [f, a] of [[D2, 1], [up(D2, 7), 0.6], [up(D2, 13), 0.35]] as const) s.voice(0.7, 1.5, f * 0.94, f, a, 11, 0.35);
   }, 1, 0.55, 1.1),
+  // Two lids snap, twice, and at each a light so bright that it rings; the second one stays.
+  "boss.flashes": fx(2300, -3, (s) => {
+    for (const [at, k] of [[0, 0.6], [0.38, 1]] as const) {
+      s.shell(at, 760, 0.05, 0.7 * k);
+      s.shell(at + 0.014, 420, 0.07, 0.6 * k);
+      s.burst({ at: at + 0.01, dur: 0.16, type: "highpass", freq: 3400, to: 1500, q: 0.7, attack: 0.001, peak: 0.55 * k });
+      for (const [f, a] of [[up(D5, 12), 0.5], [up(D5, 13), 0.3], [up(D5, 19), 0.3], [up(D5, 24), 0.16]] as const) s.glass(at + 0.01, f, 0.5 + 1.1 * k, a * k);
+      s.boom(at + 0.01, 54, 0.6, 1.1 * k, 0.6);
+    }
+    s.press(0.4, 0.8, 0.6);
+    s.voice(0.42, 1.6, D2 * 1.06, D2, 0.9, 9, 0.2);
+    s.voice(0.46, 1.4, up(D2, 13), up(D2, 12), 0.45, 9, 0.3);
+    s.bubbles(0.5, 0.8, 16, 260, 1200, 0.45);
+  }, 1, 0.6, 1.1),
   // Round once, all in bubbles; and he barks at her, three times, the first the loudest.
   "boss.rolls": fx(2400, -2.5, (s) => {
     s.rush(0, 0.75, 180, 900, 1, 0.5, 0.8);

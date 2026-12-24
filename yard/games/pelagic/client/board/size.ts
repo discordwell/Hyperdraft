@@ -24,7 +24,10 @@ const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[R
   holdfast: { boss: { body: 400, w: 480, h: 320 } },
   sea_lion: { boss: { body: 380, w: 450, h: 324 } },
   flasher: { boss: { body: 380, w: 500, h: 316 } },
-  war_sail: { boss: { body: 400, w: 480, h: 324 } },
+  war_sail: { boss: { body: 340, w: 460, h: 240 } },
+  war_mouth: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
+  war_sting: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
+  war_brood: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
   fire_body: { boss: { body: 400, w: 640, h: 300 } },
 };
 
