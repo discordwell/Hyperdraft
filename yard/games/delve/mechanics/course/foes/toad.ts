@@ -57,6 +57,7 @@ const said = (n: number): string => `${n} from you and ${TWICE * n} from it`;
 const blocksOf = (gas: readonly number[]): string => {
   const [first, last] = [gas[0]! + 1, gas.at(-1)! + 1];
   if (gas.length === 1) return `block ${first}`;
+  if (gas.length === 2) return `blocks ${first} and ${last}`;
   return last - first + 1 === gas.length ? `blocks ${first} to ${last}` : `blocks ${gas.slice(0, -1).map((b) => b + 1).join(", ")} and ${last}`;
 };
 
