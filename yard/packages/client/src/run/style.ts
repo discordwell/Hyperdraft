@@ -7,6 +7,7 @@
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
 import { HIS_CSS } from "../shared/ui/his/style.ts";
+import { asText } from "../shared/theme/text.ts";
 import { PAGE_CSS, TITLE_CSS, WORDS_CSS, installRunCss } from "./title-style.ts";
 import { PAD_CSS } from "./pocket/style.ts";
 import { END_CSS } from "./end/style.ts";
@@ -138,9 +139,9 @@ ${WORDS_CSS}
 .lead-hook > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
-.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
+.job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: ${asText(17)}; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
 /* How ready a hard case is, over its facts. */
-.lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
+.lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: ${asText(15)}; }
 .lead-pays, .pay, .pay-gets, .lead-fate { display: inline-flex; align-items: center; gap: 6px; }
 .pay-gets { flex-wrap: wrap; row-gap: 0; }
 .lead-fate { margin-left: auto; }
@@ -149,17 +150,17 @@ ${WORDS_CSS}
 .lead-pays[data-ways="true"] { order: 1; }
 .lead-pays[data-ways="true"] .pay { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
 .lead-pays[data-ways="true"] .pay-gets { justify-content: flex-end; margin-left: auto; }
-.pay-says, .pay-more { font-size: 14.5px; line-height: 1.2; }
+.pay-says, .pay-more { font-size: ${asText(14.5)}; line-height: 1.2; }
 .pay-more { align-self: flex-start; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
 /* A day of the calendar, bound at its top: the last a lead is open. Lit as today's cell on the map's row of days. */
-.by-day { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5em; padding: 0.14em 0.28em 0.08em; border: 1.5px solid currentColor; border-top-width: 5px; font-family: var(--font-display); font-size: 15px; line-height: 1; white-space: nowrap; }
+.by-day { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.5em; padding: 0.14em 0.28em 0.08em; border: 1.5px solid currentColor; border-top-width: 5px; font-family: var(--font-display); font-size: ${asText(15)}; line-height: 1; white-space: nowrap; }
 .by-day[data-last="true"] { background: var(--spot); }
 .by-day[data-must-by="true"] { outline: 2.5px solid var(--mark); outline-offset: 1px; border-radius: 2px; }
 .by-day:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
-.lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
+.lead-shut { font-family: var(--font-body); font-size: ${asText(15)}; line-height: 1.25; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
 .lead-foot:empty { display: none; }
 .lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
@@ -221,7 +222,7 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
 .reward-grid .relic-offer .emblem { width: 150px; height: 150px; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
-.relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
+.relic-face .tx { font-family: var(--font-body); font-size: ${asText(16)}; line-height: 1.35; }
 .piece-offers { display: flex; align-items: stretch; justify-content: center; gap: 20px; max-width: 100%; }
 .piece-offer { gap: 10px; }
 .piece-offer .relic-face { position: relative; box-sizing: border-box; }
@@ -534,7 +535,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
   [data-form="desk"] .draft-relics .relic-face { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 8px; align-content: start; align-items: center; padding: 10px; }
   [data-form="desk"] .draft-relics .emblem { width: 48px; height: 48px; }
   [data-form="desk"] .draft-relics .nm { font-size: var(--fs-lg); text-align: left; }
-  [data-form="desk"] .draft-relics .tx { grid-column: 1 / -1; font-size: 15px; line-height: 1.3; }
+  [data-form="desk"] .draft-relics .tx { grid-column: 1 / -1; font-size: ${asText(15)}; line-height: 1.3; }
 }
 .draft-foot { flex: none; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .pick { position: relative; cursor: pointer; }
@@ -545,7 +546,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .draft-head { height: 44px; gap: 10px; justify-content: flex-start; }
 [data-form="phone"] .draft-head > div { display: flex; gap: 14px; align-items: baseline; }
 [data-form="phone"] .draft-face { width: 42px; height: 42px; }
-[data-form="phone"] .draft-asks { font-size: 24px; }
+[data-form="phone"] .draft-asks { font-size: ${asText(24)}; }
 [data-form="phone"] .draft-after { margin: 0; }
 [data-form="phone"] .draft-cards { gap: 8px 6px; overflow-y: auto; align-content: start; padding: 8px 0; }
 [data-form="phone"] .draft-relics { gap: 8px; align-content: start; margin: 0; padding: 8px 0; }
@@ -564,20 +565,20 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-corner { width: auto; height: 100%; }
 [data-form="phone"] .lead-corner-at[data-thing="true"] { max-height: 46px; }
 [data-form="phone"] .lead-marks .fact { padding: 1px; }
-[data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: 13px; padding: 1px 5px 0; }
+[data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: ${asText(13)}; padding: 1px 5px 0; }
 [data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
-[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: 12px; line-height: 1.3; }
-[data-form="phone"] .lead-shut { font-size: 12px; line-height: 1.2; }
-[data-form="phone"] .lead-ready { font-size: 12px; gap: 0 6px; }
+[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: ${asText(12)}; line-height: 1.3; }
+[data-form="phone"] .lead-shut { font-size: ${asText(12)}; line-height: 1.2; }
+[data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
 [data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
-[data-form="phone"] :is(.pay-says, .pay-more) { font-size: 12px; line-height: 1.1; }
+[data-form="phone"] :is(.pay-says, .pay-more) { font-size: ${asText(12)}; line-height: 1.1; }
 [data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
-[data-form="phone"] .lead-when .by-day { font-size: 13px; }
+[data-form="phone"] .lead-when .by-day { font-size: ${asText(13)}; }
 
 ${TITLE_CSS}
 
