@@ -89,6 +89,17 @@ describe("whoever ends the fight on one who stands on lower ground", () => {
   });
 });
 
+// Regression (a boss who sits down as he falls, filmed 2026-12-24): a big blow had him in the air for the whole of his fall, so he sat down
+// a head's height over the floor and slid along it sitting.
+it("has one who takes longer to go down than a blow throws him do the rest of it on the ground, where he came down", () => {
+  const DOWN = 600, m = mount(CAST, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 540, hard: 0.5 }, { at: 930, hard: 1.9 }, { at: 1140, hard: 0.35 }]) } });
+  m.play(blow({ e: "fell", who: "e1", amount: 12, force: 1 }));
+  m.settle();
+  const r = m.driver.director.rigs.get("e1")!, begins = r.fellAt!, up = (ms: number): number => -r.lift.at(begins + ms);
+  expect(up(DOWN * 0.4)).toBeGreaterThan(0.1 * r.height);
+  for (const ms of [DOWN, 700, 930, 1140]) expect([up(ms), r.knock.at(begins + ms)], `${ms}`).toEqual([expect.closeTo(0, 5), r.knock.final()]);
+});
+
 // Regression (filmed in one game, 2026-12-23): the felled hung over the floor's front edge, and she came to rest in the air
 // over the one she had struck, or on his belly.
 describe("the ground a fight ends on", () => {
@@ -108,8 +119,17 @@ describe("the ground a fight ends on", () => {
     expect(d.liesOn(rig("e2"), hit)).toBeNull();
     const down = [100, 200, 300, 400, 500].map((ms) => d.liesOn(rig("e2"), hit + 90 + ms)?.down ?? 0);
     expect(down).toEqual([...down].sort((a, b) => a - b));
-    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, raised: true });
+    expect(d.liesOn(rig("e2"), over)).toEqual({ down: 1, y: 560, narrow: true });
     for (const who of ["e1", "hero"]) expect(d.liesOn(rig(who), over), who).toBeNull();
+  });
+
+  // Regression (filmed in one game, 2026-12-24): one who fell before a low bench lay as far up the ground as on an open floor, which
+  // is up the front of it: his boots hung in the air beside it, and his shadow stood on it.
+  it("has one who comes to lie before a thing raised on the floor lie close before it, and one with nothing behind him further up the floor", () => {
+    for (const [lies, narrow] of [[[-60, 60], false], [[-60, 400], true]] as const) {
+      const { d, rig, over } = ends([{ ...CAST[0]!, x: 800, y: 660 }], "e1", lies);
+      expect(d.liesOn(rig("e1"), over), `${lies}`).toEqual({ down: 1, y: 650, narrow });
+    }
   });
 
   it("has her come to rest on the floor, beside the one who lies there where there is room and before him where there is none", () => {
@@ -129,6 +149,40 @@ describe("the ground a fight ends on", () => {
     for (const [lies, from] of [[[-30, 170], 1080], [[-238, 60], 1188], [[-250, 250], 1100]] as const) {
       const { m, over } = ends([{ ...CAST[1]!, y: 570 }], "e2", lies);
       expect(m.look("e2", over)!.x, `${lies}`).toBeCloseTo(from, 0);
+    }
+  });
+});
+
+// Regression (filmed in one game, 2026-12-24): two of three who fell one after another lay in one heap, and she stopped before the last one's body.
+describe("whoever falls among others who lie there", () => {
+  const THREE: Cast[] = [{ id: "e1", art: "blob", x: 700 }, { id: "e2", art: "blob", x: 860 }, { id: "e3", art: "blob", x: 1020 }];
+  /** Her one blow after another on all three, the last of them built up to and the last of the fight; from where to where each lies, as wide as `lies` says, and where she stops. */
+  function ends(lies: readonly [number, number], force: number, travels: { readonly foot: number; readonly after: number } | null = null) {
+    const m = mount(THREE, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 320, hard: 1 }]), lain: (who) => (who === "hero" ? null : lies) } }), d = m.driver.director;
+    d.ground = { floor: 650, raised: [] };
+    d.travels = travels;
+    m.play(THREE.map(({ id }, i) => {
+      const last = i === THREE.length - 1;
+      return { block: "act", label: "hero", children: [{ e: "strike", who: "hero", at: [id], hits: 1, swing: "blow", ...(last ? { past: true as const } : {}) }, { e: "fell", who: id, amount: 12, force: last ? force : 0 }] };
+    }));
+    m.settle();
+    const t = m.cues.filter((c) => c.d.beats.some((b) => b.beat === "hit")).at(-1)!.t + 1300, half = d.rigs.get("hero")!.height * 0.42;
+    const at = THREE.map(({ id }) => m.look(id, t)!.x), she = m.look("hero", t)!.x;
+    return { lie: at.map((x) => [x + lies[0], x + lies[1]] as const), she: [she - half, she + half] as const, seen: 1440 * 1.28 };
+  }
+
+  it("comes to lie clear of them, however hard he is thrown, so that one can count them", () => {
+    for (const lies of [[-70, 70], [-20, 150]] as const) for (const force of [0, 0.5, 1]) {
+      const { lie } = ends(lies, force);
+      for (const [one, next] of [[lie[0]!, lie[1]!], [lie[1]!, lie[2]!]] as const) expect(next[0] - one[1], `${lies} thrown ${force}: ${JSON.stringify(lie)}`).toBeGreaterThan(0);
+    }
+  });
+
+  it("leaves her the ground past him, with room between, and both of them in the picture", () => {
+    for (const lies of [[-70, 70], [-20, 150]] as const) for (const force of [0, 0.5, 1]) {
+      const { lie, she, seen } = ends(lies, force, { foot: 700, after: 100 });
+      expect(she[0] - lie[2]![1], `${lies} thrown ${force}`).toBeGreaterThan(10);
+      expect(she[1], `${lies} thrown ${force}`).toBeLessThan(seen);
     }
   });
 });

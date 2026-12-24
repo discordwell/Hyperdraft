@@ -49,7 +49,7 @@ export const womenAtTheGate: Fight = {
         step("call_them_by_name", "Call them by name", [symbols(6, "lips", "book")], { at: 0.32, pose: "lips", payroll: { enemy: PUSHER, each: NAME, down: NAME }, onFill: [fleeAll(PUSHER)] }),
         step(STOP, "Stop the car", [symbols(4, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the ore car", at: 0.17 } }),
       ),
-      together(step(CRATE, "Break a crate", [symbols(3, "key", "boot", "lens")], { at: 0.36, pose: "key" })),
+      together(step(CRATE, "Break a crate", [symbols(3, "key", "boot", "lens")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the crates in the ore car", at: 0.22 } })),
     ],
     optional: { key: stepKey("say_walts_name_again"), name: "Say Walt's name again", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 5 }, setFlag(WALT_HOME)] },
     rival: { name: "The ore car", meter: TRACK, advancedBy: [PUSHER], result: [{ op: "rewriteStep", step: { step: "key", key: CRATE }, to: { grow: THROUGH } }] },

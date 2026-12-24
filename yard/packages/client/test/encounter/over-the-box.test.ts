@@ -5,11 +5,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import type { Zone } from "../../src/encounter/drag.ts";
 import { dragOf } from "../../src/encounter/drag.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
+import type { Zone } from "../../src/encounter/places.ts";
 import { arriving, figuresFor, waysAt } from "../../src/encounter/ways.ts";
-import { NOTES, comeNext } from "../../src/run/hub/Margin.tsx";
+import { NOTES, comeNext } from "../../src/run/hub/notes.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -31,6 +31,8 @@ const FIGHTS = {
   answer: { fight: "last_call_at_the_gilded_bell", card: "rough_up", who: "Bouncer", when: "this" },
 } as const;
 
+const HAND = { x: 700, y: 700, w: 150, h: 210 };
+
 /** The fight of `box` with that card held over `zone` of him. */
 async function held(box: keyof typeof FIGHTS, zone: Zone): Promise<{ readonly markup: string; readonly uid: number }> {
   await assets();
@@ -38,7 +40,7 @@ async function held(box: keyof typeof FIGHTS, zone: Zone): Promise<{ readonly ma
   const first = firstTurnState(noir, fight, { hard: true, day: 14, cards: Array<string>(12).fill(card) });
   const store = on(box === "ahead" ? first : end(noir, first));
   const { uid } = enc(store).enemies.find((e) => e.name === who)!;
-  dragOf(store).set({ uid: enc(store).hand.find((h) => h.card === card)!.uid, from: "hand", x: 900, y: 300, grab: { x: 0, y: 0 }, k: 1, zone, target: uid });
+  dragOf(store).set({ uid: enc(store).hand.find((h) => h.card === card)!.uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone, target: uid });
   return { markup: render(store), uid };
 }
 
@@ -52,13 +54,15 @@ afterAll(() => void vi.unstubAllGlobals());
 describe("a card in the air that is aimed at a man and whose symbol stops him", () => {
   for (const box of ["ahead", "answer"] as const) {
     const { who, when } = FIGHTS[box];
-    it(`over the box of ${when} turn's move shows the stop and nothing of the play: no status, no health falling, no ring`, async () => {
+    it(`over the box of ${when} turn's move shows the stop and nothing of the play: no status, no health falling, his ring open`, async () => {
       const { markup, uid } = await held(box, box);
       expect(tagsWith(markup, { "data-preview": "true" })).toEqual([]);
-      expect(markup).not.toContain("data-aim-ring");
+      expect(tagsWith(markup, { "data-aim-ring": String(uid) })).toHaveLength(1);
+      expect(markup).not.toContain('data-aim-solid="true"');
       // His move is struck, and the words under the pointer say that he is stopped, not what he would have done.
       const said = [...chipsOf(markup, uid).matchAll(/data-chip=/g)].length;
       expect(said).toBeGreaterThan(0);
+      expect(chipsOf(markup, uid)).toContain("data-struck");
       expect(chipsOf(markup, uid).split(`aria-label="Stopped. ${who} does nothing ${when} turn."`).length - 1).toBe(said + (when === "next" ? 1 : 0));
     });
 
@@ -68,6 +72,58 @@ describe("a card in the air that is aimed at a man and whose symbol stops him", 
       expect(tagsWith(markup, { "data-aim-ring": String(uid) })).toHaveLength(1);
       expect(tagsWith(markup, { "data-answer-of": String(uid) })[0]).toMatch(/dashed/);
       expect(markup).not.toContain('aria-label="Stopped.');
+    });
+  }
+});
+
+// Regression (played on Hard, 2026-12-24): the glass in Stumpy Regan's hand keeps him from nothing, and the page struck out his swing.
+describe("a card in the air over the box of a man who makes his move all the same", () => {
+  it("leaves his move whole, and says the doorman beside him is stopped, whose pause is not struck out", async () => {
+    await assets();
+    const store = on(end(noir, firstTurnState(noir, "mrs_abernathy_goes_in", { hard: true, day: 2, cards: Array<string>(12).fill("duck") })));
+    const over = (who: string): string => {
+      const { uid } = enc(store).enemies.find((e) => e.name === who)!;
+      dragOf(store).set({ uid: enc(store).hand[0]!.uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "answer", target: uid });
+      return render(store);
+    };
+    const regan = over("Stumpy Regan");
+    expect(regan).not.toContain('aria-label="Stopped.');
+    expect(chipsOf(regan, enc(store).enemies.find((e) => e.name === "Stumpy Regan")!.uid)).toContain('aria-label="Swings Wide');
+    const doorman = over("The Doorman");
+    expect(doorman).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
+    expect(chipsOf(doorman, enc(store).enemies.find((e) => e.name === "The Doorman")!.uid)).not.toContain("data-struck");
+  });
+});
+
+// Regression (played on Hard, 2026-12-24): at Dutch Albrecht's Funeral a sign said "Comes for You 4x3" and the chip in it "3×4".
+it("says the hits of a move he may make instead as its chip has them, how many first", async () => {
+  await assets();
+  const markup = render(on(end(noir, firstTurnState(noir, "dutch_albrechts_funeral", { hard: true, day: 14 }))));
+  const said = [...markup.matchAll(/data-second-of="\d+"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]!);
+  expect(said.join("\n")).toMatch(/Comes for You 3×\d/);
+  expect(said.join("\n")).not.toMatch(/\d+x\d+/);
+});
+
+// Regression (played on Hard, 2026-12-24): a card over the whole room showed the Exposed it leaves and no health falling,
+// and a kick whose third blow went on to the next man said nothing of him.
+describe("a card in the air shows the health it leaves everybody it hits", () => {
+  for (const [what, card, least] of [["that names nobody", "roundhouse", 5], ["whose last blow goes on to the next man", "kick_him_when_down", 2]] as const) {
+    it(`one ${what}`, async () => {
+      await assets();
+      const state = edit(end(noir, firstTurnState(noir, "dutch_albrechts_funeral", { hard: true, day: 14, cards: Array<string>(12).fill(card) })), (x) => void (stateOf(x).enemies[0]!.hp = 7));
+      const store = on(state);
+      const before = new Map(enc(store).enemies.map((e) => [e.uid as number, e.hp]));
+      const { uid } = enc(store).hand.find((h) => h.card === card)!;
+      const target = card === "roundhouse" ? null : enc(store).enemies[0]!.uid;
+      dragOf(store).set({ uid, from: "hand", x: 900, y: 300, took: HAND, home: HAND, zone: "play", target });
+      const said = new Map([...render(store).matchAll(/data-enemy-uid="(\d+)"(?:(?!data-enemy-uid).)*?data-hp-cut="(\d+)"/gs)].map((m) => [Number(m[1]), Number(m[2])]));
+      const session = store.currentSession()!;
+      session.act(`play:${uid}${target === null ? "" : `:e${target}`}`);
+      const o = session.obs().screen;
+      if (o.view !== "encounter") throw new Error("the case is over");
+      const left = new Map([...before].map(([u]) => [u, o.enemies.find((e) => e.uid === u)?.hp ?? 0] as const).filter(([u, hp]) => hp !== before.get(u)));
+      expect(left.size).toBe(least);
+      expect(said).toEqual(left);
     });
   }
 });

@@ -28,10 +28,10 @@ export const kerbH = (box: Pick<DesignBox, "form" | "size">): number => { const 
 export const kerbFalls = (k: { readonly y: number; readonly iron: number }, box: Pick<DesignBox, "form" | "size">): number => Math.max(0, box.size.h - kerbOf(box).stone - k.iron - k.y);
 
 const PIECE = { iron: "thing/kerb_iron", stone: "thing/kerb_stone", nuts: "thing/kerb_nuts", radio: "thing/kerb_radio", deck: "thing/kerb_deck" } as const;
-/** Her board from above, which a fight is played on and whose tail is every page's way on, and the paper that is read and pressed there (tail.tsx, way-on.tsx, cost.tsx); the last is the lost page's (glass.tsx). */
-const BOARD: readonly string[] = ["thing/tail", "thing/paper", "thing/grip", "thing/ply"];
+/** Her board from above, which a fight is played on and whose tail is every page's way on, and the paper that is read and pressed there (tail.tsx, way-on.tsx, cost.tsx); the last is what her line rides on (kerb-line.tsx). */
+const BOARD: readonly string[] = ["thing/tail", "thing/paper", "thing/grip", "thing/ply", "thing/wax"];
 /** Every piece, those a fight's kerb is made of first. */
-export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.radio, ...BOARD, "thing/kerb_tail"];
+export const KERB_PIECES: readonly string[] = [PIECE.stone, PIECE.iron, PIECE.nuts, PIECE.deck, PIECE.radio, ...BOARD];
 /** What the iron is under its lit edge, darker: a line is read on it in a fight. */
 const FACE = "linear-gradient(transparent 16%, color-mix(in srgb, var(--game-night) 62%, transparent) 34%, color-mix(in srgb, var(--game-night) 48%, transparent))";
 /** How large the kerb's two pictures lie on the page as drawn: a length of it is half a page. */
@@ -75,14 +75,14 @@ export function KerbSign(props: { readonly of: keyof typeof DRAWN; readonly w: n
   if (url === null) return "glyph" in drawn ? <Glyph name={drawn.glyph} size={px} /> : <span aria-hidden="true" style={{ width: props.w, fontSize: px, lineHeight: 1, textAlign: "center" }}>{drawn.letter}</span>;
   return <img src={url} alt="" draggable={false} data-kerb-sign={props.of} style={{ display: "block", flex: "none", width: props.w, height: props.h, objectFit: "contain", ...props.style }} />;
 }
-/** What a thing costs: nuts as they are painted on her kerb, and the number, `f` px of its page's unit high; before it what it would have been where the half is off. */
-export function Nuts(props: { readonly n: number; readonly full?: number | undefined; readonly f?: number }) {
+/** Coin, what a thing costs or (`paid`) what she is given: nuts as they are painted on her kerb, and the number, `f` px of its page's unit high; before it what it would have been where the half is off. */
+export function Nuts(props: { readonly n: number; readonly full?: number | undefined; readonly f?: number; readonly paid?: boolean }) {
   const { n, full, f = 30 } = props, px = f * (22 / 30);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: u(f * 0.2), fontFamily: "var(--font-display)", fontSize: u(f), lineHeight: 1, whiteSpace: "nowrap", color: "var(--game-bone)" }}>
       <KerbSign of="nuts" w={px} h={px} style={{ width: u(px), height: u(px) }} />
       {full !== undefined && <s data-price-was={full} style={{ opacity: 0.6 }}>{full}</s>}
-      <span>{n}</span>
+      <span>{props.paid === true ? `+${n}` : n}</span>
     </span>
   );
 }

@@ -1,6 +1,7 @@
 // The sign over a foe's head answers as he draws back for the blow it promised, so that one sees whose blow is coming and
 // how hard it is before it lands.
 
+import type { CSSProperties } from "react";
 import { useEffect, useRef } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -9,6 +10,9 @@ import { FIG } from "./shape.tsx";
 
 /** How long it takes over it, ms at Normal, and how far up it goes. */
 const ANSWERS = { ms: 260, up: 7 } as const;
+
+/** What stands over him goes out as he sets off, once it has answered: it would be left hanging where he stood. */
+export const goesOut = (draws: Draws | null | undefined, uid: number): CSSProperties => (draws?.struck.includes(uid) === true ? { opacity: 0, pointerEvents: "none", transition: `opacity ${ANSWERS.ms / 2}ms ease-out ${ANSWERS.ms / 2}ms` } : {});
 
 export function SignAnswers(props: { readonly draws: Draws | null }) {
   const { draws } = props;
