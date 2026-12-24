@@ -93,7 +93,7 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 
 export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
 export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
-/** `place`: the follower whose place it takes on a full floor; without one the smallest goes. */
+/** `place`: the follower whose place it takes on a full floor; without one a ghost, a fry or the smallest goes. */
 export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
