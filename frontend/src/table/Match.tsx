@@ -13,7 +13,7 @@ import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';
 import { endsIn, type GameModule } from './module';
-import type { Board } from './types';
+import type { Board, Step } from './types';
 import { NOT_OPENED, useOpening } from './opening';
 import { countMatch } from './record';
 import { usePlay } from './here';
@@ -208,14 +208,17 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
 }
 
 const ASKED: ReadonlySet<string> = new Set(['choice', 'target']); // a question of a card or of the rules, in whoever's turn: Kindling's bar said "Their turn ends" over "Who comes to the front?"
+/** The step whose words a further part of it ("part", which has none) goes on under. */
+const begunBy = (steps: readonly Step[], step: Step): Step => (step.kind === 'part' && step.n > 0 ? begunBy(steps, steps[step.n - 1]) : step);
 /** The frame's one line: what game, whose turn, what is happening; the log and the menu. Looking back, it is the way through the steps. */
 function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   table: Table; game: GameModule; tell: ReturnType<typeof teller>; panel: Panel; setPanel: (p: Panel) => void; onEnd?: () => void;
 }) {
   const { page, step, steps, coming, board } = table, wiki = useWikiHere();
   const lines = useMemo(() => standing(steps), [steps]);
-  const say = coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
-  const said = say && say.by !== null ? tell(say, steps[say.n - 1]?.board ?? say.board, STRIP) : null;
+  const next = steps[(step?.n ?? -1) + 1], mine = !table.lookingBack && !page!.watch && next?.kind === 'part' && next.by === 'you'; // a spell of one's own is still doing what it does
+  const say = mine ? null : coming ?? (table.lookingBack || (table.watching && (page!.watch || step?.by === 'foe')) ? step : null); // one's own last move is no news
+  const said = say && say.by !== null ? tell(begunBy(steps, say), steps[begunBy(steps, say).n - 1]?.board ?? say.board, STRIP) : null;
   const news = step?.kind === 'still' && step.label ? `${step.label}. ` : ''; // the match goes on under cards that have changed
   const at = lines.findIndex((s) => s.n === step?.n);
   const to = (i: number) => {
@@ -259,7 +262,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
   const mover = nameOf(page!, page!.watch ? page!.moving ?? 'you' : 'foe');
   const quiet = !!guest?.name && !guest.here && page!.moving === guest.side && table.thinking;
   const calls = quiet && callOf(page!) !== null;
-  const whose = table.over || guest?.name === null ? null : table.yours || table.busy ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
+  const whose = table.over || guest?.name === null ? null : table.yours || table.busy || table.answers || mine ? game.yourMove?.(board!) ?? (table.yours && ASKED.has(page!.ask!) ? 'Your choice' : 'Your turn')
     : quiet ? quietWords(guest!.name!, calls) : table.thinking ? `${mover} is thinking` : mover;
   const turn = turnIn(game, board!);
   return (

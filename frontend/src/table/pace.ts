@@ -169,7 +169,7 @@ const readAs = (game: Pick<GameModule, 'about'>, id: string, board: Board): stri
   return !card?.name ? [] : [inPart(game, id, board) ? `${card.name}\n${aboutOf(game, card, id, board).announced}` : card.name];
 };
 
-export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands'>;
+export type Reader<B extends Board = Board> = Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves' | 'goesOn' | 'lands' | 'between'>;
 
 /** Their last deed took something of yours: that is seen before a turn is called. Steps in which nothing can be seen (a fight
  * that nobody begins) may lie between the two. */

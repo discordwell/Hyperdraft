@@ -121,8 +121,9 @@ def _won(game: Any, combat: Any) -> bool:
 
     active, there = game.turn_manager.active_player, set(game.state.zones["battlefield"].objects)
     gone = {b.blocking_attacker_id for b in combat.blockers if b.blocker_id not in there}    # still blocked, and by nobody: it strikes no one
-    attacks = [(a.attacker_id, a.defending_player_id) for a in combat.attackers if a.attacker_id in there - gone]
-    lost = resolve(snapshot_of(game, active), attacks, [(b.blocker_id, b.blocking_attacker_id) for b in combat.blockers if b.blocker_id in there]).lost
+    attacks = tuple((a.attacker_id, a.defending_player_id) for a in combat.attackers if a.attacker_id in there - gone)
+    blocks = tuple((b.blocker_id, b.blocking_attacker_id) for b in combat.blockers if b.blocker_id in there)
+    lost = resolve(snapshot_of(game, active), attacks, blocks).lost
     return bool(lost) and active not in lost
 
 

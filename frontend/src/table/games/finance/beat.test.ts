@@ -25,6 +25,12 @@ describe('what happened inside a move', () => {
     expect(says('foe')).toBe('Their Fox hits your Stag for 3 and takes 2');
     expect(says('you')).toBe(says('foe'));
   });
+  // A critic's third evening on Hard, 2026-12-24: the clock that decided the match flew over and did not ring, and nobody saw why he attacked again.
+  it('After Hours wakes him, and Bluff is seen on who may not block', () => {
+    const [wakes] = shown('foe', { what: 'ready', id: 'fox' }), [barred] = shown('you', { what: 'now', id: 'fox', attack: 0, health: 0, words: ['no block'] });
+    expect([wakes.beat.kind, wakes.beat.says, wakes.board.cards.fox.spent]).toEqual(['wake', 'Their Fox is ready again', false]);
+    expect([barred.beat.kind, barred.beat.says, barred.board.cards.fox.cannot_block_this_turn]).toEqual(['barred', 'Their Fox cannot block this turn', true]);
+  });
   it('sends the slips of the Debt that is paid, and of no Debt that is not', () => {
     const [dies, pays] = shown('foe', { what: 'leave', id: 'calf', to: 'discard', debt: 2 }, { what: 'capital', seat: 'you', n: -2, why: 'due', by: 'calf' });
     expect(dies.beat.owes).toEqual([{ id: 'calf', n: 2 }]);

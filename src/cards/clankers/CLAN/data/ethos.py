@@ -24,6 +24,15 @@ def _old_programs(s, i, r, p):
     return list(seen.values())
 
 
+def _no_old(s, i, r, p):
+    """Why there is none: nothing was run yet, or all of it costs too much, or finds nothing to run on."""
+    seat = s.seats[i]
+    if not seat.spent:
+        return "You have run no program in this match"
+    least = min(_old_price(s, i, x) for x in seat.spent)
+    return f"The cheapest costs {least}, you have {seat.compute}" if least > seat.compute else "None you can pay for finds anything to run on"
+
+
 def _old_price(s, i, x):
     return C.price(s, i, s.names[x])
 
@@ -104,7 +113,7 @@ CARDS = (
     chassis("Containment Scribe", 3, 1, 6, 2, "Each time you run a program, their workshop loses 2.",
             on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe", fires=r.id)}),
     chassis("Loop Engine", 4, 3, 8, 2, "", acts=(
-        C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price),)),
+        C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price, lacks=_no_old),)),
     chassis("Recursive Sentinel", 5, 4, 10, 3, "The first program you run each turn runs twice.", on={"twice": True}),
     chassis("Endurance Frame", 9, 5, 12, 3, "Costs 1 less for each program you have run this match.",
             on={"price": lambda s, i: -len(s.seats[i].spent)}),

@@ -343,6 +343,12 @@
 .pk-less { --hit: max(40px, calc(58 * var(--u))); position: absolute; right: -6%; bottom: -6%; z-index: 6; display: grid; place-items: center; width: var(--hit); height: var(--hit); padding: 0; border: 0; background: none; cursor: pointer; }
 .pk-less i { display: grid; place-items: center; width: 70%; height: 70%; border-radius: 50%; background: #fff; color: var(--edge); box-shadow: 0 0 0 calc(2.5 * var(--u)) var(--edge), 0 2px 6px rgb(20 35 60 / .5); font: 900 calc(var(--hit) * .5)/1 var(--t-font); }
 .pk-less:hover i { background: var(--t-can); }
+.pk-mon .pk-gives { left: 0; right: 0; bottom: 14%; justify-content: center; } /* on the picture, clear of the Ability, the attacks and the Energy */
+.pk-active .pk-gives { bottom: auto; top: 43%; translate: 0 -50%; }
+.pk-gives ~ .pk-less { right: auto; left: -6%; }
+.pk-gives ~ .pk-more { left: auto; right: -6%; }
+.pk-active .pk-gives ~ .pk-less { left: 16%; bottom: auto; top: 43%; translate: 0 -50%; }
+.pk-active .pk-gives ~ .pk-more { left: auto; right: 16%; }
 .pk-pay .pk-bead { --size: 34px; }
 
 .pk-spread { --card: 172; position: absolute; left: 50%; top: calc(384 * var(--u)); z-index: 25; translate: -50% -50%; width: max-content; min-width: calc(700 * var(--u)); max-width: min(calc(1290 * var(--u)), 96vw); max-height: calc(650 * var(--u)); display: flex; flex-direction: column; } /* what it lies on: read.css */
