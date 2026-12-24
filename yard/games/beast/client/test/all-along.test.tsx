@@ -122,7 +122,7 @@ describe("the Grey Man was there all along", () => {
     store.setSettings({ speed: "normal" });
     store.loadFixture(structuredClone(from) as Shape["state"]);
     store.settleNow();
-    expect(store.send({ kind: "act", key: store.obs()!.legal.find((l) => l.key.startsWith("travel:"))!.key })).toBeNull();
+    expect(store.send({ kind: "act", key: store.obs()!.legal.find((l) => l.key.startsWith("travel:"))!.key as never })).toBeNull();
     const numbers = (): readonly boolean[] => {
       const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
       return [page.includes('data-region="cage"'), /HEALTH</.test(page)];
