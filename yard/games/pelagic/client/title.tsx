@@ -76,7 +76,7 @@ export function Title(props: ViewProps<Shape>) {
       <style>{SCENE + DRESS}</style>
       {browser && <Maren key={String(still)} still={still} box={box} ink={ink} at={pointed} />}
       <div onPointerOver={onControl} onPointerLeave={gone} onFocus={onControl} onBlur={gone} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
-        <Front phone={box.form === "phone"} size={box.size} browser={browser} />
+        <Front phone={box.form === "phone"} size={box.size} />
       </div>
       {browser && isTrial() && <Trial />}
     </>

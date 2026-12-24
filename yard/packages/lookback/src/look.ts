@@ -16,10 +16,10 @@ import type { Shown, Told } from "../../shell/src/lookback/talk.ts";
 import type { Change, Look } from "./changes.ts";
 import { everyChange, lookAt, sizeOf, worthTrying } from "./changes.ts";
 import type { Rules, Turn } from "./fight.ts";
-import { keysOf, markOf, startOf, turnsOf } from "./fight.ts";
+import { cameOf, keysOf, markOf, startOf, turnsOf } from "./fight.ts";
 import type { Came } from "./play.ts";
 import { ownTurn, playFrom, shortOf } from "./play.ts";
-import type { Count, Words } from "./words.ts";
+import type { Better, Count, Words } from "./words.ts";
 import { cameTo, leftOf, lines } from "./words.ts";
 
 /** One thing to be worked out, by whoever is free: a part of a turn played with these keys and the fight then played on (`steps`: how far the player thinks, play.ts), or only looked at where the keys lead. */
@@ -58,6 +58,8 @@ const TRYING = { ms: 15_000, least: 24, most: 120 };
 const FIRM = { quick: 10, slow: 6, slowMs: 600 };
 /** The other way has to win this share of them more often than his. */
 const CLEAR = 0.4;
+/** Two turns whose better plays gain this near to each other are both named: another asking, on the same fight, would name the other. */
+const CLOSE = 0.3;
 /** Shuffles the plays that settle it are on, apart from those the picking was done on. */
 const FRESH = 1_000;
 /** Shuffles a last turn is looked at on, and on how many of them a change has to live through it. */
@@ -66,31 +68,45 @@ const LAST = { looks: 4, lives: 3 };
 const share = (c: Count): number => c.won / c.of;
 const add = (a: Count, b: Count): Count => ({ won: a.won + b.won, of: a.of + b.of });
 
+/** What would have done it in a turn, and the turn's keys with it; how often each way won on the same fresh shuffles, and how much more often that is. */
+type Found<G extends GameShape> = Better<G> & { readonly turn: number; readonly keys: readonly ActionKey[]; readonly was: Count; readonly now: Count; readonly gain: number };
+
 /** A change in the running, and how its plays came out. */
 type Tried<G extends GameShape> = { readonly change: Change<G>; readonly look: Look; readonly came: Came[] };
 const wins = (cs: readonly Came[]): number => cs.filter((c) => c.won).length;
 const better = <G extends GameShape>(a: Tried<G>, b: Tried<G>): number =>
   wins(b.came) - wins(a.came) || b.came.reduce((n, c) => n + c.hp, 0) - a.came.reduce((n, c) => n + c.hp, 0) || b.look.looks - a.look.looks;
 
-/** The turn's keys with a change in them, and on to the turn's end on the cards as they really lay: what "Show me" plays, and what the change came to that turn. */
-function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Change<G>): { readonly keys: readonly ActionKey[]; readonly end: StateOf<G> } {
-  const keys: ActionKey[] = [], from = startOf(turn), { turn: n } = markOf(r, from);
+/**
+ * The turn's keys with a change in them, and on to the turn's end on the cards as they really lay: what "Show me" plays, and
+ * what the change came to that turn. `goesOn`: the strong player had to end it, as it does in the plays that are counted,
+ * for the change showed something hidden, or his own end of the turn can no longer be taken.
+ */
+function playedOut<G extends GameShape>(r: Rules<G>, turn: Turn<G>, change: Change<G>): { readonly keys: readonly ActionKey[]; readonly end: StateOf<G>; readonly goesOn: boolean } {
+  const keys: ActionKey[] = [], from = startOf(turn);
   let on = from;
-  const take = (next: readonly ActionKey[]) => {
+  const take = (next: readonly ActionKey[], toShown = false) => {
     for (const key of next) {
-      if (markOf(r, on).turn !== n) return;
+      const before = markOf(r, on);
+      if (before.turn !== turn.n) return;
       const s = r.engine.step(on, key);
       if (!s.ok) continue;
       on = s.state;
       keys.push(key);
+      if (toShown && cameOf(r, before, on) !== "goes on") return;
     }
   };
   for (const p of turn.parts.slice(0, change.part)) take(p.taken.map((x) => x.key));
-  take(change.keys);
-  // What he did after it, as far as it can still be done; the last of it ends the turn.
+  take(change.keys, true);
+  // What he did after it, as far as it can still be done.
   for (const p of turn.parts.slice(change.part + 1)) take(p.taken.map((x) => x.key));
-  if (markOf(r, on).turn === n) take([keysOf(turn).at(-1)!]);
-  return { keys, end: on };
+  const goesOn = markOf(r, on).turn === turn.n;
+  for (let was = -1; markOf(r, on).turn === turn.n && keys.length > was; ) {
+    was = keys.length;
+    const own = ownTurn(r, on);
+    take(r.engine.pack === undefined ? (own as readonly ActionKey[]) : r.engine.pack.route(on, own));
+  }
+  return { keys, end: on, goesOn };
 }
 
 export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKept<G>, words: Words<G>, { ask, tell, now }: Asks): Promise<void> {
@@ -103,9 +119,8 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   const shuffles = (n: number, from = 0): readonly number[] => Array.from({ length: n }, (_, k) => from + k);
   const counted = (cs: readonly Came[]): Count => ({ won: wins(cs), of: cs.length });
 
-  // The last turn is not played on from, only looked at: its line is there in a second or two, and stands under every other.
+  // The last turn is not played on from, only looked at: its line is there in a second or two.
   const lived = await lastTurn();
-  const under = (decided: number | null): readonly string[] => (decided === turns.length - 1 ? [] : lived);
   if (lived.length > 0) tell({ lines: lived, end: null });
 
   const quick = now();
@@ -128,9 +143,10 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   let start = await starting;
   if (share(start) <= 0.5) start = await from(0, FROM_START, FROM_START);
   const costly = [...(fight.before ?? [])].sort((x, y) => y.cost - x.cost)[0];
-  const cost = costly === undefined || costly.cost <= 0 ? [] : [say.cost(costly)];
-  if (share(start) <= LOST_AT_FIRST) return tell({ lines: [say.began(turns[0]!.n, fight.whole, start), ...cost, ...under(null)], end: "nothing" });
-  tell({ lines: [say.couldWin(turns[0]!.n, fight.whole, start), ...lived], end: null });
+  // Where no change of a turn wins the fight: what he could have done first, and then why it was lost; or why, and where the health went.
+  const nothing = (why: string) => tell({ lines: lived.length > 0 ? [...lived, why] : [why, ...(costly === undefined || costly.cost <= 0 ? [] : [say.cost(costly)])], end: "nothing" });
+  if (share(start) <= LOST_AT_FIRST) return nothing(say.began(turns[0]!.n, fight.whole, start.won === 0));
+  tell({ lines: [...lived, say.couldWin(turns[0]!.n, fight.whole)], end: null });
 
   await ahead;
   let decides = 0;
@@ -144,40 +160,90 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
 
   // 2. Whether it was the turn as he played it, or what came after it: his own keys on other shuffles, beside the player's.
   // Of a turn in several parts, for something hidden came to light in it, the part he lost most by.
-  type Judged = { readonly turn: number; readonly part: number; readonly fault: number; readonly done: Count };
+  type Judged = { readonly turn: number; readonly part: number; /** Won his way from there, and the player's own. */ readonly own: Count; readonly game: Count };
+  const fault = (j: Judged): number => share(j.game) - share(j.own);
   const t0 = now();
   let judgings = 0;
+  const done = new Set<number>();
   const judged = async (turn: number): Promise<Judged> => {
+    done.add(turn);
     const parts = turns[turn]!.parts, each = parts.length === 1 ? AS_DONE : FROM_START;
     const jobs = parts.flatMap((p, part) => [...(part === 0 ? [] : [[] as readonly ActionKey[]]), p.taken.map((x) => x.key)].flatMap((keys) => shuffles(each).map((shuffle) => ({ turn, part, keys, shuffle }))));
     const came = await plays(again, inAll, jobs);
     judgings += jobs.length;
     const of = (part: number, own: boolean): Count => counted(came.filter((_, i) => jobs[i]!.part === part && jobs[i]!.keys.length > 0 === own));
-    const all = parts.map((_, part): Judged => ({ turn, part, done: of(part, true), fault: share(part === 0 ? before.get(turn)! : of(part, false)) - share(of(part, true)) }));
-    return [...all].sort((a, b) => b.fault - a.fault)[0]!;
+    const all = parts.map((_, part): Judged => ({ turn, part, own: of(part, true), game: part === 0 ? before.get(turn)! : of(part, false) }));
+    return [...all].sort((a, b) => fault(b) - fault(a))[0]!;
+  };
+  /** The same on more plays each way, on shuffles not seen before. */
+  const surer = async ({ turn, part, own, game }: Judged): Promise<Judged> => {
+    const keys = turns[turn]!.parts[part]!.taken.map((x) => x.key), more = pace > FIRM.slowMs ? FIRM.slow : FIRM.quick, fresh = shuffles(more, own.of + game.of);
+    const came = await plays("Making sure of it", 2 * more, [keys, []].flatMap((ks) => fresh.map((shuffle) => ({ turn, part, keys: ks, shuffle }))));
+    const x = { turn, part, own: add(own, counted(came.slice(0, more))), game: add(game, counted(came.slice(more))) };
+    if (part === 0) before.set(turn, x.game);
+    return x;
   };
   const first = await judged(decides);
   const pace = (now() - t0) / judgings;
   let worst = first;
   // The turn it broke at was played well enough: another may have been the worse for him before the cards settled it.
   for (const other of turns.map((_, i) => i).filter((i) => i !== decides && i <= decides + 1).reverse().slice(0, 3)) {
-    if (worst.fault >= FAULT) break;
+    if (fault(worst) >= FAULT) break;
     if (!before.has(other)) await from(other, FROM_START);
     if (share(before.get(other)!) >= share(start) / 2) worst = await judged(other);
   }
-  if (worst.fault < FAULT) return tell({ lines: [say.turned(turns[decides]!.n, before.get(decides)!, before.get(decides + 1) ?? null), say.luck(first.done), ...cost, ...under(decides)], end: "nothing" });
-  const fault = say.fault(turns[worst.turn]!.n, before.get(worst.turn)!, worst.done);
-  tell({ lines: [fault, ...under(worst.turn)], end: null });
+  const numbered = (at: readonly number[]): readonly number[] => at.map((t) => turns[t]!.n);
+  if (fault(worst) < FAULT) {
+    // Where few of them were won his way more plays are made before it says that it was not the turn; and where the player wins
+    // from there more than twice as often as he, it does not say it at all, but looks for what it was.
+    const well = share(first.own) < 0.5 ? await surer(first) : first;
+    if (fault(well) < FAULT && 2 * share(well.own) >= share(well.game)) return nothing(say.luck(turns[decides]!.n, well.own));
+    worst = well;
+  }
+  tell({ lines: [...lived, say.turned(numbered([worst.turn]))], end: null });
+
+  // Where the fight was lost by two turns, about as much by each, four plays from a place name now the one and now the
+  // other: both are gone into, and what each better play gains says which comes first.
+  const other = await alsoLost();
+  const blamed = other === null ? [worst] : [worst, other];
+  const decided = blamed.map((x) => x.turn).sort((x, y) => x - y);
+  if (other !== null) tell({ lines: [...lived, say.turned(numbered(decided))], end: null });
 
   // 3. That turn with one thing of it changed at a time.
-  const found = await changed(worst.turn, worst.part);
-  if (found === null) return tell({ lines: [fault, say.none, ...cost, ...under(worst.turn)], end: "nothing" });
-  tell({ lines: [...found.lines, ...under(worst.turn)], end: "found", show: found.show });
+  const found: Found<G>[] = [];
+  const foundIn = (named: readonly number[], f: Found<G>): readonly string[] => [...say.found(numbered(named), f, f.was, f.now), ...(named.includes(turns.length - 1) ? [] : lived)];
+  for (const [i, x] of blamed.entries()) {
+    const f = await changed(x.turn, x.part, blamed.length - i);
+    if (f === null) continue;
+    found.push(f);
+    if (i < blamed.length - 1) tell({ lines: foundIn([f.turn], f), end: null });
+  }
+  const [best, next] = found.sort((x, y) => y.gain - x.gain);
+  if (best === undefined) return nothing(say.none(numbered(decided)));
+  const named = next !== undefined && best.gain - next.gain <= CLOSE ? [best.turn, next.turn] : [best.turn];
+  tell({ lines: foundIn(named, best), end: "found", show: shown(best) });
 
-  async function changed(at: number, partAt: number): Promise<{ readonly lines: readonly string[]; readonly show: Shown } | null> {
+  /** Of the turns not judged yet the one the fight was most lost by, as the player's plays from place to place show it, where his own keys bear it out; null for none. */
+  async function alsoLost(): Promise<Judged | null> {
+    const lost = (a: number, b: number): number => share(before.get(a)!) - (b === n ? 0 : share(before.get(b)!));
+    for (;;) {
+      const at = [...before.keys()].sort((x, y) => x - y);
+      const gap = at.map((a, i) => [a, at[i + 1] ?? n] as const).filter(([a, b]) => b - a > 1 || !done.has(a)).sort((x, y) => lost(...y) - lost(...x))[0];
+      if (gap === undefined || lost(...gap) < FAULT) return null;
+      const [a, b] = gap;
+      if (b - a === 1) {
+        const x = await judged(a);
+        return fault(x) < FAULT ? null : x;
+      }
+      await Promise.all(between(a, b).map((t) => from(t, FROM_START)));
+    }
+  }
+
+  /** The change of a turn that wins most, or null; `turnsLeft`: how many turns, this one among them, share the time there is. */
+  async function changed(at: number, partAt: number, turnsLeft: number): Promise<Found<G> | null> {
     const turn = turns![at]!, part = turn.parts[partAt]!, own = part.taken.map((x) => x.key), trying = `Trying turn ${turn.n} other ways`;
     const all = everyChange(r, part, partAt);
-    const firm = pace > FIRM.slowMs ? FIRM.slow : FIRM.quick, left = Math.max(TRYING.ms, IN_ALL - (now() - began) - 2 * firm * pace);
+    const firm = pace > FIRM.slowMs ? FIRM.slow : FIRM.quick, left = Math.max(TRYING.ms, (IN_ALL - (now() - began)) / turnsLeft - 2 * firm * pace);
     const most = Math.max(TRYING.least, Math.min(TRYING.most, pace === 0 ? TRYING.most : Math.floor(left / pace)));
     const [did, ...looks] = (await ask(trying, all.length + 1 + most, [own, ...all.map((c) => c.keys)].map((keys): Job => ({ t: "look", turn: at, part: partAt, keys, shuffles: 2 })))) as readonly Look[];
     let running: Tried<G>[] = worthTrying(all, looks, did!, Math.floor(most / 4)).map((x) => ({ ...x, came: [] }));
@@ -199,15 +265,19 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
       const came = await plays("Making sure of it", 2 * firm, [own, change.keys].flatMap((keys) => fresh.map((shuffle) => ({ turn: at, part: partAt, keys, shuffle }))));
       const was = counted(came.slice(0, firm)), other = counted(came.slice(firm));
       if (share(other) - share(was) < CLEAR) continue;
-      const out = playedOut(r, turn, change);
-      const comes = cameTo(leftOf(r, turn.after), leftOf(r, out.end), leftOf(r, startOf(turn)));
-      const stood = part.taken.at(-1)!.on, [his, its] = say.ways(turn.n, change, stood, comes);
-      return { lines: say.found(turn.n, change, stood, comes, was, other), show: { state: startOf(turn), ways: [{ ...his, keys: keysOf(turn) }, { ...its, keys: out.keys }] } };
+      const { keys, end, goesOn } = playedOut(r, turn, change);
+      const comes = markOf(r, end).turn === turn.n ? null : cameTo(leftOf(r, turn.after), leftOf(r, end), leftOf(r, startOf(turn)));
+      return { turn: at, change, stood: part.taken.at(-1)!.on, keys, goesOn, comes, was, now: other, gain: share(other) - share(was) };
     }
     return null;
   }
 
-  /** The line of the last turn, where it could have been lived through: "what it lacked, and what in the hand would have given it". It is left out where that turn is the one that decided. */
+  function shown(f: Found<G>): Shown {
+    const turn = turns![f.turn]!, [his, its] = say.ways(turn.n, f);
+    return { state: startOf(turn), ways: [{ ...his, keys: keysOf(turn) }, { ...its, keys: f.keys }] };
+  }
+
+  /** The line of the last turn, where it could have been lived through: "what it lacked, and what in the hand would have given it". */
   async function lastTurn(): Promise<readonly string[]> {
     const at = turns!.length - 1, turn = turns![at]!;
     const part = turn.parts.length - 1, did = turn.parts[part]!.taken.map((x) => x.key);

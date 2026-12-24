@@ -26,7 +26,8 @@ function owed(): { readonly promise: Promise<void>; readonly keep: () => void; r
 
 /** A store whose pages turn by hand: `picture()` is the browser with its picture taken, `gone()` with the picture gone. */
 function turning(game: Partial<GameClient<TinyShape>> = {}, opts: { readonly speed?: "normal" | "fast" | "instant"; readonly frozen?: boolean; readonly hidden?: boolean; readonly alone?: boolean } = {}) {
-  const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game } });
+  // Its new-run page is a page of its own beside the title, which is all these turns ask of one.
+  const { store } = testStore({ speed: opts.speed ?? "normal", game: { ...tiny, ...game, views: { ...tiny.views, newRun: () => null, ...game.views } } });
   store.setSettings({ motion: "full" });
   const begun: { change: () => void; changed: () => void; drawn: () => void; gone: (failed?: boolean) => void; ended: boolean }[] = [];
   const dressed: (string | null)[] = [];

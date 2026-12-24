@@ -9,6 +9,7 @@ import { shipIn } from './ships.mjs'
 import * as rules from './rules.mjs'
 import { bodies, future } from '../board/future.js'
 import { amount, boxOf, called, taken } from '../board/signs.js'
+import { box, ICONS, word } from '../board/icons.js'
 import { answered, turnsOf } from '../board/back.js'
 const { refuses, see, start, step } = rules
 import { WORDS } from './words.mjs'
@@ -114,4 +115,20 @@ test('whoever brings something to a number is named as a player knows it, a part
 test('what hits her stern has its number at her stern, what hits her bow at her bow, and its box says what it is', () => {
   assert.deepEqual(boxes(board([], { torps: [[1, 6, 0]] })), [['stern', { title: 'Stern', lines: ['Torpedo: 3'], stops: '' }]])
   assert.deepEqual(boxes(board([], { torps: [[12, 6, 2]] })).map(([place]) => place), ['bow'])
+})
+
+// "Load. A gun that has fired is loaded again" stood under nearly every box, whatever was said in it: that entry has no word to look for, and was found at the beginning of every text. (2026-12-24.)
+test('a box explains a word that stands in it, and nothing where none does', () => { assert.deepEqual([word('Nothing here.'), word('It comes to an open bay.')], [null, 'bay']) })
+// Under every sign stood "Load. A gun that has fired is loaded again": a sign without a word of its own was in the list of the words that are explained. (Seen in the box of a ram, 2026-12-24.)
+test('the box of a sign explains only a word that stands in it', () => {
+  assert.doesNotMatch(box([{ id: 'hull', n: 3 }]), /class="also"/); assert.match(box([{ id: 'part' }]), /class="also"><b>Bay\./); assert.ok(ICONS.load, 'an empty gun has its line behind "?"')
+})
+
+// The turn after this one was told wrong in 2 of 29: a ship of hers that goes back to its work by itself had not gone, and a ram that never came stood on End turn. (Found on the turns of real matches, 2026-12-24.)
+test('what the turn after this one costs her is what it takes when it comes, also where a ship of hers goes back to its work in it', () => {
+  for (const far of [10, 11]) { // her Corvette rests beside the Grapple that holds her, without an order, and goes back to his bow: the Grapple holds on. At 10 he rams her in it, at 11 he does not come so far
+    const s = step(start(1, 'match.headlong', 'hard', { deck: ['gun'] }), 'his:').state, bare = Array(6).fill(null); Object.assign(s, { rubble: [], foes: [], torps: [], hand: [], ships: [], still: 0, helm: null, grip: 2, bays: bare.slice() }); [s.him.x, s.him.y] = cell(s, far, 0); Object.assign(s.him, { still: 0, ships: [], hand: [], bays: bare.slice(), face: (s.face + 2) % 4, helm: null })
+    shipIn(s, 'claw', cell(s, 3, -2)); const claw = s.ships.pop(); s.him.ships = [Object.assign(claw, { on: 'him', keep: [3, -2] })]; shipIn(s, 'corvette', cell(s, 4, -2)); Object.assign(s.ships[0], { on: claw.id, rests: 1, last: { id: 'him', at: 'bow' } })
+    const after = step(s, 'end').state, then = step(step(after, 'his:').state, 'end').state; assert.equal(rules.losses(s, 2)[1].n, after.lights - then.lights, `at ${far}`); assert.equal(!!rules.ramNext(s), far === 10, `a ram at ${far}`)
+  }
 })

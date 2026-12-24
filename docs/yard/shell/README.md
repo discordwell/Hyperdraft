@@ -7,14 +7,16 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | What the player gets | What the game writes | More |
 | --- | --- | --- |
 | Point at a thing for its words, press it for its page, right click or hold to keep the words open | `terms`, and `useTip` on what it draws itself | [pointing.md](pointing.md) |
-| A rule book inside the game, a box to ask it, a short guide in the first fight | the folder `games/<id>/wiki/`, `wiki` and `tutorial` | [wiki.md](wiki.md) |
-| A first lesson, before a first run | one of `lesson`, `boards` and `coached` | [wiki.md](wiki.md) |
+| Continue, Regular, Hard and Tutorial on the title, each one press; a question before a saved run is given up | nothing, or `useStarts()` on a title the game draws itself; `words.starts` for a line under each | [starts.md](starts.md) |
+| A Tutorial that is opened by a press, left at any moment, and touches nothing of a run | one of `lesson`, `boards` and `coached`, or `guided`: one fight with the words of `tutorial` beside it | [starts.md](starts.md), [wiki.md](wiki.md) |
+| A rule book inside the game, and a box to ask it | the folder `games/<id>/wiki/`, and `wiki` | [wiki.md](wiki.md) |
+| A wiki of eight sections with a search, drawn from one file | `games/<id>/wiki/entries.ts`; a game with rules of its own writes the file | [wiki-entries.md](wiki-entries.md) |
 | A page to plan a run from: every card beside its upgrade, every stop with what it gives, the odds | the one file `games/<id>/wiki/plan.ts` | [wiki.md](wiki.md) |
 | The game on a phone held sideways | `forms: ["desk", "phone"]`, and every view branches on `box.form` | [pages.md](pages.md) |
 | A picture for a phone held upright; its page before the script has come, for a scene that rules alone lay in any window | `cover`, `cover.early` | `src/app/Upright.tsx` |
 | Deck, map, wiki and menu at the top right of every page of a run, and the keys D and M; the map over the whole page | `views.corner`, made of the shell's four signs with the game's drawing in them; `views.full` | [pages.md](pages.md) |
 | A deck to take a card out of, with a way back | `<TakeOut>` on the page that offers it | [pages.md](pages.md) |
-| A new-run page on the game's own ground | `views.newRun`, with the shell's parts on it | [pages.md](pages.md) |
+| The page a run on Hard lays its deals on, on the game's own ground | `views.deals.Page` | [starts.md](starts.md) |
 | A hand of cards laid evenly: the one pointed at stands whole beside the others and stays under the pointer while cards come and go; played by a drag, two clicks or a number key on every place it can go | `<Hand>`, its cards and every way each can go now | [pages.md](pages.md) |
 | The same manners in a hand the game draws itself | `useRow`, `goAside` and `raise` | [pages.md](pages.md) |
 | A hand whose cards glide, grow under the pointer, make way and fly whole, and a played card that goes to whom it acts on | nothing, or `handMoves`; `data-flies` round a card whose face is drawn beside it | [pages.md](pages.md) |
@@ -27,7 +29,7 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | A bar, an ending or a map of the game's own, with the shell's buttons in it | `<SettingsButton>`, `<RulesButton>` and `<AgainButton>` with its drawing inside, `useCourse` for the plotted way | `src/ui/RunBar.tsx`, `Again.tsx`, `RunMap.tsx` |
 | The settings on a thing of the game's own: a lamp room, a tape deck | `views.settings`, hung with the rows and ways of `useSettings()` | [pages.md](pages.md) |
 | The credits and the rules on it as well | `views.credits`, `views.rules`, `wiki.lettered` | [pages.md](pages.md), [wiki.md](wiki.md) |
-| The title and the new-run page before the script has come | nothing, while the page can be drawn in Node | [pages.md](pages.md) |
+| The title before the script has come | nothing, while it can be drawn in Node | [pages.md](pages.md) |
 | A new run on the newest build, in a tab he left open too | nothing | [pages.md](pages.md) |
 | A page that threw says so and goes on in the run by one press | nothing | [pages.md](pages.md) |
 | Pictures no larger than they are drawn, fetched before they are needed | `sent` and `nextPictures`, or nothing | [pages.md](pages.md) |
@@ -38,7 +40,8 @@ Most of what a player gets comes with nothing written. The rest is one field, on
 | One page fades into the next, the page that comes live at once; a turn in the game's own manner | nothing, or `turn` and the game's own sheet | [turns.md](turns.md) |
 | A run goes on in the next build, in the middle of a fight too; one no build can open yet is set aside, not written over | `anyBuild` in the pack, `migrateSave` in the engine; a higher `schema` when the state's shape changes | `src/engine.ts` |
 | A turn that has ended comes back whole, for a first lesson: hand, piles, foes and all, and neither the save nor the record says it was played | `holds` on the slice, and a control that sends `turnBack` | `src/game.ts` |
-| UNDO as a word, Command+Z, play again in one press, Escape shuts what is open | nothing | |
+| UNDO that goes back as far as the last act's boss on Regular, out of a lost run too, and over what was chosen at a stop on Hard; held, a list of the way back | nothing, or `<UndoButton>` where the table wants it; `undoable`, `stood` | [going-back.md](going-back.md) |
+| Command+Z, play again in one press, Escape shuts what is open | nothing | |
 
 Rules that hold for every game:
 
