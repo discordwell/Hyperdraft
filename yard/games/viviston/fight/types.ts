@@ -160,7 +160,7 @@ export type Did = { readonly verb: "grab" | "pass" | "throw" | "strike" | "drop"
 export type Now = { let: number; threw: number; /** What was thrown weighed so much, added up. */ flung?: number; slip: number; broke: number; closed: number; /** What her wounds got smaller by, added up. */ knit?: number; wounded: number; bled: number };
 
 /** A ship that is still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it. `blood`: it comes back, and what it cost her in this run is on top of its hull. `sent`: another ship lets it out (`comesIn`), and it waits for that however many turns go by. */
-export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true };
+export type Coming = { readonly kind: string; readonly in: number; readonly slot: number; readonly blood?: number; /** Its first blow in each turn is so much harder than it was. */ readonly harder?: number; readonly sent?: true; /** Its blow lands in the turn it comes, however many it takes otherwise (`Arrives`). */ readonly ready?: true; /** It broke, and is back whole (`rises`): the id it had. */ readonly again?: string };
 
 export type State = {
   readonly group: string;
@@ -506,6 +506,11 @@ export type FoeHooks<N = Numbers> = {
   letGo?(c: C, f: SeenFoe, n: N, a: Hand, l: Let): void;
   /** Something was thrown at it, or it was thrown. */
   threw?(c: C, f: SeenFoe, n: N, t: Throw): void;
+  /**
+   * It breaks: with the how manieth turn from now it is back, whole. 0, or without this hook: it stays broken. One that comes back leaves no wreck, and nothing
+   * happens that goes by the breaking of a ship: it would be a mine, and a reason to stay in a fight that is won (asked for so, 2026-12-24).
+   */
+  rises?(c: C, f: SeenFoe, n: N): number;
   /** It broke. */
   broke?(c: C, f: SeenFoe, n: N, what: Broken): void;
   /** Another foe, or a thing, broke. */
@@ -747,6 +752,8 @@ export interface C {
   swallow(a: Hand, f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
   comesIn(slot: number, turns: number, harder?: number): void;
+  /** The one that was to be back at this place (`rises`) stays broken after all: only now does it leave its wreck, and has broken. */
+  staysBroken(slot: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
   seize(f: SeenFoe, x: SeenThing): void;
   /** What it has taken drifts. */

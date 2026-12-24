@@ -749,6 +749,8 @@ export class Fight implements C {
   private breaks(f: Foe, by: string): void {
     const { s } = this;
     if (!s.foes.includes(f)) return;
+    const turns = Number(this.foeCall(f, "rises") ?? 0);
+    if (turns > 0) return this.fallsBack(f, turns);
     const hs = this.holders(f.id).map((a) => ({ a, g: this.power(a, f.id) })).sort((p, q) => q.g - p.g).map((h) => h.a);
     const worth = this.kind(f).wreck;
     this.spill(f, true);
@@ -768,6 +770,24 @@ export class Fight implements C {
     const what: Broken = { id: f.id, kind: "foe", of: f.kind, n: worth, rib: f.rib, by, wreck: w?.id ?? null, pull: f.pull, most: f.most, hands: hs.length };
     this.broken(hs, what);
     this.foeCall(f, "broke", what);
+  }
+  /** It breaks, and will be back whole: its place is kept, and nobody has anything of it. */
+  private fallsBack(f: Foe, turns: number): void {
+    const { s } = this;
+    this.spill(f, true);
+    s.foes.splice(s.foes.indexOf(f), 1);
+    for (const a of s.arms) if (a.stuck === f.id) a.stuck = null;
+    this.ev.push({ t: "break", id: f.id, wreck: null, n: 0, back: turns });
+    for (const a of this.holders(f.id)) this.release(a, [f.id], "gone");
+    s.comes = [...(s.comes ?? NONE), { kind: f.kind, in: turns, slot: f.slot, again: f.id }].sort((a, b) => a.slot - b.slot);
+  }
+  staysBroken(slot: number): void {
+    const { s } = this, x = (s.comes ?? NONE).find((y) => y.again !== undefined && y.slot === slot), k = x && kindIn(this.k, s, x.kind);
+    if (x?.again === undefined || k === undefined) return;
+    s.comes = (s.comes ?? NONE).filter((y) => y !== x);
+    const w = k.wreck > 0 ? this.make("wreck", k.wreck, x.kind) : null;
+    if (w) this.adrifts(w);
+    this.broken([], { id: x.again, kind: "foe", of: x.kind, n: k.wreck, rib: null, by: "", wreck: w?.id ?? null, pull: k.pull, most: 0, hands: 0 });
   }
   breakFoe(f: SeenFoe, by: Hand | string): void {
     this.breaks(f as Foe, typeof by === "string" ? by : by.id);

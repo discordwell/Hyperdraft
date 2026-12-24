@@ -4,15 +4,25 @@ import { type Act, type C, foe, type Hand, type SeenFoe } from "../../fight/type
 import { CARRIES } from "../parts/found.ts";
 import { goesOn, graze, GRAZES, row } from "./common.ts";
 
+/** The other ones of a pair, there or still to come. */
+const others = (c: C, f: SeenFoe): boolean => c.s.foes.some((g) => g.kind === f.kind && g.id !== f.id) || (c.s.comes ?? []).some((x) => x.kind === f.kind);
 /** Can you be in two places? */
 export const boom = foe({
-  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3 },
+  act: 2, hull: 40, pull: 12, wreck: 8, parts: CARRIES.boom, n: { hit: 4.5, bays: 3, back: 0 },
   text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless the other one is hurt in the same turn.",
+  // Wording asked for so, 2026-12-24.
+  hard: { hull: 30, n: { back: 1 }, text: "Strikes {bays:word} bays side by side. Caught or not, it mends at once unless another Albatross is hurt in the same turn. Broken, it's back whole next turn, unless another breaks in the same turn or it's the last." },
   plan: (_f, _turn, roll, n) => row(roll, n.bays, n.hit),
   on: {
     after: (c, f) => {
-      const other = c.s.foes.find((g) => g.kind === "boom" && g.id !== f.id);
-      if (other && f.lost > 0 && other.lost === 0) c.mendFoe(f, f.lost);
+      const there = c.s.foes.filter((g) => g.kind === "boom" && g.id !== f.id), broke = (c.s.comes ?? []).some((x) => x.kind === "boom" && x.again !== undefined);
+      if (f.lost > 0 && there.length > 0 && !broke && there.every((g) => g.lost === 0)) c.mendFoe(f, f.lost);
+    },
+    rises: (c, f, n) => {
+      const broke = n.back > 0 ? (c.s.comes ?? []).find((x) => x.kind === "boom" && x.again !== undefined) : undefined;
+      if (broke === undefined) return others(c, f) ? n.back : 0;
+      c.staysBroken(broke.slot);
+      return 0;
     },
   },
 });
@@ -132,6 +142,8 @@ function handBack(c: C, f: SeenFoe): void {
 /** What do you do about your own hand? */
 export const pressBoat = foe({
   act: 2, blunt: true, hull: 46, pull: 12, wreck: 8, parts: CARRIES.pressBoat, n: { hit: 12 },
+  // On Hard there are two in a row, and each is caught by no hand alone and broken in one turn (asked for so, 2026-12-24).
+  hard: { hull: 34, pull: 17 },
   text: "Takes your strongest hand and strikes with its grip as well. Caught, it gives it back.",
   plan: (f, _turn, roll, n) => {
     const has = typeof f.memo["card"] === "string" && f.memo["card"] !== "";
