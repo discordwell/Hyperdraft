@@ -26,7 +26,7 @@ import { CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import type { Said as Line_ } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -53,7 +53,7 @@ import { CardPile, PILE_DESK, PileDoor } from "./pile.tsx";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import type { Lifts } from "./hand-on.ts";
-import { HAND_PLACE, useHandOn } from "./hand-on.ts";
+import { HAND_PLACE, liftedFrom, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
 import type { Gets, LineChip } from "./line.tsx";
 import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
@@ -715,7 +715,7 @@ export function Fight(props: Props) {
       uid,
       from: ZONE.hand,
       event,
-      card: designRect(el),
+      card: liftedFrom(el, event),
       blocked,
       onDrop: (card, target) => {
         if (target === DROP.chipper) {

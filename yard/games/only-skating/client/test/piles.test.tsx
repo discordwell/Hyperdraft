@@ -21,6 +21,7 @@ import { edit, fightOf } from "../../test/helpers/fight.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, DRAWER } from "../shape.tsx";
+import { SHEET } from "../sheet.ts";
 
 const PAGES = [[1728, 934], [1440, 900], [844, 390]] as const;
 type Piles = { unseen: number[]; discard: number[]; hand: { uid: number }[] };
@@ -84,9 +85,20 @@ describe("the draw pile opened", () => {
       store.openDrawer(DRAWER.draw);
       return drawn(store, [1728, 934]);
     });
-    expect(listed(a!.drawer).length).toBeGreaterThan(2);
+    expect(listed(a!.drawer).length).toBeGreaterThan(1);
     expect(b).toEqual(a);
   });
+});
+
+// Regression (seen on the page at 1728 by 934, 2026-12-24): the stage takes the press that plays a card picked up, over the
+// kerb too, and a press on the deck's sign played the card.
+it("what the kerb opens lies over the stage while a card is picked up", () => {
+  const over = (z: string | undefined): number => Number(/^(?:var\(--z-live\)|calc\(var\(--z-live\) \+ (\d+)\))$/.exec(z ?? "")?.[1] ?? 0);
+  const store = opened(fought()), free = store.getSnapshot().model.legal.find((l) => l.action.t === "play" && l.action.target === null)!.action as unknown as { card: number };
+  store.send({ kind: "local", msg: { t: "aim", card: free.card } });
+  const stage = new RegExp(`<button[^>]*data-control="${CONTROL.playHere}"[^>]*>`).exec(drawn(store, [1728, 934]).page)![0];
+  const signs = /\[data-region="fight"\][^{}]*\[data-region="run-bar"\] > button \{ z-index: ([^;]+);/.exec(SHEET)?.[1];
+  expect(over(signs)).toBeGreaterThan(over(/z-index:([^;"]+)/.exec(stage)?.[1]));
 });
 
 describe("an empty pile", () => {

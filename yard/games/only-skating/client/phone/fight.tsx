@@ -28,7 +28,7 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
-import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
+import { drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
@@ -67,7 +67,7 @@ import { Asks, AsksElsewhere, debtOn } from "../asks.tsx";
 import { handCard } from "../hand-keys.ts";
 import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
 import type { Lifts } from "../hand-on.ts";
-import { HAND_PLACE, useHandOn } from "../hand-on.ts";
+import { HAND_PLACE, liftedFrom, useHandOn } from "../hand-on.ts";
 import { SlimFace } from "../hand-slim.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
 import { DROP, END, VALUE, ZONE, mechOf, pageObs } from "../shape.tsx";
@@ -384,7 +384,7 @@ export function PhoneFight(props: Props) {
       uid,
       from: ZONE.hand,
       event,
-      card: designRect(el),
+      card: liftedFrom(el, event),
       blocked,
       onDrop: (card, target) => {
         if (target === DROP.chipper) {

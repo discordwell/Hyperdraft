@@ -6,7 +6,9 @@
 
 import type { PointerEvent } from "react";
 import { useRef, useState } from "react";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { readByFinger } from "../../../packages/shell/src/ui/hand/finger.ts";
 import type { HandRow, HandRules } from "./hand-row.ts";
 import { handRowOf, inPlace, madeWay, madeWayPast, onAt, rowAfter, seenAt, seenOn } from "./hand-row.ts";
@@ -18,6 +20,11 @@ export const HAND_PLACE = "data-hand-place";
 type Press = Pick<PointerEvent, "clientX" | "target">;
 /** What lifts a card: the press on it, or a finger that came to it along the row. */
 export type Lifts = Parameters<typeof startDrag>[0]["event"];
+/** Where a card is as it is lifted: a mouse holds it where it pressed it, a finger, which leaves the row by the card's top, by its middle. */
+export function liftedFrom(card: Element, by: Lifts): Rect {
+  const r = designRect(card);
+  return by.pointerType === "mouse" ? r : { ...r, y: designPoint(by.clientX, by.clientY).y - r.h / 2 };
+}
 
 export type HandLies = {
   readonly row: HandRow;

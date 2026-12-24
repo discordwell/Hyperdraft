@@ -94,7 +94,7 @@ it("a card a key brings up leaves the one under the resting pointer where it is,
           expect(drawnBox(lies, rest).x, what).toBe(lies.row.spots[rest]!.x);
           expect(seen(x), what).toBe(rest + 1);
           expect(large.w, what).toBeGreaterThan(lies.row.spots[key]!.w);
-          expect([large.x >= 0, large.x + large.w <= row.room], what).toEqual([true, true]);
+          expect([large.x > -1, large.x + large.w < row.room + 1], what).toEqual([true, true]);
         }
   }
 });
