@@ -37,6 +37,7 @@ import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
 import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { blockWord, defeatedWord, encounterWord, moneyWord, relicWord, wordsOf } from "./words.ts";
+import { runCondition } from "../run/flags.ts";
 import { kitHolds } from "../run/kit.ts";
 import { enemyDef } from "../engine/lookup.ts";
 import { walkMove } from "../engine/walk.ts";
@@ -264,6 +265,7 @@ function heldNow(tc: TextCtx, effect: Effect): string | null {
 function runConditionHolds(es: NonNullable<TextCtx["combat"]>["es"], cond: Condition): boolean | null {
   if (cond.cond === "flag") return es.run.flags.includes(cond.flag) === cond.set;
   if (cond.cond === "piece") return kitHolds(es.run.kit, cond.kind) === cond.held;
+  if (cond.cond === "boss") return runCondition(es.run, cond);
   return null;
 }
 
@@ -310,6 +312,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "if the case was passed by fighting";
     case "piece":
       return `${cond.held ? "if" : "unless"} the kit holds the ${cond.kind}`;
+    case "boss":
+      return `${cond.is ? "if" : "unless"} this act ends with ${tc.game.content.cases[cond.case]?.name ?? cond.case}`;
   }
 }
 
