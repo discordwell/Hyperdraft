@@ -217,6 +217,9 @@ export type FoeData = {
   readonly bottles?: readonly (readonly string[])[];
 };
 
+/** A foe's data as its enemy carries it: Regular's, with `hard`, what it has of its own on Hard alone (data.ts `foeDataOf` gives a fight its difficulty's). */
+export type FoeDataOfBoth = FoeData & { readonly hard?: Partial<Omit<FoeData, "at">> };
+
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
 export type CaseData = { readonly trouble: Trouble; readonly bringsBackCar?: true };
 

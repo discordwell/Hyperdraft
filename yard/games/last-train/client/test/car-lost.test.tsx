@@ -281,13 +281,14 @@ describe("what a foe has of its own", () => {
   it("is a badge on its plate for every foe that has any, each with a sign of its own and its rule", async () => {
     const { badgeOf } = await import("../table.tsx");
     const signs = new Map<string, string>();
-    for (const [kind, d] of Object.entries(game.content.enemies)) {
+    for (const [kind, difficulty] of Object.keys(game.content.enemies).flatMap((k) => (["regular", "hard"] as const).map((d) => [k, d] as const))) {
+      const data = foeDataOf(game, enemyId(kind), difficulty)!;
       // What the Company Town throws is on its bar, at half its health (ahead.test.tsx holds it there).
       // What the Riverboat Queen bets stands over her as a count, beside what she hits for (queen.test.tsx).
       // What Doctor Sulfur hands her is in her hand (show.test.tsx).
-      const { at: _at, role: _role, town: _town, throws: _throws, bets: _bets, bottles: _bottles, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
-      const badge = badgeOf(foeDataOf(game, enemyId(kind)));
-      expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
+      const { at: _at, role: _role, town: _town, throws: _throws, bets: _bets, bottles: _bottles, ...own } = data;
+      const badge = badgeOf(data);
+      expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0], difficulty).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
       for (const s of badge?.signs ?? []) {
         expect(Object.keys(glyphs), kind).toContain(s.glyph);
         signs.set(s.glyph, s.title);
