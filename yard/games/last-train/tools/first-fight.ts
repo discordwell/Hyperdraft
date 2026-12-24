@@ -38,7 +38,8 @@ const hand = o.phone ? finger(page, await context.newCDPSession(page)) : mouse(p
 
 let shots = 0;
 const shot = async (name: string): Promise<void> => {
-  await page.screenshot({ path: join(o.out, `${String(++shots).padStart(2, "0")}-${name}.png`) });
+  // Drawn in software on a busy machine, a page of the opening takes Chrome over half a minute to photograph.
+  await page.screenshot({ path: join(o.out, `${String(++shots).padStart(2, "0")}-${name}.png`), timeout: 240_000 });
 };
 const say = (line: string): void => console.log(line);
 /** What was heard since the last look, a run of one sound told once. */
