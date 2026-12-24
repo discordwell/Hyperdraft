@@ -21,6 +21,8 @@ export type OwnLines = {
   readonly relics: string;
   /** After the cards page's note on upgrades. */
   readonly cards: string;
+  /** What heads a card's words at each of its tiers, in the game's word for them; absent, "Tiers". */
+  readonly tiers?: string;
   /** The rarity legend's second sentence: what offers which rarity. */
   readonly rarity: (c: Cite) => string;
   readonly intents: (c: Cite) => string;
@@ -62,8 +64,10 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
  * traits and its own rules stand whatever the place.
  *
  * `signs`: the pictures the fight's page shows for what the part tells, in their order, over its sentences.
+ *
+ * `painted`: paintings under its sentences, by art key, each with its caption.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[] };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[]; readonly painted?: readonly { readonly art: string; readonly says: string }[] };
 /** One picture of a game's page with its number and what it says: `glyphs`, names of the client's glyph set. */
 export type OwnSign = { readonly glyphs: readonly string[]; readonly n: string; readonly says: string };
 

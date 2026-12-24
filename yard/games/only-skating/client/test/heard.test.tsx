@@ -7,10 +7,14 @@ import type { ActionKey, GameAudio } from "../../../../packages/shell/src/game.t
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { LineState } from "../../mechanics/types.ts";
+import { LINE } from "../../mechanics/types.ts";
 import { fight } from "../../content/keys.ts";
 import { edit, fightOf } from "../../test/helpers/fight.ts";
+import { fallsFor, standsIn } from "../bodies.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { BOSS_GOES } from "../skin/plays.ts";
 import { CROWD_SOUNDS } from "../sounds.ts";
 
 const audio = client.audio as GameAudio<Shape>;
@@ -59,6 +63,14 @@ describe("the fight, heard", () => {
     expect(Math.abs(rise.at + audio.sounds[rise.sound]!.ms / rise.rate - hit.at)).toBeLessThanOrEqual(20);
   });
 
+  it("hears the Mummer's boards meet on her as his blow lands, and twice as big where her line rides", async () => {
+    const state = fightOf(game, fight("a3-first-play"), DECK, { act: 3 }), claps = (asked: readonly Asked[]) => asked.filter((a) => a.sound === "board.pop" && asked.some((h) => h.sound.startsWith("her.hurt") && h.at === a.at));
+    const cue = claps(await askedIn(state, ["endTurn"])), riding = claps(await askedIn(state, ["play:", "endTurn:ride"]));
+    expect(cue.length).toBeGreaterThan(0);
+    expect(riding.length).toBeGreaterThan(0);
+    expect(Math.max(...riding.map((a) => a.rate))).toBeLessThan(Math.min(...cue.map((a) => a.rate)));
+  });
+
   // He was heard to fall as the log took him off the board, half a second after he lay there.
   it("hears the one a landing fells once, his body on the stones as his fall ends", async () => {
     const state = edit(game, fightOf(game, fight("a1-first-boots"), DECK, { act: 1 }), (es) => {
@@ -71,6 +83,97 @@ describe("the fight, heard", () => {
     const lies = falls[0]!.at + 245 - blow.at;
     expect(lies).toBeGreaterThanOrEqual(320 + 40);
     expect(lies).toBeLessThanOrEqual(320 + 250);
+  });
+
+  it("hears one who goes over as a tree does on the stones when he lies there, and not before", async () => {
+    standsIn(["brute"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a2-larder"), DECK, { act: 2 }), (es) => {
+        es.enc.enemies[0]!.hp = 1;
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:1"]);
+      const blow = asked.find((a) => a.sound.startsWith("land.hit"))!, falls = asked.find((a) => a.sound.startsWith("foe.falls"))!;
+      const lies = falls.at + 245 - blow.at, takes = fallsFor("brute");
+      expect(takes).toBeGreaterThan(500);
+      expect(lies).toBeGreaterThanOrEqual(takes + 40);
+      expect(lies).toBeLessThanOrEqual(takes + 250);
+    } finally {
+      standsIn([]);
+    }
+  });
+
+  it("hears the Oathless Knight's iron under a blow that strikes him, and his door go to after he lies", async () => {
+    standsIn(["oathless"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a3-oath"), DECK, { act: 3 }), (es) => {
+        es.enc.enemies[0]!.hp = 1;
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:1"]);
+      const blow = asked.find((a) => a.sound.startsWith("land.hit"))!, falls = asked.find((a) => a.sound.startsWith("foe.falls"))!, doors = asked.filter((a) => a.sound === "foe.door");
+      expect(asked.filter((a) => a.sound === "foe.plate").map((a) => a.at)).toEqual([blow.at]);
+      expect(doors).toHaveLength(1);
+      expect(doors[0]!.at).toBeGreaterThan(falls.at);
+    } finally {
+      standsIn([]);
+    }
+  });
+
+  it("hears the Picture Framer's frame under a blow that strikes him, and come apart after he falls", async () => {
+    standsIn(["framer"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a3-hook"), DECK, { act: 3 }), (es) => {
+        for (const e of es.enc.enemies) e.hp = 1;
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:2"]);
+      const falls = asked.findIndex((a) => a.sound.startsWith("foe.falls")), wreck = asked.filter((a) => a.sound === "foe.wreck");
+      expect(asked.filter((a) => a.sound === "foe.frame").map((a) => a.at)).toEqual([asked.find((a) => a.sound.startsWith("land.hit"))!.at]);
+      expect(wreck).toHaveLength(1);
+      expect(wreck[0]!.at).toBeGreaterThanOrEqual(asked[falls]!.at);
+    } finally {
+      standsIn([]);
+    }
+  });
+
+  it("hears Suet's lid go over on the stones as it does, once the blow has let go of him, and before the page goes on", async () => {
+    standsIn(["cook"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a2-boss"), DECK, { act: 2 }), (es) => {
+        es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === "cook");
+        es.enc.enemies[0]!.hp = 1;
+        // His last pot is over: she can land on him.
+        Object.assign((es.enc.mech![LINE] as unknown as LineState).spot!.trick!, { n: 0, on: [3, 0] });
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:"]);
+      const blow = asked.find((a) => a.sound.startsWith("land.hit"))!, lids = asked.filter((a) => a.sound === "foe.lid");
+      expect(lids).toHaveLength(1);
+      // It meets them 380 ms into its sound (audio/patches.ts).
+      expect(lids[0]!.at + 380).toBeGreaterThan(blow.at + fallsFor("cook"));
+      expect(lids[0]!.at + 380).toBeLessThan(blow.at + BOSS_GOES.ms);
+    } finally {
+      standsIn([]);
+    }
+  });
+
+  it("hears the Critic's hat and quill come down after he falls", async () => {
+    standsIn(["critic"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a3-review"), DECK, { act: 3 }), (es) => {
+        es.enc.enemies[0]!.hp = 1;
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:1"]);
+      expect(asked.filter((a) => a.sound === "foe.quill").map((a) => a.at >= asked.find((b) => b.sound.startsWith("foe.falls"))!.at)).toEqual([true]);
+    } finally {
+      standsIn([]);
+    }
+  });
+
+  it("hears his blow the deeper the more debts she owes, as each makes it 3 more", async () => {
+    const owing = (n: number) => fightOf(game, fight("a3-oath"), DECK, { act: 3, debt: (r) => ({ ...r, owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "flip" as const, blessing: "edge", act: 1, from: "stash" as const })) }) as typeof r });
+    const deepest = async (n: number) => Math.min(...(await askedIn(owing(n), ["endTurn", "endTurn", "endTurn"])).filter((a) => a.sound.startsWith("her.hurt")).map((a) => a.rate));
+    const none = await deepest(0), one = await deepest(1);
+    expect(none).toBe(1);
+    expect(one).toBeLessThan(none);
+    expect(await deepest(2)).toBeLessThan(one);
   });
 
   // The least blow that ends her was heard as the least blow, and nothing at all until the page after it.

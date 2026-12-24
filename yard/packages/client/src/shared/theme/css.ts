@@ -246,13 +246,17 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
 @media (min-width: 1600px) {
   [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 16px; --fs-xs: 16px; --fs-sm: 16px; --fs-md: 16px; }
-  [data-form="desk"] :is(.lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .called-rule, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
+  [data-form="desk"] :is(.lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
   [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: 16px !important; }
 }
 [data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }
 @media (min-width: 1600px) {
   [data-form="desk"] .enc-card { --fs-2xs: calc(16px / var(--face-k, 1)); --fs-xs: calc(16px / var(--face-k, 1)); --fs-sm: calc(16px / var(--face-k, 1)); --fs-md: calc(16px / var(--face-k, 1)); }
 }
+/* The + of an upgraded card (ui/card/Name.tsx): larger and heavier than the name it follows and never too small to be seen, in a box no taller than the name's capitals, so no line grows for it; yellow on a card's coloured bar. On a picture with no name, in the corner where its title would end, bare: a dark edge and no box, which made a button of it that adds something. */
+.card-plus { flex: none; display: inline-block; height: 0.55em; margin-left: 1px; overflow: hidden; text-indent: 0; font-size: max(1.4em, 18px); line-height: 0.55em; vertical-align: -0.1em; -webkit-text-stroke: 0.05em currentColor; }
+[data-bar] .card-plus { color: var(--cost); }
+.card-plus-corner { position: absolute; top: 1px; right: 1px; width: 14px; height: 14px; margin: 0; text-align: center; color: var(--cost); font: 20px/14px var(--font-display); pointer-events: none; filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink)) drop-shadow(0 1px 0 var(--ink)) drop-shadow(0 -1px 0 var(--ink)); }
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }

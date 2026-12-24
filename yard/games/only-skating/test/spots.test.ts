@@ -6,7 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { forecastTurn, legalActions, observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
-import { LEVEL } from "../content/level.ts";
+import { LEVEL, STEPS_IN } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
 import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
@@ -61,13 +61,17 @@ describe("the table", () => {
 describe("a room's hardest blows", () => {
   it("fall in different turns, and a Greedygut ties his bib on in front of her before he bites", () => {
     expect(turns(spotFight("a2-larder"), 6)).toEqual([["Grab", "Grab"], ["Take a Bite", "Bib Up"], ["Bib Up", "Take a Bite"], ["Grab", "Bib Up"], ["Take a Bite", "Grab"], ["Bib Up", "Take a Bite"]]);
-    expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
-    expect(turns(spotFight("a2-trench"), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
+    const regular = { difficulty: "regular" } as const;
+    expect(turns(spotFight("a2-gravy", regular), 3)).toEqual([["Grab", "Pass It On"], ["Bib Up", "Lash Out"], ["Take a Bite", "Pass It On"]]);
+    expect(turns(spotFight("a2-trench", regular), 3).map((x) => x[0])).toEqual(["Grab", "Bib Up", "Take a Bite"]);
+    // On Hard he bites on her second turn, and the other has his light one to make.
+    expect(turns(spotFight("a2-gravy"), 3)).toEqual([["Grab", "Pass It On"], ["Take a Bite", "Pass It On"], ["Bib Up", "Lash Out"]]);
+    expect(turns(spotFight("a2-trench"), 3)).toEqual([["Grab", "Snatch the Bag"], ["Take a Bite", "Snatch the Bag"], ["Bib Up", "Bayonet"]]);
     expect(turns(spotFight("a2-air"), 4)).toEqual([["Pass It On", "Pass It On"], ["Lash Out", "Pass It On"], ["Pass It On", "Lash Out"], ["Lash Out", "Pass It On"]]);
   });
   it("don't leave the turns before them free: who steps in swings as he comes, and the sign says it from the first turn", () => {
     const swings = [["a2-gravy", 1, 6], ["a2-larder", 1, 6], ["a2-trench", 2, 5], ["a2-gap", 2, 5], ["a2-air", 1, 5], ["a2-seal", 1, 6], ["a2-debt", 1, 5], ["a2-fees", 1, 5], ["a2-rubble", 3, 2]] as const;
-    for (const [key, men, hit] of swings) expect(viewOf(spotFight(key)).nextSwing, key).toBe(men * Math.round(hit * LEVEL[2].plain.hit));
+    for (const [key, men, hit] of swings) expect(viewOf(spotFight(key)).nextSwing, key).toBe(men * Math.round(hit * LEVEL[2].plain.hit * STEPS_IN[2].hard));
   });
 });
 

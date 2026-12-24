@@ -91,7 +91,7 @@ type Play = {
   twins: boolean;
   again: boolean;
   back: boolean;
-  /** The Black Candle lit it: it burns once it is done. */
+  /** The Black Candle lit it, or it says so itself: it burns once it is done. */
   burns: boolean;
   spent: number;
   /**
@@ -341,6 +341,7 @@ const DOES: { readonly [K in Does]: (es: EncSim, s: Fight, n: number, ctx: Effec
   twice: (_es, s, n) => void (s.twice += n),
   spring: (es) => runLines(es, es.enc.delayed),
   back: (_es, s) => void (s.play.back = true),
+  burnThis: (_es, s) => void (s.play.burns = true),
   unburn(es, _s, _n, ctx) {
     if (ctx.source.src === "card" && es.enc.piles.exhausted.includes(ctx.source.card)) toHandOrDiscard(es, ctx.source.card);
   },

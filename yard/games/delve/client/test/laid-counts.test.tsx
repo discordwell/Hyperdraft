@@ -175,9 +175,8 @@ describe("a laid Pay Dirt says whether the pack can pay", () => {
     const idle = x.o.turn!.idle;
     expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "short", held: 1 }]);
     expect(idleWords(idle[0]!, KINDS.paydirt.course).line).toBe("It spends 2 ore and your pack holds 1, so it does nothing. Ore dug this fight reaches your pack once you win.");
-    // In sight, with no hover: the mark says what the pack holds, and so does the laid card's own hover.
-    expect(idleSaid(idle[0]!, KINDS.paydirt.course, false)).toBe("pack holds 1");
-    expect(idleSaid(idle[0]!, KINDS.paydirt.course, true)).toBe("1/2");
+    // In sight, with no hover: the mark says what the pack holds of what it takes, and the laid card's own hover says so in words.
+    expect(idleSaid(idle[0]!, KINDS.paydirt.course)).toBe("1/2");
     const words = laidWords(x.o, x.row[0]!.uid, { title: "Pay Dirt", line: "Its words." }).line;
     expect(words).toContain("Your pack holds 1, so it does nothing this Work.");
     const said = flat(preview(game, x.s, payloadOf(x.row))!.events).flatMap((e) => (e.e === "mech" && e.ev === "short" ? [e.n] : []));
@@ -207,8 +206,8 @@ describe("Glowworm Jar beside the course wears the lights it is", () => {
       const [jar] = besideOf({ obs: o, shown: o, view: null } as never);
       return [jar!.n, besideWords(jar!, null).line];
     };
-    expect(shown(0)).toEqual([1, "It stands beside the course and still lights every foe. It is 1 light: one, and one more for each foe fallen this fight."]);
-    expect(shown(2)).toEqual([3, "It stands beside the course and still lights every foe. It is 3 lights: one, and one more for each foe fallen this fight."]);
+    expect(shown(0)).toEqual([1, "It stands beside the blocks and still lights every foe. It is 1 light: one, and one more for each foe fallen this fight."]);
+    expect(shown(2)).toEqual([3, "It stands beside the blocks and still lights every foe. It is 3 lights: one, and one more for each foe fallen this fight."]);
   });
 });
 
@@ -218,7 +217,7 @@ describe("with a Hard Hat the dark's marks say what it no longer does", () => {
   it("in the meadow, the caves and the Old Country, each hit deals less, and the meadow's meet Guard", () => {
     expect([said("fell", false).includes("only a wall stops its hits"), said("fell", true)]).toEqual([true, expect.stringContaining("your Guard meets them")]);
     expect(said("fell", true)).not.toContain("only a wall");
-    for (const place of ["fell", "salt", "hall"] as const) expect([place, said(place, false).includes("3 less"), said(place, true).includes("3 less")]).toEqual([place, false, true]);
+    for (const place of ["fell", "salt", "hall"] as const) expect([place, said(place, false).includes("3 off"), said(place, true).includes("3 off")]).toEqual([place, false, true]);
   });
 });
 
@@ -232,7 +231,7 @@ describe("a thing beside the course says what its card does there", () => {
       const o = { inner: observe(game, r.state), row: [], turn: turnOf(game, r.state, []) } as unknown as DelveObs;
       return besideOf({ obs: o, shown: o, view: null } as never).map((b) => besideWords(b, null).line);
     };
-    expect(said("cart")).toEqual(["It stands beside the course for the rest of the fight. Each ore you dig brings one more, silently."]);
-    expect(said("faultline")).toEqual(["It stands beside the course for the rest of the fight. A fallen foe's Cracks go to the next."]);
+    expect(said("cart")).toEqual(["It stands beside the blocks for the rest of the fight. Each ore you dig brings one more, silently."]);
+    expect(said("faultline")).toEqual(["It stands beside the blocks for the rest of the fight. A fallen foe's Cracks go to the next."]);
   });
 });

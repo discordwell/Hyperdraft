@@ -60,8 +60,8 @@ const DARE_NOW: Readonly<Record<string, string>> = { open: "open", won: "won", l
 
 function dareSentence(d: Json | null): string {
   if (!isObj(d)) return "";
-  const on = isObj(d["clean"]) ? "a door that shuts with no extra push" : d["tight"] === true ? `a door whose bars hold with ${d["bet"]} or fewer to spare` : n(Number(d["bet"]), "thing", "things");
-  return `a dare on ${on}, forfeit ${d["forfeit"]} health, paying ${d["pays"]} prize money${d["ahead"] === undefined ? "" : ` and ${d["ahead"]} bars as the next fight starts`}`;
+  const on = isObj(d["clean"]) ? "a door that shuts on a calm cage" : d["tight"] === true ? `a door whose bars hold with ${d["bet"]} or fewer to spare` : n(Number(d["bet"]), "thing", "things");
+  return `a dare on ${on}, forfeit ${d["forfeit"]} health, paying ${d["pays"]} prize money`;
 }
 
 /** Where a forfeit booked now lands. */
@@ -104,7 +104,7 @@ function cageShown(path: string, is: Json, m: ExampleMoment): string | null {
     case "hype":
       return is === null ? "Hype is not shown." : `You have ${is} Hype.`;
     case "noise":
-      return is === null ? "The big noise is not shown." : `The big noise is ${is}.`;
+      return is === null ? "This turn's Loud is not shown." : `This turn's Loud is ${is}.`;
     case "cells":
       return `${n(Number(is), "cell has", "cells have")} been shut this fight.`;
     case "caged":

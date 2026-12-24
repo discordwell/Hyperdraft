@@ -100,13 +100,12 @@ export function partBeats(e: DelveEvent, at: { readonly view: DelveView; readonl
 type Flight = { readonly key: string; readonly gift: Gift; readonly from: Rect; readonly to: readonly { readonly x: number; readonly y: number }[]; readonly ms: number; readonly each: number };
 const mid = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
-/** A keepsake's place in the run bar: its own, or that of the chip that holds it. */
-const inRow = (relic: string): string | null => [`[data-relic="${relic}"]`, "[data-relic-more]", "[data-keepsakes]"].find((s) => typeof document !== "undefined" && document.querySelector(s) !== null) ?? null;
-/** Where that is on the page; null where the bar shows none. */
-export function keptAt(relic: string): Rect | null {
-  const at = inRow(relic);
-  return at === null ? null : domLocate(at);
-}
+/** A keepsake's own loop on her belt. */
+const loopOf = (relic: string): string => `[data-relic="${relic}"]`;
+/** Where that is on the page; null where she has none. */
+export const keptAt = (relic: string): Rect | null => domLocate(loopOf(relic));
+/** What a keepsake does as it does something: it swings on its loop (as asked, 2026-12-23: "A keepsake that does something shakes on its loop"). */
+const SWINGS: Keyframe[] = [{ transform: "none" }, { transform: "translateY(-3px) scale(1.25) rotate(-20deg)", offset: 0.18 }, { transform: "translateY(-2px) scale(1.2) rotate(17deg)", offset: 0.4 }, { transform: "scale(1.1) rotate(-11deg)", offset: 0.62 }, { transform: "rotate(6deg)", offset: 0.82 }, { transform: "none" }];
 
 /** Where a gift lands on the page: a figure's breast, a block of the course, or the hand. */
 function placeOf(to: Lands, l: FightLayout): { readonly x: number; readonly y: number } | null {
@@ -133,9 +132,9 @@ export function Gifts(props: { readonly l: FightLayout }) {
     return store.replayer.subscribe((d) => {
       if (d.snap) return setFlights((was) => (was.length === 0 ? was : []));
       for (const gift of d.beats.flatMap((b) => giftOf(b) ?? [])) {
-        const row = inRow(gift.relic), from = keptAt(gift.relic);
-        if (row === null || from === null) continue;
-        document.querySelector(row)!.animate([{ transform: "none" }, { transform: "translateY(2px) scale(.85)", offset: 0.15 }, { transform: "translateY(4px) scale(1.4) rotate(-10deg)", offset: 0.45 }, { transform: "translateY(1px) scale(1.1) rotate(6deg)", offset: 0.75 }, { transform: "none" }], { duration: STIRS * k, easing: "ease-out" });
+        const from = keptAt(gift.relic);
+        if (from === null) continue;
+        document.querySelector(loopOf(gift.relic))!.animate(SWINGS, { duration: STIRS * k, easing: "ease-out" });
         if (gift.to.length > 0) setFlights((was) => [...was.slice(-3), { key: `${d.at}-${++n}`, gift, from, to: gift.to.flatMap((to) => placeOf(to, at.current) ?? []), ms: gift.ms * k, each: gift.each * k }]);
       }
     });

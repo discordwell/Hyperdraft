@@ -80,7 +80,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.nerve, cage.door (promise 1) ----------------------------------------------------------------------------
   {
     id: "past-nerve",
-    title: "Fright past its nerve kills nothing: the Hall Moth stays in the fight with no nerve left, and leaves it only as the door shuts",
+    title: "Fright kills nothing: a broken Hall Moth stays in the fight, and leaves it only as the door shuts",
     teaches: [],
     setup: fight(TENANT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], { enemies: ONE_MOTH }),
     script: [
@@ -123,7 +123,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.panic (promise 4) --------------------------------------------------------------------------------------
   {
     id: "panic-duck",
-    title: "Every point of Fright past its nerve pushes the bars one harder, and Duck takes half of it off, rounded down",
+    title: "Every point of Fright past what a thing breaks at pushes the bars one harder, and Duck takes half of it off, rounded down",
     teaches: [],
     setup: fight(TENANT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), card("Duck", "duck"), card("BarsA", "put_up_bars")], { enemies: ONE_MOTH }),
     script: [
@@ -148,7 +148,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.loud (promise 2) ---------------------------------------------------------------------------------------
   {
     id: "loud-everything",
-    title: "A card's Loud number lands on every thing not shut in, its own target and the thing in the cage too, and a quiet card frightens nothing",
+    title: "A card's Loud number lands on every thing not shut in, its own target and the thing in the cage too, and a quiet card makes no noise",
     teaches: [],
     setup: fight(LAB, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("Hello", "hello"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], FOUR_SPECIMENS),
     script: [
@@ -172,7 +172,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.run-in (promise 3) -------------------------------------------------------------------------------------
   {
     id: "run-in",
-    title: "A thing runs into the cage after the card that frightened it to its nerve has landed, Loud and all, and no card can aim at it there",
+    title: "A thing runs into the cage after the card that broke it has landed, Loud and all, and no card can aim at it there",
     teaches: [],
     setup: fight(LAB, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], FOUR_SPECIMENS),
     script: [
@@ -275,7 +275,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.short, cage.cornered (promises 7, 8) -------------------------------------------------------------------
   {
     id: "burst",
-    title: "A burst lets the moth out at half its nerve with no panic, Cornered, and its first hit breaks the bars, a bar a point, before any of it reaches you; a quiet card does not send it back in, a Surprise! does",
+    title: "A burst lets the moth out at half the Fright it breaks at, with no extra push and harder hits, and its first hit breaks the bars, a bar a point, before any of it reaches you; Surprise! sends it back in",
     teaches: [],
     setup: fight(TENANT, [
       card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("Hello", "hello"),
@@ -314,7 +314,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // odd nerve up passed them all. A Lab Specimen's nerve is 9: it gets out at 4.
   {
     id: "burst-odd",
-    title: "A burst lets a thing out at half its nerve rounded down: a Lab Specimen of nerve 9 gets out at 4",
+    title: "A burst lets a thing out at half the Fright it breaks at, rounded down: a Lab Specimen that breaks at 9 gets out at 4",
     teaches: [],
     setup: fight(LAB, [card("Jump", "jump_scare"), card("Cover", "take_cover"), card("Bars", "put_up_bars"), card("Duck", "duck"), card("Hello", "hello")], FOUR_SPECIMENS),
     script: [
@@ -328,7 +328,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "cornered-twice",
-    title: "A second burst corners the moth again on top of the first: it hits half again as hard after one burst, twice as hard after two",
+    title: "A second burst counts on top of the first: the moth hits half again as hard after one burst, twice as hard after two",
     teaches: [],
     setup: fight(TENANT, [
       card("DuckA", "duck"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("Hello", "hello"),
@@ -360,7 +360,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // is quiet, and the next turn's bars shut it in.
   {
     id: "tenant-burst",
-    title: "The Tenant on Hard: 8 bars, the moth frightened 6 past its nerve, the burst leaves it at half its nerve with no panic, its hit breaks 6 of the bars and 2 stay up, and the next turn shuts it in",
+    title: "The Tenant on Hard: 8 bars, the moth frightened 6 past what it breaks at, the burst leaves it at half of that with no extra push, its hit breaks 6 of the bars and 2 stay up, and the next turn shuts it in",
     teaches: [],
     // No Duck in the deck: the first hand's rule would move it up over a card the line plays.
     setup: fight(TENANT, [
@@ -483,7 +483,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "forecast-burst",
-    title: "The screen says the cage bursts and 13 comes, the Cornered thing's 4 among it, and nothing gets past the bars and your Block; pressed, its 4 breaks 4 of the 6 bars and your Block takes the rest",
+    title: "The screen says the cage bursts and 13 comes, 4 of it from the thing that got out, and nothing gets past the bars and your Block; pressed, its 4 breaks 4 of the 6 bars and your Block takes the rest",
     teaches: [],
     setup: fight(LAB, [card("Duck", "duck"), card("Cover", "take_cover"), card("Jump", "jump_scare"), card("BarsA", "put_up_bars")], {
       ...FOUR_SPECIMENS,
@@ -513,7 +513,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.win (promises 11, 22) ----------------------------------------------------------------------------------
   {
     id: "last-bursts",
-    title: "The last thing in the room with no nerve left, in a cage that bursts, is not a fight won: the fight goes on",
+    title: "The last thing in the room, in a cage that bursts, is not a fight won: the fight goes on",
     teaches: [],
     setup: fight(TENANT, [card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars")], {
       enemies: ONE_MOTH,
@@ -623,7 +623,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "one-hand-push",
-    title: "In The Service Lift the shut cage's push is the prize: a chair in a panic and a moth push 10, twelve bars hold them, and that wins what the first two signs pay",
+    title: "In The Service Lift the shut cage's push is the prize: a chair with extra push and a moth push 10, twelve bars hold them, and that wins what the first two signs pay",
     teaches: [],
     setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Chair: 1, Moth: 2, Guard: 3 } }),
     script: [
@@ -641,7 +641,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "one-hand-copy",
-    title: "In Two of Everything the Wrong Copy sleeps on a second one of the last card played: three Surprise! run it in, and Put Up Bars after them is what he may have two of",
+    title: "In Two of Everything the Wrong Copy sleeps on a second one of the last card played: three Surprise! run it in, and Put Up Bars after them is what you may have two of",
     teaches: [],
     setup: fight(COPIES, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { act: 2, enemies: { Specimen: 1, Typewriter: 2, Copy: 3 } }),
     script: [
