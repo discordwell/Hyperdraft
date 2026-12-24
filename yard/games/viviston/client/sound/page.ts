@@ -68,6 +68,15 @@ export const PAGE = {
       thud(b, 1.42, 92, 50, 0.26, 0.32, out);
     },
   },
+  /** One of them has power again: the radio opens and the note is there, and nobody cuts it off. A stand-in (2026-12-24). */
+  "lights.on": {
+    bus: "effects", takes: 6, ms: 1500, level: -13,
+    draw: (b, take, out) => {
+      const on = radio(b, out);
+      open(b, 0.01, 1.2, 0.04, on);
+      some(b, 0.04, [[0, OTHER[take % 6]! + 12, 3]], 0.8, { unit: 1, vowel: "oo", singers: 3, loose: 0.04, low: 0, breath: 0.5, wide: 0.1 }, on);
+    },
+  },
   /** The radio: it opens, somebody says something, and it shuts. */
   radio: {
     bus: "effects", takes: 2, ms: 3000, level: -11,

@@ -6,7 +6,7 @@ import type { Ev, Fight, Hand } from "../seam.ts";
 import { mount } from "../mount.ts";
 import { beats, lasts } from "../play.ts";
 import { rules } from "../rules.ts";
-import { painted } from "../../art.ts";
+import { cityOnBoard } from "../../../look/city/on-board.ts";
 import { STARTER_BODY } from "../../start.ts";
 import { boxPart, partsOf } from "../../her.ts";
 import { body as made } from "../../ship.ts";
@@ -29,7 +29,7 @@ const stands = (): void => void ship?.tell({ view: { is: "whole", at: { x: inner
 if (q.get("her") !== "0") { ship = made.make($("her"), { quality: "high", still: q.has("still") }); void ship.tell({ parts: parts(), hang: false }); stands(); }
 let played: { n: number; key: string; events: readonly Ev[] } | null = null, began: number | null = null, before = see;
 const board = mount($("layers"), $("page"), {
-  rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, city: painted("sky/viviston-far"),
+  rules: q.has("real") ? rules : toy, calm: q.has("still"), say: () => undefined, city: cityOnBoard(() => ({ city: 1, lightsMax: 40 })),
   her: { coming: () => ship?.coming() ?? false, place: (id) => ship?.place(id) ?? null, tell: (what) => void ship?.tell(what), boxes: () => (ship === null ? [] : Array.from({ length: body.containers }, (_, i) => boxPart(i))), paint: (id) => ship?.paint(id) ?? null, canvas: () => ship?.canvas() ?? null, under: (x) => ship?.under(x) ?? null, arms: made.arms, lifted: (ids) => { lifted = ids; void ship?.tell({ parts: parts() }); } },
   act(key) {
     before = see;
