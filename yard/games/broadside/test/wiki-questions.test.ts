@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { questionLine } from "../../../packages/wiki/src/registry.ts";
-import { CARDS } from "../play/grid/shadow/cards.mjs";
+import { CARDS } from "../play/grid/shadow/core.mjs";
 import { PAGES } from "../wiki/pages.ts";
 import { QUESTIONS } from "../wiki/questions.ts";
 import type { Proof, Proofs } from "./helpers/proof.ts";
