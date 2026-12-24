@@ -71,6 +71,15 @@ describe("the room a drawer's list gives up at its foot", () => {
         expect(rooms.at(-1), `controls from ${top}, drawn at ${k}`).toBe(drawer(tops, 600)(12).at(-1));
       }
   });
+  // Regression (a settings list at 712 by 300, 2026-12-24): two columns whose rows stand by halves beside one another; each
+  // control let go cut one of the other column's, and the list showed one row over an empty board.
+  it("leaves most of the list in sight where two columns' controls stand by halves beside one another", () => {
+    for (let step = 46; step < 60; step++) {
+      const tops = Array.from({ length: 24 }, (_, i) => (i * step) / 2), rooms = drawer(tops, 12 * step)(12);
+      expect(new Set(rooms.slice(3)).size, `rows ${step} apart`).toBe(1);
+      expect(300 - PHONE_STRIP - rooms.at(-1)!, `rows ${step} apart`).toBeGreaterThanOrEqual(0.7 * (300 - PHONE_STRIP));
+    }
+  });
 });
 
 /** A list `room` px tall over its strip, of rows two abreast and as tall as the taller of each two, in a page drawn `k` times as large; what it shows as it is read and pressed. */

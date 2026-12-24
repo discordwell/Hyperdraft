@@ -403,6 +403,8 @@ export type WonRoom = Pick<Model, "obs" | "shown" | "view" | "told"> & {
   readonly counted?: true;
   /** The fight paid the room's bonus as it was won. */
   readonly bonus?: true;
+  /** The step being told goes on from the last of what it paid: the room is that page's till then, and nothing more is told in it. */
+  readonly leaves?: true;
 };
 
 /**
@@ -483,9 +485,13 @@ export type CageTold = {
   /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast `goes` to the open door of SCP-3125's room, is `in` it while the light is full, is `there` as it falls on the empty room and SCP-3125 unfolds in it, and then that `stands`; or he `leaves` that door open and walks away. */
   readonly gate?: "open" | "changes" | "free" | "goes" | "in" | "there" | "stands" | "leaves";
   readonly gateAt?: number;
+  /** The act is over (`actEnded`): what he did last in it has been told, and its closing may come over the page (views.tsx `overOf`). */
+  readonly actOver?: true;
   /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
   readonly lamps?: "out" | "lit";
   readonly lampsAt?: number;
+  /** His camera is off for a moment, as SCP-1471 falls (filming.tsx; 2026-12-24); whatever is told next, it is on again. */
+  readonly film?: "off";
   /** The card the Grey Man's field is taking, in the hand, on its way to his palm or wiped out in it (palm.tsx; 2026-12-23); `palmAt`: when that was told, and then when the wipe was. */
   readonly palm?: number;
   readonly palmAt?: number;
@@ -506,6 +512,8 @@ export type Msg =
   | { readonly t: "closes"; readonly part: ClosePart }
   /** The lamps stay on, on the Grey Man (lamps.tsx). */
   | { readonly t: "lit" }
+  /** His camera goes off, or on again (filming.tsx). */
+  | { readonly t: "films"; readonly on: boolean }
   /** The tape has stopped, and the boss's name is up (tape.tsx). */
   | { readonly t: "named" }
   /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */
@@ -608,7 +616,7 @@ export const fallenFigure = (n: number): FigureId => `fallen:${n}`;
  */
 export const SCENE_FIGURE: FigureId = "scene";
 
-/** The mark on a hand card that can be played on a thing now (the first fight's guide rings the first such: wiki.tsx). */
+/** The mark on a hand card that can be played on a thing now (the lesson rings the first such: lesson.ts). */
 export const TAKES_THING = "data-takes-thing";
 
 /** Card zones (`data-zone`): a card drawn flies from its pile, a card played to `played`, the rest to the discard. */
@@ -1097,10 +1105,8 @@ export type Look = {
   gate: Drawn;
   /** The star behind what a full cage pays, as it is counted out. */
   star: Drawn;
-  /** A shut cage drawn over a shut figure whose caged pose is not painted, at its figure's box. */
+  /** A shut cage drawn over a shut figure, at its figure's box. */
   cell: Drawn;
-  /** Whether a figure (`figureArt`'s key) is painted sat in its own cage, so the fight draws no cage over it. */
-  cagePainted(figure: string): boolean;
   /** His chalk tally of `n` days, in fives: a cell's days on his block. */
   tally(n: number): Drawn;
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */

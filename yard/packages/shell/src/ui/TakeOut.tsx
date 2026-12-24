@@ -24,6 +24,7 @@ import { titleOf } from "./card/name.ts";
 import { swallowAgain, useOpenedByPress } from "./click.ts";
 import { useEscape } from "./escape.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
+import { useTextPx } from "./text-px.ts";
 import type { TipWords } from "./Tip.tsx";
 import { TAP_WHOLE, useTip } from "./Tip.tsx";
 
@@ -72,13 +73,12 @@ export type TakeOutList = { readonly sizes: ListSizes; readonly tabLeast: number
 /** The least the column of the picked card is wide, the gap over the deck, and the page's edge over and under it. */
 const DESK = { side: 260, gap: 12, edge: 24 } as const;
 const HAND = { side: 170, gap: 6, edge: PHONE.edge } as const;
-/** What stands under the picked card: what it means in two lines, the button, the gaps, and on the desk the way back. */
-const HAND_REST = 2 * 18 + PHONE.tap + 3 * 6;
-const DESK_REST = 2 * 21 + 2 * 48 + 3 * 16;
-/** The room under a list's large card on the desk for what is said of it, whatever it is, so the card keeps its place: four lines. */
-const LIST_SAYS = 4 * 21;
-/** The same where a sign stands there and only a card that stays in says its why. */
-const LIST_SIGN = 2 * 21;
+/** A line of what is said under the picked card, and how many it has room for, whatever is said, so that the card keeps its place: fewer where a sign stands there and only a card that stays in says its why. */
+const LINE = { hand: 18, desk: 21 } as const;
+const LINES = { hand: 2, desk: 4, sign: 2 } as const;
+/** What else stands under it: the button, the gaps, and on the desk the way back. */
+const HAND_REST = PHONE.tap + 3 * 6;
+const DESK_REST = 2 * 48 + 3 * 16;
 /** What the desk's page takes of its box round the list: its edges, and over the list the ask with a line under it. */
 const DESK_ROUND = { w: 2 * 32, h: 2 * 24, ask: 76 } as const;
 
@@ -211,7 +211,8 @@ function ShellsDeck(props: TakeOutProps) {
 function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
   const phone = useForm() === "phone";
   const box = useDesignBox();
-  const { sizes } = props.list, at = phone ? HAND : DESK, says = props.signs === undefined ? LIST_SAYS : LIST_SIGN;
+  const { sizes } = props.list, at = phone ? HAND : DESK;
+  const line = Math.ceil(useTextPx()(phone ? LINE.hand : LINE.desk)), says = line * (phone ? LINES.hand : props.signs === undefined ? LINES.desk : LINES.sign);
   const [picked, setPicked] = useState<number | null>(props.first ?? null);
   const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -233,7 +234,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
   const large = props.cards.find((c) => c.uid === one) ?? props.cards.find((c) => c.uid === other) ?? null;
   const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />);
   // On a page a few hundred px tall the large card gives way to what stands under it.
-  const room = box === null ? Infinity : box.size.h - props.top - 2 * at.edge - (phone ? HAND_REST : DESK_REST + says - 2 * 21);
+  const room = box === null ? Infinity : box.size.h - props.top - 2 * at.edge - says - (phone ? HAND_REST : DESK_REST);
   const page = { w: (box?.size.w ?? 0) - DESK_ROUND.w, h: (box?.size.h ?? 0) - props.top - DESK_ROUND.h - DESK_ROUND.ask };
   const lay = phone ? null : listLay(page, sizes, 1);
   const big = fitted(lay?.large ?? { w: at.side, h: Math.round(at.side * sizes.tall) }, room);
@@ -251,8 +252,8 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
   // On a phone what comes of the one picked stands in the ask's row, which is wide enough for a sentence.
   const comes = going?.says?.gone ?? "";
   const why = large !== null && large.key === null ? (large.why ?? "It stays in your deck.") : null;
-  const line = phone && why !== null ? why : phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
-  const ask = <Ask words={props.words} sign={props.signs?.ask} line={line} />, back = <Back back={props.back} onBack={props.onBack} />;
+  const under = phone && why !== null ? why : phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
+  const ask = <Ask words={props.words} sign={props.signs?.ask} line={under} />, back = <Back back={props.back} onBack={props.onBack} />;
   return (
     <Over top={props.top} ask={props.words.ask} outside={twice && picked !== null ? putBack : props.onBack}>
       <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: phone ? 0 : at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
@@ -283,7 +284,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
           {large !== null && draw(large, { ...big, zone: `${props.zone}-picked`, large: true, selected: false })}
         </span>
         {(large?.says === undefined || (!phone && large.says.gone !== "")) && (
-          <span style={{ textAlign: "center", lineHeight: phone ? "18px" : 1.3, height: phone ? 2 * 18 : says, ...(large === null || (phone && why !== null) ? { visibility: "hidden" } : {}) }}>
+          <span style={{ textAlign: "center", lineHeight: `${line}px`, height: says, ...(large === null || (phone && why !== null) ? { visibility: "hidden" } : {}) }}>
             {why ?? (props.signs !== undefined ? large !== null && props.signs.gone(large.uid) : (large?.says?.gone ?? props.words.gone))}
           </span>
         )}

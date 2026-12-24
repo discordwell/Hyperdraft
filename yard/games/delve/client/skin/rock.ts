@@ -120,7 +120,7 @@ function hollow(fill: Fill, { x, y, w, h }: Cells, lip: string, stone: string, p
 }
 
 /** One that lies is so many cells down in the grass. */
-const SUNK = 2;
+export const SUNK = 2;
 /** One that fell, as it lies: its feet's place at `x`, `y`, as tall as it stood; and where the ground is cut off before it, where there is room under that. */
 export type Lies = { readonly art: string; readonly x: number; readonly y: number; readonly tall: number; readonly edge?: Edge };
 const bodies = cached(8, (key): Left => {
