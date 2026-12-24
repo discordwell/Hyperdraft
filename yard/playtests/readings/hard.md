@@ -1,6 +1,6 @@
 # How hard is Hard
 
-Whole runs on Hard, 24 December 2026, 23:47 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 24 December 2026, 23:54 UTC. Renewed whenever a game is counted again.
 
 **The aim:** the strongest wins 20 to 30 of 100 runs, by habit 10 to 20, and the first run of a clever newcomer ends in Act 2 or 3 more often than not. Act 1 stays as it is or becomes kinder; what is harder comes from Act 2 on. A test player who plays like such a newcomer is being built; until then nobody in the table stands for one.
 
@@ -15,8 +15,8 @@ Whole runs on Hard, 24 December 2026, 23:47 UTC. Renewed whenever a game is coun
 | Pelagic | 10 of 20 (0 / 3 / 7) | 7 of 20 (2 / 7 / 4) | 0 of 40 (33 / 7 / 0) | `e25ac95a0` (strongest), 24 Dec; `aa7fa108f` (by habit), 24 Dec; `2f8cee671` (beginner), 24 Dec |
 | Mothlight | 23 of 60 (1 / 9 / 27) \* | 13 of 60 (1 / 17 / 29) \* | 0 of 200 (110 / 88 / 2) | `d034fc48b`, 24 Dec |
 | Only Skating | 14 of 20 (0 / 1 / 4 / 1) | 11 of 20 (1 / 1 / 4 / 3) | 11 of 40 (9 / 16 / 4) | `4dd27c423` (strongest), 24 Dec; `e381be605` (by habit, beginner), 24 Dec |
-| Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | 0 of 40 (16 / 23 / 1) | `826ff2068` (strongest, by habit), 24 Dec; `ef32efc2f` (beginner), 24 Dec |
-| Delve! | 12 of 20 (0 / 6 / 2) | 12 of 20 (0 / 4 / 4) | 0 of 40 (11 / 25 / 4) | `1be741fbc` (strongest), 24 Dec; `826ff2068` (by habit, beginner), 24 Dec |
+| Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | 0 of 40 (16 / 23 / 1) | `826ff2068` (strongest, by habit), 24 Dec; `78a214e1c` (beginner), 24 Dec |
+| Delve! | 12 of 20 (0 / 6 / 2) | 12 of 20 (0 / 4 / 4) | 0 of 40 (11 / 27 / 2) | `1be741fbc` (strongest), 24 Dec; `826ff2068` (by habit), 24 Dec; `3a9182a9d` (beginner), 24 Dec |
 | Hold Fast | 92 of 96 (3 / 0 / 1) | 55 of 96 (3 / 12 / 26) | 1 of 96 (57 / 37 / 1) \* | `36ec94f6c` (strongest, by habit), 24 Dec; `de7cb4935` (beginner), 24 Dec |
 | PONDEROUS | 21 of 40 (4 / 9 / 6) | 9 of 40 (5 / 9 / 17) | 2 of 40 (15 / 15 / 8) | `3007d1e23` (strongest, beginner), 24 Dec; `d1f34ca14` (by habit), 24 Dec |
 | Put It Down | 28 of 96 (floors 9 to 11: 32, floor 13: 36) | 17 of 96 (floors 9 to 11: 38, floor 13: 41) | 0 of 96 (floors 4 to 7: 40, floors 9 to 11: 56) | `983d4f766`, 24 Dec |
