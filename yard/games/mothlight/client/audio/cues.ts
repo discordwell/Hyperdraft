@@ -29,7 +29,7 @@ import { deedAsks } from "./answers.ts";
 import { biteOf } from "./bites.ts";
 import { COMING } from "./blows.ts";
 import { climb, struck } from "./light.ts";
-import { hz } from "./kit.ts";
+import { hz, semitones } from "./kit.ts";
 import { mixed } from "./mix.ts";
 import type { SoundName } from "./table.ts";
 import { BITE, CLAP, GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
@@ -48,7 +48,6 @@ const PLAN: ReadonlyMap<string, Plan> = new Map((Object.keys(plans) as (keyof ty
 const JUNK: ReadonlySet<string> = new Set(cards.filter((c) => c.type === "junk").map((c) => c.id));
 
 const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
-const semitones = (n: number): number => 2 ** (n / 12);
 const fightOf = (o: MothObs | null | undefined) => (o?.screen.view === "encounter" ? o.screen : null);
 const blockOf = (within: Within, kind: Block<GameEvent>["block"]) => within.find((b) => b.block === kind) ?? null;
 
