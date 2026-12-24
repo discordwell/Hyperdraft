@@ -582,6 +582,16 @@ const GROUND: Readonly<Record<number, string>> = { 1: "bg/low_country/line", 2: 
 
 const WHAT = { relic: ["fitting", "fittings"], upgraded: "Upgraded", money: "money", other: "to the train" } as const;
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  alight: "c:powder_car", cinder: "c:cinder", carriage: "c:coal_shovel", lay: "c:rivet_gun", drag: "e:yard_bull", highball: "c:open_her_up", heat: "c:coal_shovel", repeat: "c:trip_hammer", block:
+  "c:brace", "knocked-loose": "c:dead_mans_switch", intent: "e:heeler", activate: "c:stokers_pride", "wide-open": "c:runaway_boiler", "cows-aboard": "c:cowhand", aboard: "e:rustler", aim:
+  "c:semaphore", hook: "e:hook_car", exposed: "c:cattle_prod", pass: "c:bellows", "sit-out": "c:emergency_brake", "next-turn": "c:handful_of_coal", uncouple: "c:cut_loose", "in-the-way":
+  "e:rodeo_clown", grit: "c:raise_the_steaks", "dead-carriage": "c:cinder", energy: "c:well_done", couple: "c:headbutt", boss: "e:hangman", shaken: "c:steam_whistle", swap: "c:coupling_rod", loaded:
+  "c:perpetual_mootion", upgraded: "c:tune_up", "front-carriage": "c:ratchet", "back-carriage": "c:buffer_stop", "extra-card": "c:milk_run", money: "c:train_robbery", water: "s:water", shop: "s:shop",
+  fight: "s:fight", "hard-fight": "s:hard-fight", unknown: "s:unknown", "pick-up": "s:pick-up", wreck: "s:wreck", "bill-of-sale": "v:deal",
+};
+
 export const entries: OwnEntries = {
   say: {
     ...WHAT,
@@ -603,6 +613,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: FIRST,
   wordGroups: WORD_GROUPS,
   wordSigns: WORD_SIGNS,
