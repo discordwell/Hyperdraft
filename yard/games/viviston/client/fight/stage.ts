@@ -2200,7 +2200,7 @@ export class Stage {
         const now = foeOf(then, f.id);
         f.acts.forEach((a, i) => {
           // Until the turn it falls in, the one number over it says all.
-          if (f.kind === HANGS && (a.in ?? 0) > 0) return;
+          if (f.kind === HANGS && until(f) > 0) return;
           const acts = this.runs(f, a), id = `x${f.id}.${i}`, from = this.p(f.id), r = this.radius(f.id);
           // A gun that loads says always what it will fire and when: a turn is planned on it (asked for so by the lead, 2026-12-22).
           if (a.t === "load" && ((this.iconic && this.drags(f.id)) || idles(f, a))) return;

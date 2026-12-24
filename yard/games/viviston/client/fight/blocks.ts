@@ -31,8 +31,8 @@ const WHOLE: Drawn = { line: 0, joints: 0, stone: 1 };
 
 const share = (x: number): number => Math.max(0, Math.min(1, x)), ease = (x: number): number => { const k = share(x); return k * k * (3 - 2 * k); };
 const hash = (n: number): number => { const s = Math.sin(n * 91.7 + 3.1) * 43758.5453; return s - Math.floor(s); };
-/** How many turns are left before it falls; 0: in this one. */
-export const left = (f: Foe): number => Math.max(0, ...f.acts.map((a) => a.in ?? 0));
+/** How many turns are left before it falls; 0: in this one. As long as somebody keeps it from striking it does not fall. */
+export const left = (f: Foe): number => Math.max(0, f.still ?? 0, ...f.acts.map((a) => a.in ?? 0));
 /** How many of its blocks have come loose, and how far the next one is. */
 const loose = (f: Foe): number => Math.min(MANY - 1, Number(f.memo?.["loose"] ?? 0));
 const next = (f: Foe): number => share(((f.max - f.hull) * MANY) / Math.max(1, f.max) - loose(f));
@@ -50,7 +50,7 @@ export class Blocks {
 
   /** Seen by the turn that begins: one step nearer. */
   private steps(f: Foe, now: number, calm: boolean): number {
-    const to = 1 - left(f) / WAITS, is = this.near;
+    const to = Math.max(0, 1 - left(f) / WAITS), is = this.near;
     this.sets = is !== null && to > (this.step?.to ?? is);
     if (is === null || calm) { this.step = null; return (this.near = to); }
     if (to !== (this.step?.to ?? is)) this.step = { from: is, to, t: now };
