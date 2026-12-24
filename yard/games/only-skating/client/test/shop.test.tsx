@@ -95,7 +95,7 @@ describe("the Shop", () => {
 
   // A price her coin does not reach said "You don't have the coin for it yet, or it's gone." (the owner's sheet, 2026-12-24).
   it("says of what she cannot pay that it is too dear, and nothing of its being gone", () => {
-    for (const size of [[1440, 900], [844, 390]] as const) {
+    for (const size of [[1440, 900], [1024, 768]] as const) {
       const prices = tagsWith(renderState(client, withGold(0), size), { "aria-disabled": "true" }).filter((t) => t.includes("data-tip-line"));
       expect(prices.length, size.join("x")).toBeGreaterThan(3);
       for (const t of prices) expect(t).toContain('data-tip-line="Too dear for now.');
