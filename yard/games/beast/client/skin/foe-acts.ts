@@ -108,8 +108,8 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   wrecks: churns,
   halves: churns,
   leaves: churns,
-  // A Forget-Me-Not shakes its head clean.
-  forgets: { ms: 640, aim: "none", at: (t) => ({ spin: 0.7 * sin((t / 640) * 8 * PI) * swell(t, 0, 200, 640), up: leap(t, 380, 600, 0.12), tall: 1 + 0.16 * trip(t, 0, 120, 380, 640) }) },
+  // SCP-1370 falls over, gets up, bows, and is somebody else (scps/robot.ts; it was a Forget-Me-Not's until 2026-12-24, who shook his head clean).
+  forgets: { ms: 1150, aim: "none", at: (t) => ({ own: min(1, t / 1150), up: leap(t, 90, L + 80, 0.09), tall: 1 + 0.06 * trip(t, 0, 120, 380, 640) }) },
   // The White one turns its back on him until tomorrow.
   tomorrow: { ms: 900, aim: "none", at: (t) => ({ spin: 2.6 * trip(t, 0, L, 620, 900), tall: 1 - 0.12 * trip(t, 60, L, 620, 900) }) },
   // The Fire Eater goes to the cell and leans his torch into its bars.
@@ -600,7 +600,7 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
   // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
-  squonk: "crouches", robot: "cocks", brass: "tilts", ink: "tilts", grub: "tilts", hawk: "cocks", hider: "cocks", snake: "tilts",
+  squonk: "crouches", robot: { "Pinch Your Shin": "braced", "Fall on Your Foot": "braced_2" }, brass: "tilts", ink: "tilts", grub: "tilts", hawk: "cocks", hider: "cocks", snake: "tilts",
   squid: "tilts", corgi: "crouches", goat: "cocks", gator: "crouches", truck: "tilts", crab: "tilts",
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
