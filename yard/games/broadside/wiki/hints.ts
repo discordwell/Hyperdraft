@@ -14,6 +14,7 @@ export const hints: Hints = {
     "Each turn you send the ships that are already out, lay cards for the orders you have and press End turn, and then your orders and his happen together.",
     "Send the ships first: it costs nothing, and a ship without work is a turn given away.",
     "He gives his orders before you give yours, so read them, stop what would hurt, and hit where he will be.",
+    "Point at one of his ships and each of yours that can get to it shows what it would do there and whether you lose it for that, so compare them before you send one.",
     "The hard part is her weight: a swing comes a turn after you order it, so you steer for where she should be in two turns.",
     "His armor eats what comes one at a time, so let several things reach the same side in the same turn.",
     "A run is three maps, and at the end of each waits a captain you have to beat.",

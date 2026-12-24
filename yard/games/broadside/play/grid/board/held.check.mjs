@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { CARDS, cell, end, gripped, listen, newFight, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 import { opens } from './refresher.js'
+import { GONE } from './signs.js'
 import { run } from '../../_bench/moments.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
@@ -112,7 +113,7 @@ const CASES = {
     await still(page, shy.id); const now = await page.evaluate((id) => ({ at: window.table.scene.where(id), sent: window.table.seen.ships.find((q) => q.id === id).sent, says: document.querySelector('.tag.whynot')?.dataset.why ?? '' }), shy.id); return why && now.says === why && !now.sent && Math.hypot(now.at[0] - shy.at[0], now.at[1] - shy.at[1]) < 1 || `what cannot go there: "${why}", "${now.says}"${now.sent ? ', sent' : ''}, and it lies ${Math.hypot(now.at[0] - shy.at[0], now.at[1] - shy.at[1]).toFixed(0)} off`
   },
   // (Act 2 by hand, 2026-12-24: over a Boarding Pod at her port bow bay stood "1, stops it", and a press there sent the Fighters to his bow; on the bay that the Pod holds they were told "held shut", three times.)
-  'a press on a sign gives the order the sign names and no other, and a bay that his Pod holds shut is the Pod to whoever can go to it': async (page) => {
+  'a sign that is seen, and one that stood at somebody small, gives the order it names and no other, and a bay that his Pod holds shut is the Pod to whoever can go to it': async (page) => {
     const s = duel.now(duel.start(1, 'match.boarder', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], foes: [], ships: [], torps: [], late: [], still: 1, waits: 1 }); s.him.parts = []; [s.him.x, s.him.y] = cell(s, 4, -6); Object.assign(s.him, { ships: [], hand: [], still: 1, face: 1 })
     shipIn(s, 'boat2', cell(s, 2, -2)); s.him.ships = [Object.assign(s.ships.pop(), { on: 'him', keep: [2, -2], face: 1 })]; shipIn(s, 'fighters2', cell(s, -1, -3)); const now = duel.step(s, 'his:').state, v = duel.see(now), mine = v.ships.find((q) => q.mine).id, his = v.ships.find((q) => !q.mine).id, bad = []
     await page.setViewportSize({ width: 1440, height: 810 }); const at = (id) => page.evaluate((id) => { const { scene: sc, seen } = window.table; return sc.px(sc.flat(seen.ships.find((q) => q.id === id).cell)) }, id)
@@ -122,7 +123,9 @@ const CASES = {
     await page.evaluate((s) => window.table.begin(s), now); await stands(page); await page.mouse.move(...await at(mine)); await page.waitForFunction(() => /stops it/.test(document.querySelector('.tb-tags').innerText), null, { timeout: 20000 }).catch(() => {}); await page.waitForTimeout(300)
     const signs = await page.evaluate(() => [...document.querySelectorAll('.tag.able')].map((e) => { const r = e.getBoundingClientRect(); return { text: e.innerText.replace(/\s+/g, ' '), key: e.dataset.gives, x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width / 2 - 3 } })), pod = signs.find((q) => /stops it/.test(q.text)); if (!pod || signs.length < 3) return `the signs were ${signs.map((q) => q.text).join('; ')}`
     for (const d of [0, -pod.w, pod.w]) await is(`"${pod.text}", ${Math.round(d)} beside its middle`, `send:${mine}:${his}`, [pod.x + d, pod.y])
-    for (const q of signs) if (q !== pod) q.key ? await is(`"${q.text}" at ${q.key}`, q.key, [q.x, q.y]) : bad.push(`"${q.text}" names no order`)
+    await page.evaluate((s) => window.table.begin(s), now); await stands(page); const from = await at(mine); await page.mouse.move(from[0] + 3, from[1]); await page.mouse.move(...from); await page.waitForTimeout(300); await page.mouse.down(); await page.mouse.move(pod.x, pod.y, { steps: 6 }); await page.mouse.up(); if (await page.evaluate(() => JSON.stringify(window.table.state)) !== JSON.stringify(duel.step(now, `send:${mine}:${his}`).state)) bad.push(`carried to "${pod.text}": ${await page.evaluate(() => document.querySelector('[data-do=undo]').innerText.replace(/\s+/g, ' '))}`)
+    // where a sign stood that has gone the place decides, and that is what is lit: his first third is his bow, also where the number of his bow bay had stood (the lead, 2026-12-24; letter 41)
+    for (const q of signs) if (q !== pod) { const key = q.key?.replace(/:him:[03]$/, ':him:bow'); key && duel.legal(now).some((k) => k.key === key) ? await is(`where "${q.text}" of ${q.key} stood`, key, [q.x, q.y]) : bad.push(`"${q.text}" names ${q.key ?? 'no order'}`) }
     await is('the sign that stands while they are held over it', `send:${mine}:${his}`, await at(his), () => page.evaluate(() => { const r = document.querySelector('.tag.does').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }))
     const [x, y] = await at(his); for (const [a, b] of [[2, 19], [12, 27], [22, 34]]) await is(`the bay it holds, ${a}, ${b} from its middle`, `send:${mine}:${his}`, [x + a, y + b])
     return !bad.length || bad.join('; ')
@@ -422,6 +425,27 @@ const CASES = {
       return { n, wrong } }, { s, kind: phone ? 'touch' : 'mouse' }); if (r.wrong.length) return `board ${i + 1}: ${r.wrong.length} of ${JSON.stringify(r.n)}: ${r.wrong.slice(0, 5).join('; ')}`; for (const k in n) n[k] += r.n[k] }
     if (phone) await page.close(); return Object.values(n).every((q) => q > 1) || `too few were tried: ${JSON.stringify(n)}`
   }])),
+  // (2026-12-24, the order "What is picked up shows every place that takes it": "The thing's own middle decides the place, never the spot at which it was taken". On a phone a Gun was seen over a foe, and the finger below it laid it in the port bow bay.)
+  'what a finger carries goes where it is seen to hang, whatever part of the card was touched, and a slip in the hand lays nothing': async (page) => {
+    await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 150000 })
+    const s = board([['gunboat', 10, 2, 1, {}], ['chaser', 3, 9, 0, {}]], { hand: ['gun', 'grapple', 'mine'] }), r = await page.evaluate(async (s) => {
+      const t = window.table, sc = t.scene, tb = document.querySelector('.tb'), ghost = document.querySelector('.tb-ghost'), w = (ms) => new Promise((go) => setTimeout(go, ms)), send = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, bubbles: true, pointerId: 1, pointerType: 'touch' })), wrong = []; let n = 0
+      const hangs = () => { const q = ghost.getBoundingClientRect(), of = (k) => parseFloat(ghost.style.getPropertyValue(k)); return [q.x + of('--gx'), q.y + of('--gy')] } // the middle of the thing, as it is drawn over no place
+      t.begin(s); await w(300); for (let k = 0; k < 60 && !sc.still; k++) await w(100); const was = t.state
+      for (const { uid, id } of t.seen.hand) for (const part of [0.1, 0.5, 0.9]) {
+        const card = document.querySelector(`.tb-hand .card[data-uid="${uid}"]`), q = card.querySelector('.wall').getBoundingClientRect(), from = [q.x + q.width * part, Math.min(innerHeight - 3, q.y + 14)]; send(card, 'pointerdown', ...from); send(tb, 'pointermove', from[0], from[1] - 10); if (t.over) wrong.push(`${id}: a slip of 10 points lies on ${t.over}`)
+        for (let y = 60; y < q.y; y += 13) for (let x = 180; x < 700; x += 17) { send(tb, 'pointermove', x, y); const at = hangs(), of = t.under(...at)?.key ?? null; n++; if (t.over !== of) wrong.push(`${id}, the finger at ${x}, ${y}: it hangs at ${at.map(Math.round)}, over ${of}, and would go to ${t.over}`) }
+        send(tb, 'pointermove', ...from); send(tb, 'pointerup', ...from); await w(30); if (t.state !== was) return { n, wrong: [`${id} went back to the hand and was laid`] }; if (t.held) { dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await w(20) }
+      } return { n, wrong } }, s); await page.close(); return r.wrong.length ? `${r.wrong.length} of ${r.n}: ${r.wrong.slice(0, 3).join('; ')}` : r.n > 1000 || `only ${r.n} points`
+  },
+  // (2026-12-24, the same order: "The moment it is picked up, every place that takes it is marked". The box that says what a Frigate is stood open while she was carried, over spaces she could go to and over herself where she lay already. On a phone it was gone before.)
+  'the box of a ship that is taken up lies on no place she can go to': async (page) => {
+    await page.setViewportSize({ width: 1728, height: 934 }); const s = board([['gunboat', 10, 2, 1, {}], ['chaser', 3, 9, 0, {}]], { ships: [['fighters', 9, 9], ['corvette', 8, 3], ['frigate', 4, 3], ['tug', 11, 8]] }); await page.evaluate((s) => window.table.begin(s), s); await stands(page); let n = 0
+    for (const { id, kind } of await page.evaluate(() => window.table.seen.ships)) { const [x, y] = await page.evaluate((id) => { const { scene: sc, seen } = window.table; return sc.px(sc.flat(seen.ships.find((q) => q.id === id).cell)) }, id), box = () => page.evaluate(() => !document.querySelector('.tb-info').hidden)
+      await page.mouse.move(x, y - 40); await page.mouse.move(x, y, { steps: 3 }); await page.waitForTimeout(400); if (!await box()) return `the ${kind} is pointed at and has no box`; await page.mouse.down(); await page.mouse.move(x + 12, y + 8, { steps: 3 }); await page.waitForTimeout(200)
+      const under = await page.evaluate(() => { const t = window.table, sc = t.scene, r = document.querySelector('.tb-info').getBoundingClientRect(), all = t.held ? t.spots() : []; return { all: all.length, on: r.width ? all.filter((q) => q.cells.some((c) => { const [x, y] = sc.px(sc.flat(c), q.own ? sc.UP : 0); return x > r.left && x < r.right && y > r.top && y < r.bottom })).map((q) => q.key) : [] } })
+      n += under.all; await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.press('Escape'); if (under.on.length) return `the box of the ${kind} lies on ${under.on.length} of ${under.all} places: ${under.on.slice(0, 4).join(', ')}` } return n > 60 || `only ${n} places were lit`
+  },
   // "x2" beside a ship was half a button and half a label, and moved away from under the pointer (a player who won five stops, 2026-12-23)
   'all of the "×2" beside a ship is the button': async (page) => {
     for (const part of [0.1, 0.9]) { await page.evaluate((s) => window.table.begin(s), full[2]); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters') && document.querySelector('.tag [data-key^="twice:"]'))
@@ -704,6 +728,30 @@ const CASES = {
     const undo = page.locator('[data-do=undo]'); if (await undo.isDisabled()) return 'nothing can be taken back'; await undo.click(); await quiet(); if (await page.evaluate(() => window.table.seen.hand.length) !== before) return 'the card is not back in the hand'
     const last = await page.evaluate(async () => { const t = window.table, w = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 40 && t.keys().length; i++) { const e = t.press('end', true); t.skip(); await e; while (t.busy) await w(10) } return t.state.turn }); await page.waitForTimeout(1500); await again()
     const back = page.locator('[data-do=review]'); await back.waitFor({ timeout: 20000 }); await back.click(); const turns = await page.locator('.turns button').count(); return turns >= last - 1 && last > 2 || `${turns} turns to look back over, and it is turn ${last}`
+  },
+  'his ship pointed at: what stands at each of hers is what the fight does when that one is sent, and who can do nothing there has no sign': async (page) => { // so that three ships are not three tries
+    await page.setViewportSize({ width: 1728, height: 934 }); const bad = [], met = { signs: 0, hull: 0, breaks: 0, torn: 0, him: 0 }, sides = { port: ['0', '1', '2'], starboard: ['3', '4', '5'], bow: ['bow'], stern: ['stern'] }
+    for (const [i, s] of [...full, ...played].entries()) {
+      await page.evaluate((s) => window.table.begin(s), s); await stands(page); await page.mouse.move(864, 5); const v = duel.see(s), legal = new Set(duel.legal(s).map((k) => k.key)), now = duel.step(s, 'end').events, gone = (events, id) => events.find((e) => e.t === 'gone' && e.id === id)?.why
+      for (const [id, side] of [...v.foes.map((f) => [f.id]), ...v.ships.filter((q) => q.mine === false).map((q) => [q.id]), ...(v.him ? Object.keys(sides).map((side) => ['him', side]) : [])]) {
+        const at = await page.evaluate(([id, side]) => { const { scene: sc, seen: V } = window.table; if (id !== 'him') return sc.px(sc.flat(V.foes.find((f) => f.id === id)?.at ?? V.ships.find((q) => q.id === id).cell)); const [a, b] = V.him.facing, [u, o] = { bow: [3.2, 0], stern: [-3.2, 0], port: [0.5, -1.3], starboard: [0.5, 1.3] }[side]; return sc.px(sc.flat([V.him.at[0] + a * u - b * o, V.him.at[1] + b * u + a * o]), 0) }, [id, side])
+        await page.mouse.move(...at); const is = await page.evaluate(() => ({ on: [window.table.focus, window.table.flank], signs: [...document.querySelectorAll('.tag.adds:not(.gun)')].map((e) => ({ cell: String(e.cells[0]), ...Object.fromEntries([...e.querySelectorAll('.ic')].map((c) => [c.dataset.on, c.innerText.trim()])) })) })); if (is.on[0] !== id || side && is.on[1] !== side) continue // something else lies over it there
+        for (const q of v.ships.filter((q) => q.mine !== false)) {
+          const sign = is.signs.find((e) => e.cell === String(q.cell)), what = `${i}: ${q.card} ${q.id} at ${side ?? id}`, ways = (side ? sides[side].map((to) => `send:${q.id}:him:${to}`) : [`send:${q.id}:${id}`]).filter((k) => legal.has(k)); if (sign) met.signs++
+          if (q.sent && sign) bad.push(`${what} has had its order`); if (q.sent || !side && q.work.some((w) => w.to === id)) continue
+          const ends = ways.map((k) => { const { events } = duel.step(duel.step(s, k).state, 'end'); return { n: events.filter((e) => e.t === 'hit' && e.by === q.id && e.to === id && (!side || e.side === side)).reduce((n, e) => n + (e.side || e.took !== undefined ? e.n : e.dmg), 0), breaks: gone(events, id) === 'destroyed' && gone(now, id) !== 'destroyed', torn: GONE.has(gone(events, q.id)) } }).sort((a, b) => b.n - a.n || a.torn - b.torn)[0]
+          if (!sign) { if (ends && (ends.n || ends.breaks) && !(side && v.him.armor[side].by.some((b) => b.id === q.id))) bad.push(`${what} does ${ends.n} and says nothing`); continue }
+          if (!ends) { if (sign.stops === undefined) bad.push(`${what} cannot get there and says ${JSON.stringify(sign)}`); continue }
+          if (Number(sign.hull ?? 0) !== ends.n || ('breaks' in sign) !== ends.breaks || ('torn' in sign) !== ends.torn) bad.push(`${what} says ${JSON.stringify(sign)} and it is ${JSON.stringify(ends)}`)
+          met.hull += ends.n > 0; met.breaks += ends.breaks; met.torn += ends.torn; met.him += !!side
+        } } }
+    return bad.length ? `${bad.length}: ${bad.slice(0, 5).join('; ')}` : Object.values(met).every((n) => n > 1) || `too few met: ${JSON.stringify(met)}`
+  },
+  'a finger on his ship points at him, and the ×2 beside it gives no order': async (page) => { // (by hand on a phone, 2026-12-24: the browser gave the press to the button, and it cost an order)
+    await page.close(); page = await browser.newPage({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state); let asked = 0
+    for (const s of full) { await page.evaluate((s) => window.table.begin(s), s); await stands(page); const lie = await page.evaluate(() => { const t = window.table, sc = t.scene, near = (b, [x, y]) => { const r = b.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - x) < 24 && Math.abs(r.y + r.height / 2 - y) < 24 }; return t.seen.foes.map((f) => [f.id, sc.px(sc.flat(f.at))]).filter(([id, at]) => document.elementFromPoint(...at)?.tagName === 'CANVAS' && [...document.querySelectorAll('.tag.work button')].some((b) => near(b, at)) && t.whoAt(...at) === id) })
+      for (const [id, at] of lie) { asked++; await page.touchscreen.tap(...at); const is = await page.evaluate(() => [window.table.focus, JSON.stringify(window.table.state.orders), window.table.state.ships.map((p) => p.twice ?? 0).join()]); if (is[0] !== id || is[1] !== JSON.stringify(s.orders)) return `a finger on ${id} pointed at ${is[0]}, orders ${s.orders} and then ${is[1]}`; await page.evaluate((s) => window.table.begin(s), s); await stands(page) } }
+    return asked > 0 || 'no ×2 lies near one of his'
   },
   'a Railgun\'s shot that meets nobody is shown, and the turn goes on to its end': async (page) => { // (act 2 by hand, 2026-12-24: the turn broke off on the screen, with an error, when the line ran out over nobody)
     const s = newFight(1, [[0, 'monitor', 3, 8, 2]], { deck: duel.DECKS.first, lights: 99 }), shots = (t) => { const log = [], was = listen(log); end(structuredClone(t)); listen(was); return log.filter((e) => e.t === 'shot' && e.falls) }; while (!s.chains.some((c) => c.in === 1)) end(s)

@@ -47,6 +47,7 @@ export const DRAWN = {
   jammed: p('a', 'M7 2H25V30H7ZM10 10L13.500 16L10 22L12.500 24.500L16 18.500L19.500 24.500L22 22L18.500 16L22 10L19.500 7.500L16 13.500L12.500 7.500Z'),
   build: at(3, 21, DART('b')) + p('a', 'M20 1H25V6H30V11H25V16H20V11H15V6H20Z'),
   lost: at(7, 16, DART('b', 1.2)) + p('a', 'M4 2L30 26L26 30L1 6Z'),
+  torn: '<g fill="none" stroke="var(--a)" stroke-width="3.6"><path d="M12 4.500A12 12 0 0 0 7 25L10.500 22"/><path d="M20 27.500A12 12 0 0 0 25 7L21.500 10"/></g>', // the ring of what she will lose, in two, as it lies on the board (signs.js, torn)
   tailed: p('b', 'M12 8H22L31 16L22 24H12Z') + p('a', 'M1 10L10 16L1 22L3 16Z'),
   unseen: p('a', 'M7 4H21L26 9V16L19 20V22H13V16L20 13V10H7Z') + p('b', 'M13 25H19V31H13Z'),
   whole: p('a', 'M2 8H22L31 16H2Z') + p('b', 'M2 16H31L22 24H2Z'),

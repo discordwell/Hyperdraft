@@ -26,6 +26,7 @@
 | `wheel:-1`, `wheel:1`, `fire`, `end`, `tugs:-1`, `tugs:1`, `ring:1`, `ring:-1` | as before | |
 
 `legal(state)` gives `{ key, kind, text, to, undo }`. `kind`: `end`, `helm`, `fire`, `card` (with `card: <uid>`), `send` (with `ship: <id>`). `to` says where the finger presses: `{ own: [cells of her deck], beside: [cells] }` for a bay, `{ id }` for a foe or a torpedo, `{ cell }` for a place, `{ wheel }`. A place that lies beside a foe has `with: <foe id>` as well: a ship there works on that foe.
+`does(state, key)` of a `send` key: what comes of that order when the turn is played, `{ work, ends, breaks }`, kept for the state. `work` as in `see`, and `lands` with every blow: how much of it comes to the one it is meant for, which is less than `n` where a guard or his Drones take it. `breaks`: who is destroyed for it. `brings(state)`, for each side of him, adds the same up over all of hers.
 `refuses(state, uid or ship id)` gives `[{ to, why, is, n }]`: where it cannot go, and why, in a few words; of a ship also as a sign of `../board/icons.js` and its number (`far` 2: two spaces are missing). `see(state).me.silent`: why Fire cannot be ordered, or `null`.
 
 `WORDS.cards[id]` and `WORDS.parts[id]`: `brief` is one sentence of at most 60 letters, true by itself, for the face of the card. `text` is the whole rule, `short` the name on a chip.

@@ -357,12 +357,30 @@ test('whoever points at a torpedo of his is told every card, bay and ship that c
   assert.ok(rules.stops(press(s, ...flights[0].keys)).every((r) => r.id !== q.id), 'and once it is stopped it is no longer named')
 })
 test('what could be brought to a side of his is what comes there when it is sent', () => {
-  let asked = 0, less = 0 // less: somebody of his takes out the one that comes
+  let asked = 0
   plays(MATCHES.length, (s, v) => {
     const all = rules.brings(s); if (!all) return
-    for (const [side, q] of Object.entries(all)) { assert.equal(q.now, v.him.armor[side].reached); for (const c of q.can) { const key = c.id === 'fire' ? 'fire' : rules.legal(s).find((k) => k.ship === c.id && k.key.startsWith(`send:${c.id}:him:`) && { port: /[012]$/, starboard: /[345]$/, bow: /bow$/, stern: /stern$/ }[side].test(k.key))?.key; assert.ok(key, `${c.card} to ${side}`); const then = rules.see(rules.step(s, key).state).him.armor[side].reached; if (c.id === 'fire') assert.equal(then, q.now + c.n); else if (then < q.now + c.n) less++; asked++ } }
+    for (const [side, q] of Object.entries(all)) { assert.equal(q.now, v.him.armor[side].reached); for (const c of q.can) {
+      const then = rules.see(press(s, c.id === 'fire' ? 'fire' : c.key)), at = then.him.armor[side]; asked++
+      if (c.id === 'fire') assert.equal(at.reached, q.now + c.n); else assert.deepEqual([at.by.find((b) => b.id === c.id)?.n ?? 0, then.ships.find((p) => p.id === c.id).ends], [c.n, c.ends], `${c.card} to ${side}`) } }
   }, () => {}, MATCHES)
-  assert.ok(asked > 20 && less * 5 < asked, `${asked}, ${less} less`) // 6 of 100 over four matches with each captain; in the one of each that is played here a single match can bring most of them
+  assert.ok(asked > 20, `${asked}`)
+})
+test('what an order to a ship would do to one of his, told before it is given, is what the turn then does', () => { // the sign at hers while his is pointed at, and the sign at his while hers is in the hand
+  const met = { hits: 0, stopped: 0, breaks: 0, lost: 0 }
+  plays(60, (s, v, keys) => {
+    if (s.turn % 3 !== 1) return
+    const was = new Set(rules.step(s, 'end').events.filter((e) => e.t === 'gone' && e.why === 'destroyed').map((e) => e.id))
+    for (const { key, ship, to } of keys.filter((k) => k.kind === 'send' && k.to.id)) {
+      const told = rules.does(s, key), { events } = rules.step(press(s, key), 'end'), id = to.id, gone = events.filter((e) => e.t === 'gone'), torpedo = id !== 'him' && ![...v.foes, ...v.ships].some((q) => q.id === id)
+      const blows = told.work.filter((w) => w.to === id && w.lands !== undefined), hit = events.filter((e) => e.t === 'hit' && e.by === ship && e.to === id)
+      if (!torpedo) assert.equal(blows.reduce((n, w) => n + w.lands, 0), hit.reduce((n, e) => n + (e.side || e.took !== undefined ? e.n : e.dmg), 0), `${key}: what comes to him`) // a side of a great ship and a foe that breaks by its size count all that comes in one turn
+      assert.deepEqual(told.breaks, gone.filter((e) => e.why === 'destroyed' && e.id !== ship && !was.has(e.id)).map((e) => e.id), `${key}: who breaks of it`)
+      const why = gone.find((e) => e.id === ship)?.why ?? null; assert.equal(told.ends, why === 'destroyed' ? 'lost' : why, `${key}: how it ends`)
+      met.hits += hit.length > 0; met.stopped += blows.some((w) => !w.lands); met.breaks += told.breaks.includes(id); met.lost += told.ends === 'lost'
+    }
+  }, () => {}, [...MATCHES, 'road.vanguard', 'road.launchers'])
+  for (const [what, n] of Object.entries(met)) assert.ok(n > 5, `${what}: only ${n}`)
 })
 
 test('a swing that a ram stops is told as stopped, and one that comes is told as coming', () => { // the lead, 23 December: "She swings to port" stood there, and she never swung

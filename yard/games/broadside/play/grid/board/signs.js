@@ -3,7 +3,9 @@
 import { bodies } from './future.js'
 import { HARM } from './tones.js'
 
-const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost']), DEAL = '#f2f6fc', FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]]
+/** How something ends that is gone for good. */
+export const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost'])
+const DEAL = '#f2f6fc', FACES = [[1, 0], [0, 1], [-1, 0], [0, -1]]
 const from = (g, a, o) => { const [u, v] = g.facing; return [g.at[0] + a * u - o * v, g.at[1] + a * v + o * u] }, END = { bow: [2.7, 0], stern: [-2.8, 0], port: [0, -0.8], starboard: [0, 0.8] }, ends = (g) => (g.long ? { ...END, bow: [g.long[1] - 0.3, 0], stern: [g.long[0] + 0.2, 0] } : END) /* half of a great ship: ../shadow/ends/halves.mjs */
 
 /** What a blow brought, and who stopped how much of it: the armor of that side, what lay in that bay, or her bulkheads. The box of a number adds up to it. (2026-12-23: "−8 · Bombers ×2: 8 · Armor stops 2" was read as 6; three of them brought 12, the armor took 2 and the Gun that lay there 2.) */

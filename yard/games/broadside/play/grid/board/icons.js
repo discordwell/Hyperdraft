@@ -24,7 +24,9 @@ export const ICONS = {
   // what a turn brings
   coming: { name: 'Hull, next turn', says: 'What is on its way already takes so much from her hull next turn, if nothing is done about it.' },
   breaks: { name: 'Breaks', says: 'As things stand, it is gone when this turn is over.' },
-  torn: { name: 'Lost', says: 'One of hers, gone when this turn is over.' },
+  torn: { name: 'Lost', says: 'As things stand, this one of hers is gone when the turn is over.' },
+  push: { name: 'Pushes', says: 'So many spaces it pushes him.' },
+  board: { name: 'Boards', says: 'So many of the turns it takes to board him and take what is there.' },
   sinkable: { name: 'Can be broken now', says: 'All that she has out, brought to one side of him, would break him this turn.' },
   held: { name: 'Held', says: 'She does not go and does not swing.' },
   ram: { name: 'Ram', says: 'A bow goes into the other great ship, past any armor. Whoever rams lies still for a turn.' },
