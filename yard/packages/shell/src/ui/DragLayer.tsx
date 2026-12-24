@@ -4,11 +4,11 @@
 // hand card's size.)
 
 import type { CSSProperties, ReactNode } from "react";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import type { CardFace, Rect } from "../game.ts";
 import { Card } from "./card/Card.tsx";
-import type { DragBack, DragState, DragStore } from "./drag.ts";
-import { drags, refit } from "./drag.ts";
+import type { DragBack, DragState, DragStore, HeldSize } from "./drag.ts";
+import { drags, drawnAt } from "./drag.ts";
 
 /**
  * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
@@ -26,9 +26,6 @@ const OWN_LAYER = { willChange: "transform" } as const;
 const homeward = (from: DragBack, to: Rect): CSSProperties =>
   ({ "--home-x": `${to.x + to.w / 2 - from.x - from.w / 2}px`, "--home-y": `${to.y + to.h / 2 - from.y - from.h / 2}px`, "--home-size": to.w / from.w, "--home-begins": from.begins }) as CSSProperties;
 
-/** How a held card is drawn over a place: at this size; `above` that far over the pointer. */
-export type HeldLook = { readonly w: number; readonly h: number; readonly above?: number };
-
 /**
  * `sizeAt`: the size a held card takes over a place that is not its own size (a board's slot smaller than a hand card),
  * so it covers no more than its place; null where it keeps the size it was lifted at; with `above`, it hangs whole that
@@ -37,13 +34,16 @@ export type HeldLook = { readonly w: number; readonly h: number; readonly above?
  * small. `clear`: over which drops it is seen through, so it never hides what it is about to land on; a number says how
  * much of it is left (0 where the page already draws what it is about to become).
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldLook | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldSize | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number }) {
   const store = props.store ?? drags;
   const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const size = held === null ? null : (props.sizeAt?.(held) ?? null);
-  const fit = held === null || size === null ? held : refit(held, size, held);
-  const s = fit === null || size?.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
+  const { sizeAt } = props;
+  useLayoutEffect(() => {
+    store.sizeAt = sizeAt ?? null;
+    return () => void (store.sizeAt = null);
+  }, [store, sizeAt]);
+  const s = held === null ? null : drawnAt(held, sizeAt?.(held) ?? null);
   const back = useSyncExternalStore(store.subscribe, store.getBack, store.getBack);
   const face = s === null ? null : props.faceOf(s.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);

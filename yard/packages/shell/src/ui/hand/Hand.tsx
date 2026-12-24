@@ -23,8 +23,8 @@ import { AimLayer } from "../AimLayer.tsx";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
 import { lastPress, swallowAgain } from "../click.ts";
-import type { HeldLook } from "../DragLayer.tsx";
 import { DragLayer } from "../DragLayer.tsx";
+import type { HeldSize } from "../drag.ts";
 import { designPoint, designRect, drags, startDrag } from "../drag.ts";
 import { whereItGoes } from "./words.ts";
 import { at } from "../place.ts";
@@ -70,11 +70,11 @@ export type HandProps = {
   readonly layer?: number;
   /**
    * How a dragged card is drawn over a place of its own, where its size in the row would hide what the play makes there: at
-   * this size, over the pointer (DragLayer.tsx `HeldLook`); null where it is not drawn at all.
+   * this size, over the pointer (drag.ts `HeldSize`); null where it is not drawn at all.
    * Absent: as it is, seen through. Asked for the open table too (`TABLE`), for a card that does something to whoever stands
    * there: null leaves it as it is.
    */
-  readonly heldOver?: (place: string) => HeldLook | null;
+  readonly heldOver?: (place: string) => HeldSize | null;
   /**
    * The arrow of a card that is aimed (`HandCard.aims`). `draw`: how the game draws it; absent, a plain one in the skin's
    * colours. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the

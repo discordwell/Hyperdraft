@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { browserBeside } from "../film/needs.ts";
 
 const { chromium } = createRequire(new URL("../../packages/shell/package.json", import.meta.url))("@playwright/test") as typeof import("../../packages/shell/node_modules/@playwright/test/index.js");
-type Held = { readonly __filmClock: { state(): { readonly stood: number }; hold(at: number): void; to(at: number): Promise<void>; wake(behind: number): void } };
+type Held = { readonly __filmClock: { state(): { readonly stood: number }; hold(at: number): void; to(at: number): Promise<number>; wake(behind: number): void } };
 
 // Regression (Mothlight's films, 2026-12-24): on a page with slow frames a movement stood at its beginning again for a picture or two, after it had ended.
 test("what moves goes on with the pictures and by nothing else, and what has ended stays so", async () => {
@@ -37,6 +37,16 @@ test("what moves goes on with the pictures and by nothing else, and what has end
     expect(await look()).toEqual(["100 ", "75 running"]);
     await page.evaluate(() => (window as unknown as Held).__filmClock.wake(0));
     await page.waitForFunction(() => Number(getComputedStyle(document.getElementById("b")!).opacity) < 0.6);
+    // A frame that waits by the clock makes it run on, and what moves goes with it: it stood at its beginning for good.
+    const far = await page.evaluate(async () => {
+      const clock = (window as unknown as Held).__filmClock, moves = document.body.animate({ opacity: [1, 0] }, 5000), far: number[] = [];
+      const waits = (): void => { for (const from = performance.now(); performance.now() - from < 60; ); requestAnimationFrame(waits); };
+      clock.hold(0);
+      requestAnimationFrame(waits);
+      for (let i = 0, at = clock.state().stood; i < 5; i++) at = await clock.to(at + 33), far.push(Number(moves.currentTime));
+      return far.slice(1).map((ms, i) => Math.round(ms - far[i]!));
+    });
+    expect(far).toEqual([93, 93, 93, 93]);
   } finally {
     await browser.close();
   }
