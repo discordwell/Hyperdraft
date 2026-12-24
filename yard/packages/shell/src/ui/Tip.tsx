@@ -47,7 +47,7 @@ import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
 import { asText } from "../theme/text.ts";
-import { useTextPx } from "./text-px.ts";
+import { useTextFactor, useTextPx } from "./text-px.ts";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -2074,7 +2074,7 @@ export function TipLayer() {
   useSyncExternalStore(subscribePages, pagesNow, pagesNow);
   const store = useContext(StoreContext);
   const page = useContext(BoxContext), phone = page?.form === "phone";
-  const slip = page === null ? null : (store?.skin.tips?.slip?.(page, store.game.art.picture) ?? null);
+  const text = useTextFactor(), slip = page === null ? null : (store?.skin.tips?.slip?.(page, store.game.art.picture, text) ?? null);
   const input = useInputKind();
   useEffect(() => {
     setThingPages(store?.game.wiki?.thingPage);

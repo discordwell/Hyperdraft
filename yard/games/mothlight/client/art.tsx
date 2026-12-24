@@ -6,7 +6,7 @@ import type { ArtTable, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { DRAW } from "./skin.tsx";
 import { game } from "../content/index.ts";
-import { cardArt } from "./card-art/index.ts";
+import { emblem } from "./emblem.ts";
 import { button, heart } from "./relic-art/found.ts";
 
 const { ink, ground, hero, enemy, paper, boss, light, wall, line } = DRAW;
@@ -57,10 +57,10 @@ function coast(key: string) {
 
 const cards: Readonly<Record<string, CardDef | undefined>> = game.content.cards;
 
-/** A picture drawn from its key alone: a card (card-art/), what a fight pays, a place. */
+/** A picture drawn from its key alone: a card nobody has painted yet (emblem.ts), what a fight pays, a place. */
 function drawing(key: string): string {
   const [kind, id = ""] = key.split("/"), card = kind === "card" ? cards[id] : undefined;
-  if (card !== undefined) return cardArt(card);
+  if (card !== undefined) return emblem(card);
   if (key === "found/button") return button();
   if (key === "found/heart") return heart();
   return coast(key);
@@ -69,15 +69,18 @@ function drawing(key: string): string {
 /** The pictures a run opens on, by name (skin/stills.ts draws them). */
 const STILLS = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`panel/${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 
-/** The cards that are painted, by the art key of each: pictures/card/<key>.webp. Such a file is all it takes, here and in the wiki; a card without one is drawn (card-art/). */
+/** The cards that are painted, by the art key of each: pictures/card/<key>.webp. Such a file is all it takes, here and in the wiki; the picture of a new card is an emblem read off what it does until it has one. */
 const PAINTED = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/card/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`card/moth_${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 
 /** The lanterns and the finds, each its body on the sea seen alone (skin/portraits.ts): pictures/find/<id>.webp. */
 const FOUND = Object.fromEntries(Object.entries(import.meta.glob<string>("./pictures/find/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [`relic/moth_${path.slice(path.lastIndexOf("/") + 1, -5)}`, url]));
 
+/** Cards that only a saved run still holds (content/cards.ts `GONE`), each with the painting of a card that shows the same. */
+const LENT: Readonly<Record<string, string>> = { "card/moth_cover": "card/moth_cupped", "card/moth_low": "card/moth_drift", "card/moth_flare": "card/moth_comet", "card/moth_swarm": "card/moth_openjar" };
+
 const drawnOnce = new Map<string, string>();
 function pictureOf(key: string): string {
-  const known = STILLS[key] ?? PAINTED[key] ?? FOUND[key] ?? drawnOnce.get(key);
+  const known = STILLS[key] ?? PAINTED[LENT[key] ?? key] ?? FOUND[key] ?? drawnOnce.get(key);
   if (known !== undefined) return known;
   const url = svgUrl(drawing(key));
   drawnOnce.set(key, url);

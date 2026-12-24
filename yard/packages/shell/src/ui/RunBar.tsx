@@ -20,13 +20,14 @@ import { Sign } from "../wiki/signs.tsx";
 import { PLAN_PAGE, openWiki, wiki } from "../wiki/store.ts";
 import { goingOn } from "../app/going-on.ts";
 import type { Store } from "../app/store.ts";
-import { START_CONTROL, START_WORD, TUTORIAL_TIP, litOf, startsHere } from "../app/starts.ts";
+import { START_CONTROL, START_WORD, litOf, startsHere, tutorialTip } from "../app/starts.ts";
 import type { BarDress, DressItem, GameShape, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
 import { levelOf } from "../stage/level.ts";
 import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
+import { closes } from "./click.ts";
 import { DealInBar } from "./Deals.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
@@ -78,16 +79,20 @@ export function BarItem(props: { readonly glyph: string; readonly sign?: ReactNo
 /** What the settings' button says when pointed at, on the run bar and the title. */
 export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, names, text size and recording runs." } as const;
 
+/** How the shell's plain sign stands while what it opens is on the page. */
+export const PRESSED = { background: "var(--ground)", color: "var(--paper)", boxShadow: "inset 0 0 0 2px var(--line)" } as const;
+
 /** What a game that draws a bar or a corner of its own gives its buttons: a drawing (`children`) in the shell's sign's place, and how they look. */
 export type OwnButton = { readonly children?: ReactNode; readonly className?: string; readonly style?: CSSProperties };
 
-/** The settings' button, a glyph with its words a tooltip like every other control (ask T7-settings-tip). */
+/** The settings' button, a glyph with its words a tooltip like every other control (ask T7-settings-tip). It says that they are open, as the deck's and the map's signs do (ui/Corner.tsx), and shuts them. */
 export function SettingsButton(props: OwnButton) {
   const store = useStore();
   const tip = useTip(SETTINGS_TIP);
   const phone = useForm() === "phone";
+  const open = useSnap().shell.drawer === SETTINGS_DRAWER;
   return (
-    <button type="button" {...tip} {...OPENS_ONLY} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
+    <button type="button" {...tip} {...OPENS_ONLY} data-control="settings" className={props.className} aria-expanded={open} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...(open && props.children === undefined ? PRESSED : {}), ...props.style }} onClick={closes(() => store.send({ kind: "drawer", open: SETTINGS_DRAWER }))} aria-label="Settings">
       {props.children ?? <span style={{ fontSize: "1.7em", lineHeight: 0, verticalAlign: "-0.12em" }}>≡</span>}
     </button>
   );
@@ -196,7 +201,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
         </TipButton>
       )}
       {tutorial && (
-        <TipButton words={TUTORIAL_TIP} data-control={START_CONTROL.tutorial} data-lit={litOf(store, goingOn(save) !== null) === "tutorial" ? "" : undefined} onClick={() => store.openTutorial()}>
+        <TipButton words={tutorialTip(store)} data-control={START_CONTROL.tutorial} data-lit={litOf(store, goingOn(save) !== null) === "tutorial" ? "" : undefined} onClick={() => store.openTutorial()}>
           {START_WORD.tutorial}
         </TipButton>
       )}

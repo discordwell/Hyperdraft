@@ -5,6 +5,7 @@
 // a squircle), with everything that says what it is inside the middle 68%, so any mask leaves it whole.
 
 import { deflateSync } from "node:zlib";
+import { MANIFEST_LATER } from "../src/app/home-screen.ts";
 
 /** The files a game's build writes for the home screen, by name, beside index.html. */
 export const MANIFEST_FILE = "manifest.webmanifest";
@@ -241,7 +242,7 @@ export function homeScreenTags(title: string, ground: string): readonly { readon
     { tag: "meta", attrs: { name: "apple-mobile-web-app-capable", content: "yes" } },
     { tag: "meta", attrs: { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" } },
     { tag: "meta", attrs: { name: "apple-mobile-web-app-title", content: shortNameOf(title) } },
-    { tag: "link", attrs: { rel: "manifest", href: `./${MANIFEST_FILE}` } },
+    { tag: "link", attrs: { rel: MANIFEST_LATER, href: `./${MANIFEST_FILE}` } },
     { tag: "link", attrs: { rel: "apple-touch-icon", href: `./${iconFile(180)}` } },
   ];
 }
