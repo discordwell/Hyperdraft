@@ -24,6 +24,8 @@ def constants() -> dict[str, object]:
         "COUCH": E.Head.couch_gives, "SUN": E.SUN_POINTS, "BOWL": E.BOWL_POINTS, "HOLDS": _WORDS[E.BOWL_HOLDS], "ROOM": E.BOWL_HOLDS,
         "MANY": _WORDS[E.BOWL_HOLDS + 1], "SICK": -E.SICK_POINTS, "FULL": E.BOWL_POINTS * E.BOWL_HOLDS,
         "ILL": E.SICK_POINTS * (E.BOWL_HOLDS + 1), "SLEEK": E.SLEEK_LEADS, "KAREN": HEADS["karen"].couch_gives,
+        "WIDE": _WORDS[E.BOWL_HOLDS + next(h.room for h in HEADS.values() if h.name == "Princess Mayhem the Third")],
+        "MORE_ROOM": next(c.power.adds.room for c in CATS.values() if c.name == "Sergeant Snuggles"), "LESS_ROOM": -next(c.power.adds.room for c in CATS.values() if c.name == "Hairball"),
     }
 
 
@@ -53,7 +55,7 @@ MANUAL = (
          "same number but they won", "why did they win",
          "i had the bigger number and they still won", "mine was higher and they won the trick",
          "why did he win the round with a lower cat", "he won with a smaller number"),
-        ("Where did my cat go?", "To the place you played for, in the house of the winner: whoever wins a round takes both cats home. Only a Fluffy cat comes home when it loses.",
+        ("Where did my cat go?", "To the place you played for, in the house of the winner: whoever wins a round takes both cats home. A cat of yours that loses comes home all the same if it is Fluffy, if it is [Crumpet], or out of the sunbeam with Sir Reginald Loafington at the head of your house. The Alley Phantom comes back to your hand, and the cat that beats Knives runs off for good.",
          "why did my cat go to their house", "why did they keep the cat that lost", "where did my cat go after i lost", "they took my cat",
          "they kept my cat", "my cat is gone",
          "why did my cat go home with him", "why is my cat in his house"),
@@ -82,7 +84,7 @@ MANUAL = (
     ("places", "The three places", (
         "The couch gives no points. Each cat on it makes your cats {COUCH} better in every trick, when they lead and when they answer.",
         "The sunbeam gives {SUN} points for each cat in it.",
-        "The bowl gives {BOWL} points for each cat, as long as no more than {HOLDS} eat there.",
+        "The bowl gives {BOWL} points for each cat, as long as it has room for them all: for {HOLDS}, if no cat changes that.",
     ), (
         ("Which cats does the couch make better?", "Every cat you play from then on."),
         ("Do the two cats we fight with already count?", "No. They lie down after the trick."),
@@ -90,10 +92,10 @@ MANUAL = (
         ("How do I get points?", "From cats that lie in your house: {SUN} for each in the sunbeam, {BOWL} for each at the bowl while they are not too many. Some cats bring points "
          "by themselves. The numbers on the cats give none.",
          "how to get more points", "do the numbers on the cats count as points", "what gives points", "get a higher score", "score"),
-        ("Do cats on the couch give points?", "No. They make your cats {COUCH} better each, so that you win more rounds. Only Mittens McSophisticated on the couch makes the cats there give points.",
+        ("Do cats on the couch give points?", "No. They make your cats {COUCH} better each, or {KAREN} with Karen at the head of your house, so that you win more rounds. Two cats turn a couch into points: Mittens McSophisticated on it, and The Landlord, who counts the cats on theirs.",
          "cats on the couch and no points why", "what is the couch for", "why no points for the couch",
          "won the sofa but my points stay the same", "the couch gave me nothing"),
-        ("How do I make my cats stronger?", "Get cats onto your couch: each makes every cat you play {COUCH} better. Lead with Sleek cats, which are {SLEEK} better then.",
+        ("How do I make my cats stronger?", "Get cats onto your couch: each makes every cat you play {COUCH} better, or {KAREN} with Karen at the head of your house. Lead with Sleek cats, which are {SLEEK} better then.",
          "how do i make my cats numbers higher", "make my cats better", "higher numbers on my cats", "my cats are too weak"),
         ("Why has my cat another number now?", "The couch, the breed and the cats in your house change it from round to round. With The Yowling Stranger in your house all your cats are worse. "
          "Rest the mouse on the cat, or a finger, and it says what counts.",
@@ -108,15 +110,15 @@ MANUAL = (
         ("How do they get well?", "At once, when few enough are left at the bowl. Some cats can move others away."),
         ("Does it get worse with more?", "Yes, by {SICK} point for each cat."),
         ("Can I lead for my own full bowl?", "Yes, with a cat you expect to lose."),
-        ("Why are my cats sick?", "Too many eat at your bowl: more than {HOLDS}. Two Dinners in their house counts at yours too. As long as that is so, each costs you {SICK} point. "
+        ("Why are my cats sick?", "More eat at your bowl than it holds: {HOLDS}, unless a cat or the head of your house changes that. Two Dinners in their house counts at yours too. As long as that is so, each costs you {SICK} point. "
          "They are well again as soon as few enough eat there: move one, send one away, or let Doctor Naptime come home.",
          "why did i lose points at the bowl", "the bowl turned green", "bowl says minus", "minus points", "green cats",
          "what happens with five cats at the bowl", "too many cats at the bowl",
          "why are my cats green and minus 5", "my bowl costs me points", "get my cats well again",
          "five at my bowl but i see only four", "one more cat at my bowl",
          "why did my cat get sick", "why are they sick"),
-        ("How many cats can eat at a bowl?", "No more than {HOLDS}. The row of dots under it shows how many eat there. Some cats, and the head of one house, change how many it holds.",
-         "how many cats can eat", "can i make my bowl bigger", "bigger bowl", "how many fit at the bowl",
+        ("How many cats can eat at a bowl?", "As a rule {HOLDS}, or {WIDE} with Princess Mayhem the Third at the head of the house. At the bowl where Sergeant Snuggles eats there is room for {MORE_ROOM} more, and where [Hairball] eats for {LESS_ROOM} fewer: with both there it is as if neither were. The row of dots under the bowl shows how many eat there.",
+         "how many cats can eat", "can i make my bowl bigger", "bigger bowl", "how many fit at the bowl", "how many can eat with hairball and sergeant snuggles", "hairball and snuggles at the same bowl",
          "little circles under the food bowl", "the dots under the bowl"),
     ), "test_too_many_at_the_bowl_as_the_wiki_tells_it"),
     ("breeds", "The four breeds", (
@@ -162,7 +164,7 @@ MANUAL = (
         ("Why did their score jump?", "Both cats of a round count at once, and what they do can bring more. The clock at the top of the table shows it again.",
          "their score went up by 7 in one go what happened", "why did they get so many points", "lost the round but got 4 points",
          "where did the points come from"),
-        ("Why did the cats change houses?", "A power did it. Princess Mayhem the Fourth trades every cat at the place she wins, and The Cat Burglar takes one of theirs.",
+        ("Why did the cats change houses?", "A power did it. Princess Mayhem the Fourth trades every cat at the place she wins, The Cat Burglar takes one of theirs, and The Bedraggled Earl may send both cats of a round he wins to eat at the other house.",
          "all the cats in the sun swapped sides", "they took a cat out of my house", "my cats are in their house", "cats swapped"),
         ("Does a cat use its power again when it is moved?", "No. What it does when it lies down it does once, when it comes home from a round. Moved, stolen or traded to another house, it only counts where "
          "it lies now.",

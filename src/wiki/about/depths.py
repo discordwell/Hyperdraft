@@ -42,13 +42,14 @@ def sinks(name: str) -> list[str]:
 
 def _beat(name: str) -> Row:
     card, by = CARDS[name], sinks(name)
-    says = [f"It has a hull of {card.hull}. " + (f"One shot of {listed(by, 'or')} sinks it from the same depth." if by else "No boat sinks it with one shot of its own, but damage stays on it, so fire with two or finish it next turn.")]
+    says = [f"It has a hull of {card.hull}. " + (f"One shot of {listed(by, 'or')} sinks it from the same depth." if by else "At the power printed on it no boat sinks it with one shot, only a [Phantom] that has stayed dark and grown for some turns. But damage stays on it, so fire with two or finish it next turn.")]
     says.append("It cannot leave the Surface, so it can hardly hide." if card.top == card.floor else f"It can go down to {C.DEPTH_NAMES[card.floor]}, so find it first.")
     if "aircraft" in card.keys:
         says.append("It never fires back.")
     elif card.power:
-        back = "harder the deeper it lies" if "pressure" in card.keys else f"with {card.power}"
-        says.append(f"If it is loaded, it fires back {back}. Once it has fired in its own turn, it cannot.")
+        back = "harder the deeper it lies" if "pressure" in card.keys else f"with {card.power + C.RAID} at the Surface and {card.power} below it" if "raider" in card.keys else f"with {card.power}"
+        far = "from any depth" if "homing" in card.keys else "1 less for each depth between you"
+        says.append(f"If it is loaded, it fires back {back}, {far}. Once it has fired in its own turn, it cannot.")
     return (name, f"How do I sink {name}?", " ".join(says), f"how do i beat {name}", f"what sinks {name}", f"how do i get rid of {name}", f"how do i destroy {name}", f"how do i kill {name}")
 
 

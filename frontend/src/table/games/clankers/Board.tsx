@@ -70,11 +70,11 @@ function tornFrom(id: string, { board, places }: { board: Clankers; places: Map<
   return null;
 }
 
-/** When a whole crowd is sent, the ones after the first follow on its heels. */
+/** When a whole crowd is sent, or steps into the way, the ones after the first follow on its heels. */
 function useCrowd({ coming, step, next }: BoardProps<Clankers>['table']) {
   const on = useRef(next);
   on.current = next;
-  const follows = coming?.kind === 'send' && step?.kind === 'send' && coming.by === step.by ? coming.n : null;
+  const follows = coming && (coming.kind === 'send' || coming.kind === 'block') && step?.kind === coming.kind && coming.by === step.by ? coming.n : null;
   useEffect(() => {
     if (follows === null) return;
     const timer = setTimeout(() => on.current(), 170);
@@ -175,7 +175,13 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   // Who strikes in this beat and who stands in the way, at the contact; and those of a crowd who are on their way meanwhile. As it stood when the beat began.
   const { met, sets: setting } = useMemo(() => {
     const out = new Map<string, Meets>(), b = struck?.blow ? struck.beat : null, at = b?.targets?.[0], sets_ = b && at ? setsOut(b, table.beatMs, Math.max(0.6, Math.min(1, (table.pace || 1300) / 1300))) : null;
-    if (b?.source && at) for (const id of [b.source, ...(sets_?.keys() ?? [])]) for (const [who, one] of meets(hall, board, places, cores, id, at, isShot(strikesAs(b, board, id)))) out.set(who, one);
+    const strike = (id: string, among: number) => {
+      for (const [who, one] of meets(hall, board, places, cores, id, at!, isShot(strikesAs(b!, board, id)), among)) out.set(who, one);
+    };
+    if (b?.source && at) {
+      [b.source, ...(b.pack ?? [])].forEach(strike);
+      sets_?.forEach(({ among }, id) => strike(id, among));
+    }
     return { met: out, sets: sets_ };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [struck, hall]);

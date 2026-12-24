@@ -105,10 +105,11 @@ const CREEPS = 0.05;
 /** All look to where a Bed has broken: they turn, look, and turn back, ms. */
 const LOOKS_AT = { turns: 190, looks: 850, back: 300 };
 /** A match begins: the two come down so long after each other, look at each other, the other nods and you nod back, ms. And so long it is until the first card comes (`opening` in index.tsx). */
-const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NOD = 280, DROPS_IN = [40, 230] as const;
-export const MEET_MS = 1050;
-/** When the two touch the ground, ms. */
+const MEETS_THEM = { turns: 140, looks: 620, back: 280 }, NODS = [380, 190] as const, NOD = 280, DROPS_IN = [40, 230] as const;
+/** When the two touch the ground, ms, and when they turn to each other. */
 export const LAND_MS = DROPS_IN.map((at) => at + 420 * 0.5);
+const MEET_AT = LAND_MS[1] + 80;
+export const MEET_MS = MEET_AT + NODS[0] + NOD;
 /** What is dug comes out of the ground so long after the pick is swung, one after another, is up, and is in the purse. */
 /** Whoever throws a torch turns to where it is to burn, and back. */
 /** Of the way of a block that is carried off: until it is over the head of whoever takes it, and until it goes on from there. */
@@ -437,8 +438,8 @@ export class Stage {
       l.born = covered ? Infinity : this.now() + DROPS_IN[i];
       if (covered) return;
       this.lands(l.a, l.born + COMES * LANDS);
-      const met = both[1 - i], t = this.now() + LAND_MS[1] + 80;
-      if (met) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: i ? 190 : 380 };
+      const met = both[1 - i], t = this.now() + MEET_AT;
+      if (met) l.looks = { at: met.a.at, t, from: l.a.yaw, for: MEETS_THEM, nods: NODS[i] };
     });
     this.wake(2200);
   }
