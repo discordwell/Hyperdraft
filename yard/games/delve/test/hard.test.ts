@@ -244,9 +244,9 @@ describe("the first turn of a fight on Hard", () => {
   const FULL = run("hard").maxHp;
   const PLENTY = 500;
   const GUARDS = new Set(["guard", "guardPer", "guardRise", "guardIfDigs", "doubleGuard", "halfGuard", "braceDoor", "strip", "stone"]);
-  /** Every card with no wall, no Guard and no stilling in it, once at stone and once at lake-iron: a worst row lifts high and fells nothing. */
+  /** Every card with no wall, no Guard and no stilling in it that a first row can hold (nothing stands yet, and one never laid is in none), once at stone and once at lake-iron: a worst row lifts high and fells nothing. */
   const CARDS = (Object.keys(KINDS) as KindKey[])
-    .filter((k) => !("wall" in KINDS[k].course) && !allOps(KINDS[k].course).some((o) => GUARDS.has(o.op)))
+    .filter((k) => !("wall" in KINDS[k].course) && !("on" in KINDS[k].course) && !("unlaid" in KINDS[k].course) && !allOps(KINDS[k].course).some((o) => GUARDS.has(o.op)))
     .flatMap((k) => [1, 3].map((tier) => ({ kind: k, tier, width: KINDS[k].width as number })));
 
   /** The fight as it opens, every card in her hand, at a health no first turn takes. */
