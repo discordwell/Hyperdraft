@@ -2,13 +2,13 @@
 // the starting cards before anything else, the act the run stands in before another, and every final in the end.
 
 import { describe, expect, it, vi } from "vitest";
-import { awaited, forgetComing } from "../../../../packages/shell/src/art/coming.ts";
+import { awaited, forgetComing, toCome } from "../../../../packages/shell/src/art/coming.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { EVENTS, EVENT_KEYS } from "../../content/events/index.ts";
 import { game } from "../../content/index.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, pagePicture } from "../art.tsx";
 import { INTRO } from "../intro.ts";
-import { nextPictures } from "../next.ts";
+import { fightFirst, nextPictures } from "../next.ts";
 import { AFTER, STILLS, expects, fetchNow } from "../telling.ts";
 import type { LtObs } from "../shape.tsx";
 import { ART } from "../shape.tsx";
@@ -71,10 +71,13 @@ describe("the pictures that come next", () => {
       return img;
     });
     const files = ["1", "2", "3", "4"].map((n) => `painting-${n}.webp`);
-    const left = fetchNow(files);
+    const left = fetchNow(files.slice(0, 1), files.slice(1));
     expect(img.src).toBe(files[0]);
     expect(awaited()).toEqual(files);
+    // The title stands until the first is here, and no longer.
+    expect(toCome()).toEqual(files.slice(0, 1));
     img.onload();
+    expect(toCome()).toEqual([]);
     expect(img.src).toBe(files[1]);
     // One that does not come holds up none of the others: its page asks for it again.
     img.onerror();
@@ -123,6 +126,32 @@ describe("the pictures that come next", () => {
     // One who rides has them as the others have the drawings they run in.
     const devil = nextPictures(inFight("devil"));
     expect(file(devil, "gear/horses")).toBeLessThan(at(devil, figureUrl(ART.foe("devil"), "attack")));
+  });
+
+  // Regression (the same film): the stage asked for each blow's picture as the first fight stood, and each took the line from the land.
+  it("has a fight's page come with its foes and its hand, and the land and the drawings they run in before anything else, until it is left", () => {
+    const asked: { src: string; complete: boolean; onload: (() => void) | null; removeAttribute(): void }[] = [];
+    vi.stubGlobal("Image", function (this: unknown) {
+      const img = { src: "", complete: false, onload: null, removeAttribute: () => {} };
+      asked.push(img);
+      return img;
+    });
+    const run = runOn(1, ["ram", "brace"]);
+    const left = fightFirst({ ...run, inner: { ...run.inner, screen: { view: "encounter", enemies: [{ enemy: "heeler" }, { enemy: "heeler" }], hand: [{ card: "brace" }, { card: "brace" }] } } } as unknown as LtObs);
+    const shown = [figureUrl(ART.foe("heeler"), "idle"), art.picture("card/brace")];
+    expect(toCome(), "the page is held back for these").toEqual(shown);
+    expect(awaited().slice(0, 2)).toEqual(shown);
+    expect(file(awaited(), "land/1-sheet")).toBeLessThan(file(awaited(), "stride-heeler"));
+    expect(awaited()).toHaveLength(2 + 9 + 1);
+    // The land is asked for as soon as the line has room, and no more at once than the shell fetches ahead.
+    expect(asked.map((i) => i.src)).toEqual(awaited().slice(0, 3));
+    for (const img of asked) img.onload!();
+    expect(toCome()).toEqual([]);
+    expect(asked.map((i) => i.src)).toEqual(awaited().slice(0, 3));
+    left();
+    expect(awaited()).toEqual([]);
+    vi.unstubAllGlobals();
+    forgetComing();
   });
 
   it("names every final in the end", () => {

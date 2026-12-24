@@ -44,6 +44,8 @@ function page(world = new RecordingWorld(), table: GameAudio<TinyShape> = TABLE)
   return { world, store, player, press: () => press!(), shown: (on: boolean) => show!(on), el: (src: string) => world.elements[world.files.indexOf(src)] as El | undefined };
 }
 
+afterEach(() => void vi.useRealTimers());
+
 describe("the shell's sound on a phone", () => {
   it("plays as the page's media where the browser names an audio session, and changes nothing where it names none", () => {
     const nav = { audioSession: { type: "auto" } };
@@ -104,51 +106,31 @@ describe("the shell's sound on a phone", () => {
     expect(p.player.probe().errors).toEqual([]);
   });
 
-  // Regression (a first visit filmed on the owner's line, 2026-12-24): a track waited for a page that waits for no picture,
-  // which first came as the fight opened, and shared the line with it.
-  it("asks for a bed's file as what the bed says it comes after is here, whatever the page still waits for", async () => {
-    let story = (): void => {};
-    class Busy extends RecordingWorld {
-      calm = () => new Promise<void>(() => {});
-    }
-    const fight = { files: ["fight.webm"], after: () => new Promise<void>((ok) => (story = ok)) };
-    const p = page(new Busy(), { ...TABLE, beds: { ...BEDS, fight } });
-    p.press();
-    p.store.newRun("regular");
-    await flush();
-    expect(p.el("fight.webm")!.src).toBe("");
-    expect(p.world.bedsHeard()).toEqual([]);
-    story();
-    await flush();
-    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
-  });
-
   // Regression (a first visit, filmed 2026-12-23): the first fight stood silent for 4.5 s while its bed came.
   it("fetches the file a page names once its own bed has enough to play through and its pictures are in, and plays that one", async () => {
+    vi.useFakeTimers();
     let pictures = () => {};
     class Line extends RecordingWorld {
-      enough = () => {};
       titleIn = false;
       calm = () => (this.titleIn ? new Promise<void>((ok) => (pictures = ok)) : ((this.titleIn = true), Promise.resolve()));
       override element(files: readonly string[]): HTMLMediaElement | null {
-        return Object.assign(super.element(files)!, { readyState: 1, addEventListener: (_: string, fn: () => void) => (this.enough = fn) });
+        return Object.assign(super.element(files)!, { readyState: 1 });
       }
     }
-    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
+    const world = new Line(), own: GameAudio<TinyShape> = { ...TABLE, early: false, loads: "wanted", bed: (page) => (page === "fight" ? "hard" : "fight"), fetches: (page) => (page === "newRun" ? ["hard"] : []) };
     const p = page(world, own);
     p.press();
     await flush();
     expect(p.world.files, "nothing on the title").toEqual(["fight.webm"]);
     p.store.openNewRun();
-    await flush();
+    await vi.advanceTimersByTimeAsync(1000);
     expect(p.world.files, "its own file still comes").toEqual(["fight.webm"]);
     Object.assign(world.elements[0]!, { readyState: 4 });
-    world.enough();
-    await flush();
-    expect(p.world.files, "the page's pictures still come").toEqual(["fight.webm"]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(p.el("hard.webm")!.src, "the page's pictures still come").toBe("");
     pictures();
     await flush();
-    expect(p.world.files).toEqual(["fight.webm", "hard.webm"]);
+    expect(p.el("hard.webm")!.src).toBe("hard.webm");
     expect(p.el("hard.webm")!.paused).toBe(true);
     expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
     p.store.newRun("regular");
@@ -306,36 +288,6 @@ describe("the last page's music while the next is on its way", () => {
   });
 });
 
-describe("a tune that stays", () => {
-  // Regression (a first visit filmed on the owner's line, 2026-12-24): the first page's tune went as the first fight
-  // opened, and that one's own came 12 s later.
-  it("goes on over the next page's ground until that page's own tune is there, and one that does not stay goes at once", async () => {
-    let come = (): void => {};
-    const wheels = { seconds: 2, draw: () => undefined };
-    const own = { seconds: 2, layerOf: "wheels", draw: () => new Promise<void>((ok) => (come = ok)) };
-    class Line extends RecordingWorld {
-      override async loop(bed: Parameters<RecordingWorld["loop"]>[0], rate: number): Promise<AudioBuffer> {
-        await bed.draw(null as never);
-        return super.loop(bed, rate);
-      }
-    }
-    for (const stays of [true, undefined]) {
-      const p = page(new Line(), { ...TABLE, beds: { ...BEDS, wheels, own, tune: { files: ["tune.webm"], ...(stays && { stays }) } } });
-      const heardNow = () => p.player.probe().beds.filter((b) => b.playing).map((b) => b.id).sort();
-      p.press();
-      p.player.setBeds(["home", "tune"]);
-      await flush();
-      expect(heardNow()).toEqual(["home", "tune"]);
-      p.player.setBeds(["wheels", "own"]);
-      await flush();
-      expect(heardNow(), `stays: ${stays}`).toEqual(stays ? ["tune", "wheels"] : ["wheels"]);
-      come();
-      await flush();
-      expect(heardNow()).toEqual(["own", "wheels"]);
-    }
-  });
-});
-
 describe("a track and the page's pictures", () => {
   // Regression (the kit, 2026-12-22): on the owner's line, 80 KB a second, the press that opened a page of paintings also
   // started a track of 2.5 MB beside them, and the paintings came at half the speed.
@@ -367,7 +319,6 @@ describe("a track and the page's pictures", () => {
 // Far sounds (2026-12-23, as asked of Delve!: "Every 8 to 15 s one far sound"): one now and then that nobody asks for, on
 // a page that is shown and heard, and never into a replay or over another sound.
 describe("a game's far sounds", () => {
-  afterEach(() => vi.useRealTimers());
   const FAR: GameAudio<TinyShape> = { ...TABLE, sounds: { strike: tone("effects"), owl: tone("effects") }, far: { every: [8000, 15000], sound: (page) => (page === "fight" ? { sound: "owl" } : null) } };
   /** A fight that nobody touches, its sound unlocked, and how many owls were heard since the last asking. */
   async function fight() {

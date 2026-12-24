@@ -1,9 +1,9 @@
 // What a fight is heard as (heard.ts, beds.ts): every foe speaks before his blow and falls as what he is, a blow has the
 // size and the body of what it lands on, and what plays under a page keeps the picture's own time.
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { RATE } from "../../../../packages/client/tools/audio/loudness.ts";
-import type { ActionKey, AudioBed, Beat, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Beat, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { bedsHere } from "../../audio/beds.ts";
@@ -29,7 +29,7 @@ import type { LtEvent, LtObs, LtState, Shape } from "../shape.tsx";
 
 type Sounded = Extract<Beat, { readonly beat: "sound" }>;
 const heard = (beats: readonly Beat[]): readonly Sounded[] => beats.filter((b): b is Sounded => b.beat === "sound");
-const NOWHERE = { view: null, before: null, obs: null } as never;
+const NOWHERE = { view: { boarders: {} }, before: null, obs: null } as never;
 
 describe("what plays under a page", () => {
   it("keeps the picture's time: a joint under the wheels is a joint of the rail, at her cruise, at a run and at a Highball's height", () => {
@@ -51,15 +51,13 @@ describe("what plays under a page", () => {
     expect(PRE).toBeGreaterThan(0);
   });
 
-  // Regression (a first visit filmed on the owner's line, 2026-12-24): the track, 2.5 MB, shared the line with all the first fight is seen by.
-  it("is the track's first bars on a slow line until her first fight, and the whole of it from there on", () => {
-    const pages = ["title", "newRun", "run", "service", "run", "fight", "reward", "run", "title"] as const;
-    expect(pages.map(trackOn(() => true))).toEqual(["opens", "opens", "opens", "opens", "opens", TRACK, TRACK, TRACK, TRACK]);
-    expect(new Set(pages.map(trackOn(() => false)))).toEqual(new Set([TRACK]));
-    // The line is asked about once: a tune that has begun is not changed for the same tune from another file.
-    let slow = false;
-    const on = trackOn(() => slow);
-    expect([on("title"), ((slow = true), on("run"))]).toEqual([TRACK, TRACK]);
+  // Regression (a first visit filmed on the owner's line, 2026-12-24): the track, 2.5 MB, was not heard before the first fight, and shared the line with all that is seen by.
+  it("is the track's first bars on a slow line, and the whole of it from the page after the one it came on", () => {
+    let whole = false;
+    const track = trackOn(() => whole);
+    expect((["title", "newRun", "run", "run"] as const).map(track)).toEqual(["opens", "opens", "opens", "opens"]);
+    whole = true;
+    expect((["run", "reward", "run"] as const).map(track), "a tune is not changed under a page that stands").toEqual(["opens", TRACK, TRACK]);
     // As many whole bars as close on themselves, and little of the track's own length.
     expect((OPENS.seconds / (8 / 3)) % 8).toBeCloseTo(0, 6);
     expect(OPENS.seconds).toBeGreaterThan(30);
@@ -70,22 +68,6 @@ describe("what plays under a page", () => {
     const at = (coupled: boolean, alight: number | null = null): LtObs => ({ inner: { run: { act: 1, hp: 80, maxHp: 80 }, screen: { view: "encounter", turn: 1, enemies: [] } }, fight: { train: { flatcars: [{ card: coupled ? { uid: 1 } : null, alight }] } } }) as unknown as LtObs;
     expect(bedsAhead("fight", bedAt(at(false)))).toEqual(["roll.far"]);
     expect(bedsAhead("fight", bedAt(at(true)))).toEqual(["fire", "roll.far"]);
-  });
-
-  it("fetches a piece once the pictures it comes after are here", async () => {
-    let here = (): void => {};
-    const pictures = new Promise<void>((yes) => (here = yes));
-    const fetched: string[] = [];
-    vi.stubGlobal("document", { createElement: () => ({ canPlayType: () => "probably" }) });
-    vi.stubGlobal("fetch", (url: string) => (fetched.push(url), Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) })));
-    const { fight: it } = bedsHere({ "../audio/built/fight.webm": "/fight.webm" }, { piece: () => pictures });
-    const drawn = (it as Extract<AudioBed, { draw: unknown }>).draw({ createBufferSource: () => ({ connect: () => {}, start: () => {} }), decodeAudioData: () => Promise.resolve({}) } as unknown as BaseAudioContext);
-    await Promise.resolve();
-    expect(fetched).toEqual([]);
-    here();
-    await drawn;
-    expect(fetched).toEqual(["/fight.webm"]);
-    vi.unstubAllGlobals();
   });
 
   // Regression (heard in a played run, 2026-12-23): every fight opened with the same two phrases, and few got past them.

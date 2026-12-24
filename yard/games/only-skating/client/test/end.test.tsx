@@ -2,11 +2,13 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/end.test.tsx
 
 import { describe, expect, it } from "vitest";
+import { dealsOf } from "../../../../packages/core/src/index.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
 import { bestOf, heldWords, leftOf, runSaid } from "../counted.ts";
-import { leftWords } from "../end.tsx";
+import { leftWords, offeredLay } from "../end.tsx";
 import { engine } from "../engine.tsx";
 import { markBurns } from "../over.tsx";
 
@@ -79,5 +81,17 @@ describe("the last picture of a won run", () => {
     expect(markBurns("a4-down", ["hard", "down"])).toBe(true);
     expect(markBurns("a4-down", ["hard", "free"])).toBe(false);
     expect(markBurns("a4-free", [])).toBe(false);
+  });
+});
+
+describe("a run won on Hard", () => {
+  // Regression (1024 by 768, 2026-12-24): the wall of seven boards ran off the page, and what Wheels said stood one word to a line.
+  it.each([[1024, 768], [1280, 800], [1440, 900], [1728, 934], [1800, 900]])("has the whole wall of boards and her words beside her cart at %d by %d", (w, h) => {
+    const fit = boxFor({ w, h }, "desk", true), boards = dealsOf(game).length;
+    if (!fit.ok) throw new Error(fit.reason);
+    const lay = offeredLay(fit.box, boards, true), wall = lay.wall * lay.small;
+    expect(wall).toBeLessThanOrEqual(lay.room);
+    expect(lay.beside ? lay.room - lay.gap - wall : lay.room).toBeGreaterThanOrEqual(300);
+    expect(lay.small).toBeGreaterThan(0.8);
   });
 });

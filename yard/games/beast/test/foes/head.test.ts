@@ -1,4 +1,4 @@
-// The Head of the Table (mechanics/cage/foes/head.ts): one thing at a time. While it is loose no two aimed cards go in a row.
+// Dr. Gears (mechanics/cage/foes/head.ts): one thing at a time. While it is loose no two aimed cards go in a row.
 
 import { describe, expect, it } from "vitest";
 import { act, cageIn, read } from "../helpers/cage-fixture.ts";
@@ -9,7 +9,7 @@ import { legalActions } from "../../../../packages/core/src/index.ts";
 /** The cards of the hand he may play now, by their place in it as it was given. */
 const free = (f: FoeFight): readonly number[] => f.hand.flatMap((uid, i) => (legalActions(f.game, f.s).some((l) => l.key === `play:${uid}` || l.key.startsWith(`play:${uid}:`)) ? [i] : []));
 
-describe("the Head of the Table", () => {
+describe("Dr. Gears", () => {
   const HAND = ["surprise", "duck", "surprise", "duck", "surprise"] as const;
 
   it("after a card he aims, no aimed card goes until one he doesn't aim has", () => {

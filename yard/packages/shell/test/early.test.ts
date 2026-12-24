@@ -385,7 +385,7 @@ describe("the app's script", () => {
   afterEach(() => (vi.unstubAllGlobals(), vi.useRealTimers()));
 
   /** A page with a title or without, seen or not; what it has asked for and started so far, its first picture on the screen, the title's own pictures here, its files here, and a press. `slow`: it came as the owner's line brings it. */
-  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean; slow?: boolean }) {
+  function page(o: { title: boolean; hidden?: boolean; knows?: boolean; reading?: boolean; pictures?: boolean; names?: boolean; slow?: boolean; letters?: boolean }) {
     vi.useFakeTimers();
     vi.spyOn(performance, "getEntriesByType").mockReturnValue(o.slow === true ? [SLOW] : []);
     const started: string[] = [];
@@ -404,7 +404,10 @@ describe("the app's script", () => {
     let here = () => {};
     if (o.pictures === true) vi.stubGlobal("yardEarly", { pictures: { settled: () => new Promise<void>((ok) => (here = ok)), ask: () => void started.push("pictures"), kb: () => 121 } });
     vi.stubGlobal("addEventListener", (name: string, then: () => void) => on.set(name, then));
-    vi.stubGlobal("document", { baseURI: "https://a.example/play/game/", hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? { content: files } : null), createElement: () => ({}), head: { append: (s: { src: string }) => (s === files ? (started.push(...left), (left = [])) : started.push(s.src)) } });
+    // The face the title is drawn in, and one of the pages after it.
+    const face = (name: string, status: string) => ({ status, load() { started.push(name); this.status = "loading"; return Promise.reject(new Error("the line dropped")); } });
+    const fonts = o.letters === true ? [face("the title's letters", "loading"), face("other letters", "unloaded")] : [];
+    vi.stubGlobal("document", { fonts, baseURI: "https://a.example/play/game/", hidden: o.hidden ?? false, readyState: come ? "interactive" : "loading", querySelector: () => (come ? { content: files } : null), createElement: () => ({}), head: { append: (s: { src: string }) => (s === files ? (started.push(...left), (left = [])) : started.push(s.src)) } });
     vi.stubGlobal("PerformanceObserver", class {
       constructor(then: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
         painted = (name) => then({ getEntriesByName: (n) => (n === name ? [n] : []) });
@@ -453,6 +456,15 @@ describe("the app's script", () => {
     const { started, painted } = page({ title: true, names: true });
     await painted("first-contentful-paint");
     expect(started).toEqual(["names", "files", "a.js"]);
+  });
+
+  // Regression (measured on the owner's line, 2026-12-24): the script asked for a game's last face as it stood there, 16 KB,
+  // and waited 1.1 s for it before its first page.
+  it("has the letters of the pages after the title asked for with its files, each once", async () => {
+    const { started, painted } = page({ title: true, letters: true });
+    await painted("first-contentful-paint");
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(started).toEqual(["files", "other letters", "a.js"]);
   });
 
   it("starts once the title is seen, and once only", async () => {

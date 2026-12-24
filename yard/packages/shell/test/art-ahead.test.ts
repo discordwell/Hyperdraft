@@ -307,46 +307,55 @@ describe("a picture the page stands without", () => {
     expect(l.asked).toEqual(["painting", "foe", "card", "trophy"]);
   });
 
-  // Regression (a first visit filmed on the owner's line, 2026-12-24): each blow's picture was asked for by the stage itself and let the
-  // land under the first fight go, and the wiki's files and a song had the line before it: it came 24 s into the fight.
-  it("brings what a page opens on before a part, a sound or a pose, and the poses the stage could do with right behind it", async () => {
+  // The music of a page further on waits for this (audio/player.ts): it is megabytes long.
+  it("has nothing left once the whole list is here, and says so to who waits for that: not before there is a list, nor between two of it", async () => {
     const l = line(), ahead = new Ahead(l.deps), said: string[] = [];
-    ahead.next(() => ["foe", "card", "land", "car", "house", "blow"], () => ["foe", "card", "land"]);
-    void ahead.opened().then(() => said.push("a sound"));
-    void ahead.between().then(() => said.push("a part"));
-    void ahead.turn("blow").then(() => said.push("the blow"));
+    void ahead.done().then(() => said.push("asked before the list stood"));
+    await looks(20);
+    expect(said).toEqual([]);
+    const urls = ["painting", "foe", "card", "trophy"];
+    ahead.next(() => urls);
     await looks(QUIET_LOOKS);
-    for (const u of ["foe", "card"]) await l.lands(u);
-    await looks(3);
-    expect([l.asked, said]).toEqual([["foe", "card", "land", "blow", "car"], []]);
-    expect(l.letGo).toEqual([]);
-    await l.lands("land");
-    await looks(1);
-    expect(said).toEqual(["a sound"]);
-    await l.lands("blow");
-    await looks(1);
-    expect(said).toEqual(["a sound", "the blow"]);
-    for (const u of ["car", "house"]) await l.lands(u);
-    await looks(1);
-    expect(said).toEqual(["a sound", "the blow", "a part"]);
-    // What the page draws meanwhile lets go what comes later, and none of what it opens on.
-    ahead.next(() => ["dogs", "house 2"], () => ["dogs"]);
-    await looks(QUIET_LOOKS + 1);
-    l.page(["a carriage"]);
-    await looks(1);
-    expect(l.letGo).toEqual(["house 2"]);
-    l.page([]);
+    void ahead.done().then(() => said.push("asked as it came"));
+    for (const u of ["painting", "foe", "card"]) await l.lands(u);
+    await looks(5);
+    expect([l.asked, said]).toEqual([urls, []]);
+    await l.lands("trophy");
+    expect(said).toEqual(["asked before the list stood", "asked as it came"]);
+    await looks(5);
+    await ahead.done().then(() => said.push("asked after it"));
+    // The run moves on, and there is more.
+    ahead.next(() => ["boss"]);
+    void ahead.done().then(() => said.push("asked for the next"));
     await looks(QUIET_LOOKS);
-    for (const u of ["dogs", "house 2"]) await l.lands(u);
-    // One the order does not name comes all the same.
-    void ahead.turn("a stranger").then(() => said.push("the stranger"));
-    await looks(QUIET_LOOKS + 1);
-    await l.lands("a stranger");
-    await looks(1);
-    expect(said.at(-1)).toBe("the stranger");
-    // In a game that does not say what its pages open on the stage asks for it itself, at once.
-    ahead.next(() => ["blow 2"]);
-    await ahead.turn("blow 2");
+    expect(said).toHaveLength(3);
+    await l.lands("boss", false);
+    ahead.stop();
+    await looks(0);
+    expect(said).toHaveLength(4);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("lets go of who waits for the end of a list where the page is left before there was one", async () => {
+    const ahead = new Ahead(line().deps), said = vi.fn();
+    void ahead.done().then(said);
+    ahead.stop();
+    await looks(0);
+    expect(said).toHaveBeenCalledOnce();
+  });
+
+  it("is not over while the nearest of it alone are here", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said = vi.fn();
+    void ahead.first(() => ["story"]);
+    ahead.next(() => ["story", "card"]);
+    void ahead.done().then(said);
+    await looks(QUIET_LOOKS);
+    await l.lands("story");
+    await looks(QUIET_LOOKS + 2);
+    expect(l.asked).toEqual(["story", "card"]);
+    expect(said).not.toHaveBeenCalled();
+    await l.lands("card");
+    expect(said).toHaveBeenCalledOnce();
   });
 
   it("holds nobody up once the one on its way is let go", async () => {

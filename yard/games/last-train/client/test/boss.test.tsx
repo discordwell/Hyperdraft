@@ -503,6 +503,16 @@ describe("a boss on his way", () => {
     expect(seen.at(-1)).toBeLessThan(5);
   });
 
+  // Regression (a stranger's look, 2026-12-24): the lamp let go of the moon's picture after the sprite that wore it, so every
+  // page that left a fight's stage for another without one (START at `?start=slag`) stopped there.
+  it("is taken down whole, before anything stood in it and after", () => {
+    const { scenery, place, frame } = brought("hangman", "train", 2);
+    expect(() => makeScenery({ art: NO_PICTURES, tokens: {} } as unknown as SceneryDeps).destroy()).not.toThrow();
+    place(0);
+    frame(16);
+    expect(() => scenery.destroy()).not.toThrow();
+  });
+
   // Regression (a film, 2026-12-24): opened by its address, the moon stood there as the map went, was gone as he spoke, and stood there again.
   it("comes up in the dark once, where it is the moon he stands in, on a page that went on to his fight at once", () => {
     vi.stubGlobal("HTMLCanvasElement", FakeCanvas);

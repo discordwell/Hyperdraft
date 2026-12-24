@@ -1,12 +1,16 @@
-// The first picture of the opening: Pip's back, high up at the rail of a dark lighthouse, far below him on the water the four
-// lit windows of his sister's ferry, and over her the Eclipse, that put the lighthouses out. The sea and the sky are the fights' own (night.ts), seen from the height of
-// the lamp; the gallery, the dead lamp, the coast and the ferry are built here. `node export-panels.mjs harbour` draws it.
+// The opening: Pip's back, high up at the rail of a lighthouse, far below him on the water the four lit windows of his
+// sister's ferry, and over her the Eclipse, that puts the lighthouses out. The sea and the sky are the fights' own
+// (night.ts), seen from the height of the lamp; the gallery, its lamp, the coast and the ferry are built here. It is played
+// (../story.tsx, by the times in ../opening.ts), and as it stands once the lamps are out it is the still picture for a
+// screen with no stage: `node export-panels.mjs harbour` draws that.
 
 import * as THREE from "three";
 import type { Pose } from "./poses.ts";
 import { strike } from "./poses.ts";
 import { makeFoe } from "./foes.ts";
 import { beaconAt } from "./light.ts";
+import type { Aloft } from "../opening.ts";
+import { HERE, IT, SETTLED } from "../opening.ts";
 import type { Glow } from "./night.ts";
 import { makeNight } from "./night.ts";
 import { Clay, dice } from "./paint.ts";
@@ -14,15 +18,17 @@ import { makePip } from "./pip.ts";
 
 type V3 = THREE.Vector3Tuple;
 /** How high on the glass the eye is, how far behind it, and how far under it the sea lies. The glass is five high, 0 in its middle. */
-const EYE = 0.88, BACK = 5, SEA = -9.6;
+const EYE = HERE.eye, BACK = 5, SEA = HERE.ground;
 /** The gallery's floor and its rail's top; the middle it goes round, and how far out from that the rail runs. */
 const DECK = -1.95, RAIL = -0.42, ROUND = { x: 0.9, z: 3.2 }, OUT = 5.95;
 /** The lamp room's own middle. */
 const ROOM = { x: 3.85, z: 1.0 };
 /** Where the ferry is seen on the glass, and how long she is, in the world. */
-const HER = { x: 0.98, y: 0.3, long: 9.2 };
-/** Where the Eclipse is, and how tall. */
-const IT = { x: 0.82, y: 1.34, tall: 1.34, far: 150 };
+const HER = { x: 0.46, y: 0.3, long: 9.2 };
+/** How far off the Eclipse is. */
+const IT_FAR = 150;
+/** The other two beacons on the glass, how far off they are, and how high their feet and they themselves are there. */
+const TOWERS = [{ x: -3.68, far: 165, foot: 0.3, high: 0.42 }, { x: 1.78, far: 200, foot: 0.22, high: 0.4 }] as const;
 
 const IRON = "#24354c", RED = "#8f3a38", BRASS = "#a07a42", PLATE = "#2a4152";
 const WARM = new THREE.Color("#ffb75a");
@@ -60,7 +66,7 @@ const GLASS = {
   vertexShader: "varying vec3 n, at; void main() { vec4 p = modelMatrix * vec4(position, 1.); at = p.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * p; }",
   fragmentShader: /* glsl */ `
     varying vec3 n, at;
-    uniform vec3 moon, lamp;
+    uniform vec3 moon, lamp; uniform float burn, turn;
     void main() {
       vec3 v = normalize(cameraPosition - at), m = normalize(n);
       float edge = pow(1. - max(dot(m, v), 0.), 2.4);
@@ -68,13 +74,16 @@ const GLASS = {
       float warm = pow(max(dot(reflect(-normalize(l), m), v), 0.), 34.) + .22 * pow(max(dot(reflect(-normalize(l), m), v), 0.), 5.);
       float cold = pow(max(dot(reflect(-normalize(moon), m), v), 0.), 26.);
       vec3 c = vec3(.004, .016, .024) + vec3(.03, .115, .14) * edge + vec3(.012, .04, .052) * max(m.y, 0.) + vec3(.55, .85, .95) * cold * .5 + vec3(1., .56, .2) * warm * .9;
-      gl_FragColor = vec4(c, clamp(.72 + edge * .3 + warm + cold, 0., 1.));
+      // Lit, it burns from within, and brightest where its beam goes out.
+      float to = pow(max(dot(normalize(vec2(m.x, m.z)), vec2(sin(turn), cos(turn))), 0.), 6.), heart = pow(max(dot(m, v), 0.), 1.6);
+      c += burn * (vec3(1., .5, .14) * (.2 + .5 * heart) + vec3(1., .86, .55) * (to * .9 + .35 * heart * heart));
+      gl_FragColor = vec4(c, clamp(.72 + edge * .3 + warm + cold + burn, 0., 1.));
       #include <colorspace_fragment>
     }`,
 };
 
-/** The lamp that should burn here: a beehive of glass in its cage, and no light in it. */
-function deadLamp(lamp: THREE.Vector3): THREE.Group {
+/** The lamp of this lighthouse: a beehive of glass in its cage. */
+function lampRoom(lamp: THREE.Vector3, burn: { value: number }, turn: { value: number }): THREE.Group {
   const all = new THREE.Group(), frame = new Clay(), r = 1.5, foot = DECK + 1.0, top = 2.22, at = round(ROOM), { x, z } = ROOM;
   frame.post(IRON, x, DECK, z, r + 0.14, r + 0.08, 0.95, 60);
   for (const y of [foot, DECK + 0.2]) frame.add(new THREE.TorusGeometry(r + 0.1, 0.075, 8, 70).rotateX(Math.PI / 2).translate(x, y, z), IRON);
@@ -90,14 +99,14 @@ function deadLamp(lamp: THREE.Vector3): THREE.Group {
     const u = (i / (rows - 1)) * 2 - 1, wide = 1.06 * Math.sqrt(1 - 0.78 * u * u), h = 0.23, y = mid + u * (tall - 0.1);
     glass.add(new THREE.LatheGeometry([[wide - 0.2, -h * 0.5], [wide - 0.03, -h * 0.46], [wide + 0.05, -h * 0.12], [wide + 0.03, h * 0.18], [wide - 0.08, h * 0.42], [wide - 0.2, h * 0.46]].map(([a, b]) => new THREE.Vector2(a, b)), 72).translate(x, y, z), "#ffffff");
   }
-  const lens = glass.mesh(new THREE.ShaderMaterial({ ...GLASS, uniforms: { moon: { value: new THREE.Vector3(-0.5, 0.75, -0.2) }, lamp: { value: lamp } }, transparent: true }));
+  const lens = glass.mesh(new THREE.ShaderMaterial({ ...GLASS, uniforms: { moon: { value: new THREE.Vector3(-0.5, 0.75, -0.2) }, lamp: { value: lamp }, burn, turn }, transparent: true }));
   frame.post(BRASS, x, foot, z, 0.62, 0.5, 0.36, 40);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.1; for (let k = 0; k < 14; k++) { const p = (t: number): V3 => { const u = t * 2 - 1; return at(a, 1.12 * Math.sqrt(1 - 0.78 * u * u) + 0.02, mid + u * tall); }; frame.bar(BRASS, p(k / 14), p((k + 1) / 14), 0.022, 6); } }
   all.add(frame.mesh(matte(0.45, 0.45)), roof.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide })), lens);
   return all;
 }
 
-/** Headlands on the sea's edge, and on two of them the other beacons, as dark as this one. */
+/** Headlands on the sea's edge, and on two of them the other beacons, dark till their lamps are lit over them. */
 function coast(): THREE.Mesh {
   const random = dice(43), land = new Clay();
   const ridge = (x0: number, x1: number, far: number, tall: number, color: string) => {
@@ -121,9 +130,8 @@ function coast(): THREE.Mesh {
   ridge(-6, -1.6, 330, 0.24, "#28505c");
   ridge(-6.6, -3.0, 165, 0.36, "#1f424e");
   ridge(-0.5, 2.4, 380, 0.18, "#2c5662");
-  ridge(1.0, 4.4, 200, 0.3, "#234853");
-  tower(-3.68, 165, 0.3, 0.42);
-  tower(1.95, 200, 0.22, 0.38);
+  ridge(0.8, 4.3, 200, 0.3, "#234853");
+  for (const { x, far, foot, high } of TOWERS) tower(x, far, foot, high);
   return land.mesh(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
 }
 
@@ -183,8 +191,9 @@ function fur(): THREE.Mesh {
   return all.mesh(matte(0.85, 0));
 }
 
-/** His scarf, on the wind that blows up there: its two ends, out from his neck to the left. */
-function scarf(): THREE.Mesh {
+/** His scarf, on the wind that blows up there: its two ends, out from his neck to the left. `waves` has them where they are at a time; at 0 they are as they were cut. */
+function scarf(): { readonly mesh: THREE.Mesh; waves(time: number): void } {
+  const along: number[] = [];
   const spots: number[] = [], inks: number[] = [], faces: number[] = [], n = 80, m = 6;
   const end = (points: readonly V3[], broad: number, phase: number, cloth: string, hem: string) => {
     const way = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), first = spots.length / 3, light = new THREE.Color(cloth), dark = light.clone().multiplyScalar(0.62), tip = new THREE.Color(hem), gold = new THREE.Color("#ffcf62");
@@ -194,6 +203,7 @@ function scarf(): THREE.Mesh {
         const s = (k / m) * 2 - 1;
         // Cloth: thin, and rippled along its length.
         spots.push(p.x, p.y + Math.cos(turn) * wide * s, p.z + Math.sin(turn) * wide * s + 0.006 * Math.sin(k * 2.1 + u * 9));
+        along.push(u);
         const c = u > 0.78 && u < 0.82 ? gold : u >= 0.82 ? tip : light.clone().lerp(dark, 0.5 + 0.5 * Math.sin(k * 2.1 + u * 9 + 0.8));
         inks.push(c.r, c.g, c.b);
       }
@@ -207,49 +217,113 @@ function scarf(): THREE.Mesh {
   shape.setAttribute("color", new THREE.Float32BufferAttribute(inks, 3));
   shape.setIndex(faces);
   shape.computeVertexNormals();
-  return new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide, emissive: "#2a1004" }));
+  const at = shape.getAttribute("position") as THREE.BufferAttribute;
+  return {
+    mesh: new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide, emissive: "#2a1004" })),
+    waves(time) {
+      along.forEach((u, i) => {
+        const end = i < along.length / 2 ? 0 : 1.7, free = u * u, wave = (k: number, by: number) => Math.sin(u * k - time * by + end) - Math.sin(u * k + end);
+        at.setY(i, spots[i * 3 + 1]! + free * (0.05 * wave(7, 6.1) + 0.022 * wave(13, 9.7)));
+        at.setZ(i, spots[i * 3 + 2]! + free * 0.045 * wave(6, 5.2));
+      });
+      at.needsUpdate = true;
+      shape.computeVertexNormals();
+    },
+  };
 }
 
 /** His back to us: the lantern held out over the rail toward her, his wings folded down. As all of him is laid over to the other side, right and left change places in it. */
 const LOOKS: Pose = { arm: [-0.94, 0.78, -0.12], hand: [0.5, -0.5, -0.7], wings: [0.72, 0.6, 0], legs: [[0.05, 0.08], [-0.05, 0.08]], scarf: -0.35, tilt: 0.06 };
+/** Where his lantern's hand goes as he holds it up. */
+const HELD_UP = [-0.72, 1.15, -0.1] as const;
 /** How far his wings hang, each in its own plane, and how far his head is turned after her. */
 const HANG = 0.68, AFTER = -0.42;
 
-export function drawAloft(canvas: HTMLCanvasElement): string {
-  const { clientWidth: w, clientHeight: h } = canvas, half = (2.5 * w) / h, SHARP = 2;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
+
+/** A soft round of light in the air, added to what is behind it. */
+let soft: THREE.CanvasTexture | null = null;
+function halo(ink: string): THREE.Sprite {
+  if (soft === null) {
+    const flat = document.createElement("canvas"), pen = flat.getContext("2d")!, g = pen.createRadialGradient(64, 64, 0, 64, 64, 64);
+    flat.width = flat.height = 128;
+    for (const [o, a] of [[0, 1], [0.08, 0.78], [0.25, 0.34], [0.55, 0.1], [1, 0]] as const) g.addColorStop(o, `rgb(255 255 255 / ${a})`);
+    pen.fillStyle = g;
+    pen.fillRect(0, 0, 128, 128);
+    soft = new THREE.CanvasTexture(flat);
+  }
+  const it = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: ink, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, opacity: 0 }));
+  it.renderOrder = 9;
+  return it;
+}
+const shines = (it: THREE.Sprite, at: THREE.Vector3, wide: number, power: number): void => { it.position.copy(at); it.scale.setScalar(wide); it.material.opacity = Math.max(0, power); it.visible = power > 0.004; };
+
+/** The same as an eye: it opens from a line. */
+const looks = (it: THREE.Sprite, at: THREE.Vector3, wide: number, open: number, lid: number): void => { shines(it, at, wide, open); it.scale.y = wide * 0.66 * open * lid; };
+
+/** One arm of a far beacon's beam, from its lamp out along x. */
+function ray(): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+  const it = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0.5, 0, 0), new THREE.ShaderMaterial({
+    uniforms: { power: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: "varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
+    fragmentShader: "varying vec2 at; uniform float power; void main() { float wide = .03 + .4 * at.x, off = at.y / wide; gl_FragColor = vec4(vec3(1., .8, .46) * power * exp(-off * off * 2.4) * pow(1. - at.x, 1.4), 1.); }",
+  }));
+  it.renderOrder = 8;
+  it.frustumCulled = false;
+  return it;
+}
+
+export type AloftStage = {
+  /** Px of the page, and points to each. */
+  size(w: number, h: number, sharp: number): void;
+  /** Mixes its paint on the graphics card's own time. */
+  ready(): Promise<void>;
+  draw(now: Aloft): void;
+  drop(): void;
+};
+
+export function makeAloft(canvas: HTMLCanvasElement, shadows: number): AloftStage {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
   renderer.autoClear = false;
-  renderer.setPixelRatio(SHARP);
-  renderer.setSize(w, h, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const night = makeNight(1, 0), scene = new THREE.Scene(), out = new THREE.Scene(), afar = new THREE.Group();
-  night.size(w * SHARP, h * SHARP);
+  let half = 4.6;
 
-  // ---- on the water
+  // ---- on the water, and over it
   const boat = ferry(HER.long), way = (BACK * (EYE - SEA)) / (EYE - HER.y);
-  boat.position.set((HER.x * way) / BACK, SEA, BACK - way);
   boat.rotation.y = -0.25;
-  const eclipse = makeFoe("moth_3_boss"), over = new THREE.Group(), away = IT.far / BACK;
-  eclipse.animate(4.2, 0, 0);
+  const eclipse = makeFoe("moth_3_boss"), over = new THREE.Group(), away = IT_FAR / BACK;
   over.add(eclipse.root);
-  over.scale.setScalar(IT.tall * away);
-  over.position.set(IT.x * away, EYE + (IT.y - EYE) * away, BACK - IT.far);
   afar.add(coast(), boat, over);
   const moonOut = new THREE.DirectionalLight("#dfeaff", 1.7);
   moonOut.position.set(-2, 5, 1.5);
   out.add(afar, new THREE.HemisphereLight("#9fc4ff", "#0d1a30", 0.7), moonOut);
+  const aboard = halo("#ffa84a"), crown = halo("#7a5cff"), lamps = TOWERS.map(({ x, far, foot, high }) => {
+    const k = far / BACK, lamp = new THREE.Vector3(x * k, SEA + (foot + 0.78 * high) * k, BACK - far + 4), glow = halo("#ffc46a"), core = halo("#fff2cc"), rays = [ray(), ray()];
+    out.add(glow, core, ...rays);
+    return { k, lamp, glow, core, rays, x };
+  });
+  // The keeper that has the first beacon now: two eyes in its lamp room.
+  const eyesFar = [halo("#ff5a3c"), halo("#ff5a3c")];
+  out.add(aboard, crown, ...eyesFar);
 
   // ---- on the gallery
-  const pip = makePip(), stand = new THREE.Group(), size = 4.05, { lantern: hung, head, wings, feet, scarf: tail } = pip.joints;
+  const pip = makePip(), stand = new THREE.Group(), size = 4.05, { lantern: hung, head, wings, feet, scarf: tail } = pip.joints, near = new THREE.Group(), silk = scarf();
   pip.light(1);
   pip.animate(0, 0, 0);
-  strike(pip.joints, LOOKS, [-172, -8]);
-  wings.forEach((wing, i) => { wing.children[0]!.rotation.z = (i === 0 ? 1 : -1) * HANG; });
-  head.rotation.y += AFTER;
+  const poses = (now: Aloft): void => {
+    const { raised, starts, time } = now, breath = Math.sin(time * 1.7);
+    strike(pip.joints, { ...LOOKS, arm: [0, 1, 2].map((i) => mix(LOOKS.arm[i]!, HELD_UP[i]!, raised) + (i === 1 ? 0.02 * breath : 0)) as unknown as Pose["arm"], nod: -0.05 * starts - 0.08 * raised, tilt: 0.06 + 0.012 * Math.sin(time * 0.8) }, [-172, -8]);
+    const open = mix(HANG, 0.1, now.opens) - 0.1 * starts + 0.018 * breath + 0.05 * now.beats * Math.sin(time * 34);
+    wings.forEach((wing, i) => { wing.children[0]!.rotation.z = (i === 0 ? 1 : -1) * open; });
+    head.rotation.y += AFTER + 0.04 * Math.sin(time * 0.6);
+    pip.feelers.forEach((f, i) => { f.rotation.z = (i === 0 ? -1 : 1) * (0.05 * Math.sin(time * 2.3 + i) + 0.28 * starts); f.rotation.x = 0.06 * Math.sin(time * 1.4 + i * 2) - 0.2 * starts; });
+  };
+  poses(SETTLED);
   head.add(fur());
   tail.visible = false;
-  pip.joints.body.add(scarf());
+  pip.joints.body.add(silk.mesh);
   for (const wing of wings) ((wing.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = 0.13;
   for (const o of [...hung.children]) if (o instanceof THREE.Mesh) o.visible = false;
   hung.add(fineLantern());
@@ -258,59 +332,124 @@ export function drawAloft(canvas: HTMLCanvasElement): string {
   stand.updateMatrixWorld(true);
   const soles = new THREE.Box3();
   for (const foot of feet) soles.expandByObject(foot, true);
-  stand.position.set(-2.1, DECK - soles.min.y, -1.1);
-  scene.add(gallery(), stand);
+  const stood = new THREE.Vector3(-2.1, DECK - soles.min.y, -1.1);
+  stand.position.copy(stood);
+  near.add(gallery(), stand);
+  scene.add(near);
   scene.updateMatrixWorld(true);
-  const lamp = pip.lamp.getWorldPosition(new THREE.Vector3());
-  scene.add(deadLamp(lamp));
+  const lamp = pip.lamp.getWorldPosition(new THREE.Vector3()), burn = { value: 0 }, turn = { value: 0 }, glassLamp = lamp.clone();
+  near.add(lampRoom(glassLamp, burn, turn));
   scene.traverse((o) => { o.castShadow = o.receiveShadow = true; });
   const moon = new THREE.DirectionalLight("#cfe2ff", 4.6), sky = new THREE.HemisphereLight("#7fa8d8", "#101c34", 0.4), flame = new THREE.PointLight(WARM, 22, 11, 1.4);
   moon.position.set(4, 6.5, -11);
   Object.assign(moon.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.1, far: 34 });
-  moon.shadow.mapSize.set(4096, 4096);
+  moon.shadow.mapSize.set(shadows, shadows);
   moon.shadow.bias = -0.001;
-  flame.position.copy(lamp);
-  // What comes through the silk of his wings, and back off the rail, to the side of him we see.
-  const back = new THREE.PointLight(WARM, 11, 9, 1.2);
-  back.position.set(lamp.x + 0.2, lamp.y - 1.1, lamp.z + 3.4);
-  scene.add(moon, sky, flame, back);
+  // What comes through the silk of his wings, and back off the rail, to the side of him we see; and the great lamp beside him.
+  const back = new THREE.PointLight(WARM, 11, 9, 1.2), great = new THREE.PointLight("#ffc678", 0, 16, 1.1), held = halo("#ff9c3c"), beside = halo("#ffb95e");
+  // Two eyes open in the dark of it: this beacon has a keeper of its own.
+  const eyes = [halo("#ff5a30"), halo("#ff5a30")], pupils = [halo("#ffd9a8"), halo("#ffd9a8")];
+  scene.add(moon, sky, flame, back, great, held, beside, ...eyes, ...pupils);
 
-  // ---- all of it, over the night it stands in
   const glow = (x: number, y: number, z: number, reach: number, power: number): Glow => ({ x, y, z, reach, power, color: WARM.clone() });
-  const draw = (what: THREE.Scene, by: THREE.Camera) => renderer.render(what, by);
-  night.set({
-    time: 4, half, ground: SEA, sway: 0, glows: [glow(boat.position.x - 1.4, SEA + 0.9, boat.position.z + 0.8, 5, 1.5), glow(boat.position.x + 1, SEA + 0.9, boat.position.z + 0.8, 5, 1.5)], foes: [], rings: [], catching: { x: 0, z: 0, r: 0, power: 0 }, beacon: { ...beaconAt(0), fog: 0 },
-    cover: 1, near: 1, calm: 0, blood: 0, dawn: 0, dark: 0.1, place: null, view: { eye: EYE, moon: [IT.x, IT.y - EYE, IT.tall * 0.36] },
-  });
-  night.reflect(renderer, SEA, draw, () => {
-    afar.scale.y = -1;
-    afar.position.y = 2 * SEA;
-    draw(out, night.camera);
-    afar.scale.y = 1;
-    afar.position.y = 0;
-  });
-  renderer.setClearColor(0x000000, 1);
-  renderer.clear();
-  night.draw(draw);
-  renderer.clearDepth();
-  draw(out, night.camera);
-  renderer.clearDepth();
-  draw(scene, night.camera);
+  const pen = (what: THREE.Scene, by: THREE.Camera) => renderer.render(what, by), at = new THREE.Vector3();
 
-  // ---- the air round what burns
+  function set(now: Aloft): void {
+    const { time, ground, eye } = now, up = ground - SEA;
+    // ---- far off
+    afar.position.set(0, up, 0);
+    boat.position.set(((HER.x + now.ferry) * way) / BACK, SEA + 0.12 * Math.sin(time * 0.9), BACK - way);
+    boat.rotation.z = 0.02 * Math.sin(time * 0.7);
+    over.scale.setScalar(now.it.tall * away);
+    over.position.set(now.it.x * away, eye + (now.it.y - eye) * away - up, BACK - IT_FAR);
+    eclipse.animate(4.2 + time, now.it.strikes, 0);
+    shines(aboard, at.set(boat.position.x, ground + 1.5, boat.position.z + 1), way * 0.115, 0.5 + 0.03 * Math.sin(time * 5));
+    shines(crown, at.set(over.position.x, over.position.y + up, over.position.z - 1), now.it.tall * away * 1.9, now.it.there * (0.26 + 0.5 * now.it.strikes));
+    lamps.forEach(({ k, lamp: far, glow: wide, core, rays, x }, i) => {
+      const on = now.lit[i as 0 | 1], a = now.turn + i * 1.9 + x;
+      at.copy(far).setY(far.y + up);
+      shines(wide, at, k * (0.62 + 0.5 * Math.max(0, Math.cos(a)) ** 8), on * 0.75);
+      shines(core, at, k * 0.2, on);
+      rays.forEach((r, j) => { const side = Math.sin(a + j * Math.PI), long = Math.abs(side); r.position.copy(at); r.rotation.z = side < 0 ? Math.PI : 0; r.scale.set(Math.max(0.01, long * 2.1 * k), 0.75 * k, 1); r.material.uniforms["power"]!.value = on * 0.62 * long; r.visible = on > 0.004; });
+    });
+    eyesFar.forEach((it, i) => looks(it, at.copy(lamps[0]!.lamp).add(new THREE.Vector3((i - 0.5) * 1.9, up, 1)), 2.6, now.eyes, now.blinks));
+
+    // ---- on the gallery
+    near.position.set(...now.off);
+    poses(now);
+    silk.waves(time);
+    const { x, y, z, spin, bank } = now.leap;
+    stand.position.set(stood.x + x, stood.y + y, stood.z + z);
+    stand.rotation.set(spin, 0, bank);
+    scene.updateMatrixWorld(true);
+    pip.lamp.getWorldPosition(lamp);
+    glassLamp.copy(lamp);
+    const flicker = 1 + 0.05 * Math.sin(time * 11) * Math.sin(time * 6.3);
+    flame.position.copy(lamp);
+    flame.intensity = 22 * now.flame * flicker;
+    back.position.set(lamp.x + 0.2, lamp.y - 1.1, lamp.z + 3.4);
+    back.intensity = 11 * now.flame * flicker;
+    shines(held, lamp, 2.5 + 0.9 * now.raised, 0.62 * now.flame * flicker);
+    burn.value = now.lit[2];
+    turn.value = now.turn * 1.3;
+    great.position.set(ROOM.x + near.position.x, 0.6 + near.position.y, ROOM.z + near.position.z);
+    great.intensity = 46 * now.lit[2];
+    shines(beside, at.set(ROOM.x - 0.3 + near.position.x, 0.62 + near.position.y, 2.3), 6.4, 0.55 * now.lit[2]);
+    eyes.forEach((it, i) => looks(it, at.set(2.14 + i * 0.4 + near.position.x, 0.78 + near.position.y, 2 + near.position.z), 0.74, now.eyes, now.blinks));
+    pupils.forEach((it, i) => looks(it, eyes[i]!.position, 0.3, now.eyes, now.blinks));
+    moon.intensity = 4.6 + 1.6 * (1 - now.cover);
+
+    night.set({
+      time: 4 + time, half, ground, sway: 0, glows: [glow(boat.position.x - 1.4, ground + 0.9, boat.position.z + 0.8, 5, 1.5), glow(boat.position.x + 1, ground + 0.9, boat.position.z + 0.8, 5, 1.5), glow(lamp.x, ground + 0.8, lamp.z, 4, 1.6 * now.near)], foes: [], rings: [], catching: { x: 0, z: 0, r: 0, power: 0 }, beacon: { ...beaconAt(0), fog: 0 },
+      cover: now.cover, near: 1, calm: 0, blood: 0, dawn: 0, dark: 0.1 * now.cover, place: null, view: { eye, moon: [now.moon.x, now.moon.y - eye, now.moon.r] },
+    });
+  }
+
+  return {
+    size(w, h, sharp) {
+      half = (2.5 * w) / h;
+      renderer.setPixelRatio(sharp);
+      renderer.setSize(w, h, false);
+      night.size(w * sharp, h * sharp);
+    },
+    async ready() {
+      set(SETTLED);
+      await Promise.all([renderer.compileAsync(out, night.camera), renderer.compileAsync(scene, night.camera)]);
+    },
+    draw(now) {
+      set(now);
+      const { ground } = now;
+      night.reflect(renderer, ground, pen, () => {
+        afar.scale.y = -1;
+        afar.position.y = ground + SEA;
+        pen(out, night.camera);
+        afar.scale.y = 1;
+        afar.position.y = ground - SEA;
+      });
+      renderer.setClearColor(0x000000, 1);
+      renderer.clear();
+      night.draw(pen);
+      renderer.clearDepth();
+      pen(out, night.camera);
+      renderer.clearDepth();
+      pen(scene, night.camera);
+    },
+    drop() {
+      for (const all of [scene, out]) all.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) { o.geometry.dispose(); for (const m of [o.material].flat() as THREE.Material[]) m.dispose(); } });
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}
+
+export function drawAloft(canvas: HTMLCanvasElement): string {
+  const { clientWidth: w, clientHeight: h } = canvas, stage = makeAloft(canvas, 4096);
+  stage.size(w, h, 2);
+  stage.draw(SETTLED);
   const flat = document.createElement("canvas"), pen = flat.getContext("2d")!;
   [flat.width, flat.height] = [w, h];
   pen.imageSmoothingQuality = "high";
   pen.drawImage(canvas, 0, 0, w, h);
-  pen.globalCompositeOperation = "lighter";
-  const seen = (p: THREE.Vector3): readonly [number, number] => { const q = p.clone().project(night.camera); return [(w * (1 + q.x)) / 2, (h * (1 - q.y)) / 2]; };
-  const halo = ([x, y]: readonly [number, number], r: number, stops: readonly (readonly [number, string])[]) => {
-    const g = pen.createRadialGradient(x, y, 0, x, y, r);
-    for (const [o, c] of stops) g.addColorStop(o, c);
-    pen.fillStyle = g;
-    pen.fillRect(x - r, y - r, 2 * r, 2 * r);
-  };
-  halo(seen(lamp), h * 0.36, [[0, "rgb(255 190 96 / 0.44)"], [0.25, "rgb(255 150 50 / 0.14)"], [1, "rgb(255 130 40 / 0)"]]);
-  halo(seen(boat.localToWorld(new THREE.Vector3(-0.5, 1.6, 0.9))), h * 0.13, [[0, "rgb(255 190 96 / 0.42)"], [0.35, "rgb(255 150 50 / 0.13)"], [1, "rgb(255 130 40 / 0)"]]);
-  return flat.toDataURL("image/webp", 0.86);
+  // The first thing a run waits for on a slow line (stills.ts).
+  return flat.toDataURL("image/webp", 0.72);
 }

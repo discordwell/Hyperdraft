@@ -8,11 +8,13 @@ import { noirCity } from "@yard/content-noir";
 import { pairsMatter } from "../encounter/pairs.ts";
 import { faceOf } from "../shared/app/face.ts";
 import type { Snapshot, Store } from "../shared/app/store.ts";
+import { ahead } from "../shared/assets/ahead.ts";
 import { plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
 import { STAGGER_AT } from "../shared/theme/weight.ts";
 import { endsOnStamp } from "../shared/timeline/blows.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
+import { stageStands } from "../stage/reach.ts";
 import type { Where } from "./beds.ts";
 import { airOf, bedsFor } from "./beds.ts";
 import type { Heard, SoundCtx } from "./cues.ts";
@@ -153,6 +155,12 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   };
   store.subscribe(follow);
   follow();
+  // A page may open on a fight (a door its address names, a run begun on a newer build), and its first press lift a card: its
+  // sounds are drawn while the hand is dealt, once nothing the page shows is still on its way.
+  const stands = stageStands(store);
+  stands.heard(() => {
+    if (stands.get()) void ahead.settled().then(() => engine.draw());
+  });
   // SPEC §7.9: the first press starts the context; later presses resume one the system suspended.
   // iOS Safari counts a touch's end, not its start, as the gesture that may start sound.
   const unlock = () => engine.unlock();

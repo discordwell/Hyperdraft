@@ -485,6 +485,8 @@ export function Theatre(props: StageProps) {
         breast.style.translate = `${worn!.x}px ${worn!.y}px`;
         breast.style.rotate = `${worn!.turn}deg`;
       }
+      const neck = document.querySelector<HTMLElement>('[data-adder="neck"]');
+      if (neck !== null) neck.style.visibility = stage.boss.hasNeck() ? "hidden" : "";
       const dusk = document.querySelector<HTMLElement>("[data-dusk]");
       if (dusk !== null) dusk.style.opacity = String(stage.dusk());
       for (const parts of moved) if (!now.includes(parts)) {

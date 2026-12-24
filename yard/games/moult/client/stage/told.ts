@@ -53,6 +53,8 @@ export const cardWord = (card: string): string => `blow:${card}`;
 /** A great foe lets her stand there alone first, and comes in two heavy steps, each down at 0.36 and at 0.86 of the way (`LANDS`); as he stands, his name is written into the upper border, and is there so long. */
 export const GREAT = { from: 900, ms: 900, steps: 2, deals: 2500, heavy: 1, named: 1330, names: 1200 } as const;
 const ANY: Coming = { from: COMES.from, ms: COMES.ms, deals: COMES.from + COMES.ms, heavy: 0 };
+/** How long after the first of them the `k`th foe sets out, and the `kin`th of its kind: two alike that came in step were one stamp put down twice (filmed, 2026-12-24). */
+export const setsOut = (k: number, kin: number): number => 40 * k + 150 * kin;
 export const comingOf = (ranks: readonly string[]): Coming => (ranks.includes("boss") ? GREAT : ranks.includes("heavy") ? HARD : ANY);
 /** The Vinegaroon is hit and sprays, ms at normal speed: the hit is felt, the tail goes up, and it is on her. */
 export const SQUIRTS = { waits: 40, up: 110, flies: 150, ms: 560 } as const;
@@ -72,9 +74,9 @@ const HIT_MS = 296;
 export const CATCH_MS = 24;
 export const early = (weight: string | undefined): number => Math.max(0, HIT_MS - CATCH_MS - (weight === "boss" ? LAST.boss : LAST.else));
 /** How long she stands there after the last of them is down, before the page goes on: by who it was. A press goes on at once. */
-const QUIET: Readonly<Record<string, number>> = { boss: 1200, heavy: 1000, medium: 800 };
+const QUIET: Readonly<Record<string, number>> = { boss: 1200, heavy: 1000, medium: 700 };
 /** From the beat of the last one's death on: its fall, and then so long. */
-export const liesFor = (foe: string, weight: string): number => Math.max(0, beastOf(foe).falls.ms - early(weight)) + (QUIET[weight] ?? 800);
+export const liesFor = (foe: string, weight: string): number => Math.max(0, beastOf(foe).falls.ms - early(weight)) + (QUIET[weight] ?? 700);
 /** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
 export const grown = (moults: number): number => (moults <= 0 ? 1 : Math.min(1.27, 1.16 + 0.028 * (moults - 1)));
 

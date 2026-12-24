@@ -6,7 +6,7 @@
 // for as soon as it can be reached; the rest of a fight's; the rest of the act's stops and its story; the cards and fittings
 // a win or the shop may offer; the act's other foes, its boss last; and at the end every other picture of the game.
 //
-// What a fight is seen by in its first seconds comes before all it needs later (`FIGHT`): whoever stands there, the cards
+// What a fight is seen by in its first seconds comes before all it needs later (`opening`): whoever stands there, the cards
 // in her hand, the land that goes by, and the drawings they run in; then their blows, the train at work and its carriages.
 // Regression (a first visit filmed on the owner's line, 2026-12-24): the land came behind every pose, card and carriage, and
 // the first fight stood 25 s on a still painting beside dogs that glided in one picture, its hand dealt blurred.
@@ -14,6 +14,7 @@
 // In a fight all it is drawn with comes before the stops after it (their story is 1.4 MB), whoever waits at the end of the
 // act's line among it, who stands on the chart she may call up over any page.
 
+import { LANES } from "../../../packages/shell/src/art/ahead.ts";
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
@@ -32,7 +33,7 @@ import { seamPictures } from "./pages.tsx";
 import type { LtObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 import { encounterOf } from "./table.tsx";
-import { JAW, tells } from "./telling.ts";
+import { JAW, fetchNow, tells } from "./telling.ts";
 
 type Picture = string | null;
 
@@ -104,15 +105,15 @@ const moves = (): readonly Picture[] => [ART.hero, ART.engine, ART.empty, ART.ca
 /** All a fight is drawn with, and whoever waits at the end of the act's line: he stands on the chart she may call up over any page. */
 const drawnWith = (act: number, foes: readonly string[], deck: readonly string[], bosses: Bosses): readonly Picture[] => [...opening(act, foes, deck), ...foes.flatMap(andNext).flatMap((foe) => [...foePoses(foe), ...runs(foe)]), ...moves(), ...deck.flatMap(car), ...filesOf(art, waitingAt(act, bosses).art)];
 
-/** What the fight an observation shows opens on, else those she may come to next, with the line it stands on (the shell's `GameClient.firstPictures`). */
-export function fightOpens(o: LtObs): readonly string[] {
-  const { act } = o.inner.run;
-  return [...lineOf(act), ...opening(act, metIn(o) ?? onTheWay(o).foes, deckOf(o))].filter((u) => u !== null);
-}
-/** All the fight an observation shows is drawn with; null off a fight. The whole track comes after it (audio.ts). */
-export function fightWhole(o: LtObs): readonly string[] | null {
-  const { act } = o.inner.run, met = metIn(o);
-  return met === null ? null : [...lineOf(act), ...drawnWith(act, met, deckOf(o), o.bosses)].filter((u) => u !== null);
+/**
+ * Has a fight's page come with whoever stands there and with her hand, which is dealt as they come; and right behind those,
+ * before anything else the page could do with, the land, which its painting stands in for, and the drawings they run in. Until
+ * what this returns is called: the fight is left. Regression (a first visit filmed on the owner's line, 2026-12-24): the stage
+ * asked for each blow's picture as the first fight stood, and every one of them took the line from the land again.
+ */
+export function fightFirst(o: LtObs): () => void {
+  const foes = metIn(o) ?? [], all = (pictures: readonly Picture[]): string[] => [...new Set(pictures)].flatMap((url) => url ?? []);
+  return fetchNow(all([...foes.map(standing), ...(encounterOf(o)?.hand ?? []).map((c) => card(String(c.card)))]), all([...landOf(o.inner.run.act), ...foes.flatMap(runs)]), LANES);
 }
 
 export function nextPictures(o: LtObs | null): readonly Picture[] {

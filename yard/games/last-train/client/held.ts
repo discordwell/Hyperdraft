@@ -1,6 +1,6 @@
 // Where on the table a held card can go: the open ground, and the box marked round a foe or a carriage. Pure.
 
-import type { Rect } from "../../../packages/shell/src/game.ts";
+import type { Point, Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { Place } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { meets, plateRow } from "./layout.tsx";
 import { PLATE_ROW, isPhoneLayout } from "./phone/fight.tsx";
@@ -61,6 +61,15 @@ export function carDrop(l: TrainLayout, flatcar: number, takes: boolean): Rect {
   const { drop } = l.cars.find((c) => c.flatcar === flatcar)!;
   return takes ? joined(drop, markOf(l, { name: DROP.flatcar(flatcar) }) ?? drop) : drop;
 }
+
+/**
+ * A card of the hand as the mouse lifts it, its middle on the pointer wherever on it it was taken: what is held goes by its own
+ * middle (the owner, 2026-12-24), and over a carriage it lies there small, so the pointer is all that shows where it is. A
+ * finger's hangs over the finger (phone/band.tsx `tabGhost`).
+ * Regression (a player's look, 2026-12-24): a Brace taken by its left edge and let go with the mouse on the middle of an empty
+ * carriage was coupled on the next one, 15 times in 30.
+ */
+export const onPointer = (press: Point, { w, h }: Size): Rect => ({ x: press.x - w / 2, y: press.y - h / 2, w, h });
 
 /** The least a foe's place is high. */
 const LEAST = 24;

@@ -74,6 +74,21 @@ it("nobody who is still to come stands on the case's file on a phone, in any cas
   expect(rows).toBeGreaterThan(50);
 });
 
+// Regression (seen on a phone, 2026-12-24): in the rats' cellar the chute's sign lay on the detective's head, turn after turn.
+it.each([[844, 390], [932, 430], [667, 375]])("nor does any sign of the room, or of who comes in, lie on the detective's head, under a file as short as a phone draws it (%i by %i)", (w, h) => {
+  const on: string[] = [];
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id));
+    clock.advance(400);
+    const m = encounterModel(store.getSnapshot(), phoneFrame(w, h), noir.content)!;
+    const { feet, height } = m.layout.augie;
+    const ways = waysAt(m, noir.content, { plan: store.currentSession()!.plan([], false)!, staged: false }, [{ x: m.layout.band.x, y: 0, w: 261, h: 72 }]);
+    if (ways.some((s) => overlaps(faceBox(feet.x, feet.y - height, height), s))) on.push(id);
+  }
+  expect(on).toEqual([]);
+});
+
 // Regression (a reader, 2026-12-24): at the Lamplighters' Round the lamp's Exposed 2 lay on the name of a Habit in play.
 it.each([[1728, 934], [1440, 900]])("on a desk no room's move and nobody who is still to come stands on the names of the Habits in play, in any case (%i by %i)", (w, h) => {
   const on: string[] = [];

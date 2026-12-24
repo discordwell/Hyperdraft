@@ -288,8 +288,9 @@ describe("the fight page", () => {
         for (const tag of [...html.matchAll(/<[a-z0-9]+\s[^>]*data-thing="[^"]*"[^>]*>/g)].map((x) => x[0])) {
           const page = /data-thing="([^"]+)"/.exec(tag)![1]!;
           named++;
-          // An anchor of words, or the shell's card, which is the thing its explanation reads (Tip.tsx `cardFaceOf`).
-          expect(tag, `${name} at ${box.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="/);
+          // An anchor of words, or the shell's card, which is the thing its explanation reads (Tip.tsx `cardFaceOf`), or the
+          // frame round a fish and its anchor, by which the open wiki has it as it is (cards.tsx `asItIs`).
+          expect(tag, `${name} at ${box.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="| data-card-uid="\d+" data-card-zone="floor"/);
           expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${name} at ${box.form}: ${page}`).toBe(true);
         }
         // Outside the spend step, each of the fight's own things has its page.

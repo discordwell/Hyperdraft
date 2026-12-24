@@ -22,10 +22,11 @@ import { makeFray } from "./fray.ts";
 import { holds } from "./held.ts";
 import { comingAfter } from "./heirs.ts";
 import { makeWares } from "./wares.ts";
-import { drewPlaces, drewSea, placeDrawn, standsHome } from "../drawn.ts";
+import { drewPlaces, drewSea, placeDrawn, standsHome, tookUp } from "../drawn.ts";
 import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
+import { clearSpoils, fetchSpoils, lampSays, throwSpoils } from "../spoils.ts";
 import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
 import type { Marks } from "../road/marks.ts";
 import { marksSaid } from "../road/marks.ts";
@@ -33,7 +34,7 @@ import { onStall } from "../stall.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, AT, CATCHES, DEED, DOES, HOLDS, PACE, PAGE, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, AT, CATCHES, DEED, DOES, HOLDS, PACE, PAGE, PAID, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
@@ -87,7 +88,7 @@ const FREE = { desk: 0.5, phone: 0.39 } as const;
 /** How long a page that covers the sea takes to come over it (skin/pages.ts). */
 const COVERS_MS = 700;
 /** Over a place of the page's own it goes on longer: he sleeps there, or sews, before the next page has come over him. */
-const STAYS_MS = 1700;
+const STAYS_MS = 2100;
 /** A status's stamp stands on ink of its own: it is read over fire, foam and the lantern alike. So does a number the shell draws, where nothing moves or no sea is drawn. */
 const crossingStyle = `[data-region=fx] [data-fx=pop] span{font-size:38px!important;letter-spacing:2px;color:#fff6dc;-webkit-text-stroke:9px #04101e;paint-order:stroke fill}
       [data-region=fx] [data-fx=stamp]{color:#fff6dc;filter:drop-shadow(0 0 2px #04101e) drop-shadow(0 0 3px #04101e) drop-shadow(0 0 7px #04101e)}`;
@@ -229,6 +230,9 @@ function makeTold() {
 }
 
 const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, dark: 0, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
+
+/** Pip begins to stir as its picture on the title is half gone, and moves in full a moment later; `ms` since Pip took its place. */
+const stirsAt = (ms: number): number => { const k = Math.min(1, Math.max(0, (ms - 200) / 1300)); return k * k * (3 - 2 * k); };
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
@@ -413,6 +417,7 @@ export function Crossing(props: StageProps) {
       const seat = seated(there.place, asleep ? "sleeps" : there.doing.works > 0.5 ? "works" : "sits", there.doing.bed === true);
       return inWindow(seat.feet, seat.height);
     });
+    lampSays(() => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return lampAt === null ? null : { x: r.left + lampAt.x * k, y: r.top + lampAt.y * k }; });
     marksSaid(() => {
       const all = show.marks(), r = surface!.getBoundingClientRect(), k = r.height / 5, on = ({ x, y }: { readonly x: number; readonly y: number }) => ({ x: r.left + r.width / 2 + x * k, y: r.top + r.height / 2 - y * k });
       if (all === null) return null;
@@ -427,11 +432,16 @@ export function Crossing(props: StageProps) {
     }
 
     const wares = makeWares();
+    /** From when on Pip goes on from the picture of it on the title, and how far its own time is off the sea's then, in s. */
+    const goesOn = { from: tookUp(), at: -Infinity, by: 0 };
+    /** Where the lantern was last drawn, in the stage's own px. */
+    let lampAt: { readonly x: number; readonly y: number } | null = null;
     function draw() {
       end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
       const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
-      const { w, h } = now.scene.rect, unit = 5 / h;
+      const { w, h } = now.scene.rect, unit = 5 / h, up = tookUp();
+      if (up !== null && up !== goesOn.from) Object.assign(goesOn, { from: up, at: stamp, by: up.ms / 1000 - time });
       director.level = reduced ? "light" : level;
       director.prune(stamp);
       show.size(now.scale, now.form ?? "desk", pace.share());
@@ -456,7 +466,7 @@ export function Crossing(props: StageProps) {
         const fell = felled.get(rig.who), sunk = fell === undefined || pose.alpha === 0 ? 0 : Math.min(1, Math.max(0, (stamp - fell[0]) / (fell[1] - fell[0])));
         const down = rig.kind === "down", way = reduced ? null : rises.at(stamp, rig.who, rig.art);
         const stand: Stand = {
-          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0,
+          id: rig.who, art: rig.art, size: size * unit, attack, hit, alpha: sunk > 0 ? 1 : pose.alpha, sunk, under: (way?.under ?? 0) + off.under, act, away: director.awayAt(rig, stamp), tells: { ...told.at(stamp, rig.who, fell?.[2]), under: Math.max(0, way?.under ?? 0), flares: own || reduced ? 0 : Math.max(0, ...rig.acts.flatMap((a) => a.blows.map((b) => flareAt(stamp - b.t)))) }, swing: own && !reduced ? quake.swing(stamp) : 0, ...(own && idle ? { own: { time: time + goesOn.by, stirs: stirsAt(stamp - goesOn.at) } } : {}),
           x: (pose.x - w / 2 + (way?.aside ?? 0) * size + off.x) * unit,
           y: (h / 2 - pose.y + tall * MIDDLE + rise + off.up * size) * unit - (down ? size * unit * 0.24 : 0),
           ...(fell === undefined || stamp < fell[0] ? { sx: pose.sx * off.wide * (own ? at.face : 1), sy: pose.sy * off.tall * (down ? 0.52 : 1), turn: -pose.rotation - pose.skew * 0.45 + (way?.turn ?? 0) - rig.side * off.lean } : { sx: 1, sy: 1, turn: -rig.side * off.lean }),
@@ -469,6 +479,7 @@ export function Crossing(props: StageProps) {
       show.draw(cast.map((c) => c.stand), ground, { ...lights, ...(page === PAGE.fight ? {} : { wares: wares.at(stamp, surface!, reduced) }), home: ends === null ? null : { ms: reduced ? Infinity : ends, free: FREE[now.form ?? "desk"], water: lay }, dark: Math.max(lights.dark, reduced ? 0 : Math.max(QUIET * quake.quiet(stamp), rises.dark(stamp))), within: there === null ? passage.at(stamp) : { place: there.place, way: 2 }, ...(there === null ? {} : { doing: there.doing }), silk: held, ...(reduced ? {} : { at: stamp }) }, (pen, spots, sky) => {
         fray.draw(stamp, pen, spots, sky);
         const pip = spots.list.find((s) => !s.foe);
+        lampAt = { x: w / 2 + spots.lamp.x / unit, y: h / 2 - spots.lamp.y / unit };
         if (held !== null && pip !== undefined) frays(held, pip, spots.ground, pen, sky);
       });
       const figures = cast.map(({ rig, pose, rise, size, act }) => {
@@ -521,7 +532,7 @@ export function Crossing(props: StageProps) {
         told.keep(new Set());
         opened = false;
       }
-      if (page === PAGE.fight) { fought = now.scene.backdrop; stay.leave(driver.time.now(), 0); }
+      if (page === PAGE.fight) { fought = now.scene.backdrop; stay.leave(driver.time.now(), 0); fetchSpoils(); if (!playing) clearSpoils(); }
       // Under the chart that comes over it the place he slept or sewed in is still there.
       else if (said !== null) stay.set(driver.time.now(), said, before === PAGE.covered && flies === null, still || held);
       else if (page !== PAGE.covered) stay.leave(driver.time.now(), still || held || before === PAGE.covered ? 0 : 1);
@@ -652,6 +663,9 @@ export function Crossing(props: StageProps) {
         out.add(b.who);
         const id = director.rigs.get(b.who)?.art.replace(/^enemy\//, ""), stand = [...director.rigs.values()].flatMap((r) => (r.art.startsWith("enemy/") && !out.has(r.who) ? [r.art] : []));
         const heirs = id === undefined ? [] : comingAfter([id as EnemyId], moodNow().act, moodNow().tier === 2), to = placeOf(heirs.length > 0 ? heirs : stand);
+        // The last of them all: what they had comes up out of the water.
+        const pays = String(latest.current.scene.scenery?.[PAID] ?? "").split(" ").map(Number), box = facts?.figures.find((f) => f.id === b.who)?.box;
+        if (!still && stand.length === 0 && pays[0]! > 0 && box != null) throwSpoils({ gold: pays[0]!, health: pays[1]! }, inWindow({ x: box.x + box.w / 2, y: box.y + box.h }, 0), surface!.closest('[data-region="under"]')?.querySelector('[data-region="fight"]') ?? null, Math.max(0, (felled.get(b.who)?.[1] ?? t) - 180 - driver.time.now()), replay.progress()?.factor ?? 1);
         if (still) passage.settle(to, true);
         else passage.go(t, to);
       }
@@ -699,6 +713,7 @@ export function Crossing(props: StageProps) {
       deaf();
       standsHome(false);
       seaSays(null);
+      lampSays(null);
       marksSaid(null);
       graphics.stop();
       stills();

@@ -152,7 +152,7 @@ describe("paying a step as the fight is won", () => {
   it("tells the text game what it asks and pays while the fight goes on", () => {
     const state = fightIn("tenant");
     const lines = renderObservation(observe(game, state));
-    expect(lines).toContain(`Bonus, Stay for tea: shut the moth in without it once getting out of the cage. It pays ${stepAmount(game, 70, "heal")} health.`);
+    expect(lines).toContain(`Bonus, Stay for tea: shut him in without his once getting out of the cage. It pays ${stepAmount(game, 70, "heal")} health.`);
   });
 });
 

@@ -66,16 +66,16 @@ export function bedsUnder(page: PageKind, at: BedAt): readonly BedName[] {
 }
 
 /**
- * What plays where a page has the track: the whole of it, or its first bars (`OPENS`) up to the first fight she comes to on
- * a line that is slow as the first page's music is asked for. Regression (a first visit filmed on the owner's line,
- * 2026-12-24): the track, 2.5 MB and 19 s of that line, came side by side with all the first fight is seen by. It is
- * fetched once that is here (audio.ts).
+ * What plays where a page has the track: the whole of it, or its first bars (`OPENS`) until the whole is `here`, as of the
+ * next page she comes to. Regression (a first visit filmed on the owner's line, 2026-12-24): the track, 2.5 MB and 19 s of
+ * that line, was not heard before the first fight, and came side by side with all that is seen by.
  */
-export function trackOn(slow: () => boolean): (page: PageKind) => typeof TRACK | typeof OPENS.id {
-  let short: boolean | null = null;
+export function trackOn(here: () => boolean): (page: PageKind) => BedName {
+  let on: PageKind | null = null, plays: BedName = TRACK;
   return (page) => {
-    if (page === "fight") short = false;
-    return (short ??= slow()) ? OPENS.id : TRACK;
+    if (page !== on) plays = here() ? TRACK : OPENS.id;
+    on = page;
+    return plays;
   };
 }
 
