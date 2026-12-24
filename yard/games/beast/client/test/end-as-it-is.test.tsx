@@ -18,9 +18,20 @@ import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { encounterOf, fightLayout } from "../table.tsx";
 
-const b = boxFor({ w: 1440, h: 900 }, "desk");
-if (!b.ok) throw new Error("no box");
-const { box } = b;
+/** The fight with Stampede in the hand on a page of this size, and what is asked of it. */
+async function fight(w: number, h: number, form: "desk" | "phone") {
+  const b = boxFor({ w, h }, form);
+  if (!b.ok) throw new Error("no box");
+  const { box } = b, save = client.frames!.scripted().find((f) => f.id === "card-stampede")!.save as BeastState;
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(save);
+  store.settleNow();
+  const Drawn = () => createElement(Fight, { model: useSnap().model as unknown as Model, box, send: (i) => void store.send(i), dress: DRESS });
+  const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn)));
+  const model = (): Model => store.getSnapshot().model as Model, hand = encounterOf(model().obs!)!.hand, at = hand.findIndex((h) => h.name === "Stampede");
+  return { box, store, page, model, hand, at, uid: hand[at]!.uid, hp: (): number => model().obs!.run.hp };
+}
 
 beforeEach(() => {
   vi.stubGlobal("requestAnimationFrame", () => 0);
@@ -30,16 +41,8 @@ beforeEach(() => {
 });
 
 it("says what the turn costs as it is once the mouse is on it, and that is what the press takes", async () => {
-  const save = client.frames!.scripted().find((f) => f.id === "card-stampede")!.save as BeastState;
-  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
-  store.loadFixture(save);
-  store.settleNow();
-  const Drawn = () => createElement(Fight, { model: useSnap().model as unknown as Model, box, send: (i) => void store.send(i), dress: DRESS });
-  const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Drawn)));
-  const model = (): Model => store.getSnapshot().model as Model, hp = (): number => model().obs!.run.hp;
+  const { box, page, model, hand, at, uid: card, hp } = await fight(1440, 900, "desk"), uid = String(card), l = fightLayout(DRESS, model(), box)!;
   const costs = () => page.of("span").filter((a) => a["data-costs"] === "press").map((a) => /takes (\d+)/.exec(a["aria-label"] ?? "")?.[1]);
-  const hand = encounterOf(model().obs!)!.hand, at = hand.findIndex((h) => h.name === "Stampede"), uid = String(hand[at]!.uid), l = fightLayout(DRESS, model(), box)!;
   const mouse = (x: number, y: number, more: object = {}) => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 0, clientX: x, clientY: y, movementX: 9, movementY: 0, timeStamp: 1000, detail: 1, ...more });
   const [asItIs, whole] = [costs(), hp()], inHand = mouse(l.hand.x + l.slots(hand.length)[at]!.x + 30, l.hand.y + 40), onEnd = mouse(l.ends.x + l.ends.w - 40, l.ends.y + 40);
   await page.move("data-card-uid", uid, inHand);
@@ -61,4 +64,26 @@ it("says what the turn costs as it is once the mouse is on it, and that is what 
   await page.press("data-control", "end-turn", { ...onEnd, buttons: 1 });
   await page.click({ ...onEnd, timeStamp: performance.now() });
   expect([whole - hp(), drags.get()]).toEqual([Number(asItIs[0]), null]);
+});
+
+// Regression (2026-12-24): on a phone the card stays up as the finger goes to END TURN, which said 11 with it, and the tap took 18.
+it("lays a card back at a finger's first tap on a price that counts it, and ends the turn at the next for the price it says", async () => {
+  setInputKind("touch");
+  const { store, page, model, uid, hp } = await fight(844, 390, "phone"), whole = hp();
+  const says = () => /END TURN\D*(\d+)\s*HEALTH/.exec(page.says())?.[1];
+  const tap = async () => {
+    const how = { pointerId: 2, isPrimary: true, pointerType: "touch", button: 0, clientX: 0, clientY: 0, detail: 1 };
+    await page.point("data-control", "end-turn", how);
+    await page.press("data-control", "end-turn", { ...how, buttons: 1, timeStamp: performance.now() });
+    await page.tells("pointerup", { ...how, buttons: 0, timeStamp: performance.now() });
+    await page.click({ ...how, timeStamp: performance.now() });
+    await page.point("data-none");
+  };
+  expect(says(), "with no card up").toBe("18");
+  await page.after(() => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
+  expect(says(), "with Stampede up").toBe("11");
+  await tap();
+  expect([model().aim, hp(), says()], "the card is laid back, and nothing is spent").toEqual([null, whole, "18"]);
+  await tap();
+  expect(whole - hp()).toBe(18);
 });
