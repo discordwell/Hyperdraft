@@ -1,10 +1,10 @@
 // node --test grid/shadow/foes.test.mjs: what the foes tell is what they do, and it is told in time.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CARDS, FOES, W, cell, cellsOf, clone, course, end, her, listen, newFight, B } from './core.mjs'
+import { CARDS, FOES, W, cell, cellsOf, clone, course, end, her, listen, newFight, reach, sizeOf, B } from './core.mjs'
 import { rel, send, sid } from './ships.mjs'
 import { fallsOf, theyFire, tight } from './foes.mjs'
-import { DECKS, losses, step } from './rules.mjs'
+import { DECKS, losses, see, step } from './rules.mjs'
 
 const fight = (foes, seed = 1) => newFight(seed, foes, { deck: DECKS.first, lights: 99 })
 /** Plays n turns; `each(before, events, after)`. Where `steer` says so the wheel goes over. */
@@ -58,6 +58,16 @@ test('rubble: whoever is sent into it stays there and no shot reaches it, a torp
     let s = fight(far); const [x, y] = cell(s, 5, o); s.rubble.push(y * W + x); if (by) s = step(s, `wheel:${by}`).state; s = step(s, 'end').state
     assert.equal(losses(s)[0].n, costs, `told, ${by} ${o}`); assert.equal(s.lights - step(s, 'end').state.lights, costs, `is, ${by} ${o}`)
   }
+})
+
+test('a foe with a shell takes twice as much to break until the turn in which it strikes, and that turn is told', () => {
+  let struck = 0, closed = 0
+  for (const kind of ['breaker', 'chaser', 'gunboat', 'monitor', 'boarder']) for (let seed = 1; seed < 9; seed++) sail(fight([[0, kind, 5, seed % 2 ? 6 : -7, 2, 1]], seed), 8, (was, seen) => {
+    const [f] = was.foes; if (!f) return; const { size } = FOES[kind], told = see(was).foes[0], needs = told.shell === 'open' ? size : 2 * size; assert.equal(told.size ?? told.hull, needs); assert.equal(sizeOf(f), needs)
+    if (seen.some((e) => e.t === 'hit' && e.to === 'me' && e.by === `f${f.id}`)) { struck++; assert.equal(told.shell, 'open', `${kind} ${seed} struck in turn ${was.turn} with its shell shut`) } else closed += told.shell === 'shut'
+    for (const [n, breaks] of [[needs - 1, false], [needs, true]]) { const c = clone(was); reach(c, c.foes[0], n, 'me'); assert.equal(!c.foes.length, breaks) }
+  })
+  assert.ok(struck > 10 && closed > 10, `${struck} ${closed}`)
 })
 
 test('a captain, his friends and the ground lie as the data puts them, whichever way about the seed turns the field', () => { // 23 December: each had a coin of its own, and half the time they were on the wrong side of him
