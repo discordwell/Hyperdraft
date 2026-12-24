@@ -3,8 +3,9 @@
    `.hs-door-table` is where the wall ends. A low window keeps the page of the frame, with this wall behind it. */
 .hs-door { position: absolute; inset: 0; overflow: hidden; background: #413b39; }
 .hs-door > canvas { position: absolute; }
-.hs-door > .hs-door-wall { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+.hs-door > .hs-door-wall { inset: 0; width: 100%; height: 100%; opacity: 0; }
 .hs-door[data-ready] > .hs-door-wall { opacity: 1; }
+.hs-door[data-late] > .hs-door-wall { transition: opacity .5s; } /* the page was seen without it */
 .hs-door-table { position: absolute; left: 0; right: 0; top: 86%; height: 1px; }
 .hs-door-name { display: none; position: absolute; --day: .92; }
 .hs-door[data-going] > .hs-door-name { --day: 1; }

@@ -6,13 +6,15 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { Painting } from '../../kit';
 import type { Deck } from '../../types';
+import { isTurning } from '../../../turning';
 import { ahead, say } from '../../audio';
 import { still } from '../../kit/motion';
 import { bake, useBaked, type Job } from './bake';
 import { useFlicker } from './flicker';
 import { TONGUES } from './Hearth';
-import { jobOf, Lit, Pane, Picture, SCREEN } from './Pane';
+import { Lit, Pane, Picture, SCREEN } from './Pane';
 import type { Opening } from './paint/room';
 import { leaveWindow } from './setIn';
 import { makeAhead } from './stage';
@@ -22,7 +24,6 @@ type Who = 'you' | 'foe';
 interface Box { x: number; y: number; w: number; h: number }
 /** Where the door's things stand on its page (`door.css` says it), px from its corner; the stone is cut after them. */
 interface Stands { W: number; H: number; you: Box; foe: Box; name: Box | null; niches: Box[]; table: number; upright: boolean; /** Nothing of the page is under the ways to begin. */ fits: boolean }
-const SIZE: [number, number] = [190, 283];
 /** An arch is this much of its window's width high (`FORMS.hero` in paint/pane.ts). */
 const RISE = 0.42;
 /** How far the light goes round a window, in its width and height. */
@@ -33,9 +34,32 @@ const NIGHT = [[0, 'rgb(150 138 134)'], [0.55, 'rgb(118 108 110)'], [1, 'rgb(66 
 
 /** The paintings of the heroes, by their deck: what the door has shown, it can make ready for the table. */
 const heroes = new Map<string, string>();
+/** Both parts of a great window: its glass, and the figure that stands before the fire. */
+const greatOf = (art: string, who: Who, { w, h }: { w: number; h: number }): [Job, Job] => {
+  const k = Math.min(1.5, SCREEN), size = { art, shape: 'hero', w: Math.round(w * k), h: Math.round(h * k) } as const;
+  return [{ what: 'pane', edge: who === 'you' ? 'warm' : 'cool', ...size }, { what: 'figure', ...size }];
+};
+const STEP = 16, HIGH = 283 / 190;
+/** The little windows are painted as large as they stand there: the door has eighteen of them, and it is the two great ones that it
+ *  opens on. A great one that is not painted yet has the little one of its deck in its place; whoever is pointed at is painted ahead. */
 export function DeckWindow({ deck }: { deck: Deck }) {
-  if (deck.art) heroes.set(deck.id, deck.art);
-  return <span className="hs-deck-window" data-lit="">{deck.art ? <Pane art={deck.art} shape="hero" size={SIZE} /> : deck.name}</span>;
+  const own = useRef<HTMLSpanElement>(null), [wide, measured] = useState(0), { art } = deck;
+  if (art) heroes.set(deck.id, art);
+  useLayoutEffect(() => {
+    const little = own.current?.closest('.t-seat')?.querySelector('.t-seat-deck');
+    if (!little) return;
+    const look = () => measured(Math.ceil(little.clientWidth / STEP) * STEP);
+    look();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(look);
+    watch.observe(little);
+    return () => watch.disconnect();
+  }, []);
+  const near = () => {
+    const seat = own.current?.closest('.t-seat'), great = seat?.querySelector('.t-seat-face')?.getBoundingClientRect();
+    if (art && great?.width) for (const job of greatOf(art, seat!.matches('.t-seat ~ .t-seat') ? 'foe' : 'you', { w: Math.round(great.width), h: Math.round(great.height) })) void bake(job);
+  };
+  return <span ref={own} className="hs-deck-window" data-lit="" onPointerEnter={near}>{!art ? deck.name : wide ? <Pane art={art} shape="hero" size={[wide, wide * HIGH]} /> : <Painting art={art} width={320} />}</span>;
 }
 
 const sheetOf = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D | null] => {
@@ -192,8 +216,7 @@ const flutter = (s: number): number => 0.84 + 0.07 * Math.sin(s * 5.3) + 0.05 * 
 /** One window: its glass in the frame's face of the deck, the fire behind it, and its light on the wall. */
 function Window({ who, deck, wall, stands, box, going }: { who: Who; deck: string; wall: HTMLCanvasElement | null; stands: Stands; box: RefObject<HTMLElement>; going: boolean }) {
   const glow = useRef<HTMLCanvasElement>(null), was = useRef<HTMLCanvasElement>(null), glass = useRef<HTMLCanvasElement>(null), at = stands[who];
-  const art = heroes.get(deck), k = Math.min(1.5, SCREEN), size = { w: Math.round(at.w * k), h: Math.round(at.h * k) };
-  const got = useBaked(art ? { what: 'pane', art, shape: 'hero', edge: who === 'you' ? 'warm' : 'cool', ...size } : null), figure = useBaked(art ? { what: 'figure', art, shape: 'hero', ...size } : null);
+  const art = heroes.get(deck), [pane, before] = art ? greatOf(art, who, at) : [null, null], got = useBaked(pane), figure = useBaked(before);
   const face = faceOf(box.current, who), [fire] = useState(() => sheetOf(LOOKS[0], LOOKS[1])), hot = useRef<HTMLCanvasElement | null>(null);
   const caught = useRef(-Infinity), roars = useRef(0), last = useRef(0), turns = useRef(who === 'you' ? 0 : 2), first = useRef(deck);
   // Another deck: its fire catches, from below, with what that hero strikes with.
@@ -258,7 +281,7 @@ function Window({ who, deck, wall, stands, box, going }: { who: Who; deck: strin
   return (
     <>
       <canvas ref={was} width={0} height={0} aria-hidden />
-      <canvas ref={glow} aria-hidden />
+      <canvas ref={glow} data-arriving={got === undefined || figure === undefined ? '' : undefined} aria-hidden />
       {face && got && createPortal(<span className="hs-door-glass"><Picture of={got.off} /><Picture of={got.on} className="hs-on" /><canvas ref={glass} width={got.on.width} height={got.on.height} aria-hidden /></span>, face)}
     </>
   );
@@ -266,12 +289,12 @@ function Window({ who, deck, wall, stands, box, going }: { who: Who; deck: strin
 
 const faceOf = (picture: HTMLElement | null, who: Who): HTMLElement | null => picture?.closest('.t-door')?.querySelectorAll<HTMLElement>('.t-seat-face')[who === 'you' ? 0 : 1] ?? null;
 
-/** Reads from the page where everything stands, and again when that is another. */
-function useStands(own: RefObject<HTMLElement>): Stands | null {
-  const [stands, set] = useState<Stands | null>(null);
+/** Reads from the page where everything stands, and again when that is another. Undefined: not looked yet. Null: no seats stand round it (its picture in the wiki). */
+function useStands(own: RefObject<HTMLElement>): Stands | null | undefined {
+  const [stands, set] = useState<Stands | null>();
   useLayoutEffect(() => {
     const door = own.current, page = door?.closest<HTMLElement>('.t-door');
-    if (!door || !page) return;
+    if (!door || !page) return set(null);
     let known = '';
     const look = () => {
       const p = door.getBoundingClientRect();
@@ -281,7 +304,7 @@ function useStands(own: RefObject<HTMLElement>): Stands | null {
       };
       const you = box(faceOf(door, 'you')), foe = box(faceOf(door, 'foe')), seats = [...page.querySelectorAll('.t-seat')], table = box(door.querySelector('.hs-door-table')), upright = innerWidth <= innerHeight;
       const slides = page.closest('.t-table'), foot = box(page.querySelector('.t-door-foot')), fits = !!slides && slides.scrollHeight <= slides.clientHeight + 1;
-      if (!you || !foe) return;
+      if (!you || !foe) return set((had) => had ?? null);
       const now: Stands = {
         W: Math.round(p.width), H: Math.round(p.height), you, foe, name: box(door.querySelector('.hs-door-name')), table: upright && fits && foot ? foot.y : table?.y ?? p.height, upright, fits,
         niches: getComputedStyle(seats[0]).getPropertyValue('--niche').trim() ? seats.map(box).filter((b) => b !== null) : [],
@@ -325,7 +348,7 @@ export function DoorWindow({ you, foe, going = false }: { you: string; foe: stri
     else if (own.current?.closest('.t-door')?.querySelector('[role=alert]')) leave(false); // no match came, and the door says so
   }, [going]);
   useEffect(() => { if (going) for (const voice of ['begin', 'set', 'setLight', 'deal']) ahead(voice); }, [going]); // on a slow page the first of them was not heard
-  const got = useBaked(stands && wallOf(stands)), stone = got?.on, cut = useRef(stands);
+  const got = useBaked(stands ? wallOf(stands) : null), stone = got?.on, cut = useRef(stands);
   cut.current = stands;
   useEffect(() => {
     const x = stone && shown.current?.getContext('2d'), at = cut.current;
@@ -336,16 +359,17 @@ export function DoorWindow({ you, foe, going = false }: { you: string; foe: stri
     Object.assign(x.canvas, { width: stone.width, height: stone.height });
     x.drawImage(sheet, 0, 0);
     night(sheet);
+    own.current?.toggleAttribute('data-late', !isTurning() && !document.querySelector('.t-cover:not([data-goes])'));
   }, [stone]);
-  useEffect(() => { for (const deck of [you, foe]) { const art = heroes.get(deck); if (art) void bake(jobOf(art, 'hero', 'warm', SCREEN, SIZE)); } }, [you, foe]);
   const over = stands?.name;
+  const sign: Job | null = over ? { what: 'words', text: NAME, mood: 'won', w: NAME_WIDE, h: Math.round((over.h / over.w) * NAME_WIDE), k: Math.round((over.w / NAME_WIDE) * SCREEN * 100) / 100 } : null, named = useBaked(sign);
   return (
-    <span ref={own} className="hs-door" data-ready={got ? '' : undefined} data-arriving={got === undefined ? '' : undefined} data-going={out ? '' : undefined} data-fits={stands?.fits ? '' : undefined}>
+    <span ref={own} className="hs-door" data-ready={got ? '' : undefined} data-arriving={stands === undefined || got === undefined || named === undefined ? '' : undefined} data-going={out ? '' : undefined} data-fits={stands?.fits ? '' : undefined}>
       <canvas ref={shown} className="hs-door-wall" aria-hidden />
       <i className="hs-door-table" />
       {stands && <Window who="you" deck={you} wall={wall} stands={stands} box={own} going={out} />}
       {stands && <Window who="foe" deck={foe} wall={wall} stands={stands} box={own} going={out} />}
-      <span className="hs-door-name">{over && <Lit job={{ what: 'words', text: NAME, mood: 'won', w: NAME_WIDE, h: Math.round((over.h / over.w) * NAME_WIDE), k: Math.round((over.w / NAME_WIDE) * SCREEN * 100) / 100 }} />}</span>
+      <span className="hs-door-name">{sign && <Lit job={sign} />}</span>
     </span>
   );
 }
