@@ -85,6 +85,8 @@ export const BESIDE: Readonly<Record<string, readonly [readonly number[], readon
   'convoy-line': [[52, 66, 103, 119, 119, 119, 100, 177, 267, 310, 343, 371, 386, 373, 0, 0, 0, 0, 0, 0, 0, 0], [53, 68, 104, 122, 123, 105, 89, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   'in-tow': [[55, 480, 502, 506, 510, 511, 511, 512, 512, 506, 498, 484, 464, 441, 416, 387, 355, 318, 280, 244, 201, 149], [54, 51, 49, 46, 55, 70, 79, 78, 75, 46, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
   'pile-up': [[75, 146, 196, 219, 237, 342, 348, 290, 243, 304, 337, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [76, 81, 113, 124, 127, 137, 220, 170, 175, 249, 251, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+  'arm-dead-ahead': [[319, 373, 379, 378, 378, 378, 377, 377, 372, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [45, 45, 55, 55, 299, 307, 302, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
+  'arm-thin-skin': [[46, 66, 199, 198, 198, 157, 182, 181, 102, 99, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [50, 92, 132, 161, 199, 222, 134, 128, 136, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],
 };
 /** How far the hand goes by itself, without what it holds: to the left of its wrist, to the right, and up to its fingertips. */
 export const ITSELF: Readonly<Record<string, readonly [left: number, right: number, up: number]>> = {
@@ -172,4 +174,6 @@ export const ITSELF: Readonly<Record<string, readonly [left: number, right: numb
   'convoy-line': [118, 122, 292],
   'in-tow': [111, 75, 419],
   'pile-up': [235, 137, 314],
+  'arm-dead-ahead': [223, 71, 318],
+  'arm-thin-skin': [182, 220, 394],
 };

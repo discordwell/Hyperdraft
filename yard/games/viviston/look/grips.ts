@@ -23,6 +23,11 @@ const OWN: Readonly<Record<string, Held>> = {
   'reprisal': { wrist: [2.0, 218.0, 55.0], whole: [34.0, 218.0, 55.5], heel: [52.0, 219.0], tip: [446, 199], lean: 0, long: 394, s: 0.01, how: 'flat', into: 6 },
   'full-volley': { wrist: [6.0, 155.0, 52.0], whole: [34.0, 155.0, 52.5], heel: [46.0, 154.0], tip: [224, 147], lean: 0, long: 178, s: 0.01, how: 'flat', into: 6 },
   'pair-line': { wrist: [20.0, 198.0, 51.5], whole: [56.0, 197.0, 51.0], heel: [96.0, 196.0], tip: [413, 190], lean: 0, long: 317, s: 0.01, how: 'flat', into: 6 },
+  'burning-glass': { wrist: [4, 168.0, 59.5], whole: [34, 164.0, 67.5], heel: [39.5, 164], tip: [394, 120], lean: 0, long: 359, s: 0.01, how: 'flat', into: 6 },
+  'cargo-vise': { wrist: [4, 123.5, 52.0], whole: [34, 122.0, 51.5], heel: [99.3, 122], tip: [440, 110], lean: 0, long: 341, s: 0.01, how: 'over', into: 10 },
+  'convoy-line': { wrist: [2, 42.0, 41.5], whole: [14, 47.0, 45.0], heel: [58, 65], tip: [460, 67], lean: 0, long: 402, s: 0.01, how: 'over', into: 0 },
+  'in-tow': { wrist: [4, 155.5, 59.0], whole: [34, 155.5, 57.0], heel: [105.8, 155.5], tip: [470, 130], lean: 0, long: 365, s: 0.01, how: 'over', into: 60 },
+  'pile-up': { wrist: [4, 124.0, 58.5], whole: [34, 124.0, 58.5], heel: [68.6, 123], tip: [390, 122.5], lean: 0, long: 322, s: 0.01, how: 'flat', into: 6 },
   'interdict': { wrist: [2.5, 167.0, 34.0], whole: [23.0, 168.5, 32.5], heel: [46.0, 170.5], tip: [367.6, 59.2], lean: -0.85, long: 340, s: 0.0118, how: 'flat', into: 6 },
 };
 /** What each does to a hull, where that is more than to lie flat against it; and which way it works, where that is not the way it is shown at a dock: 0 straight on from her arm. */
@@ -89,7 +94,7 @@ export const ownPictures = (part: string): readonly string[] => { const own = ow
 /** That place, in dots of its picture as it stands at a dock: a flat hand has the ship lying on it, Handover has it between its two hands, and only the tip of Finger touches it. */
 const OVER: Readonly<Record<string, At>> = {
   'arm-sling': [450, 95], 'arm-offering-hand': [320, 85], 'arm-growth-gland': [290, 165], 'arm-wound-lifter': [150, 255], 'arm-cradle': [215, 250], 'arm-great-arm': [190, 175], 'arm-mimic-bud': [268, 190], 'arm-finger': [316, 160], 'arm-lash': [130, 200], 'arm-relay-muscle': [260, 250], 'arm-handover': [120, 415], 'arm-linked-shoulder': [166, 330],
-  'arm-bleeding-bud': [207, 180], 'arm-storing-tendon': [175, 215], 'arm-budding-palm': [235, 200], 'arm-nerve-block': [255, 190], 'arm-constrictor': [279, 115], 'arm-bone-plate': [250, 110], 'arm-shed-limb': [140, 120], 'arm-shared-tendon': [294, 290], 'arm-feeder-artery': [165, 150], 'arm-pain-reflex': [123, 160], 'arm-spasm': [150, 220], 'arm-slender-hand': [96, 110],
+  'arm-false-rib': [254, 300], 'arm-gullet': [262, 215], 'arm-bleeding-bud': [207, 180], 'arm-storing-tendon': [175, 215], 'arm-budding-palm': [235, 200], 'arm-nerve-block': [255, 190], 'arm-constrictor': [279, 115], 'arm-bone-plate': [250, 110], 'arm-shed-limb': [140, 120], 'arm-shared-tendon': [294, 290], 'arm-feeder-artery': [165, 150], 'arm-pain-reflex': [123, 160], 'arm-spasm': [150, 220], 'arm-slender-hand': [96, 110],
 };
 export const ownIn = cutOnce(async (part): Promise<{ readonly picture: HTMLCanvasElement; readonly held: Own }> => {
   const name = inFight(part)!, hand = handOf(name)!, hangs = HANGS[name], hung = hangs === undefined ? null : { ...hangs, picture: await picture(hungOf(name)), from: turned(hand, ...hangs.from) }, at = OVER[name], up = HIGHER[name] ?? 0, h = hand.h + up, { heel: low, half, knuckles } = hand, wrist = { x: hand.wrist.x, y: hand.wrist.y + up }, heel = low + up, { ends, whole } = cutOf({ wrist, heel });
