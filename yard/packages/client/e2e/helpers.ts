@@ -68,7 +68,9 @@ export async function leadsCut(page: Page, card: string, id: string): Promise<st
           const r = e.getBoundingClientRect();
           return r.bottom > b.bottom + 1 || r.right > b.right + 1 || r.left < b.left - 1;
         });
-        return past || body.scrollHeight > body.clientHeight + 2 ? [c.getAttribute(attr) ?? "?"] : [];
+        const face = c.querySelector(".lead-face"), says = c.querySelector(".lead-hook");
+        const over = face !== null && says !== null && says.getBoundingClientRect().bottom > face.getBoundingClientRect().bottom + 1.5;
+        return past || over || body.scrollHeight > body.clientHeight + 2 ? [c.getAttribute(attr) ?? "?"] : [];
       }),
     id,
   );
