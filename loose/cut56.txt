@@ -1,0 +1,5 @@
+build 56 = 82243a72dac465ed417372135f09ad59a38dc594
+changed on the server: src/engine/finance_core.py src/table/games/finance.py src/table/match.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: pokemon desk finance phone minecraft desk kindling phone draft desk cats phone hearthstone desk mtg phone

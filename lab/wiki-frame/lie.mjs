@@ -1,6 +1,6 @@
 // lie.mjs <outdir> <desk|phone> <game>…   the wiki over a match: opened by its button, a thing pointed at, its page, and shut again; and whether the board stands as it stood
 import { chromium } from '~/tools/node_modules/playwright/index.mjs';
-const [,, out, form, ...games] = process.argv, port = process.env.PORT ?? 8791, base = `http://127.0.0.1:${port}`;
+const [,, out, form, ...games] = process.argv, port = process.env.PORT ?? 9791, base = `http://127.0.0.1:${port}`;
 const size = { desk: { width: 1728, height: 934 }, phone: { width: 390, height: 844 } }[form], touch = form !== 'desk';
 const all = (await (await fetch(`${base}/api/table/games`)).json()); const list = Array.isArray(all) ? all : all.games;
 const b = await chromium.launch({ args: ['--disable-gpu'] });

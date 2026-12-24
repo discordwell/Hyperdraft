@@ -3,3 +3,11 @@ changed on the server: src/ai/clankers/bot.py src/ai/clankers/judge.json src/ai/
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 0 names gone from all of src/cards
 matches: cats phone scp desk clankers phone kindling desk
+type check: exit 0
+      Tests  1987 passed (1987)
+3525 tests dealt:
+1763 passed in 139.73s (0:02:19)
+1761 passed, 1 skipped in 241.96s (0:04:01)
+1129 passed, 42 skipped in 125.18s (0:02:05)
+matches: 4 of 4, threw: 0, broke: 0
+08:04

@@ -1,6 +1,6 @@
 // ask.mjs <game> <line>…   what the search answers, first things first
 import { readFileSync } from 'node:fs';
-const [,, game, ...lines] = process.argv, Y = '/tmp/wiki-frame-trunk/yard/packages/wiki/src/';
+const [,, game, ...lines] = process.argv, Y = '~/wt/wiki-frame/frontend/src/wiki/kit/wiki/src/';
 const { readEntries } = await import(Y + 'entries.ts'), { indexOf, find, shownOf } = await import(Y + 'find.ts');
 const e = readEntries(JSON.parse(readFileSync(`/tmp/entries-${game}.json`, 'utf8'))), index = indexOf(e);
 for (const line of lines) {
