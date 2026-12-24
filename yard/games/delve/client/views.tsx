@@ -485,7 +485,7 @@ export function NextFight(props: { readonly next: Next; readonly px?: number }) 
 
 /**
  * The run's first page teaches the rule before the first choice (the owner's lines, 2026-12-13, through Codex; G4.wire:
- * teach an unusual rule up front, with a reminder by its control, which the first fight's hints are): who sends what
+ * teach an unusual rule up front): who sends what
  * comes, then how Work fires the course. The story line counts as story and the rule as rules text, read when wanted, as
  * a card's own text is; neither counts among the page's words at rest.
  */

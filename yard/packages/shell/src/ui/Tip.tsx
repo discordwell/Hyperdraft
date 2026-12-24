@@ -476,7 +476,9 @@ export class Tips {
    * (touch rule 1). Regression (DESIGN 1.1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went
    * through, so closing a status chip's words pressed END TURN beneath them. Only a tap on another anchor that only
    * explains goes on, and opens that one's words: reading the statuses of a row is a tap each. So does a tap on a thing a
-   * page marks `data-tip-through`, whose press can be taken back (a card of the hand, which it only picks up).
+   * page marks `data-tip-through`, whose press can be taken back (a card of the hand, which it only picks up); and so does
+   * one on the control whose own words they are. Regression (by finger, 2026-12-24): a control was held to read
+   * it, and the tap that then pressed it only closed the words.
    *
    * A mouse's held chain (rule 5): a press on any explanation of the chain is the chain's; any other closes the whole
    * chain and presses nothing, wherever it lands. A right press closes it and goes on, to hold what it lands on or open
@@ -499,6 +501,8 @@ export class Tips {
       return;
     }
     if (!mouse && anchor !== null && !again && !actsOf(anchor)) return;
+    // The words of the very control under the finger: it has read what the control does, and presses it.
+    if (!mouse && again && actsOf(anchor)) return;
     e.preventDefault();
     e.stopPropagation();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);

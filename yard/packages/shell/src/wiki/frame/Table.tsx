@@ -7,6 +7,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { LitThing, Stands } from "../lit-thing.ts";
+import { ROOM } from "../room.ts";
 import { cls, useShut } from "./bits.tsx";
 import { cap } from "./made.ts";
 import type { LitPage } from "./state.ts";
@@ -89,9 +90,9 @@ export function namesAt(names: readonly Name[], keep: readonly Flat[], room: { r
 
 /** `on`: which thing is pointed at, -1 for none. */
 export function Table(props: { readonly lit: LitPage; readonly on: number; readonly onPoint: (i: number) => void }) {
-  const { w, draw, box } = useFrame();
+  const { w, draw, box, form } = useFrame();
   const shut = useShut();
-  const { lit, on } = props, { k } = lit.at;
+  const { lit, on } = props, { k } = lit.at, room = ROOM[form];
   const at = useStands(lit);
   const order = useMemo(() => readingOrder(at), [at]);
   /** What is large lies under what stands on it, in whatever order they are read. */
@@ -118,13 +119,15 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     });
   });
   const holes = order.map((i) => {
-    const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign";
+    const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign" || lit.things[i]!.face !== undefined;
     const m = crisp ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
     return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp ? 8 : Math.min(width, height) / 2.6} /> };
   });
   const soft = holes.filter((h) => !h.crisp).map((h) => h.hole);
   return (
     <div ref={table} className={cls("wk-table", on >= 0 && "wk-some")} style={{ left: lit.at.x, top: lit.at.y, width: box.w * k, height: box.h * k }}>
+      {/* The dark round the page is the page's: a press on it does what one on the page's own dark does. */}
+      <i style={{ position: "absolute", left: room.rail - lit.at.x, top: room.line - lit.at.y, width: box.w - room.rail, height: box.h - room.line - room.foot }} />
       <svg width="100%" height="100%" aria-hidden="true">
         <defs>
           <filter id="wk-soft" x="-10%" y="-10%" width="120%" height="120%">

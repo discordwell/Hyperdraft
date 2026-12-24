@@ -177,7 +177,7 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
-  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing", "Only on Hard". Its turns are then told from its first. */
+  /** What brings it in, for one that no turn of a fight brings by itself: "Once nobody else is standing". Its turns are then told from its first. With `from` beside it, a turn does bring it, but only as this says: "Only on Hard". */
   readonly when?: string;
   /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
   readonly health?: { readonly regular: string; readonly hard?: string };
@@ -421,6 +421,18 @@ export type AnyEntry =
 export function allEntries(e: Entries): AnyEntry[] {
   const as = <K extends Kind, T extends { readonly id: string }>(kind: K, xs: readonly T[]) => xs.map((it) => ({ kind, to: `${kind}:${it.id}` as Address, it }));
   return [...as("u", e.pages), ...as("c", e.cards), ...as("d", e.decks), ...as("e", e.foes), ...as("r", e.relics), ...as("s", e.stops), ...as("v", e.events), ...as("t", e.words)] as AnyEntry[];
+}
+
+/** A hint as something to lead to: a way a run can go, or what one gets wrong at first. It is no entry, for it is about others; `to` is its place on the page of the hints. */
+export type HintAt = { readonly to: string; readonly head: string; readonly text: readonly Marked[]; readonly about: readonly Address[]; readonly pic?: Pic };
+
+/** The place of a hint on their page, by its head. */
+export const hintAt = (head: string): string => `/hints?hint=${slugged(head)}`;
+
+/** The hints of a wiki, in the order of their page. */
+export function hintsOf(e: Entries): HintAt[] {
+  const hint = (head: string, text: readonly Marked[], about: readonly Address[], pic?: Pic): HintAt => ({ to: hintAt(head), head, text, about: [...new Set([...about, ...text.flatMap(linksOf)])], ...(pic === undefined ? {} : { pic }) });
+  return [...e.plans.map((p) => hint(p.name, p.text, p.begins ?? [])), ...e.mistakes.map((m) => hint(m.head, [m.text], [], m.pic))];
 }
 
 /** An entry's part of a web address: `slag_ladle` is `slag-ladle`. */

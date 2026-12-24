@@ -17,7 +17,7 @@
 // (LN108), the composed screens of the voxel places, and the intro's three pictures (`INTRO_PANELS`).
 //
 // G2 (the G2 architect, 2026-12-12; run/results/G2/r1/p0/architect.md) grows the slice to the whole screen list
-// (bible/screens.json): the local state of a card's peek, the first-time hints and the credits (`Local`, `Msg`), the run's
+// (bible/screens.json): the local state of a card's peek and the credits (`Local`, `Msg`), the run's
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
@@ -520,12 +520,6 @@ export type Local = {
    * opened, read and left without spending it), since a gesture is one press (page.ts `Gesture`).
    */
   readonly peek?: number | null;
-  /**
-   * G2: the first-time hints this device has been through (hints.tsx `HINTS`), each gone once the player has done what it
-   * says (hints.tsx `hintsAfter`, read on every step), and kept on the device across runs (`Slice.device`, ask
-   * G2-device-flags), so a hint done never shows again there.
-   */
-  readonly hintsDone?: readonly HintId[];
   /** G2: on a won run's ending, past its pictures and its summary: the credits, then the title. Absent: false. */
   readonly credits?: boolean;
   /**
@@ -611,18 +605,6 @@ export type Msg =
   | { readonly t: "night"; readonly open: NightWork | null; readonly pick?: number };
 
 /**
- * G2: a first-time hint (screens.json, First-time hints: "Hints inside the first night's fight and the first dig. Each
- * goes when done and never shows again on that device"). hints.tsx `HINTS` holds each one's words and what does it.
- */
-export const HINT_IDS = ["lay", "work", "dig"] as const;
-export type HintId = (typeof HINT_IDS)[number];
-/**
- * A hint as a page draws it: its id, its words (one sentence, held to WORDS.md and counted at rest), and where it points:
- * a block of the course, the hand, Work, or the seam's face (`DROP.block`, `ZONE.hand`, `CONTROL.work`, `face`).
- */
-export type Hint = { readonly id: HintId; readonly words: string; readonly at: "hand" | "work" | "face" | { readonly block: number } };
-
-/**
  * G2: the run's counts, for the statistics drawer (stats.tsx; screens.json, Pause and statistics: "blocks dug, fights,
  * nights held, keepers beaten, the deepest row"), each read off the observation and never kept by the page. `fights`
  * and `harder`: the fights and the harder fights won over the run, null until the observation holds the cases closed
@@ -677,7 +659,6 @@ export type Model = {
   readonly nightPick?: number | null;
   /** G2: as `Local`'s; absent: none. */
   readonly peek?: number | null;
-  readonly hintsDone?: readonly HintId[];
   readonly credits?: boolean;
   /** G2 r1 p1: as `Local`'s; absent: none. */
   readonly removed?: CardView | null;
@@ -850,10 +831,10 @@ export const GLYPHS = [
   // between fights; round 9: a way on shut by rock (B5.27-run-page), and a relic a fight pays; A1 r2 (2026-12-12,
   // LN162): the act's boss on its map
   "fight", "elite", "on", "forge", "card", "shut", "relic", "boss",
-  // G2 (2026-12-12): the depth (the act and its row); the statistics drawer; a first-time hint's mark; the
+  // G2 (2026-12-12): the depth (the act and its row); the statistics drawer; the
   // house (a rest at the bunk); a keeper's thing the kit holds (content/kit.ts); a card's next tier on its peek. Each
   // stands in glyphs.tsx as a placeholder until the look unit draws it.
-  "depth", "stats", "hint", "house", "kit", "peek",
+  "depth", "stats", "house", "kit", "peek",
   // a stall on the map, and the act in the statistics (2026-12-23)
   "stall", "signpost",
   // G2 r1 p1 (2026-12-12, looker-screen 2, looker-first-timer F2): a card of the deck the trader takes out, on its price
@@ -965,9 +946,6 @@ export const FRAME = {
   forgePeek: "forge-peek",
   /** Act 3's forge raising a forged card to roots-metal, the ladder's top step (screens.json Smithing). */
   forgeRoots: "forge-roots",
-  /** The first-time hints: inside the first night's fight, and at the first dig. */
-  hintFight: "hint-fight",
-  hintDig: "hint-dig",
   /** A won run past its pictures: the run's summary, then the credits. */
   summary: "ending-summary",
   credits: "credits",
@@ -1070,7 +1048,6 @@ export type Look = {
 // parity.ts     `PARITY` (G2: the frames that open each line of bible/screens.json marked ours or changed)
 // stats.tsx     `Stats: View<Shape>` (the statistics drawer), `runCounts` (G2)
 // peek.tsx      `Peekable`, `nextFace` (G2: a card's next tier on its peek, wherever a card is drawn)
-// hints.tsx     `HINTS`, `hintNow`, `hintsAfter` (G2: the first-time hints, which the shell's guide draws)
 // index.tsx     the client: `defineGame<Shape>({...})`, with `words`
 // vitest.config.ts  the client's tests, test/<unit>.test.tsx (run from yard/: vitest run --config games/delve/client/vitest.config.ts)
 

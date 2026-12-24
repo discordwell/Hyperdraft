@@ -1129,6 +1129,8 @@ export class Store<G extends GameShape> {
     const obs = at === null || at === here ? undefined : moments[at];
     if (obs === undefined && this.peeked === null) return;
     this.peeked = obs === undefined ? null : { at: at!, obs, view: s.viewAt(at!), local: this.localAt(obs, false) };
+    // The page looked away from is come back to as any other: it does not open once more.
+    this.back = true;
     this.jumps++;
     this.fx.clear();
     this.emit();

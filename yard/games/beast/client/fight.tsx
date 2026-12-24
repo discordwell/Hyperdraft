@@ -2019,12 +2019,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       card: designRect(cardOf((uid === pressed ? undefined : cardEls.current.get(uid)) ?? e.currentTarget)),
       blocked: () => latest.current.shell.replayKind === "other",
       ...aimsAt(uid),
-      middle: !takesThing(playsOf(m.legal, uid)),
       onDrop: (c, target, at) => {
         const r = dropKey(latest.current.legal, c, target);
         if (r === null) return "none";
         if ("why" in r) {
-          saysWhyAt(r.why, at);
+          saysWhyAt(r.why, at.at ?? at);
           return "none";
         }
         act(r.key);

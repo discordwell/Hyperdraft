@@ -65,8 +65,6 @@ describe("Delve's lesson", () => {
     store.newRun("hard");
     expect(store.getSnapshot().shell.mode).toBe("run");
     expect(store.obs()!.inner.run.deck.length).toBeGreaterThan(3);
-    // What it taught, the first fight does not say again.
-    expect((store.getSnapshot().model as { readonly hintsDone?: readonly string[] }).hintsDone).toEqual(["lay", "work", "dig"]);
   });
 
   // Regression (2026-12-23): the ore a won fight pays was told after the fight was over, and as the board gave way to the

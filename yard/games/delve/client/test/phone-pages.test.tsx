@@ -14,7 +14,7 @@ import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { GameShape, Rect, Size, TutorialSeen } from "../../../../packages/shell/src/game.ts";
+import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { WAY_BACK } from "../../../../packages/shell/src/page.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -34,8 +34,7 @@ import { nightsAt, spentCard, spentWords } from "../bunk.tsx";
 import type { NightCard } from "../bunk.tsx";
 import client from "../index.tsx";
 import { STRIP } from "../listed.tsx";
-import { HINTS } from "../hints.tsx";
-import { cardFace, tutorial } from "../wiki.tsx";
+import { cardFace } from "../wiki.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, DROP, FRAME, HERO, ZONE } from "../shape.tsx";
 import { cellAt, faceOf, layoutOfModel } from "../table.tsx";
@@ -53,7 +52,7 @@ import { PHONE_SIZES, TAP, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 import { onMap } from "../frame/herself.tsx";
 import { phoneRoom } from "../frame/room.ts";
 import { SMALL, smallTall } from "../phone/small.tsx";
-import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
+import { BLOCK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
 import { firstFight as startFight } from "./first-fight.tsx";
 import { OPEN_REMOVAL, SHUT_REMOVAL, removalLine } from "../stall.tsx";
 import { STALL_WHYS } from "./stall-whys.ts";
@@ -573,24 +572,17 @@ describe("what a finger presses on a phone (verify-r1)", () => {
 
 describe("the words for the hand that plays", () => {
   it("pairs each mouse sentence with a finger's, and the desk's words still hold the mouse's", () => {
-    expect(TOUCH_SAYS.map(([m]) => m)).toEqual([HINTS.lay.words, "Drag a card here to lay it."]);
+    expect(TOUCH_SAYS.map(([m]) => m)).toEqual(["Drag a card here to lay it."]);
     for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(/click|drag|hover|mouse/i);
   });
 
-  it("says a finger's gesture on touch and a mouse's for a mouse, on the blocks and the hint", () => {
+  it("says a finger's gesture on touch and a mouse's for a mouse, on the blocks", () => {
     const s = { w: 844, h: 390 };
-    const touched = onPhone(firstFight(), s, "touch");
-    const touch = touched.markup;
+    const touch = onPhone(firstFight(), s, "touch").markup;
     const mouse = onPhone(firstFight(), s, "mouse").markup;
     expect(touch).toContain(BLOCK_LINE_TOUCH);
     expect(touch).not.toContain("Drag a card here to lay it.");
     expect(mouse).toContain("Drag a card here to lay it.");
-    // The first fight's guide to lay (client/wiki.tsx `tutorial`, which the shell draws over the page), on its first
-    // turn, in a finger's words; the desk's for a mouse.
-    const seen = (input: "touch" | "mouse"): TutorialSeen<Shape> => ({ model: touched.model, obs: touched.model.obs, page: "fight", step: null, input });
-    expect(tutorial[0]!.when!(seen("touch"))).toBe(true);
-    expect(tutorial[0]!.says(seen("touch"))).toBe(LAY_HINT_TOUCH);
-    expect(tutorial[0]!.says(seen("mouse"))).toBe(HINTS.lay.words);
   });
 });
 

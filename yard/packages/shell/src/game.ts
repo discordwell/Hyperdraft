@@ -2501,9 +2501,12 @@ export type GameClient<G extends GameShape> = {
   /**
    * Where a moment stood, in the player's words, for UNDO to say where it leads ("Back to The Bum Steer: before Trust
    * him."): a turn of a fight, or a stop by its name, which goes into that sentence as it is. Absent: as the chassis's
-   * observation has it (session/stood.ts), a stop by its name on the map.
+   * observation has it (session/stood.ts), a stop by its name on the map; one held inside the game's is found by
+   * `sort.observation`, without which the way back's list is one line, "Now".
    */
   readonly stood?: (obs: ObsOf<G>) => Stood | null;
+  /** How wide the way back's list is, how high a line of it at the least and how much of the page's top it leaves free, in design px (ui/WayBack.tsx); its look is the game's sheet's, at `[data-region="way-back"]`. Absent: the shell's. */
+  readonly wayBack?: Partial<Readonly<Record<"desk" | "phone", { readonly wide: number; readonly tall: number; readonly top?: number }>>>;
   /** The glyph of each kind of stop, as on the game's map: the signs of the way back's lines (session/lines.ts). Absent: the glyph named as the kind is, where there is one. */
   readonly stopGlyphs?: () => Readonly<Record<string, string>>;
 };
@@ -2714,6 +2717,8 @@ export type WikiFrame = {
   readonly bare?: readonly string[];
   /** The card as the game's pages draw it, where that is more than the shell's: one that asks for its picture as it is first shown. */
   readonly Card?: ComponentType<{ readonly face: CardFace; readonly w: number; readonly h: number; readonly read: true; readonly tips: false; readonly textLeast: number; readonly wordsFirst: true; readonly kindWord: boolean }>;
+  /** How wide a strip its pages leave free at their right, px: where the corner's signs stand in a column there, one under another, and not in a row beside the search. */
+  readonly right?: Readonly<Record<"desk" | "phone", number>>;
   /** A picture as the game draws it itself, by an entry's address or a key of its own. `otherwise`: what the frame has for it. */
   readonly Pic?: ComponentType<PicLook & { readonly otherwise: ReactNode }>;
 };

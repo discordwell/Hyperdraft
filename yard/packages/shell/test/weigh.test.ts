@@ -1,7 +1,7 @@
 // What the end of a build says of the page's first scripts (node/weigh.ts).
 
 import { describe, expect, it } from "vitest";
-import { folderOf, said } from "../node/weigh.ts";
+import { TITLE_KB, folderOf, said, titleSaid } from "../node/weigh.ts";
 
 describe("what a page's first scripts weigh", () => {
   const files = new Map([["client/phone", [["hand.tsx", 9.2], ["top.tsx", 4]] as const], ["shell/ui", [["card.tsx", 6]] as const]]);
@@ -27,5 +27,14 @@ describe("what a page's first scripts weigh", () => {
     expect(of("/y/node_modules/.pnpm/react-dom@19/node_modules/react-dom/index.js")).toBe("react-dom");
     expect(of("/y/node_modules/.pnpm/x/node_modules/@a/b/index.js")).toBe("@a/b");
     expect(of("\0yard-terms")).toBe("other");
+  });
+});
+
+describe("what a title is drawn with", () => {
+  it("is told by its parts, and as advice once it is heavy, with its largest pictures", () => {
+    expect(titleSaid({ scripts: 700.4, pictures: 120, letters: 0, "the page": 60 }, { "hero.webp": 120 })).toBe("Its title is drawn with 880 KB: scripts 700, pictures 120, the page 60.");
+    const pictures = Object.fromEntries([40, 300, 20, 90, 80, 70].map((kb, i) => [`${"abcdef"[i]!}.webp`, kb]));
+    const said = titleSaid({ scripts: 700, pictures: 600, letters: 40, "the page": 60 }, pictures);
+    expect(said).toBe(`Its title is drawn with 1400 KB: scripts 700, pictures 600, the page 60, letters 40. That is 4.7 s on a line of 300 KB a second; ${TITLE_KB} KB is what a title should keep to. Its largest pictures: b.webp 300, d.webp 90, e.webp 80, f.webp 70, a.webp 40.`);
   });
 });
