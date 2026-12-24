@@ -81,7 +81,7 @@ const DOOR = { falls: "slams", goes: "stamps", foot: "foe.step.iron", plate: "fo
 
 export const BODIES = {
   // All he has in his hands is the crate, and he takes hold of her with it.
-  brute: { cloth: { mesh: "body", outline: BIB }, pot: true, falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.02, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
+  brute: { cloth: { mesh: "body", outline: BIB }, pot: true, falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate", looks: 25, top: 1.03, strikes: { blow: "heave", fist: "heave", grab: "heave", [BOOT]: "stomp", guard: "hunch" } },
   // His hands stay on his rifle: the point of it, or the other end; upright before him, out of the way of his boot.
   trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb, looks: 20, top: 1.03, strikes: { blow: "lunge", club: "butt", fist: "butt", grab: "hitch", shake: "strap", order: "rally", [BOOT]: "boot" } },
   // His pole lies on his shoulder, hook behind him: over his head with it, down on her, and hauled in. It stays there where all he gives her is his hoof.
