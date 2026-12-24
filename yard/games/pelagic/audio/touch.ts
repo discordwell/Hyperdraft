@@ -43,7 +43,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(play|ink|ink-up|order):|^aim|^follower:/, null],
   [/^(rules|plan)$/, ask("ui.open")],
   [/^(back|drawer-close|intro-skip|spend:back|skipCard|leaveRelic)$/, ask("ui.press", { rate: 0.86 })],
-  [/^(continue|new-run|choose-run|to-title|intro-continue|scene-continue|finishStudy|leaveFence)$|^(travel|offDuty|mech:fall:way):/, ask("ui.go")],
+  [/^(continue|new-run|new-regular|new-hard|to-title|intro-continue|scene-continue|finishStudy|leaveFence)$|^(travel|offDuty|mech:fall:way):/, ask("ui.go")],
   [/^(takeCard|buyCard|takeRelic|buyRelic|upgrade|mech:fall:practice):/, ask("ui.lift")],
   [/^scryPlace:/, null],
   // It is heard again as it lands in the pool.

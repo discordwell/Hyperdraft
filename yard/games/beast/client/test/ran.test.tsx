@@ -124,7 +124,7 @@ describe("the ending's last page", () => {
       expect(won).not.toBeNull();
       expect(Number(won![1]) + Number(won![2]) + 2 * Number(won![3])).toBeLessThanOrEqual(px("deals", "top"));
       const ways = between(m, 'data-region="ending-ways"', 'data-region="deals"');
-      for (const at of ["to-title", "choose-run", "again"]) {
+      for (const at of ["to-title", "new-regular", "again"]) {
         expect(ways, at).toContain(`data-control="${at}"`);
         expect(m.split(`data-control="${at}"`).length - 1, at).toBe(1);
       }
